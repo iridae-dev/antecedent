@@ -7,10 +7,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
-    reason = "the reduced estimate must equal the hand-built one exactly: same columns, same fits"
-)]
-#![allow(
     clippy::needless_range_loop,
     reason = "the normal-equations oracle indexes a small matrix by row and column on purpose"
 )]
@@ -188,7 +184,7 @@ fn reduced_estimate_equals_the_hand_built_reduced_design() {
     assert_eq!(result.projection_invariance, "exact");
 
     let by_hand = hand_estimate(&f, &[("a", &f.a), ("b", &f.b)], EstimatorId::LinearAdjustmentAte);
-    assert_eq!(result.ate, by_hand);
+    assert_eq!(result.ate.to_bits(), by_hand.to_bits());
     let oracle = ols_treatment_coefficient(&f, &[&f.a, &f.b]);
     assert!((result.ate - oracle).abs() < 1e-8, "{} vs {oracle}", result.ate);
     // The truth is 1.5 and the sample is large enough to see it.

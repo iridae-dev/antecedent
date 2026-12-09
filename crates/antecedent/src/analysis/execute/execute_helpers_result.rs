@@ -387,6 +387,13 @@ pub(super) fn envelope_mass_diagnostic(
     {
         fields.push((Arc::from("unevaluable_mass_bits"), Arc::from(bits.to_string())));
     }
+    if posterior.subsampled_out_mass > 0.0 {
+        // The exact bits, so a consumer reads the mass without parsing the message.
+        fields.push((
+            Arc::from("subsampled_out_mass_bits"),
+            Arc::from(posterior.subsampled_out_mass.to_bits().to_string()),
+        ));
+    }
     Diagnostic::new(code, DiagnosticKind::Scientific, DiagnosticSeverity::Info, message)
         .with_fields(fields)
 }

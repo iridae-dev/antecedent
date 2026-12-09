@@ -8,11 +8,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 mod common;
 
 use std::sync::Arc;
@@ -253,6 +248,9 @@ fn production_static_mediation_se_matches_calibration_context_at_b800() {
             (se_p - se_c).abs() <= 1e-9 * se_c.abs().max(1.0),
             "{contrast:?}: production SE {se_p} vs calibration SE {se_c}"
         );
-        assert_eq!(p.estimate().as_effect().unwrap().ate, c.estimate().as_effect().unwrap().ate);
+        assert_eq!(
+            p.estimate().as_effect().unwrap().ate.to_bits(),
+            c.estimate().as_effect().unwrap().ate.to_bits()
+        );
     }
 }

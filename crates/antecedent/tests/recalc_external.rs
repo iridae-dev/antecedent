@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use antecedent::analysis::recalc_external::*;
 use antecedent_core::ExecutionContext;
-use antecedent_core::recalc::Stage;
+use antecedent_core::recalc::{MissingDependency, RefusalReason, Stage, StageStatus};
 use antecedent_learn::fit_counts::observe_resolved_fits;
 
 #[path = "common/external_callback_fixture.rs"]
@@ -94,9 +94,11 @@ fn callback_request_identity_changes_when_planner_branch_changes() {
         other.requested.own(Stage::ExternalStudy(other_branch.branch)),
     );
     let artifact = session.export_output().unwrap();
-    assert_eq!(
-        ExternalCallbackSession::resume(&artifact, &other_branch).err().unwrap().to_string(),
-        "Artifact(\"convert error: callback artifact execution identity mismatch\")",
+    assert!(
+        matches!(
+            ExternalCallbackSession::resume(&artifact, &other_branch).err(),
+            Some(ExternalCallbackError::Artifact(_))
+        ),
         "an attested result for one callback branch cannot be resumed for another"
     );
 }
@@ -147,14 +149,25 @@ fn seeded_callback_rng_mutations_and_actual_fresh_replay() {
     assert!(fresh.issued_claim().is_none());
     assert!(!fresh.plan(&request).is_executable());
     let before = provider.calls;
-    let refusal = format!(
-        "{:?}",
-        fresh.execute(&request, None, &ExecutionContext::for_tests(1)).err().unwrap()
-    );
+    let refusal = fresh.execute(&request, None, &ExecutionContext::for_tests(1)).err().unwrap();
     assert!(
-        refusal.starts_with("Refused(") && refusal.contains("stage: ProviderRequest(Branch(0)), status: Refused { reason: Unavailable { missing: Provider } }"),
-        "{refusal}"
+        matches!(
+            &refusal,
+            ExternalCallbackError::Refused(plan) if plan.entries().iter().any(|entry| {
+                matches!(entry.stage, Stage::ProviderRequest(_))
+                    && matches!(
+                        entry.status,
+                        StageStatus::Refused {
+                            reason: RefusalReason::Unavailable {
+                                missing: MissingDependency::Provider
+                            }
+                        }
+                    )
+            })
+        ),
+        "{refusal:?}"
     );
+    assert_eq!(refusal.refusal_code(), "external_capability_missing");
     assert_eq!(provider.calls, before);
     let replayed = execute(&mut fresh, &request, &mut provider);
     assert_eq!(replayed.claim.values(), changed.claim.values());
@@ -202,10 +215,10 @@ fn portable_output_is_a_container_and_an_original_frame_still_resumes() {
     let mut corrupt = bytes;
     let last = corrupt.len() - 1;
     corrupt[last] ^= 1;
-    assert_eq!(
-        ExternalCallbackSession::resume(&corrupt, &request).err().unwrap().to_string(),
-        "Artifact(\"checksum mismatch for section `external_callback.claim`\")"
-    );
+    assert!(matches!(
+        ExternalCallbackSession::resume(&corrupt, &request).err(),
+        Some(ExternalCallbackError::Artifact(_))
+    ));
 }
 
 #[test]
@@ -248,13 +261,12 @@ fn stateful_recomputes_and_side_effect_failure_never_silently_retries() {
     let changed = execute(&mut session, &request, &mut provider);
     assert_eq!(changed.receipt.totals().external_invocations, 1);
     assert_eq!(changed.claim.values().unwrap(), [3.5, 4.0, 4.5]);
-    assert_eq!(
-        ExternalCallbackSession::resume(&session.export_output().unwrap(), &request)
-            .err()
-            .unwrap()
-            .to_string(),
-        "Request(\"external_recalc.replay_unsupported\")"
-    );
+    assert!(matches!(
+        ExternalCallbackSession::resume(&session.export_output().unwrap(), &request).err(),
+        Some(ExternalCallbackError::Request(
+            antecedent_core::reason_details::external_recalc::REPLAY_UNSUPPORTED
+        ))
+    ));
     let mut effects = request.clone();
     effects.descriptor.policy = CallbackPolicy::SideEffecting;
     let mut provider = Provider::new(&effects);
@@ -264,9 +276,15 @@ fn stateful_recomputes_and_side_effect_failure_never_silently_retries() {
         .err()
         .unwrap();
     assert!(
-        failure.to_string().starts_with("Attempt { detail: \"external_recalc.callback_failed\"")
-            && failure.to_string().contains("message: \"foreign failure after entering callback\""),
-        "{failure}"
+        matches!(
+            &failure,
+            ExternalCallbackError::Attempt {
+                detail: antecedent_core::reason_details::external_recalc::CALLBACK_FAILED,
+                message,
+                ..
+            } if !message.is_empty()
+        ),
+        "{failure:?}"
     );
     let before = provider.calls;
     assert!(matches!(

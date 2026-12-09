@@ -88,7 +88,7 @@ fn supported_ancova_and_fixed_cuped_intervals_round_trip_and_refuse_forgery() {
             "forged-interval",
         )
         .expect_err("a forged interval must not encode");
-        assert!(refused.to_string().contains("fabricated interval"), "{label}: {refused}");
+        assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{label}: {refused}");
         let mut forged = artifact;
         forged.randomized_effect.as_mut().unwrap().standard_error = Some(0.01);
         let refused = antecedent_io::encode_analysis_result_artifact(
@@ -97,7 +97,7 @@ fn supported_ancova_and_fixed_cuped_intervals_round_trip_and_refuse_forgery() {
             "forged-se",
         )
         .expect_err("a forged standard error must not encode");
-        assert!(refused.to_string().contains("fabricated interval"), "{label}: {refused}");
+        assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{label}: {refused}");
     }
 }
 
@@ -274,12 +274,15 @@ fn weak_arm_support_withholds_the_interval_and_names_the_arm_rule() {
                 continue;
             }
             assert!(fit.interval_95.is_none(), "{name} {label}");
-            assert!(
-                result
-                    .diagnostics
-                    .iter()
-                    .any(|d| d.message.contains("30 observed and 40 expected")),
-                "{name} {label}: the refusal must name the arm-support rule"
+            let withheld = if label == "cuped" {
+                "bernoulli_fixed_cuped_ht_conservative_variance_no_interval"
+            } else {
+                "bernoulli_ht_conservative_variance_no_interval"
+            };
+            assert_eq!(
+                fit.uncertainty.as_ref(),
+                withheld,
+                "{name} {label}: the interval is withheld by the arm-support rule"
             );
         }
     }

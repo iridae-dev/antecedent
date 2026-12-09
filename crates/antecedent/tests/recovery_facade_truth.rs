@@ -15,7 +15,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     reason = "the BCa reference reproduces the declared exact-tie convention; fixture counts are small"
@@ -561,7 +560,8 @@ fn the_compiled_sampled_bca_interval_matches_the_every_row_delete_one_reference(
     let sum3 = every_row.iter().map(|x| (mean - x).powi(3)).sum::<f64>();
     assert!((bca.acceleration - sum3 / (6.0 * sum2.powf(1.5))).abs() < 1e-10);
     let below = result.replicate_effects.iter().filter(|x| **x < result.effect).count();
-    let ties = result.replicate_effects.iter().filter(|x| **x == result.effect).count();
+    let ties =
+        result.replicate_effects.iter().filter(|x| x.to_bits() == result.effect.to_bits()).count();
     let z0 = reference_normal_inverse((below as f64 + 0.5 * ties as f64) / 2000.0);
     assert!((bca.bias_correction - z0).abs() < 1e-7);
     let mut sorted = result.replicate_effects.clone();
@@ -651,7 +651,7 @@ fn the_measured_sampled_replay_publishes_the_effect_recomputed_from_the_row_coun
     assert_eq!(scalar.name, "recovered_effect");
     let truth = independent_effect(&data.rows);
     assert!((scalar.point - truth).abs() < 1e-12, "{} vs hand {truth}", scalar.point);
-    assert_eq!(scalar.level, 0.95);
+    assert_eq!(scalar.level.to_bits(), 0.95_f64.to_bits());
     assert_eq!(scalar.lower.to_bits(), source.interval.lower.to_bits());
     assert_eq!(scalar.upper.to_bits(), source.interval.upper.to_bits());
     assert!(scalar.lower < scalar.point && scalar.point < scalar.upper);

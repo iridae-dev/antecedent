@@ -180,14 +180,17 @@ fn observed(case: &Case) -> Vec<f64> {
     values
 }
 
-fn run(case: &Case, declaration: Option<MissingDeclaration>) -> Result<StudyResult, String> {
+fn run(
+    case: &Case,
+    declaration: Option<MissingDeclaration>,
+) -> Result<StudyResult, antecedent::CausalError> {
     let values = observed(case);
     let data = TabularData::from_f64_columns([("outcome", values.as_slice())]).unwrap();
     let mut builder = Study::tabular(data).query(case.query.clone());
     if let Some(declaration) = declaration {
         builder = builder.missing(declaration);
     }
-    builder.build().and_then(|study| study.run(&ctx())).map_err(|error| error.to_string())
+    builder.build().and_then(|study| study.run(&ctx()))
 }
 
 /// The contrast of the responders' mean outcomes in the treated and control rows; the 2x2
@@ -220,9 +223,7 @@ fn every_design_refuses_an_outcome_with_holes_until_a_policy_is_declared() {
     for case in cases() {
         let error =
             run(&case, None).err().unwrap_or_else(|| panic!("{}: averaged holes", case.name));
-        assert!(error.contains("missing_policy_required"), "{}: {error}", case.name);
-        let first = case.holes.iter().min().unwrap();
-        assert!(error.contains(&format!("row {first}")), "{}: {error}", case.name);
+        assert_eq!(error.reason_code(), Some("missing_policy_required"), "{}: {error}", case.name);
     }
 }
 

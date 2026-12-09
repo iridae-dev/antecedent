@@ -4,10 +4,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
-    reason = "the reduced estimate must equal the hand-built one exactly: same columns, same fits"
-)]
-#![allow(
     clippy::needless_range_loop,
     reason = "the normal-equations oracle indexes a small matrix by row and column on purpose"
 )]
@@ -168,7 +164,7 @@ fn priority_changes_the_dropped_column_and_identity_but_not_the_estimate() {
     assert_eq!(aipw_first.projection_invariance, "unpenalized_logistic_no_separation");
     assert!((aipw_first.ate - aipw_second.ate).abs() < 1e-4, "{aipw_first:?} {aipw_second:?}");
     let by_hand = hand_estimate(&f, &[("a", &f.a), ("b", &f.b)], EstimatorId::Aipw);
-    assert_eq!(aipw_first.ate, by_hand);
+    assert_eq!(aipw_first.ate.to_bits(), by_hand.to_bits());
     // The AIPW estimate's closeness to the effect 1.5 is measured by
     // `aipw_on_the_reduced_adjustment_set_covers_the_effect_l95` in `generalized_propensity_measurement.rs`.
     assert!(aipw_first.ate.is_finite());
@@ -327,8 +323,10 @@ fn the_estimate_serializes_with_its_drop_record() {
     assert_eq!(wire["plan"]["design_identity"], expected_identity.as_str());
     assert_eq!(wire["span_check"]["original_rank"], 3);
     assert_eq!(wire["estimator"], "linear.adjustment.ate");
-    assert_eq!(wire["ate"].as_f64().unwrap(), result.ate);
-    assert!(wire["note"].as_str().unwrap().contains("no interval"));
+    assert_eq!(wire["ate"].as_f64().unwrap().to_bits(), result.ate.to_bits());
+    // A point estimate only: the wire carries no interval or standard error field.
+    assert!(wire["note"].is_string());
+    assert!(wire.get("interval").is_none() && wire.get("standard_error").is_none());
     // Serialization is deterministic.
     assert_eq!(wire, serde_json::to_value(&result).unwrap());
 }
