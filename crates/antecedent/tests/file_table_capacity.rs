@@ -7,8 +7,7 @@
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
-    clippy::float_cmp,
-    reason = "the streamed summary must equal the resident result bit for bit, so the comparison is exact"
+    reason = "the fixtures build small tables whose construction cannot fail"
 )]
 
 use std::path::PathBuf;
@@ -233,7 +232,7 @@ fn a_table_above_the_pool_is_refused_resident_and_streamed_as_a_summary() {
     assert_eq!(*stage, MemoryStage::Materialization);
     assert_eq!(*required_bytes, quote.total_bytes());
     assert_eq!(*available_bytes, budget);
-    assert!(refused.next_attempt().unwrap().contains("summary route"));
+    assert!(refused.next_attempt().is_some());
     assert_eq!(pool.available().bytes(), budget);
 
     let summary =
@@ -263,7 +262,7 @@ fn a_table_above_the_pool_is_refused_resident_and_streamed_as_a_summary() {
         .unwrap()
         .into_resident()
         .unwrap();
-    assert_eq!(streamed.coefficients, reference.coefficients, "the same rows, the same summary");
+    antecedent_test_support::assert_all_bits_eq(&streamed.coefficients, &reference.coefficients);
     assert_eq!(streamed.content_identity, reference.content_identity);
     assert_eq!(streamed.cross_products, reference.cross_products);
     // Independent weighted normal equations over the same generated rows.

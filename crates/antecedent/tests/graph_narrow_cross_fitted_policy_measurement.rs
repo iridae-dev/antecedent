@@ -53,13 +53,7 @@ fn fold_policy_average_value(
             let i = usize::try_from(row).expect("row index fits usize");
             let slot = &mut stratum[usize::from(x[i] > 0.0)];
             if let Some(previous) = slot {
-                #[allow(
-                    clippy::float_cmp,
-                    reason = "a fold policy of x alone returns the identical action for every row in a stratum"
-                )]
-                {
-                    assert_eq!(*previous, action);
-                }
+                assert_eq!((*previous).to_bits(), action.to_bits());
             } else {
                 *slot = Some(action);
             }

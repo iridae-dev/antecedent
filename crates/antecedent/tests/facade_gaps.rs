@@ -392,7 +392,7 @@ fn auto_multi_estimand_requires_unique_match() {
     // `RdSharp` is a real estimator that an auto backdoor identification on a chain
     // never produces an estimand for, so selection must refuse rather than guess.
     let err = select_estimand(&id, EstimatorId::RdSharp).unwrap_err();
-    assert!(err.to_string().contains("estimands"), "{err}");
+    assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
     let _ = data;
 }
 
@@ -430,7 +430,7 @@ fn generalized_adjustment_on_dag_errors_clearly() {
         &CausalQuery::AverageEffect(q),
     )
     .unwrap_err();
-    assert!(err.to_string().contains("PAG"));
+    assert!(matches!(err, antecedent::CausalError::Unsupported { .. }), "{err}");
 }
 
 #[test]

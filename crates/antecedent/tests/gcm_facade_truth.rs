@@ -27,10 +27,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
-    reason = "the fixtures check exact values; design dimensions are small"
+    reason = "design dimensions are small"
 )]
 
 use std::sync::Arc;
@@ -387,7 +386,11 @@ fn published_graph_falsification_matches_the_exact_reference() {
             .map(|c| c.as_u64().unwrap() as u32)
             .collect();
         assert_eq!(got, want_counts, "{name}");
-        assert_eq!(report.p_value.unwrap(), d["p_value"].as_f64().unwrap(), "{name}");
+        assert_eq!(
+            report.p_value.unwrap().to_bits(),
+            d["p_value"].as_f64().unwrap().to_bits(),
+            "{name}"
+        );
         let wanted = d["evidence"].as_array().unwrap();
         assert_eq!(report.evidence.len(), wanted.len(), "{name}");
         for (ev, want) in report.evidence.iter().zip(wanted) {
@@ -611,7 +614,7 @@ fn published_weighting_do_sample_matches_the_definition_reference() {
                 case["degenerate"].as_bool().unwrap(),
                 "{name}"
             );
-            assert_eq!(got.values.to_vec(), y, "{name}: every unit is retained");
+            antecedent_test_support::assert_all_bits_eq(&got.values, &y);
         }
     });
 }
@@ -880,7 +883,11 @@ fn published_interventional_sample_obeys_the_planted_structural_equations() {
         let (x0, x1, x2) =
             (batch.column(0).unwrap(), batch.column(1).unwrap(), batch.column(2).unwrap());
         for r in 0..DRAWS {
-            assert_eq!(x1[r], 0.25, "draw {r}: the intervened node holds its set value");
+            assert_eq!(
+                x1[r].to_bits(),
+                0.25_f64.to_bits(),
+                "draw {r}: the intervened node holds its set value"
+            );
             let want = 0.25 + 0.5 * x0[r];
             assert!(
                 (x2[r] - want).abs() <= 1e-12 * (1.0 + x0[r].abs()),

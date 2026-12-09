@@ -11,7 +11,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     reason = "integration test builds deterministic fixtures from small counts"
 )]
@@ -144,7 +143,7 @@ fn the_white_innovation_posterior_replays_and_matches_least_squares() {
         .unwrap();
     let (result, consumed) =
         replay(&prepared, &|p, ctx| p.estimate_series(&data, ctx).unwrap(), "white-innovation");
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
 
     // Least squares of y_t on x_{t-1}, rows 1..N, from the raw series.
     let n = (N - 1) as f64;
@@ -235,7 +234,7 @@ fn the_sequential_contrast_replays_and_matches_the_numpy_reference() {
     // The independent consumer recovers the same contrast and standard error.
     let wire = consumed.body.sequential_contrast.as_ref().expect("sequential contrast section");
     assert_eq!(wire.contrast.to_bits(), fit.contrast.to_bits());
-    assert_eq!(wire.standard_error, fit.standard_error);
+    assert_eq!(wire.standard_error.map(f64::to_bits), fit.standard_error.map(f64::to_bits));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -294,11 +293,11 @@ fn the_history_match_replays_and_matches_the_brute_force_donor_search() {
     // Brute force: each treated row takes the nearest untreated donor of its period within the
     // caliper (Euclidean distance on the history); the contrast is the weighted mean difference.
     let (mut weighted, mut total, mut matched) = (0.0, 0.0, Vec::new());
-    for (i, q) in rows.iter().enumerate().filter(|(_, r)| r.3 == 1.0) {
+    for (i, q) in rows.iter().enumerate().filter(|(_, r)| r.3.to_bits() == 1.0_f64.to_bits()) {
         let donor = rows
             .iter()
             .enumerate()
-            .filter(|(_, d)| d.3 == 0.0 && d.0 == q.0)
+            .filter(|(_, d)| d.3.to_bits() == 0.0_f64.to_bits() && d.0.to_bits() == q.0.to_bits())
             .map(|(j, d)| (j, ((q.1[0] - d.1[0]).powi(2) + (q.1[1] - d.1[1]).powi(2)).sqrt()))
             .filter(|(_, dist)| *dist <= caliper)
             .min_by(|a, b| a.1.total_cmp(&b.1));
@@ -317,7 +316,7 @@ fn the_history_match_replays_and_matches_the_brute_force_donor_search() {
     close(fit.standard_error.unwrap(), 2.096_440_251_568_134, 1e-12, "Abadie-Imbens se");
     let wire = consumed.body.history_match.as_ref().expect("history match section");
     assert_eq!(wire.contrast.to_bits(), fit.contrast.to_bits());
-    assert_eq!(wire.standard_error, fit.standard_error);
+    assert_eq!(wire.standard_error.map(f64::to_bits), fit.standard_error.map(f64::to_bits));
 }
 
 // ---------------------------------------------------------------------------------------------

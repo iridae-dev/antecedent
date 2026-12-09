@@ -12,7 +12,6 @@
 //! * The binary and multi-action net-value routes, run on every assignment of a small
 //!   randomized evaluation, average to the true net policy, reference and incremental values.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(clippy::float_cmp, reason = "dyadic fixtures are compared exactly")]
 
 use std::sync::Arc;
 

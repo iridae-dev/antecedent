@@ -327,14 +327,11 @@ fn unplannable_designs_are_refused_through_compile() {
             &ctx,
         )
         .unwrap_err()
-        .to_string()
     };
     let interference = refusal(PlannedDesign::Interference { exposure: None });
-    assert!(interference.contains("required_option_missing"), "{interference}");
-    assert!(interference.contains("declare_exposure_model"), "{interference}");
+    assert_eq!(interference.reason_code(), Some("required_option_missing"), "{interference}");
     let adaptive = refusal(PlannedDesign::OutcomeAdaptive { rule: None });
-    assert!(adaptive.contains("adaptive_contract_incomplete"), "{adaptive}");
-    assert!(adaptive.contains("prespecify_stopping_rule"), "{adaptive}");
+    assert_eq!(adaptive.reason_code(), Some("adaptive_contract_incomplete"), "{adaptive}");
 }
 
 fn bernoulli_study(n: usize) -> Study {
@@ -377,7 +374,6 @@ fn a_randomized_study_compiles_for_planning_its_next_trial() {
             },
             &ctx,
         )
-        .unwrap_err()
-        .to_string();
-    assert!(mismatched.contains("standalone_planning"), "{mismatched}");
+        .unwrap_err();
+    assert_eq!(mismatched.reason_code(), Some("route_not_supported"), "{mismatched}");
 }

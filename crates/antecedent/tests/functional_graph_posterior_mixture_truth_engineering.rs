@@ -15,8 +15,8 @@ use antecedent_core::{
 };
 use antecedent_data::TabularData;
 use antecedent_discovery::{
-    GraphPosterior, GraphPosteriorAtomKind, SamplingSummary, adjacency_mask_from_admg,
-    adjacency_mask_from_cpdag, set_edge,
+    DiscoveryError, GraphPosterior, GraphPosteriorAtomKind, SamplingSummary,
+    adjacency_mask_from_admg, adjacency_mask_from_cpdag, set_edge,
 };
 use antecedent_graph::{Admg, Cpdag, DenseNodeId};
 use antecedent_prob::InferenceDiagnostics;
@@ -402,6 +402,6 @@ fn a_bow_atom_cannot_enter_a_graph_posterior() {
     let mut g = Admg::with_variables(2);
     g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
     g.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    let error = adjacency_mask_from_admg(&g).unwrap_err().to_string();
-    assert!(error.contains("bow"), "{error}");
+    let error = adjacency_mask_from_admg(&g).unwrap_err();
+    assert!(matches!(error, DiscoveryError::Unsupported { .. }), "{error}");
 }
