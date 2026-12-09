@@ -616,7 +616,14 @@ fn report_admission_includes_reports_and_keeps_path_only_route() {
     let unlimited = ctx();
     assert!(admit(&compiled, &policy, 64, 4096, true, 0, &unlimited).is_ok());
     let huge = SdeSimulationPolicy { steps: 65_536, output_every: 1, ..policy.clone() };
-    assert!(admit(&compiled, &huge, 64, 4096, true, 0, &unlimited).is_err());
+    // The work of the huge run is charged to the context's fit work limit.
+    let tight_work = ctx().with_fit_work_limit(1_000_000);
+    assert!(admit(&compiled, &huge, 64, 4096, true, 0, &tight_work).is_err());
+    // A run past the old fixed path and step-evaluation caps is admitted at the default limits.
+    let wide = SdeSimulationPolicy { paths: 2_000_000, ..policy.clone() };
+    assert!(admit(&compiled, &wide, 1, 0, false, 0, &unlimited).is_ok());
+    // And the retained bytes are refused by the memory limit alone.
+    assert!(admit(&compiled, &wide, 1, 0, false, 0, &limited).is_err());
     let cancelled = ctx();
     cancelled.cancellation.cancel();
     assert!(numerical_error(|_, _, _| 0.0, |_, _, _| 0.0, 2, 1, 1, 0.1, 0.05, &cancelled).is_err());
@@ -841,15 +848,16 @@ fn simulation_results_keep_their_bytes_in_the_pool_until_the_last_holder_drops()
 
 #[test]
 fn world_plans_are_admitted_before_they_are_built() {
+    const WIDE_KNOTS: usize = 4096;
     let compiled = cir_system().compile().unwrap();
     let mut wide = SdeWorld { id: "wide".into(), actions: vec![], inputs: vec![] };
     wide.actions = vec![SdeAction {
         variable: 0,
-        times: (0..MAX_SDE_KNOTS).map(|k| k as f64 * 0.01).collect(),
-        values: vec![10.0; MAX_SDE_KNOTS],
+        times: (0..WIDE_KNOTS).map(|k| k as f64 * 0.01).collect(),
+        values: vec![10.0; WIDE_KNOTS],
     }];
     let bytes = compiled.system().world_plan_bytes(&wide);
-    assert!(bytes >= (MAX_SDE_KNOTS * 16) as u64);
+    assert!(bytes >= (WIDE_KNOTS * 16) as u64);
     let bare = SdeWorld { id: "bare".into(), actions: vec![], inputs: vec![] };
     assert!(compiled.system().world_plan_bytes(&bare) < bytes);
 

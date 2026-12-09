@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::mechanism_expr::MechanismExpression;
 
-use super::{MAX_SDE_KNOTS, SdeError, SdeInput, SdeSystem, bad, unsupported};
+use super::{SdeError, SdeInput, SdeSystem, bad, unsupported};
 
 /// A sustained `do(X_i = value)` that follows a piecewise-constant schedule.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -233,7 +233,6 @@ impl SdeSystem {
             let n = action.times.len();
             if action.variable >= d
                 || n == 0
-                || n > MAX_SDE_KNOTS
                 || action.values.len() != n
                 || action.times.iter().chain(&action.values).any(|v| !v.is_finite())
                 || action.times.windows(2).any(|w| w[1] <= w[0])
