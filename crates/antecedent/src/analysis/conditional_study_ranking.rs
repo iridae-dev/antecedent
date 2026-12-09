@@ -642,3 +642,16 @@ mod tests {
         assert!(validate(&heavy, &source, larger).is_ok());
     }
 }
+
+#[cfg(test)]
+mod context_limit_tests {
+    use super::*;
+
+    #[test]
+    fn the_default_context_gives_the_default_budget() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        assert_eq!(ConditionalRankingLimits::in_context(&ctx), ConditionalRankingLimits::default());
+        let small = ctx.with_memory_limit(Some(1024));
+        assert_eq!(ConditionalRankingLimits::in_context(&small).max_bytes, 1024);
+    }
+}

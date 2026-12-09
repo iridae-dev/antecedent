@@ -167,3 +167,11 @@ def test_family_table_observes_execution_cancellation():
         pc.family_table(
             [estimate], alignment="family-cancel", execution=antecedent.Execution(cancel=token)
         )
+
+
+def test_an_explicit_row_count_replaces_the_library_default():
+    a = pc.FamilyEstimate("a", 0.4, 0.1, factors=(("model", "model-a"),))
+    default = pc.family_table([a], alignment="family-rows")
+    explicit = pc.family_table([a], alignment="family-rows", rows=64)
+    assert table_array(default).shape == (ROWS, 1)
+    assert table_array(explicit).shape == (64, 1)

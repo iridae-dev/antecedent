@@ -4693,3 +4693,27 @@ mod question_tests {
         assert_ne!(base, mean_decision_question(&contract, b"source", "id2"));
     }
 }
+
+#[cfg(test)]
+mod byte_bound_tests {
+    use super::*;
+
+    #[test]
+    fn the_default_context_keeps_the_receipt_and_portable_byte_bounds() {
+        let ctx = ExecutionContext::for_tests(1);
+        assert!(!bundle_bytes_exceed(&ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES));
+        assert!(bundle_bytes_exceed(&ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES + 1));
+        assert!(!portable_bytes_exceed(&ctx, PORTABLE_DECISION_BASELINE_BYTES));
+        assert!(portable_bytes_exceed(&ctx, PORTABLE_DECISION_BASELINE_BYTES + 1));
+    }
+
+    #[test]
+    fn a_memory_limit_and_a_work_limit_move_the_bound() {
+        let limited = ExecutionContext::for_tests(1).with_memory_limit(Some(1024));
+        assert!(bundle_bytes_exceed(&limited, 1025));
+        assert!(!bundle_bytes_exceed(&limited, 1024));
+        let doubled = ExecutionContext::for_tests(1)
+            .with_composition_work_limit(2 * ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT);
+        assert!(!bundle_bytes_exceed(&doubled, BUNDLE_RECOMPUTE_BASELINE_BYTES + 1));
+    }
+}

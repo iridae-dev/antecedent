@@ -986,3 +986,17 @@ pub(super) fn component_law_digest(dependency: SemanticDigest, component: usize)
     law.bytes(dependency.as_bytes()).word(component as u64);
     SemanticDigest::from_bytes(law.finish())
 }
+
+#[cfg(test)]
+mod bias_cap_tests {
+    use super::*;
+
+    #[test]
+    fn the_default_context_enumerates_twelve_bias_components() {
+        let ctx = ExecutionContext::for_tests(1);
+        assert_eq!(max_bias_components(&ctx), 12);
+        let wider =
+            ctx.with_composition_work_limit(2 * ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT);
+        assert_eq!(max_bias_components(&wider), 13);
+    }
+}

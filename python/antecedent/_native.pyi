@@ -7471,16 +7471,6 @@ class ObservationRecoveryStage:
         seed: int = 0,
         cancel: CancellationToken | None = None,
     ) -> PreparedObservationRecoveryStage: ...
-    def prepare_empirical(
-        self,
-        law: Any,
-        requests: list[dict[str, float]] | None = None,
-        *,
-        max_operations: int | None = None,
-        max_depth: int | None = None,
-        seed: int = 0,
-        cancel: CancellationToken | None = None,
-    ) -> PreparedObservationRecoveryStage: ...
 
 class PreparedObservationRecoveryStage:
     def estimate(

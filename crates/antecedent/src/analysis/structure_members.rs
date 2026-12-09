@@ -1225,3 +1225,18 @@ fn member_key_unchecked(graph: &MemberGraph) -> [u8; 32] {
 #[cfg(test)]
 #[path = "structure_members_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod cap_tests {
+    use super::*;
+
+    #[test]
+    fn the_default_context_keeps_the_member_and_cyclic_step_caps() {
+        let ctx = ExecutionContext::for_tests(1);
+        assert_eq!(member_cap(&ctx), 1024);
+        assert_eq!(cyclic_id_steps(&ctx), 10_000);
+        let wider =
+            ctx.with_composition_work_limit(2 * ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT);
+        assert_eq!(member_cap(&wider), 2048);
+    }
+}

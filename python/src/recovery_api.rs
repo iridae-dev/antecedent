@@ -618,27 +618,6 @@ impl ObservationRecoveryStage {
             seed,
         })
     }
-
-    /// Counted laws are not supported on this route (a sampled provider is not supported):
-    /// preparation refuses.
-    #[pyo3(signature=(law, requests=None, *, max_operations=None, max_depth=None, seed=0, cancel=None))]
-    #[allow(clippy::too_many_arguments, clippy::unused_self, unused_variables)]
-    fn prepare_empirical(
-        &self,
-        law: &Bound<'_, PyAny>,
-        requests: Option<Vec<BTreeMap<String, f64>>>,
-        max_operations: Option<crate::bridge::Limit<usize>>,
-        max_depth: Option<crate::bridge::Limit<usize>>,
-        seed: u64,
-        cancel: Option<crate::PyCancellationToken>,
-    ) -> PyResult<PreparedObservationRecoveryStage> {
-        let max_operations = crate::bridge::default_operations(max_operations);
-        let max_depth = crate::bridge::default_depth(max_depth);
-        Err(recovery_err(&RecoveryError::new(
-            RecoveryDetail::EmpiricalNotSupported,
-            "counted laws are not supported on the recovery route: it publishes exact-law points only",
-        )))
-    }
 }
 
 /// A prepared recovery; estimation evaluates the frozen derivation.
