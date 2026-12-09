@@ -1,23 +1,23 @@
 //! Static-graph logical and physical compilation.
 
 use super::{
-    Admg, Arc, AverageEffectQuery, CausalError, CausalQuery, ConditionalEffectQuery, Cpdag, Dag,
-    EstimatorId, ExecutionContext, FrequentistAdmgConditional, GraphRef, IdentifierId,
-    Intervention, InterventionalDistributionQuery, LogicalAnalysisPlan, Pag,
+    Admg, Arc, AverageEffectQuery, CONDITIONAL_ESTIMATOR, CONDITIONAL_IDENTIFIER, CausalError,
+    CausalQuery, ConditionalEffectQuery, Cpdag, Dag, EstimatorId, ExecutionContext, GraphRef,
+    IdentifierId, Intervention, InterventionalDistributionQuery, LogicalAnalysisPlan, Pag,
     PathSpecificEffectQuery, PathSpecificMixedSource, PhysicalExecutionPlan, PlanId, ResponseQuery,
     StaticAdmgPathSpecificCompileInput, StaticAteCompileInput, StaticCpdagPathSpecificCompileInput,
     StaticCpdagResponseCompileInput, StaticDistributionCompileInput, StaticPagAteCompileInput,
     StaticPagPathSpecificCompileInput, StaticPagResponseCompileInput,
     StaticPathSpecificCompileInput, StaticResponseCompileInput, TableView, TabularData,
-    admg_has_bidirected, admg_without_latents_to_dag, compile_logical_admg_response,
-    compile_logical_codetermined_joint, compile_logical_distribution,
-    compile_logical_path_specific, compile_logical_path_specific_admg,
-    compile_logical_path_specific_cpdag, compile_logical_path_specific_pag,
-    compile_logical_static_ate, compile_logical_static_cpdag_ate,
-    compile_logical_static_cpdag_response, compile_logical_static_pag_ate,
-    compile_logical_static_pag_response, compile_logical_static_response,
-    compile_temporal_admg_conditional_bayesian, compile_temporal_admg_conditional_frequentist,
-    mixed_admg, path_specific_source_queries, reject_dag_only_on_pag, wire_pair,
+    admg_has_bidirected, admg_without_latents_to_dag, check_temporal_admg_conditional,
+    compile_logical_admg_response, compile_logical_codetermined_joint,
+    compile_logical_distribution, compile_logical_path_specific,
+    compile_logical_path_specific_admg, compile_logical_path_specific_cpdag,
+    compile_logical_path_specific_pag, compile_logical_static_ate,
+    compile_logical_static_cpdag_ate, compile_logical_static_cpdag_response,
+    compile_logical_static_pag_ate, compile_logical_static_pag_response,
+    compile_logical_static_response, mixed_admg, path_specific_source_queries,
+    reject_dag_only_on_pag, wire_pair,
 };
 
 impl super::super::Study {
@@ -393,15 +393,13 @@ impl super::super::Study {
     /// identified contrast; a different pair would answer another question.
     fn resolve_conditional_admg_ids(&self) -> Result<(IdentifierId, EstimatorId), CausalError> {
         let (identifier, estimator) = self.resolve_admg_ids();
-        if identifier != FrequentistAdmgConditional::IDENTIFIER
-            || estimator != FrequentistAdmgConditional::ESTIMATOR
-        {
+        if identifier != CONDITIONAL_IDENTIFIER || estimator != CONDITIONAL_ESTIMATOR {
             return Err(crate::compile_reason!(
                 "strategy_incompatible",
                 "an ADMG ConditionalEffect is identified by {:?} and evaluated by {:?}; got \
                  identifier {:?} and estimator {:?}",
-                FrequentistAdmgConditional::IDENTIFIER.as_str(),
-                FrequentistAdmgConditional::ESTIMATOR.as_str(),
+                CONDITIONAL_IDENTIFIER.as_str(),
+                CONDITIONAL_ESTIMATOR.as_str(),
                 identifier.as_str(),
                 estimator.as_str()
             ));
@@ -424,11 +422,7 @@ impl super::super::Study {
         if let GraphRef::TemporalAdmg(temporal) = self.graph.graph_ref() {
             // The contemporaneous projection must compile (a mean contrast, identified by IDC);
             // the plan below is then the projection's.
-            if self.settings.inference.is_bayesian() {
-                compile_temporal_admg_conditional_bayesian(temporal, q).map(drop)?;
-            } else {
-                compile_temporal_admg_conditional_frequentist(temporal, q).map(drop)?;
-            }
+            check_temporal_admg_conditional(temporal, q)?;
         }
         let admg = mixed_admg(self)?;
         if !admg_has_bidirected(&admg) {
