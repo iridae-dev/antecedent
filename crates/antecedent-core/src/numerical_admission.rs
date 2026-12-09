@@ -125,6 +125,18 @@ pub fn hmc_work_limit() -> u64 {
     })
 }
 
+/// Composition work ceiling from the active workflow, or the finite default.
+#[doc(hidden)]
+#[must_use]
+pub fn composition_work_limit() -> u64 {
+    ACTIVE.with(|active| {
+        active.borrow().context.as_ref().map_or(
+            ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT,
+            ExecutionContext::composition_work_limit,
+        )
+    })
+}
+
 /// General-ID recursion ceiling from the active workflow, or the finite default.
 #[doc(hidden)]
 #[must_use]

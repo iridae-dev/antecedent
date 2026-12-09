@@ -28,9 +28,13 @@
 
 use thiserror::Error;
 
-/// Most studies a synthesis routine accepts.
+/// Retired study-count cap, no longer read: the cost of a synthesis is charged against the
+/// execution's composition work limit instead.
+#[deprecated(note = "no longer enforced: synthesis work is bounded by the execution budget")]
 pub const MAX_STUDIES: usize = 256;
-/// Most support points of a declared between-study prior.
+/// Retired tau-support cap, no longer read: the cost of a synthesis is charged against the
+/// execution's composition work limit instead.
+#[deprecated(note = "no longer enforced: synthesis work is bounded by the execution budget")]
 pub const MAX_TAU_SUPPORT: usize = 4096;
 /// Label every [`DependenceEnvelope`] carries: it is an assumption range.
 pub const DEPENDENCE_ENVELOPE_LABEL: &str = "assumption_range";
@@ -141,19 +145,16 @@ pub struct GaussianStudyEstimate {
 /// This is a conservative construction, not an exactly nominal interval.
 ///
 /// # Errors
-/// Refuses fewer than two or more than [`MAX_STUDIES`] estimates, or nonfinite input.
+/// Refuses fewer than two estimates or nonfinite input.
 pub fn equal_study_gaussian(estimates: &[f64]) -> Result<GaussianStudyEstimate, SynthesisError> {
     let k = estimates.len();
     if k < 2 {
         return Err(SynthesisError::TooFewStudies { needed: 2, got: k });
     }
-    if k > MAX_STUDIES {
-        return Err(SynthesisError::Shape("more studies than the synthesis bound"));
-    }
     if estimates.iter().any(|y| !y.is_finite()) {
         return Err(SynthesisError::NonFinite("estimate"));
     }
-    #[allow(clippy::cast_precision_loss, reason = "study count is bounded by MAX_STUDIES")]
+    #[allow(clippy::cast_precision_loss, reason = "study counts are far below 2^52")]
     let count = k as f64;
     let estimate = estimates.iter().sum::<f64>() / count;
     let spread = estimates.iter().map(|y| (y - estimate).powi(2)).sum::<f64>();
@@ -180,6 +181,15 @@ pub struct CovarianceCheck {
     pub has_cross_covariance: bool,
 }
 
+/// Refuse a synthesis whose logical work exceeds the active workflow's composition work limit
+/// (the finite default outside a workflow).
+fn charge_synthesis_work(work: u128) -> Result<(), SynthesisError> {
+    if work > u128::from(antecedent_core::numerical_admission::composition_work_limit()) {
+        return Err(SynthesisError::Shape("synthesis work exceeds the composition work limit"));
+    }
+    Ok(())
+}
+
 fn check_summaries(estimates: &[f64], variances: &[f64]) -> Result<usize, SynthesisError> {
     let k = estimates.len();
     if k == 0 {
@@ -187,9 +197,6 @@ fn check_summaries(estimates: &[f64], variances: &[f64]) -> Result<usize, Synthe
     }
     if variances.len() != k {
         return Err(SynthesisError::Shape("estimates and variances differ in length"));
-    }
-    if k > MAX_STUDIES {
-        return Err(SynthesisError::Shape("more studies than the synthesis bound"));
     }
     if estimates.iter().any(|v| !v.is_finite()) {
         return Err(SynthesisError::NonFinite("estimate"));
@@ -262,9 +269,11 @@ fn symmetric_eigenvalues(matrix: &[f64], k: usize) -> Result<Vec<f64>, Synthesis
 /// [`SynthesisError`] naming the first defect; a non-positive-semidefinite
 /// matrix is refused, never repaired.
 pub fn check_covariance(covariance: &[f64], k: usize) -> Result<CovarianceCheck, SynthesisError> {
-    if k == 0 || k > MAX_STUDIES {
-        return Err(SynthesisError::Shape("study count outside 1..=MAX_STUDIES"));
+    if k == 0 {
+        return Err(SynthesisError::Shape("study count must be at least 1"));
     }
+    // Cyclic Jacobi: up to `MAX_JACOBI_SWEEPS` sweeps of `k^3` rotation work each.
+    charge_synthesis_work((k as u128).saturating_pow(3).saturating_mul(MAX_JACOBI_SWEEPS as u128))?;
     if covariance.len() != k * k {
         return Err(SynthesisError::Shape("covariance is not k x k"));
     }
@@ -683,11 +692,13 @@ pub fn hierarchical_normal_borrowing(
         ));
     }
     let n = tau_prior.support.len();
-    if n == 0 || n > MAX_TAU_SUPPORT || tau_prior.probabilities.len() != n {
+    if n == 0 || tau_prior.probabilities.len() != n {
         return Err(SynthesisError::InvalidPrior(
-            "tau prior support and probabilities disagree or exceed the bound",
+            "tau prior support and probabilities disagree or are empty",
         ));
     }
+    // One conditional posterior per support point, each reading every study.
+    charge_synthesis_work((n as u128).saturating_mul(k as u128 + 1))?;
     if tau_prior.support.iter().any(|t| !t.is_finite() || *t < 0.0) {
         return Err(SynthesisError::InvalidPrior("tau support must be finite and nonnegative"));
     }
@@ -935,9 +946,6 @@ fn check_equicorrelated_inputs(
     if standard_errors.len() != k {
         return Err(SynthesisError::Shape("estimates and standard errors differ in length"));
     }
-    if k > MAX_STUDIES {
-        return Err(SynthesisError::Shape("more studies than the synthesis bound"));
-    }
     if estimates.iter().any(|v| !v.is_finite()) {
         return Err(SynthesisError::NonFinite("estimate"));
     }
@@ -1069,7 +1077,7 @@ mod equal_study_tests {
         assert!(equal_study_gaussian(&[]).is_err());
         assert!(equal_study_gaussian(&[1.0]).is_err());
         assert!(equal_study_gaussian(&[1.0, f64::NAN]).is_err());
-        assert!(equal_study_gaussian(&vec![0.0; MAX_STUDIES + 1]).is_err());
+        assert!(equal_study_gaussian(&vec![0.0; 1000]).is_ok());
         assert!(equal_study_gaussian(&[f64::MAX, f64::MAX]).is_err());
         assert_eq!(
             equal_study_gaussian(&[2.0, 2.0]).unwrap().variance.to_bits(),
