@@ -108,7 +108,7 @@ fn witness_json(
             })
             .collect::<Vec<_>>()
     };
-    let check = verify_recovery_witness(graph, query, witness).ok();
+    let check = verify_recovery_witness(graph, query, witness);
     serde_json::json!({
         "outcome": "nonrecoverable",
         "reason": RecoveryDetail::NonrecoverableWitness.reason_code(),
@@ -116,7 +116,10 @@ fn witness_json(
         "self_censoring_edge": [name(names, VariableId::from_raw(witness.edge.0)), name(names, VariableId::from_raw(witness.edge.1))],
         "first_model": model(&witness.first),
         "second_model": model(&witness.second),
-        "verified": check.as_ref().map(|c| serde_json::json!({
+        // A witness whose verification refused is reported with the refusal, not as unverified
+        // without a reason.
+        "verification_refusal": check.as_ref().err().map(ToString::to_string),
+        "verified": check.as_ref().ok().map(|c| serde_json::json!({
             "observed_cells_equal": c.observed_cells,
             "differing_target_cell": c.differing_cell.iter().map(|(v, l)| (name(names, *v), *l)).collect::<BTreeMap<_, _>>(),
             "target_masses": [c.masses.0.to_string(), c.masses.1.to_string()],
@@ -138,6 +141,10 @@ fn distribution_json(point: &ExactDistribution, names: &[String]) -> serde_json:
         "atoms": point.atoms.iter().map(|row| row.iter().map(level).collect::<Vec<_>>()).collect::<Vec<_>>(),
         "probabilities": point.probabilities.as_ref(),
         "means": point.outcomes.iter().map(|v| (name(names, *v), serde_json::json!(point.mean(*v).ok()))).collect::<serde_json::Map<_, _>>(),
+        // A mean that cannot be formed is null above; its refusal is named here.
+        "mean_refusals": point.outcomes.iter().filter_map(|v| {
+            point.mean(*v).err().map(|e| (name(names, *v), serde_json::json!(e.to_string())))
+        }).collect::<serde_json::Map<_, _>>(),
     })
 }
 

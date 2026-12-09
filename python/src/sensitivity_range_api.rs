@@ -137,6 +137,8 @@ fn outcome_json(
             "sigma_mediator": summary.sigma_mediator,
             "rho_tilde": summary.rho_tilde,
             "indirect_at_zero": summary.acme(0.0).ok().map(finite),
+            // The null above is a refusal, not an absent quantity: say which.
+            "indirect_at_zero_refusal": summary.acme(0.0).err().map(|e| e.to_string()),
             "range": range_json(range),
         }),
         SensitivityRangeOutcome::MediationComponent { components, range } => {
