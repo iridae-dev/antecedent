@@ -43,14 +43,11 @@ fn dose_context(
     if threads == Some(0) {
         return Err(value_err("threads must be positive"));
     }
-    let mut ctx = antecedent::prelude::ExecutionContext::production(
-        0,
-        threads.unwrap_or_else(antecedent::execution::default_user_threads),
-    );
+    let mut ctx = crate::execution_api::context_with_threads(0, threads);
+    crate::apply_cancel(&mut ctx, cancel);
     if max_bytes.is_some() {
         ctx.set_memory_limit(max_bytes);
     }
-    crate::apply_cancel(&mut ctx, cancel);
     Ok(ctx)
 }
 

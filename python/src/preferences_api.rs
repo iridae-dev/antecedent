@@ -2083,8 +2083,9 @@ impl PyCompiledPreferenceDecision {
         }
         let admission = match seed {
             Some(seed) => crate::transport_common::execution_context(seed, memory_bytes, cancel),
-            None => first_context
-                .unwrap_or_else(|| antecedent::prelude::ExecutionContext::production_default(0)),
+            None => first_context.unwrap_or_else(|| {
+                crate::transport_common::execution_context(0, memory_bytes, cancel)
+            }),
         };
         let compiled = std::sync::Arc::clone(&self.inner);
         crate::detach_catch(py, move || {

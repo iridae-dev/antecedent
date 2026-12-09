@@ -48,13 +48,7 @@ struct PreparedLearnedTrial {
 }
 impl PreparedLearnedTrial {
     fn ctx(&self, cancel: Option<crate::PyCancellationToken>) -> ExecutionContext {
-        let mut ctx = ExecutionContext::production_default(self.seed);
-        if self.memory_bytes.is_some() {
-            ctx.set_memory_limit(self.memory_bytes);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
-        ctx
+        crate::transport_common::execution_context(self.seed, self.memory_bytes, cancel)
     }
     fn estimate_payload(
         slf: &Bound<'_, Self>,
@@ -153,12 +147,7 @@ impl PreparedLearnedTrial {
         let (diagram, query) =
             trial_request(graph, selections, source, target, treatment, outcome)?;
         let options: TrialAipwOptions = serde_json::from_str(&options).map_err(err)?;
-        let mut ctx = ExecutionContext::production_default(seed);
-        if memory_bytes.is_some() {
-            ctx.set_memory_limit(memory_bytes);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
+        let ctx = crate::transport_common::execution_context(seed, memory_bytes, cancel);
         let inner = self
             .inner
             .as_ref()
@@ -300,12 +289,7 @@ fn prepare_learned_trial(
     let (diagram, query) = trial_request(graph, selections, source, target, treatment, outcome)?;
     let input = parse_input(data, &graph.names)?;
     let options: TrialAipwOptions = serde_json::from_str(&options).map_err(err)?;
-    let mut ctx = ExecutionContext::production_default(seed);
-    if memory_bytes.is_some() {
-        ctx.set_memory_limit(memory_bytes);
-    }
-    crate::apply_cancel(&mut ctx, cancel);
-    crate::execution_api::apply(&mut ctx);
+    let ctx = crate::transport_common::execution_context(seed, memory_bytes, cancel);
     let inner =
         antecedent::StudyBuilder::learned_trial_transport(diagram, query, input, options, &ctx)
             .map_err(err)?;

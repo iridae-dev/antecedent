@@ -150,7 +150,7 @@ impl NativeMeasuredInference {
                     .map_err(crate::py_msg)
                 }
                 "mnar_fixed_shift_interval" => {
-                    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+                    let ctx = crate::execution_api::context(0);
                     // The source this measured inference already admitted; projecting it admits
                     // nothing new.
                     #[allow(

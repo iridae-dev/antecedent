@@ -25,7 +25,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, Intervention, OutcomeFunctional, TargetPopulation, VariableId,
+    AverageEffectQuery, CausalQuery, ExecutionContext, Intervention, OutcomeFunctional, TargetPopulation, VariableId,
     reason_code,
 };
 use antecedent_data::TableView;
@@ -207,12 +207,36 @@ fn run_ids<T: TableView>(
 ///
 /// `mnar_sensitivity.invalid_data` for an unknown or non-numeric column, otherwise the refusals
 /// of [`mnar_sensitivity`].
+#[deprecated(since = "3.1.0", note = "use mnar_sensitivity_for_table_in; removed in 4.0")]
 pub fn mnar_sensitivity_for_table<T: TableView>(
     table: &T,
     treatment: &str,
     outcome: &str,
     covariates: &[&str],
     spec: &MnarSensitivitySpec,
+) -> Result<MnarSensitivityResult, MnarSensitivityError> {
+    mnar_sensitivity_for_table_in(
+        table,
+        treatment,
+        outcome,
+        covariates,
+        spec,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`mnar_sensitivity_for_table`] under the execution context `ctx`: its work limits, memory
+/// admission, cancellation and seed.
+///
+/// # Errors
+/// As [`mnar_sensitivity_for_table`].
+pub fn mnar_sensitivity_for_table_in<T: TableView>(
+    table: &T,
+    treatment: &str,
+    outcome: &str,
+    covariates: &[&str],
+    spec: &MnarSensitivitySpec,
+    ctx: &ExecutionContext,
 ) -> Result<MnarSensitivityResult, MnarSensitivityError> {
     let id_of = |name: &str| {
         table.schema().id_of(name).map_err(|error| unreadable(format!("column `{name}`: {error}")))
@@ -225,7 +249,7 @@ pub fn mnar_sensitivity_for_table<T: TableView>(
         id_of(outcome)?,
         &covariates,
         spec,
-        &crate::analysis::supplied_terminal::ambient_context(),
+        ctx,
     )
 }
 
@@ -311,10 +335,30 @@ fn unsupported_coordinates(query: &AverageEffectQuery) -> Vec<&'static str> {
 /// `mnar_sensitivity.unsupported_query`, `mnar_sensitivity.unsupported_target`,
 /// `mnar_sensitivity.graph_not_supported`, `mnar_sensitivity.adjustment_not_valid`,
 /// otherwise the refusals of [`mnar_sensitivity`].
+#[deprecated(since = "3.1.0", note = "use mnar_sensitivity_for_study_in; removed in 4.0")]
 pub fn mnar_sensitivity_for_study(
     study: &Study,
     adjustment: &[VariableId],
     spec: &MnarSensitivitySpec,
+) -> Result<MnarSensitivityResult, MnarSensitivityError> {
+    mnar_sensitivity_for_study_in(
+        study,
+        adjustment,
+        spec,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`mnar_sensitivity_for_study`] under the execution context `ctx`: its work limits, memory
+/// admission, cancellation and seed.
+///
+/// # Errors
+/// As [`mnar_sensitivity_for_study`].
+pub fn mnar_sensitivity_for_study_in(
+    study: &Study,
+    adjustment: &[VariableId],
+    spec: &MnarSensitivitySpec,
+    ctx: &ExecutionContext,
 ) -> Result<MnarSensitivityResult, MnarSensitivityError> {
     let (CausalQuery::AverageEffect(query), DataInput::Tabular(table)) =
         (&study.query, &study.data)
@@ -361,7 +405,7 @@ pub fn mnar_sensitivity_for_study(
         query.outcome,
         adjustment,
         spec,
-        &crate::analysis::supplied_terminal::ambient_context(),
+        ctx,
     )
 }
 

@@ -58,6 +58,19 @@ pub(crate) fn context(seed: u64) -> ExecutionContext {
     ctx
 }
 
+/// A production context for `seed` under the caller's explicit execution policy, where an
+/// explicit per-call `threads` keeps its parallelism over the policy's. Build it on the calling
+/// thread, before detaching: the policy is thread-local.
+pub(crate) fn context_with_threads(seed: u64, threads: Option<u32>) -> ExecutionContext {
+    let mut ctx = ExecutionContext::production(seed, crate::resolve_user_threads(threads));
+    let explicit = ctx.parallelism;
+    apply(&mut ctx);
+    if threads.is_some() {
+        ctx.parallelism = explicit;
+    }
+    ctx
+}
+
 /// Apply the exact caller policy captured at this explicit operation's boundary.
 /// The scientific request's RNG and lowered-dispatch identity remain on ctx.
 pub(crate) fn apply(ctx: &mut ExecutionContext) {

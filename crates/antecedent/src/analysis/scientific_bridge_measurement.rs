@@ -22,6 +22,7 @@ use super::transported_measurement::transport_measurement_in;
 ///
 /// # Errors
 /// Any byte, transport, model, target, functional, uncertainty, or bridge mismatch.
+#[deprecated(since = "3.1.0", note = "use derive_measurement_bridge_expecting_in; removed in 4.0")]
 #[allow(
     clippy::too_many_arguments,
     reason = "Every argument is an independently retained or expected identity that the caller must supply separately."
@@ -36,8 +37,40 @@ pub fn derive_measurement_bridge_expecting(
     binding: &MeasurementAnalysisBinding,
     expected_transport: &str,
 ) -> Result<ScientificBridgeResult, String> {
-    if measurement_bytes.len()
-        > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
+    derive_measurement_bridge_expecting_in(
+        bridge,
+        measurement_bytes,
+        retained,
+        expected_model,
+        models,
+        structure,
+        binding,
+        expected_transport,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`derive_measurement_bridge_expecting`] under the execution context `ctx`: its artifact byte
+/// ceiling, work limits, cancellation and seed.
+///
+/// # Errors
+/// As [`derive_measurement_bridge_expecting`].
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Every argument is an independently retained or expected identity that the caller must supply separately."
+)]
+pub fn derive_measurement_bridge_expecting_in(
+    bridge: &PreparedScientificBridge,
+    measurement_bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    expected_model: &str,
+    models: &[MeasurementModel],
+    structure: Option<&PopulationErrorStructure>,
+    binding: &MeasurementAnalysisBinding,
+    expected_transport: &str,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ScientificBridgeResult, String> {
+    if measurement_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)
     {
         return Err("measurement bridge artifact exceeds bounds".into());
     }
@@ -54,7 +87,7 @@ pub fn derive_measurement_bridge_expecting(
         models,
         structure,
         binding,
-        &crate::analysis::supplied_terminal::ambient_context(),
+        ctx,
     )
     .map_err(|e| e.to_string())?;
     if transported.receipt().identity.to_hex() != expected_transport

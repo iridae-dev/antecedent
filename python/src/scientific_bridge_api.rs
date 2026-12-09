@@ -666,7 +666,7 @@ fn replay_measurement_wire(wire: &MeasurementBridgeWire) -> PyResult<ScientificB
         &crate::measurement_model_api::parse(&wire.binding, "analysis binding")?,
     )?;
     let result =
-        antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting(
+        antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting_in(
             &bridge,
             &wire.measurement,
             &retained,
@@ -675,6 +675,7 @@ fn replay_measurement_wire(wire: &MeasurementBridgeWire) -> PyResult<ScientificB
             structure.as_ref(),
             &binding,
             &wire.transport_identity,
+            &crate::execution_api::context(0),
         )
         .map_err(crate::value_err)?;
     if !wire.claim_identity.is_empty()
