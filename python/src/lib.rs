@@ -2096,7 +2096,7 @@ mod tests {
             (E::Conflict { what: "seed", detail: "set once" }, Some("invalid_argument")),
             // A message that names its own registered code wins over the variant default.
             (E::Compile { message: named.clone() }, Some("data_modality_not_supported")),
-            (E::Unsupported { message: "refused: reason=not_supported: x" }, Some("not_supported")),
+            (E::Unsupported { message: "reason=not_supported: x" }, Some("not_supported")),
             // A structured callback failure names the code it carries; its text is not read.
             (
                 E::Model(antecedent::gcm::ModelError::CallbackFailed(

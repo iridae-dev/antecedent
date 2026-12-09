@@ -452,18 +452,16 @@ where
 ///
 /// The one owner of which native refusal raises which code: [`IntoCausalPyErr`] attaches
 /// exactly this, so a caller reads `reason_code` off the exception and never parses the
-/// message. A code the error names in its own `reason=<code>:` message wins over the
+/// message. A code the native error reports through `CausalError::reason_code` wins over the
 /// variant's default; an unregistered code is never attached. An error that carries a
 /// structured callback failure names the code that failure carries, and its text is not read.
 pub(crate) fn reason_code_of(error: &RustCausalError) -> Option<String> {
     use antecedent::reason::reason_code;
+    // The native error owns which code its own text and variant name; this reads it.
     let named = if let Some(failure) = callback_failure_of(error) {
         failure.code().filter(|code| reason_code::is_registered(code)).map(str::to_string)
     } else {
-        let message = error.to_string();
-        reason_code_in_message(&message)
-            .filter(|code| reason_code::is_registered(code))
-            .map(str::to_string)
+        error.reason_code().filter(|code| reason_code::is_registered(code)).map(str::to_string)
     };
     let default = match error.peeled() {
         RustCausalError::Graph(e) => Some(if matches!(e, GraphError::UnknownVariableName { .. }) {
@@ -487,14 +485,7 @@ pub(crate) fn reason_code_of(error: &RustCausalError) -> Option<String> {
             id.as_str()
         }),
         // A query that failed its own validation carries the code the facade derives for it.
-        RustCausalError::Rejected(_) => {
-            return named.or_else(|| {
-                error
-                    .reason_code()
-                    .filter(|code| reason_code::is_registered(code))
-                    .map(str::to_string)
-            });
-        }
+        RustCausalError::Rejected(_) => return named,
         RustCausalError::Missing { .. } => Some(reason_code!("required_option_missing")),
         RustCausalError::Conflict { .. } => Some(reason_code!("invalid_argument")),
         // The estimator layer derives the code of a refusal built without one (a rank-deficient
