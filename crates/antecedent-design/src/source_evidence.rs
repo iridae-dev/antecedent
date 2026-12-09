@@ -689,7 +689,7 @@ impl SourceEvidence {
     ) -> Result<Self, SourceEvidenceError> {
         Self::consume_bounded(bytes, crate::error::read_budget(ctx).max(MAX_SOURCE_EVIDENCE_BYTES))
     }
-    fn consume_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
+    pub(crate) fn consume_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {
             return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
         }

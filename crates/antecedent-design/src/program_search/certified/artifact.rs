@@ -9,7 +9,6 @@ use super::{
 };
 use antecedent_io_core::convert::{from_cbor, to_cbor};
 
-const MAX_BYTES: usize = 32 * 1024 * 1024;
 #[derive(Serialize, Deserialize)]
 enum Instruction {
     Constant(f64),
@@ -155,7 +154,7 @@ impl PreparedCertifiedSearch {
     /// prevents pairing another domain's certificate with this expression.
     ///
     /// # Errors
-    /// Execution, admission, size or encoding failure.
+    /// Execution, admission or encoding failure.
     pub fn export_replay(
         &self,
         initial: Vec<f64>,
@@ -174,11 +173,8 @@ impl PreparedCertifiedSearch {
             options,
             proof: Proof::from(&certificate),
         };
-        let bytes = to_cbor(&document).map_err(|e| invalid(e.to_string()))?;
-        if bytes.len() > MAX_BYTES {
-            return Err(invalid("certificate artifact size limit"));
-        }
-        Ok(bytes)
+        // Writing what was computed is always allowed; `replay` admits against the context.
+        to_cbor(&document).map_err(|e| invalid(e.to_string()))
     }
     /// Independently reconstruct the objective and repeat all region/shape/dual
     /// calculations. Current consumption supplies an expected domain identity;
@@ -192,9 +188,7 @@ impl PreparedCertifiedSearch {
         ctx: &ExecutionContext,
     ) -> Result<(Self, GlobalProgramCertificate), ProgramSearchError> {
         cancelled(ctx)?;
-        if bytes.len() > MAX_BYTES {
-            return Err(invalid("certificate artifact size limit"));
-        }
+        // The context's memory limit admits the document; there is no fixed ceiling.
         let _input = ctx
             .acquire_admission(0, (bytes.len() as u64).saturating_mul(16))
             .map_err(crate::program_search::admission_error)?;

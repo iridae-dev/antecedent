@@ -10,8 +10,8 @@ use antecedent_core::blake3_hex;
 
 use crate::decision_artifact::source_digest;
 use crate::design_ranking_artifact::{
-    ConsumeExpectation, DecisionWire, DesignRankingArtifactWire, PriorWire,
-    consume_wire as consume_ranking,
+    ConsumeExpectation, DecisionWire, DesignRankingArtifactError, DesignRankingArtifactWire,
+    DesignRankingReadLimits, PriorWire, consume_wire as consume_ranking,
 };
 use antecedent_io_core::convert::{from_cbor, to_cbor};
 use antecedent_io_core::distribution_artifact::{
@@ -112,6 +112,52 @@ struct ReadBounds {
     quantities: usize,
 }
 
+/// How much of the embedded artifacts a verification admits.
+#[derive(Clone, Copy)]
+enum Reader {
+    /// The untrusted-input defaults.
+    Untrusted,
+    /// The sizes a byte budget allows, never below the defaults.
+    Budget(usize),
+}
+
+impl Reader {
+    fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
+        Self::Budget(crate::error::read_budget(ctx))
+    }
+
+    fn source_evidence(self) -> usize {
+        match self {
+            Self::Untrusted => crate::source_evidence::MAX_SOURCE_EVIDENCE_BYTES,
+            Self::Budget(budget) => budget.max(crate::source_evidence::MAX_SOURCE_EVIDENCE_BYTES),
+        }
+    }
+
+    fn source_limits(self) -> antecedent_io_core::distribution_artifact::DistributionIntakeLimits {
+        use antecedent_io_core::distribution_artifact::DistributionIntakeLimits;
+        let default = DistributionIntakeLimits::default();
+        match self {
+            Self::Untrusted => default,
+            Self::Budget(budget) => DistributionIntakeLimits {
+                max_bytes: budget.max(default.max_bytes),
+                max_draws: crate::error::budget_items(budget, 8, default.max_draws),
+                max_coordinates: crate::error::budget_items(budget, 8, default.max_coordinates),
+            },
+        }
+    }
+
+    fn ranking(
+        self,
+        bytes: &[u8],
+    ) -> Result<DesignRankingArtifactWire, DesignRankingArtifactError> {
+        let limits = match self {
+            Self::Untrusted => DesignRankingReadLimits::default(),
+            Self::Budget(budget) => DesignRankingReadLimits::from_budget(budget),
+        };
+        DesignRankingArtifactWire::from_bytes_with_limits(bytes, &limits)
+    }
+}
+
 impl ReadBounds {
     fn untrusted() -> Self {
         Self {
@@ -126,7 +172,10 @@ impl ReadBounds {
     }
 
     fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
-        let budget = crate::error::read_budget(ctx);
+        Self::from_budget(crate::error::read_budget(ctx))
+    }
+
+    fn from_budget(budget: usize) -> Self {
         let default = Self::untrusted();
         Self {
             container: budget.max(default.container),
@@ -160,7 +209,7 @@ impl RolloutArtifact {
             digest: String::new(),
         };
         value.seal()?;
-        value.verify(&value.binding)?;
+        value.verify_in(&value.binding, Reader::Budget(usize::MAX))?;
         Ok(value)
     }
 
@@ -170,7 +219,7 @@ impl RolloutArtifact {
     pub fn with_source_evidence(mut self, bytes: Vec<u8>) -> Result<Self, IoError> {
         self.source_evidence = bytes;
         self.seal()?;
-        self.verify(&self.binding)?;
+        self.verify_in(&self.binding, Reader::Budget(usize::MAX))?;
         Ok(self)
     }
 
@@ -180,13 +229,32 @@ impl RolloutArtifact {
     pub fn diagnostic_evidence(
         &self,
     ) -> Result<Option<crate::source_evidence::SourceEvidence>, IoError> {
+        self.diagnostic_evidence_in(Reader::Untrusted)
+    }
+
+    /// [`Self::diagnostic_evidence`] admitting the sizes `ctx`'s memory limit allows instead of
+    /// the untrusted-input defaults.
+    /// # Errors
+    /// As [`Self::diagnostic_evidence`].
+    pub fn diagnostic_evidence_within(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Option<crate::source_evidence::SourceEvidence>, IoError> {
+        self.diagnostic_evidence_in(Reader::within(ctx))
+    }
+
+    fn diagnostic_evidence_in(
+        &self,
+        reader: Reader<'_>,
+    ) -> Result<Option<crate::source_evidence::SourceEvidence>, IoError> {
         if self.source_evidence.is_empty() {
             return Ok(None);
         }
-        let evidence = crate::source_evidence::SourceEvidence::consume(&self.source_evidence)
-            .map_err(|_| {
-                refused(antecedent_core::reason_details::rollout::SOURCE_EVIDENCE_MISMATCH)
-            })?;
+        let evidence = crate::source_evidence::SourceEvidence::consume_bounded(
+            &self.source_evidence,
+            reader.source_evidence(),
+        )
+        .map_err(|_| refused(antecedent_core::reason_details::rollout::SOURCE_EVIDENCE_MISMATCH))?;
         let quantities = self
             .binding
             .source
@@ -274,7 +342,24 @@ impl RolloutArtifact {
     /// # Errors
     /// Malformed, unsupported, changed or semantically inconsistent inputs refuse.
     pub fn verify(&self, expected: &RolloutExpectation) -> Result<(), IoError> {
-        self.diagnostic_evidence()?;
+        self.verify_in(expected, Reader::Untrusted)
+    }
+
+    /// [`Self::verify`] reading the embedded source law, ranking and source evidence under the
+    /// sizes `ctx`'s memory limit allows, so an artifact [`Self::from_bytes_within`] admitted is
+    /// not refused here for size.
+    /// # Errors
+    /// As [`Self::verify`].
+    pub fn verify_within(
+        &self,
+        expected: &RolloutExpectation,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<(), IoError> {
+        self.verify_in(expected, Reader::within(ctx))
+    }
+
+    fn verify_in(&self, expected: &RolloutExpectation, reader: Reader<'_>) -> Result<(), IoError> {
+        self.diagnostic_evidence_in(reader)?;
         if self.version != 1 || self.digest != self.recomputed_digest()? {
             return Err(refused(antecedent_core::reason_details::rollout::IDENTITY_MISMATCH));
         }
@@ -283,8 +368,11 @@ impl RolloutArtifact {
                 antecedent_core::reason_details::rollout::EXPECTED_BINDING_MISMATCH,
             ));
         }
-        let source =
-            DistributionArtifact::from_bytes(&self.source_artifact, &expected.source.identity)?;
+        let source = DistributionArtifact::from_bytes_within(
+            &self.source_artifact,
+            &expected.source.identity,
+            &reader.source_limits(),
+        )?;
         let metadata = source.metadata();
         if metadata.trust != expected.source.trust
             || metadata.calibration != expected.source.calibration
@@ -335,13 +423,10 @@ impl RolloutArtifact {
         {
             return Err(refused(antecedent_core::reason_details::rollout::ORDERED_PRIOR_MISMATCH));
         }
-        let wire =
-            DesignRankingArtifactWire::from_bytes(&self.ranking_artifact).map_err(|error| {
-                IoError::Refused {
-                    code: antecedent_core::reason_code!("invalid_argument"),
-                    message: format!("rollout.ranking_invalid: {error}"),
-                }
-            })?;
+        let wire = reader.ranking(&self.ranking_artifact).map_err(|error| IoError::Refused {
+            code: antecedent_core::reason_code!("invalid_argument"),
+            message: format!("rollout.ranking_invalid: {error}"),
+        })?;
         let ranking = consume_ranking(
             &wire,
             &ConsumeExpectation {
@@ -372,9 +457,28 @@ impl RolloutArtifact {
     /// # Errors
     /// Any original source/ranking refusal or invalid derivation chain.
     pub fn provenance_chain(&self) -> Result<antecedent_contract::ProvenanceChain, IoError> {
+        self.provenance_chain_in(Reader::Untrusted)
+    }
+
+    /// [`Self::provenance_chain`] reading the embedded artifacts under the sizes `ctx`'s memory
+    /// limit allows instead of the untrusted-input defaults.
+    /// # Errors
+    /// As [`Self::provenance_chain`].
+    pub fn provenance_chain_within(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<antecedent_contract::ProvenanceChain, IoError> {
+        self.provenance_chain_in(Reader::within(ctx))
+    }
+
+    fn provenance_chain_in(
+        &self,
+        reader: Reader<'_>,
+    ) -> Result<antecedent_contract::ProvenanceChain, IoError> {
         use antecedent_contract::{CompositionLink, CompositionStage, ProvenanceChain};
-        self.verify(&self.binding)?;
-        let wire = DesignRankingArtifactWire::from_bytes(&self.ranking_artifact)
+        self.verify_in(&self.binding, reader)?;
+        let wire = reader
+            .ranking(&self.ranking_artifact)
             .map_err(|_| refused(antecedent_core::reason_details::rollout::RANKING_INVALID))?;
         let ranking = wire
             .provenance_chain()
@@ -517,7 +621,7 @@ pub fn consume_within(
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<RolloutArtifact, IoError> {
     let artifact = RolloutArtifact::from_bytes_within(bytes, ctx)?;
-    artifact.verify(expected)?;
+    artifact.verify_within(expected, ctx)?;
     Ok(artifact)
 }
 

@@ -24,6 +24,8 @@ use crate::composition_bundle::{
 pub(crate) const EVIDENCE_KIND: &str = "integrated_schedule_evidence_v1";
 pub(crate) const DECISION_KIND: &str = "integrated_schedule_decision_v1";
 const VERSION: u16 = 1;
+/// Largest embedded artifact a context-free reader admits; readers with an `ExecutionContext`
+/// admit what its memory limit allows ([`read_max`]).
 const MAX_BYTES: usize = 32 * 1024 * 1024;
 const SECTION: &str = "integrated_schedule.body";
 const LAYOUT: &str = "integrated schedule artifact layout";
@@ -261,8 +263,21 @@ pub enum ScheduleBundleError {
     Resource(String),
 }
 
+/// The embedded-artifact bound `ctx` admits: its memory limit, never below the default.
+fn read_max(ctx: &ExecutionContext) -> usize {
+    crate::error::read_budget(ctx).max(MAX_BYTES)
+}
+
 fn decode<T: serde::de::DeserializeOwned>(kind: &str, bytes: &[u8]) -> Result<T, IoError> {
-    decode_sectioned_io_versioned(kind, MAX_BYTES, SECTION, &[], LAYOUT, VERSION, bytes)
+    decode_bounded(kind, bytes, MAX_BYTES)
+}
+
+fn decode_bounded<T: serde::de::DeserializeOwned>(
+    kind: &str,
+    bytes: &[u8],
+    max: usize,
+) -> Result<T, IoError> {
+    decode_sectioned_io_versioned(kind, max, SECTION, &[], LAYOUT, VERSION, bytes)
         .map(|(value, _)| value)
 }
 
@@ -397,7 +412,7 @@ pub fn compile_program_schedule_bundle(
         encode(DECISION_KIND, TERMINAL, &terminal)?,
     ));
     let edges = ROLES.map(|role| (role.to_owned(), TERMINAL.to_owned()));
-    let bundle = CompositionBundle::new(nodes, &edges, &BundleLimits::default())?;
+    let bundle = CompositionBundle::new(nodes, &edges, &BundleLimits::within(ctx))?;
     Ok(IntegratedScheduleBundle {
         bundle,
         decision: result,
@@ -442,15 +457,39 @@ pub fn inspect_program_schedule_bundle(
     bytes: &[u8],
     expected_identity: &str,
 ) -> Result<ScheduleReplayInputs, ScheduleBundleError> {
-    let bundle = CompositionBundle::from_bytes(bytes, expected_identity, &BundleLimits::default())?;
+    inspect_bounded(bytes, expected_identity, &BundleLimits::default(), MAX_BYTES)
+}
+
+/// [`inspect_program_schedule_bundle`] admitting the sizes `ctx`'s memory limit allows instead of
+/// the untrusted-input [`BundleLimits`] defaults.
+///
+/// # Errors
+/// As [`inspect_program_schedule_bundle`].
+pub fn inspect_program_schedule_bundle_within(
+    bytes: &[u8],
+    expected_identity: &str,
+    ctx: &ExecutionContext,
+) -> Result<ScheduleReplayInputs, ScheduleBundleError> {
+    inspect_bounded(bytes, expected_identity, &BundleLimits::within(ctx), read_max(ctx))
+}
+
+fn inspect_bounded(
+    bytes: &[u8],
+    expected_identity: &str,
+    limits: &BundleLimits,
+    max: usize,
+) -> Result<ScheduleReplayInputs, ScheduleBundleError> {
+    let bundle = CompositionBundle::from_bytes(bytes, expected_identity, limits)?;
     let [source, target, declaration] =
         ROLES.map(|role| require_node(&bundle, role, NodeKind::IntegratedScheduleEvidence));
-    let source: EvidenceWire<ScheduleEvidence> = decode(EVIDENCE_KIND, source?)?;
-    let target: EvidenceWire<ScheduleEvidence> = decode(EVIDENCE_KIND, target?)?;
-    let declaration: EvidenceWire<ScheduleEvidence> = decode(EVIDENCE_KIND, declaration?)?;
-    let TerminalWire { program_identity, .. } = decode(
+    let source: EvidenceWire<ScheduleEvidence> = decode_bounded(EVIDENCE_KIND, source?, max)?;
+    let target: EvidenceWire<ScheduleEvidence> = decode_bounded(EVIDENCE_KIND, target?, max)?;
+    let declaration: EvidenceWire<ScheduleEvidence> =
+        decode_bounded(EVIDENCE_KIND, declaration?, max)?;
+    let TerminalWire { program_identity, .. } = decode_bounded(
         DECISION_KIND,
         require_node(&bundle, TERMINAL, NodeKind::IntegratedScheduleDecision)?,
+        max,
     )?;
     let (
         ScheduleEvidence::Source { rows: source },
@@ -491,18 +530,20 @@ pub fn consume_program_schedule_bundle(
     let _lease = ctx
         .acquire_serial_numerical_admission((bytes.len() as u64).saturating_mul(4))
         .map_err(|error| ScheduleBundleError::Resource(error.to_string()))?;
-    let limits = BundleLimits::default();
+    let limits = BundleLimits::within(ctx);
     let bundle = CompositionBundle::from_bytes(bytes, expected_identity, &limits)?;
-    let terminal: TerminalWire = decode(
+    let max = read_max(ctx);
+    let terminal: TerminalWire = decode_bounded(
         DECISION_KIND,
         require_node(&bundle, TERMINAL, NodeKind::IntegratedScheduleDecision)?,
+        max,
     )?;
     if terminal.program_identity != program_identity {
         return Err(ScheduleBundleError::ChangedProgram);
     }
     let verified = BundleConsumer::new()
-        .register(Box::new(EvidenceVerifier))
-        .register(Box::new(DecisionVerifier(ctx.clone())))
+        .register(Box::new(EvidenceVerifier(max)))
+        .register(Box::new(DecisionVerifier(ctx.clone(), max)))
         .consume(bytes, &limits, expected_identity, &SuppliedSources::default())?;
     verified.require_verified()?;
     if !verified.all_replayed() {
@@ -549,7 +590,11 @@ fn failure(stage: BundleStage, reason: &(impl ToString + ?Sized)) -> NodeFailure
 }
 
 pub(crate) fn inspect_evidence(bytes: &[u8]) -> Result<VerifiedNode, NodeFailure> {
-    let artifact: EvidenceWire<ScheduleEvidence> = decode(EVIDENCE_KIND, bytes)
+    inspect_evidence_bounded(bytes, MAX_BYTES)
+}
+
+fn inspect_evidence_bounded(bytes: &[u8], max: usize) -> Result<VerifiedNode, NodeFailure> {
+    let artifact: EvidenceWire<ScheduleEvidence> = decode_bounded(EVIDENCE_KIND, bytes, max)
         .map_err(|error| failure(BundleStage::SwappedEvidence, &error))?;
     let child = CompiledScheduleEvidence::compile(artifact.evidence)
         .map_err(|error| failure(BundleStage::SwappedEvidence, &error))?;
@@ -569,7 +614,13 @@ pub(crate) fn inspect_terminal(bytes: &[u8]) -> Result<VerifiedNode, NodeFailure
     verified_terminal(&artifact).map_err(|error| failure(BundleStage::TamperedQuantity, &error))
 }
 
-pub(crate) struct EvidenceVerifier;
+/// Verifies one evidence node, reading it up to the carried byte bound.
+pub(crate) struct EvidenceVerifier(pub(crate) usize);
+
+impl EvidenceVerifier {
+    /// The untrusted-input default bound.
+    pub(crate) const UNTRUSTED: Self = Self(MAX_BYTES);
+}
 
 impl NodeVerifier for EvidenceVerifier {
     fn kind(&self) -> NodeKind {
@@ -582,11 +633,19 @@ impl NodeVerifier for EvidenceVerifier {
         bytes: &[u8],
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
-        inspect_evidence(bytes)
+        inspect_evidence_bounded(bytes, self.0)
     }
 }
 
-pub(crate) struct DecisionVerifier(pub(crate) ExecutionContext);
+/// Verifies the terminal node under a context, reading it up to the carried byte bound.
+pub(crate) struct DecisionVerifier(pub(crate) ExecutionContext, pub(crate) usize);
+
+impl DecisionVerifier {
+    /// The untrusted-input default bound.
+    pub(crate) fn untrusted(ctx: ExecutionContext) -> Self {
+        Self(ctx, MAX_BYTES)
+    }
+}
 
 impl NodeVerifier for DecisionVerifier {
     fn kind(&self) -> NodeKind {
@@ -599,7 +658,7 @@ impl NodeVerifier for DecisionVerifier {
         bytes: &[u8],
         upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
-        let terminal: TerminalWire = decode(DECISION_KIND, bytes)
+        let terminal: TerminalWire = decode_bounded(DECISION_KIND, bytes, self.1)
             .map_err(|error| failure(BundleStage::TamperedQuantity, &error))?;
         if upstream.len() != ROLES.len()
             || upstream.iter().any(|node| node.kind != NodeKind::IntegratedScheduleEvidence)

@@ -55,7 +55,8 @@ fn rollout_error(error: antecedent::io::IoError) -> PyErr {
 fn rollout_json(
     artifact: &antecedent::design::rollout_artifact::RolloutArtifact,
 ) -> PyResult<String> {
-    let chain = artifact.provenance_chain().map_err(rollout_error)?;
+    let ctx = crate::transport_common::execution_context(0, None, None);
+    let chain = artifact.provenance_chain_within(&ctx).map_err(rollout_error)?;
     let mut lineage = Vec::with_capacity(chain.links().len());
     for link in chain.links() {
         let digest = chain
@@ -83,9 +84,9 @@ fn rollout_json(
         "source_evidence": {
             "source_verified":true,"verification_scope":"original finite source law and ranking replay; source standing retained",
             "resolved_source_digest":artifact.binding.source_digest,
-            "unresolved_source_digests":antecedent::analysis::design_ranking::DesignRankingArtifactWire::from_bytes(&artifact.ranking_artifact).map_err(serialization)?.source_digests.iter().filter(|digest| *digest != &artifact.binding.source_digest).collect::<Vec<_>>(),
+            "unresolved_source_digests":antecedent::analysis::design_ranking::DesignRankingArtifactWire::from_bytes_within(&artifact.ranking_artifact, &ctx).map_err(serialization)?.source_digests.iter().filter(|digest| *digest != &artifact.binding.source_digest).collect::<Vec<_>>(),
             "source":artifact.binding.source,"state":artifact.binding.state,
-            "original_diagnostics":artifact.diagnostic_evidence().map_err(rollout_error)?.map(|evidence| evidence.summary()),
+            "original_diagnostics":artifact.diagnostic_evidence_within(&ctx).map_err(rollout_error)?.map(|evidence| evidence.summary()),
             "native_row_origin_verified":false,
             "lineage": lineage
         },

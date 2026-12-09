@@ -40,7 +40,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::composition_boundary::{SupportPolicy, UnsupportedActionPolicy};
 use crate::decision_artifact::{
-    contract_from_json, contract_to_json, decode_section, encode_section,
+    contract_from_json_bounded, contract_to_json, decode_section_bounded, encode_section,
 };
 use crate::decision_contract::DecisionContract;
 use crate::decision_eval::MeanSource;
@@ -273,12 +273,35 @@ pub fn consume_transported_decision(
     bytes: &[u8],
     expected_identity: Option<&str>,
 ) -> Result<ConsumedTransportedDecision, IoError> {
-    let body: Body = decode_section(bytes, TRANSPORTED_DECISION_ARTIFACT_KIND, BODY_SECTION)?;
+    consume_bounded(bytes, expected_identity, crate::decision_artifact::MAX_DECISION_ARTIFACT_BYTES)
+}
+
+/// [`consume_transported_decision`] admitting the sizes `ctx`'s memory limit allows instead of
+/// the untrusted-input default of
+/// [`MAX_DECISION_ARTIFACT_BYTES`](crate::decision_artifact::MAX_DECISION_ARTIFACT_BYTES).
+///
+/// # Errors
+/// As [`consume_transported_decision`].
+pub fn consume_transported_decision_within(
+    bytes: &[u8],
+    expected_identity: Option<&str>,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ConsumedTransportedDecision, IoError> {
+    consume_bounded(bytes, expected_identity, crate::decision_artifact::decision_read_limit(ctx))
+}
+
+fn consume_bounded(
+    bytes: &[u8],
+    expected_identity: Option<&str>,
+    max: usize,
+) -> Result<ConsumedTransportedDecision, IoError> {
+    let body: Body =
+        decode_section_bounded(bytes, TRANSPORTED_DECISION_ARTIFACT_KIND, BODY_SECTION, max)?;
     check_bounds(&body)?;
     if body.coordinates.len() != body.mean_bits.len() {
         return Err(invalid("one mean per coordinate"));
     }
-    let contract = contract_from_json(&body.contract_json)?;
+    let contract = contract_from_json_bounded(&body.contract_json, max)?;
     let coordinates: Vec<ScientificQuantity> = body
         .coordinates
         .iter()

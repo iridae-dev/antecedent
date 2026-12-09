@@ -137,7 +137,10 @@ impl DesignRankingReadLimits {
     /// memory limit (unbounded when it sets none), never below the defaults.
     #[must_use]
     pub fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
-        let budget = crate::error::read_budget(ctx);
+        Self::from_budget(crate::error::read_budget(ctx))
+    }
+
+    pub(crate) fn from_budget(budget: usize) -> Self {
         let default = Self::default();
         Self {
             max_bytes: budget.max(default.max_bytes),

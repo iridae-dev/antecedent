@@ -1273,10 +1273,10 @@ pub fn verifier_for(kind: NodeKind) -> Option<Box<dyn NodeVerifier>> {
         NodeKind::LongitudinalRegimeResult => Box::new(LongitudinalRegimeResultVerifier),
         NodeKind::PagIdentification => Box::new(PagIdentificationVerifier),
         NodeKind::IntegratedScheduleEvidence => {
-            Box::new(crate::intervention_schedule_decision::artifact::EvidenceVerifier)
+            Box::new(crate::intervention_schedule_decision::artifact::EvidenceVerifier::UNTRUSTED)
         }
         NodeKind::IntegratedScheduleDecision => {
-            Box::new(crate::intervention_schedule_decision::artifact::DecisionVerifier(
+            Box::new(crate::intervention_schedule_decision::artifact::DecisionVerifier::untrusted(
                 ExecutionContext::production_default(0),
             ))
         }

@@ -37,10 +37,12 @@ use serde::{Deserialize, Serialize};
 use crate::signal::RefusalBuilder;
 
 use crate::decision_artifact::{
-    ContractBody, MAX_DECISION_ARTIFACT_BYTES, body_from_contract, contract_from_body, decode,
-    encode, refused, source_digest,
+    ContractBody, MAX_DECISION_ARTIFACT_BYTES, body_from_contract, contract_from_body,
+    decision_read_limit, decode_bounded, encode, refused, source_digest,
 };
-use crate::decision_artifact::{decode_with_method_provenance, encode_with_method_provenance};
+use crate::decision_artifact::{
+    decode_with_method_provenance_bounded, encode_with_method_provenance,
+};
 use crate::decision_contract::{
     AdmissibilityRules, AdmissibleDecisionContract, DeclaredExclusion, SupportRule,
     UncertaintyKind, UncertaintyRequirement,
@@ -229,7 +231,26 @@ fn admissible_to_body(contract: &AdmissibleDecisionContract) -> Result<Admissibl
 /// # Errors
 /// Malformed JSON, unknown fields or an invalid declaration refuse.
 pub fn admissible_contract_from_json(json: &str) -> Result<AdmissibleDecisionContract, IoError> {
-    if json.len() > MAX_DECISION_ARTIFACT_BYTES {
+    admissible_contract_from_json_bounded(json, MAX_DECISION_ARTIFACT_BYTES)
+}
+
+/// [`admissible_contract_from_json`] admitting a declaration of the size `ctx`'s memory limit
+/// allows instead of the untrusted-input default of [`MAX_DECISION_ARTIFACT_BYTES`].
+///
+/// # Errors
+/// As [`admissible_contract_from_json`].
+pub fn admissible_contract_from_json_within(
+    json: &str,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<AdmissibleDecisionContract, IoError> {
+    admissible_contract_from_json_bounded(json, decision_read_limit(ctx))
+}
+
+fn admissible_contract_from_json_bounded(
+    json: &str,
+    max: usize,
+) -> Result<AdmissibleDecisionContract, IoError> {
+    if json.len() > max {
         return Err(IoError::TooLarge);
     }
     let body: AdmissibleBody =
@@ -254,6 +275,33 @@ pub fn admissible_contract_from_json(json: &str) -> Result<AdmissibleDecisionCon
 pub fn admissible_contract_from_json_refusal(
     json: &str,
 ) -> Result<AdmissibleDecisionContract, ExternalRefusal> {
+    admissible_contract_from_json_refusal_bounded(json, MAX_DECISION_ARTIFACT_BYTES)
+}
+
+/// [`admissible_contract_from_json_refusal`] admitting a declaration of the size `ctx`'s memory
+/// limit allows instead of the untrusted-input default of [`MAX_DECISION_ARTIFACT_BYTES`].
+///
+/// # Errors
+/// As [`admissible_contract_from_json_refusal`].
+#[allow(
+    clippy::result_large_err,
+    reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+)]
+pub fn admissible_contract_from_json_refusal_within(
+    json: &str,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<AdmissibleDecisionContract, ExternalRefusal> {
+    admissible_contract_from_json_refusal_bounded(json, decision_read_limit(ctx))
+}
+
+#[allow(
+    clippy::result_large_err,
+    reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+)]
+fn admissible_contract_from_json_refusal_bounded(
+    json: &str,
+    max: usize,
+) -> Result<AdmissibleDecisionContract, ExternalRefusal> {
     let malformed = |why: String| {
         RefusalBuilder::new(
             antecedent_core::reason_code!("invalid_argument"),
@@ -264,7 +312,7 @@ pub fn admissible_contract_from_json_refusal(
         .remedy("declare the contract and its rules with the documented fields")
         .build()
     };
-    if json.len() > MAX_DECISION_ARTIFACT_BYTES {
+    if json.len() > max {
         return Err(malformed("declaration is too large".to_owned()));
     }
     let body: AdmissibleBody = serde_json::from_str(json).map_err(|e| malformed(e.to_string()))?;
@@ -343,7 +391,28 @@ impl AdmissibleContractArtifact {
     /// A corrupt, oversized or semantically changed artifact refuses, including
     /// one whose stored identity was resealed to match edited rules.
     pub fn from_bytes(bytes: &[u8], expected_identity: &str) -> Result<Self, IoError> {
-        let body: AdmissibleBody = decode(bytes, ADMISSIBLE_KIND)?;
+        Self::from_bytes_bounded(bytes, expected_identity, MAX_DECISION_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input default of [`MAX_DECISION_ARTIFACT_BYTES`].
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        expected_identity: &str,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::from_bytes_bounded(bytes, expected_identity, decision_read_limit(ctx))
+    }
+
+    fn from_bytes_bounded(
+        bytes: &[u8],
+        expected_identity: &str,
+        max: usize,
+    ) -> Result<Self, IoError> {
+        let body: AdmissibleBody = decode_bounded(bytes, ADMISSIBLE_KIND, max)?;
         let stored = body.identity.clone();
         let contract = admissible_from_body(body)?;
         let identity = contract.identity().map_err(debug_error)?;
@@ -1206,8 +1275,41 @@ impl RobustResultArtifact {
         expected_contract_identity: &str,
         expected_atom_digests: &[(String, Option<String>)],
     ) -> Result<Self, IoError> {
+        Self::from_bytes_bounded(
+            bytes,
+            expected_contract_identity,
+            expected_atom_digests,
+            MAX_DECISION_ARTIFACT_BYTES,
+        )
+    }
+
+    /// [`Self::from_bytes`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input default of [`MAX_DECISION_ARTIFACT_BYTES`].
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        expected_contract_identity: &str,
+        expected_atom_digests: &[(String, Option<String>)],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::from_bytes_bounded(
+            bytes,
+            expected_contract_identity,
+            expected_atom_digests,
+            decision_read_limit(ctx),
+        )
+    }
+
+    fn from_bytes_bounded(
+        bytes: &[u8],
+        expected_contract_identity: &str,
+        expected_atom_digests: &[(String, Option<String>)],
+        max: usize,
+    ) -> Result<Self, IoError> {
         let (mut body, method_provenance): (RobustBody, _) =
-            decode_with_method_provenance(bytes, ROBUST_KIND)?;
+            decode_with_method_provenance_bounded(bytes, ROBUST_KIND, max)?;
         if body.version != 1 {
             return Err(IoError::UnsupportedVersion { version: u32::from(body.version) });
         }

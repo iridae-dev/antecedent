@@ -1209,7 +1209,8 @@ pub mod decision_adapters {
 pub mod decision_artifact {
     pub use antecedent_design::decision_artifact::{
         DecisionContractArtifact, DecisionResultArtifact, MAX_DECISION_ARTIFACT_BYTES,
-        contract_from_json, contract_from_json_refusal, contract_to_json, mean_result_to_json,
+        contract_from_json, contract_from_json_refusal, contract_from_json_refusal_within,
+        contract_from_json_within, contract_to_json, decision_read_limit, mean_result_to_json,
         result_to_json, source_digest,
     };
 }
@@ -1324,6 +1325,7 @@ pub mod decision_robust_artifact {
     pub use antecedent_design::decision_robust_artifact::{
         AdmissibleContractArtifact, ExternalCallbackReceipt, ExternalTrustLimit,
         RobustResultArtifact, admissible_contract_from_json, admissible_contract_from_json_refusal,
+        admissible_contract_from_json_refusal_within, admissible_contract_from_json_within,
         admissible_contract_to_json, atom_digests_of,
     };
 }
@@ -1557,6 +1559,45 @@ pub mod rollout_artifact {
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<RolloutArtifact, IoError> {
         antecedent_io_core::load_expecting(bytes, retained, |bound| consume(bound, expected))
+    }
+
+    /// [`consume`] admitting the sizes `ctx`'s memory limit allows, for the artifact and the
+    /// source law, ranking and evidence embedded in it, instead of the untrusted-input defaults.
+    ///
+    /// # Errors
+    /// As [`consume`].
+    pub fn consume_within(
+        bytes: &[u8],
+        expected: &RolloutExpectation,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<RolloutArtifact, IoError> {
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::RolloutStateConsumption,
+            "rollout_artifact::consume",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.design.rollout_artifact.consume.v1",
+                &[&bytes, expected],
+            ),
+        )
+        .map_err(refused)?;
+        publication
+            .finish(antecedent_design::rollout_artifact::consume_within(bytes, expected, ctx))
+    }
+
+    /// [`consume_within`], admitting only the artifact the consumer retained.
+    ///
+    /// # Errors
+    /// As [`consume_within`], and `external_binding_mismatch` when the bytes are not the
+    /// retained artifact.
+    pub fn consume_expecting_within(
+        bytes: &[u8],
+        expected: &RolloutExpectation,
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<RolloutArtifact, IoError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bound| {
+            consume_within(bound, expected, ctx)
+        })
     }
 }
 /// Checked scientific standing carried from a compiled response into a decision.

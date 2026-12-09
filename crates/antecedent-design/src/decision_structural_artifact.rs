@@ -455,8 +455,8 @@ fn encode(artifact_id: &str, body: &[u8]) -> Result<Vec<u8>, IoError> {
     )
 }
 
-fn decode(bytes: &[u8]) -> Result<StructuralBody, IoError> {
-    crate::decision_artifact::decode_section(bytes, RESULT_KIND, BODY_SECTION)
+fn decode(bytes: &[u8], max: usize) -> Result<StructuralBody, IoError> {
+    crate::decision_artifact::decode_section_bounded(bytes, RESULT_KIND, BODY_SECTION, max)
 }
 
 /// Each atom's retained id and, for an evaluated atom, the digest of its draws.
@@ -520,7 +520,41 @@ impl StructuralResultArtifact {
         expected_contract_identity: &str,
         expected_atom_digests: &[(String, Option<String>)],
     ) -> Result<Self, IoError> {
-        let body = decode(bytes)?;
+        Self::from_bytes_bounded(
+            bytes,
+            expected_contract_identity,
+            expected_atom_digests,
+            crate::decision_artifact::MAX_DECISION_ARTIFACT_BYTES,
+        )
+    }
+
+    /// [`Self::from_bytes`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input default of
+    /// [`MAX_DECISION_ARTIFACT_BYTES`](crate::decision_artifact::MAX_DECISION_ARTIFACT_BYTES).
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        expected_contract_identity: &str,
+        expected_atom_digests: &[(String, Option<String>)],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::from_bytes_bounded(
+            bytes,
+            expected_contract_identity,
+            expected_atom_digests,
+            crate::decision_artifact::decision_read_limit(ctx),
+        )
+    }
+
+    fn from_bytes_bounded(
+        bytes: &[u8],
+        expected_contract_identity: &str,
+        expected_atom_digests: &[(String, Option<String>)],
+        max: usize,
+    ) -> Result<Self, IoError> {
+        let body = decode(bytes, max)?;
         if body.contract_identity != expected_contract_identity {
             return Err(refused(
                 "contract_expected",

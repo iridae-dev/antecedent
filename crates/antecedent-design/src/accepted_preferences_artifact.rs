@@ -25,7 +25,7 @@ use crate::accepted_preferences::{
     select_estimate, select_learned, stated_in_scope,
 };
 use crate::choice_record::ChoiceRecordSet;
-use crate::decision_artifact::decode_section;
+use crate::decision_artifact::decode_section_bounded;
 use crate::preference_artifact_error::PreferenceArtifactError;
 use crate::preference_choice_model::{
     ChoiceModelError, ChoiceModelEstimate, ChoiceModelOptions, CovarianceKind, ParameterEstimate,
@@ -684,8 +684,39 @@ impl AcceptedPreferencesArtifact {
         bytes: &[u8],
         expected_identity: &str,
     ) -> Result<Self, PreferenceArtifactError> {
+        Self::from_bytes_bounded(
+            bytes,
+            expected_identity,
+            crate::decision_artifact::MAX_DECISION_ARTIFACT_BYTES,
+        )
+    }
+
+    /// [`Self::from_bytes`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input default of
+    /// [`MAX_DECISION_ARTIFACT_BYTES`](crate::decision_artifact::MAX_DECISION_ARTIFACT_BYTES).
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        expected_identity: &str,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, PreferenceArtifactError> {
+        Self::from_bytes_bounded(
+            bytes,
+            expected_identity,
+            crate::decision_artifact::decision_read_limit(ctx),
+        )
+    }
+
+    fn from_bytes_bounded(
+        bytes: &[u8],
+        expected_identity: &str,
+        max: usize,
+    ) -> Result<Self, PreferenceArtifactError> {
         let body: AcceptedBody =
-            decode_section(bytes, ACCEPTED_KIND, ACCEPTED_SECTION).map_err(E::Container)?;
+            decode_section_bounded(bytes, ACCEPTED_KIND, ACCEPTED_SECTION, max)
+                .map_err(E::Container)?;
         let accepted = accepted_from_body(body)?;
         if accepted.identity() != expected_identity {
             return Err(E::IdentityExpected);
