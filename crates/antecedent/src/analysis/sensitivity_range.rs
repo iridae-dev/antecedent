@@ -90,10 +90,41 @@ mod vector;
 pub use msm_posterior::{MSM_POSTERIOR_STREAM, MsmParameterPosterior};
 pub use vector::{SensitivityVectorOutcome, SensitivityVectorRequest, sensitivity_vector_range};
 
-/// Most strata the empirical marginal sensitivity model reads.
-const MSM_MAX_STRATA: usize = 4096;
-/// Most distinct outcome values per arm and stratum of the empirical marginal sensitivity model.
-const MSM_MAX_OUTCOMES: usize = 256;
+/// Estimated bytes one stratum's two arm tables, its key and its index entry hold.
+const STRATUM_BYTES: u64 = 512;
+/// Estimated bytes one distinct outcome value of an arm holds: the value, its count and its
+/// index entry.
+const OUTCOME_BYTES: u64 = 64;
+/// Bytes drawn from the pool per admission, so the pool is not asked once per outcome.
+const CHARGE_CHUNK_BYTES: u64 = 1 << 20;
+
+/// Memory the empirical strata hold, drawn from the execution context's pool as they grow:
+/// the strata and outcomes are bounded by the context's memory limit, not by a count.
+struct StrataCharge<'a> {
+    ctx: &'a ExecutionContext,
+    leases: Vec<antecedent_core::execution::AdmissionLease>,
+    reserved: u64,
+    used: u64,
+}
+
+impl<'a> StrataCharge<'a> {
+    fn new(ctx: &'a ExecutionContext) -> Self {
+        Self { ctx, leases: Vec::new(), reserved: 0, used: 0 }
+    }
+
+    fn charge(&mut self, bytes: u64) -> Result<(), CausalError> {
+        self.used = self.used.saturating_add(bytes);
+        if self.used > self.reserved {
+            let chunk = (self.used - self.reserved).max(CHARGE_CHUNK_BYTES);
+            let lease = self.ctx.acquire_admission(0, chunk).map_err(|error| {
+                crate::error::resource_admission_error(error, "marginal_sensitivity")
+            })?;
+            self.leases.push(lease);
+            self.reserved = self.reserved.saturating_add(chunk);
+        }
+        Ok(())
+    }
+}
 
 /// Which sensitivity analysis to run on a compiled result.
 #[derive(Clone, Debug, PartialEq)]
@@ -607,7 +638,7 @@ impl PreparedStudy {
                 Ok(SensitivityRangeOutcome::MediationPath { paths, range })
             }
             SensitivityRangeRequest::MarginalSensitivity(spec) => {
-                self.marginal_sensitivity(&bound, spec)
+                self.marginal_sensitivity(&bound, spec, ctx)
             }
             SensitivityRangeRequest::EValuePosterior { level } => {
                 self.evalue_posterior(&bound, *level)
@@ -732,6 +763,7 @@ impl PreparedStudy {
         &self,
         bound: &Bound<'_>,
         spec: &MsmSensitivitySpec,
+        ctx: &ExecutionContext,
     ) -> Result<SensitivityRangeOutcome, CausalError> {
         let CausalQuery::AverageEffect(query) = &self.study().query else {
             return Err(CausalError::Unsupported {
@@ -761,7 +793,7 @@ impl PreparedStudy {
         let mut ids = vec![bound.treatment, bound.outcome];
         ids.extend(bound.adjustment.iter().copied());
         let columns = complete_cases(bound.data, &ids)?;
-        let strata = empirical_strata(&columns, control, active)?;
+        let strata = empirical_strata(&columns, control, active, ctx)?;
         let result = msm_ate_sensitivity(&strata, spec)
             .map_err(|error| crate::compile_reason!("route_not_supported", "{error}"))?;
         Ok(SensitivityRangeOutcome::MarginalSensitivity { strata, result })
@@ -945,18 +977,13 @@ struct ArmCounts {
 }
 
 impl ArmCounts {
-    fn add(&mut self, value: f64) -> Result<(), CausalError> {
+    fn add(&mut self, value: f64, charge: &mut StrataCharge<'_>) -> Result<(), CausalError> {
         // -0.0 and 0.0 are one outcome value.
         let value = value + 0.0;
         let slot = if let Some(&slot) = self.index.get(&value.to_bits()) {
             slot
         } else {
-            if self.values.len() == MSM_MAX_OUTCOMES {
-                return Err(CausalError::Unsupported {
-                    message: "the empirical marginal sensitivity model reads at most 256 \
-                              distinct outcomes per arm and stratum",
-                });
-            }
+            charge.charge(OUTCOME_BYTES)?;
             self.index.insert(value.to_bits(), self.values.len());
             self.values.push(value);
             self.counts.push(0);
@@ -990,19 +1017,20 @@ impl ArmCounts {
 /// # Errors
 ///
 /// `Unsupported` for a non-finite value, no rows, a treatment outside the query's two levels,
-/// a stratum missing an arm, or a stratum or outcome count beyond the model's reading.
+/// a stratum missing an arm, or `Resource` when the strata outgrow the memory limit of `ctx`.
 #[doc(hidden)]
 pub fn msm_strata_of_columns(
     columns: &[Vec<f64>],
     control: f64,
     active: f64,
+    ctx: &ExecutionContext,
 ) -> Result<Vec<MsmStratum>, CausalError> {
     if columns.iter().any(|column| column.iter().any(|v| !v.is_finite())) {
         return Err(CausalError::Unsupported {
             message: "the empirical marginal sensitivity model needs a finite sample",
         });
     }
-    empirical_strata(columns, control, active)
+    empirical_strata(columns, control, active, ctx)
 }
 
 /// The empirical strata of `columns` (treatment, outcome, then the adjustment set): one per
@@ -1017,6 +1045,7 @@ fn empirical_strata(
     columns: &[Vec<f64>],
     control: f64,
     active: f64,
+    ctx: &ExecutionContext,
 ) -> Result<Vec<MsmStratum>, CausalError> {
     let rows = columns.first().map_or(0, Vec::len);
     if rows == 0 {
@@ -1024,6 +1053,7 @@ fn empirical_strata(
             message: "the empirical marginal sensitivity model needs complete rows",
         });
     }
+    let mut charge = StrataCharge::new(ctx);
     let mut index: HashMap<Vec<u64>, usize> = HashMap::new();
     let mut arms: Vec<(ArmCounts, ArmCounts)> = Vec::new();
     for row in 0..rows {
@@ -1032,21 +1062,16 @@ fn empirical_strata(
         let slot = if let Some(&slot) = index.get(&key) {
             slot
         } else {
-            if arms.len() == MSM_MAX_STRATA {
-                return Err(CausalError::Unsupported {
-                    message: "the empirical marginal sensitivity model reads at most 4096 \
-                              strata; next attempt: an adjustment set of finite levels",
-                });
-            }
+            charge.charge(STRATUM_BYTES + 8 * key.len() as u64)?;
             index.insert(key, arms.len());
             arms.push((ArmCounts::default(), ArmCounts::default()));
             arms.len() - 1
         };
         let (untreated, treated) = &mut arms[slot];
         if treatment == active {
-            treated.add(columns[1][row])?;
+            treated.add(columns[1][row], &mut charge)?;
         } else if treatment == control {
-            untreated.add(columns[1][row])?;
+            untreated.add(columns[1][row], &mut charge)?;
         } else {
             return Err(CausalError::Unsupported {
                 message: "the marginal sensitivity model reads a treatment with exactly the \
@@ -1085,7 +1110,7 @@ mod tests {
             vec![2.0, 1.0, -0.0, 0.0, 2.0, 3.0],
             vec![5.0, 5.0, 5.0, 5.0, 7.0, 7.0],
         ];
-        let strata = empirical_strata(&columns, 0.0, 1.0).unwrap();
+        let strata = empirical_strata(&columns, 0.0, 1.0, &ExecutionContext::for_tests(1)).unwrap();
         assert_eq!(strata.len(), 2);
         assert_eq!(strata[0].mass, 4.0 / 6.0);
         assert_eq!(strata[0].propensity, 0.5);
@@ -1100,8 +1125,28 @@ mod tests {
     #[test]
     fn empirical_strata_refuse_a_third_level_and_a_missing_arm() {
         let third = vec![vec![1.0, 0.0, 2.0], vec![1.0, 1.0, 1.0], vec![0.0, 0.0, 0.0]];
-        assert!(empirical_strata(&third, 0.0, 1.0).is_err());
+        let ctx = ExecutionContext::for_tests(1);
+        assert!(empirical_strata(&third, 0.0, 1.0, &ctx).is_err());
         let one_arm = vec![vec![1.0, 0.0, 1.0], vec![1.0, 1.0, 1.0], vec![0.0, 0.0, 1.0]];
-        assert!(empirical_strata(&one_arm, 0.0, 1.0).is_err());
+        assert!(empirical_strata(&one_arm, 0.0, 1.0, &ctx).is_err());
+    }
+
+    #[test]
+    fn empirical_strata_are_bounded_by_the_memory_limit_not_a_count() {
+        // More strata than the retired count limit are admitted under the default pool...
+        let rows = 5000_usize;
+        let columns = vec![
+            (0..rows).map(|i| (i % 2) as f64).collect::<Vec<_>>(),
+            (0..rows).map(|i| i as f64).collect::<Vec<_>>(),
+            (0..rows).map(|i| (i / 2) as f64).collect::<Vec<_>>(),
+        ];
+        let roomy = ExecutionContext::for_tests(1);
+        assert!(empirical_strata(&columns, 0.0, 1.0, &roomy).is_ok());
+        // ...and a small memory limit refuses with a resource error.
+        let small = ExecutionContext::for_tests(1).with_memory_limit(Some(1024));
+        assert!(matches!(
+            empirical_strata(&columns, 0.0, 1.0, &small),
+            Err(CausalError::Resource { .. })
+        ));
     }
 }

@@ -78,8 +78,10 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
     let opportunities =
         request.get("opportunities").and_then(Value::as_array).ok_or("invalid opportunities")?;
     let events = request.get("events").and_then(Value::as_array).ok_or("invalid events")?;
-    if opportunities.is_empty() || opportunities.len() > 100_000 || events.len() > 300_000 {
-        return Err("panel input bounds exceeded".into());
+    // The declaration is already held by the caller and is processed in linear and sorted
+    // passes, so its size is bounded by the caller's own memory admission, not a literal.
+    if opportunities.is_empty() {
+        return Err("panel needs at least one opportunity".into());
     }
     let mut keys = BTreeMap::<(String, i64), Value>::new();
     let mut action_kind: Option<bool> = None;

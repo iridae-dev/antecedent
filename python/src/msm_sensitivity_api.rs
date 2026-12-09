@@ -260,9 +260,10 @@ fn msm_empirical_strata(
     let _hold = ctx.acquire_admission(0, bytes).map_err(|e| crate::value_err(e.to_string()))?;
     let columns: Vec<Vec<f64>> =
         columns.iter().map(|c| c.as_array().iter().copied().collect()).collect();
-    let strata =
-        antecedent::analysis::sensitivity_range::msm_strata_of_columns(&columns, control, active)
-            .map_err(crate::py_err)?;
+    let strata = antecedent::analysis::sensitivity_range::msm_strata_of_columns(
+        &columns, control, active, &ctx,
+    )
+    .map_err(crate::py_err)?;
     Ok(strata
         .into_iter()
         .map(|s| {

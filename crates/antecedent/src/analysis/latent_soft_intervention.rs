@@ -22,7 +22,6 @@ pub use artifact::{LatentSoftInterventionExport, ReplayedLatentSoftIntervention,
 pub(crate) const METHOD: &str = "estimate.latent_soft_intervention";
 
 const MAX_NODES: usize = 16;
-const MAX_ROWS: usize = 100_000;
 const MAX_CANDIDATES: usize = 6;
 const MAX_CONTEXT: usize = 6;
 const MAX_SEARCH_OPERATIONS: u32 = 41_000;
@@ -55,7 +54,7 @@ pub struct LatentSoftInterventionRequest {
     pub version_exogenous_given_context: bool,
     /// Stable seed of the outcome-independent split and numerical restarts.
     pub seed: u64,
-    /// Optional split-preserving whole-procedure bootstrap refits, at most 32.
+    /// Optional split-preserving whole-procedure bootstrap refits.
     #[serde(default)]
     pub refits: u8,
     /// Maximum EM iterations across every mask and restart of one fit.
@@ -91,8 +90,7 @@ impl LatentSoftInterventionRequest {
         let n = self.variables.len();
         if !(3..=MAX_NODES).contains(&n)
             || self.population.trim().is_empty()
-            || self.population.len() > 256
-            || self.variables.iter().any(|name| name.trim().is_empty() || name.len() > 256)
+            || self.variables.iter().any(|name| name.trim().is_empty())
             || self.variables.iter().collect::<BTreeSet<_>>().len() != n
         {
             return Err(invalid("invalid variable or population declaration"));
@@ -102,16 +100,26 @@ impl LatentSoftInterventionRequest {
                 "recorded-action randomization and conditional version exogeneity must be declared",
             ));
         }
-        if self.refits > 32
-            || !(1..=MAX_SEARCH_OPERATIONS).contains(&self.search_operations)
+        if !(1..=MAX_SEARCH_OPERATIONS).contains(&self.search_operations)
             || self.context.len() > MAX_CONTEXT
             || !(2..=MAX_CANDIDATES).contains(&self.candidates.len())
             || self.edges.len() > n * (n - 1) / 2
-            || self.baseline.len().saturating_add(self.action.len()) > MAX_ROWS
             || self.baseline.len() < 6 * n + 16
             || self.action.len() < 6 * n + 16
         {
             return Err(invalid("declaration exceeds the supported shape or has too few rows"));
+        }
+        // Whole-procedure work: every refit repeats the search over every row. It is charged
+        // to the context's fit work limit, not capped by a row or refit literal.
+        let rows = self.baseline.len().saturating_add(self.action.len());
+        let procedure_work = u128::from(self.refits)
+            .saturating_add(1)
+            .saturating_mul(u128::from(self.search_operations))
+            .saturating_mul(rows as u128);
+        if procedure_work > u128::from(ctx.fit_work_limit()) {
+            return Err(invalid(
+                "the fit and its refits exceed the execution context's work limit",
+            ));
         }
         if !indices(&self.context, n)
             || !indices(&self.candidates, n)

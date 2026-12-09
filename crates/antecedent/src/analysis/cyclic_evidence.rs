@@ -985,21 +985,16 @@ impl CyclicEvidence {
             return Err(CyclicArtifactError::Cancelled);
         }
         if schema.id.trim().is_empty()
-            || schema.id.len() > 256
-            || schema.population.len() > 256
             || schema.population.trim().is_empty()
             || schema.variables.is_empty()
             || schema.variables.len() > antecedent_model::nonlinear_equilibrium::MAX_ORDER
             || schema.variables.len() != source_order(request)
             || schema.variables.iter().enumerate().any(|(i, (id, units))| {
                 id.trim().is_empty()
-                    || id.len() > 256
-                    || units.len() > 128
                     || units.trim().is_empty()
                     || schema.variables[..i].iter().any(|(old, _)| old == id)
             })
             || selectors.is_empty()
-            || selectors.len() > 1024
         {
             return Err(invalid("cyclic evidence schema/selector limits"));
         }
@@ -1036,8 +1031,10 @@ impl CyclicEvidence {
             A::Polynomial(report) => report.roots.len().saturating_add(report.unresolved.len()),
             _ => 1,
         };
-        if selectors.len().saturating_mul(draws) > 1_000_000 {
-            return Err(invalid("cyclic evidence projection cell limit"));
+        if u64::try_from(selectors.len().saturating_mul(draws)).unwrap_or(u64::MAX)
+            > ctx.composition_work_limit()
+        {
+            return Err(invalid("cyclic evidence projection cells exceed the work limit"));
         }
         let reserve = admission_reserve(
             artifact.retained_encoding_len(),
