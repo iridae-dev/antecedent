@@ -162,6 +162,13 @@
       "parent": "unsupported",
       "origin": "python",
       "narrows": null
+    },
+    {
+      "code": "strategy_incompatible",
+      "python_class": "StrategyIncompatible",
+      "parent": "unsupported",
+      "origin": "python",
+      "narrows": "unsupported"
     }
   ],
   "x-status-rules": {
@@ -617,7 +624,8 @@
         "type",
         "value",
         "structured_refusal",
-        "not_identified"
+        "not_identified",
+        "strategy_incompatible"
       ],
       "description": "Stable exception family. The same code names the Rust CausalError class and the Python exception class."
     },
