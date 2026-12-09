@@ -4,11 +4,7 @@
 
 #![cfg_attr(
     test,
-    allow(
-        clippy::cast_possible_truncation,
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
+    allow(clippy::cast_possible_truncation, reason = "test fixtures index with small literals")
 )]
 
 use std::collections::{BTreeMap, HashMap};
@@ -459,7 +455,7 @@ mod tests {
         ];
         let out = symmetrize_contemporaneous_links(both);
         assert_eq!(out.len(), 1);
-        assert_eq!(out[0].p_value, 0.04); // conservative max-p
+        assert_eq!(out[0].p_value.to_bits(), 0.04_f64.to_bits()); // conservative max-p
         assert_eq!(out[0].link.source, x);
         assert_eq!(out[0].link.target, y);
     }

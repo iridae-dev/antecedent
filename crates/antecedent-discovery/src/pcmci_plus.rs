@@ -1140,7 +1140,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the fixture checks an exact boundary")]
     fn declared_mci_phase_family_respects_its_search_predicate() {
         let (data, variables) = tiny_abc(10);
         let ctx = ExecutionContext::for_tests(4);
@@ -1169,9 +1168,8 @@ mod tests {
         .unwrap();
         assert_eq!(family.len(), 2);
         assert!(family.iter().all(|scored| phase(scored.link)));
-        assert!(
-            family.iter().any(|scored| scored.link.source_lag.raw() == 1 && scored.p_value == 1.0)
-        );
+        assert!(family.iter().any(|scored| scored.link.source_lag.raw() == 1
+            && scored.p_value.to_bits() == 1.0_f64.to_bits()));
     }
 
     fn tiny_xy(n: usize) -> (TimeSeriesData, Vec<VariableId>) {

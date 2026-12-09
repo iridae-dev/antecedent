@@ -2068,7 +2068,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
     fn the_deviation_limit_holds_the_false_refusal_rate_over_all_comparisons() {
         // The family-wise two-sided tail of the limit is the declared rate, whatever the
         // number of comparisons, once it exceeds the floor.
@@ -2089,8 +2088,11 @@ mod tests {
         assert!(
             deviation_limit(1_000, AGREEMENT_BATCHES) > deviation_limit(100, AGREEMENT_BATCHES)
         );
-        assert_eq!(deviation_limit(0, AGREEMENT_BATCHES), MAX_CHAIN_DEVIATION_Z);
-        assert_eq!(deviation_limit(500, 1), MAX_CHAIN_DEVIATION_Z);
+        assert_eq!(
+            deviation_limit(0, AGREEMENT_BATCHES).to_bits(),
+            MAX_CHAIN_DEVIATION_Z.to_bits()
+        );
+        assert_eq!(deviation_limit(500, 1).to_bits(), MAX_CHAIN_DEVIATION_Z.to_bits());
     }
 
     fn agreement_of(chains: &[Vec<f64>], scores: &[Vec<f64>]) -> ChainAgreement {
@@ -2176,10 +2178,6 @@ mod tests {
 
     /// The MCSE of an indicator is `sqrt(p(1-p)/ESS)`; a constant indicator has none.
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "an indicator that never varies has an MCSE of exactly zero by construction"
-    )]
     fn mcse_is_zero_for_constant_and_positive_for_varying_indicators() {
         let (n_chains, n_draws, n_params) = (2usize, 64usize, 2usize);
         let mut traces = vec![0.0; n_chains * n_draws * n_params];
@@ -2191,7 +2189,7 @@ mod tests {
             }
         }
         let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
-        assert_eq!(s.mcse[0], 0.0);
+        assert!(s.mcse[0] == 0.0);
         assert!(s.mcse[1] > 0.0 && s.mcse[1] < 0.5, "mcse={}", s.mcse[1]);
     }
 
@@ -2277,10 +2275,6 @@ mod tests {
     /// - Per-edge R-hat and ESS follow the summary: constant indicators report a perfect score
     ///   and the well-mixed one a finite pair.
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "an indicator that never varies has an MCSE of exactly zero by construction"
-    )]
     fn chain_summary_reports_infinite_rhat_mcse_and_per_edge_scores() {
         let (n_chains, n_params) = (2usize, 2usize);
         let traces_of = |n_draws: usize, value: &dyn Fn(usize, usize) -> [f64; 2]| {
@@ -2306,7 +2300,7 @@ mod tests {
         let n_draws = 64;
         let traces = traces_of(n_draws, &|c, d| [1.0, mixed(c, d)]);
         let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
-        assert_eq!(s.mcse[0], 0.0);
+        assert!(s.mcse[0] == 0.0);
         assert!(s.mcse[1] > 0.0 && s.mcse[1] < 0.5, "mcse={}", s.mcse[1]);
 
         // Param 0 constant at zero: a perfect score; param 1 a finite pair.

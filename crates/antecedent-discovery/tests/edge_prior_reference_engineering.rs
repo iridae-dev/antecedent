@@ -7,8 +7,7 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "small graph counts and exact posterior ratios of identical computations"
+    reason = "small graph counts"
 )]
 
 use std::sync::Arc;

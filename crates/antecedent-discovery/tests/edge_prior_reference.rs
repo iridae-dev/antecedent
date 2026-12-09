@@ -14,8 +14,7 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "small graph counts and exact posterior ratios of identical computations"
+    reason = "small graph counts"
 )]
 
 use std::sync::Arc;
@@ -244,8 +243,8 @@ fn hard_tiers_win_over_soft_tiers() {
     assert_close(&composed.edge_marginals, &alone.edge_marginals, 1e-12, "hard wins");
     assert!((composed.log_evidence - alone.log_evidence).abs() < 1e-9);
     // And every edge the hard tiers forbid keeps exactly zero mass.
-    assert_eq!(composed.edge_marginals[3 * n], 0.0);
-    assert_eq!(composed.edge_marginals[3 * n + 1], 0.0);
+    assert!(composed.edge_marginals[3 * n] == 0.0);
+    assert!(composed.edge_marginals[3 * n + 1] == 0.0);
 }
 
 fn small_problem() -> (TabularData, Vec<VariableId>, GraphPrior) {

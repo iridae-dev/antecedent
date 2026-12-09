@@ -18,14 +18,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    test,
-    allow(
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
-)]
-
 mod acyclicity;
 mod solver;
 
@@ -823,7 +815,7 @@ mod tests {
         let g = &result.discovery.evidence.graph;
         let d = |i: u32| DenseNodeId::from_raw(i);
         assert!(!g.children(d(0)).contains(&d(1)), "forbidden 0→1 must be absent");
-        assert_eq!(result.weights[1], 0.0);
+        assert!(result.weights[1] == 0.0);
     }
 
     fn required_link(from: VariableId, to: VariableId) -> LaggedLink {
