@@ -81,10 +81,6 @@ fn sharp_bounds_equal_the_vertex_enumeration_at_every_lambda() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn the_grid_and_the_identified_value_are_the_same_bounds() {
     for design in designs() {
         let name = design["name"].as_str().unwrap();
@@ -98,8 +94,8 @@ fn the_grid_and_the_identified_value_are_the_same_bounds() {
             let direct = msm_ate_bounds_at(&strata, point.lambda).unwrap();
             assert_eq!((point.lower, point.upper), (direct.lower, direct.upper), "{name}");
         }
-        assert_eq!(result.grid[0].lambda, 1.0);
-        assert_eq!(result.grid[4].lambda, lambda_max);
+        assert_eq!(result.grid[0].lambda.to_bits(), 1.0_f64.to_bits());
+        assert_eq!(result.grid[4].lambda.to_bits(), lambda_max.to_bits());
         let first = design["points"][0].clone();
         if first["lambda"].as_f64() == Some(1.0) {
             let scale = if name.contains("offset") { 1e6 } else { 1.0 };

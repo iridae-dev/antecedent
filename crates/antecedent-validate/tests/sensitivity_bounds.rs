@@ -20,7 +20,6 @@ fn scalar(source: u8) -> RefutationTarget {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "no confounding returns the input estimate unchanged")]
 fn evalue_range_states_the_assumption_the_range_and_the_break_even_values() {
     let (bounds, range) = evalue_range(
         scalar(1),
@@ -37,7 +36,7 @@ fn evalue_range_states_the_assumption_the_range_and_the_break_even_values() {
     assert!((bounds.limit.unwrap() - 3.0).abs() < 1e-12, "{:?}", bounds.limit);
     // No confounding leaves the estimate; a confounder at the E-value would reach the null,
     // so every probed strength below it leaves the adjusted risk ratio above one.
-    assert_eq!(range.tested[0].target, 3.9);
+    assert_eq!(range.tested[0].target.to_bits(), 3.9_f64.to_bits());
     assert!(range.tested.iter().filter(|p| p.parameter < bounds.point).all(|p| p.target > 1.0));
     assert!(range.tested.windows(2).all(|w| w[0].target >= w[1].target));
 }
@@ -89,10 +88,6 @@ fn ovb_range_reports_the_extreme_scenario_and_robustness_values() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn rosenbaum_range_tracks_the_upper_bound_and_gamma_star() {
     let d = [0.8, 1.1, -0.2, 0.5, 1.9, 0.3, 1.4, 0.9, -0.4, 1.2, 0.7, 2.2, 0.6, 1.0, -0.1, 1.6];
     let (analysis, range) =
@@ -114,7 +109,7 @@ fn rosenbaum_range_tracks_the_upper_bound_and_gamma_star() {
         rank[index] = u32::try_from(position + 1).unwrap();
     }
     let observed: u32 = (0..d.len()).filter(|&i| d[i] > 0.0).map(|i| rank[i]).sum();
-    assert_eq!(analysis.statistic, f64::from(observed));
+    assert_eq!(analysis.statistic.to_bits(), f64::from(observed).to_bits());
     let upper_p = |gamma: f64| -> f64 {
         let p = gamma / (1.0 + gamma);
         let mut total = 0.0;
@@ -184,8 +179,7 @@ fn matched_sets_with_several_controls_have_a_break_even_gamma() {
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
+    reason = "the fixed reference fixture preserves its bounded setup"
 )]
 fn mediation_range_breaks_even_at_the_residual_correlation() {
     let mut t = Vec::new();
@@ -214,7 +208,12 @@ fn mediation_range_breaks_even_at_the_residual_correlation() {
     // / (1 - rho^2))) at each probed correlation.
     let n = t.len() as f64;
     let arm_mean = |v: &[f64], arm: f64| {
-        let rows: Vec<f64> = t.iter().zip(v).filter(|(a, _)| **a == arm).map(|(_, b)| *b).collect();
+        let rows: Vec<f64> = t
+            .iter()
+            .zip(v)
+            .filter(|(a, _)| a.to_bits() == arm.to_bits())
+            .map(|(_, b)| *b)
+            .collect();
         rows.iter().sum::<f64>() / rows.len() as f64
     };
     let (m_mean, y_mean) =

@@ -6,10 +6,9 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     clippy::needless_pass_by_value,
     clippy::needless_range_loop,
-    reason = "test fixtures: counts are rounded non-negative cell masses, and bit-exact float equality is the property under test"
+    reason = "test fixtures: counts are rounded non-negative cell masses"
 )]
 
 use std::sync::Arc;
@@ -641,7 +640,11 @@ fn a_tied_argmax_parent_level_keeps_the_range_and_frontier_exact() {
         assert_eq!(line.parent_fraction, 0.0);
         assert_eq!(line.status, TippingStatus::Bracketed);
         let b = line.bracket.unwrap();
-        assert_eq!(b.upper, 0.25, "the attained midpoint is the upper end (upward {upward})");
+        assert_eq!(
+            b.upper.to_bits(),
+            0.25_f64.to_bits(),
+            "the attained midpoint is the upper end (upward {upward})"
+        );
         assert!(b.lower < b.upper && b.upper - b.lower <= 1e-9);
         let evaluated = run(&model, &spec(Some(b.lower), None)).unwrap().range;
         let (independent_low, independent_high) = model.closed_form(b.lower, 0.0);

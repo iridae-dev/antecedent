@@ -10,10 +10,9 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     clippy::needless_pass_by_value,
     clippy::needless_range_loop,
-    reason = "test fixtures: counts are rounded non-negative cell masses, and bit-exact float equality is the property under test"
+    reason = "test fixtures: counts are rounded non-negative cell masses"
 )]
 
 use std::sync::Arc;

@@ -54,20 +54,16 @@ fn joint_mahalanobis_equals_the_rational_quadratic_form_and_its_chi_square_tail(
     }
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn lookup(values: &Value, x: f64, point: f64, step: f64) -> f64 {
-    let key = if x == point + step {
+    let key = if x.to_bits() == (point + step).to_bits() {
         "p"
-    } else if x == point - step {
+    } else if x.to_bits() == (point - step).to_bits() {
         "m"
-    } else if x == point + step / 2.0 {
+    } else if x.to_bits() == (point + step / 2.0).to_bits() {
         "p2"
-    } else if x == point - step / 2.0 {
+    } else if x.to_bits() == (point - step / 2.0).to_bits() {
         "m2"
-    } else if x == point {
+    } else if x.to_bits() == point.to_bits() {
         "c"
     } else {
         panic!("unexpected abscissa {x}")

@@ -93,15 +93,11 @@ fn check_pit(report: &PredictiveAssessmentReport, predictor: usize, want: &Value
     }
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn check_coverage(report: &PredictiveAssessmentReport, predictor: usize, want: &Value) {
     let coverage = report.predictors[predictor].diagnostics.coverage.as_ref().expect("coverage");
     for (got, want) in coverage.iter().zip(want.as_array().unwrap()) {
         let level = want["level"].as_f64().unwrap();
-        assert_eq!(got.level, level);
+        assert_eq!(got.level.to_bits(), level.to_bits());
         close(
             got.empirical_coverage,
             want["coverage"].as_f64().unwrap(),
@@ -181,10 +177,6 @@ fn bernoulli_diagnostics_include_the_rounding_boundary_of_the_central_interval()
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn a_two_point_finite_law_has_the_interval_of_the_bernoulli_law() {
     // The same forecast written two ways must have the same central interval at every level.
     let outcomes: Vec<Outcome> = (0..8).map(|i| Outcome::Real(f64::from(i % 2))).collect();
@@ -217,8 +209,13 @@ fn a_two_point_finite_law_has_the_interval_of_the_bernoulli_law() {
     let cb = rb.predictors[0].diagnostics.coverage.as_ref().unwrap();
     let cf = rf.predictors[0].diagnostics.coverage.as_ref().unwrap();
     for (a, b) in cb.iter().zip(cf) {
-        assert_eq!(a.mean_width, b.mean_width, "width at level {}", a.level);
-        assert_eq!(a.empirical_coverage, b.empirical_coverage, "coverage at level {}", a.level);
+        assert_eq!(a.mean_width.to_bits(), b.mean_width.to_bits(), "width at level {}", a.level);
+        assert_eq!(
+            a.empirical_coverage.to_bits(),
+            b.empirical_coverage.to_bits(),
+            "coverage at level {}",
+            a.level
+        );
     }
 }
 

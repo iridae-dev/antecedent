@@ -159,10 +159,6 @@ fn check(report: &antecedent_validate::RefutationReport, want: &Value, label: &s
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn suite_equals_the_exact_reference() {
     let ctx = || ExecutionContext::for_tests(SEED);
     let mut verdicts = Vec::new();
@@ -207,7 +203,10 @@ fn suite_equals_the_exact_reference() {
                 );
                 let overlap = by_id(reports, "mediation.static.mediator_overlap").unwrap();
                 assert_eq!(overlap.passed, entry["overlap"].as_bool().unwrap(), "{label} overlap");
-                assert_eq!(overlap.comparison, f64::from(entry["overlap"].as_bool().unwrap()));
+                assert_eq!(
+                    overlap.comparison.to_bits(),
+                    f64::from(entry["overlap"].as_bool().unwrap()).to_bits()
+                );
             }
             assert!(by_id(&cheap, "mediation.static.subset").is_none(), "{label}");
             check(

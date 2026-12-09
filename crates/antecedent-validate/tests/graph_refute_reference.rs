@@ -160,10 +160,6 @@ fn leave_one_out_equals_the_exact_reference() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn empty_adjustment_set_has_nothing_to_drop() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let frozen = reference();
@@ -184,5 +180,5 @@ fn empty_adjustment_set_has_nothing_to_drop() {
     assert!(got.passed);
     assert_eq!(got.replicates, 0);
     assert_eq!(got.comparison, 0.0);
-    assert_eq!(got.refuted_ate, original.ate);
+    assert_eq!(got.refuted_ate.to_bits(), original.ate.to_bits());
 }

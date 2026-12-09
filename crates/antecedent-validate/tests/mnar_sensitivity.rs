@@ -19,8 +19,6 @@
 //! `effect(theta) = 0.3 + 0.4 expit(theta) - 0.25`, the decision "act when the effect exceeds
 //! 0.3" tips at `theta = ln(5/3)` and the sign never tips.
 
-#![allow(clippy::float_cmp, reason = "exact grid endpoints and identical computations")]
-
 use antecedent_validate::mnar_sensitivity::{
     ArmLoading, MnarConclusionKind, MnarData, MnarDecision, MnarMechanism, MnarModel,
     MnarSensitivityError, MnarSensitivitySpec, mnar_sensitivity,
