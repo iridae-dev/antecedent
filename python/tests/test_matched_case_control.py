@@ -13,7 +13,7 @@ import json
 import math
 
 import pytest
-from antecedent import Execution
+from antecedent import Execution, ResourceLimits
 from antecedent import _reason_details as reason_details
 from antecedent.errors import (
     CausalResourceError,
@@ -378,8 +378,12 @@ def test_a_tampered_artifact_is_refused_for_the_right_reason():
 
 def test_a_replay_that_would_expand_past_the_row_cap_is_refused_before_work():
     body = json.loads(bytes(fit(pairs(7, 3)).export()))
+    # The expansion is admitted against the execution's memory limit.
+    bounded = Execution(limits=ResourceLimits(memory_bytes=1 << 30))
     with pytest.raises(CausalResourceError):
-        replay_matched_case_control(sealed({**body, "set_types": [[2, 1, 1, 1, 10**12]]}))
+        replay_matched_case_control(
+            sealed({**body, "set_types": [[2, 1, 1, 1, 10**12]]}), execution=bounded
+        )
     with pytest.raises(CausalResourceError):
         replay_matched_case_control(bytes(fit(pairs(7, 3)).export()), max_rows=19)
     assert (
