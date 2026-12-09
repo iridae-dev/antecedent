@@ -318,11 +318,15 @@ def ignored_selection(path: Path, names: set[str]) -> list[str]:
     regenerated verification row naming it must not stale the trace. A name the source does not
     define directly (a test in a module file) stays selected."""
     text = path.read_text(encoding="utf-8")
-    kept = []
-    for name in sorted(names):
-        found = re.search(r"((?:#\[[^\]]*\]|//[^\n]*|\s)*)(?:pub\s+)?(?:async\s+)?fn\s+" + re.escape(name) + r"\b", text)
-        if found is None or "ignore" in found.group(1):
-            kept.append(name)
+    # One pass over the source: each name's first definition, with the attributes and comments
+    # directly above it.
+    found: dict[str, str] = {}
+    if names:
+        pattern = re.compile(r"((?:#\[[^\]]*\]|//[^\n]*|\s)*)(?:pub\s+)?(?:async\s+)?fn\s+("
+                             + "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True)) + r")\b")
+        for match in pattern.finditer(text):
+            found.setdefault(match.group(2), match.group(1))
+    kept = [name for name in sorted(names) if name not in found or "ignore" in found[name]]
     return kept
 
 
