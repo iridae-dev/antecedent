@@ -559,7 +559,7 @@ fn a_static_mediation_pools_the_bootstrap_the_imputation_declares_inside_each_ta
     .unwrap_err();
     assert_eq!(
         refusal(&error),
-        Some(antecedent_core::reason_details::missing_data::MULTIPLE_IMPUTATION)
+        Some(antecedent_core::reason_details::multiple_imputation::NO_VARIANCE_TO_POOL)
     );
 }
 

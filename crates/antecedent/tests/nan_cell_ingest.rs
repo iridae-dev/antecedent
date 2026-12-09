@@ -141,7 +141,10 @@ fn pulse(series: TimeSeriesData) -> Result<f64, Option<VariableId>> {
             antecedent::CausalError::Data(antecedent_data::DataError::IncompleteSeries {
                 id,
                 ..
-            }) => *id,
+            })
+            | antecedent::CausalError::Estimate(antecedent::estimate::EstimationError::Data(
+                antecedent_data::DataError::IncompleteSeries { id, .. },
+            )) => *id,
             other => panic!("not an incomplete-series refusal: {other}"),
         })
 }

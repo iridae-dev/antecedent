@@ -193,13 +193,9 @@ fn observational_network_refuses_missing_assumption_and_cross_cluster_edge() {
         .build()
         .unwrap();
     let refusal = study.prepare(&ExecutionContext::for_tests(352)).unwrap_err();
-    assert!(
-        matches!(
-            refusal.peeled(),
-            antecedent::CausalError::Estimate(
-                antecedent::estimate::EstimationError::Unsupported { .. }
-            )
-        ),
+    assert_eq!(
+        refusal.detail(),
+        Some(antecedent_core::reason_details::interference_observational::CLUSTER_BOUNDARY),
         "{refusal}"
     );
 }

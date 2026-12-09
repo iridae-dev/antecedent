@@ -799,7 +799,11 @@ fn unknown_tier_conditional_and_single_response_refuse() {
         .refute(RefuteSuite::None)
         .build()
         .unwrap_err();
-    assert!(is_unsupported(&err), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::study_builder::UNKNOWN_TIER_CONDITIONAL_EFFECT),
+        "{err}"
+    );
     let response = ResponseQuery::new(ResponseFunctional::InterventionResponse {
         outcome: schema.id_of("y").unwrap(),
         interventions: Arc::from([Intervention::set(schema.id_of("t").unwrap(), Value::f64(1.0))]),
@@ -811,7 +815,11 @@ fn unknown_tier_conditional_and_single_response_refuse() {
         .refute(RefuteSuite::None)
         .build()
         .unwrap_err();
-    assert!(is_unsupported(&err), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::study_builder::UNKNOWN_TIER_SINGLE_RESPONSE),
+        "{err}"
+    );
 }
 
 #[test]
@@ -2680,7 +2688,11 @@ fn pag_unidentified_mass_does_not_publish_class_conditional_cdf() {
         .unwrap()
         .run(&ExecutionContext::for_tests(213))
         .unwrap_err();
-    assert!(is_unsupported(&err), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::class_conditional_grid::UNIDENTIFIED_MASS),
+        "{err}"
+    );
 }
 
 #[test]
@@ -3770,7 +3782,11 @@ fn quantile_cannot_silently_fall_back_to_mean_estimators() {
         .bootstrap_replicates(0)
         .build()
         .unwrap_err();
-    assert!(is_unsupported(&error), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::study_builder::QUANTILE_ESTIMATOR),
+        "{error}"
+    );
 }
 
 #[test]

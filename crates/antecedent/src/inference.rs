@@ -671,8 +671,9 @@ pub fn map_named_composed(
     if selection.mapped.is_empty() {
         let list =
             |items: &[Arc<str>]| items.iter().map(AsRef::as_ref).collect::<Vec<&str>>().join(", ");
-        return Err(CausalError::Estimate(antecedent_estimate::EstimationError::refused(
+        return Err(CausalError::Estimate(antecedent_estimate::EstimationError::refused_detail(
             antecedent_core::reason_code!("quantity_semantics_mismatch"),
+            antecedent_core::reason_details::external_prior::NO_COORDINATE_MAPPED,
             format!(
                 "the composed prior's coordinates [{}] map by name onto none of the design \
                  columns [{}]; name the sources' coefficients as the design columns they inform \
@@ -719,14 +720,14 @@ pub fn project_external_sources(
         .map(AsRef::as_ref)
         .collect();
     if !missing.is_empty() {
-        return Err(CausalError::Compile {
-            message: format!(
-                "conflict re-shrink evaluates each source over the whole design, but the named \
-                 sources have no coordinate for the design columns [{}]; name those coordinates \
-                 on every source, or compose without a conflict policy",
-                missing.join(", ")
-            ),
-        });
+        return Err(crate::compile_reason!(
+            "quantity_semantics_mismatch",
+            "{}: conflict re-shrink evaluates each source over the whole design, but the named \
+             sources have no coordinate for the design columns [{}]; name those coordinates \
+             on every source, or compose without a conflict policy",
+            antecedent_core::reason_details::external_prior::SOURCE_LACKS_DESIGN_COLUMN,
+            missing.join(", ")
+        ));
     }
     let sources = ext
         .sources

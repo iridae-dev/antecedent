@@ -768,7 +768,7 @@ fn an_interventional_distribution_pools_its_atoms_and_mean() {
         let error = run_distribution(&data, 0, Some(declaration(spec()))).unwrap_err();
         assert_eq!(
             refusal(&error),
-            Some(antecedent_core::reason_details::missing_data::MULTIPLE_IMPUTATION),
+            Some(antecedent_core::reason_details::multiple_imputation::NO_VARIANCE_TO_POOL),
             "{error}"
         );
     });
@@ -872,7 +872,7 @@ fn a_static_mediation_pools_the_contrast_and_its_unvaried_components() {
             .unwrap_err();
         assert_eq!(
             refusal(&error),
-            Some(antecedent_core::reason_details::missing_data::MULTIPLE_IMPUTATION)
+            Some(antecedent_core::reason_details::multiple_imputation::NO_VARIANCE_TO_POOL)
         );
     });
 }
