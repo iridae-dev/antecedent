@@ -35,16 +35,16 @@ redistribution = "No external reference script or fixture is bound: the comparis
 limitations = "The comparison is small fixtures with hand-derived values; larger designs are covered by the measurement assays."
 sources = ["crates/antecedent/tests/mechanism_revision_interventional_verification.rs", "crates/antecedent-model/src/compose/stacked.rs"]
 findings_resolved = []
-record_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+record_sha256 = "ff407d78ed064f2f98c3bf9043b12626d0301977caebc055785600def71b94d4"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/compose/stacked.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "0ce1d833fd8ed0afce88b341dc64f2718908923ef2aea21176db08a1196f676c"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/mechanism_revision_interventional_verification.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "8aa6b66583d5e0e6a31efaa566496f05609f5d64c4aafeeb71cbe579b2f1b9d5"

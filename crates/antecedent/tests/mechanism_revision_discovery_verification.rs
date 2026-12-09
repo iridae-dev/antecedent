@@ -95,13 +95,20 @@ struct Fixture {
     ledger: EvidenceLedgerSession,
     /// Rows 0..100: the data the discovery read.
     discovery: SourceId,
-    /// Rows 100..200: the data the live mechanisms were fitted on.
+    /// Rows 100..200: the data the live mechanism of `M` was fitted on.
     fit: SourceId,
+    /// Rows 500..600: the data the live mechanism of `X` was fitted on.
+    fit_x: SourceId,
+    /// Rows 600..700: the data the live mechanism of `Z` was fitted on.
+    fit_z: SourceId,
+    /// Rows 700..800: the data a reversed mechanism of `X` is fitted on.
+    fit_x_reversed: SourceId,
     /// Rows 200..300.
     validation: SourceId,
     /// Rows 250..350: shares fifty rows with `validation`.
     validation_shifted: SourceId,
-    /// Rows 50..150: shares rows with `discovery` and with `fit`.
+    /// Rows 50..100: shares rows with `discovery` only, so the fit evidence a revision declares
+    /// does not refuse it before the lineage does.
     discovery_overlap: SourceId,
     /// Rows 400..500: shares nothing.
     fresh: SourceId,
@@ -124,8 +131,11 @@ fn fixture() -> Fixture {
     let fit = add(&mut ledger, "fit rows", 100..200);
     let validation = add(&mut ledger, "validation rows", 200..300);
     let validation_shifted = add(&mut ledger, "shifted validation rows", 250..350);
-    let discovery_overlap = add(&mut ledger, "rows shared with discovery", 50..150);
+    let discovery_overlap = add(&mut ledger, "rows shared with discovery", 50..100);
     let fresh = add(&mut ledger, "fresh rows", 400..500);
+    let fit_x = add(&mut ledger, "fit rows of X", 500..600);
+    let fit_z = add(&mut ledger, "fit rows of Z", 600..700);
+    let fit_x_reversed = add(&mut ledger, "fit rows of the reversed X", 700..800);
     let undeclared = ledger
         .add_source(SourceDeclaration::new("rows never listed", SourceKind::ObservationSet))
         .unwrap();
@@ -133,6 +143,9 @@ fn fixture() -> Fixture {
         ledger,
         discovery,
         fit,
+        fit_x,
+        fit_z,
+        fit_x_reversed,
         validation,
         validation_shifted,
         discovery_overlap,
@@ -143,8 +156,8 @@ fn fixture() -> Fixture {
 
 fn session(fx: &Fixture) -> MechanismRevisionSession {
     let mechanisms = vec![
-        mechanism("X", &[], fx.fit, "X"),
-        mechanism("Z", &[], fx.fit, "Z"),
+        mechanism("X", &[], fx.fit_x, "X"),
+        mechanism("Z", &[], fx.fit_z, "Z"),
         mechanism("M", &[("X", 0.5)], fx.fit, "M"),
     ];
     let request = MechanismCompositionRequest {
@@ -608,7 +621,10 @@ fn a_discovered_reversal_composes_stacks_and_decides() {
     let (stacked, _) = through_the_stack(
         &fx,
         &view(&["X", "Z", "M"], vec![arrow("M", "X")]),
-        vec![mechanism("M", &[], fx.fit, "M2"), mechanism("X", &[("M", 0.5)], fx.fit, "X2")],
+        vec![
+            mechanism("M", &[], fx.fit, "M2"),
+            mechanism("X", &[("M", 0.5)], fx.fit_x_reversed, "X2"),
+        ],
     );
     decide_over(&stacked);
 }
@@ -701,23 +717,27 @@ fn a_structurally_different_successor_withdraws_what_rests_on_the_superseded_ver
 fn withdrawing_the_rows_a_derived_fit_source_came_from_withdraws_the_claim() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
     let mut fx = fixture();
-    let derived = fx
-        .ledger
-        .add_source(
-            antecedent_contract::evidence_ledger::SourceDeclaration::new(
-                "fit derived from the fit rows",
-                SourceKind::FittedModel,
+    let mut derive = |label: &str| {
+        fx.ledger
+            .add_source(
+                antecedent_contract::evidence_ledger::SourceDeclaration::new(
+                    label,
+                    SourceKind::FittedModel,
+                )
+                .with_lineage(
+                    antecedent_contract::evidence_ledger::Lineage::DerivedFromUsedData {
+                        inputs: vec![fx.fit],
+                    },
+                ),
             )
-            .with_lineage(
-                antecedent_contract::evidence_ledger::Lineage::DerivedFromUsedData {
-                    inputs: vec![fx.fit],
-                },
-            ),
-        )
-        .unwrap();
+            .unwrap()
+    };
+    let derived_x = derive("fit of X derived from the fit rows");
+    let derived_z = derive("fit of Z derived from the fit rows");
+    let derived = derive("fit of M derived from the fit rows");
     let mechanisms = vec![
-        mechanism("X", &[], derived, "X"),
-        mechanism("Z", &[], derived, "Z"),
+        mechanism("X", &[], derived_x, "X"),
+        mechanism("Z", &[], derived_z, "Z"),
         mechanism("M", &[("X", 0.5)], derived, "M"),
     ];
     let request = MechanismCompositionRequest {

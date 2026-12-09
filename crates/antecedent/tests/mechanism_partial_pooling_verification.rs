@@ -839,6 +839,12 @@ fn the_admission_gate_refuses_each_unadmissible_pooling_with_its_reason() {
     let mut odd = mechanism_of("pop_odd", &fits[1], fx.disjoint[2], "fit:Y:odd");
     odd.declaration.output.units = "other".into();
     let odd_version = derive(&mut c.session, vec![("pop_odd", odd)])[0];
+    // Contexts fitted on rows the parent shares, and on rows that were never listed: a pooling
+    // names the evidence its members were fitted on, so these are made with that evidence.
+    let overlapping = mechanism_of("pop_shared", &fits[1], fx.overlap, "fit:Y:shared");
+    let overlapping_version = derive(&mut c.session, vec![("pop_shared", overlapping)])[0];
+    let unlisted = mechanism_of("pop_unlisted", &fits[1], fx.undeclared, "fit:Y:unlisted");
+    let unlisted_version = derive(&mut c.session, vec![("pop_unlisted", unlisted)])[0];
     let base = c.request(&fx, Exchangeability::ParentAndChildren, TauTreatment::Fixed(0.04));
     c.session.pool(&base, &fx.ledger, &ctx()).expect("the base request is admitted");
 
@@ -859,12 +865,12 @@ fn the_admission_gate_refuses_each_unadmissible_pooling_with_its_reason() {
 
     // Evidence the parent and a context share would be counted twice.
     let mut shared = base.clone();
-    shared.children[0].evidence = vec![fx.overlap];
+    shared.children = vec![member(overlapping_version, fx.overlap)];
     has(&refused(&shared, &fx.ledger), reason::POOLING_EVIDENCE_DOUBLE_COUNTED);
 
     // Evidence whose rows were never listed cannot be shown disjoint.
     let mut unknown = base.clone();
-    unknown.children[0].evidence = vec![fx.undeclared];
+    unknown.children = vec![member(unlisted_version, fx.undeclared)];
     has(&refused(&unknown, &fx.ledger), reason::POOLING_EVIDENCE_OVERLAP_UNKNOWN);
 
     // A source withdrawn from the ledger no longer supports a fit.
@@ -877,10 +883,11 @@ fn the_admission_gate_refuses_each_unadmissible_pooling_with_its_reason() {
         .unwrap();
     has(&refused(&base, &withdrawn), reason::POOLING_SOURCE_RETIRED);
 
-    // Only contexts of one quantity pool: another unit of measurement is another coordinate.
+    // Only contexts of one quantity pool: another unit of measurement is another mechanism, not
+    // another context of the parent's.
     let mut mismatch = base.clone();
     mismatch.children = vec![member(odd_version, fx.disjoint[2])];
-    has(&refused(&mismatch, &fx.ledger), reason::POOLING_COORDINATE_MISMATCH);
+    has(&refused(&mismatch, &fx.ledger), reason::POOLING_MEMBERS_NOT_COMPARABLE);
 
     // Nothing to pool with, and a version listed twice.
     let mut alone = base.clone();

@@ -672,7 +672,28 @@ fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
 fn incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refused() {
     antecedent::evidence_unit!("capability", "structural.mechanism_joint_partial_pooling");
     let fx = fixture();
-    let c = contexts(&fx, &[[1.0, 0.0], [0.0, 1.0]], &[correlated(), correlated()]);
+    let mut c = contexts(&fx, &[[1.0, 0.0], [0.0, 1.0]], &[correlated(), correlated()]);
+    // Contexts fitted on rows the parent shares, and on rows that were never listed: a pooling
+    // names the evidence its members were fitted on, so these are made with that evidence.
+    let mut extra_context = |population: &str, evidence: SourceId| {
+        let input = mechanism(
+            "Y",
+            population,
+            &[("X", 1.0)],
+            0.0,
+            Some(correlated()),
+            evidence,
+            &format!("fit:Y:{population}"),
+        );
+        let context = RevisionContext {
+            population_id: population.to_owned(),
+            regime_id: "observational".into(),
+        };
+        c.session.specialize("Y", context, input, &RevisionOptions::default()).unwrap().versions()
+            [0]
+    };
+    let overlapping_version = extra_context("pop_shared", fx.overlap);
+    let unlisted_version = extra_context("pop_unlisted", fx.undeclared);
     let refused = |request: MechanismPoolingRequest, ledger: &EvidenceLedgerSession| {
         c.session.pool(&request, ledger, &ctx()).expect_err("a refused joint pooling")
     };
@@ -715,11 +736,11 @@ fn incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refu
 
     // A shared observation and an undecidable overlap.
     let mut shared = base(JointBetweenSpec::Fixed(diag2(2.0, 2.0)));
-    shared.children[0].evidence = vec![fx.overlap];
+    shared.children = vec![spec(overlapping_version, fx.overlap)];
     let r = refused(shared, &fx.ledger);
     assert!(details(&r).contains(&reason::POOLING_EVIDENCE_DOUBLE_COUNTED));
     let mut unknown = base(JointBetweenSpec::Fixed(diag2(2.0, 2.0)));
-    unknown.children[0].evidence = vec![fx.undeclared];
+    unknown.children = vec![spec(unlisted_version, fx.undeclared)];
     let r = refused(unknown, &fx.ledger);
     assert!(details(&r).contains(&reason::POOLING_EVIDENCE_OVERLAP_UNKNOWN));
 
@@ -788,7 +809,8 @@ fn incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refu
         .expect_err("a tabular mechanism is not pooled jointly");
     assert!(details(&r).contains(&reason::JOINT_POOLING_FAMILY_UNSUPPORTED));
 
-    // A child that lacks a coefficient the parent has does not share its coordinates.
+    // A child that lacks a coefficient the parent has has another parent set: it is another
+    // mechanism, not another context of the parent's, so the members are not comparable.
     let lacking = {
         let root = mechanism("X", "pop", &[], 0.0, None, fx.disjoint[4], "fit:X");
         let y0 =
@@ -842,7 +864,7 @@ fn incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refu
             )
             .expect_err("a child lacking a coefficient")
     };
-    assert!(details(&lacking).contains(&reason::JOINT_POOLING_COORDINATES_INCOMPATIBLE));
+    assert!(details(&lacking).contains(&reason::POOLING_MEMBERS_NOT_COMPARABLE));
 
     // A refused request leaves the session and ledger as they were.
     let before = c.session.version_of("Y");

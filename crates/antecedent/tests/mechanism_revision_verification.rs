@@ -201,6 +201,8 @@ struct Fixture {
     fit1: SourceId,
     fit2: SourceId,
     valid: SourceId,
+    /// Rows no step of a session has used: validation for a later stack.
+    later_valid: SourceId,
     overlap_fit: SourceId,
     overlap_valid: SourceId,
     opaque: SourceId,
@@ -222,6 +224,7 @@ fn fixture() -> Fixture {
     let root = add(&mut ledger, "root mechanism rows", 600..700);
     let fit1 = add(&mut ledger, "second population rows", 100..200);
     let valid = add(&mut ledger, "held-out rows", 200..300);
+    let later_valid = add(&mut ledger, "later held-out rows", 800..900);
     let overlap_fit = add(&mut ledger, "rows overlapping both fits", 50..150);
     let fit2 = add(&mut ledger, "third population rows", 400..500);
     let overlap_valid = add(&mut ledger, "rows overlapping the held-out rows", 250..350);
@@ -229,7 +232,18 @@ fn fixture() -> Fixture {
     let opaque = ledger
         .add_source(SourceDeclaration::new("rows never listed", SourceKind::ObservationSet))
         .unwrap();
-    Fixture { ledger, fit0, root, fit1, fit2, valid, overlap_fit, overlap_valid, opaque }
+    Fixture {
+        ledger,
+        fit0,
+        root,
+        fit1,
+        fit2,
+        valid,
+        later_valid,
+        overlap_fit,
+        overlap_valid,
+        opaque,
+    }
 }
 
 /// `X ~ N(0, 1)`, `Y = slope * X + N(0, 1)` in population `pop`.
@@ -1375,10 +1389,12 @@ fn stacking_refuses_invalid_candidates_and_invalid_validation_rows() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
     let built = gaussian_stack(&fx, &[1.0, -1.0], false, &[1.0, -1.0], 0, 1);
+    // The first stack used the held-out rows; a later stack of the lineage validates on rows no
+    // earlier step used, so the candidates and the rows are what is refused.
     let memberships = || {
         vec![
             EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]),
-            EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
+            EvidenceMembership::new(EvidenceRole::Validation, [fx.later_valid]),
         ]
     };
     let attempt = |candidates: Vec<StackCandidate>, validation: StackValidation| {

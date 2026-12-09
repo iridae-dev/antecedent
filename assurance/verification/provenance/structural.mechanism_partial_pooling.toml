@@ -47,16 +47,16 @@ record_sha256 = "151241509f321991ca29fa0ea3ecbd9600d559e64b2678938883bfb69f769fc
 role = "implementation"
 path = "crates/antecedent-model/src/compose/pooling.rs"
 items = ["module"]
-sha256 = "f753e7d8c1b37a361c836fea51a9f1460a2cb0f4935b1584f8286ca2c834ff98"
+sha256 = "eefb04bdf3b8c8cbb5475ba3b224cbe03b7a21cdc1c62698103140710e1ea6a0"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/mechanism_revision.rs"
 items = ["fn pool", "struct PoolingMemberSpec", "struct MechanismPoolingRequest"]
-sha256 = "74e58b07a976812f361f3fea867bcd0de650826324378aefaf04f87d067deff6"
+sha256 = "7ff9a833ac519a147f0c47a0fa740d72dea71735b2997f25a709ea0c3340f382"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
 items = ["fn a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_normal_posterior", "fn diagonal"]
-sha256 = "1586c7f5237c804c3b6a45bf08f409a7f6d4f58707da0a916ae05ac006b88977"
+sha256 = "82b6f54afe7f55e454e2a09b678698554d838b6bdfc757fd7169ceaee83be89d"

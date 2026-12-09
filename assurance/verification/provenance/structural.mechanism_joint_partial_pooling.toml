@@ -39,22 +39,22 @@ redistribution = "No external reference script or fixture is bound: the comparis
 limitations = "The comparison is two small fixtures with hand-derived rational values. The estimated diagonal, the children-around-parent model and larger coordinate counts are checked by hand values for small cases and by the fuzz and adversarial evidence, not by an independent executing reference. Coverage of the joint region and the decision attainment are claimed by the unit and scored by its measurement assays, not by this review."
 sources = ["crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs", "crates/antecedent-model/src/compose/joint_pooling.rs"]
 findings_resolved = []
-record_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+record_sha256 = "535e886b89cfc8fce262709a59db01604f9428d1fcdbd87c378cad6fc1b46b76"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/compose/joint_pooling.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "43a92fd4f1f8005514c3fc6b6fe92be3ede3b4ba3e7564ec0a854270ac9b1c3b"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/mechanism_revision/joint.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "0d59d1b3fc588a7bfe7b43e761846e960c77332acb90913f599c376eb5b17a7b"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "9f8aecd6185f15819286607c10cf83983984aa2a0254d3564e7179fe79db5f0f"

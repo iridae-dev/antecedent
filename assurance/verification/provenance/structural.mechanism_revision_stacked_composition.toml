@@ -42,28 +42,28 @@ redistribution = "No external reference script or fixture is bound: the comparis
 limitations = "The comparison is two linear-Gaussian alternatives that differ in the sign of one slope, on two and three validation rows, against the closed-form weight (2u - v) / (3 (u - v)) and the symmetric half; the finite-table stack, the Bayesian bootstrap variance, the non-convergence counting and candidate counts above two are checked only by inline unit tests and the facade engineering test, not by an independent executing reference. Coverage of the stacked intervals is claimed by the unit and scored by its measurement assays, not by this review. The primary sources were not retrieved."
 sources = ["crates/antecedent/tests/mechanism_revision_verification.rs", "crates/antecedent-stats/src/stacking.rs"]
 findings_resolved = ["The weights of the two-candidate fixtures equal the closed-form optimum to the tolerance the test states, and the mixture contrast equals twice the first weight minus one.", "A validation source that shares an observation with the fit evidence is refused before any density is evaluated."]
-record_sha256 = "9a4beaf9a48d5ecc423030693e5b0b1810b772dfc1be98899588c8f1a563e461"
+record_sha256 = "335669b9930fb50f96f06fdff5895aabc7b365d67d7fe521fba55ceb64bfc409"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/stacking.rs"
 items = ["module"]
-sha256 = "b2bcd2d232dee18c4807cf5e36b4d932bb410c91c890731c7d774a8da9541b20"
+sha256 = "2b1591be4fe585d74bf358bea5667d43ec95856eabdee10d7406bad8339782cf"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/compose/stacked.rs"
 items = ["module"]
-sha256 = "8c8344efa5f6473d16383de07731c88fb69af3aa528ab092414c7f27165b4c34"
+sha256 = "0ce1d833fd8ed0afce88b341dc64f2718908923ef2aea21176db08a1196f676c"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/mechanism_revision.rs"
 items = ["fn stack", "struct StackCandidate", "enum StackValidation", "struct StackingConfig"]
-sha256 = "78ae850dfda66fdf0083eeb9c994a65157a4824aad22312f144dd06af658dfa1"
+sha256 = "5d008f7e073b2728ee3e0dc85a6a89792518309f2d83a250612fff4549395e62"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/mechanism_revision_verification.rs"
 items = ["fn symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast", "fn asymmetric_validation_rows_stack_to_the_closed_form_weight", "fn stacking_refuses_validation_that_overlaps_the_fit", "fn stack_two", "fn phi"]
-sha256 = "cc0a201334056eb5c8eb1559351e5a52690a68e3cf8b2ab487d86864c4a32cdd"
+sha256 = "25693e3019bd37cdfc3bf4272c03759c4761934aa0f60e971b0737db90f32029"

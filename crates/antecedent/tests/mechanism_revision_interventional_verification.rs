@@ -135,6 +135,10 @@ struct Fixture {
     ledger: EvidenceLedgerSession,
     fit_a: SourceId,
     fit_b: SourceId,
+    /// The rows `Y` of `A` was fitted on, apart from those of `X`.
+    fit_a_y: SourceId,
+    /// The rows `Y` of `B` was fitted on, apart from those of `X`.
+    fit_b_y: SourceId,
     valid: SourceId,
 }
 
@@ -152,7 +156,9 @@ fn fixture() -> Fixture {
     let fit_a = add("fit rows of A", 0..100);
     let fit_b = add("fit rows of B", 100..200);
     let valid = add("interventional validation rows", 200..300);
-    Fixture { ledger, fit_a, fit_b, valid }
+    let fit_a_y = add("fit rows of A for Y", 300..400);
+    let fit_b_y = add("fit rows of B for Y", 400..500);
+    Fixture { ledger, fit_a, fit_b, fit_a_y, fit_b_y, valid }
 }
 
 fn request(
@@ -201,7 +207,7 @@ fn candidates_of(
 
 fn memberships(fx: &Fixture) -> Vec<EvidenceMembership> {
     vec![
-        EvidenceMembership::new(EvidenceRole::Fit, [fx.fit_a, fx.fit_b]),
+        EvidenceMembership::new(EvidenceRole::Fit, [fx.fit_a, fx.fit_b, fx.fit_a_y, fx.fit_b_y]),
         EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
     ]
 }
@@ -210,7 +216,7 @@ fn gaussian_session(fx: &Fixture) -> (MechanismRevisionSession, Vec<StackCandida
     let a = request(
         vec![
             linear("X", None, 1.0, fx.fit_a, "A:X"),
-            linear("Y", Some(("X", 1.0)), 1.0, fx.fit_a, "A:Y"),
+            linear("Y", Some(("X", 1.0)), 1.0, fx.fit_a_y, "A:Y"),
         ],
         vec![("X", "Y")],
     );
@@ -223,7 +229,7 @@ fn gaussian_session(fx: &Fixture) -> (MechanismRevisionSession, Vec<StackCandida
         fx,
         [
             linear("X", Some(("Y", 0.5)), 0.5_f64.sqrt(), fx.fit_b, "B:X"),
-            linear("Y", None, 2.0_f64.sqrt(), fx.fit_b, "B:Y"),
+            linear("Y", None, 2.0_f64.sqrt(), fx.fit_b_y, "B:Y"),
         ],
     );
     (session, candidates)
@@ -249,7 +255,10 @@ fn interventional_rows_separate_observationally_equivalent_structures_by_the_clo
         columns: vec![vec![1.0, 1.0], vec![1.0, -0.5]],
     };
     let regimes = vec![vec![("X".to_owned(), 1.0)], vec![("X".to_owned(), 1.0)]];
+    // A stack uses its validation rows for the session that made it; stack from a copy so the
+    // second stack below validates on rows no earlier step used.
     let stacked = session
+        .clone()
         .stack(
             candidates.clone(),
             StackValidation::GaussianInterventional { table: rows.clone(), regimes },
@@ -296,7 +305,7 @@ fn finite_interventional_rows_follow_the_truncated_factorization_weights() {
     let a = request(
         vec![
             table("X", None, &[0.5], fx.fit_a, "A:X"),
-            table("Y", Some("X"), &[0.2, 0.8], fx.fit_a, "A:Y"),
+            table("Y", Some("X"), &[0.2, 0.8], fx.fit_a_y, "A:Y"),
         ],
         vec![("X", "Y")],
     );
@@ -309,7 +318,7 @@ fn finite_interventional_rows_follow_the_truncated_factorization_weights() {
         &fx,
         [
             table("X", Some("Y"), &[0.2, 0.8], fx.fit_b, "B:X"),
-            table("Y", None, &[0.5], fx.fit_b, "B:Y"),
+            table("Y", None, &[0.5], fx.fit_b_y, "B:Y"),
         ],
     );
     // Three rows with Y = 1 and two with Y = 0, all under do(X = 1): with n1 = 3 and n0 = 2 the

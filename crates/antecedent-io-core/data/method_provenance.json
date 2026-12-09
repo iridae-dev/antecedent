@@ -19051,7 +19051,7 @@
    ],
    "digest": "151241509f321991ca29fa0ea3ecbd9600d559e64b2678938883bfb69f769fca",
    "id": "structural.mechanism_partial_pooling",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: reviewed: the ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a pooled mechanism"
    ],
@@ -19211,7 +19211,7 @@
    ],
    "digest": "335669b9930fb50f96f06fdff5895aabc7b365d67d7fe521fba55ceb64bfc409",
    "id": "structural.mechanism_revision_stacked_composition",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: reviewed: the evidence ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a stack"
    ],

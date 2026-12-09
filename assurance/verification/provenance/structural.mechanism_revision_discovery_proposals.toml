@@ -35,22 +35,22 @@ redistribution = "No external reference script or fixture is bound: the comparis
 limitations = "The comparison is small fixtures with hand-enumerated proposal sets. Larger structures are covered by the order-independence and the pair-linear construction, not by an independent enumeration."
 sources = ["crates/antecedent/tests/mechanism_revision_discovery_verification.rs", "crates/antecedent-contract/src/mechanism_revision/proposal.rs"]
 findings_resolved = []
-record_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+record_sha256 = "ff22b5c1a20c51c015ba7f35794aa7ebd4768101f63f0f0dcfb44cb3b314f04e"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-contract/src/mechanism_revision/proposal.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "6db03bfccefa1cc7b3bb0772f49d9830a218f0577eadd8f45209cf25caabbf5a"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-contract/src/mechanism_revision/membership.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "d50fd27ef2b4c62d45a0d256faad6b95a92fe01a03b78ce79283228170878e8a"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "b235f6e724c1a38806097a2b711389c68327e785f5b2e7fed7e9ad09db90b6d9"

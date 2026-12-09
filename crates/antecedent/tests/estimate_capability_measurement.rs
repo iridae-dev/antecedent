@@ -1014,7 +1014,8 @@ fn contrast_rules(
 ///
 /// The study is a fixed-seed computation, so its frozen rules at the base design are one
 /// comparison of returned values each, never a success rate. The design's other sample sizes
-/// are run as well and each rule must hold there too; they add no record of their own.
+/// are run as well and each rule must hold there too; they add no record of their own. A smoke
+/// run gates neither.
 #[allow(clippy::too_many_arguments, reason = "one record family per argument")]
 fn score_study(
     test: &'static str,
@@ -1062,8 +1063,10 @@ fn score_study(
             }
         }
     }
+    // A smoke run scores too few repetitions for a moment rule to decide, so it gates none of
+    // them, here as in `assert_study_rule`.
     let mut failures: Vec<String> = (0..GRID_POINTS)
-        .filter(|point| *point != BASE_GRID_POINT)
+        .filter(|point| *point != BASE_GRID_POINT && !smoke())
         .flat_map(|point| {
             let other = grid.n_at(point, base);
             study(other)
