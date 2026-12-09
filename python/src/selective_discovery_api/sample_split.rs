@@ -595,11 +595,7 @@ fn sample_split_parent_set_effect(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Effect> {
-    crate::bridge::check_count(
-        "max_degree",
-        u64::from(max_degree),
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_degree", u64::from(max_degree), 0)?;
     let knowledge: Option<Knowledge> = knowledge
         .map(|text| {
             serde_json::from_str(text)

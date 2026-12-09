@@ -350,11 +350,7 @@ fn discover_bootstrap_stability(
     background_knowledge: Option<String>,
 ) -> PyResult<StructureStabilityResult> {
     let max_subset = max_subset.map(crate::bridge::Limit::get);
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     let temporal = matches!(base, "pcmci" | "pcmci_plus" | "lpcmci");
     if !temporal && !matches!(base, "pc" | "fci" | "rfci" | "ges" | "direct_lingam" | "notears") {
@@ -519,11 +515,7 @@ fn discover_jpcmci_plus_stability(
     context_names: Option<Vec<String>>,
     max_cond_size: usize,
 ) -> PyResult<StructureStabilityResult> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     if env_columns.is_empty() {
         return Err(crate::value_err("J-PCMCI+ stability needs at least one environment"));
@@ -622,11 +614,7 @@ fn discover_rpcmci_stability(
     max_cond_size: usize,
     min_regime_len: Option<usize>,
 ) -> PyResult<RegimeStabilityResult> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     let (ci_impl, ci_label) = named_ci(ci.as_deref())?;
     let batch = numeric_columns_to_batch(&names, &columns)?;

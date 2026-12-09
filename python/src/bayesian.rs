@@ -1247,11 +1247,7 @@ fn discover_pooled_posterior(
         }
         "ci_screened_posterior" => {
             let max_cond_size: usize = get("max_cond_size")?.extract()?;
-            crate::bridge::check_count(
-                "max_cond_size",
-                max_cond_size as u64,
-                crate::bridge::MAX_CONDITIONING,
-            )?;
+            crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
             let soft = parse_soft_weight(&get("soft_weight")?.extract::<String>()?)?;
             let ci_name: String = settings
                 .get_item("ci")?
@@ -1563,11 +1559,7 @@ fn discover_ci_screened_posterior(
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
 ) -> PyResult<PyGraphPosterior> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let soft = parse_soft_weight(soft_weight)?;
     let ci_name = ci.unwrap_or_else(|| "parcorr".to_string());
     let ci_label = ci_name.to_ascii_lowercase();
@@ -1656,11 +1648,7 @@ fn discover_screened_exact_marginals(
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
 ) -> PyResult<(Vec<String>, Vec<f64>, f64, String)> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let ci_name = ci.unwrap_or_else(|| "parcorr".to_string());
     let ci_label = ci_name.to_ascii_lowercase();
     let ci_impl = if ci_name.eq_ignore_ascii_case("parcorr") {

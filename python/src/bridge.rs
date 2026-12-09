@@ -52,63 +52,6 @@ pub(crate) fn check_declared_size(text: &str, what: &str) -> PyResult<()> {
     check_declared_len(text.len(), &format!("{what} declaration"))
 }
 
-/// Edges on one enumerated path. A representation bound: it guards the recursion depth of the
-/// enumeration, which runs on the caller's thread stack, not a work budget.
-pub(crate) const MAX_PATH_LEN: u64 = 65_536;
-/// Time steps a forecast or effect horizon may span. A representation bound: the horizon is
-/// indexed by `u32` offsets in the temporal tables.
-pub(crate) const MAX_HORIZON_STEPS: u64 = 1_000_000;
-/// Variables in one conditioning set, or one node's parents. A representation bound: the
-/// conditioning set is enumerated as a bitmask of subsets.
-pub(crate) const MAX_CONDITIONING: u64 = 4096;
-
-/// A caller-chosen count limit (`max_rows`, `max_depth`, ...) read from Python.
-///
-/// A negative or out-of-range integer raises `CausalValueError`; a bare extraction would raise
-/// `OverflowError`. Declare the parameter `Option<Limit<usize>>` and read it with
-/// `limit.map(Limit::get)`.
-pub(crate) struct Limit<T>(T);
-
-impl<T> Limit<T> {
-    /// The checked limit.
-    pub(crate) fn get(self) -> T {
-        self.0
-    }
-}
-
-impl<'a, 'py, T> FromPyObject<'a, 'py> for Limit<T>
-where
-    T: TryFrom<i128>,
-{
-    type Error = PyErr;
-
-    fn extract(obj: Borrowed<'a, 'py, PyAny>) -> PyResult<Self> {
-        let value: i128 = obj.extract()?;
-        T::try_from(value).map(Self).map_err(|_| {
-            crate::with_reason_code(
-                crate::value_err(format!(
-                    "a limit must be a nonnegative integer within range; got {value}"
-                )),
-                antecedent::reason::reason_code!("invalid_argument"),
-            )
-        })
-    }
-}
-
-/// Refuse a caller-chosen count above `limit`, as an invalid argument.
-///
-/// For a bound the representation dictates (path length, horizon, conditioning size); counts
-/// that are work (chains, steps, replicates, paths) go through [`check_work`] instead.
-pub(crate) fn check_count(what: &str, value: u64, limit: u64) -> PyResult<()> {
-    if value > limit {
-        return Err(crate::with_reason_code(
-            crate::value_err(format!("{what} is {value}; at most {limit} is accepted")),
-            antecedent::reason::reason_code!("invalid_argument"),
-        ));
-    }
-    Ok(())
-}
-
 /// Refuse a caller-chosen amount of work the caller's execution cannot pay for.
 ///
 /// `work` logical operations are charged to the execution's fit work limit and the `work` units
@@ -138,10 +81,10 @@ pub(crate) fn check_work(what: &str, work: u64, bytes_each: u64) -> PyResult<()>
 }
 
 /// Bound a path enumeration: how many paths (charged to the execution's work and memory), and
-/// how long each may be (a representation bound).
+/// how long each may be (work, since a longer path only costs more steps).
 pub(crate) fn check_paths(max_paths: usize, max_len: usize) -> PyResult<()> {
     check_work("max_paths", max_paths as u64, 8)?;
-    check_count("max_len", max_len as u64, MAX_PATH_LEN)
+    check_work("max_len", max_len as u64, 0)
 }
 
 /// Bound a graph-MCMC schedule: the steps of every chain are work charged to the execution, and
@@ -408,10 +351,7 @@ mod tests {
         assert!(super::invalid_joint_data_identity(&identity("d", &[" "]), 1));
     }
 
-    use super::{
-        MAX_PATH_LEN, check_count, check_mcmc_schedule, check_paths, check_work,
-        external_refusal_json,
-    };
+    use super::{check_mcmc_schedule, check_paths, check_work, external_refusal_json};
     use antecedent::contract::{ExternalCapability, ExternalRefusal};
 
     fn refusal(capability: Option<ExternalCapability>) -> ExternalRefusal {
@@ -519,8 +459,6 @@ mod tests {
     #[test]
     fn caller_sized_counts_are_refused_past_their_limit() {
         pyo3::Python::initialize();
-        assert!(check_count("path length", MAX_PATH_LEN, MAX_PATH_LEN).is_ok());
-        assert!(check_count("path length", MAX_PATH_LEN + 1, MAX_PATH_LEN).is_err());
         // Work counts that once exceeded the fixed caps now run at the default work limit.
         assert!(check_work("replicates", 20_000_000, 8).is_ok());
         assert!(check_mcmc_schedule(4, 500, 1000, 1).is_ok());

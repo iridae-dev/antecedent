@@ -828,11 +828,7 @@ impl SelectiveDiscoveryHandle {
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<String>, Option<String>)> {
-        crate::bridge::check_count(
-            "horizon_steps",
-            u64::from(horizon_steps),
-            crate::bridge::MAX_HORIZON_STEPS,
-        )?;
+        crate::bridge::check_work("horizon_steps", u64::from(horizon_steps), 8)?;
         let Some(outcome) = self.inner.as_ref().and_then(SelectiveDiscoverySession::outcome) else {
             return Ok((
                 None,
