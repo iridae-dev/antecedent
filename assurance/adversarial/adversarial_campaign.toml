@@ -4594,8 +4594,8 @@ caught_by = ["surface.dose_grid_request_refused"]
 [[mutations]]
 id = "surface_dose_grid_wire_row_bound_unchecked"
 file = "crates/antecedent-io/src/dose_grid_functional_artifact.rs"
-old = 'if self.dose.len() > limits.max_rows || self.outcome.len() > limits.max_rows {'
-new = 'if false && (self.dose.len() > limits.max_rows || self.outcome.len() > limits.max_rows) {'
+old = 'if limits.max_rows.is_some_and(|max| self.dose.len() > max || self.outcome.len() > max) {'
+new = 'if false && limits.max_rows.is_some_and(|max| self.dose.len() > max || self.outcome.len() > max) {'
 caught_by = ["surface.dose_grid_request_refused"]
 
 [[mutations]]
