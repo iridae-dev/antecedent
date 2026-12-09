@@ -539,6 +539,10 @@ pub struct PyFittedGcm {
     /// The lineage of the fitted mechanisms the model was declared to rest on, when one was.
     pub(crate) lineage:
         Option<Arc<antecedent::analysis::mechanism_revision::MechanismRevisionSession>>,
+    /// The fit retained under its study's identities, when this model was retained: every
+    /// route on it then admits the fit through the retained-mechanism identity checks.
+    pub(crate) retained:
+        Option<Arc<antecedent::analysis::mechanism_reuse::RetainedFittedMechanism>>,
 }
 
 impl PyFittedGcm {
@@ -563,6 +567,7 @@ impl PyFittedGcm {
             accepted: accepted.map(Arc::new),
             last_route: Arc::new(Mutex::new(None)),
             lineage: None,
+            retained: None,
         }
     }
 
@@ -583,6 +588,7 @@ impl PyFittedGcm {
             accepted: self.accepted.as_deref().cloned(),
             program: (*self.program).clone(),
             lineage: self.lineage.clone(),
+            retained: self.retained.clone(),
         }
     }
 
@@ -1371,6 +1377,7 @@ fn attribute_paths(
             accepted: None,
             program: MechanismProgram::standard(),
             lineage: None,
+            retained: None,
         };
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
         paths_on(&source, &names, &sources, &outcome, max_paths, max_len, &ctx)

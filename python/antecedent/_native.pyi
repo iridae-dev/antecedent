@@ -3331,22 +3331,6 @@ def model_operation_simultaneous_counterfactual(
     threads: int | None = None,
 ) -> ModelOperationAnswer: ...
 
-class RetainedMechanism:
-    @property
-    def observation(self) -> str: ...
-    @property
-    def data_snapshot(self) -> str: ...
-    def evaluate(
-        self,
-        treatment: str,
-        outcome: str,
-        active: float,
-        control: float,
-        *,
-        seed: int = 0,
-        threads: int | None = None,
-    ) -> GcmIteResult: ...
-
 def retain_mechanism(
     fitted: FittedGcm,
     treatment: str,
@@ -3356,9 +3340,16 @@ def retain_mechanism(
     *,
     seed: int = 0,
     threads: int | None = None,
-) -> RetainedMechanism: ...
+) -> FittedGcm: ...
+def rebind_retained(
+    fitted: FittedGcm, names: Sequence[str], columns: Sequence[Any]
+) -> FittedGcm: ...
 
 class FittedGcm:
+    @property
+    def retained_observation(self) -> str | None: ...
+    @property
+    def retained_data_snapshot(self) -> str | None: ...
     def optimize_adaptive_policy(
         self, config_json: str, cancel: CancellationToken | None = None
     ) -> str: ...

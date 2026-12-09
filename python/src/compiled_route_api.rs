@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use antecedent::analysis::mechanism_reuse::{RetainedFittedMechanism, admit_retained_mechanism};
 use antecedent::analysis::mechanism_revision::MechanismRevisionSession;
 use antecedent::graph::Dag;
 use antecedent::prelude::{
@@ -116,6 +117,7 @@ pub(crate) fn run_model(
     inference: InferenceMode,
     bootstrap_replicates: u32,
     lineage: Option<&MechanismRevisionSession>,
+    retained: Option<&RetainedFittedMechanism>,
     ctx: &ExecutionContext,
 ) -> Result<RouteRecord, RustCausalError> {
     let builder = Study::tabular(data);
@@ -135,6 +137,11 @@ pub(crate) fn run_model(
         builder
     };
     let study = builder.build()?;
+    // A retained fit is admitted only under the identities it was retained under.
+    let study = match retained {
+        Some(retained) => admit_retained_mechanism(retained, &study, ctx)?,
+        None => study,
+    };
     let execution = CompiledExecution::run(&study, ctx)?;
     let mechanism_lineage = lineage.and_then(MechanismRevisionSession::study_binding_hex);
     Ok(RouteRecord { execution: Arc::new(execution), ctx: ctx.clone(), mechanism_lineage })
@@ -152,6 +159,9 @@ pub(crate) struct ModelSource {
     pub(crate) program: MechanismProgram,
     /// The lineage of the fitted mechanisms the model rests on, when one was declared.
     pub(crate) lineage: Option<Arc<MechanismRevisionSession>>,
+    /// The fit retained for this model; its routes admit the fit through the retained identity
+    /// checks rather than refitting.
+    pub(crate) retained: Option<Arc<RetainedFittedMechanism>>,
 }
 
 impl ModelSource {
@@ -199,6 +209,7 @@ impl ModelSource {
             inference,
             bootstrap_replicates,
             self.lineage.as_deref(),
+            self.retained.as_deref(),
             ctx,
         )
         .map_err(py_err)?;
@@ -226,6 +237,7 @@ impl ModelSource {
             InferenceMode::Frequentist,
             0,
             self.lineage.as_deref(),
+            self.retained.as_deref(),
             ctx,
         )
         .map_err(py_err)?;

@@ -119,6 +119,7 @@ impl Input {
             accepted: None,
             program: MechanismProgram::standard(),
             lineage: None,
+            retained: None,
         };
         Ok((source, ctx, self.seed))
     }

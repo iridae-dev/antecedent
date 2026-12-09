@@ -29,6 +29,7 @@ fn model_source(
         accepted: None,
         program: MechanismProgram::standard(),
         lineage: None,
+        retained: None,
     })
 }
 
@@ -242,8 +243,14 @@ fn sample_do_py(
             Arc::new(antecedent::gcm::FittedGcm { model, assignments: fitted.assignments.clone() });
         let program =
             MechanismProgram::standard().with_wrapped_prefit(wrapped_fit, &data, &wrapped_names);
-        let source =
-            ModelSource { dag: g, data: Arc::new(data), accepted: None, program, lineage: None };
+        let source = ModelSource {
+            dag: g,
+            data: Arc::new(data),
+            accepted: None,
+            program,
+            lineage: None,
+            retained: None,
+        };
         let (parts, route) = sample_route(&source, iv, n_draws, seed, &ctx)?;
         Ok((parts, Some(route)))
     })?;

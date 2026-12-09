@@ -22,47 +22,6 @@ from .errors import CausalTypeError
 from .execution import Execution, native_controls
 
 
-class RetainedMechanism:
-    """A mechanism fit retained under the identities of the study that produced it.
-
-    Obtain one from :meth:`FittedGcm.retain`. :meth:`evaluate` runs another simulation on the
-    same fit and refuses, naming the identity that differs, when the observation, data
-    snapshot, graph or mechanism program is not the retained one.
-    """
-
-    __slots__ = ("_native",)
-
-    def __init__(self, native: _native.RetainedMechanism) -> None:
-        if not isinstance(native, _native.RetainedMechanism):
-            raise CausalTypeError("a RetainedMechanism is created by FittedGcm.retain")
-        self._native = native
-
-    @property
-    def observation(self) -> str:
-        """Hex digest of the observation identity the fit was retained under."""
-        return self._native.observation
-
-    @property
-    def data_snapshot(self) -> str:
-        """Hex digest of the data snapshot the fit was retained under."""
-        return self._native.data_snapshot
-
-    def evaluate(
-        self,
-        treatment: str,
-        outcome: str,
-        active: float,
-        control: float,
-        *,
-        execution: Execution | None = None,
-    ) -> GcmIteResult:
-        """Unit effects of ``treatment`` on ``outcome`` computed on the retained fit."""
-        ctl = native_controls(execution, seed="seed", threads="threads")
-        return _run(
-            execution, self._native.evaluate, treatment, outcome, active, control, **ctl
-        )
-
-
 class FittedGcm:
     """A graphical causal model fitted to data: structure, mechanisms and the rows they came from.
 
@@ -421,14 +380,22 @@ class FittedGcm:
     ) -> RetainedMechanism:
         """Retain this fit under the identities of the unit-effect study it is first used for.
 
-        The returned handle evaluates other simulations on the same fit
-        (:meth:`RetainedMechanism.evaluate`), each of which is prepared on its own.
+        The returned model has every method of this one, and each attribution or simulation it
+        runs reuses the retained fit, admitted only while the observation, data snapshot, graph
+        and mechanism program are the retained ones (otherwise it refuses with
+        ``invalid_argument``, naming the identity that differs).
         """
         ctl = native_controls(execution, seed="seed", threads="threads")
         return RetainedMechanism(
             _run(
-                execution, _native.retain_mechanism, self._native, treatment, outcome,
-                active, control, **ctl,
+                execution,
+                _native.retain_mechanism,
+                self._native,
+                treatment,
+                outcome,
+                active,
+                control,
+                **ctl,
             )
         )
 
@@ -627,6 +594,39 @@ class FittedGcm:
         return _run(execution, self._native.rank_root_causes, attribution, **ctl)
 
 
+class RetainedMechanism(FittedGcm):
+    """A :class:`FittedGcm` whose fit is retained under its study's identities.
+
+    Obtain one from :meth:`FittedGcm.retain`. Every attribution and simulation method runs on the
+    retained fit through the compiled reuse route.
+    """
+
+    __slots__ = ()
+
+    def __init__(self, native: _native.FittedGcm) -> None:
+        super().__init__(native)
+        if native.retained_observation is None:
+            raise CausalTypeError("a RetainedMechanism is created by FittedGcm.retain")
+
+    @property
+    def observation(self) -> str:
+        """Hex digest of the observation identity the fit was retained under."""
+        return str(self._native.retained_observation)
+
+    @property
+    def data_snapshot(self) -> str:
+        """Hex digest of the data snapshot the fit was retained under."""
+        return str(self._native.retained_data_snapshot)
+
+    def rebound(self, names: list[str], columns: Sequence[Any]) -> RetainedMechanism:
+        """The same retained fit placed on other rows of the same variables.
+
+        Its methods refuse, as ``invalid_argument``, because the rows are not the retained
+        observation.
+        """
+        return RetainedMechanism(_native.rebind_retained(self._native, names, columns))
+
+
 def _run(execution: Execution | None, operation: Any, /, *args: Any, **kwargs: Any) -> Any:
     """Run one native operation under ``execution``'s ambient policy (default when ``None``)."""
     execution = Execution() if execution is None else execution
@@ -740,4 +740,4 @@ def counterfactual_ite(
     )
 
 
-__all__ = ["FittedGcm", "GcmIteResult", "counterfactual_ite", "fit_gcm"]
+__all__ = ["FittedGcm", "GcmIteResult", "RetainedMechanism", "counterfactual_ite", "fit_gcm"]

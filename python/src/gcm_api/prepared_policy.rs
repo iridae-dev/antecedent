@@ -198,6 +198,7 @@ impl PyPreparedPolicyAnalysis {
             accepted: None,
             last_route: Arc::new(Mutex::new(None)),
             lineage: None,
+            retained: None,
         };
         let core = self.template.rebind(&model.inner.model).map_err(py_err)?;
         let native_model = Py::new(py, model)?;
@@ -216,6 +217,7 @@ impl PyPreparedPolicyAnalysis {
             accepted: None,
             last_route: Arc::clone(&model.last_route),
             lineage: model.lineage.clone(),
+            retained: model.retained.clone(),
         };
         Ok((header, policy))
     }
