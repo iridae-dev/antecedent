@@ -536,12 +536,18 @@ pub(crate) const fn family_unit(cell: ProgramCell) -> crate::support::unit::Unit
     })
 }
 
-/// [`enter_family`] for an entry that takes no [`ExecutionContext`]: the entry runs under the
-/// workflow context of the calling thread (its budget and cancellation, as the numerical
-/// kernels read them through `numerical_admission`), or under the production default when the
-/// thread carries none. The entry's declared inputs are lowered into a program of the family
-/// `cell` and its support gate is passed. A development build records what a release build
-/// refuses in the calling thread's log.
+/// The context an entry that takes none runs under: the workflow context of the calling
+/// thread (its budget and cancellation, as the numerical kernels read them through
+/// `numerical_admission`), or the production default when the thread carries none.
+pub(crate) fn ambient_context() -> ExecutionContext {
+    antecedent_core::numerical_admission::context()
+        .unwrap_or_else(|| ExecutionContext::production_default(0))
+}
+
+/// [`enter_family`] under [`ambient_context`], for an entry that takes no [`ExecutionContext`]
+/// and has no variant that does. Returns the scoped context the kernel computes under; a
+/// kernel that reads its context only through `numerical_admission` runs inside
+/// `numerical_admission::with_context(&scoped, ..)`.
 ///
 /// # Errors
 /// A release build's refusal of a family whose unit has no current verification pass.
@@ -549,10 +555,8 @@ pub(crate) fn enter_family_ambient(
     cell: ProgramCell,
     evaluator: &'static str,
     question: [u8; 32],
-) -> Result<FamilyPublication, antecedent_core::NotSupported> {
-    let ctx = antecedent_core::numerical_admission::context()
-        .unwrap_or_else(|| ExecutionContext::production_default(0));
-    enter_family(&ctx, cell, evaluator, question).map(|(_, publication)| publication)
+) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
+    enter_family(&ambient_context(), cell, evaluator, question)
 }
 
 /// Publish one unit of a program that is already running: the family `cell` names the unit,
