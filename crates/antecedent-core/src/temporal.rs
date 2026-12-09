@@ -31,6 +31,12 @@ pub enum TemporalIndexError {
     /// A recovered offset does not fit in 32 bits.
     #[error("offset overflow")]
     OffsetOverflow,
+    /// The unfolded node table does not fit the active workflow's memory limit.
+    #[error("the unfolded node table needs {needed_bytes} bytes, over the memory limit")]
+    MemoryLimit {
+        /// Bytes the table of `variable_count * (history + horizon)` nodes needs.
+        needed_bytes: u64,
+    },
     /// Variable id outside the indexer.
     #[error("unknown variable id {}", id.raw())]
     UnknownVariable {
@@ -92,7 +98,8 @@ impl TemporalIndexer {
     ///
     /// # Errors
     ///
-    /// When counts are zero or products overflow.
+    /// When counts are zero, products overflow, or the node table of the window exceeds the
+    /// memory limit of the active workflow (outside a workflow nothing is charged).
     pub fn new(
         variable_count: u32,
         history: u32,
@@ -107,6 +114,13 @@ impl TemporalIndexer {
         // `DenseNodeId` is a `u32`, so the product above is the whole representation bound.
         let dense_len =
             usize::try_from(dense_u32).map_err(|_| TemporalIndexError::DenseSpaceOverflow)?;
+        // Graphs built over the window hold one key per node; admit that table against the
+        // workflow's memory limit instead of a fixed node count. The probe lease is released
+        // at once: the table is held by the graphs that are built over this indexer.
+        let needed_bytes = (dense_len as u64).saturating_mul(size_of::<TemporalNodeKey>() as u64);
+        if matches!(crate::numerical_admission::acquire(needed_bytes), Some(Err(_))) {
+            return Err(TemporalIndexError::MemoryLimit { needed_bytes });
+        }
         Ok(Self { variable_count, history, horizon, dense_len })
     }
 
@@ -185,6 +199,17 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_window_over_the_workflow_memory_limit_is_refused() {
+        let ctx = crate::ExecutionContext::for_tests(1).with_memory_limit(Some(1024));
+        let refused =
+            crate::numerical_admission::with_context(&ctx, || TemporalIndexer::new(1, 0, 1 << 20));
+        assert!(matches!(refused, Err(TemporalIndexError::MemoryLimit { .. })));
+        let admitted =
+            crate::numerical_admission::with_context(&ctx, || TemporalIndexer::new(1, 0, 4));
+        assert!(admitted.is_ok());
+    }
 
     #[test]
     fn time_major_dense_round_trip() {
