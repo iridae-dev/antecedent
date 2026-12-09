@@ -204,29 +204,6 @@ mod enabled {
             "unknown" => SourceDependence::Unknown,
             _ => return Err(invalid("joint_transport.dependence_invalid")),
         };
-        let source_rows =
-            request.sources.iter().fold(0usize, |n, s| n.saturating_add(s.outcome.len()));
-        let limits = JointBayesianConsumeLimits::default();
-        let basis = features.len().saturating_mul(if learned { request.basis_degree } else { 1 });
-        let varying_dim =
-            if varying == VaryingBlock::Intercept { 1 } else { 1usize.saturating_add(basis) };
-        let invariant_dim = if varying == VaryingBlock::Intercept {
-            1usize.saturating_add(2usize.saturating_mul(basis))
-        } else {
-            1usize.saturating_add(basis)
-        };
-        let varying_blocks =
-            if sharing == SourceSharing::SharedVaryingBlock { 1 } else { request.sources.len() };
-        let dimension = invariant_dim.saturating_add(varying_dim.saturating_mul(varying_blocks));
-        let draw_width = dimension.saturating_add(request.sources.len()).saturating_add(1);
-        if request.sources.len() > limits.max_sources
-            || source_rows > limits.max_source_rows
-            || request.target.rows > limits.max_target_rows
-            || features.len() > limits.max_features
-            || request.draws.saturating_mul(draw_width) > limits.max_draw_cells
-        {
-            return Err(invalid("joint_transport.consumer_bounds_exceeded"));
-        }
         let sources: Vec<_> = request
             .sources
             .into_iter()
@@ -370,12 +347,32 @@ mod enabled {
         })
     }
     #[pyfunction]
+    #[pyo3(signature=(data,expectation_json,learned,*,max_sources=None,max_source_rows=None,max_target_rows=None,max_features=None,max_draws=None,max_draw_cells=None,max_datum_ids=None))]
+    #[allow(clippy::too_many_arguments)]
     fn consume_joint_transport_candidate(
         py: Python<'_>,
         data: &[u8],
         expectation_json: &str,
         learned: bool,
+        max_sources: Option<usize>,
+        max_source_rows: Option<usize>,
+        max_target_rows: Option<usize>,
+        max_features: Option<usize>,
+        max_draws: Option<usize>,
+        max_draw_cells: Option<usize>,
+        max_datum_ids: Option<usize>,
     ) -> PyResult<String> {
+        // A limit the caller leaves unset is governed by the execution context.
+        let unset = usize::MAX;
+        let limits = JointBayesianConsumeLimits {
+            max_sources: max_sources.unwrap_or(unset),
+            max_source_rows: max_source_rows.unwrap_or(unset),
+            max_target_rows: max_target_rows.unwrap_or(unset),
+            max_features: max_features.unwrap_or(unset),
+            max_draws: max_draws.unwrap_or(unset),
+            max_draw_cells: max_draw_cells.unwrap_or(unset),
+            max_datum_ids: max_datum_ids.unwrap_or(unset),
+        };
         check_declared_len(data.len(), MAX_ARTIFACT_BYTES, "joint transport artifact")?;
         check_declared_size(expectation_json, MAX_BYTES, "joint transport expectation")?;
         let expected: Expectation =
@@ -389,7 +386,7 @@ mod enabled {
                         premises_digest: expected.premises_digest,
                         data_digest: expected.data_digest,
                     },
-                    LearnedJointConsumeLimits::default(),
+                    limits,
                     &ctx,
                 )
                 .map_err(io)?;
@@ -407,7 +404,7 @@ mod enabled {
                         premises_digest: expected.premises_digest,
                         data_digest: expected.data_digest,
                     },
-                    JointBayesianConsumeLimits::default(),
+                    limits,
                     &ctx,
                 )
                 .map_err(io)?;

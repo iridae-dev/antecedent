@@ -9867,7 +9867,19 @@ def consume_nested_markov_fisher_candidate(
 def joint_transport_candidate(
     proof: TransportIdentificationResult, request_json: str, learned: bool
 ) -> tuple[str, bytes]: ...
-def consume_joint_transport_candidate(data: bytes, expectation_json: str, learned: bool) -> str: ...
+def consume_joint_transport_candidate(
+    data: bytes,
+    expectation_json: str,
+    learned: bool,
+    *,
+    max_sources: int | None = None,
+    max_source_rows: int | None = None,
+    max_target_rows: int | None = None,
+    max_features: int | None = None,
+    max_draws: int | None = None,
+    max_draw_cells: int | None = None,
+    max_datum_ids: int | None = None,
+) -> str: ...
 
 # Feature-only original continuous Verma posterior; absent from normal wheels.
 class NativeNestedMarkovPosteriorCandidate:
