@@ -19,11 +19,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::needless_range_loop,
-    reason = "the fixtures check exact values; design dimensions are small"
+    reason = "design dimensions are small"
 )]
 
 use std::sync::Arc;

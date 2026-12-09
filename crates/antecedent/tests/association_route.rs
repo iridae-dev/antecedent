@@ -9,11 +9,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "fixture indices convert exactly and exact constants are compared"
-)]
+#![allow(clippy::cast_precision_loss, reason = "fixture indices convert exactly")]
 
 use antecedent::analysis::RetainedOperation;
 use antecedent::planner::RouteFamily;
@@ -133,7 +129,7 @@ fn a_static_association_executes_only_from_its_retained_program_and_is_noncausal
     // A lowered dispatch executes its retained program: it compiles no other study.
     let scoped = ctx(1).enter_lowered_dispatch(program.identity());
     let refusal = study.compile(&scoped).unwrap_err();
-    assert!(refusal.to_string().contains("public_builder_reentry"), "{refusal}");
+    assert_eq!(refusal.reason_code(), Some("public_builder_reentry"), "{refusal}");
     // A plan lowered for the series cell is not the program of a table study.
     let temporal = Study::series(series(60))
         .query(CausalQuery::Association(query))
@@ -142,7 +138,7 @@ fn a_static_association_executes_only_from_its_retained_program_and_is_noncausal
         .compile(&ctx(1))
         .unwrap();
     let swapped = study.execute(&temporal, &ctx(1)).unwrap_err();
-    assert!(swapped.to_string().contains("route_not_lowered"), "{swapped}");
+    assert_eq!(swapped.reason_code(), Some("route_not_lowered"), "{swapped}");
     // A one-shot run compiles and executes the same program.
     let fresh = study.run(&ctx(1)).unwrap();
     assert_eq!(fresh.lowered_program_identity(), Some(program.identity()));
@@ -241,7 +237,7 @@ fn a_temporal_association_resamples_blocks_under_the_declared_design() {
         .build()
         .and_then(|study| study.compile(&ctx(4)).map(|_| ()))
         .unwrap_err();
-    assert!(refused.to_string().contains("Next attempt"), "{refused}");
+    assert_eq!(refused.reason_code(), Some("route_not_supported"), "{refused}");
 }
 
 #[test]
@@ -501,7 +497,7 @@ fn every_association_counterpart_agrees_with_its_view_stamps_its_result_and_refu
         assert_eq!(prepared.plan().lowered_program_identity(), Some(program.identity()));
         // A lowered dispatch executes its program; it never compiles through the public builder.
         let refusal = study.compile(&ctx(4).enter_lowered_dispatch(program.identity()));
-        assert!(refusal.unwrap_err().to_string().contains("public_builder_reentry"), "{route}");
+        assert_eq!(refusal.unwrap_err().reason_code(), Some("public_builder_reentry"), "{route}");
         // The result carries the stamp of the program that produced it.
         let result = if *route == "AssociationStatic" {
             prepared.estimate(&table, &ctx(4)).unwrap()

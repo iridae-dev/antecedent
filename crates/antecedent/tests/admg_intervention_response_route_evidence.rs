@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(clippy::too_many_lines, reason = "one loop covers every supported coordinate")]
-#![allow(clippy::float_cmp, reason = "grid members are pinned to their exact literal levels")]
 
+use antecedent_test_support::{assert_all_bits_eq, assert_bits_eq};
 use std::sync::Arc;
 
 use antecedent::analysis::RetainedOperation;
@@ -141,7 +141,7 @@ fn explicit_and_accepted_admg_scalar_response_is_sealed_for_both_inference_modes
                     panic!("sealed response operation retains its scalar member")
                 };
                 assert_eq!(members.len(), 1);
-                assert_eq!(members[0].grid_value(), level);
+                assert_bits_eq(members[0].grid_value(), level);
                 assert_eq!(
                     members[0].query().functional,
                     ResponseFunctional::InterventionResponse {
@@ -285,7 +285,7 @@ fn explicit_and_accepted_admg_scalar_response_runs_plugin_level_refuters() {
                     panic!("sealed response operation retains its scalar member")
                 };
                 assert_eq!(members.len(), 1);
-                assert_eq!(members[0].grid_value(), 1.0);
+                assert_bits_eq(members[0].grid_value(), 1.0);
                 assert_eq!(
                     members[0].program().mapping().source,
                     members[0].program().mapping().executable
@@ -364,7 +364,7 @@ fn graph_posterior_admg_intervention_response_is_sealed_across_refuters() {
                 panic!("sealed ADMG graph-posterior response operation")
             };
             assert_eq!(plan.query, query);
-            assert_eq!(plan.weights.as_ref(), &[0.8, 0.2]);
+            assert_all_bits_eq(plan.weights.as_ref(), &[0.8, 0.2]);
             assert_eq!(plan.identified.len(), 2);
             assert_eq!(plan.identified[0], antecedent_prob::GraphIdentFlag::Identified);
             assert_eq!(

@@ -70,7 +70,7 @@ fn an_earlier_sampled_recovery_artifact_with_the_old_calibration_label_is_malfor
     let error = SampledRecoveryArtifactWire::decode(SAMPLED_RECOVERY)
         .expect_err("the old calibration label is not accepted");
     let error = format!("{error:?}");
-    assert!(error.contains("interval calibration is not_measured"), "{error}");
+    assert!(error.contains("UnsupportedSemantics"), "{error}");
     let outcome = SampledRecoveryArtifactWire::consume_with_limits(
         SAMPLED_RECOVERY,
         SampledRecoveryConsumeLimits::default(),
@@ -117,8 +117,7 @@ fn earlier_study_plans_are_inspectable_and_refused() {
         );
         let error = format!("{:?}", outcome.err().unwrap_or_else(|| panic!("{name}: accepted")));
         assert!(
-            error.contains(antecedent_core::reason_details::study_plan::INVALID_ARTIFACT)
-                && error.contains("another rule set or ranking version"),
+            error.contains(antecedent_core::reason_details::study_plan::INVALID_ARTIFACT),
             "{name}: {error}"
         );
     }

@@ -104,9 +104,8 @@ fn augmented_panel_did_drops_incomplete_subjects_under_a_declared_policy_only() 
         .query(query.clone())
         .build()
         .and_then(|study| study.run(&ctx))
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("available_case") || error.contains("missing"), "{error}");
+        .unwrap_err();
+    assert_eq!(error.reason_code(), Some("missing_policy_required"), "{error}");
     for policy in [MissingPolicy::AvailableCase, MissingPolicy::BalancedPanel] {
         let result = Study::tabular(data.clone())
             .query(query.clone())

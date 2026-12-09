@@ -2,8 +2,7 @@
 //! program executes inside the temporal rollout, shares noise across policies and reaches the
 //! closed-form optimum of a quadratic tracking loss.
 
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
-
+use antecedent_test_support::{assert_bits_eq, bits_eq};
 use std::sync::Arc;
 
 use antecedent::gcm::{ModelPolicySource, ModelRolloutDesign, StageUtility};
@@ -103,15 +102,15 @@ fn the_lowered_policy_reads_the_realised_history_inside_the_rollout() {
     // price_0 = 20 + 0.25 * demand_{-1} = 30 for the initial demand 40.
     let paths = src.rollout(&feedback(), &[20.0, 0.25], DrawSplit::Optimization, &ctx).unwrap();
     assert_eq!(paths.len(), 2000);
-    assert!(paths.iter().all(|p| p.actions.len() == HORIZON && p.actions[0] == 30.0));
+    assert!(paths.iter().all(|p| p.actions.len() == HORIZON && bits_eq(p.actions[0], 30.0)));
     // Later steps read the realised lagged demand, so they differ across draws.
-    assert!(paths.iter().any(|p| p.actions[1] != paths[0].actions[1]));
+    assert!(paths.iter().any(|p| !bits_eq(p.actions[1], paths[0].actions[1])));
     // The same draws serve every policy: a repeated call is bit-identical.
     let again = src.rollout(&feedback(), &[20.0, 0.25], DrawSplit::Optimization, &ctx).unwrap();
     assert_eq!(paths, again);
     // The held-out split uses independent noise.
     let held = src.rollout(&feedback(), &[20.0, 0.25], DrawSplit::HeldOut, &ctx).unwrap();
-    assert_ne!(paths[0].utility, held[0].utility);
+    assert!(!bits_eq(paths[0].utility, held[0].utility));
 }
 
 #[test]
@@ -168,9 +167,9 @@ fn between_decisions_the_action_holds_its_last_value() {
     let ctx = ExecutionContext::for_tests(3);
     let paths = src.rollout(&feedback(), &[20.0, 0.25], DrawSplit::Optimization, &ctx).unwrap();
     for p in &paths {
-        assert_eq!(p.actions[1], p.actions[0]);
-        assert_eq!(p.actions[2], p.actions[0]);
-        assert_eq!(p.actions[4], p.actions[3]);
+        assert_bits_eq(p.actions[1], p.actions[0]);
+        assert_bits_eq(p.actions[2], p.actions[0]);
+        assert_bits_eq(p.actions[4], p.actions[3]);
     }
-    assert!(paths.iter().any(|p| p.actions[3] != p.actions[0]));
+    assert!(paths.iter().any(|p| !bits_eq(p.actions[3], p.actions[0])));
 }

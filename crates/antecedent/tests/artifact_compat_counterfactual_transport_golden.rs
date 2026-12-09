@@ -14,10 +14,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::too_many_lines,
     dead_code,
-    reason = "test fixtures: enumerated probabilities and exact bit comparisons are the assertion"
+    reason = "test fixtures: the enumerated probabilities are compared bit for bit"
 )]
 
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_adapter.rs"]

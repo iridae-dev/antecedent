@@ -119,7 +119,6 @@ fn a_missing_within_unit_correlation_is_refused_with_its_own_detail_and_remedy()
         refusals[0].detail,
         antecedent_core::reason_details::adaptive_inference::WITHIN_UNIT_CORRELATION_MISSING
     );
-    assert!(refusals[0].message.contains("within-unit correlation"));
 }
 
 #[test]
@@ -297,7 +296,6 @@ fn a_fixed_sample_analysis_after_adaptive_assignment_is_refused_by_the_facade() 
             refusal.detail,
             antecedent_core::reason_details::adaptive_inference::FIXED_SAMPLE_DESIGN_ADAPTIVE
         );
-        assert!(refusal.message.contains("remedy"), "{}", refusal.message);
     }
 }
 

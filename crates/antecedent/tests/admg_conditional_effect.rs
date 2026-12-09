@@ -11,9 +11,8 @@
 #![allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
     clippy::too_many_lines,
-    reason = "test scaffolding compares constants computed by counting small contingency tables"
+    reason = "test scaffolding computes constants by counting small contingency tables"
 )]
 
 use antecedent::analysis::RetainedOperation;
@@ -25,6 +24,7 @@ use antecedent_core::{
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{Admg, DenseNodeId, TemporalAdmg};
+use antecedent_test_support::bits_eq;
 
 fn var(i: u32) -> VariableId {
     VariableId::from_raw(i)
@@ -90,15 +90,15 @@ fn stratified_difference(cells: &[(Vec<f64>, usize)]) -> f64 {
     let total: usize = cells.iter().map(|c| c.1).sum();
     let mut value = 0.0;
     for z in [0.0, 1.0] {
-        let in_stratum = |c: &&(Vec<f64>, usize)| c.0[0] == z;
+        let in_stratum = |c: &&(Vec<f64>, usize)| bits_eq(c.0[0], z);
         let stratum: usize = cells.iter().filter(in_stratum).map(|c| c.1).sum();
         let mean = |x: f64| {
             let arm: usize =
-                cells.iter().filter(in_stratum).filter(|c| c.0[1] == x).map(|c| c.1).sum();
+                cells.iter().filter(in_stratum).filter(|c| bits_eq(c.0[1], x)).map(|c| c.1).sum();
             let ones: usize = cells
                 .iter()
                 .filter(in_stratum)
-                .filter(|c| c.0[1] == x && c.0[2] == 1.0)
+                .filter(|c| bits_eq(c.0[1], x) && bits_eq(c.0[2], 1.0))
                 .map(|c| c.1)
                 .sum();
             ones as f64 / arm as f64
@@ -229,10 +229,10 @@ fn frontdoor_within_strata(cells: &[(Vec<f64>, usize)]) -> f64 {
         cells
             .iter()
             .filter(|c| {
-                c.0[0] == z
-                    && x.is_none_or(|v| c.0[1] == v)
-                    && m.is_none_or(|v| c.0[2] == v)
-                    && y.is_none_or(|v| c.0[3] == v)
+                bits_eq(c.0[0], z)
+                    && x.is_none_or(|v| bits_eq(c.0[1], v))
+                    && m.is_none_or(|v| bits_eq(c.0[2], v))
+                    && y.is_none_or(|v| bits_eq(c.0[3], v))
             })
             .map(|c| c.1 as f64)
             .sum()
@@ -304,7 +304,7 @@ fn a_bow_is_not_identified_and_a_prior_does_not_change_that() {
             .build()
             .and_then(|study| study.run(&ctx));
         let error = outcome.expect_err("a bow is not identified");
-        assert!(error.to_string().contains("effect_not_identified"), "{error}");
+        assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
     }
 }
 
@@ -326,9 +326,7 @@ fn a_post_treatment_modifier_is_refused_and_names_the_distribution_query() {
         .build()
         .and_then(|study| study.run(&ctx))
         .expect_err("a mediator is not a pre-treatment modifier");
-    let text = error.to_string();
-    assert!(text.contains("pre-treatment"), "{text}");
-    assert!(text.contains("InterventionalDistribution"), "{text}");
+    assert!(matches!(error.peeled(), antecedent::CausalError::Compile { .. }), "{error}");
 }
 
 /// Tabular rows carry no time index, so a `ConditionalEffect` on a `TemporalAdmg` is the conditional

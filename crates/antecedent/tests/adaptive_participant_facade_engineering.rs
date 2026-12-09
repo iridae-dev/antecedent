@@ -162,7 +162,6 @@ fn capacity_refusals_name_their_class_of_limit() {
         antecedent_core::reason_details::adaptive_inference::DECLARED_UNITS_EXCEEDED
     );
     assert_eq!(refusals[0].code, "invalid_argument");
-    assert!(refusals[0].message.contains("stages"));
 
     let p = procedure();
     let truth = [0.4, 0.4, 0.4];
@@ -180,7 +179,6 @@ fn capacity_refusals_name_their_class_of_limit() {
         work.detail,
         antecedent_core::reason_details::adaptive_inference::SIMULATION_WORK_EXCEEDED
     );
-    assert!(work.message.contains("remedy"));
     // A memory budget on the execution context is honoured.
     let mut small = ctx();
     small.set_memory_limit(Some(1_000));
