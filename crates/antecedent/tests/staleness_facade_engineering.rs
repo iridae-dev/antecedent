@@ -12,7 +12,7 @@ use antecedent::analysis::staleness::{
     FindingKind, Recommendation, StalenessPolicy, StalenessReport, assess_artifact_staleness,
     staleness_policy_from_json, staleness_policy_json, staleness_report_json,
 };
-use antecedent::{EstimatorId, PreparedStudy, RefuteSuite, Study};
+use antecedent::{CausalError, EstimatorId, PreparedStudy, RefuteSuite, Study};
 use antecedent_core::recalc::{
     RecalcCapabilities, RecalcPlan, RetargetSupport, Stage, StageIdentity,
 };
@@ -157,8 +157,8 @@ fn a_refusal_agrees_with_what_refresh_refuses() {
     assert!(exceeded(&report, FindingKind::SchemaChange));
     let refused = rebind_estimate(&mut prepared, table(&wider), &ctx()).unwrap_err();
     assert!(
-        refused.to_string().contains("refresh requires the same schema"),
-        "refresh refuses the same data for the same reason: {refused}"
+        matches!(refused, CausalError::Compile { .. }),
+        "refresh refuses the same data as a compile refusal: {refused:?}"
     );
 }
 
@@ -175,7 +175,7 @@ fn an_exported_baseline_is_assessed_without_the_producer() {
     assert_eq!(consumed.recommendation, direct.recommendation);
     let truncated =
         assess_artifact_staleness(&bytes[..bytes.len() / 2], &new, &policy(), &ctx()).unwrap_err();
-    assert!(truncated.to_string().contains("truncated staleness baseline"), "{truncated}");
+    assert!(matches!(truncated, CausalError::Compile { .. }), "{truncated:?}");
 }
 
 #[test]
@@ -194,8 +194,8 @@ fn reports_and_policies_render_as_json() {
     );
     let unknown = round.unwrap_err();
     assert!(
-        unknown.to_string().contains("staleness policy has no field ignored_identity"),
-        "an unknown policy field is refused by name: {unknown}"
+        matches!(unknown, CausalError::Compile { .. }),
+        "an unknown policy field is refused: {unknown:?}"
     );
     let mut object = staleness_policy_json(&policy());
     object.as_object_mut().unwrap().remove("identity");

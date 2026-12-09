@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::{CausalError, EstimatorId, RefuteSuite, Study};
-use antecedent_core::{DeclaredSamplingDesign, ExecutionContext};
+use antecedent_core::{
+    AttemptedRule, DeclaredSamplingDesign, ExecutionContext, ResamplingRule, SamplingDesignError,
+};
 use antecedent_data::{DataError, TableView};
 use antecedent_estimate::{AnalyticSeKind, LinearAdjustmentAte};
 
@@ -38,14 +40,39 @@ fn undeclared_point_estimate() -> f64 {
     point_and_bootstrap(&result).0
 }
 
+/// The typed sampling-design refusal a study error carries, if it is one.
+fn design_refusal(error: &CausalError) -> Option<SamplingDesignError> {
+    match error {
+        CausalError::Data(DataError::SamplingDesign(refusal))
+        | CausalError::Estimate(antecedent_estimate::EstimationError::Data(
+            DataError::SamplingDesign(refusal),
+        )) => Some(*refusal),
+        _ => None,
+    }
+}
+
 fn is_design_refusal(error: &CausalError) -> bool {
-    matches!(
-        error,
-        CausalError::Data(DataError::SamplingDesign(_))
-            | CausalError::Estimate(antecedent_estimate::EstimationError::Data(
-                DataError::SamplingDesign(_)
-            ))
-    )
+    design_refusal(error).is_some()
+}
+
+/// Assert the refusal is a failed attempt of `design` at the resampling rule `attempted`.
+fn assert_failed_resampling(
+    error: &CausalError,
+    design: DeclaredSamplingDesign,
+    attempted: ResamplingRule,
+) {
+    let refusal = design_refusal(error).expect("a sampling-design refusal");
+    assert!(
+        matches!(
+            refusal,
+            SamplingDesignError::FailedAttempt {
+                design: refused_design,
+                attempted: AttemptedRule::Resampling(rule),
+                ..
+            } if refused_design == design && rule == attempted
+        ),
+        "{refusal:?}"
+    );
 }
 
 #[test]
@@ -63,9 +90,11 @@ fn a_row_bootstrap_is_refused_under_a_declared_trajectory_design() {
         .and_then(|study| study.run(&ctx));
     let error = outcome.expect_err("a row bootstrap must not run under a trajectory design");
     assert!(is_design_refusal(&error), "unexpected refusal: {error:?}");
-    let message = error.to_string();
-    assert!(message.contains("independent_subject_trajectories"), "{message}");
-    assert!(message.contains("row_iid"), "{message}");
+    assert_failed_resampling(
+        &error,
+        DeclaredSamplingDesign::IndependentSubjectTrajectories,
+        ResamplingRule::RowIid,
+    );
 }
 
 #[test]
@@ -180,8 +209,11 @@ fn a_panel_without_cluster_labels_refuses_the_row_bootstrap() {
     let error = run_with_labels(DeclaredSamplingDesign::ClusteredPanel, None)
         .expect_err("a panel needs its clusters to resample");
     assert!(is_design_refusal(&error), "unexpected refusal: {error:?}");
-    let message = error.to_string();
-    assert!(message.contains("clustered_panel") && message.contains("row_iid"), "{message}");
+    assert_failed_resampling(
+        &error,
+        DeclaredSamplingDesign::ClusteredPanel,
+        ResamplingRule::RowIid,
+    );
 }
 
 #[test]
@@ -189,10 +221,10 @@ fn a_dependent_series_refuses_a_whole_cluster_draw() {
     let error = run_with_labels(DeclaredSamplingDesign::DependentTimeSeries, Some(labels_of(4)))
         .expect_err("a series is resampled in contiguous blocks, not by cluster");
     assert!(is_design_refusal(&error), "unexpected refusal: {error:?}");
-    let message = error.to_string();
-    assert!(
-        message.contains("dependent_time_series") && message.contains("whole_cluster"),
-        "{message}"
+    assert_failed_resampling(
+        &error,
+        DeclaredSamplingDesign::DependentTimeSeries,
+        ResamplingRule::WholeCluster,
     );
 }
 

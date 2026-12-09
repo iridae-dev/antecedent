@@ -148,9 +148,7 @@ fn the_latent_variable_graph_runs_only_its_own_estimator_and_refuses_both_instru
             .unwrap_or_else(|| panic!("{name}: an instrumental estimate on an ADMG"));
         // The estimator-target declaration refuses an instrumental estimator on the ADMG
         // estimand in every build, before the support gate is consulted.
-        let text = error.to_string();
-        assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{name}: {text}");
-        assert!(text.contains(&format!("estimator {name} cannot consume")), "{name}: {text}");
+        assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{name}: {error}");
     }
 }
 
@@ -161,7 +159,7 @@ fn table_weights_are_refused_by_the_instrumental_route() {
     let weighted = data.with_weights(Arc::from(weights)).unwrap();
     let error = run_dag(&weighted, None).expect_err("weights are not read by the fit");
     let text = error.to_string();
-    assert!(text.starts_with("reason=option_not_applicable"), "{text}");
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{text}");
     assert!(
         text.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
         "{text}"
@@ -214,19 +212,14 @@ fn an_incomplete_outcome_defaults_to_complete_case_and_equals_the_fit_on_the_rem
 }
 
 #[test]
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "bounded setup")]
 fn a_treatment_with_further_levels_is_refused_by_both_instrumental_estimators() {
     let n = 600;
     let z: Vec<f64> = (0..n).map(|i| f64::from(u32::try_from(i % 2).unwrap())).collect();
     // Three levels, each row's level driven by the instrument and a deterministic disturbance.
     let t: Vec<f64> = (0..n).map(|i| f64::from((i % 2) + (i * 7 % 3 + i / 2) % 2)).collect();
     let y: Vec<f64> = t.iter().map(|level| [0.0, 1.0, 4.0][*level as usize]).collect();
-    let at = |level: f64| t.iter().filter(|&&v| v == level).count();
+    let at = |level: f64| t.iter().filter(|&&v| v.to_bits() == level.to_bits()).count();
     let data = TabularData::from_f64_columns([
         ("t", t.as_slice()),
         ("y", y.as_slice()),

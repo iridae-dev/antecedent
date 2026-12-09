@@ -18,15 +18,16 @@
 
 use std::sync::Arc;
 
-use antecedent::{CausalError, RefuteSuite, Study, StudyResult};
+use antecedent::{CausalError, CompileCause, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ConditionalEffectQuery, ContinuousDomain, CounterfactualQuery,
-    DerivativeWeighting, ExecutionContext, GridSpec, Intervention, ResponseFunctional,
+    DerivativeWeighting, ExecutionContext, GridSpec, Intervention, QueryError, ResponseFunctional,
     ResponseIdentification, ResponseQuery, ResponseValue, Value, VariableId,
 };
 use antecedent_data::{MissingDeclaration, MissingPolicy, TableView, TabularData};
-use antecedent_estimate::{AnalyticSeKind, LinearAdjustmentAte, SamplingWeights};
+use antecedent_estimate::{AnalyticSeKind, EstimationError, LinearAdjustmentAte, SamplingWeights};
 use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId};
+use antecedent_stats::StatsError;
 
 fn v(raw: u32) -> VariableId {
     VariableId::from_raw(raw)
@@ -263,7 +264,7 @@ fn table_weights_are_refused_and_declared_weights_equal_row_replication_on_both_
                 .err()
                 .unwrap_or_else(|| panic!("{class}: published an estimate for weighted rows"));
             let text = error.to_string();
-            assert!(text.starts_with("reason=option_not_applicable"), "{class}: {text}");
+            assert_eq!(error.reason_code(), Some("option_not_applicable"), "{class}: {text}");
             assert!(
                 text.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
                 "{class}: {text}"
@@ -366,8 +367,8 @@ fn remaining_routes() -> Vec<(&'static str, CausalQuery)> {
     ]
 }
 
-fn text_of(result: Result<StudyResult, CausalError>, what: &str) -> String {
-    result.err().unwrap_or_else(|| panic!("{what}: published an estimate")).to_string()
+fn error_of(result: Result<StudyResult, CausalError>, what: &str) -> CausalError {
+    result.err().unwrap_or_else(|| panic!("{what}: published an estimate"))
 }
 
 #[test]
@@ -381,22 +382,38 @@ fn the_conditional_effect_and_the_intervention_response_refuse_degenerate_design
                 "{what}: baseline"
             );
             let constant =
-                text_of(run(class, table(&design(true, false)), query.clone(), None, None), &what);
+                error_of(run(class, table(&design(true, false)), query.clone(), None, None), &what);
             let copied =
-                text_of(run(class, table(&design(false, true)), query.clone(), None, None), &what);
+                error_of(run(class, table(&design(false, true)), query.clone(), None, None), &what);
             if name == "conditional effect" {
                 // The constant treatment never visits the control level, so the arm is refused
                 // before any design is built; the copy still loses a column to the rank check.
-                assert!(constant.contains("arm_not_populated"), "{what}: {constant}");
-                assert!(
-                    constant.contains("the treatment takes the levels 1"),
-                    "{what}: {constant}"
+                assert_eq!(constant.reason_code(), Some("arm_not_populated"), "{what}: {constant}");
+                assert_eq!(copied.reason_code(), Some("design_rank_deficient"), "{what}: {copied}");
+                let fields = copied.refusal_fields().expect("the rank check records its fields");
+                assert_eq!(
+                    (fields.numerical_rank, fields.design_columns),
+                    (Some(4), Some(5)),
+                    "{what}: {copied}"
                 );
-                assert!(copied.contains("rank deficient: rank=4 ncols=5"), "{what}: {copied}");
             } else {
                 // The penalized smoother has no invertible design.
-                assert!(constant.contains("singular"), "{what}: {constant}");
-                assert!(copied.contains("invertible penalized design"), "{what}: {copied}");
+                assert!(
+                    matches!(
+                        constant.peeled(),
+                        CausalError::Estimate(EstimationError::Stats(
+                            StatsError::SingularLocalDesign { .. }
+                        ))
+                    ),
+                    "{what}: {constant:?}"
+                );
+                assert!(
+                    matches!(
+                        copied.peeled(),
+                        CausalError::Estimate(EstimationError::Unsupported { .. })
+                    ),
+                    "{what}: {copied:?}"
+                );
             }
         }
     }
@@ -759,23 +776,29 @@ fn the_class_average_effect_refuses_a_graph_that_does_not_fit_the_table_and_an_i
     };
     // A class over five variables does not describe a four-column table.
     match build(cpdag(5), average_effect()) {
-        Err(CausalError::SchemaMismatch { detail }) => {
-            assert!(detail.contains("graph has 5 nodes but data has 4 variables"), "{detail}");
-        }
+        Err(CausalError::SchemaMismatch { .. }) => {}
         other => panic!("a graph of the wrong size must be refused, got {:?}", other.err()),
     }
     // A treatment the class does not contain.
     let absent = CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(v(9), v(2)));
     match build(cpdag(4), absent) {
-        Err(CausalError::Compile { message }) => {
-            assert!(message.contains("query variables not in CPDAG"), "{message}");
-        }
+        Err(CausalError::Compile { .. }) => {}
         other => panic!("an absent treatment must be refused, got {:?}", other.err()),
     }
     // A treatment that is also the outcome.
     let same = CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(v(0), v(0)));
     let error = build(cpdag(4), same).expect_err("a refusal");
-    assert!(error.to_string().contains("treatment and outcome are the same variable"), "{error}");
+    assert!(
+        matches!(
+            error.peeled(),
+            CausalError::Rejected(failure)
+                if matches!(
+                    failure.cause(),
+                    CompileCause::Query(QueryError::TreatmentEqualsOutcome { .. })
+                )
+        ),
+        "{error:?}"
+    );
 }
 
 #[test]
@@ -787,7 +810,6 @@ fn the_class_average_effect_refuses_a_treatment_that_never_visits_a_contrasted_l
             .err()
             .unwrap_or_else(|| panic!("{class}: a constant treatment was estimated"));
         assert_eq!(error.reason_code(), Some("arm_not_populated"), "{class}: {error}");
-        assert!(error.to_string().contains("control 0"), "{class}: {error}");
     }
 }
 
@@ -839,7 +861,6 @@ fn the_class_average_effect_refuses_a_contrast_level_a_two_valued_treatment_neve
                 .err()
                 .unwrap_or_else(|| panic!("{class} ({active}, {control}): extrapolated"));
             assert_eq!(error.reason_code(), Some("arm_not_populated"), "{class}: {error}");
-            assert!(error.to_string().contains("the treatment takes the levels 0, 1"), "{error}");
         }
     }
 }

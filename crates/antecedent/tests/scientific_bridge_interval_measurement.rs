@@ -37,7 +37,6 @@
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
 #![allow(clippy::neg_cmp_op_on_partial_ord, reason = "a NaN rate must fail the range test")]
-#![allow(clippy::float_cmp, reason = "the declared level and replayed values are compared exactly")]
 #![allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
@@ -288,7 +287,8 @@ fn score_published_contract(
     let built =
         construct_bridged_claim_interval(result.bridged(), Some(standard_error), LEVEL).ok()?;
     assert!(
-        published.lower == built.interval.lower && published.upper == built.interval.upper,
+        published.lower.to_bits() == built.interval.lower.to_bits()
+            && published.upper.to_bits() == built.interval.upper.to_bits(),
         "the published interval is the construction its basis key names",
     );
     let key = built.basis.key;

@@ -4,11 +4,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 // `t`, `y`, `z`, `x`, `g` are the variable names of the laws below.
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::{BayesianConfig, InferenceMode, PreparedStudy, RefuteSuite, Study, StudyResult};
@@ -209,10 +204,10 @@ fn partially_identified_cpdag_ate_carries_the_completion_identified_set() {
 
     let mixture = result.structural_response.as_ref().unwrap();
     assert_eq!(mixture.weight_basis, antecedent::StructuralWeightBasis::CompletionEnumeration);
-    assert_eq!(mixture.identified_mass, 1.0);
-    assert_eq!(mixture.unidentified_mass, 0.0);
-    assert_eq!(mixture.unevaluable_mass, 0.0);
-    assert_eq!(mixture.subsampled_out_mass, 0.0);
+    assert_eq!(mixture.identified_mass.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(mixture.unidentified_mass.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(mixture.unevaluable_mass.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(mixture.subsampled_out_mass.to_bits(), 0.0_f64.to_bits());
     assert!(
         result.estimate().as_effect().unwrap().ate >= set_lo
             && result.estimate().as_effect().unwrap().ate <= set_hi,

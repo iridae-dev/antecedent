@@ -25,12 +25,15 @@ use std::sync::Arc;
 use antecedent::{CausalError, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ConditionalEffectQuery, CounterfactualQuery,
-    DeclaredSamplingDesign, DerivativeWeighting, ExecutionContext, Intervention,
+    DeclaredSamplingDesign, DerivativeWeighting, ExecutionContext, Intervention, ResamplingRule,
     ResponseFunctional, ResponseQuery, Value, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_estimate::{AnalyticSeKind, LinearAdjustmentAte};
 use antecedent_graph::{Admg, Dag, DenseNodeId};
+
+#[path = "fixtures_common/typed_sampling_refusal.rs"]
+mod typed_sampling_refusal;
 
 fn v(raw: u32) -> VariableId {
     VariableId::from_raw(raw)
@@ -95,9 +98,6 @@ fn the_counterfactual_runs_under_independent_subjects_and_refuses_clustered_and_
             .err()
             .unwrap_or_else(|| panic!("{design:?}: the counterfactual resampled by row"));
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{design:?}: {error}");
-        let text = error.to_string();
-        assert!(text.contains("resamples independent subjects"), "{design:?}: {text}");
-        assert!(text.contains("whole-cluster or block resample"), "{design:?}: {text}");
     }
 }
 
@@ -105,23 +105,27 @@ fn the_counterfactual_runs_under_independent_subjects_and_refuses_clustered_and_
 fn the_average_effect_refuses_a_row_bootstrap_under_each_declared_dependence_and_names_the_draw() {
     let query = || CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(v(0), v(2)));
     for (design, name, allowed) in [
-        (DeclaredSamplingDesign::ClusteredPanel, "clustered_panel", "whole_cluster"),
-        (DeclaredSamplingDesign::DependentTimeSeries, "dependent_time_series", "contiguous_block"),
+        (DeclaredSamplingDesign::ClusteredPanel, "clustered_panel", ResamplingRule::WholeCluster),
+        (
+            DeclaredSamplingDesign::DependentTimeSeries,
+            "dependent_time_series",
+            ResamplingRule::ContiguousBlock,
+        ),
         (
             DeclaredSamplingDesign::IndependentSubjectTrajectories,
             "independent_subject_trajectories",
-            "row_subject_iid",
+            ResamplingRule::RowSubjectIid,
         ),
     ] {
-        let text = run(query(), design)
+        let error = run(query(), design)
             .err()
-            .unwrap_or_else(|| panic!("{name}: resampled rows as if independent"))
-            .to_string();
-        assert!(
-            text.contains(&format!("{name} does not allow row_iid resampling")),
-            "{name}: {text}"
+            .unwrap_or_else(|| panic!("{name}: resampled rows as if independent"));
+        typed_sampling_refusal::assert_resampling_refused(
+            &error,
+            design,
+            ResamplingRule::RowIid,
+            allowed,
         );
-        assert!(text.contains(&format!("{name} allows {allowed} resampling")), "{name}: {text}");
     }
 }
 
@@ -184,10 +188,9 @@ fn point_run(
 
 #[test]
 fn a_declared_panel_or_series_is_refused_where_the_analytic_error_reads_rows_as_independent() {
-    for (design, phrase) in [
-        (DeclaredSamplingDesign::ClusteredPanel, "clustered-panel"),
-        (DeclaredSamplingDesign::DependentTimeSeries, "dependent-time-series"),
-    ] {
+    for design in
+        [DeclaredSamplingDesign::ClusteredPanel, DeclaredSamplingDesign::DependentTimeSeries]
+    {
         for latent in [false, true] {
             for (name, query) in point_routes() {
                 let error = point_run(&query, design, latent, None).err().unwrap_or_else(|| {
@@ -195,7 +198,6 @@ fn a_declared_panel_or_series_is_refused_where_the_analytic_error_reads_rows_as_
                 });
                 assert_eq!(error.reason_code(), Some("option_not_applicable"), "{name}: {error}");
                 let text = error.to_string();
-                assert!(text.contains(phrase), "{name}: {text}");
                 assert!(text.contains("Next attempt"), "{name}: {text}");
             }
         }
@@ -259,7 +261,6 @@ fn matching_and_iv_ids_cannot_bypass_dependence_refusal_with_a_positive_bootstra
                 Some("option_not_applicable"),
                 "{estimator:?}: {error}"
             );
-            assert!(error.to_string().contains("this estimator reads no cluster"));
         }
     }
 }

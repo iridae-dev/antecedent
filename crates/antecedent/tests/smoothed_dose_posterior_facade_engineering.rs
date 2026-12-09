@@ -4,9 +4,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
     clippy::cast_precision_loss,
-    clippy::float_cmp,
     clippy::needless_range_loop,
-    reason = "integration test: exact markers are compared and fixture indices are small"
+    reason = "integration test: fixture indices are small"
 )]
 
 #[path = "smoothed_dose_dgp/mod.rs"]

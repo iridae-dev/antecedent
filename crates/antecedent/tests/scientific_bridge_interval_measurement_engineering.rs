@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(clippy::neg_cmp_op_on_partial_ord, reason = "a NaN rate must fail the range test")]
-#![allow(clippy::float_cmp, reason = "the declared level and replayed values are compared exactly")]
 #![allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
@@ -199,7 +198,7 @@ fn trial_bridge_scoring_binds_shared_sample_truth_and_scope() {
         );
         assert_eq!(scored.scope.row_count, n as u64);
         assert_eq!(scored.scope.replicates_ok, Some(399));
-        assert_eq!(scored.construction.reported_level, 0.95);
+        assert_eq!(scored.construction.reported_level.to_bits(), 0.95_f64.to_bits());
         assert!(
             scored.interval.0.is_finite()
                 && scored.interval.0 < scored.interval.1
@@ -222,7 +221,7 @@ fn trial_bridge_scoring_binds_independent_source_truth_and_scope() {
         );
         assert_eq!(scored.scope.row_count, n as u64);
         assert_eq!(scored.scope.replicates_ok, Some(399));
-        assert_eq!(scored.construction.reported_level, 0.95);
+        assert_eq!(scored.construction.reported_level.to_bits(), 0.95_f64.to_bits());
         assert!(
             scored.interval.0.is_finite()
                 && scored.interval.0 < scored.interval.1

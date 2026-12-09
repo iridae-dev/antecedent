@@ -14,9 +14,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
     clippy::cast_precision_loss,
-    clippy::float_cmp,
     clippy::needless_range_loop,
-    reason = "integration test: exact markers are compared and fixture indices are small"
+    reason = "integration test: fixture indices are small"
 )]
 
 #[path = "smoothed_dose_dgp/mod.rs"]
@@ -128,9 +127,9 @@ fn posterior_covers_the_closed_form_smoothed_target_under_both_designs() {
         }
         assert!((joint[1] - joint[3]).abs() < 1e-12);
         if design == Design::IndependentSamples {
-            assert_eq!(result.extras["source_rows"], 4000.0);
-            assert_eq!(result.extras["target_rows"], 3000.0);
+            assert_eq!(result.extras["source_rows"].to_bits(), 4000.0_f64.to_bits());
+            assert_eq!(result.extras["target_rows"].to_bits(), 3000.0_f64.to_bits());
         }
-        assert_eq!(result.extras["bandwidth"], H);
+        assert_eq!(result.extras["bandwidth"].to_bits(), H.to_bits());
     }
 }
