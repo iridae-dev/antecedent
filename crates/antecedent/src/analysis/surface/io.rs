@@ -507,7 +507,7 @@ pub mod external_cyclic_artifact {
     pub use antecedent_io::external_cyclic_artifact::{
         ExternalCyclicRequest, MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES,
         consume_external_cyclic_artifact, consume_external_cyclic_artifact_expecting,
-        inspect_external_cyclic_artifact,
+        inspect_external_cyclic_artifact, inspect_external_cyclic_artifact_within,
     };
 }
 /// Feature and family-payload versions, separate from package `SemVer`.

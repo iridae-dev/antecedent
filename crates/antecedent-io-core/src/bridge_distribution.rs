@@ -720,11 +720,7 @@ impl TrialResamples {
         validation: &antecedent_contract::bridge::TrialLevelValidation,
         draws: usize,
     ) -> Result<Self, BridgeRefusal> {
-        use antecedent_contract::bridge::MAX_PROPAGATION_WORK;
-        if draws == 0
-            || draws > MAX_DISTRIBUTION_DRAWS
-            || (draws as u64).saturating_mul(validation.trials.len() as u64) > MAX_PROPAGATION_WORK
-        {
+        if draws == 0 || draws > MAX_DISTRIBUTION_DRAWS {
             return Err(draws_unusable(
                 "validation trials",
                 "the trial refits exceed the bridge draw or work budget",

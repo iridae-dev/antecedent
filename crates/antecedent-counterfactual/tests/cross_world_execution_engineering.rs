@@ -603,11 +603,11 @@ fn enumeration_work_is_charged_to_the_context_work_limit() {
     let mut exec = FiniteScmExecutor::new();
     let starved = ctx().with_composition_work_limit(0);
     assert_eq!(
-        refusal_of(exec.execute(&req, &starved)).1,
+        refusal_of(exec.execute_kernel(&req, &starved)).1,
         antecedent_core::reason_details::cross_world_execution::BOUNDS_EXCEEDED
     );
     assert_eq!(exec.counters().abductions, 0);
-    exec.execute(&req, &ctx()).unwrap();
+    exec.execute_kernel(&req, &ctx()).unwrap();
 }
 
 #[test]

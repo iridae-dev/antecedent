@@ -947,7 +947,7 @@ pub fn encode_parts_for_test(
 pub fn decode_parts_for_test(
     bytes: &[u8],
 ) -> Result<(PredictiveAssessmentMeta, Vec<u8>, Vec<u8>), Error> {
-    decode_container(bytes)
+    decode_container(bytes, usize::MAX)
 }
 
 /// Bounds a consumer imposes on a replay. Nothing the artifact stores raises them.

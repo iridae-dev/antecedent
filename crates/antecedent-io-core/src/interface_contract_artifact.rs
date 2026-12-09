@@ -40,7 +40,6 @@ use antecedent_contract::interface_contract::{
     MAX_PORT_SET_ITEMS, ProducedPort, SupportDomain, UncertaintyMeaning, UncertaintyParadigm,
 };
 use antecedent_core::CanonicalWriter;
-use antecedent_core::ExecutionContext;
 use antecedent_core::refusal::changed_identity;
 use serde::{Deserialize, Serialize};
 
@@ -52,7 +51,7 @@ pub const INTERFACE_CONTRACT_ARTIFACT_VERSION: u16 = 1;
 pub const INTERFACE_CONTRACT_ARTIFACT_FEATURE: &str = "interface_contract_v1";
 /// The default most bytes an interface contract artifact may occupy when it is read without an
 /// execution context; a caller with a context reads through
-/// [`InterfaceContractArtifact::from_bytes_in`], which takes the ceiling from the context.
+/// [`InterfaceContractArtifact::from_bytes_within`], which takes the ceiling from its limits.
 pub const MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::INTERFACE_CONTRACT;
@@ -716,8 +715,8 @@ impl InterfaceContractArtifact {
     /// both identities.
     ///
     /// The byte ceiling is the format's default for bytes read without an execution context;
-    /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
-    /// context's memory limit.
+    /// a caller with a context reads through [`Self::from_bytes_within`], which takes its
+    /// ceiling from the limits it is given.
     ///
     /// `expected_identity` is an artifact identity (hex) the consumer retained
     /// independently; when given, a consistently resealed artifact of another
@@ -851,8 +850,8 @@ mod memory_limit_tests {
 
     #[test]
     fn a_small_memory_limit_refuses_an_oversized_artifact() {
-        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
-        assert!(InterfaceContractArtifact::from_bytes_in(&[0_u8; 4096], None, &ctx).is_err());
+        let limits = InterfaceContractIntakeLimits { max_bytes: 1024, ..Default::default() };
+        assert!(InterfaceContractArtifact::from_bytes_within(&[0_u8; 4096], None, &limits).is_err());
     }
 }
 

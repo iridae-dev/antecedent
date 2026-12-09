@@ -68,7 +68,7 @@ pub const MAX_ABDUCTION_WORK: usize = 4_000_000;
     since = "3.1.0",
     note = "no longer enforced; the execution context's composition work limit governs; removed in 4.0"
 )]
-pub const MAX_UNITS: usize = MAX_ABDUCTION_WORK;
+pub const MAX_UNITS: usize = 4_000_000;
 /// Former fixed ceiling on worlds per request. No longer enforced: the evaluation work bounds it.
 #[deprecated(
     since = "3.1.0",

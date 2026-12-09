@@ -108,12 +108,7 @@ impl JointOutcomeMap {
             .iter()
             .try_fold(0usize, |n, terms| n.checked_add(terms.len()))
             .ok_or(IoError::TooLarge)?;
-        if n_outputs == 0
-            || n_outputs > limits.max_coordinates
-            || output_bytes > limits.max_bytes
-            || (term_count as u64).saturating_mul(source.n_draws() as u64)
-                > antecedent_contract::bridge::MAX_PROPAGATION_WORK
-        {
+        if n_outputs == 0 || n_outputs > limits.max_coordinates || output_bytes > limits.max_bytes {
             return Err(IoError::TooLarge.into());
         }
         let workspace = (output_bytes as u64)

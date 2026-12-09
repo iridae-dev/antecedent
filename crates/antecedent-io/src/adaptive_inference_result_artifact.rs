@@ -1155,7 +1155,7 @@ mod retained_tests {
 
         // The reviewed producer used the same v1 serializer and digest, and wrote
         // exactly this label for the Bayesian posterior request in the golden fixture.
-        let mut meta = decode_meta(golden).unwrap();
+        let mut meta = decode_meta(golden, usize::MAX).unwrap();
         "measured_below_nominal".clone_into(&mut meta.calibration);
         Artifact::reseal_identity(&mut meta);
         let historical = encode_meta(&meta, "golden-adaptive-inference-result").unwrap();
@@ -1165,7 +1165,7 @@ mod retained_tests {
                 .unwrap();
         assert_eq!(replayed.result().values, old.result().values);
         assert_eq!(adaptive_inference_calibration(replayed.spec()), live_calibration);
-        assert_eq!(decode_meta(&historical).unwrap().calibration, "measured_below_nominal");
+        assert_eq!(decode_meta(&historical, usize::MAX).unwrap().calibration, "measured_below_nominal");
 
         "calibrated".clone_into(&mut meta.calibration);
         Artifact::reseal_identity(&mut meta);

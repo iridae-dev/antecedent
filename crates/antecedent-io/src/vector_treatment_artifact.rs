@@ -772,7 +772,7 @@ fn encode_parts_impl(
 ) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
     // No fixed ceiling applies to the uncompressed sections: a reader's context decides what it
     // admits, and the caller's budget bounds the container itself.
-    let bytes = crate::artifact_codec::encode_sectioned(
+    let bytes = crate::artifact_codec::encode_sectioned::<VectorTreatmentArtifactError, _>(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "vector_treatment_wald_not_measured",

@@ -744,7 +744,7 @@ fn encode_parts_impl(
 ) -> Result<Vec<u8>, NonlinearMediationArtifactError> {
     // No fixed ceiling applies to the uncompressed sections: a reader's context decides what it
     // admits, and the caller's budget bounds the container itself.
-    let bytes = crate::artifact_codec::encode_sectioned(
+    let bytes = crate::artifact_codec::encode_sectioned::<NonlinearMediationArtifactError, _>(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "nonlinear_mediation_point_with_diagnostics_not_measured",

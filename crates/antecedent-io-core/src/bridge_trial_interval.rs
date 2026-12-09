@@ -162,10 +162,7 @@ impl TrialBridgeExperiment {
         if let Some(design) = self.release_design {
             self.check_release_design(design, validation, source_size)?;
         }
-        if source_size < 2
-            || (n.saturating_add(source_size) as u64).saturating_mul(u64::from(self.replicates))
-                > antecedent_contract::bridge::MAX_PROPAGATION_WORK
-        {
+        if source_size < 2 {
             return Err(draws_unusable(
                 "trial refit work",
                 "supply at least two source trials and a refit design within the work budget",
