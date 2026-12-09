@@ -16,6 +16,7 @@ from antecedent.errors import (
 )
 from antecedent.observation import IndependentGiven
 from antecedent.outcomes import require_success
+from antecedent import _reason_details as reason_details
 
 
 def _survival_data() -> pd.DataFrame:
@@ -89,7 +90,7 @@ def test_survival_missing_conditional_columns_carry_the_detail() -> None:
     with pytest.raises(StructuredRefusal) as error:
         require_success(antecedent.analyze(_survival_data(), query=query))
     assert error.value.reason_code == "route_not_supported"
-    assert error.value.detail == "survival.conditional_observation_identification_inputs"
+    assert error.value.detail == reason_details.survival.CONDITIONAL_OBSERVATION_IDENTIFICATION_INPUTS
 
 
 def test_survival_missing_known_censoring_columns_are_refused() -> None:
@@ -132,7 +133,7 @@ def test_a_resource_limit_refusal_is_also_the_resource_error_class() -> None:
     refusal = StructuredRefusal(
         {
             "code": "execution_resource_limit",
-            "detail": "evidence_ledger.limit_exceeded",
+            "detail": reason_details.evidence_ledger.LIMIT_EXCEEDED,
             "message": "synthesis work limit",
         }
     )
@@ -141,4 +142,4 @@ def test_a_resource_limit_refusal_is_also_the_resource_error_class() -> None:
     assert refusal.reason_code == "execution_resource_limit"
     restored = pickle.loads(pickle.dumps(refusal))
     assert isinstance(restored, CausalResourceError)
-    assert restored.detail == "evidence_ledger.limit_exceeded"
+    assert restored.detail == reason_details.evidence_ledger.LIMIT_EXCEEDED

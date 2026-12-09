@@ -14,6 +14,7 @@ from antecedent import selective_discovery as sd
 from antecedent.evidence_ledger import EvidenceLedger
 
 from _refusal import assert_registered_refusal
+from antecedent import _reason_details as reason_details
 
 N = 4000
 VARIABLES = ("a", "b", "c", "d")
@@ -77,7 +78,7 @@ def test_a_pair_with_an_affected_endpoint_cannot_be_fixed() -> None:
     with pytest.raises(sd.SelectiveDiscoveryRefusal) as caught:
         sd.scoped_search(contract(), scope, data())
     assert_registered_refusal(caught.value)
-    assert caught.value.detail == "selective_discovery.scope_fixed_contradiction"
+    assert caught.value.detail == reason_details.selective_discovery.SCOPE_FIXED_CONTRADICTION
 
 
 def test_a_justification_from_the_rows_the_search_reads_is_refused() -> None:
@@ -91,6 +92,6 @@ def test_a_justification_from_the_rows_the_search_reads_is_refused() -> None:
     scope = sd.ScopeReceipt(affected=("d",), fixed=(sd.FixedPair.present("a", "b", source=shared),))
     with pytest.raises(sd.SelectiveDiscoveryRefusal) as caught:
         sd.scoped_search(contract(), scope, data(), ledger=ledger, data_sources=[rows])
-    assert caught.value.detail == "selective_discovery.knowledge_from_same_data"
+    assert caught.value.detail == reason_details.selective_discovery.KNOWLEDGE_FROM_SAME_DATA
     assert_registered_refusal(caught.value)
     assert caught.value.reason_code == "evidence_double_counted"

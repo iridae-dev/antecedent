@@ -239,7 +239,7 @@ pub(crate) fn charge_work(what: &str, work: u128, limit: u64) -> SequentialResul
     if work > u128::from(limit) {
         return Err(refusal!(
             "invalid_argument",
-            "sequential_evaluation.limit_exceeded",
+            antecedent_core::reason_details::sequential_evaluation::LIMIT_EXCEEDED,
             format!(
                 "{what} needs about {work} logical operations, above the execution context's \
                  work limit of {limit}"
@@ -253,7 +253,7 @@ pub(crate) fn charge_work(what: &str, work: u128, limit: u64) -> SequentialResul
 pub(crate) fn limit_exceeded(what: &str, bound: u64) -> SequentialEvaluationError {
     refusal!(
         "invalid_argument",
-        "sequential_evaluation.limit_exceeded",
+        antecedent_core::reason_details::sequential_evaluation::LIMIT_EXCEEDED,
         format!("{what} exceeds the bound of {bound}"),
         "reduce the horizon, the policy table or the data, or raise the evaluation limit",
     )
@@ -284,7 +284,7 @@ impl SequentialRequest {
         {
             return Err(refusal!(
                 "transport_missing_evidence",
-                "sequential_evaluation.transported_policy_contract_missing",
+                antecedent_core::reason_details::sequential_evaluation::TRANSPORTED_POLICY_CONTRACT_MISSING,
                 format!(
                     "the policy value was requested for population `{population}` but the model describes `{}`",
                     model.population
@@ -297,7 +297,7 @@ impl SequentialRequest {
         {
             return Err(refusal!(
                 "transport_missing_evidence",
-                "sequential_evaluation.temporal_transport_contract_missing",
+                antecedent_core::reason_details::sequential_evaluation::TEMPORAL_TRANSPORT_CONTRACT_MISSING,
                 format!(
                     "the policy value was requested for period `{period}` but the model describes `{}`",
                     model.period
@@ -319,7 +319,7 @@ impl SequentialRequest {
 pub fn request_interval() -> SequentialResult<std::convert::Infallible> {
     Err(refusal!(
         "uncertainty_representation_insufficient",
-        "sequential_evaluation.interval_not_supported",
+        antecedent_core::reason_details::sequential_evaluation::INTERVAL_NOT_SUPPORTED,
         "no interval, posterior or coverage statement is supported for an exact or rollout sequential policy value",
         "the exact value has no sampling uncertainty; the interval of a logged-trajectory estimate is reported with the off-policy estimate and the rollout error stays an uncalibrated diagnostic",
     ))

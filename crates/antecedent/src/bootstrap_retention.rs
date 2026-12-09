@@ -42,7 +42,11 @@ pub(crate) fn invalid(message: String) -> CausalError {
 /// An `invalid_argument` refusal that leads with the registered detail id `detail`, so
 /// [`CausalError::detail`] and [`CausalError::reason_code`] read it back.
 pub(crate) fn invalid_detail(detail: &str, message: impl std::fmt::Display) -> CausalError {
-    invalid(format!("reason=invalid_argument: {detail}: {message}"))
+    invalid(format!(
+        "{prefix}{code}: {detail}: {message}",
+        prefix = antecedent_core::reason_code::PREFIX,
+ code = antecedent_core::reason_code!("invalid_argument")
+    ))
 }
 
 /// The registered detail of a refusal by a retention `mode`.
@@ -246,9 +250,11 @@ impl Spillable for RetainedBootstrap {
     fn encode(&self) -> Result<Vec<u8>, StateError> {
         self.retention.require(RetainedOperation::RowReconstruction).map_err(|refusal| {
             StateError::InvalidEvent(format!(
-                "reason=invalid_argument: {}: {refusal}; rerun the bootstrap, or keep full \
+                "{prefix}{code}: {}: {refusal}; rerun the bootstrap, or keep full \
                  reusable retention of its replicates",
-                retention_detail(refusal.mode())
+                retention_detail(refusal.mode()),
+                prefix = antecedent_core::reason_code::PREFIX,
+ code = antecedent_core::reason_code!("invalid_argument")
             ))
         })?;
         let mut encoder = SpillEncoder::new();

@@ -11,6 +11,7 @@ from antecedent.outcomes import require_success
 from antecedent.transport import advanced
 
 from test_transport_statistical import fixture
+from antecedent import _reason_details as reason_details
 
 
 def test_categorical_provider_uses_common_lifecycle_and_verified_load():
@@ -169,7 +170,7 @@ def test_trial_transformation_preview_uses_common_contract():
     assert report["refused"] == "false"
     graph_change = study.preview_transform("change_graph")
     assert graph_change["refused"] == "true"
-    assert "transport.reprepare_required" in graph_change["refusal"]
+    assert reason_details.transport.REPREPARE_REQUIRED in graph_change["refusal"]
     assert graph_change["input_execution"] == report["input_execution"]
 
 

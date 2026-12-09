@@ -273,13 +273,13 @@ fn undeclared_carryover_and_dependence_and_bad_designs_refuse_with_the_next_atte
         .unwrap_err(),
     );
     assert_eq!(code, "effect_not_identified");
-    assert!(message.contains("switchback_posterior.carryover_unrestricted"), "{message}");
+    assert!(message.contains(antecedent_core::reason_details::switchback_posterior::CARRYOVER_UNRESTRICTED), "{message}");
     assert!(message.contains("Next attempt") && message.contains("washout"), "{message}");
 
     let (code, message) =
         checks::coded_refusal(run(&none(SequenceDependence::Unspecified)).unwrap_err());
     assert_eq!(code, "sampling_dependence_unknown");
-    assert!(message.contains("switchback_posterior.dependence_undeclared"), "{message}");
+    assert!(message.contains(antecedent_core::reason_details::switchback_posterior::DEPENDENCE_UNDECLARED), "{message}");
     assert!(message.contains("Next attempt"), "{message}");
 
     // Compound symmetry below -1 / (m - 1) = -1/3 is not a covariance matrix.

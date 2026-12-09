@@ -134,9 +134,11 @@ fn derive(
 
 fn repeated(id: u64) -> StateError {
     StateError::InvalidEvent(format!(
-        "reason=invalid_argument: {}: observation {id} is already in the summary; each observation enters once, so drop the \
+        "{prefix}{code}: {}: observation {id} is already in the summary; each observation enters once, so drop the \
          duplicate or evict the earlier one first",
-        antecedent_core::reason_details::retained_refresh::ROW_ALREADY_SUMMARIZED
+        antecedent_core::reason_details::retained_refresh::ROW_ALREADY_SUMMARIZED,
+        prefix = antecedent_core::reason_code::PREFIX,
+ code = antecedent_core::reason_code!("invalid_argument")
     ))
 }
 

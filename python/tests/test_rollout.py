@@ -262,7 +262,7 @@ def test_rollout_native_sizes_have_no_fixed_ceiling() -> None:
     with pytest.raises(_native.CausalSerializationError, match="bad artifact magic") as consumed:
         _native.consume_rollout(bytes(32 * 1024 * 1024 + 1), expected)
     assert "is too large" not in str(consumed.value)
-    with pytest.raises(CausalValueError, match="rollout.invalid_request") as exported:
+    with pytest.raises(CausalValueError, match=reason_details.rollout.INVALID_REQUEST) as exported:
         _native.export_rollout(bytes(16 * 1024 * 1024 + 1), b"", "{}", "rollout")
     assert "is too large" not in str(exported.value)
 

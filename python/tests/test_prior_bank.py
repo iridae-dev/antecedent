@@ -10,6 +10,7 @@ import pytest
 from antecedent.outcomes import require_success
 
 from _refusal import assert_registered_refusal
+from antecedent import _reason_details as reason_details
 
 
 def _confounded(n: int = 120, seed: int = 7):
@@ -1077,7 +1078,7 @@ def test_mapped_posterior_transfer_refuses_under_an_already_cancelled_token():
     data = bytes(source.export("batch-a-posterior"))
     token = antecedent.CancellationToken()
     token.cancel()
-    with pytest.raises(antecedent.errors.CausalError, match="mapped_posterior_transfer.cancelled"):
+    with pytest.raises(antecedent.errors.CausalError, match=reason_details.mapped_posterior_transfer.CANCELLED):
         _transfer(data, expected, execution=antecedent.Execution(cancel=token))
 
 

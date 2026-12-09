@@ -46,9 +46,11 @@ impl PreparedStudy {
         {
             return Err(CausalError::Compile {
                 message: format!(
-                    "reason=invalid_argument: {}: this retained refresh was started by another \
+                    "{prefix}{code}: {}: this retained refresh was started by another \
                      prepared study; start a new retained refresh from this study",
-                    antecedent_core::reason_details::retained_refresh::ANOTHER_PREPARED_STUDY
+                    antecedent_core::reason_details::retained_refresh::ANOTHER_PREPARED_STUDY,
+                    prefix = antecedent_core::reason_code::PREFIX,
+ code = antecedent_core::reason_code!("invalid_argument")
                 ),
             });
         }
@@ -58,11 +60,13 @@ impl PreparedStudy {
         } else {
             Err(CausalError::Compile {
                 message: format!(
-                    "reason=invalid_argument: {}: this prepared study keeps a {} summary, not \
+                    "{prefix}{code}: {}: this prepared study keeps a {} summary, not \
                      the {} summary of the handle; start a new retained refresh from this study",
                     antecedent_core::reason_details::retained_refresh::FAMILY_MISMATCH,
                     expected.as_str(),
-                    family.as_str()
+                    family.as_str(),
+                    prefix = antecedent_core::reason_code::PREFIX,
+ code = antecedent_core::reason_code!("invalid_argument")
                 ),
             })
         }

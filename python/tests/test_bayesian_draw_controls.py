@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 from antecedent.errors import CausalEstimateError, CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
+from antecedent import _reason_details as reason_details
 
 STATIC_DAG = [("z", "t"), ("z", "y"), ("t", "y")]
 EFFECT = 0.4
@@ -124,4 +125,4 @@ def test_a_single_posterior_draw_stays_an_estimate_error_with_its_code_and_detai
             )
         )
     assert caught.value.reason_code == "invalid_argument"
-    assert caught.value.detail == "bayesian_draws.below_two"
+    assert caught.value.detail == reason_details.bayesian_draws.BELOW_TWO

@@ -961,10 +961,12 @@ pub(crate) fn admit(
         },
         other => CausalError::Resource {
             message: format!(
-                "reason=execution_resource_limit: {}: {what} needs {bytes} bytes of the \
+                "{prefix}{code}: {}: {what} needs {bytes} bytes of the \
                  operation's admission budget: {other}; raise the memory limit, or spill a \
                  smaller result",
-                detail::ADMISSION_BUDGET
+                detail::ADMISSION_BUDGET,
+                prefix = antecedent_core::reason_code::PREFIX,
+ code = antecedent_core::reason_code!("execution_resource_limit")
             ),
         },
     })

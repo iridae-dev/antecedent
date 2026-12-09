@@ -26,6 +26,7 @@ from antecedent.transport import advanced as transport
 from antecedent.transport._advanced_producers import _sampled_observation_recovery_candidate
 
 from test_observation_recovery import catalog, graph, query
+from antecedent import _reason_details as reason_details
 
 
 def rows():
@@ -528,7 +529,7 @@ def test_a_stray_bit_in_the_full_column_is_refused_when_no_role_is_fully_observe
     ]
     sample = [(i, r, p, 0) for i, (r, p) in enumerate(patterns * 40)]
     sample[0] = (sample[0][0], sample[0][1], sample[0][2], 1)
-    with pytest.raises(CausalValueError, match="sampled_recovery.invalid_input"):
+    with pytest.raises(CausalValueError, match=reason_details.sampled_recovery.INVALID_INPUT):
         _sampled_observation_recovery_candidate(
             stage=stage,
             query=declared,
