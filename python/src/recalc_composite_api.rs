@@ -198,7 +198,7 @@ fn conditional_payload(
 ) -> PyResult<ConditionalPayload> {
     match result {
         Ok(result) => {
-            let bytes = result.to_bytes().map_err(|e| crate::py_msg(format!("{e:?}")))?;
+            let bytes = result.to_bytes_in(&crate::execution_api::context(0)).map_err(|e| crate::py_msg(format!("{e:?}")))?;
             let report = String::from_utf8(bytes.clone()).map_err(crate::py_msg)?;
             Ok((Some(report), Some(bytes), None, source_verified))
         }
@@ -327,7 +327,14 @@ impl PyCompositeSession {
                         "invalid policy schema",
                     )
                 })?;
-            conditional_payload(ConditionalStudyRanking::execute(&self.inner, policy), true)
+            conditional_payload(
+                ConditionalStudyRanking::execute_in(
+                    &self.inner,
+                    policy,
+                    &crate::execution_api::context(0),
+                ),
+                true,
+            )
         })
     }
     #[pyo3(signature=(artifact,expected_identity=None))]
@@ -339,10 +346,11 @@ impl PyCompositeSession {
         crate::catch_ffi(|| {
             use antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking;
             conditional_payload(
-                ConditionalStudyRanking::consume(
+                ConditionalStudyRanking::consume_in(
                     artifact.as_bytes(),
                     &self.inner,
                     expected_identity,
+                    &crate::execution_api::context(0),
                 ),
                 true,
             )
@@ -410,9 +418,10 @@ fn conditional_study_ranking_inspect(
 ) -> PyResult<ConditionalPayload> {
     crate::catch_ffi(|| {
         conditional_payload(
-        antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking::inspect_retained(
+        antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking::inspect_retained_in(
             artifact,
             expected_identity,
+            &crate::execution_api::context(0),
         ),
         false,
     )

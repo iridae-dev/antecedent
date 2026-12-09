@@ -537,3 +537,12 @@ def test_canonical_conditional_ranking_load_preserves_sealed_source_obligations(
     damaged["payload"] = json.dumps(inner)
     with pytest.raises(ConditionalStudyRankingRefusal):
         ant.load(json.dumps(damaged).encode("utf-8"))
+
+
+def test_conditional_ranking_routes_through_the_context_forms_with_the_same_result():
+    _, session, req, providers, _ = fixture(selected_providers=True)
+    require_success(session.execute(req, providers=providers))
+    first = require_success(session.rank_studies(conditional_policy()))
+    second = require_success(session.rank_studies(conditional_policy()))
+    assert first.identity == second.identity
+    assert bytes(first.export()) == bytes(second.export())

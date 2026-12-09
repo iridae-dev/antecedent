@@ -462,14 +462,14 @@ fn actual_combined_decision_routes_original_structural_ranking_and_fresh_source_
         SupportStatus::OutsideEmpiricalSupport,
         SupportStatus::Supported,
     ];
-    let no_source = ConditionalStudyRanking::execute(&session, conditional_policy());
+    let no_source = ConditionalStudyRanking::execute_in(&session, conditional_policy(), &ctx);
     assert_eq!(
         no_source.err().unwrap().detail,
         antecedent_core::reason_details::conditional_study_ranking::SOURCE_UNAVAILABLE
     );
     execute(&mut session, &request, &mut p1, &mut p2);
     let before_calls = (p1.calls, p2.calls);
-    let before = ConditionalStudyRanking::execute(&session, conditional_policy()).unwrap();
+    let before = ConditionalStudyRanking::execute_in(&session, conditional_policy(), &ctx).unwrap();
     assert_eq!(before.selected_action(), "wait");
     let ids: Vec<_> = before.entries().iter().map(|e| e.semantic_id.as_str()).collect();
     assert_eq!(
@@ -477,49 +477,55 @@ fn actual_combined_decision_routes_original_structural_ranking_and_fresh_source_
         vec!["wait-sufficient-cheap", "wait-sufficient-expensive", "wait-insufficient-cheap"]
     );
     assert_eq!((p1.calls, p2.calls), before_calls);
-    let bytes = before.to_bytes().unwrap();
+    let bytes = before.to_bytes_in(&ctx).unwrap();
     let inspected: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(inspected["source"]["input_order"][0], "external.0");
     assert_eq!(inspected["policy"]["branches"].as_array().unwrap().len(), 3);
     assert!(inspected["historical_receipt"].as_array().unwrap().len() > 100);
     let (mut fresh, _, _, _) = fixture();
     execute(&mut fresh, &request, &mut p1, &mut p2);
-    let replay = ConditionalStudyRanking::consume(&bytes, &fresh, Some(before.identity())).unwrap();
+    let replay =
+        ConditionalStudyRanking::consume_in(&bytes, &fresh, Some(before.identity()), &ctx).unwrap();
     assert_eq!(replay.entries(), before.entries());
     // A real upstream provider update changes terminal action and the actual candidate table.
     request.externals[0].model_parameters[0].1 += 8.;
     let update = execute(&mut session, &request, &mut p1, &mut p2);
     assert_eq!(update.receipt.totals().external_invocations, 1);
-    let after = ConditionalStudyRanking::execute(&session, conditional_policy()).unwrap();
+    let after = ConditionalStudyRanking::execute_in(&session, conditional_policy(), &ctx).unwrap();
     assert_eq!(after.selected_action(), "treat");
     assert_eq!(after.entries()[0].semantic_id, "treat-sufficient-cheap");
     assert_ne!(after.identity(), before.identity());
     assert_eq!(
-        ConditionalStudyRanking::consume(&bytes, &session, None).err().unwrap().detail,
+        ConditionalStudyRanking::consume_in(&bytes, &session, None, &ctx).err().unwrap().detail,
         antecedent_core::reason_details::conditional_study_ranking::SOURCE_MISMATCH
     );
     // Resealing altered scientific source fields still cannot match issued current state.
     let mut mutated: serde_json::Value =
-        serde_json::from_slice(&after.to_bytes().unwrap()).unwrap();
+        serde_json::from_slice(&after.to_bytes_in(&ctx).unwrap()).unwrap();
     mutated["source"]["selected_action"] = serde_json::json!("extend");
     mutated["identity"] = serde_json::json!("");
     let digest = antecedent_core::blake3_hex(&serde_json::to_vec(&mutated).unwrap());
     mutated["identity"] = serde_json::json!(digest);
     // Arbitrary JSON canonicalization also refuses; the independent consumer owns its canonical format.
     assert!(
-        ConditionalStudyRanking::consume(&serde_json::to_vec(&mutated).unwrap(), &session, None)
-            .is_err()
+        ConditionalStudyRanking::consume_in(
+            &serde_json::to_vec(&mutated).unwrap(),
+            &session,
+            None,
+            &ctx
+        )
+        .is_err()
     );
     let mut incomplete = conditional_policy();
     incomplete.branches.pop();
     assert_eq!(
-        ConditionalStudyRanking::execute(&session, incomplete).err().unwrap().detail,
+        ConditionalStudyRanking::execute_in(&session, incomplete, &ctx).err().unwrap().detail,
         antecedent_core::reason_details::conditional_study_ranking::INVALID_POLICY
     );
     let mut policy = conditional_policy();
     policy.policy_id = "conditional-study-v2".into();
     policy.branches[1].candidates[0].verified_sufficient = true;
-    let rerank = ConditionalStudyRanking::execute(&session, policy).unwrap();
+    let rerank = ConditionalStudyRanking::execute_in(&session, policy, &ctx).unwrap();
     assert_eq!(rerank.entries()[0].semantic_id, "treat-insufficient-cheap");
     assert_ne!(rerank.identity(), after.identity());
 }
