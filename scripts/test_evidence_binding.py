@@ -11,13 +11,10 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
+import evidence_binding as er
 import evidence_items as ei
 import evidence_manifests as em
-import evidence_recipes as recipes
-import evidence_binding as er
-import rust_items as ri
 
 LIB = "crates/c/src/lib.rs"
 TEST = "crates/c/tests/t.rs"

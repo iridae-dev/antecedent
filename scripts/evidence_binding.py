@@ -15,7 +15,6 @@ import re
 import tomllib
 from pathlib import Path
 
-
 # A bound text that reads the package version (through `CARGO_PKG_*` or a macro that expands to it).
 _VERSION_READ = re.compile(r"CARGO_PKG_|\bcrate_(?:version|authors|description)\s*!")
 # A bound text that reads a manifest as data.
@@ -58,7 +57,7 @@ def feature_only_enables(source: str, feature: str) -> bool:
     the feature."""
     if "CARGO_FEATURE_" in source:
         return False
-    for match in re.finditer(r'feature\s*=\s*"%s"' % re.escape(feature), source):
+    for match in re.finditer(rf'feature\s*=\s*"{re.escape(feature)}"', source):
         opening = max(source.rfind(head, 0, match.start()) for head in ("#[", "#![", "cfg!(", "cfg_attr("))
         if opening < 0:
             return False

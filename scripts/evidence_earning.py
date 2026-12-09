@@ -1070,6 +1070,7 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
     kept.extend(e for e in entries if (e['kind'], e['path']) not in seen)
     # A `Cargo.toml` is bound as the build of this record reads it (`evidence_binding.bind_cargo`).
     import json
+
     from evidence_binding import bind_cargo, scope_rows
     from evidence_items import Names, parse
     named = next((i for i in kept if i['kind'] == 'rust_names'), None)

@@ -142,8 +142,12 @@ class MigrationTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            git = lambda *args: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
-                                               cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+            def git(*args):
+                return subprocess.run(
+                    ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                    cwd=root, check=True, capture_output=True, text=True,
+                ).stdout.strip()
+
             git("init", "-q")
             for number, text in enumerate(("x\n", f"x {A}\n", f"y {A} {B}\n")):
                 (root / "f.toml").write_text(text, encoding="utf-8")

@@ -43,8 +43,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from derived_outputs import unbound
-from rust_items import (File, ParseError, canonical, const_only_macro, impl_parts, inert_invocation,
-                        invoked_macros, scope_entries)
+from rust_items import (
+    File,
+    ParseError,
+    canonical,
+    const_only_macro,
+    impl_parts,
+    inert_invocation,
+    invoked_macros,
+    scope_entries,
+)
 
 if TYPE_CHECKING:
     from evidence_reach import Graph
@@ -731,7 +739,7 @@ def _own_base(root: Path, checker, dirs: list[str], files: list[str]) -> tuple[d
     key = tuple(dirs), tuple(files)
     if key not in cache:
         prefixes = {"" if d in (".", "") else re.escape(d.rstrip("/")) + "/" for d in dirs}
-        pattern = re.compile("(?:%s)(%s)/([^/]+)\\.rs" % ("|".join(sorted(prefixes)), "|".join(_ROOT_DIRS))) if dirs else None
+        pattern = re.compile(f"(?:{'|'.join(sorted(prefixes))})({'|'.join(_ROOT_DIRS)})/([^/]+)\\.rs") if dirs else None
         roots: dict[str, str | None] = {}
         for rel in files:
             m = pattern.fullmatch(rel) if pattern else None
@@ -1080,7 +1088,7 @@ class ItemChecker:
         dirs = entry["dirs"]
         if guard_tree(self.checker, dirs) == entry["tree"]:
             return entry["digest"]
-        own = entry["own_target"] if "own_target" in entry else LEGACY
+        own = entry.get("own_target", LEGACY)
         # What a guard keeps is a function of its spec, directories and target alone: records
         # that bind the same guard at different digests share one reading.
         key = ("guards", self._spec_key(entry["spec"]), tuple(dirs), own)

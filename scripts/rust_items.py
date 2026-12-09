@@ -611,7 +611,6 @@ def const_only_macro(file: File, node: Node) -> bool:
         p = file._ws(p + 2, end)
         if p not in file.close:
             return False
-        body = s[p + 1:file.close[p]]
         if not _const_items(file, p + 1, file.close[p]):
             return False
         arms += 1

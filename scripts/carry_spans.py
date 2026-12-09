@@ -86,9 +86,10 @@ def valid_span(span: object) -> bool:
         return not {"input_scope", "covers"} & set(span)
     if "input_scope" in span and span["input_scope"] != "manifest":
         return False
-    if "covers" in span and not (isinstance(span["covers"], list) and all(text(item) for item in span["covers"])):
-        return False
-    return True
+    return not (
+        "covers" in span
+        and not (isinstance(span["covers"], list) and all(text(item) for item in span["covers"]))
+    )
 
 
 def render_span(span: dict) -> str:
