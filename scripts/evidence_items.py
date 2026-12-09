@@ -645,6 +645,78 @@ def guard_tree(checker, dirs: list[str]) -> str:
     return cache[key]
 
 
+_DIGEST_SOURCES = ("evidence_items.py", "rust_items.py", "_rust_source.py")
+_DIGESTS: dict[str, dict] = {}
+_DIGESTS_USED: dict[str, set[str]] = {}
+
+
+def _digest_code() -> str:
+    """Identifies the code that computes the digests below: a change to any of its sources
+    starts an empty store, so a stored digest never outlives the code that made it."""
+    here = Path(__file__).resolve().parent
+    return sha(b"".join(sha((here / name).read_bytes()).encode() for name in _DIGEST_SOURCES))
+
+
+@functools.cache
+def _digest_version() -> str:
+    return _digest_code()[:20]
+
+
+def _digest_path(root: Path) -> Path:
+    return root / ".cache" / "evidence-items" / f"digests-{_digest_version()}.json"
+
+
+def _stored_digest(root: Path, key: str) -> str | None:
+    """A digest earned in an earlier run, by the content id of everything it read."""
+    base = str(root)
+    if base not in _DIGESTS:
+        try:
+            loaded = json.loads(_digest_path(root).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            loaded = {}
+        _DIGESTS[base] = loaded if isinstance(loaded, dict) else {}
+        _DIGESTS_USED[base] = set()
+    value = _DIGESTS[base].get(key)
+    if isinstance(value, str):
+        _DIGESTS_USED[base].add(key)
+        return value
+    return None
+
+
+def _store_digest(root: Path, key: str, value: str) -> None:
+    _stored_digest(root, key)
+    _DIGESTS[str(root)][key] = value
+    _DIGESTS_USED[str(root)].add(key)
+
+
+def save_digests(root: Path) -> None:
+    """Write the digests this run read or earned; those it did not touch are dropped."""
+    base = str(root)
+    if base not in _DIGESTS:
+        return
+    used = _DIGESTS_USED[base]
+    kept = {key: value for key, value in _DIGESTS[base].items() if key in used}
+    path = _digest_path(root)
+    try:
+        if kept and kept != _read_json(path):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(kept, sort_keys=True), encoding="utf-8")
+            temporary.replace(path)
+        for old in path.parent.glob("digests-*.json"):
+            if old != path:
+                old.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _read_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 _FACTS: dict[tuple, dict] = {}
 # Facts are a pure function of a file's bytes: kept across processes, keyed by content.
 _FACTS_VERSION = 2
@@ -952,13 +1024,18 @@ class _SelectedFull(Mapping):
     """File -> the locators a manifest binds whole there, read from the item tables when a file
     is asked for. Empty exactly when no entry binds an item whole."""
 
-    def __init__(self, groups: dict[str, list[tuple[list[str], list[int]]]]):
+    def __init__(self, groups: dict[str, list[tuple[str, list[str], list[int]]]]):
         self._groups = groups
         self._read: dict[str, set[str]] = {}
 
+    def fingerprint(self) -> str:
+        """Content id of what is selected: item tables are addressed by content."""
+        return sha(canonical(sorted((rel, [(address, full) for address, _, full in groups])
+                                    for rel, groups in self._groups.items())))
+
     def __getitem__(self, rel: str) -> set[str]:
         if rel not in self._read:
-            self._read[rel] = {table[i] for table, full in self._groups[rel] for i in full}
+            self._read[rel] = {table[i] for _, table, full in self._groups[rel] for i in full}
         return self._read[rel]
 
     def __iter__(self):
@@ -966,6 +1043,15 @@ class _SelectedFull(Mapping):
 
     def __len__(self) -> int:
         return len(self._groups)
+
+
+def _selected_fingerprint(chosen) -> str:
+    """Content id of the items a manifest binds whole."""
+    if isinstance(chosen, _SelectedFull):
+        return chosen.fingerprint()
+    if isinstance(chosen, Mapping):
+        return sha(canonical(sorted((rel, sorted(locators)) for rel, locators in chosen.items())))
+    return sha(canonical(sorted(map(list, chosen))))
 
 
 class ItemChecker:
@@ -1015,12 +1101,24 @@ class ItemChecker:
         name_key = names_entry["bits"], names_entry["filter"]
         key = ("items", rel, file_digest, entry["digest"], name_key)
         if key not in self.cache:
+            # The digest is a function of the file's bytes, the entry and the name filter.
+            names_id = self.cache.get(("names id", name_key))
+            if names_id is None:
+                names_id = self.cache[("names id", name_key)] = sha(canonical(names_entry))
+            stored_key = sha(canonical(["item", _digest_version(), file_digest, entry, names_id]))
+            stored = _stored_digest(self.checker.root, stored_key) if isinstance(file_digest, str) else None
+            if stored is not None:
+                self.table(entry["table"])
+                self.cache[key] = stored
+                return stored
             try:
                 file = self.parsed(rel)
                 if name_key not in self.names:
                     self.names[name_key] = Names.load(names_entry)
                 self.cache[key] = items_digest(file, self.table(entry["table"]), entry,
                                                self.names[name_key])
+                if isinstance(file_digest, str):
+                    _store_digest(self.checker.root, stored_key, self.cache[key])
             except (ParseError, KeyError, IndexError, OSError):
                 self.cache[key] = None
         return self.cache[key]
@@ -1034,11 +1132,11 @@ class ItemChecker:
         key = ("selected", id(manifest["inputs"]))
         held = self.cache.get(key)
         if held is None or held[0] is not manifest["inputs"]:
-            groups: dict[str, list[tuple[list[str], list[int]]]] = {}
+            groups: dict[str, list[tuple[str, list[str], list[int]]]] = {}
             for entry in manifest["inputs"]:
                 if entry["kind"] == "rust_items" and entry["select"].get("full"):
                     groups.setdefault(entry["path"], []).append(
-                        (self.table(entry["table"]), entry["select"]["full"]))
+                        (entry["table"], self.table(entry["table"]), entry["select"]["full"]))
             held = self.cache[key] = (manifest["inputs"], _SelectedFull(groups))
         return held[1]
 
@@ -1086,18 +1184,35 @@ class ItemChecker:
         """The digest of what a guard keeps now. `selected` is the manifest's whole items (or a
         function that gives them), read only when the entry drops those rows."""
         dirs = entry["dirs"]
-        if guard_tree(self.checker, dirs) == entry["tree"]:
+        tree = guard_tree(self.checker, dirs)
+        if tree == entry["tree"]:
             return entry["digest"]
         own = entry.get("own_target", LEGACY)
+        chosen = None
+        if own is not LEGACY:
+            chosen = selected() if callable(selected) else selected
         # What a guard keeps is a function of its spec, directories and target alone: records
         # that bind the same guard at different digests share one reading.
-        key = ("guards", self._spec_key(entry["spec"]), tuple(dirs), own)
+        spec_key = self._spec_key(entry["spec"])
+        # The digest is a function of the Rust files under the directories (`tree` names each
+        # by content), the guard and the items the manifest binds whole.
+        stored_key = sha(canonical(["guard", _digest_version(), spec_key.decode(), list(dirs),
+                                    "legacy" if own is LEGACY else ["own", own], tree,
+                                    _selected_fingerprint(chosen) if chosen else None]))
+        stored = _stored_digest(self.checker.root, stored_key)
+        if stored is not None:
+            return stored
+        result = self._guard_digest(spec_key, entry["spec"], dirs, own, chosen)
+        _store_digest(self.checker.root, stored_key, result)
+        return result
+
+    def _guard_digest(self, spec_key, spec: dict, dirs: list[str], own, chosen) -> str:
+        key = ("guards", spec_key, tuple(dirs), own)
         if key not in self.cache:
-            results = guard_results(self.checker.root, self.checker, entry["spec"], dirs, own_target=own)
+            results = guard_results(self.checker.root, self.checker, spec, dirs, own_target=own)
             self.cache[key] = results, sha(canonical(results))
         results, whole = self.cache[key]
         if own is not LEGACY:
-            chosen = selected() if callable(selected) else selected
             if chosen and not isinstance(chosen, Mapping):
                 kept = drop_selected(results, chosen)
                 if kept is not results:

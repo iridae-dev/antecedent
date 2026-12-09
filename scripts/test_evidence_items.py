@@ -363,7 +363,7 @@ class SelectionTests(unittest.TestCase):
 
 class SelectedFullTests(unittest.TestCase):
     def test_a_file_reads_its_locators_from_the_table_on_request(self):
-        groups = {"a.rs": [(["x", "y", "z"], [0, 2]), (["p"], [0])], "b.rs": [(["q"], [0])]}
+        groups = {"a.rs": [("t1", ["x", "y", "z"], [0, 2]), ("t2", ["p"], [0])], "b.rs": [("t3", ["q"], [0])]}
         selected = ei._SelectedFull(groups)
         self.assertEqual(dict(selected), {"a.rs": {"x", "z", "p"}, "b.rs": {"q"}})
         self.assertEqual(selected.get("c.rs", ()), ())
@@ -386,6 +386,30 @@ class SelectedFullTests(unittest.TestCase):
         for selected in ({"a.rs": {"g"}}, {"a.rs": {"f", "m"}, "b.rs": {"é", "file"}}):
             self.assertEqual(checker._kept_digest(results, selected),
                              ei.sha(ei.canonical(ei.drop_selected(results, selected))))
+
+
+class StoredDigestTests(unittest.TestCase):
+    def test_a_stored_digest_is_read_back_by_its_key_and_a_changed_key_misses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key = ei.sha(ei.canonical(["item", "v", "file-digest", {"digest": "d"}]))
+            self.assertIsNone(ei._stored_digest(root, key))
+            ei._store_digest(root, key, "earned")
+            ei.save_digests(root)
+            ei._DIGESTS.clear()
+            ei._DIGESTS_USED.clear()
+            self.assertEqual(ei._stored_digest(root, key), "earned")
+            changed = ei.sha(ei.canonical(["item", "v", "file-digest", {"digest": "e"}]))
+            self.assertIsNone(ei._stored_digest(root, changed))
+            ei._DIGESTS.clear()
+            ei._DIGESTS_USED.clear()
+
+    def test_the_fingerprint_of_the_selection_follows_its_content(self):
+        one = ei._SelectedFull({"a.rs": [("t1", ["x"], [0])]})
+        same = ei._SelectedFull({"a.rs": [("t1", ["x"], [0])]})
+        other = ei._SelectedFull({"a.rs": [("t2", ["x"], [0])]})
+        self.assertEqual(ei._selected_fingerprint(one), ei._selected_fingerprint(same))
+        self.assertNotEqual(ei._selected_fingerprint(one), ei._selected_fingerprint(other))
 
 
 if __name__ == "__main__":

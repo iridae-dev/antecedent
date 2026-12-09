@@ -202,6 +202,9 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
                     pass
         out[str(rec.get("id"))] = decided[memo_key] = now
         _release(checker, rec, attestations_by_id.get(rec.get("id"), []), judgment)
+    from evidence_items import save_digests
+
+    save_digests(root)
     return out
 
 
