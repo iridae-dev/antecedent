@@ -29,6 +29,7 @@ fn weights_are_equal(weights: Vec<f64>) -> bool {
 /// Indices of the grid points that match `target` within the engine's grid tolerance, an exact
 /// match first.
 #[pyfunction]
+#[allow(clippy::float_cmp, reason = "an exact grid match is tried before the tolerance")]
 fn grid_point_matches(points: Vec<f64>, target: f64) -> Vec<usize> {
     let exact: Vec<usize> = (0..points.len()).filter(|&i| points[i] == target).collect();
     if !exact.is_empty() {
