@@ -151,6 +151,15 @@ pub(in crate::analysis_result_artifact) fn validate_iv_bounds(
     if !near(section.lower, bounds.lower) || !near(section.upper, bounds.upper) {
         return fail("the reported bounds are not those of the retained observed law");
     }
+    validate_iv_interval(section, &fail)?;
+    Ok(())
+}
+
+/// Check the uncertainty label, sampling interval and posterior summary of a bounds section.
+fn validate_iv_interval(
+    section: &IvBoundsWire,
+    fail: &dyn Fn(&str) -> Result<(), IoError>,
+) -> Result<(), IoError> {
     match (&section.interval, &section.posterior) {
         (None, None) => {
             if section.uncertainty != IV_BOUNDS_POINT_UNCERTAINTY {

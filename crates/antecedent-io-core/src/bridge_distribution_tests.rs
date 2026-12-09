@@ -1111,7 +1111,7 @@ fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass() {
     };
     let result = declaration.interval_kernel(&source, 0.5, &ctx).unwrap();
     // Posterior atoms after transformation are 0 (mass 4/8), 4 (2/8), and 12 (2/8).
-    assert_eq!(result.endpoints, [0., 4.]);
+    assert_eq!(result.endpoints.map(f64::to_bits), [0.0_f64, 4.0].map(f64::to_bits));
     assert_eq!(result.attained_mass.to_bits(), 0.75_f64.to_bits());
     assert_eq!(result.posterior.draws(), &[0., 0., 0., 4., 1., 2., 0., 0., -1., 12., 0., 3.]);
     let mut changed = values.clone();
@@ -1119,7 +1119,7 @@ fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass() {
     let repaired_source = DistributionArtifact::new(meta.clone(), changed).unwrap();
     let other = declaration.interval_kernel(&repaired_source, 0.5, &ctx).unwrap();
     // Same slope and source marginal values, different row coupling.
-    assert_eq!(other.endpoints, [0., 5.]);
+    assert_eq!(other.endpoints.map(f64::to_bits), [0.0_f64, 5.0].map(f64::to_bits));
     assert_ne!(other.identity, result.identity);
     meta.identity.alignment = DrawAlignment::IndependentMarginals;
     assert!(
@@ -1280,13 +1280,16 @@ fn trial_bootstrap_publication_is_keyed_to_the_declared_release_design() {
     let generic = experiment.construct_kernel(&ctx).unwrap();
     // An undeclared design is still published; its calibration slot says no record measured it.
     let undeclared = experiment.interval_kernel(&ctx).unwrap();
-    assert_eq!(undeclared.interval.endpoints, generic.endpoints);
+    assert_eq!(
+        undeclared.interval.endpoints.map(f64::to_bits),
+        generic.endpoints.map(f64::to_bits)
+    );
     assert!(!undeclared.is_calibrated());
 
     experiment.release_design = Some(TrialBridgeReleaseDesign::SharedUniformGaussianV1);
     let scoped = experiment.construct_kernel(&ctx).unwrap();
     assert_ne!(scoped.identity, generic.identity);
-    assert_eq!(scoped.endpoints, generic.endpoints);
+    assert_eq!(scoped.endpoints.map(f64::to_bits), generic.endpoints.map(f64::to_bits));
     assert!(scoped.basis.key.functional.starts_with("release_design=shared_uniform_gaussian_v1;"));
 
     experiment.release_design = Some(TrialBridgeReleaseDesign::IndependentShiftedUniformV1);

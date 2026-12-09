@@ -1221,7 +1221,11 @@ mod tests {
                 1.0_f64.to_bits(),
                 "{case}"
             );
-            assert_eq!(mean_diff_two_sample(&[0.0; 2], &[1e-20; 2]).unwrap().1.to_bits(), 0.0_f64.to_bits(), "{case}");
+            assert_eq!(
+                mean_diff_two_sample(&[0.0; 2], &[1e-20; 2]).unwrap().1.to_bits(),
+                0.0_f64.to_bits(),
+                "{case}"
+            );
         };
         let checks: [(&str, &dyn Fn(&str)); 3] = [
             ("kernel statistic keeps small-unit distances and ties", &kernel_statistic),

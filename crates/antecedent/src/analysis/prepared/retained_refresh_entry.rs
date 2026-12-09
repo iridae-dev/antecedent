@@ -50,7 +50,7 @@ impl PreparedStudy {
                      prepared study; start a new retained refresh from this study",
                     antecedent_core::reason_details::retained_refresh::ANOTHER_PREPARED_STUDY,
                     prefix = antecedent_core::reason_code::PREFIX,
- code = antecedent_core::reason_code!("invalid_argument")
+                    code = antecedent_core::reason_code!("invalid_argument")
                 ),
             });
         }
@@ -66,7 +66,7 @@ impl PreparedStudy {
                     expected.as_str(),
                     family.as_str(),
                     prefix = antecedent_core::reason_code::PREFIX,
- code = antecedent_core::reason_code!("invalid_argument")
+                    code = antecedent_core::reason_code!("invalid_argument")
                 ),
             })
         }

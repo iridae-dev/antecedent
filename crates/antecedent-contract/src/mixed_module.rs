@@ -751,7 +751,10 @@ mod tests {
         let agreed = SharedParameterModel { cost_prior: model.margin_prior, ..model };
         let flat = agreed.pooling_envelope(1.0, 0.0, 1.0, 10).unwrap();
         assert!(flat.theta_mean.high - flat.theta_mean.low < 1e-12);
-        assert_eq!(agreed.posterior(1.0).unwrap().prior_conflict.abs().to_bits(), 0.0_f64.to_bits());
+        assert_eq!(
+            agreed.posterior(1.0).unwrap().prior_conflict.abs().to_bits(),
+            0.0_f64.to_bits()
+        );
     }
 
     #[test]

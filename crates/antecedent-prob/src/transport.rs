@@ -861,7 +861,7 @@ mod tests {
         let (prepared, outcomes) = apply_transport(&sources, &ctx).unwrap();
         assert_eq!(outcomes[0].alpha_override, Some(0.0));
         assert!(outcomes[0].zero_reason.as_deref().unwrap().contains("Kish ESS"));
-        assert_eq!(prepared[0].weight.alpha, 0.0);
+        assert_eq!(prepared[0].weight.alpha.abs().to_bits(), 0.0_f64.to_bits());
         let baseline = gauss(0.0, 4.0);
         let (composed, _) = compose_with_transport(&sources, &baseline, &ctx).unwrap();
         assert!((composed.alphas_requested[0] - 0.8).abs() < 1e-12);

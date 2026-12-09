@@ -373,7 +373,8 @@ use antecedent::prelude::{
     ExecutionContext, Intervention, MultiEnvironmentData, TimeSeriesData, Value, VariableId,
 };
 use antecedent::query::{
-    MediationContrast, MediationQuery, PopulationRegistry, PredicateExpr, TargetPopulation, TemporalEffectQuery, TemporalPolicy,
+    MediationContrast, MediationQuery, PopulationRegistry, PredicateExpr, TargetPopulation,
+    TemporalEffectQuery, TemporalPolicy,
 };
 use antecedent::review::{PendingCpdagReview, PendingGraphReview};
 use antecedent::schema::{DistributionRef, RegimeId, SchemaError};

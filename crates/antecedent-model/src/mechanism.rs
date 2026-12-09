@@ -1597,7 +1597,9 @@ mod tests {
         let mut out = [0.0; 3];
         let mut ws = MechanismWorkspace::default();
         evaluate_column(&slot, parents, &noise, &mut out, &mut ws).unwrap();
-        assert!(out.iter().zip([7.0_f64, 7.0, 7.0].iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
+        assert!(
+            out.iter().zip([7.0_f64, 7.0, 7.0].iter()).all(|(x, y)| x.to_bits() == y.to_bits())
+        );
     }
 }
 

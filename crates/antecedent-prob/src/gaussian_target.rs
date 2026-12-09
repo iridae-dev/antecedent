@@ -1594,7 +1594,9 @@ mod tests {
         let kernel = known.logp_and_grad(&q, &mut kernel_grad).unwrap();
         let mut evidence_grad = [0.0; 2];
         let known_evidence = known.log_evidence(&q, &mut evidence_grad).unwrap();
-        assert!(kernel_grad.iter().zip(evidence_grad.iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
+        assert!(
+            kernel_grad.iter().zip(evidence_grad.iter()).all(|(p, q)| p.to_bits() == q.to_bits())
+        );
         let ln_2pi = (2.0 * std::f64::consts::PI).ln();
         let log_det_v0 = 2.0 * 4.0_f64.ln();
         let offset = -0.5 * (4.0 + 2.0) * (ln_2pi + 2.5_f64.ln()) - 0.5 * log_det_v0;
@@ -1614,7 +1616,9 @@ mod tests {
         let kernel = joint.logp_and_grad(&state, &mut kernel_grad).unwrap();
         let mut evidence_grad = [0.0; 3];
         let evidence = joint.log_evidence(&state, &mut evidence_grad).unwrap();
-        assert!(kernel_grad.iter().zip(evidence_grad.iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
+        assert!(
+            kernel_grad.iter().zip(evidence_grad.iter()).all(|(p, q)| p.to_bits() == q.to_bits())
+        );
         let offset = -0.5 * (4.0 + 2.0) * ln_2pi - 0.5 * log_det_v0 + 2.0 * 1.5_f64.ln()
             - antecedent_stats::ln_gamma(2.0);
         assert!((evidence - (kernel + offset)).abs() < 1e-9, "{evidence} vs {}", kernel + offset);

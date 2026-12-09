@@ -3545,9 +3545,11 @@ mod tests {
         assert_eq!(first.worlds, second.worlds);
         assert_eq!(first.worlds.len(), 200);
         assert!(first.worlds.iter().all(|pair| pair[0].is_finite() && pair[1].is_finite()));
-        assert!(first.worlds.windows(2).any(|pair| {
-            pair[0].iter().zip(&pair[1]).any(|(a, b)| a.to_bits() != b.to_bits())
-        }));
+        assert!(
+            first.worlds.windows(2).any(|pair| {
+                pair[0].iter().zip(&pair[1]).any(|(a, b)| a.to_bits() != b.to_bits())
+            })
+        );
     }
 
     #[test]

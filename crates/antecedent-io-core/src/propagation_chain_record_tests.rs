@@ -439,7 +439,7 @@ fn a_single_effective_draw_replays_as_an_unresolved_decision() {
         .unwrap();
     let result = stage(&record, "utility");
     assert_eq!(value(result, "effective_size").to_bits(), 1.0_f64.to_bits());
-    assert_eq!(value(result, "variance"), 0.0);
+    assert_eq!(value(result, "variance").abs().to_bits(), 0.0_f64.to_bits());
     assert!(value(result, "mean_standard_error").is_infinite());
     assert!(value(result, "decision_band").is_infinite());
     let bytes = record.export().unwrap();

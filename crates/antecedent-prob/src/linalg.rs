@@ -111,7 +111,9 @@ mod tests {
             let output = if short == 1 { &mut x[..1] } else { &mut x[..] };
             let scratch = if short == 2 { &mut y[..1] } else { &mut y[..] };
             assert!(solve_spd_into(&a, 2, rhs, output, &mut factor, scratch).is_err());
-            assert!(factor.iter().zip([9.0_f64; 4].iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
+            assert!(
+                factor.iter().zip([9.0_f64; 4].iter()).all(|(p, q)| p.to_bits() == q.to_bits())
+            );
             assert!(x.iter().zip([9.0_f64; 2].iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
             assert!(y.iter().zip([9.0_f64; 2].iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
         }

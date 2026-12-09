@@ -661,7 +661,12 @@ mod tests {
     fn review_ranks_preserve_distinct_values_under_rescaling() {
         let mut ranks = [0.0; 4];
         rank_column(&[3e-20, 1e-20, 1e-20, 2e-20], &mut ranks).unwrap();
-        assert!(ranks.iter().zip([4.0_f64, 1.5, 1.5, 3.0].iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
+        assert!(
+            ranks
+                .iter()
+                .zip([4.0_f64, 1.5, 1.5, 3.0].iter())
+                .all(|(p, q)| p.to_bits() == q.to_bits())
+        );
     }
 
     #[test]

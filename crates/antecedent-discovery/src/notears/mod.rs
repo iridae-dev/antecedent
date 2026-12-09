@@ -815,7 +815,7 @@ mod tests {
         let g = &result.discovery.evidence.graph;
         let d = |i: u32| DenseNodeId::from_raw(i);
         assert!(!g.children(d(0)).contains(&d(1)), "forbidden 0→1 must be absent");
-        assert_eq!(result.weights[1], 0.0);
+        assert_eq!(result.weights[1].abs().to_bits(), 0.0_f64.to_bits());
     }
 
     fn required_link(from: VariableId, to: VariableId) -> LaggedLink {

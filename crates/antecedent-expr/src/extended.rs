@@ -333,7 +333,11 @@ mod tests {
         let tiny = Extended::from_f64(1e-200);
         let numerator = tiny.product(tiny).product(Extended::from_f64(3.0));
         let denominator = tiny.product(tiny).product(Extended::from_f64(2.0));
-        assert_eq!(numerator.to_f64().abs().to_bits(), 0.0_f64.to_bits(), "the numerator alone underflows");
+        assert_eq!(
+            numerator.to_f64().abs().to_bits(),
+            0.0_f64.to_bits(),
+            "the numerator alone underflows"
+        );
         let quotient = numerator.quotient(denominator).to_f64();
         assert!((quotient - 1.5).abs() < 1e-15, "{quotient}");
     }

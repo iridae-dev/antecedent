@@ -566,10 +566,7 @@ fn window_disclosure(
     .with_fields([
         ("atoms", atoms.to_string()),
         ("window_lengths", windows.len().to_string()),
-        (
-            "window_periods",
-            windows.keys().map(ToString::to_string).collect::<Vec<_>>().join(","),
-        ),
+        ("window_periods", windows.keys().map(ToString::to_string).collect::<Vec<_>>().join(",")),
         ("unidentified_mass", unidentified_mass.to_string()),
     ])
 }

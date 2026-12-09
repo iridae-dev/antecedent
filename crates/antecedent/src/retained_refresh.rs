@@ -966,7 +966,7 @@ pub(crate) fn admit(
                  smaller result",
                 detail::ADMISSION_BUDGET,
                 prefix = antecedent_core::reason_code::PREFIX,
- code = antecedent_core::reason_code!("execution_resource_limit")
+                code = antecedent_core::reason_code!("execution_resource_limit")
             ),
         },
     })

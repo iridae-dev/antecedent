@@ -350,7 +350,9 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
                 && g_formula_expected.is_none_or(|(value, (expected_se, expected_bounds))| {
                     REPLAY_ABSOLUTE.close(regime.value, value)
                         && REPLAY_ABSOLUTE.close(se, expected_se)
-                        && bounds == expected_bounds
+                        && bounds.iter().zip(expected_bounds).all(|(got, want)| {
+                            got.partial_cmp(&want) == Some(std::cmp::Ordering::Equal)
+                        })
                 })
                 && bounds[0].is_finite()
                 && bounds[1].is_finite()

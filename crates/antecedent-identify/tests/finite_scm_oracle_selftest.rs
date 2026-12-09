@@ -163,7 +163,7 @@ fn oracle_values_match_hand_calculations() {
             .endo("Y", 2, Mechanism::new(|_, u| u[0]));
         let event = [Atom::new(y_under(0), 1)];
         assert_eq!(m.conditional(&event, &[Atom::factual("X", 1)]).value(), Some(1.0));
-        assert_eq!(m.probability(&event), 0.5);
+        assert_eq!(m.probability(&event).to_bits(), 0.5_f64.to_bits());
         // A null conditioning event is undefined, not zero.
         let degenerate = m.with_exo_law("U", bern(0.0));
         let cond = degenerate.conditional(&event, &[Atom::factual("X", 1)]);
@@ -478,7 +478,10 @@ fn non_identifiability_witnesses_are_valid_obstructions() {
         let alt = c.alternative.as_ref().unwrap();
         // 1 + 4 + 4 + 4 + 2 combos per subset size: all subsets of 4 binary variables = 3^4 regimes.
         assert_eq!(c.evidence.len(), 81);
-        assert_eq!((evidence_discrepancy(&c.populations, alt, &c.evidence)).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(
+            (evidence_discrepancy(&c.populations, alt, &c.evidence)).to_bits(),
+            0.0_f64.to_bits()
+        );
         let report = verify_non_identifiability_witness(
             &c.populations,
             alt,

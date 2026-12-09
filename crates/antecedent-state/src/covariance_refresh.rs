@@ -138,7 +138,7 @@ fn repeated(id: u64) -> StateError {
          duplicate or evict the earlier one first",
         antecedent_core::reason_details::retained_refresh::ROW_ALREADY_SUMMARIZED,
         prefix = antecedent_core::reason_code::PREFIX,
- code = antecedent_core::reason_code!("invalid_argument")
+        code = antecedent_core::reason_code!("invalid_argument")
     ))
 }
 

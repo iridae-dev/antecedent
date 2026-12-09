@@ -1107,7 +1107,7 @@ pub(crate) fn repeated_row(id: u64) -> StateError {
          enters once, so drop the duplicate or evict the earlier row first",
         antecedent_core::reason_details::retained_refresh::ROW_ALREADY_SUMMARIZED,
         prefix = antecedent_core::reason_code::PREFIX,
- code = antecedent_core::reason_code!("invalid_argument")
+        code = antecedent_core::reason_code!("invalid_argument")
     ))
 }
 

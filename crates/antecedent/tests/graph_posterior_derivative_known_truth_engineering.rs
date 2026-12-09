@@ -343,9 +343,7 @@ fn thin_local_window(error: &CausalError) -> bool {
     use antecedent_validate::ValidationError;
     matches!(
         error.peeled(),
-        CausalError::Estimate(EstimationError::Stats(
-                StatsError::InsufficientLocalWeight { .. }
-            ))
+        CausalError::Estimate(EstimationError::Stats(StatsError::InsufficientLocalWeight { .. }))
             | CausalError::Validate(
                 ValidationError::Stats(StatsError::InsufficientLocalWeight { .. })
                     | ValidationError::Estimation(EstimationError::Stats(

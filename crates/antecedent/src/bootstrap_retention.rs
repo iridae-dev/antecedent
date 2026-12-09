@@ -45,7 +45,7 @@ pub(crate) fn invalid_detail(detail: &str, message: impl std::fmt::Display) -> C
     invalid(format!(
         "{prefix}{code}: {detail}: {message}",
         prefix = antecedent_core::reason_code::PREFIX,
- code = antecedent_core::reason_code!("invalid_argument")
+        code = antecedent_core::reason_code!("invalid_argument")
     ))
 }
 
@@ -254,7 +254,7 @@ impl Spillable for RetainedBootstrap {
                  reusable retention of its replicates",
                 retention_detail(refusal.mode()),
                 prefix = antecedent_core::reason_code::PREFIX,
- code = antecedent_core::reason_code!("invalid_argument")
+                code = antecedent_core::reason_code!("invalid_argument")
             ))
         })?;
         let mut encoder = SpillEncoder::new();

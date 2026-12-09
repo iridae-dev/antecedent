@@ -1465,10 +1465,14 @@ mod tests {
         .unwrap();
         let mut k1 = [0.0; 4];
         idx.kth_self_distances_of_donors_within(1, &mut k1, &ctx()).unwrap();
-        assert!(k1.iter().zip([1.0_f64, 0.0, 0.0, 2.0].iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
+        assert!(
+            k1.iter().zip([1.0_f64, 0.0, 0.0, 2.0].iter()).all(|(p, q)| p.to_bits() == q.to_bits())
+        );
         let mut k2 = [0.0; 4];
         idx.kth_self_distances_of_donors_within(2, &mut k2, &ctx()).unwrap();
-        assert!(k2.iter().zip([1.0_f64, 1.0, 1.0, 2.0].iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
+        assert!(
+            k2.iter().zip([1.0_f64, 1.0, 1.0, 2.0].iter()).all(|(p, q)| p.to_bits() == q.to_bits())
+        );
     }
 
     /// Continuous features of `n` rows (distinct with probability one).

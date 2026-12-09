@@ -632,7 +632,10 @@ mod tests {
             Err(AttributionError::Stats(_))
         ));
         assert_eq!(
-            observed_change(DifferenceMeasure::VarianceDiff, &[1.0], &[2.0]).unwrap().abs().to_bits(),
+            observed_change(DifferenceMeasure::VarianceDiff, &[1.0], &[2.0])
+                .unwrap()
+                .abs()
+                .to_bits(),
             0.0_f64.to_bits()
         );
     }
