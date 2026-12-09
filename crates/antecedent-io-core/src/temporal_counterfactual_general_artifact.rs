@@ -46,6 +46,10 @@ pub const GENERAL_TEMPORAL_COUNTERFACTUAL_INFERENCE_CLAIM: &str = "point_only";
 /// The default most bytes an artifact may occupy when it is consumed by the default reader;
 /// [`GeneralTemporalCounterfactualArtifact::from_bytes_in`] takes the ceiling from the
 /// execution context's memory limit instead. Export applies no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::GENERAL_TEMPORAL_COUNTERFACTUAL;
@@ -580,7 +584,7 @@ pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(GeneralTemporalCounterfactualMeta, Vec<u8>), GeneralTemporalCounterfactualArtifactError>
 {
-    decode_parts_impl(bytes, MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES)
+    decode_parts_impl(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
 }
 
 fn request_of(
@@ -752,7 +756,7 @@ impl GeneralTemporalCounterfactualArtifact {
     /// Corruption, another major version, unsupported semantics, a changed identity, a stored
     /// outcome or receipt that does not replay, cancellation, or a core refusal.
     ///
-    /// The byte ceiling is the format's default; a caller that wants the context's memory limit
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one); a caller that wants the context's memory limit
     /// as the ceiling reads through [`Self::from_bytes_in`].
     pub fn from_bytes(
         bytes: &[u8],
@@ -763,12 +767,12 @@ impl GeneralTemporalCounterfactualArtifact {
             bytes,
             expected,
             ctx,
-            MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
         )
     }
 
     /// [`Self::from_bytes`] under the context's memory limit: the byte ceiling is the limit
-    /// instead of the format's default, and the bytes are admitted against it for the decode.
+    /// instead of the ambient memory limit, and the bytes are admitted against it for the decode.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a decode refusal when the context cannot admit the bytes.

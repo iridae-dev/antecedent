@@ -22,6 +22,14 @@ pub fn artifact_byte_ceiling(ctx: &ExecutionContext) -> usize {
         .map_or(usize::MAX, |limit| usize::try_from(limit).unwrap_or(usize::MAX))
 }
 
+/// [`artifact_byte_ceiling`] for a caller with no context in hand: the active workflow's memory
+/// limit, or no ceiling outside one.
+#[must_use]
+pub fn artifact_byte_ceiling_ambient() -> usize {
+    antecedent_core::numerical_admission::memory_limit_bytes()
+        .map_or(usize::MAX, |limit| usize::try_from(limit).unwrap_or(usize::MAX))
+}
+
 /// Admit `len` artifact bytes (and their decoded form, estimated at four times the encoded
 /// size) against the context's memory limit, returning the lease that holds them.
 ///

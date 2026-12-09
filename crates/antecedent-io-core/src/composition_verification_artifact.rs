@@ -836,7 +836,7 @@ impl CompositionVerificationArtifact {
     /// library refuses, a stored classification, report identity or relation
     /// that does not replay, or an identity that does not match.
     ///
-    /// The byte ceiling is [`MAX_COMPOSITION_VERIFICATION_ARTIFACT_BYTES`], the format's default
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default
     /// for bytes read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
@@ -846,7 +846,7 @@ impl CompositionVerificationArtifact {
         Self::from_bytes_within(
             bytes,
             expected_identity,
-            MAX_COMPOSITION_VERIFICATION_ARTIFACT_BYTES,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
         )
     }
 

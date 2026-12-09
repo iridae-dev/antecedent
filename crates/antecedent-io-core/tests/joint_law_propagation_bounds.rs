@@ -9,8 +9,8 @@ use antecedent_contract::{
 use antecedent_core::ExecutionContext;
 use antecedent_io_core::joint_law_propagation_artifact::{
     JointLawPropagationArtifactError, JointLawPropagationArtifactWire, JointLawPropagationLimits,
-    MAX_JOINT_LAW_PROPAGATION_ARTIFACT_BYTES, MAX_JOINT_LAW_PROPAGATION_SHARED_EVIDENCE,
-    MAX_JOINT_LAW_PROPAGATION_TEXT_BYTES, PropagationRequestWire, float_bits,
+    MAX_JOINT_LAW_PROPAGATION_SHARED_EVIDENCE, MAX_JOINT_LAW_PROPAGATION_TEXT_BYTES,
+    PropagationRequestWire, float_bits,
 };
 use antecedent_io_core::to_cbor;
 
@@ -40,9 +40,13 @@ fn sealed() -> JointLawPropagationArtifactWire {
 
 #[test]
 fn an_oversized_artifact_is_refused_before_it_is_parsed() {
-    let bytes = vec![0xff_u8; MAX_JOINT_LAW_PROPAGATION_ARTIFACT_BYTES + 1];
+    let bytes = vec![0xff_u8; 4096];
     assert_eq!(
-        JointLawPropagationArtifactWire::decode(&bytes).expect_err("too large"),
+        JointLawPropagationArtifactWire::decode_within(
+            &bytes,
+            &JointLawPropagationLimits { max_bytes: 1024, ..JointLawPropagationLimits::default() }
+        )
+        .expect_err("too large"),
         JointLawPropagationArtifactError::LimitsExceeded("artifact bytes")
     );
 }

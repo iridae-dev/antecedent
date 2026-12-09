@@ -46,7 +46,6 @@ use crate::planner::lowered::{
 };
 
 const FEATURE: &str = "cyclic_derived_action_world_decision_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 /// Question identity: the source program, the contract, the outputs and the disturbance rows.
 const QUESTION_TAG: &str = "antecedent.cyclic_action_world_decision.question.v2";
 /// The released question identity, without the disturbance rows. Reproduced only to verify a
@@ -479,7 +478,7 @@ impl CompiledCyclicActionDecision {
             chain_artifact,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(CyclicActionDecisionError::Invalid("combined artifact exceeds its bound"));
         }
         Ok(bytes)
@@ -496,7 +495,7 @@ pub fn consume_cyclic_action_world_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CyclicActionDecisionResult, CyclicActionDecisionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(CyclicActionDecisionError::Invalid("combined artifact exceeds its bound"));
     }
     let wire: CyclicActionDecisionWire = antecedent_io::from_cbor(bytes)?;

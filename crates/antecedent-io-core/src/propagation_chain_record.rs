@@ -128,6 +128,10 @@ pub const DEFERRED_SOURCE_UNBOUND: &str =
 /// context; larger input is refused before any CBOR is parsed. A caller with a context decodes
 /// through [`PropagationChainRecordWire::decode_in`], which takes the ceiling from the
 /// context's memory limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_PROPAGATION_CHAIN_BYTES: usize = 64 * 1024 * 1024;
 /// Most changes one record may append.
 pub const MAX_PROPAGATION_CHAIN_CHANGES: usize = 256;
@@ -143,7 +147,7 @@ pub const MAX_STAGE_VALUES: usize = 64;
 pub const MAX_PROPAGATION_CHAIN_CELLS: usize = 1 << 26;
 
 /// Intake bounds for a propagation chain record. The defaults are
-/// [`MAX_PROPAGATION_CHAIN_BYTES`], [`MAX_PROPAGATION_CHAIN_CHANGES`],
+/// the ambient memory limit, [`MAX_PROPAGATION_CHAIN_CHANGES`],
 /// [`MAX_PROPAGATION_CHAIN_TEXT_BYTES`] and [`MAX_STAGE_VALUES`]; a consumer with a larger
 /// budget passes its own to [`PropagationChainRecordWire::decode_within`] and
 /// [`PropagationChainRecordWire::consume_within`]. The chain rule's node, row and term bounds
@@ -163,7 +167,7 @@ pub struct PropagationChainLimits {
 impl Default for PropagationChainLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_PROPAGATION_CHAIN_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_changes: MAX_PROPAGATION_CHAIN_CHANGES,
             max_text_bytes: MAX_PROPAGATION_CHAIN_TEXT_BYTES,
             max_stage_values: MAX_STAGE_VALUES,
@@ -1392,7 +1396,7 @@ impl PropagationChainRecordWire {
     /// Decode, refusing any other version or feature before the payload is
     /// interpreted.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context decodes through [`Self::decode_in`], which raises it to the
     /// context's memory limit.
     ///

@@ -18,6 +18,10 @@ const META_VERSION: u16 = 1;
 /// Default ceiling on the bytes of an execution envelope read without an execution context. A
 /// caller with a context reads through [`ExternalCallbackArtifact::consume_in`] or
 /// [`ExternalCallbackArtifact::inspect_in`], where the context's memory limit is the ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_CALLBACK_ARTIFACT_BYTES: usize = 6 * 1024 * 1024;
 /// An independently checked original external claim plus declared execution identities.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -96,11 +100,16 @@ impl ExternalCallbackArtifact {
     /// # Errors
     /// Bounds, format, or original external claim refusal.
     ///
-    /// The byte ceiling is [`MAX_CALLBACK_ARTIFACT_BYTES`], the format's default for bytes read
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes read
     /// without a context; a caller with an execution context reads through [`Self::consume_in`],
     /// which raises the ceiling to the context's memory limit.
     pub fn consume(bytes: &[u8], request: &[u8; 32], provider: &[u8; 32]) -> Result<Self, IoError> {
-        Self::consume_within(bytes, request, provider, MAX_CALLBACK_ARTIFACT_BYTES)
+        Self::consume_within(
+            bytes,
+            request,
+            provider,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::consume`] under the execution context: the context's memory limit is the byte
@@ -186,8 +195,8 @@ impl ExternalCallbackArtifact {
     pub fn inspect(bytes: &[u8]) -> Result<Self, IoError> {
         Self::inspect_bounded(
             bytes,
-            MAX_CALLBACK_ARTIFACT_BYTES,
-            crate::external_claim_artifact::MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
         )
     }
 

@@ -56,7 +56,6 @@ const CLUSTER_FEATURE: &str =
     "graph_imputation_kernel_transport_target_cluster_bootstrap_decision_v1";
 const CONFOUNDED_CLUSTER_FEATURE: &str =
     "graph_imputation_confounded_kernel_transport_target_cluster_bootstrap_decision_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 /// Source graph-imputation plan, mixed target frame and final utility under
 /// one retained six-layer compiler identity.
@@ -959,7 +958,7 @@ impl CompiledGraphImputationKernelTransportDecision {
             cluster_bootstrap: self.cluster_bootstrap.clone(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(Error::Invalid("mixed target artifact exceeds its byte bound"));
         }
         Ok(bytes)
@@ -981,7 +980,7 @@ pub fn consume_graph_imputation_kernel_transport_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<GraphImputationTransportDecisionResult, Error> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(Error::Invalid("mixed target artifact exceeds its byte bound"));
     }
     let wire: KernelTransportDecisionWire = antecedent_io::from_cbor(bytes)?;

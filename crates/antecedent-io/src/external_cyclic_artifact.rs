@@ -369,13 +369,16 @@ pub struct RecordedMechanism {
 /// Inspect the recorded mechanism identities of an artifact. Runs nothing and needs no
 /// resolver; the identities are the producer's claims until a replay verifies them.
 ///
-/// The bytes are held to the default ceiling [`MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES`];
+/// The bytes are held to the ambient memory ceiling;
 /// [`inspect_external_cyclic_artifact_within`] raises it to the memory limit of an execution
 /// context.
 pub fn inspect_external_cyclic_artifact(
     bytes: &[u8],
 ) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
-    inspect_record(decode_record(bytes, MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES)?)
+    inspect_record(decode_record(
+        bytes,
+        antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+    )?)
 }
 
 /// [`inspect_external_cyclic_artifact`] under the execution context `ctx`: the bytes are admitted

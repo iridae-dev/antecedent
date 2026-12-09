@@ -38,7 +38,6 @@ use crate::planner::statistical::{
 };
 
 const FEATURE: &str = "fitted_dependent_measurement_v1";
-const MAX_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 /// Joint validation counts in the exact table order of `observation.error_law`.
 #[derive(Clone, Debug)]
@@ -545,7 +544,7 @@ impl CompiledFittedDependentMeasurement {
                 ..report.clone()
             },
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(FittedDependentMeasurementError::Invalid(
                 "fitted measurement artifact exceeds its bound",
             ));
@@ -564,7 +563,7 @@ impl CompiledFittedDependentMeasurement {
         expected_program: SemanticDigest,
         ctx: &ExecutionContext,
     ) -> Result<FittedDependentMeasurementReport, FittedDependentMeasurementError> {
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(FittedDependentMeasurementError::Invalid(
                 "fitted measurement artifact exceeds its bound",
             ));

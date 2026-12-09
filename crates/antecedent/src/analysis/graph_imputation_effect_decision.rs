@@ -61,7 +61,6 @@ use crate::planner::statistical::{
 use crate::support::route_calibration;
 
 const FEATURE: &str = "graph_imputation_effect_decision_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 /// Refusal of an upstream mixture, downstream contract or portable replay.
 #[derive(Debug, thiserror::Error)]
@@ -406,7 +405,7 @@ impl CompiledGraphImputationEffectDecision {
             calibration: antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS.into(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(GraphImputationEffectDecisionError::Invalid(
                 "combined artifact exceeds its byte bound",
             ));
@@ -428,7 +427,7 @@ pub fn consume_graph_imputation_effect_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<GraphImputationEffectDecisionResult, GraphImputationEffectDecisionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(GraphImputationEffectDecisionError::Invalid(
             "combined artifact exceeds its byte bound",
         ));
@@ -1691,7 +1690,7 @@ impl CompiledGraphImputationWorldDecision {
             gaussian: self.gaussian,
             cluster_bootstrap: self.cluster_bootstrap.clone(),
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(GraphImputationEffectDecisionError::Invalid(
                 "paired world artifact exceeds its bound",
             ));
@@ -1711,7 +1710,7 @@ pub fn consume_graph_imputation_world_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<GraphImputationWorldDecisionResult, GraphImputationEffectDecisionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(GraphImputationEffectDecisionError::Invalid(
             "paired world artifact exceeds its bound",
         ));

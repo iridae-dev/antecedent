@@ -55,6 +55,10 @@ pub fn mechanism_discrepancy_calibration() -> &'static str {
 /// The default ceiling on the bytes of an artifact read without an execution context
 /// ([`MechanismDiscrepancyArtifact::from_bytes`]). [`MechanismDiscrepancyArtifact::from_bytes_within`] raises it to the
 /// context's memory limit; a writer applies no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::MECHANISM_DISCREPANCY;
@@ -647,7 +651,10 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(MechanismDiscrepancyMeta, Vec<u8>), MechanismDiscrepancyArtifactError> {
-    decode_parts_impl(bytes, MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES)
+    decode_parts_impl(
+        bytes,
+        antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 fn decode_parts_impl(
@@ -820,7 +827,11 @@ impl MechanismDiscrepancyArtifact {
         bytes: &[u8],
         expected: Option<&MechanismDiscrepancyIdentity>,
     ) -> Result<Self, MechanismDiscrepancyArtifactError> {
-        Self::consume(bytes, expected, MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES)
+        Self::consume(
+            bytes,
+            expected,
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context `ctx`: the bytes are admitted against its

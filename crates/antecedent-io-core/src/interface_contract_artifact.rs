@@ -52,6 +52,10 @@ pub const INTERFACE_CONTRACT_ARTIFACT_FEATURE: &str = "interface_contract_v1";
 /// The default most bytes an interface contract artifact may occupy when it is read without an
 /// execution context; a caller with a context reads through
 /// [`InterfaceContractArtifact::from_bytes_within`], which takes the ceiling from its limits.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::INTERFACE_CONTRACT;
@@ -527,7 +531,7 @@ fn consumed_from_wire(
 
 /// Intake bounds for a stored interface contract. The defaults are the contract crate's
 /// [`MAX_INTERFACE_PORTS`], [`MAX_PORT_SET_ITEMS`] and
-/// [`MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES`]; a caller with a larger contract passes its own
+/// the ambient memory limit; a caller with a larger contract passes its own
 /// to [`contract_from_wire_within`] or [`InterfaceContractArtifact::from_bytes_within`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InterfaceContractIntakeLimits {
@@ -542,7 +546,7 @@ pub struct InterfaceContractIntakeLimits {
 impl Default for InterfaceContractIntakeLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_ports: MAX_INTERFACE_PORTS,
             max_set_items: MAX_PORT_SET_ITEMS,
         }
@@ -714,7 +718,7 @@ impl InterfaceContractArtifact {
     /// Consume an artifact: rebuild and validate the contract and recompute
     /// both identities.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_within`], which takes its
     /// ceiling from the limits it is given.
     ///
@@ -791,7 +795,7 @@ impl InterfaceContractArtifact {
     /// # Errors
     /// Corruption, another major version or a malformed container.
     pub fn inspect(bytes: &[u8]) -> Result<InterfaceContractMeta, InterfaceContractArtifactError> {
-        decode_meta(bytes, MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES)
+        decode_meta(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
     }
 
     /// The validated contract.

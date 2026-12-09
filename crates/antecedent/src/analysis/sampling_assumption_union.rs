@@ -50,7 +50,6 @@ const PANEL_BLOCK_FEATURE: &str = "panel_block_sampling_assumption_union_v1";
 const MOVING_BLOCK_FEATURE: &str = "moving_block_sampling_assumption_union_v1";
 const STRATIFIED_CLUSTER_FEATURE: &str = "stratified_cluster_sampling_assumption_union_v1";
 const CLUSTER_FEATURE: &str = "cluster_sampling_assumption_union_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 /// Implement the program-handle shape for each compiled union, which retains its program in
 /// `lowered`.
@@ -314,7 +313,7 @@ pub fn compile_sampling_assumption_union(
         ));
     }
     let source_bytes = antecedent_io::to_cbor(&request)?;
-    if source_bytes.len() > MAX_ARTIFACT_BYTES {
+    if source_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "whole-chain resampling declaration exceeds its byte bound",
         ));
@@ -654,7 +653,7 @@ impl CompiledSamplingAssumptionUnion {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint: fingerprint(&live),
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "sampling union artifact exceeds its bound",
             ));
@@ -673,7 +672,7 @@ pub fn consume_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "sampling union artifact exceeds its bound",
         ));
@@ -837,7 +836,7 @@ pub fn compile_iid_sampling_assumption_union(
         request.level,
     )?;
     let source_bytes = antecedent_io::to_cbor(&request)?;
-    if source_bytes.len() > MAX_ARTIFACT_BYTES {
+    if source_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "IID bootstrap source exceeds its byte bound",
         ));
@@ -1114,7 +1113,7 @@ impl CompiledIidSamplingAssumptionUnion {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint: fingerprint(&live),
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "IID bootstrap artifact exceeds its byte bound",
             ));
@@ -1133,7 +1132,7 @@ pub fn consume_iid_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "IID bootstrap artifact exceeds its byte bound",
         ));
@@ -1256,7 +1255,7 @@ pub fn compile_cluster_sampling_assumption_union(
         ));
     }
     let source_bytes = antecedent_io::to_cbor(&request)?;
-    if source_bytes.len() > MAX_ARTIFACT_BYTES {
+    if source_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap source exceeds its byte bound",
         ));
@@ -1524,7 +1523,7 @@ impl CompiledClusterSamplingAssumptionUnion {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint: fingerprint(result),
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "cluster bootstrap artifact exceeds its byte bound",
             ));
@@ -1543,7 +1542,7 @@ pub fn consume_cluster_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap artifact exceeds its byte bound",
         ));
@@ -1686,7 +1685,7 @@ pub fn compile_stratified_cluster_sampling_assumption_union(
     let max_rows = max_rows
         .ok_or(SamplingAssumptionUnionError::Invalid("stratified cluster size overflow"))?;
     let source_bytes = antecedent_io::to_cbor(&request)?;
-    if source_bytes.len() > MAX_ARTIFACT_BYTES {
+    if source_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap source exceeds its byte bound",
         ));
@@ -1967,7 +1966,7 @@ impl CompiledStratifiedClusterSamplingAssumptionUnion {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint: fingerprint(result),
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "cluster bootstrap artifact exceeds its byte bound",
             ));
@@ -1986,7 +1985,7 @@ pub fn consume_stratified_cluster_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap artifact exceeds its byte bound",
         ));
@@ -2090,7 +2089,7 @@ pub fn compile_moving_block_sampling_assumption_union(
         ));
     }
     let source_bytes = antecedent_io::to_cbor(&request)?;
-    if source_bytes.len() > MAX_ARTIFACT_BYTES {
+    if source_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap source exceeds its byte bound",
         ));
@@ -2362,7 +2361,7 @@ impl CompiledMovingBlockSamplingAssumptionUnion {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint: fingerprint(result),
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap artifact exceeds its byte bound",
             ));
@@ -2381,7 +2380,7 @@ pub fn consume_moving_block_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap artifact exceeds its byte bound",
         ));
@@ -2502,7 +2501,7 @@ pub fn compile_stratified_moving_block_sampling_assumption_union(
         ));
     }
     let source_bytes = antecedent_io::to_cbor(&request)?;
-    if source_bytes.len() > MAX_ARTIFACT_BYTES {
+    if source_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap source exceeds its byte bound",
         ));
@@ -2807,7 +2806,7 @@ impl CompiledStratifiedMovingBlockSamplingAssumptionUnion {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint: fingerprint(result),
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap artifact exceeds its byte bound",
             ));
@@ -2826,7 +2825,7 @@ pub fn consume_stratified_moving_block_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap artifact exceeds its byte bound",
         ));
@@ -2955,7 +2954,7 @@ pub fn compile_panel_block_sampling_assumption_union(
         ));
     }
     let source_bytes = antecedent_io::to_cbor(&request)?;
-    if source_bytes.len() > MAX_ARTIFACT_BYTES {
+    if source_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap source exceeds its byte bound",
         ));
@@ -3245,7 +3244,7 @@ impl CompiledPanelBlockSamplingAssumptionUnion {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint: fingerprint(result),
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap artifact exceeds its byte bound",
             ));
@@ -3264,7 +3263,7 @@ pub fn consume_panel_block_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap artifact exceeds its byte bound",
         ));

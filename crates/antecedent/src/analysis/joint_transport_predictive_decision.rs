@@ -61,7 +61,6 @@ use crate::planner::statistical::{
 };
 
 const FEATURE: &str = "joint_transport_predictive_decision_v2";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 /// Complete source fit, target-frame prediction and paired decision declaration.
 #[derive(Clone, Debug)]
@@ -781,7 +780,7 @@ impl CompiledJointTransportPredictiveDecision {
             calibration: antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS.into(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(JointTransportPredictiveDecisionError::Invalid(
                 "predictive artifact exceeds its byte bound",
             ));
@@ -800,7 +799,7 @@ pub fn consume_joint_transport_predictive_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointTransportPredictiveDecisionResult, JointTransportPredictiveDecisionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointTransportPredictiveDecisionError::Invalid(
             "predictive artifact exceeds its byte bound",
         ));

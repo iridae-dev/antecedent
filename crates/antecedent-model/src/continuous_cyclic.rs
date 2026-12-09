@@ -76,11 +76,8 @@ impl OdeSystem {
     pub fn validate(&self) -> Result<(), EquilibriumError> {
         let n = self.equations.len();
         let mut ids = std::collections::BTreeSet::new();
-        if n > crate::nonlinear_equilibrium::MAX_ORDER {
-            // The shared, typed model-order budget of every dense mechanism system.
-            return Err(crate::sparse_equilibrium::SolverBudgetCode::ModelOrder
-                .refusal(n as u64, crate::nonlinear_equilibrium::MAX_ORDER as u64));
-        }
+        // The shared, typed model-order budget of every dense mechanism system.
+        crate::nonlinear_equilibrium::admit_dense_order(n)?;
         if n == 0 || self.decay.len() != n || self.decay.iter().any(|x| !x.is_finite()) {
             return Err(invalid("ODE shape/decay"));
         }

@@ -1129,14 +1129,18 @@ impl CallbackResultArtifact {
     /// a declaration, request or output the protocol refuses, a native trust
     /// claim, or a stored identity that does not match.
     ///
-    /// The byte ceiling is [`MAX_CALLBACK_RESULT_ARTIFACT_BYTES`], the format's default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, CallbackResultArtifactError> {
-        Self::from_bytes_within(bytes, expected_identity, MAX_CALLBACK_RESULT_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
@@ -1215,7 +1219,8 @@ impl CallbackResultArtifact {
     /// # Errors
     /// Corruption, another major version or a malformed container.
     pub fn inspect(bytes: &[u8]) -> Result<CallbackResultMeta, CallbackResultArtifactError> {
-        decode(bytes, MAX_CALLBACK_RESULT_ARTIFACT_BYTES).map(|(meta, _)| meta)
+        decode(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
+            .map(|(meta, _)| meta)
     }
 
     /// The validated record.

@@ -539,13 +539,8 @@ fn a_caller_byte_bound_and_draw_limits_refuse_what_the_defaults_admit() {
     let bridged = bridged_draws(5);
     let bytes = ScientificBridgeDrawsArtifact::to_bytes(&bridged, "draws-bridge").expect("bytes");
     let defaults = DistributionIntakeLimits::default();
-    ScientificBridgeDrawsArtifact::from_bytes_within(
-        &bytes,
-        None,
-        MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES,
-        &defaults,
-    )
-    .expect("default bounds");
+    ScientificBridgeDrawsArtifact::from_bytes_within(&bytes, None, usize::MAX, &defaults)
+        .expect("default bounds");
     assert!(matches!(
         ScientificBridgeAny::shape_within(&bytes, bytes.len() - 1),
         Err(ScientificBridgeArtifactError::LimitsExceeded("artifact bytes"))
@@ -558,7 +553,7 @@ fn a_caller_byte_bound_and_draw_limits_refuse_what_the_defaults_admit() {
         ScientificBridgeDrawsArtifact::from_bytes_within(
             &bytes,
             None,
-            MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES,
+            usize::MAX,
             &DistributionIntakeLimits { max_draws: 1, ..defaults }
         ),
         Err(ScientificBridgeArtifactError::Malformed(_))

@@ -56,6 +56,10 @@ pub const TRANSPORT_REVALIDATION_ARTIFACT_FEATURE: &str = "transport_revalidatio
 /// The default most bytes a transport revalidation artifact may occupy when it is read without
 /// an execution context; a caller with a context reads through
 /// [`TransportRevalidationArtifact::from_bytes_in`], which takes the ceiling from the context.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_TRANSPORT_REVALIDATION_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Most items one list of a scene or report may hold (sources, claims, edges
 /// from a claim, effects).
@@ -692,11 +696,15 @@ impl TransportRevalidationArtifact {
     /// bound exceeded, a scene the library refuses, a stored classification that
     /// does not replay, or an identity that does not match.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
     /// context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected_identity: Option<&str>) -> Result<Self, Failure> {
-        Self::from_bytes_within(bytes, expected_identity, MAX_TRANSPORT_REVALIDATION_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
@@ -736,7 +744,7 @@ impl TransportRevalidationArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of [`MAX_TRANSPORT_REVALIDATION_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the ambient memory limit.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `LimitsExceeded`.
@@ -773,7 +781,7 @@ impl TransportRevalidationArtifact {
     /// # Errors
     /// Corruption, another major version or a malformed container.
     pub fn inspect(bytes: &[u8]) -> Result<TransportRevalidationMeta, Failure> {
-        decode_meta(bytes, MAX_TRANSPORT_REVALIDATION_ARTIFACT_BYTES)
+        decode_meta(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
     }
 
     /// The re-derived classification.

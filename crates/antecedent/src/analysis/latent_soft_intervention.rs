@@ -105,7 +105,9 @@ impl LatentSoftInterventionRequest {
             || self.baseline.len() < 6 * n + 16
             || self.action.len() < 6 * n + 16
         {
-            return Err(invalid("declaration exceeds the supported shape or has too few rows"));
+            return Err(invalid(
+                "declaration has no search operations, too few candidates or too few rows, or more edges than variables allow",
+            ));
         }
         // Whole-procedure work: every refit repeats the search over every row, for every
         // single and pair of candidates, and scores each node. It is charged to the context's

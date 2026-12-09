@@ -280,15 +280,6 @@ impl ChoiceInferenceHandle {
         expected_identity: &str,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Refused<ConsumedChoiceResultHandle>> {
-        if artifact.len()
-            > antecedent::io::choice_inference_result_artifact::MAX_CHOICE_INFERENCE_RESULT_BYTES
-        {
-            return Ok(refused(&ChoiceInferenceRefusal {
-                code: "execution_resource_limit",
-                detail: "choice_inference.artifact_admission".into(),
-                message: "choice artifact exceeds its size limit".into(),
-            }));
-        }
         let ctx = execution_context(0, None, cancel);
         let lease = match antecedent::execution::retain(&ctx, artifact.len() as u64) {
             Ok(lease) => lease,
@@ -425,13 +416,6 @@ fn choice_inference_retained_source(
     discount: f64,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused<String>> {
-    if artifact.len() > 16 * 1024 * 1024 {
-        return Ok(refused(&ChoiceInferenceRefusal {
-            code: "execution_resource_limit",
-            detail: "choice_inference.source_admission".into(),
-            message: "retained source exceeds 16 MiB".into(),
-        }));
-    }
     let ctx = execution_context(0, None, cancel);
     let lease = match antecedent::execution::retain(&ctx, artifact.len() as u64) {
         Ok(lease) => lease,
@@ -467,15 +451,6 @@ fn choice_inference_result_consume(
     expected_identity: Option<&str>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused<ConsumedChoiceResultHandle>> {
-    if artifact.len()
-        > antecedent::io::choice_inference_result_artifact::MAX_CHOICE_INFERENCE_RESULT_BYTES
-    {
-        return Ok(refused(&ChoiceInferenceRefusal {
-            code: "execution_resource_limit",
-            detail: "choice_inference.artifact_admission".into(),
-            message: "choice artifact exceeds its size limit".into(),
-        }));
-    }
     let ctx = execution_context(0, None, cancel);
     let lease = match antecedent::execution::retain(&ctx, artifact.len() as u64) {
         Ok(lease) => lease,

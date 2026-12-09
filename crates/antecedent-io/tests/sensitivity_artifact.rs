@@ -14,10 +14,10 @@ use antecedent_io::sensitivity_artifact::{
     ActionUtility, AssumptionCoordinate, AssumptionRangeStatement, AxisTipping, DecisionSwitch,
     JointFactor, JointFactorBound, JointMechanismSensitivityResult, JointSensitivityInterval,
     JointSensitivityLimits, JointSensitivityRange, JointSensitivityReceipt,
-    JointSensitivityUncertainty, MAX_SENSITIVITY_ARTIFACT_BYTES, PointSupport, SamplingInterval,
-    SamplingStatus, SensitivityArtifact, SensitivityOutcome, SensitivityParts,
-    SensitivityProvenance, SurfaceQuantity, TippingBracket, TippingStatus, UncertaintyRelationship,
-    UtilityTerm, decode_parts, encode_parts,
+    JointSensitivityUncertainty, PointSupport, SamplingInterval, SamplingStatus,
+    SensitivityArtifact, SensitivityOutcome, SensitivityParts, SensitivityProvenance,
+    SurfaceQuantity, TippingBracket, TippingStatus, UncertaintyRelationship, UtilityTerm,
+    decode_parts, encode_parts,
 };
 
 fn scientific(name: &str) -> ScientificQuantity {
@@ -275,8 +275,15 @@ fn unknown_versions_and_malformed_payloads_are_refused() {
     );
 
     let mut oversized = bytes.clone();
-    oversized.resize(MAX_SENSITIVITY_ARTIFACT_BYTES + 1, 0);
-    assert!(matches!(SensitivityArtifact::from_bytes(&oversized, None), Err(IoError::TooLarge)));
+    oversized.resize(4096, 0);
+    let tight = antecedent_io::sensitivity_artifact::SensitivityLimits {
+        max_bytes: 1024,
+        ..antecedent_io::sensitivity_artifact::SensitivityLimits::default()
+    };
+    assert!(matches!(
+        SensitivityArtifact::from_bytes_within(&oversized, None, &tight),
+        Err(IoError::TooLarge)
+    ));
     match SensitivityArtifact::from_bytes(&bytes[..bytes.len() / 2], None).unwrap_err() {
         IoError::Io(failure) => assert_eq!(failure.message(), "failed to fill whole buffer"),
         other => panic!("a truncated artifact is an unexpected end of input, got {other:?}"),

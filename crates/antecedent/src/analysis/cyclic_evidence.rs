@@ -19,8 +19,7 @@ use antecedent_io::{
         consume_cyclic_family_with_request, consume_cyclic_family_with_request_and_contract,
     },
     cyclic_system_artifact::{
-        CyclicArtifactError, MAX_CYCLIC_ARTIFACT_BYTES, cyclic_decode_admission,
-        cyclic_serialized_size,
+        CyclicArtifactError, cyclic_decode_admission, cyclic_serialized_size,
     },
     quantity_wire::ScientificQuantityWire,
 };
@@ -264,13 +263,17 @@ mod source_bytes {
                 formatter.write_str("bounded original cyclic source bytes")
             }
             fn visit_bytes<E: serde::de::Error>(self, value: &[u8]) -> Result<Vec<u8>, E> {
-                if value.len() > super::MAX_CYCLIC_ARTIFACT_BYTES {
+                if value.len()
+                    > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
+                {
                     return Err(E::custom("source byte limit"));
                 }
                 Ok(value.to_vec())
             }
             fn visit_byte_buf<E: serde::de::Error>(self, value: Vec<u8>) -> Result<Vec<u8>, E> {
-                if value.len() > super::MAX_CYCLIC_ARTIFACT_BYTES {
+                if value.len()
+                    > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
+                {
                     return Err(E::custom("source byte limit"));
                 }
                 Ok(value)
@@ -987,7 +990,11 @@ impl CyclicEvidence {
         if schema.id.trim().is_empty()
             || schema.population.trim().is_empty()
             || schema.variables.is_empty()
-            || schema.variables.len() > antecedent_model::nonlinear_equilibrium::MAX_ORDER
+            || antecedent_model::nonlinear_equilibrium::admit_dense_order_within(
+                schema.variables.len(),
+                ctx.memory_limit_bytes(),
+            )
+            .is_err()
             || schema.variables.len() != source_order(request)
             || schema.variables.iter().enumerate().any(|(i, (id, units))| {
                 id.trim().is_empty()

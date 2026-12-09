@@ -15,8 +15,8 @@ use antecedent_core::ExecutionContext;
 ///
 /// An implementor supplies the budgeted operations; the unbudgeted `seal`, `to_bytes` and
 /// `from_bytes` follow from them. `seal` runs with no memory limit, `to_bytes` applies no fixed
-/// ceiling and `from_bytes` reads under the format's default ceiling [`Self::MAX_BYTES`], which
-/// [`Self::from_bytes_with`] replaces with the memory limit of its context.
+/// ceiling and `from_bytes` reads under the ambient memory ceiling (the active workflow's memory limit, or none outside
+/// one), which [`Self::from_bytes_with`] replaces with the memory limit of its context.
 pub trait BudgetedTreatmentArtifact: Sized {
     /// What is fitted and sealed.
     type Request;
@@ -24,7 +24,8 @@ pub trait BudgetedTreatmentArtifact: Sized {
     type Identity;
     /// Why sealing, exporting or consuming was refused.
     type Error;
-    /// The format's default ceiling on the bytes read by the context-free [`Self::from_bytes`].
+    /// No fixed ceiling remains: the context-free [`Self::from_bytes`] reads under the ambient
+    /// memory ceiling, and implementors set this to `usize::MAX`.
     const MAX_BYTES: usize;
 
     /// Fit the request and seal the answer under the computation budget of `ctx`.
@@ -45,7 +46,7 @@ pub trait BudgetedTreatmentArtifact: Sized {
 
     /// Consume an artifact by recomputation within the replay budget of `ctx`. The bytes are
     /// admitted against the memory limit of `ctx`, which sets the largest artifact this call
-    /// reads in place of [`Self::MAX_BYTES`].
+    /// reads.
     ///
     /// # Errors
     /// Corruption, another major version, a changed identity, a stored result that does not
@@ -58,7 +59,7 @@ pub trait BudgetedTreatmentArtifact: Sized {
 
     /// Consume an artifact by recomputation within the replay budget of `ctx`, reading at most
     /// `ceiling` bytes. The shared implementation of [`Self::from_bytes_with`], which passes the
-    /// context's ceiling, and [`Self::from_bytes`], which passes [`Self::MAX_BYTES`].
+    /// context's ceiling, and [`Self::from_bytes`], which passes the ambient ceiling.
     ///
     /// # Errors
     /// As [`Self::from_bytes_with`].
@@ -85,12 +86,17 @@ pub trait BudgetedTreatmentArtifact: Sized {
         self.to_bytes_within(artifact_id, usize::MAX)
     }
 
-    /// [`Self::from_bytes_with`] with no memory limit, reading at most [`Self::MAX_BYTES`].
+    /// [`Self::from_bytes_with`] with no memory limit, reading at most the ambient memory ceiling.
     ///
     /// # Errors
     /// As [`Self::from_bytes_with`].
     fn from_bytes(bytes: &[u8], expected: Option<&Self::Identity>) -> Result<Self, Self::Error> {
-        Self::from_bytes_ceiling(bytes, expected, &unbounded_context(), Self::MAX_BYTES)
+        Self::from_bytes_ceiling(
+            bytes,
+            expected,
+            &unbounded_context(),
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 }
 

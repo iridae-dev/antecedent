@@ -49,12 +49,16 @@ pub const EVIDENCE_LEDGER_ARTIFACT_FEATURE: &str = "evidence_ledger_v1";
 /// Default ceiling on the bytes of an evidence ledger artifact read without an execution context.
 /// A caller with a context reads through [`EvidenceLedgerArtifact::from_bytes_in`], where the
 /// context's memory limit is the ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_EVIDENCE_LEDGER_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 /// Most syntheses an artifact may carry.
 pub const MAX_LEDGER_SYNTHESES: usize = 1024;
 
 /// Intake bounds a consumer applies to a stored evidence ledger artifact. The defaults are
-/// [`MAX_EVIDENCE_LEDGER_ARTIFACT_BYTES`], the contract's default operation bound and
+/// the ambient memory limit, the contract's default operation bound and
 /// [`MAX_LEDGER_SYNTHESES`]; a caller with a larger budget passes its own to
 /// [`EvidenceLedgerArtifact::from_bytes_within`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +83,7 @@ impl EvidenceLedgerIntakeLimits {
 impl Default for EvidenceLedgerIntakeLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_EVIDENCE_LEDGER_ARTIFACT_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_operations: antecedent_contract::evidence_ledger::MAX_OPERATIONS,
             max_syntheses: MAX_LEDGER_SYNTHESES,
         }
@@ -1379,7 +1383,7 @@ impl EvidenceLedgerArtifact {
     /// ledger refuses on replay, a stored identity, effect or value that does
     /// not replay, or an identity that does not match.
     ///
-    /// The byte ceiling is [`MAX_EVIDENCE_LEDGER_ARTIFACT_BYTES`], the format's default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(

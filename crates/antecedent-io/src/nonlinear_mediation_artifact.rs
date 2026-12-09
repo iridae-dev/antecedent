@@ -69,6 +69,10 @@ pub const NONLINEAR_MEDIATION_ARTIFACT_MAX_BOOTSTRAP: u32 = 2_000;
 /// ([`NonlinearMediationArtifact::from_bytes`]). [`NonlinearMediationArtifact::from_bytes_with`]
 /// admits the bytes against the context's memory limit instead, so the caller raises the ceiling
 /// there; a writer applies no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Inference claim of the artifact: point estimates and diagnostics, no interval.
 pub const NONLINEAR_MEDIATION_ARTIFACT_CLAIM: &str = "point_with_diagnostics";
@@ -772,7 +776,10 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(NonlinearMediationMeta, Vec<u8>), NonlinearMediationArtifactError> {
-    decode_parts_impl(bytes, MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES)
+    decode_parts_impl(
+        bytes,
+        antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 fn decode_parts_impl(
@@ -923,7 +930,7 @@ impl NonlinearMediationArtifact {
     }
 
     /// Consume an artifact that embeds its dataset by re-estimation, with no memory limit and the
-    /// format's default byte ceiling [`MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES`]; see
+    /// ambient memory ceiling; see
     /// [`Self::from_bytes_with`], which takes its ceiling from the context.
     ///
     /// `expected` is an identity the consumer retained independently; when given, every
@@ -943,7 +950,7 @@ impl NonlinearMediationArtifact {
             expected,
             None,
             &unbounded_context(),
-            MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES,
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
         )
     }
 

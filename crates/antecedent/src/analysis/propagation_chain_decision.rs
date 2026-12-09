@@ -95,7 +95,6 @@ pub struct ChainDecisionPlan {
 }
 
 /// Maximum encoded chain-decision artifact bytes accepted before decoding.
-pub const MAX_CHAIN_DECISION_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 const CHAIN_DECISION_FEATURE: &str = "chain_decision_v1";
 const ACTION_WORLD_DECISION_FEATURE: &str = "chain_action_world_decision_v1";
 
@@ -629,7 +628,7 @@ impl ChainDecisionPlan {
             method_provenance: result.decision.method_records().cloned(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_CHAIN_DECISION_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
             return Err(ChainDecisionError::Coordinate(
                 "chain decision artifact exceeds its byte limit",
             ));
@@ -700,7 +699,7 @@ fn replay_chain_decision(
         &ExecutionContext,
     ) -> Result<ChainDecisionPlan, ChainDecisionError>,
 ) -> Result<ChainDecisionResult, ChainDecisionError> {
-    if bytes.len() > MAX_CHAIN_DECISION_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(ChainDecisionError::Coordinate(
             "chain decision artifact exceeds its byte limit",
         ));

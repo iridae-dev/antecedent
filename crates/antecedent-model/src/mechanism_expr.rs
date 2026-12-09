@@ -185,10 +185,7 @@ impl MechanismExpression {
         if variables == 0 || parameters > 4096 {
             return Err(invalid("mechanism expression dimensions"));
         }
-        if variables > crate::nonlinear_equilibrium::MAX_ORDER {
-            return Err(crate::sparse_equilibrium::SolverBudgetCode::ModelOrder
-                .refusal(variables as u64, crate::nonlinear_equilibrium::MAX_ORDER as u64));
-        }
+        crate::nonlinear_equilibrium::admit_dense_order(variables)?;
         let mut nodes = Vec::new();
         let mut reads = BTreeSet::new();
         compile(self, variables, parameters, 0, &mut nodes, &mut reads)?;

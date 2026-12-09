@@ -81,6 +81,10 @@ pub fn vector_treatment_calibration() -> &'static str {
 /// ([`VectorTreatmentArtifact::from_bytes`]). [`VectorTreatmentArtifact::from_bytes_with`] admits
 /// the bytes against the context's memory limit instead, so the caller raises the ceiling there;
 /// a writer applies no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_VECTOR_TREATMENT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Row count the legacy robust-covariance `rows` replay format was originally written for. It
 /// is no longer applied: a declared row count must match the stored numbers exactly (so the
@@ -804,7 +808,10 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(VectorTreatmentMeta, Vec<u8>), VectorTreatmentArtifactError> {
-    decode_parts_impl(bytes, MAX_VECTOR_TREATMENT_ARTIFACT_BYTES)
+    decode_parts_impl(
+        bytes,
+        antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 fn decode_parts_impl(
@@ -866,7 +873,7 @@ impl BudgetedTreatmentArtifact for VectorTreatmentArtifact {
     type Request = VectorTreatmentRequest;
     type Identity = VectorTreatmentIdentity;
     type Error = VectorTreatmentArtifactError;
-    const MAX_BYTES: usize = MAX_VECTOR_TREATMENT_ARTIFACT_BYTES;
+    const MAX_BYTES: usize = usize::MAX;
 
     fn seal_with(
         request: &VectorTreatmentRequest,
@@ -1073,8 +1080,7 @@ impl VectorTreatmentArtifact {
         encode_parts_impl(&self.meta, &reals_to_bytes(&self.numbers), artifact_id, export_budget)
     }
 
-    /// Consume an artifact by recomputation, with no memory limit and the format's default byte
-    /// ceiling [`MAX_VECTOR_TREATMENT_ARTIFACT_BYTES`]; see [`Self::from_bytes_with`], which takes its ceiling from the context.
+    /// Consume an artifact by recomputation, with no memory limit and the ambient memory ceiling; see [`Self::from_bytes_with`], which takes its ceiling from the context.
     ///
     /// `expected` is an identity the consumer retained independently (for example from the
     /// producer's result); when given, every identity field must match it, so a resealed change
@@ -1194,10 +1200,9 @@ impl VectorTreatmentArtifact {
 #[cfg(test)]
 mod number_section_tests {
     use super::{
-        AdjustmentColumnRequest, Decl, MAX_VECTOR_TREATMENT_ARTIFACT_BYTES, REPLAY_ROWS, Replay,
-        TreatmentRequest, VECTOR_TREATMENT_HC_ROW_CAP, VectorTreatmentArtifact,
-        VectorTreatmentArtifactError, VectorTreatmentRequest, compute, encode_parts_impl,
-        reals_to_bytes,
+        AdjustmentColumnRequest, Decl, REPLAY_ROWS, Replay, TreatmentRequest,
+        VECTOR_TREATMENT_HC_ROW_CAP, VectorTreatmentArtifact, VectorTreatmentArtifactError,
+        VectorTreatmentRequest, compute, encode_parts_impl, reals_to_bytes,
     };
 
     fn decl(n_rows: usize) -> Decl {
@@ -1293,13 +1298,9 @@ mod number_section_tests {
             meta.replay = REPLAY_ROWS.into();
             meta.data_digest = None;
             meta.identity = computed.identity;
-            let bytes = encode_parts_impl(
-                &meta,
-                &reals_to_bytes(&computed.numbers),
-                "legacy",
-                MAX_VECTOR_TREATMENT_ARTIFACT_BYTES,
-            )
-            .unwrap();
+            let bytes =
+                encode_parts_impl(&meta, &reals_to_bytes(&computed.numbers), "legacy", usize::MAX)
+                    .unwrap();
             let legacy = VectorTreatmentArtifact::from_bytes(&bytes, Some(&meta.identity)).unwrap();
             assert_eq!(legacy.meta().replay, REPLAY_ROWS);
             assert_eq!(legacy.fit(), summary.fit(), "{covariance}");

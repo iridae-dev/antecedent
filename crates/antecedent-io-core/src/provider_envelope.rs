@@ -19,10 +19,10 @@ const ARTIFACT_KIND: &str = crate::artifact_kinds::PROVIDER_RESULT;
 const HEADER_SECTION: &str = "provider_result.header";
 const ARTIFACT_SECTION: &str = "provider_result.artifact";
 const MAX_HEADER: usize = 1 << 20;
-const MAX_ARTIFACT: usize = 32 << 20;
 
-/// Bounds on a provider envelope. The defaults (1 MiB header, 32 MiB opaque artifact) are the
-/// format's defaults for envelopes read without an execution context; a caller with a context
+/// Bounds on a provider envelope. The defaults (1 MiB header; the opaque artifact up to the ambient memory
+/// limit, the active workflow's or none outside one) apply to envelopes read without an
+/// execution context; a caller with a context
 /// builds the bounds with [`ProviderEnvelopeLimits::within`], which takes them from the
 /// context's memory limit, and passes them to the `*_within` entry points or reads through the
 /// `*_in` entry points. Exceeding a bound refuses the envelope.
@@ -36,7 +36,10 @@ pub struct ProviderEnvelopeLimits {
 
 impl Default for ProviderEnvelopeLimits {
     fn default() -> Self {
-        Self { max_header_bytes: MAX_HEADER, max_artifact_bytes: MAX_ARTIFACT }
+        Self {
+            max_header_bytes: MAX_HEADER,
+            max_artifact_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        }
     }
 }
 
@@ -259,7 +262,7 @@ pub fn is_provider_envelope(bytes: &[u8]) -> bool {
 /// A verified claim requires host-held evidence and must use
 /// [`open_verified_provider_envelope`] instead.
 ///
-/// The bounds are the format's defaults for bytes read without an execution context; a caller
+/// The bounds are the ambient memory limit for bytes read without an execution context; a caller
 /// with a context reads through [`open_provider_envelope_in`].
 pub fn open_provider_envelope(bytes: &[u8]) -> Result<ProviderEnvelope, String> {
     open_provider_envelope_within(bytes, &ProviderEnvelopeLimits::default())

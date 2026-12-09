@@ -44,6 +44,10 @@ pub const CROSS_WORLD_EXECUTION_INFERENCE_CLAIM: &str = "point_only";
 /// Default ceiling on the bytes of an artifact consumed without a context-derived bound. A caller
 /// with an execution context consumes through [`CrossWorldExecutionArtifact::from_bytes_in`],
 /// where the context's memory limit is the ceiling. Export has no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::CROSS_WORLD_EXECUTION;
@@ -656,7 +660,10 @@ pub fn encode_parts(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(CrossWorldExecutionMeta, Vec<f64>), CrossWorldExecutionArtifactError> {
-    CrossWorldExecutionArtifact::decode(bytes, MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES)
+    CrossWorldExecutionArtifact::decode(
+        bytes,
+        crate::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 /// A produced or consumed cross-world execution artifact.
@@ -790,14 +797,19 @@ impl CrossWorldExecutionArtifact {
     /// identity, stored states or numbers that do not replay, cancellation or
     /// an executor refusal.
     ///
-    /// The byte ceiling is [`MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES`], the format's default;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default;
     /// [`Self::from_bytes_in`] takes the ceiling from the context's memory limit instead.
     pub fn from_bytes(
         bytes: &[u8],
         expected: Option<&CrossWorldExecutionIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, CrossWorldExecutionArtifactError> {
-        Self::from_bytes_within(bytes, expected, ctx, MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected,
+            ctx,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] with the context's memory limit as the byte ceiling, the bytes being

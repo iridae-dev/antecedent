@@ -17,8 +17,8 @@ use antecedent::execution::{
 };
 
 use super::{
-    Bound, MAX_CYCLIC_ARTIFACT_BYTES, Py, PyAny, PyAnyMethods, PyModule, PyModuleMethods, PyResult,
-    Python, execution_context, input_admission, operation_error, pyfunction, wrap_pyfunction,
+    Bound, Py, PyAny, PyAnyMethods, PyModule, PyModuleMethods, PyResult, Python, execution_context,
+    input_admission, operation_error, pyfunction, wrap_pyfunction,
 };
 
 /// A Python mechanism `f(inputs) -> (value, derivatives)` as a declared runtime callback.
@@ -95,7 +95,7 @@ fn execute_local_cyclic(
 ) -> PyResult<String> {
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
-    if request_json.len() > MAX_CYCLIC_ARTIFACT_BYTES {
+    if request_json.len() > crate::bridge::artifact_ceiling() {
         return Err(crate::value_err("local cyclic request limit"));
     }
     let request: LocalRequest =

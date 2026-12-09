@@ -10,7 +10,6 @@ use super::{
 use crate::{CausalError, Study};
 
 const MAGIC: &[u8] = b"ANTECEDENT-LATENT-SOFT-INTERVENTION-1";
-const MAX_BYTES: usize = 48 * 1024 * 1024;
 
 #[derive(Serialize)]
 struct ExportWire<'a> {
@@ -83,7 +82,8 @@ impl FittedLatentSoftIntervention {
         let request = &*self.prepared.request;
         // A finite binary64 has a shortest round-trip JSON representation of at most 25 bytes.
         let cells = (request.baseline.len() + request.action.len()) * request.variables.len();
-        let bytes_bound = (32 * cells + 65_536).min(MAX_BYTES);
+        let bytes_bound = (32 * cells + 65_536)
+            .min(antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx));
         let _lease = ctx.acquire_admission(0, bytes_bound as u64).map_err(|error| match error {
             antecedent_core::execution::AdmissionError::Cancelled => {
                 CausalError::Cancelled { stage: "latent soft intervention export" }
@@ -93,7 +93,7 @@ impl FittedLatentSoftIntervention {
         let mut bytes = MAGIC.to_vec();
         serde_json::to_writer(&mut bytes, &ExportWire { request, context }).map_err(invalid)?;
         cancelled(ctx, "latent soft intervention export")?;
-        if bytes.len() > MAX_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(invalid("artifact exceeds the supported byte limit"));
         }
         Ok(LatentSoftInterventionExport {
@@ -119,7 +119,7 @@ pub fn replay_forecast(
     else {
         return Err(invalid("invalid replay expectation"));
     };
-    if bytes.len() > MAX_BYTES
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)
         || parts.next().is_some()
         || [source, program, context, output]
             .iter()
