@@ -185,10 +185,7 @@ impl CyclicEvidence {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::CyclicEvidenceJointLaw,
             "CyclicEvidence::joint_law_with",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.cyclic_evidence.joint_law_with.v1",
-                &[&sources, &dependence],
-            ),
+            joint_law_question(&sources, dependence),
         )
         .map_err(|refusal| CyclicArtifactError::ScientificRefusal {
             code: refusal.code(),
@@ -256,6 +253,15 @@ impl CyclicEvidence {
         }
         cyclic_joint_columns(&columns, recovery_distribution_provenance(origin), true)
     }
+}
+
+/// The identity of one joint-law composition: the products' source identities in order and the
+/// declared dependence.
+fn joint_law_question(sources: &[&String], dependence: Option<&str>) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut d = Declaration::new("antecedent.cyclic_evidence.joint_law_with.v2");
+    d.field("sources", sources).field("dependence", &dependence);
+    d.finish()
 }
 
 fn joint_refusal(code: &'static str, message: &str) -> CyclicArtifactError {
@@ -440,4 +446,20 @@ fn enclose_utility(
         return Err(invalid("nonfinite utility enclosure"));
     }
     Ok(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_joint_law_question_is_deterministic_and_binds_sources_and_dependence() {
+        let (a, b) = ("source-a".to_owned(), "source-b".to_owned());
+        let base = joint_law_question(&[&a, &b], Some("aligned"));
+        assert_eq!(base, joint_law_question(&[&a, &b], Some("aligned")));
+        assert_ne!(base, joint_law_question(&[&b, &a], Some("aligned")));
+        assert_ne!(base, joint_law_question(&[&a], Some("aligned")));
+        assert_ne!(base, joint_law_question(&[&a, &b], Some("independent")));
+        assert_ne!(base, joint_law_question(&[&a, &b], None));
+    }
 }

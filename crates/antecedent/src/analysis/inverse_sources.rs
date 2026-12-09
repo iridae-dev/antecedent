@@ -95,7 +95,8 @@ use super::mechanism_composition::{
     CompositionQueryWire, MechanismCompositionRefusal, PreparedMechanismComposition,
     consume_mechanism_composition_artifact,
 };
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
 
@@ -116,6 +117,46 @@ pub struct ComposedActionQuery {
     pub query: CompositionQueryWire,
     /// Numeric value of each outcome level, for a finite distribution only.
     pub level_values: Vec<(String, f64)>,
+}
+
+/// The queries of a forward source, each action's every field in order.
+struct ActionsIdentity<'a>(&'a [ComposedActionQuery]);
+
+impl Canonical for ActionsIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for action in self.0 {
+            out.text(&action.action_id);
+            action.coordinate.encode(out);
+            Wire(&action.query).encode(out);
+            out.word(action.level_values.len() as u64);
+            for (level, value) in &action.level_values {
+                out.text(level).real(*value);
+            }
+        }
+    }
+}
+
+/// The question of a composed forward source: the declared mechanisms, the action queries,
+/// the transport receipt and what the consumer accepts of a transported claim.
+fn forward_source_question(
+    declared: &[&str],
+    actions: &[ComposedActionQuery],
+    transport: Option<&TransportReceipt>,
+    accept: TransportedInputPolicy,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.composed_forward_source.v2");
+    d.field("declared_mechanisms", declared)
+        .field("actions", &ActionsIdentity(actions))
+        .field("transport", &transport.map(Wire))
+        .field(
+            "accept",
+            match accept {
+                TransportedInputPolicy::NativeTargetOnly => "native_target_only",
+                TransportedInputPolicy::AcceptsTransported => "accepts_transported",
+            },
+        );
+    d.finish()
 }
 
 /// A composition refusal read as a replay mismatch: the artifact exported a
@@ -388,24 +429,11 @@ impl PreparedMechanismComposition {
             ctx,
             ProgramCell::ComposedForwardSource,
             "antecedent.inverse_sources.PreparedMechanismComposition.inverse_forward_source_typed",
-            rendered_question(
-                "antecedent.composed_forward_source.v1",
-                &[
-                    &self.declared_mechanisms(),
-                    &actions
-                        .iter()
-                        .map(|action| {
-                            (
-                                &action.action_id,
-                                &action.coordinate,
-                                &action.query,
-                                &action.level_values,
-                            )
-                        })
-                        .collect::<Vec<_>>(),
-                    &transport,
-                    &accept,
-                ],
+            forward_source_question(
+                &self.declared_mechanisms(),
+                actions,
+                transport.as_ref(),
+                accept,
             ),
         )
         .map_err(ComposedSourceRefusal::NotSupported)?;
@@ -661,5 +689,52 @@ pub fn inspect_observational(
             .map(|s| (s.id.clone(), s.event_given_scenario, s.scenario_given_event))
             .collect(),
         scope_note: result.scope_note,
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn action(value: f64, level: f64) -> ComposedActionQuery {
+        ComposedActionQuery {
+            action_id: "a".into(),
+            coordinate: ScientificQuantity {
+                variable_id: "y".into(),
+                variable_name: "y".into(),
+                role: antecedent_contract::QuantityRole::Outcome,
+                units: "units".into(),
+                population_id: "target".into(),
+                regime_id: "do(a=1)".into(),
+                horizon: 0,
+                functional_id: "outcome".into(),
+                conditioning: vec![],
+                transform_id: "identity".into(),
+            },
+            query: CompositionQueryWire::GaussianInterventionLaw {
+                interventions: vec![("x".into(), value)],
+                outcome: "y".into(),
+            },
+            level_values: vec![("hi".into(), level)],
+        }
+    }
+
+    #[test]
+    fn the_forward_source_question_binds_every_input() {
+        let policy = TransportedInputPolicy::NativeTargetOnly;
+        let base = forward_source_question(&["m"], &[action(1.0, 1.0)], None, policy);
+        assert_eq!(base, forward_source_question(&["m"], &[action(1.0, 1.0)], None, policy));
+        assert_ne!(base, forward_source_question(&["n"], &[action(1.0, 1.0)], None, policy));
+        assert_ne!(base, forward_source_question(&["m"], &[action(1.5, 1.0)], None, policy));
+        assert_ne!(base, forward_source_question(&["m"], &[action(1.0, 2.0)], None, policy));
+        assert_ne!(
+            base,
+            forward_source_question(
+                &["m"],
+                &[action(1.0, 1.0)],
+                None,
+                TransportedInputPolicy::AcceptsTransported
+            )
+        );
     }
 }

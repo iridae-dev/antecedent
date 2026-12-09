@@ -1416,6 +1416,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "longitudinal_joint_sensitivity.invalid_declaration",
     "longitudinal_joint_sensitivity.positivity",
     "longitudinal_joint_sensitivity.resources",
+    "mapped_posterior_transfer.cancelled",
     "mapped_posterior_transfer.coefficient_map",
     "mapped_posterior_transfer.parameter_posterior",
     "mapped_posterior_transfer.residual_variance",
@@ -1771,6 +1772,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "msm_posterior.mapped_prior",
     "msm_posterior.non_positive_scale",
     "msm_sensitivity.bounds_exceeded",
+    "msm_sensitivity.cancelled",
     "msm_sensitivity.composition_not_supported",
     "msm_sensitivity.invalid_threshold",
     "msm_sensitivity.invalid_tolerance",
@@ -4789,6 +4791,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("longitudinal_joint_sensitivity.invalid_declaration", &["invalid_argument"]),
     ("longitudinal_joint_sensitivity.positivity", &["positivity_violated"]),
     ("longitudinal_joint_sensitivity.resources", &["route_not_supported"]),
+    ("mapped_posterior_transfer.cancelled", &["execution_cancelled"]),
     ("mapped_posterior_transfer.coefficient_map", &["quantity_semantics_mismatch"]),
     ("mapped_posterior_transfer.parameter_posterior", &["distribution_meaning_mismatch"]),
     ("mapped_posterior_transfer.residual_variance", &["prior_transfer_not_hydrated"]),
@@ -5144,6 +5147,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("msm_posterior.mapped_prior", &["route_not_supported"]),
     ("msm_posterior.non_positive_scale", &["invalid_argument"]),
     ("msm_sensitivity.bounds_exceeded", &["route_not_supported"]),
+    ("msm_sensitivity.cancelled", &["execution_cancelled"]),
     ("msm_sensitivity.composition_not_supported", &["route_not_supported"]),
     ("msm_sensitivity.invalid_threshold", &["invalid_argument"]),
     ("msm_sensitivity.invalid_tolerance", &["invalid_argument"]),
@@ -10037,6 +10041,8 @@ pub mod longitudinal_joint_sensitivity {
 
 /// Details in the `mapped_posterior_transfer` family.
 pub mod mapped_posterior_transfer {
+    /// Detail `mapped_posterior_transfer.cancelled`.
+    pub const CANCELLED: &str = "mapped_posterior_transfer.cancelled";
     /// Detail `mapped_posterior_transfer.coefficient_map`.
     pub const COEFFICIENT_MAP: &str = "mapped_posterior_transfer.coefficient_map";
     /// Detail `mapped_posterior_transfer.parameter_posterior`.
@@ -10827,6 +10833,8 @@ pub mod msm_posterior {
 pub mod msm_sensitivity {
     /// Detail `msm_sensitivity.bounds_exceeded`.
     pub const BOUNDS_EXCEEDED: &str = "msm_sensitivity.bounds_exceeded";
+    /// Detail `msm_sensitivity.cancelled`.
+    pub const CANCELLED: &str = "msm_sensitivity.cancelled";
     /// Detail `msm_sensitivity.composition_not_supported`.
     pub const COMPOSITION_NOT_SUPPORTED: &str = "msm_sensitivity.composition_not_supported";
     /// Detail `msm_sensitivity.invalid_threshold`.

@@ -1214,6 +1214,25 @@ impl From<ReceiptError> for RecalcRunError {
     }
 }
 
+/// The question of one recalculation entry: its name, as it declares no further input.
+fn entry_question(entry: &str) -> [u8; 32] {
+    let mut declaration =
+        crate::analysis::supplied_identity::Declaration::new("antecedent.recalc_receipt.entry.v2");
+    declaration.field("entry", entry);
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod entry_question_tests {
+    use super::entry_question;
+
+    #[test]
+    fn an_entry_question_binds_the_entry_name() {
+        assert_eq!(entry_question("a.run"), entry_question("a.run"));
+        assert_ne!(entry_question("a.run"), entry_question("a.resume"));
+    }
+}
+
 /// The support gate of the recalculation family `cell` at its entry point `entry`; without a
 /// context, the calling thread's log records what a release build refuses.
 pub(crate) fn begin_recalc_publication(
@@ -1221,7 +1240,7 @@ pub(crate) fn begin_recalc_publication(
     cell: crate::planner::lowered::ProgramCell,
     entry: &'static str,
 ) -> Result<crate::analysis::supplied_terminal::FamilyPublication, RecalcRunError> {
-    let question = crate::analysis::supplied_terminal::rendered_question(entry, &[]);
+    let question = entry_question(entry);
     match ctx {
         Some(ctx) => crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
             .map(|(_scoped, publication)| publication),

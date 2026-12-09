@@ -22,6 +22,50 @@ use antecedent_core::ExecutionContext;
 
 use crate::error::CausalError;
 
+/// A query, as the identity of a question: every input's value, in the (sorted) input order.
+struct QueryIdentity<'a>(&'a ExportQuery);
+
+impl crate::analysis::supplied_identity::Canonical for QueryIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.word(self.0.values.len() as u64);
+        for (input, value) in &self.0.values {
+            out.text(input);
+            match value {
+                QueryValue::Number(number) => {
+                    out.text("number").real(*number);
+                }
+                QueryValue::Level(level) => {
+                    out.text("level").text(level);
+                }
+            }
+        }
+    }
+}
+
+fn export_question(query: &ExportQuery) -> [u8; 32] {
+    let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.compact_export.evaluate_export.v2",
+    );
+    declaration.field("query", &QueryIdentity(query));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn an_export_question_binds_every_query_value() {
+        let query = |x: f64| ExportQuery::new().with_number("x", x).with_level("g", "a");
+        assert_eq!(export_question(&query(1.0)), export_question(&query(1.0)));
+        assert_ne!(export_question(&query(1.0)), export_question(&query(2.0)));
+        assert_ne!(
+            export_question(&query(1.0)),
+            export_question(&ExportQuery::new().with_number("x", 1.0).with_level("g", "b"))
+        );
+    }
+}
+
 /// Enter the compact-export family: under the caller's context when it holds one, otherwise
 /// under the default context.
 fn enter_export_family(
@@ -30,10 +74,7 @@ fn enter_export_family(
 ) -> Result<crate::analysis::supplied_terminal::FamilyPublication, antecedent_core::NotSupported> {
     let cell = crate::planner::lowered::ProgramCell::CompactExportEvaluation;
     let evaluator = "antecedent.compact_export.evaluate_export";
-    let question = crate::analysis::supplied_terminal::rendered_question(
-        "antecedent.compact_export.evaluate_export.v1",
-        &[query],
-    );
+    let question = export_question(query);
     match ctx {
         Some(ctx) => {
             crate::analysis::supplied_terminal::enter_family(ctx, cell, evaluator, question)

@@ -11811,6 +11811,21 @@ class SampleSplitDiscoveryHandle:
     def check_analysis_table(
         self, names: list[str], columns: list[Any], weights: list[float] | None
     ) -> tuple[str | None, str | None]: ...
+    def analysis_effect(
+        self,
+        treatment: int,
+        outcome: int,
+        adjustment: list[int],
+        control: float,
+        active: float,
+        level: float,
+        clusters: list[int] | None,
+        historical_hc1: bool,
+        seed: int,
+        *,
+        threads: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
     def request_unsplit_interval(self) -> str: ...
 
 def selective_discovery_resume(

@@ -14,7 +14,8 @@ use super::StudyBuilder;
 use super::learned_trial::input_identity;
 use super::learned_trial::learned_transport_refusal;
 use super::transport_common::{err, estimate_err};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Digest, Wire, unencodable};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use crate::support::unit::UnitId;
 use antecedent_core::{ExecutionContext, TransportQuery};
@@ -209,20 +210,66 @@ impl StudyBuilder {
     }
 }
 
+/// A selection diagram by io-core's transport identity wire (canonical graph, sorted selection
+/// targets) and its dense node labels.
+struct DiagramIdentity<'a>(&'a SelectionDiagram);
+
+impl Canonical for DiagramIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match antecedent_io_core::transport_identity(Some(self.0), None) {
+            Ok(wire) => Wire(&wire).encode(out),
+            Err(_) => unencodable(out, "selection diagram"),
+        }
+        // The wire indexes dense nodes; each dense node's label names its variable.
+        self.0.causal_graph().nodes().encode(out);
+    }
+}
+
+/// A transport query by its wire form.
+struct QueryIdentity<'a>(&'a TransportQuery);
+
+impl Canonical for QueryIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match antecedent_io::transport_query_to_wire(self.0) {
+            Ok(wire) => Wire(&wire).encode(out),
+            Err(_) => unencodable(out, "transport query"),
+        }
+    }
+}
+
+/// The identity of the declared inputs of an estimate under `tag`: the diagram, the query, the
+/// options, the seed, the variable names and the identity of the exact rows.
+fn continuous_question(
+    tag: &str,
+    diagram: &SelectionDiagram,
+    query: &TransportQuery,
+    options: &LearnedContinuousOptions,
+    seed: u64,
+    variable_names: &[String],
+    input: [u8; 32],
+) -> [u8; 32] {
+    let mut d = Declaration::new(tag);
+    d.field("diagram", &DiagramIdentity(diagram))
+        .field("query", &QueryIdentity(query))
+        .field("options", &Wire(options))
+        .field("seed", &seed)
+        .field("variable_names", variable_names)
+        .field("input", &Digest(input));
+    d.finish()
+}
+
 impl PreparedLearnedContinuous {
     /// The identity of the declared inputs of an estimate under `tag`: the diagram, the
     /// query, the options, the seed and the exact rows.
     fn question(&self, tag: &str) -> [u8; 32] {
-        rendered_question(
+        continuous_question(
             tag,
-            &[
-                &self.diagram,
-                &self.query,
-                &self.options,
-                &self.seed,
-                &self.variable_names,
-                &input_identity(&self.input),
-            ],
+            &self.diagram,
+            &self.query,
+            &self.options,
+            self.seed,
+            &self.variable_names,
+            input_identity(&self.input),
         )
     }
 
@@ -235,7 +282,7 @@ impl PreparedLearnedContinuous {
             ctx,
             ProgramCell::LearnedContinuousTrialPoint,
             CONTINUOUS_POINT.as_str(),
-            self.question("antecedent.learned_continuous_trial_point.v1"),
+            self.question("antecedent.learned_continuous_trial_point.v2"),
         )
         .map_err(learned_transport_refusal)?;
         publication.finish(self.fit_artifact(
@@ -299,7 +346,7 @@ impl PreparedLearnedContinuous {
             ctx,
             ProgramCell::LearnedContinuousTrialBootstrap,
             CONTINUOUS_BOOTSTRAP.as_str(),
-            self.question("antecedent.learned_continuous_trial_bootstrap.v1"),
+            self.question("antecedent.learned_continuous_trial_bootstrap.v2"),
         )
         .map_err(learned_transport_refusal)?;
         let mut ctx = ctx.clone();
@@ -336,7 +383,7 @@ impl PreparedLearnedContinuous {
             ctx,
             ProgramCell::LearnedContinuousTrialAnalytic,
             CONTINUOUS_ANALYTIC.as_str(),
-            self.question("antecedent.learned_continuous_trial_analytic.v1"),
+            self.question("antecedent.learned_continuous_trial_analytic.v2"),
         )
         .map_err(learned_transport_refusal)?;
         let result = self.fit_artifact(
@@ -497,5 +544,69 @@ mod standing_tests {
         assert_eq!(none.status, CalibrationStatus::NotMeasured);
         assert_eq!(none.reason.as_deref(), Some(NO_INTERVAL_REPORTED));
         assert_eq!(none.record_id, None);
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::{
+        ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery, VariableId,
+    };
+    use std::sync::Arc;
+
+    fn fixture(target: &str) -> (SelectionDiagram, TransportQuery) {
+        let treatment = VariableId::from_raw(0);
+        let outcome = VariableId::from_raw(2);
+        let mut graph = antecedent_graph::Admg::with_variables(3);
+        let source_node = graph.dense_of_static(treatment).unwrap();
+        let target_node = graph.dense_of_static(outcome).unwrap();
+        graph.insert_directed(source_node, target_node).unwrap();
+        let diagram = SelectionDiagram::try_new(graph, [VariableId::from_raw(1)]).unwrap();
+        let query = TransportQuery::new(
+            ResponseQuery::new(ResponseFunctional::MeanCurve {
+                outcome,
+                treatment: ContinuousDomain::new(
+                    treatment,
+                    GridSpec::Values(Arc::from([0.0, 1.0])),
+                ),
+            }),
+            "trial",
+            target,
+            [treatment],
+        );
+        (diagram, query)
+    }
+
+    #[test]
+    fn the_continuous_question_binds_every_declared_input() {
+        let (diagram, query) = fixture("target");
+        let (_, other_query) = fixture("elsewhere");
+        let options = LearnedContinuousOptions::default();
+        let names = vec!["x".to_owned()];
+        let tag = "antecedent.learned_continuous_trial_point.v2";
+        let base = continuous_question(tag, &diagram, &query, &options, 7, &names, [1; 32]);
+        assert_eq!(base, continuous_question(tag, &diagram, &query, &options, 7, &names, [1; 32]));
+        assert_ne!(
+            base,
+            continuous_question(tag, &diagram, &other_query, &options, 7, &names, [1; 32])
+        );
+        let mut more_folds = options;
+        more_folds.folds += 1;
+        assert_ne!(
+            base,
+            continuous_question(tag, &diagram, &query, &more_folds, 7, &names, [1; 32])
+        );
+        assert_ne!(base, continuous_question(tag, &diagram, &query, &options, 8, &names, [1; 32]));
+        assert_ne!(
+            base,
+            continuous_question(tag, &diagram, &query, &options, 7, &["z".to_owned()], [1; 32])
+        );
+        assert_ne!(base, continuous_question(tag, &diagram, &query, &options, 7, &names, [2; 32]));
+        let other_tag = "antecedent.learned_continuous_trial_analytic.v2";
+        assert_ne!(
+            base,
+            continuous_question(other_tag, &diagram, &query, &options, 7, &names, [1; 32])
+        );
     }
 }

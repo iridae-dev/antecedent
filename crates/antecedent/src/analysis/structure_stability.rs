@@ -362,6 +362,31 @@ fn run_regime_stability(
     Ok(DiscoveredStructure::RegimeStability(tables))
 }
 
+/// The question of one frequency table: the reference structure's identity, every resample's
+/// identity in draw order, and the number of resamples requested.
+fn stability_question(reference: [u8; 32], resamples: &[[u8; 32]], requested: u32) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest};
+    let mut declaration = Declaration::new("antecedent.discovery.structure_stability.v2");
+    let resamples: Vec<Digest> = resamples.iter().copied().map(Digest).collect();
+    declaration.field("reference", &Digest(reference)).field("resamples", &resamples);
+    declaration.field("requested", &requested);
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn a_stability_question_binds_the_structures_and_the_request() {
+        let base = stability_question([1; 32], &[[2; 32], [3; 32]], 10);
+        assert_eq!(base, stability_question([1; 32], &[[2; 32], [3; 32]], 10));
+        assert_ne!(base, stability_question([9; 32], &[[2; 32], [3; 32]], 10));
+        assert_ne!(base, stability_question([1; 32], &[[2; 32], [4; 32]], 10));
+        assert_ne!(base, stability_question([1; 32], &[[2; 32], [3; 32]], 11));
+    }
+}
+
 /// The same frequency table, published as `discovery.structure_stability_frequencies`.
 ///
 /// # Errors
@@ -377,9 +402,10 @@ pub fn published_stability_frequencies(
         ctx,
         crate::planner::lowered::ProgramCell::StructureStabilityFrequencies,
         "tabulate",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.discovery.structure_stability.v1",
-            &[&reference, &resamples, &requested],
+        stability_question(
+            reference.identity(),
+            &resamples.iter().map(CanonicalStructure::identity).collect::<Vec<_>>(),
+            requested,
         ),
     )
     .map_err(|error| CausalError::Compile { message: error.to_string() })?;

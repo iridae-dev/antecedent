@@ -57,9 +57,10 @@ use antecedent_stats::{
     DecisionVerdict, NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate,
 };
 
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
 use crate::analysis::supplied_terminal::{
     Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family,
-    enter_family_unscoped, lower, nested_family, rendered_question,
+    enter_family_unscoped, lower, nested_family,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
@@ -202,10 +203,7 @@ pub fn published_joint_moments(
         ctx,
         ProgramCell::JointDistributionMoments,
         "joint_moments",
-        rendered_question(
-            "antecedent.joint_distribution_moments.v1",
-            &[&artifact.metadata().identity, &artifact.n_draws()],
-        ),
+        draws_question("antecedent.joint_distribution_moments.v2", artifact, &[]),
     )
     .map_err(|error| antecedent_io::IoError::Refused {
         code: error.code(),
@@ -247,14 +245,10 @@ pub fn published_aligned_draw_moments(
         ctx,
         ProgramCell::AlignedDrawMoments,
         "aligned_draw_moments",
-        rendered_question(
-            "antecedent.aligned_draw_moments.v1",
-            &[
-                &artifact.metadata().identity,
-                &artifact.n_draws(),
-                &exceedance.0,
-                &exceedance.1.to_bits(),
-            ],
+        draws_question(
+            "antecedent.aligned_draw_moments.v2",
+            artifact,
+            &[("column", &exceedance.0), ("threshold", &exceedance.1)],
         ),
     )
     .map_err(distribution_publication_refusal)?;
@@ -285,7 +279,7 @@ pub fn published_loaded_joint_moments(
         ctx,
         ProgramCell::LoadedJointMoments,
         "loaded_joint_moments",
-        rendered_question("antecedent.loaded_joint_moments.v1", &[&bytes, expected]),
+        bytes_question("antecedent.loaded_joint_moments.v2", bytes, expected),
     )
     .map_err(distribution_publication_refusal)?;
     let artifact = DistributionArtifact::from_bytes(bytes, expected)?;
@@ -312,7 +306,7 @@ pub fn consume_joint_distribution(
     let publication = enter_family_unscoped(
         ProgramCell::JointDistributionMoments,
         "antecedent_io.JointDistributionArtifact.consume",
-        rendered_question("antecedent.consume_joint_distribution.v1", &[&bytes, expected]),
+        bytes_question("antecedent.consume_joint_distribution.v2", bytes, expected),
     )
     .map_err(distribution_publication_refusal)?;
     publication.finish(DistributionArtifact::from_bytes(bytes, expected))
@@ -367,9 +361,10 @@ pub fn published_interventional_probability_above(
         ctx,
         ProgramCell::InterventionalProbabilityAbove,
         "interventional_probability_above",
-        rendered_question(
-            "antecedent.interventional_probability_above.v1",
-            &[&artifact.metadata().identity, &artifact.n_draws(), &column, &threshold.to_bits()],
+        draws_question(
+            "antecedent.interventional_probability_above.v2",
+            artifact,
+            &[("column", &column), ("threshold", &threshold)],
         ),
     )
     .map_err(distribution_publication_refusal)?;
@@ -397,9 +392,10 @@ pub fn published_posterior_interval(
             ctx,
             ProgramCell::PosteriorIntervalAlignedDraws,
             "posterior_equal_tailed_interval",
-            rendered_question(
-                "antecedent.posterior_interval_aligned_draws.v1",
-                &[&artifact.metadata().identity, &artifact.n_draws(), &column, &mass.to_bits()],
+            draws_question(
+                "antecedent.posterior_interval_aligned_draws.v2",
+                artifact,
+                &[("column", &column), ("mass", &mass)],
             ),
         )
         .map_err(distribution_publication_refusal)?;
@@ -409,9 +405,10 @@ pub fn published_posterior_interval(
             ctx,
             ProgramCell::PosteriorIntervalMeaning,
             "posterior_equal_tailed_interval",
-            rendered_question(
-                "antecedent.posterior_interval_meaning.v1",
-                &[&artifact.metadata().identity, &artifact.n_draws(), &column, &mass.to_bits()],
+            draws_question(
+                "antecedent.posterior_interval_meaning.v2",
+                artifact,
+                &[("column", &column), ("mass", &mass)],
             ),
         )
         .map_err(distribution_publication_refusal)?;
@@ -763,10 +760,7 @@ impl PropagationClaim {
         let interval = enter_family_unscoped(
             ProgramCell::JointLawComposedInterval,
             "antecedent.joint_law_propagation.PropagationClaim.check_composed_interval",
-            rendered_question(
-                "antecedent.joint_law_propagation.check_composed_interval.v1",
-                &[&self.declared, &construction, &evidence_rows],
-            ),
+            composed_interval_question(&self.declared, construction, evidence_rows),
         )
         .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
         let check = nested_family(None, ProgramCell::JointLawComposedIntervalCheck)
@@ -1085,9 +1079,7 @@ pub fn compile_joint_law_propagation(
 ) -> Result<CompiledJointLawPropagation, CausalError> {
     admit_compile(ctx)?;
     let (cell, _) = propagation_cell(&declared, &numbers);
-    // The numbers are bit patterns and the declaration names its inputs and rule; both
-    // renderings are exact.
-    let question = rendered_question("antecedent.joint_law.propagation.v1", &[&declared, &numbers]);
+    let question = propagation_question(&declared, &numbers);
     let lowered = lower(TerminalSpec {
         cell,
         plan_id: "joint_law.propagation.v1",
@@ -1818,4 +1810,204 @@ pub fn consume_joint_law_propagation_artifact(
 ) -> Result<ConsumedJointLawPropagation, Refusal> {
     let wire = JointLawPropagationArtifactWire::decode(bytes)?;
     wire.consume(expected_identity, ctx).map_err(Refusal::from)
+}
+
+/// The question of a computation over an artifact's draws: the artifact's scientific
+/// identity and draw count, then the `extra` named inputs.
+fn draws_question(
+    tag: &str,
+    artifact: &DistributionArtifact,
+    extra: &[(&str, &dyn Canonical)],
+) -> [u8; 32] {
+    draws_identity_question(tag, &artifact.metadata().identity, artifact.n_draws(), extra)
+}
+
+fn draws_identity_question(
+    tag: &str,
+    identity: &antecedent_io::distribution_artifact::DistributionIdentity,
+    n_draws: usize,
+    extra: &[(&str, &dyn Canonical)],
+) -> [u8; 32] {
+    let mut d = Declaration::new(tag);
+    d.field("identity", &Wire(identity)).field("draws", &n_draws);
+    for (name, value) in extra {
+        d.field(name, *value);
+    }
+    d.finish()
+}
+
+/// Bytes, written as length-prefixed content.
+struct Bytes<'a>(&'a [u8]);
+
+impl Canonical for Bytes<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.bytes(self.0);
+    }
+}
+
+/// The question of a consumption of an artifact's bytes under the consumer's own identity.
+fn bytes_question(
+    tag: &str,
+    bytes: &[u8],
+    expected: &antecedent_io::distribution_artifact::DistributionIdentity,
+) -> [u8; 32] {
+    let mut d = Declaration::new(tag);
+    d.field("bytes", &Bytes(bytes)).field("expected", &Wire(expected));
+    d.finish()
+}
+
+/// A declared composition: the operation, each input, the dependence and the reading.
+struct DeclaredIdentity<'a>(&'a PropagationRequest);
+
+impl Canonical for DeclaredIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let request = self.0;
+        out.text(request.operation.as_str()).word(request.inputs.len() as u64);
+        for input in &request.inputs {
+            out.text(&input.id).text(&input.evidence_id).text(input.role.as_str());
+            match &input.alignment {
+                InputAlignment::Aligned { alignment_id } => {
+                    out.text("aligned").text(alignment_id);
+                }
+                InputAlignment::IndependentMarginals => {
+                    out.text("independent_marginals");
+                }
+                InputAlignment::MomentsOnly => {
+                    out.text("moments_only");
+                }
+            }
+        }
+        match &request.dependence {
+            PropagationDependence::Unknown => {
+                out.text("unknown");
+            }
+            PropagationDependence::DeclaredIndependent => {
+                out.text("declared_independent");
+            }
+            PropagationDependence::Covariance { id } => {
+                out.text("covariance").text(id);
+            }
+            PropagationDependence::AlignedJointLaw => {
+                out.text("aligned_joint_law");
+            }
+            PropagationDependence::KnownWeights => {
+                out.text("known_weights");
+            }
+            PropagationDependence::CorrelationRange { rho_lo, rho_hi } => {
+                out.text("correlation_range").real(*rho_lo).real(*rho_hi);
+            }
+            PropagationDependence::MarginalsOnly => {
+                out.text("marginals_only");
+            }
+        }
+        out.text(request.reading.as_str());
+    }
+}
+
+/// The question of a composed-interval check.
+fn composed_interval_question(
+    declared: &PropagationRequest,
+    construction: &str,
+    evidence_rows: u64,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.joint_law_propagation.check_composed_interval.v2");
+    d.field("declared", &DeclaredIdentity(declared))
+        .field("construction", construction)
+        .field("evidence_rows", &evidence_rows);
+    d.finish()
+}
+
+/// The question of a propagation: the declared composition and the numbers (bit patterns) it
+/// is computed from.
+fn propagation_question(
+    declared: &PropagationRequest,
+    numbers: &PropagationRequestWire,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.joint_law.propagation.v2");
+    d.field("declared", &DeclaredIdentity(declared)).field("numbers", &Wire(numbers));
+    d.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_io::distribution_artifact::DistributionIdentity;
+
+    fn identity(source: &str) -> DistributionIdentity {
+        DistributionIdentity {
+            semantic:
+                antecedent_io::quantity_wire::DistributionMeaningWire::CausalFunctionalPosterior,
+            quantities: Vec::new(),
+            alignment: DrawAlignment::Joint,
+            source_id: source.into(),
+            provider_id: "p".into(),
+            rng_id: "r".into(),
+            snapshot_id: "s".into(),
+            causal_contract_id: "c".into(),
+        }
+    }
+
+    fn declared(rho: f64) -> PropagationRequest {
+        PropagationRequest {
+            operation: PropagationOperation::Sum,
+            inputs: vec![PropagationInput {
+                id: "x".into(),
+                evidence_id: "e".into(),
+                role: InputRole::Estimate,
+                alignment: InputAlignment::MomentsOnly,
+            }],
+            dependence: PropagationDependence::CorrelationRange { rho_lo: 0.0, rho_hi: rho },
+            reading: RequestedReading::Point,
+        }
+    }
+
+    #[test]
+    fn the_draw_questions_bind_identity_count_and_inputs() {
+        let tag = "antecedent.aligned_draw_moments.v2";
+        let question = |source: &str, n: usize, column: usize, threshold: f64| {
+            draws_identity_question(
+                tag,
+                &identity(source),
+                n,
+                &[("column", &column), ("threshold", &threshold)],
+            )
+        };
+        let base = question("a", 10, 0, 1.0);
+        assert_eq!(base, question("a", 10, 0, 1.0));
+        assert_ne!(base, question("b", 10, 0, 1.0));
+        assert_ne!(base, question("a", 11, 0, 1.0));
+        assert_ne!(base, question("a", 10, 1, 1.0));
+        assert_ne!(base, question("a", 10, 0, 1.5));
+    }
+
+    #[test]
+    fn the_byte_question_binds_bytes_and_identity() {
+        let tag = "antecedent.loaded_joint_moments.v2";
+        let base = bytes_question(tag, &[1, 2, 3], &identity("a"));
+        assert_eq!(base, bytes_question(tag, &[1, 2, 3], &identity("a")));
+        assert_ne!(base, bytes_question(tag, &[1, 2, 4], &identity("a")));
+        assert_ne!(base, bytes_question(tag, &[1, 2, 3], &identity("b")));
+    }
+
+    #[test]
+    fn the_composition_questions_bind_the_declaration() {
+        let interval = |rho: f64, construction: &str, rows: u64| {
+            composed_interval_question(&declared(rho), construction, rows)
+        };
+        let base = interval(0.5, "normal", 10);
+        assert_eq!(base, interval(0.5, "normal", 10));
+        assert_ne!(base, interval(0.6, "normal", 10));
+        assert_ne!(base, interval(0.5, "bootstrap", 10));
+        assert_ne!(base, interval(0.5, "normal", 11));
+        let numbers = |mean: f64| PropagationRequestWire::LinearCombination {
+            coefficients: vec![1.0_f64.to_bits()],
+            means: vec![mean.to_bits()],
+            covariance: vec![1.0_f64.to_bits()],
+        };
+        let propagation =
+            |rho: f64, mean: f64| propagation_question(&declared(rho), &numbers(mean));
+        assert_eq!(propagation(0.5, 1.0), propagation(0.5, 1.0));
+        assert_ne!(propagation(0.5, 1.0), propagation(0.6, 1.0));
+        assert_ne!(propagation(0.5, 1.0), propagation(0.5, 2.0));
+    }
 }

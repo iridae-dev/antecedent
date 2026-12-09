@@ -6,9 +6,37 @@ pub use antecedent_design::source_evidence::{
 };
 use std::sync::Arc;
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, encoded, unencodable};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
+
+/// The exported form of the evidence (its original bytes, contract, actions and external
+/// identity), written as bytes; evidence that cannot be exported has no canonical encoding.
+struct Exported<'a>(Option<&'a [u8]>);
+
+impl Canonical for Exported<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            Some(bytes) => {
+                out.bytes(bytes);
+            }
+            None => unencodable(out, "source evidence"),
+        }
+    }
+}
+
+/// The identity of one resolution: the evidence by its exported form.
+fn evidence_question(evidence: &SourceEvidence) -> [u8; 32] {
+    let exported = evidence.export().ok();
+    exported_question(exported.as_deref())
+}
+
+fn exported_question(exported: Option<&[u8]>) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.source_evidence_resolution.v2");
+    d.field("evidence", &Exported(exported));
+    d.finish()
+}
 
 /// A read-only receipt issued only after actual original checked estimation and full comparison.
 /// It restores no executable state, provider authority or calibration support.
@@ -26,11 +54,18 @@ impl SourceResolution {
         prepared: &crate::PreparedStudy,
         ctx: &ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
+        let question = encoded("antecedent.source_evidence.SourceEvidence.resolve_with", || {
+            evidence_question(evidence)
+        })
+        .map_err(|_| SourceEvidenceError {
+            code: reason_code!("invalid_argument"),
+            detail: antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT,
+        })?;
         let (_, publication) = enter_family(
             ctx,
             ProgramCell::SourceEvidenceResolution,
             "antecedent.source_evidence.SourceEvidence.resolve_with",
-            rendered_question("antecedent.source_evidence_resolution.v1", &[evidence]),
+            question,
         )
         .map_err(|refusal| SourceEvidenceError { code: refusal.code(), detail: refusal.detail })?;
         let refuse =
@@ -106,5 +141,18 @@ impl SourceResolution {
     #[must_use]
     pub fn resolved_dependencies(&self) -> &[Arc<str>] {
         &self.dependencies
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_resolution_question_is_deterministic_and_binds_the_exported_bytes() {
+        let base = exported_question(Some(&[1, 2, 3]));
+        assert_eq!(base, exported_question(Some(&[1, 2, 3])));
+        assert_ne!(base, exported_question(Some(&[1, 2, 4])));
+        assert_ne!(base, exported_question(None));
     }
 }

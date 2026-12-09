@@ -133,9 +133,10 @@ impl PreparedStudy {
                 ctx,
                 crate::planner::lowered::ProgramCell::PreparedAdjustedRecalculation,
                 "antecedent.PreparedStudy.retarget.adjusted_fit",
-                crate::analysis::supplied_terminal::rendered_question(
-                    "antecedent.prepared_study.retarget.adjusted_fit.v1",
-                    &[&weights, &depends_on],
+                retarget_question(
+                    "antecedent.prepared_study.retarget.adjusted_fit.v2",
+                    weights,
+                    depends_on,
                 ),
             )?;
             if let Some(decision) = publication.decision() {
@@ -153,9 +154,10 @@ impl PreparedStudy {
                 ctx,
                 crate::planner::lowered::ProgramCell::PreparedScoreRetarget,
                 antecedent_core::reason_details::prepared_score_retarget::EVIDENCE_OWED,
-                crate::analysis::supplied_terminal::rendered_question(
-                    "antecedent.prepared_study.retarget.score_retarget.v1",
-                    &[&weights, &depends_on],
+                retarget_question(
+                    "antecedent.prepared_study.retarget.score_retarget.v2",
+                    weights,
+                    depends_on,
                 ),
             )?;
             if let Some(decision) = publication.decision() {
@@ -804,6 +806,43 @@ fn declared_units(
 ) -> Option<ClusterUnits> {
     let (first, second) = units.labels(&table.row_index).ok()?;
     Some(ClusterUnits { spec: units.spec?, first: first?, second })
+}
+
+/// Identity of one retarget publication under `tag`: the target weights (by their bits, in row
+/// order) and the variables the weights depend on.
+fn retarget_question(
+    tag: &str,
+    weights: &[f64],
+    depends_on: &[antecedent_core::VariableId],
+) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(tag);
+    d.field("weights", weights).field("depends_on", depends_on);
+    d.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::VariableId;
+
+    #[test]
+    fn the_retarget_question_binds_weights_and_dependencies() {
+        let tag = "antecedent.prepared_study.retarget.adjusted_fit.v2";
+        let x = [VariableId::from_raw(0)];
+        let base = retarget_question(tag, &[1.0, 2.0], &x);
+        assert_eq!(base, retarget_question(tag, &[1.0, 2.0], &x));
+        assert_ne!(base, retarget_question(tag, &[1.0, 2.5], &x));
+        assert_ne!(base, retarget_question(tag, &[2.0, 1.0], &x));
+        assert_ne!(base, retarget_question(tag, &[1.0, 2.0], &[]));
+        assert_ne!(
+            base,
+            retarget_question(
+                "antecedent.prepared_study.retarget.score_retarget.v2",
+                &[1.0, 2.0],
+                &x
+            )
+        );
+    }
 }
 
 #[cfg(test)]

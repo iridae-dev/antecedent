@@ -29,13 +29,41 @@ use antecedent_stats::adaptive_inference::{
 use super::adaptive_inference::{AdaptiveInferenceRefusal, result_support_refusal};
 use super::adaptive_procedure_declaration::gap_refusal;
 use super::adaptive_procedure_report::refusal_of;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::Declaration;
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 
 const POLICY_STATE_DOMAIN: &str = "antecedent.adaptive_procedure.participant_policy_state";
-/// The bit patterns of `values`, for a question identity.
-fn bits(values: &[f64]) -> Vec<u64> {
-    values.iter().map(|value| value.to_bits()).collect()
+
+/// The question of a simulation of the whole procedure.
+fn simulate_question(
+    identity: &str,
+    truth: &[f64],
+    request: &ParticipantSimulationRequest,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.adaptive_participant_simulate.v2");
+    d.field("procedure", identity)
+        .field("truth", truth)
+        .field("replications", &request.replications)
+        .field("seed", &request.seed)
+        .field("true_correlation", &request.true_correlation);
+    d.finish()
+}
+
+/// The question of one run (`tag` names the run or the retained history).
+fn run_question(
+    tag: &str,
+    identity: &str,
+    truth: &[f64],
+    true_correlation: Option<f64>,
+    seed: u64,
+) -> [u8; 32] {
+    let mut d = Declaration::new(tag);
+    d.field("procedure", identity)
+        .field("truth", truth)
+        .field("true_correlation", &true_correlation)
+        .field("seed", &seed);
+    d.finish()
 }
 
 /// A declared participant-level adaptive procedure.
@@ -168,10 +196,7 @@ impl ParticipantProcedure {
             ctx,
             ProgramCell::AdaptiveParticipantProcedure,
             "adaptive_design::simulate_participant_procedure_within",
-            rendered_question(
-                "antecedent.adaptive_participant_simulate.v1",
-                &[&self.identity, &bits(truth), request],
-            ),
+            simulate_question(&self.identity, truth, request),
         )
         .map_err(result_support_refusal)?;
         let ctx = &scoped;
@@ -210,9 +235,12 @@ impl ParticipantProcedure {
             ctx,
             ProgramCell::AdaptiveParticipantProcedure,
             "adaptive_design::run_participant_procedure_within",
-            rendered_question(
-                "antecedent.adaptive_participant_run.v1",
-                &[&self.identity, &bits(truth), &true_correlation.map(f64::to_bits), &seed],
+            run_question(
+                "antecedent.adaptive_participant_run.v2",
+                &self.identity,
+                truth,
+                true_correlation,
+                seed,
             ),
         )
         .map_err(result_support_refusal)?;
@@ -259,9 +287,12 @@ impl ParticipantProcedure {
             ctx,
             ProgramCell::AdaptiveParticipantProcedure,
             "adaptive_design::simulate_participant_history",
-            rendered_question(
-                "antecedent.adaptive_participant_history.v1",
-                &[&self.identity, &bits(truth), &true_correlation.map(f64::to_bits), &seed],
+            run_question(
+                "antecedent.adaptive_participant_history.v2",
+                &self.identity,
+                truth,
+                true_correlation,
+                seed,
             ),
         )
         .map_err(result_support_refusal)?;
@@ -410,5 +441,35 @@ impl ParticipantProcedure {
             }),
             probability_floor: self.spec.min_exploration(),
         })
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_simulation_question_binds_every_input() {
+        let request =
+            ParticipantSimulationRequest { replications: 10, seed: 7, true_correlation: None };
+        let base = simulate_question("p", &[0.2, 0.4], &request);
+        assert_eq!(base, simulate_question("p", &[0.2, 0.4], &request));
+        assert_ne!(base, simulate_question("q", &[0.2, 0.4], &request));
+        assert_ne!(base, simulate_question("p", &[0.2, 0.5], &request));
+        let more = ParticipantSimulationRequest { replications: 11, ..request };
+        assert_ne!(base, simulate_question("p", &[0.2, 0.4], &more));
+        let correlated = ParticipantSimulationRequest { true_correlation: Some(0.1), ..request };
+        assert_ne!(base, simulate_question("p", &[0.2, 0.4], &correlated));
+    }
+
+    #[test]
+    fn the_run_question_binds_every_input() {
+        let tag = "antecedent.adaptive_participant_run.v2";
+        let base = run_question(tag, "p", &[0.2, 0.4], Some(0.1), 3);
+        assert_eq!(base, run_question(tag, "p", &[0.2, 0.4], Some(0.1), 3));
+        assert_ne!(base, run_question(tag, "p", &[0.2, 0.4], Some(0.2), 3));
+        assert_ne!(base, run_question(tag, "p", &[0.2, 0.4], None, 3));
+        assert_ne!(base, run_question(tag, "p", &[0.2, 0.4], Some(0.1), 4));
+        assert_ne!(base, run_question(tag, "p", &[0.2, 0.41], Some(0.1), 3));
     }
 }

@@ -384,10 +384,7 @@ impl PreparedPredictiveAssessment {
             ctx,
             crate::planner::lowered::ProgramCell::PredictiveAssessmentSealedReport,
             "PreparedPredictiveAssessment::assess",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.predictive_assessment.sealed_report.v1",
-                &[spec],
-            ),
+            spec_question("antecedent.predictive_assessment.sealed_report.v2", spec),
         )
         .map_err(|error| {
             PredictiveAssessmentRefusal::new(error.code(), error.detail, error.message())
@@ -467,10 +464,7 @@ impl PreparedPredictiveAssessment {
     ) -> Result<ScoreInterval, PredictiveAssessmentRefusal> {
         let cell = crate::planner::lowered::ProgramCell::PredictiveScoreInterval;
         let entry = "PreparedPredictiveAssessment::expected_score_interval";
-        let question = crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.predictive_assessment.score_interval.v1",
-            &[query],
-        );
+        let question = score_interval_question(&self.artifact.identity().digest, query);
         let publication = match ctx {
             Some(ctx) => {
                 crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
@@ -531,18 +525,204 @@ impl PreparedPredictiveAssessment {
     }
 }
 
+// --- canonical identity of the declared inputs ----------------------------------------------
+
+use crate::analysis::supplied_identity::{Canonical, Declaration, variant};
+use antecedent_core::CanonicalWriter;
+
+/// A predictive law by its variant and every field.
+struct LawIdentity<'a>(&'a ForecastLaw);
+
+impl Canonical for LawIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match self.0 {
+            ForecastLaw::Gaussian { mean, sd } => {
+                variant(out, "gaussian").real(*mean).real(*sd);
+            }
+            ForecastLaw::Bernoulli { probability } => {
+                variant(out, "bernoulli").real(*probability);
+            }
+            ForecastLaw::Categorical { probabilities } => {
+                variant(out, "categorical").reals(probabilities);
+            }
+            ForecastLaw::FiniteReal { support, probabilities } => {
+                variant(out, "finite_real").reals(support).reals(probabilities);
+            }
+            ForecastLaw::EmpiricalSample { draws } => {
+                variant(out, "empirical_sample").reals(draws);
+            }
+            ForecastLaw::PointEvaluated { log_density, cdf_below, cdf_at } => {
+                variant(out, "point_evaluated")
+                    .opt_real(*log_density)
+                    .real(*cdf_below)
+                    .real(*cdf_at);
+            }
+            ForecastLaw::JointFinite { dimension, atoms, probabilities } => {
+                variant(out, "joint_finite")
+                    .word(*dimension as u64)
+                    .reals(atoms)
+                    .reals(probabilities);
+            }
+            ForecastLaw::JointSample { dimension, draws } => {
+                variant(out, "joint_sample").word(*dimension as u64).reals(draws);
+            }
+        }
+    }
+}
+
+/// A realized outcome by its variant and value.
+struct OutcomeIdentity<'a>(&'a Outcome);
+
+impl Canonical for OutcomeIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match self.0 {
+            Outcome::Real(value) => {
+                variant(out, "real").real(*value);
+            }
+            Outcome::Category(category) => {
+                variant(out, "category").word(u64::from(*category));
+            }
+            Outcome::Vector(values) => {
+                variant(out, "vector").reals(values);
+            }
+        }
+    }
+}
+
+/// A declared dependence by its variant and every field, in case order.
+struct DependenceIdentity<'a>(&'a DependenceDeclaration);
+
+impl Canonical for DependenceIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match self.0 {
+            DependenceDeclaration::Iid => {
+                variant(out, "iid");
+            }
+            DependenceDeclaration::Serial { time_index, truncation_lag } => {
+                variant(out, "serial").words(time_index).word(u64::from(*truncation_lag));
+            }
+            DependenceDeclaration::Cluster { labels } => {
+                variant(out, "cluster").u32s(labels);
+            }
+        }
+    }
+}
+
+/// An assessment declaration: the identity digests of its observations, predictors, design and
+/// configuration (the digests the sealed assessment carries), and the interval request it
+/// declares. A declaration whose design does not resolve is identified by its refusal.
+struct SpecIdentity<'a>(&'a PredictiveAssessmentSpec);
+
+impl Canonical for SpecIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let spec = self.0;
+        match antecedent_validate::predictive_assessment::legacy_assessment_identity(spec) {
+            Ok(identity) => {
+                variant(out, "resolved").text(&identity.digest);
+            }
+            Err(error) => {
+                variant(out, "unresolved").text(error.code).text(error.detail);
+            }
+        }
+        match &spec.score_interval {
+            Some(request) => {
+                out.presence(true).real(request.level).text(&request.method);
+            }
+            None => {
+                out.presence(false);
+            }
+        }
+    }
+}
+
+/// The question of one assessment entry under the family `tag`: the declaration.
+fn spec_question(tag: &str, spec: &PredictiveAssessmentSpec) -> [u8; 32] {
+    let mut declaration = Declaration::new(tag);
+    declaration.field("spec", &SpecIdentity(spec));
+    declaration.finish()
+}
+
+/// The question of one interval read: the sealed assessment's identity digest and the query.
+fn score_interval_question(assessment: &str, query: &ScoreIntervalQuery) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.predictive_assessment.score_interval.v2");
+    declaration
+        .field("assessment", assessment)
+        .field("predictor", &query.predictor)
+        .field("reference", &query.reference)
+        .field("score", query.score.name())
+        .field("level", &query.level);
+    declaration.finish()
+}
+
+/// The question of a scalar scoring entry: its real inputs in order and its flag, if it has one.
+fn scalar_question(entry: &str, values: &[f64], flag: Option<bool>) -> [u8; 32] {
+    let mut declaration = Declaration::new(&format!("antecedent.predictive_assessment.{entry}.v2"));
+    declaration.field("values", values).field("flag", &flag);
+    declaration.finish()
+}
+
+/// The question of one case score: the score, the CRPS form, the law and the outcome.
+fn case_question(
+    kind: ScoreKind,
+    form: EnsembleCrpsForm,
+    law: &ForecastLaw,
+    outcome: &Outcome,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.predictive_assessment.proper_score_case.v2");
+    declaration
+        .field("score", kind.name())
+        .field("form", form.name())
+        .field("law", &LawIdentity(law))
+        .field("outcome", &OutcomeIdentity(outcome));
+    declaration.finish()
+}
+
+/// The question of one energy score: the row-major atoms, their weights, the dimension and the
+/// realized vector.
+fn energy_question(atoms: &[f64], weights: &[f64], dimension: usize, y: &[f64]) -> [u8; 32] {
+    let mut declaration =
+        Declaration::new("antecedent.predictive_assessment.proper_score_energy.v2");
+    declaration
+        .field("atoms", atoms)
+        .field("weights", weights)
+        .field("dimension", &dimension)
+        .field("y", y);
+    declaration.finish()
+}
+
+/// The question of one variance of a mean: the differences in case order, the declared
+/// dependence and the cluster labels, if any.
+fn variance_question(
+    differences: &[f64],
+    dependence: &DependenceDeclaration,
+    cluster: Option<&[u32]>,
+) -> [u8; 32] {
+    let mut declaration =
+        Declaration::new("antecedent.predictive_assessment.score_difference_variance.v2");
+    declaration
+        .field("differences", differences)
+        .field("dependence", &DependenceIdentity(dependence))
+        .field("cluster", &cluster.map(|labels| labels.to_vec()));
+    declaration.finish()
+}
+
+/// The question of one drift diagnostic: both windows in order and the bin count.
+fn drift_question(reference: &[f64], comparison: &[f64], bins: usize) -> [u8; 32] {
+    let mut declaration =
+        Declaration::new("antecedent.predictive_assessment.distribution_drift_diagnostic.v2");
+    declaration.field("reference", reference).field("comparison", comparison).field("bins", &bins);
+    declaration.finish()
+}
+
 fn publish_predictive<T>(
     ctx: &ExecutionContext,
     cell: crate::planner::lowered::ProgramCell,
     entry: &'static str,
-    inputs: &[&dyn std::fmt::Debug],
+    question: [u8; 32],
     value: Result<T, PredictiveAssessmentError>,
 ) -> Result<T, PredictiveAssessmentError> {
     let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
-        ctx,
-        cell,
-        entry,
-        crate::analysis::supplied_terminal::rendered_question(entry, inputs),
+        ctx, cell, entry, question,
     )
     .map_err(|refusal| PredictiveAssessmentError {
         code: refusal.code(),
@@ -569,7 +749,7 @@ pub fn proper_score_crps_gaussian(
         ctx,
         crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_crps_gaussian",
-        &[&mean, &sd, &y],
+        scalar_question("proper_score_crps_gaussian", &[mean, sd, y], None),
         antecedent_validate::predictive_assessment::score_case(
             ScoreKind::Crps,
             EnsembleCrpsForm::default(),
@@ -596,7 +776,7 @@ pub fn proper_score_log_gaussian(
         ctx,
         crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_log_gaussian",
-        &[&mean, &sd, &y],
+        scalar_question("proper_score_log_gaussian", &[mean, sd, y], None),
         antecedent_validate::predictive_assessment::score_case(
             ScoreKind::Log,
             EnsembleCrpsForm::default(),
@@ -621,7 +801,7 @@ pub fn proper_score_brier(
         ctx,
         crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_brier",
-        &[&probability, &outcome],
+        scalar_question("proper_score_brier", &[probability], Some(outcome)),
         antecedent_validate::predictive_assessment::score_case(
             ScoreKind::Brier,
             EnsembleCrpsForm::default(),
@@ -646,7 +826,7 @@ pub fn proper_score_case(
         ctx,
         crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_case",
-        &[&kind, &form, law, outcome],
+        case_question(kind, form, law, outcome),
         antecedent_validate::predictive_assessment::score_case(kind, form, law, outcome),
     )
 }
@@ -671,7 +851,7 @@ pub fn proper_score_energy(
         ctx,
         crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_energy",
-        &[&atoms, &weights, &dimension, &y],
+        energy_question(atoms, weights, dimension, y),
         antecedent_validate::predictive_assessment::score_case(
             ScoreKind::Energy,
             EnsembleCrpsForm::default(),
@@ -700,7 +880,7 @@ pub fn score_difference_variance(
         ctx,
         crate::planner::lowered::ProgramCell::PredictiveScoreDifferences,
         "score_difference_variance",
-        &[&differences, dependence, &cluster],
+        variance_question(differences, dependence, cluster),
         antecedent_validate::predictive_assessment::variance_of_mean(
             differences,
             dependence,
@@ -722,7 +902,7 @@ pub fn calibration_diagnostics(
         ctx,
         crate::planner::lowered::ProgramCell::PredictiveCalibrationDiagnostics,
         "calibration_diagnostics",
-        &[spec],
+        spec_question("antecedent.predictive_assessment.calibration_diagnostics.v2", spec),
         antecedent_validate::predictive_assessment::assess_predictive_laws(spec, ctx),
     )
 }
@@ -742,7 +922,7 @@ pub fn distribution_drift_diagnostic(
         ctx,
         crate::planner::lowered::ProgramCell::PredictiveDistributionDrift,
         "distribution_drift_diagnostic",
-        &[&reference, &comparison, &bins],
+        drift_question(reference, comparison, bins),
         antecedent_validate::predictive_assessment::distribution_drift(reference, comparison, bins),
     )
 }
@@ -764,4 +944,112 @@ pub fn consume_predictive_assessment_artifact(
     PredictiveAssessmentArtifact::from_bytes_with_limits(bytes, expected, limits, ctx)
         .map(|artifact| PreparedPredictiveAssessment { artifact })
         .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_scoring_questions_read_every_input() {
+        let base = scalar_question("proper_score_crps_gaussian", &[0.0, 1.0, 0.5], None);
+        assert_eq!(base, scalar_question("proper_score_crps_gaussian", &[0.0, 1.0, 0.5], None));
+        assert_ne!(base, scalar_question("proper_score_crps_gaussian", &[0.0, 1.0, 0.75], None));
+        assert_ne!(base, scalar_question("proper_score_log_gaussian", &[0.0, 1.0, 0.5], None));
+        assert_ne!(
+            scalar_question("proper_score_brier", &[0.5], Some(true)),
+            scalar_question("proper_score_brier", &[0.5], Some(false))
+        );
+
+        let law = ForecastLaw::Gaussian { mean: 0.0, sd: 1.0 };
+        let case = case_question(
+            ScoreKind::Crps,
+            EnsembleCrpsForm::EmpiricalLaw,
+            &law,
+            &Outcome::Real(0.5),
+        );
+        assert_eq!(
+            case,
+            case_question(
+                ScoreKind::Crps,
+                EnsembleCrpsForm::EmpiricalLaw,
+                &law,
+                &Outcome::Real(0.5)
+            )
+        );
+        assert_ne!(
+            case,
+            case_question(
+                ScoreKind::Log,
+                EnsembleCrpsForm::EmpiricalLaw,
+                &law,
+                &Outcome::Real(0.5)
+            )
+        );
+        assert_ne!(
+            case,
+            case_question(ScoreKind::Crps, EnsembleCrpsForm::Fair, &law, &Outcome::Real(0.5))
+        );
+        assert_ne!(
+            case,
+            case_question(
+                ScoreKind::Crps,
+                EnsembleCrpsForm::EmpiricalLaw,
+                &ForecastLaw::Gaussian { mean: 0.0, sd: 2.0 },
+                &Outcome::Real(0.5)
+            )
+        );
+        assert_ne!(
+            case,
+            case_question(
+                ScoreKind::Crps,
+                EnsembleCrpsForm::EmpiricalLaw,
+                &law,
+                &Outcome::Real(0.6)
+            )
+        );
+    }
+
+    #[test]
+    fn the_vector_and_window_questions_read_every_input() {
+        let energy = energy_question(&[0.0, 1.0], &[1.0], 2, &[0.5, 0.5]);
+        assert_eq!(energy, energy_question(&[0.0, 1.0], &[1.0], 2, &[0.5, 0.5]));
+        assert_ne!(energy, energy_question(&[0.0, 1.5], &[1.0], 2, &[0.5, 0.5]));
+        assert_ne!(energy, energy_question(&[0.0, 1.0], &[1.0], 2, &[0.5, 0.6]));
+
+        let variance = variance_question(&[0.1, 0.2], &DependenceDeclaration::Iid, None);
+        assert_eq!(variance, variance_question(&[0.1, 0.2], &DependenceDeclaration::Iid, None));
+        assert_ne!(variance, variance_question(&[0.1, 0.3], &DependenceDeclaration::Iid, None));
+        assert_ne!(
+            variance,
+            variance_question(
+                &[0.1, 0.2],
+                &DependenceDeclaration::Cluster { labels: vec![0, 1] },
+                None
+            )
+        );
+        assert_ne!(
+            variance,
+            variance_question(&[0.1, 0.2], &DependenceDeclaration::Iid, Some(&[0, 1]))
+        );
+
+        let drift = drift_question(&[0.0, 1.0], &[0.5, 1.5], 4);
+        assert_eq!(drift, drift_question(&[0.0, 1.0], &[0.5, 1.5], 4));
+        assert_ne!(drift, drift_question(&[0.0, 1.0], &[0.5, 1.5], 5));
+        assert_ne!(drift, drift_question(&[0.0, 1.0], &[0.5, 1.6], 4));
+    }
+
+    #[test]
+    fn the_interval_question_reads_the_assessment_and_the_query() {
+        let query = |level: f64| ScoreIntervalQuery {
+            predictor: "a".to_owned(),
+            reference: None,
+            score: ScoreKind::Crps,
+            level,
+        };
+        let base = score_interval_question("d1", &query(0.9));
+        assert_eq!(base, score_interval_question("d1", &query(0.9)));
+        assert_ne!(base, score_interval_question("d2", &query(0.9)));
+        assert_ne!(base, score_interval_question("d1", &query(0.95)));
+    }
 }

@@ -17,7 +17,7 @@
 
 use std::sync::Arc;
 
-use antecedent_core::{ExecutionContext, VariableId};
+use antecedent_core::{CanonicalWriter, ExecutionContext, VariableId};
 use antecedent_data::column::OwnedColumn;
 use antecedent_data::{
     ImputationSpec, MissingPolicy, RowAccounting, TableView, TabularData, complete_float_columns,
@@ -29,9 +29,102 @@ use antecedent_estimate::multiple_imputation::{
 use super::StudyBuilder;
 use super::missing_data::{self, MissingRoute};
 use super::missing_imputation::{analysed_variables, fit_of, refused};
+use super::supplied_identity::{Canonical, Declaration, Digest, unencodable};
 use crate::discovery::{BayesianDiscoverParams, GraphPosterior};
 use crate::error::CausalError;
 use crate::result::{ImputationReport, StudyResult};
+use antecedent_state::GraphScoreFamily;
+
+/// The imputation declaration: every field by value, the model and assumption by their stable
+/// names.
+struct SpecIdentity<'a>(&'a ImputationSpec);
+
+impl Canonical for SpecIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let spec = self.0;
+        out.text(spec.model.name())
+            .word(u64::from(spec.imputations))
+            .word(u64::from(spec.iterations))
+            .word(spec.seed)
+            .text(spec.assumption.name())
+            .word(u64::from(spec.bootstrap_replicates));
+    }
+}
+
+/// The search declaration: the prior's background knowledge, global and per-edge inclusion
+/// probabilities and soft tiers, the score family, the searched variables in order and the
+/// declared imputation domains in name order.
+struct SelectionIdentity<'a>(&'a GraphSelectionPerImputation);
+
+impl Canonical for SelectionIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let selection = self.0;
+        let prior = &selection.params.prior;
+        out.bytes(&antecedent_discovery::selective::background_knowledge_identity(
+            &prior.constraints,
+        ));
+        out.opt_real(prior.edge_inclusion);
+        match &prior.edge_priors {
+            Some(priors) => {
+                out.presence(true).word(priors.edges.len() as u64);
+                for &(from, to, probability) in priors.edges.iter() {
+                    out.word(u64::from(from.raw())).word(u64::from(to.raw())).real(probability);
+                }
+                out.opt_real(priors.default);
+            }
+            None => {
+                out.presence(false);
+            }
+        }
+        match &prior.soft_tiers {
+            Some(soft) => {
+                out.presence(true).word(soft.tiers.len() as u64);
+                for tier in soft.tiers.iter() {
+                    let raw: Vec<u32> = tier.iter().map(|variable| variable.raw()).collect();
+                    out.u32s(&raw);
+                }
+                out.real(soft.log_penalty);
+            }
+            None => {
+                out.presence(false);
+            }
+        }
+        match selection.params.score_family {
+            GraphScoreFamily::GaussianBic => {
+                out.text("gaussian_bic");
+            }
+            GraphScoreFamily::LaplaceBic => {
+                out.text("laplace_bic");
+            }
+            GraphScoreFamily::GaussianSignedUniform => {
+                out.text("gaussian_signed_uniform");
+            }
+            _ => unencodable(out, "graph score family"),
+        }
+        let variables: Vec<u32> =
+            selection.variables.iter().map(|variable| variable.raw()).collect();
+        out.u32s(&variables);
+        out.word(selection.domains.len() as u64);
+        for (name, domain) in selection.domains.iter() {
+            out.text(name).text(domain.name());
+        }
+    }
+}
+
+/// The question of one imputed graph selection: the table's identity, the imputation
+/// declaration and the search declaration.
+fn selection_question(
+    table: [u8; 32],
+    spec: &ImputationSpec,
+    selection: &GraphSelectionPerImputation,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.imputed_graph_selection.v2");
+    declaration
+        .field("table", &Digest(table))
+        .field("spec", &SpecIdentity(spec))
+        .field("selection", &SelectionIdentity(selection));
+    declaration.finish()
+}
 
 /// The structure search re-run on every completed table: an exact (or order-MCMC above the
 /// enumeration cap) posterior over directed acyclic graphs of the table's columns.
@@ -122,9 +215,10 @@ where
         ctx,
         crate::planner::lowered::ProgramCell::GraphSelectionPerImputation,
         "imputation_selection.evidence_owed",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.imputed_graph_selection.v1",
-            &[&spec, selection],
+        selection_question(
+            crate::analysis::supplied_terminal::table_identity(data),
+            &spec,
+            selection,
         ),
     )?;
     multiple_imputation::check_spec(&spec).map_err(|error| CausalError::Estimate(error.into()))?;
@@ -254,4 +348,51 @@ where
         result.stamp_support(Some(decision.status), Some(decision.unit.clone()));
     }
     publication.finish(Ok(result))
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use crate::discovery::{EdgePriors, GraphPrior};
+
+    fn selection(params: BayesianDiscoverParams) -> GraphSelectionPerImputation {
+        GraphSelectionPerImputation::new(
+            params,
+            vec![VariableId::from_raw(0), VariableId::from_raw(1)],
+        )
+    }
+
+    #[test]
+    fn the_selection_question_reads_every_input() {
+        let spec = ImputationSpec::new();
+        let base =
+            selection_question([1; 32], &spec, &selection(BayesianDiscoverParams::default()));
+        assert_eq!(
+            base,
+            selection_question([1; 32], &spec, &selection(BayesianDiscoverParams::default()))
+        );
+        assert_ne!(
+            base,
+            selection_question([2; 32], &spec, &selection(BayesianDiscoverParams::default()))
+        );
+        let other_spec = ImputationSpec { seed: 7, ..spec };
+        assert_ne!(
+            base,
+            selection_question([1; 32], &other_spec, &selection(BayesianDiscoverParams::default()))
+        );
+        let mut prior = GraphPrior::uniform();
+        prior.edge_inclusion = Some(0.25);
+        let params = BayesianDiscoverParams { prior, ..BayesianDiscoverParams::default() };
+        assert_ne!(base, selection_question([1; 32], &spec, &selection(params)));
+        let mut prior = GraphPrior::uniform();
+        prior.edge_priors =
+            Some(EdgePriors::new(vec![(VariableId::from_raw(0), VariableId::from_raw(1), 0.5)]));
+        let params = BayesianDiscoverParams { prior, ..BayesianDiscoverParams::default() };
+        assert_ne!(base, selection_question([1; 32], &spec, &selection(params)));
+        let params = BayesianDiscoverParams {
+            score_family: GraphScoreFamily::LaplaceBic,
+            ..BayesianDiscoverParams::default()
+        };
+        assert_ne!(base, selection_question([1; 32], &spec, &selection(params)));
+    }
 }

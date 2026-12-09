@@ -355,6 +355,25 @@ impl JointBayesianSession {
         live.artifact.export().map_err(|error| crate::CausalError::Serialization(error).into())
     }
 }
+/// The question of a joint Bayesian recalculation: the own digest of every stage the request's
+/// dependency identities declare (graph, query, units, model, options, summary and utility).
+fn recalculation_question(ids: &antecedent_core::recalc::StageIdentities) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Canonical, Declaration};
+    struct Stages<'a>(&'a antecedent_core::recalc::StageIdentities);
+    impl Canonical for Stages<'_> {
+        fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+            for stage in antecedent_core::recalc::Stage::all() {
+                if self.0.contains(stage) {
+                    out.text(&stage.label()).bytes(self.0.own(stage).as_bytes());
+                }
+            }
+        }
+    }
+    let mut d = Declaration::new("antecedent.recalculation.joint_bayesian.v2");
+    d.field("stages", &Stages(ids));
+    d.finish()
+}
+
 /// Execute a raw-query checked candidate model or inspect its retained target-effect draws.
 /// This route publishes no calibrated posterior or confidence interval.
 /// # Errors
@@ -383,10 +402,7 @@ pub fn execute_joint_bayesian_with_receipt(
         ctx,
         crate::planner::lowered::ProgramCell::JointBayesianRecalculation,
         "antecedent.execute_joint_bayesian_with_receipt",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.recalculation.joint_bayesian.v1",
-            &[request],
-        ),
+        recalculation_question(&request.identities()),
     )
     .map_err(crate::CausalError::from)?;
     request.validate(ctx)?;
@@ -492,4 +508,29 @@ pub fn execute_joint_bayesian_with_receipt(
         publication.returned();
     }
     Ok(JointBayesianRecalcOutcome { plan, receipt, law, decision })
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::recalculation_question;
+    use antecedent_core::recalc::{Stage, StageIdentities, StageIdentity};
+
+    #[test]
+    fn the_recalculation_question_binds_every_declared_stage() {
+        let ids = |graph: &[u8], utility: &[u8]| {
+            StageIdentities::new()
+                .with(Stage::Graph, StageIdentity::of("graph", &[graph]))
+                .with(Stage::Utility, StageIdentity::of("utility", &[utility]))
+        };
+        let base = recalculation_question(&ids(b"g", b"u"));
+        assert_eq!(base, recalculation_question(&ids(b"g", b"u")));
+        assert_ne!(base, recalculation_question(&ids(b"h", b"u")));
+        assert_ne!(base, recalculation_question(&ids(b"g", b"v")));
+        assert_ne!(
+            base,
+            recalculation_question(
+                &StageIdentities::new().with(Stage::Graph, StageIdentity::of("graph", &[b"g"]))
+            )
+        );
+    }
 }

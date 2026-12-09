@@ -84,7 +84,7 @@ pub use antecedent_discovery::selective::reuse::{
 };
 
 use super::selective_discovery::discovery_rows_source;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_terminal::{enter_family, table_identity};
 use crate::planner::lowered::ProgramCell;
 
 const BINDING_TAG: &str = "antecedent.sample_split_analysis.binding.v1";
@@ -223,9 +223,10 @@ pub fn discover_on_split(
         ctx,
         ProgramCell::SampleSplitDiscovery,
         "StaticSelectiveDiscovery::run",
-        rendered_question(
-            "antecedent.sample_split_analysis.discovery.v1",
-            &[contract, &data.storage().content_digest(), &rule],
+        discovery_question(
+            contract.identity().map_err(|error| error.to_string()),
+            table_identity(data),
+            &rule,
         ),
     )
     .map_err(|error| {
@@ -462,6 +463,39 @@ pub struct SplitAnalysisEffect {
     /// The Student interval at the request's level, computed and published inside the routed
     /// estimation.
     pub interval: SplitEffectInterval,
+}
+
+/// The question of a split discovery: the contract, the table and the split rule.
+fn discovery_question(
+    contract: Result<[u8; 32], String>,
+    data: [u8; 32],
+    rule: &SplitRule,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest};
+    let mut declaration = Declaration::new("antecedent.sample_split_analysis.discovery.v2");
+    match contract {
+        Ok(identity) => declaration.field("contract", &Digest(identity)),
+        Err(error) => declaration.field("contract_refused", &error),
+    };
+    declaration.field("data", &Digest(data));
+    match rule {
+        SplitRule::Explicit { discovery_rows } => {
+            declaration
+                .field("rule", "explicit")
+                .field("rows", &discovery_rows.iter().map(|&row| row as u64).collect::<Vec<u64>>());
+        }
+        SplitRule::SeededPermutation { seed, discovery_fraction } => {
+            declaration
+                .field("rule", "seeded_permutation")
+                .field("seed", seed)
+                .field("fraction", discovery_fraction);
+        }
+        #[allow(unreachable_patterns, reason = "the foreign rule enum may grow")]
+        _ => {
+            declaration.field("rule", "unencodable");
+        }
+    }
+    declaration.finish()
 }
 
 /// A Student interval around a [`SplitAnalysisEffect`]: a computed value whose coverage is
@@ -973,5 +1007,32 @@ impl SplitSandwich {
             Self::Hc1 => AnalyticSeKind::Hc1,
             Self::Cluster => AnalyticSeKind::Cluster,
         }
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn rule(seed: u64, fraction: f64) -> SplitRule {
+        SplitRule::SeededPermutation { seed, discovery_fraction: fraction }
+    }
+
+    #[test]
+    fn the_discovery_question_is_deterministic_and_follows_every_input() {
+        let base = discovery_question(Ok([1; 32]), [2; 32], &rule(7, 0.5));
+        assert_eq!(base, discovery_question(Ok([1; 32]), [2; 32], &rule(7, 0.5)));
+        assert_ne!(base, discovery_question(Ok([9; 32]), [2; 32], &rule(7, 0.5)));
+        assert_ne!(base, discovery_question(Ok([1; 32]), [9; 32], &rule(7, 0.5)));
+        assert_ne!(base, discovery_question(Ok([1; 32]), [2; 32], &rule(8, 0.5)));
+        assert_ne!(base, discovery_question(Ok([1; 32]), [2; 32], &rule(7, 0.6)));
+    }
+
+    #[test]
+    fn the_effect_interval_follows_the_level() {
+        let at = |level| student_interval(1.0, 0.5, None, 100, 3, level).unwrap();
+        assert_eq!(at(0.95), at(0.95));
+        assert!(at(0.99).upper > at(0.95).upper);
+        assert!(student_interval(1.0, 0.5, None, 100, 3, 1.0).is_err());
     }
 }

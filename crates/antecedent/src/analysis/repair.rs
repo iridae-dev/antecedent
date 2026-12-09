@@ -104,6 +104,51 @@ pub fn unresolved_obligations(family: &dyn RepairFamily) -> Vec<EvidenceObligati
     family.unresolved_obligations()
 }
 
+/// The question of a repair ranking: the family, the candidates in order, the objective and
+/// the limits.
+fn contract_question(
+    family: &dyn RepairFamily,
+    candidates: &[DurableStudyCandidate],
+    objective: RepairObjective,
+    limits: &RepairLimits,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut declaration = Declaration::new("antecedent.repair.contract.v2");
+    declaration
+        .field("family", family.family_id())
+        .field("contract", &family.contract_id())
+        .field(
+            "candidates",
+            &candidates.iter().map(|c| c.semantic_id().to_string()).collect::<Vec<_>>(),
+        )
+        .field(
+            "objective",
+            match objective {
+                RepairObjective::MinimizeCost => "minimize_cost",
+                RepairObjective::MinimizeSampleBudget => "minimize_sample_budget",
+            },
+        )
+        .field("operations", &(limits.search.operations as u64))
+        .field("depth", &(limits.search.depth as u64))
+        .field("memory", &limits.memory_limit_bytes);
+    declaration.finish()
+}
+
+/// The question of consuming a stored repair receipt: its bytes and the consumer's limits.
+fn consume_question(bytes: &[u8], limits: &RepairConsumeLimits) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest};
+    let mut artifact =
+        antecedent_core::CanonicalWriter::new("antecedent.repair.consume.artifact.v1");
+    artifact.bytes(bytes);
+    let mut declaration = Declaration::new("antecedent.repair.consume.v2");
+    declaration
+        .field("artifact", &Digest(artifact.finish()))
+        .field("operations", &(limits.search.operations as u64))
+        .field("depth", &(limits.search.depth as u64))
+        .field("memory", &limits.memory_limit_bytes);
+    declaration.finish()
+}
+
 /// Rank bounded candidate subsets conditional on the supplied family's checker.
 /// The caller supplies that checker; native theorem admission belongs to the compiled
 /// identification-repair program with a concrete contract.
@@ -124,28 +169,7 @@ pub fn repair_contract(
         ctx,
         crate::planner::lowered::ProgramCell::CallerRepairRanking,
         "antecedent.analysis.repair.repair_contract",
-        {
-            use crate::analysis::supplied_identity::Declaration;
-            let mut declaration = Declaration::new("antecedent.repair.contract.v2");
-            declaration
-                .field("family", family.family_id())
-                .field("contract", &family.contract_id())
-                .field(
-                    "candidates",
-                    &candidates.iter().map(|c| c.semantic_id().to_string()).collect::<Vec<_>>(),
-                )
-                .field(
-                    "objective",
-                    match objective {
-                        RepairObjective::MinimizeCost => "minimize_cost",
-                        RepairObjective::MinimizeSampleBudget => "minimize_sample_budget",
-                    },
-                )
-                .field("operations", &(limits.search.operations as u64))
-                .field("depth", &(limits.search.depth as u64))
-                .field("memory", &limits.memory_limit_bytes);
-            declaration.finish()
-        },
+        contract_question(family, candidates, objective, &limits),
     )
     .map_err(|refusal| RepairError {
         code: refusal.code(),
@@ -173,25 +197,7 @@ pub fn consume_repair_artifact(
         ctx,
         crate::planner::lowered::ProgramCell::RepairSearchReceipt,
         "antecedent.analysis.repair.consume_repair_artifact",
-        {
-            use crate::analysis::supplied_identity::Declaration;
-            let mut declaration = Declaration::new("antecedent.repair.consume.v2");
-            declaration
-                .field(
-                    "artifact",
-                    &crate::analysis::supplied_identity::Digest({
-                        let mut writer = antecedent_core::CanonicalWriter::new(
-                            "antecedent.repair.consume.artifact.v1",
-                        );
-                        writer.bytes(bytes);
-                        writer.finish()
-                    }),
-                )
-                .field("operations", &(limits.search.operations as u64))
-                .field("depth", &(limits.search.depth as u64))
-                .field("memory", &limits.memory_limit_bytes);
-            declaration.finish()
-        },
+        consume_question(bytes, &limits),
     )
     .map_err(|refusal| RepairArtifactError {
         code: refusal.code(),
@@ -201,4 +207,23 @@ pub fn consume_repair_artifact(
     let artifact = RepairReportArtifact::from_bytes(bytes)?;
     let report = artifact.consume(limits, &scoped)?;
     publication.finish(Ok((artifact, report)))
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_consume_question_is_deterministic_and_follows_bytes_and_limits() {
+        let limits = RepairConsumeLimits::default();
+        let base = consume_question(b"receipt", &limits);
+        assert_eq!(base, consume_question(b"receipt", &limits));
+        assert_ne!(base, consume_question(b"receipt!", &limits));
+        let mut larger = limits;
+        larger.search.operations += 1;
+        assert_ne!(base, consume_question(b"receipt", &larger));
+        let mut deeper = limits;
+        deeper.search.depth += 1;
+        assert_ne!(base, consume_question(b"receipt", &deeper));
+    }
 }

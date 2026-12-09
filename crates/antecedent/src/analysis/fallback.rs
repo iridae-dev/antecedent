@@ -51,7 +51,8 @@ use super::evidence_plan::{
     EvidencePlanRequest, EvidencePlanResult, STUDY_POPULATION, plan_over_routes, variable_names,
 };
 use super::execute::Study;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::inference::InferenceMode;
 use crate::planner::lowered::ProgramCell;
@@ -682,10 +683,7 @@ impl Study {
             ctx,
             ProgramCell::FallbackEvidenceNeeds,
             "AnalysisWithFallback::evidence_needs",
-            rendered_question(
-                "antecedent.design.fallback_evidence_needs.v1",
-                &[&treatment, &outcome, &names, &graph, &request.evidence],
-            ),
+            evidence_needs_question(treatment, outcome, &names, &graph, request.evidence.as_ref()),
         );
         let publication = match publication {
             Ok((_, publication)) => publication,
@@ -759,6 +757,98 @@ impl Study {
         };
         publication.returned_interval("none");
         Ok(Ok(result))
+    }
+}
+
+/// A declared evidence plan request, as the identity of a question: every candidate by its
+/// label and semantic identity, the objective, the search bounds, the sensitivity finding and
+/// the value request.
+struct EvidenceRequestIdentity<'a>(&'a EvidencePlanRequest);
+
+impl Canonical for EvidenceRequestIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use antecedent_design::repair::RepairObjective;
+        let request = self.0;
+        out.word(request.candidates.len() as u64);
+        for candidate in &request.candidates {
+            out.text(&candidate.label).text(&candidate.semantic_id());
+        }
+        match request.objective {
+            RepairObjective::MinimizeCost => out.text("minimize_cost"),
+            RepairObjective::MinimizeSampleBudget => out.text("minimize_sample_budget"),
+        };
+        out.word(request.limits.search.operations as u64)
+            .word(request.limits.search.depth as u64)
+            .word(request.limits.memory_limit_bytes);
+        match &request.sensitivity {
+            Some(finding) => {
+                out.presence(true).text(finding.method.as_str()).real(finding.strength);
+                out.word(u64::from(finding.robust));
+            }
+            None => {
+                out.presence(false);
+            }
+        }
+        match &request.value {
+            Some(value) => {
+                out.presence(true);
+                Wire(&value.decision).encode(out);
+                out.word(value.studies.len() as u64);
+                for study in &value.studies {
+                    out.text(&study.label);
+                    Wire(&study.signal).encode(out);
+                    Wire(&study.provider).encode(out);
+                    out.texts(&study.reused_observation_ids);
+                }
+                value.cost_map.as_ref().map(Wire).encode(out);
+                out.word(u64::from(value.require_net_value));
+                out.texts(&value.prior_observation_ids).texts(&value.source_digests);
+                out.word(value.rng_seed);
+                value.monte_carlo.as_ref().map(Wire).encode(out);
+            }
+            None => {
+                out.presence(false);
+            }
+        }
+    }
+}
+
+/// The question of one evidence-needs publication: the failed query's roles, the study's
+/// variable names, the declared graph and the evidence request.
+fn evidence_needs_question(
+    treatment: VariableId,
+    outcome: VariableId,
+    names: &[Arc<str>],
+    graph: &Admg,
+    evidence: Option<&EvidencePlanRequest>,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.design.fallback_evidence_needs.v2");
+    declaration.field("treatment", &treatment).field("outcome", &outcome);
+    declaration.field("names", names).field("graph", graph);
+    declaration.field("evidence", &evidence.map(EvidenceRequestIdentity));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn question(outcome: u32, names: &[&str]) -> [u8; 32] {
+        let names: Vec<Arc<str>> = names.iter().map(|name| Arc::from(*name)).collect();
+        evidence_needs_question(
+            VariableId::from_raw(0),
+            VariableId::from_raw(outcome),
+            &names,
+            &Admg::empty(),
+            None,
+        )
+    }
+
+    #[test]
+    fn an_evidence_needs_question_binds_the_roles_and_names() {
+        assert_eq!(question(1, &["x", "y"]), question(1, &["x", "y"]));
+        assert_ne!(question(1, &["x", "y"]), question(2, &["x", "y"]));
+        assert_ne!(question(1, &["x", "y"]), question(1, &["x", "z"]));
     }
 }
 

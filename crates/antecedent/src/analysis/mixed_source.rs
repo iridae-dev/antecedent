@@ -7,8 +7,11 @@
 //! laws only for the snapshots the frozen catalog binds, so the proof is unchanged;
 //! evidence under another snapshot, regime or catalog needs a new decision.
 use super::StudyBuilder;
-use super::transport_common::{compile_plans, err, estimate_err, eval_err, evaluate_plans};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use super::transport_common::{
+    assignments, compile_plans, err, estimate_err, eval_err, evaluate_plans, law_wires,
+};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire, unencodable};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::{ExecutionContext, SearchLimits};
 use antecedent_expr::{
@@ -100,6 +103,68 @@ pub fn consume_mixed_source_artifact(
     Ok(MixedSourceResult { distributions: consumed.distributions })
 }
 
+/// A checked, catalog-bound functional: its query, proof, expression arena, catalog and the
+/// sources it cites.
+struct FunctionalIdentity<'a>(&'a BoundMixedSourceFunctional);
+
+impl Canonical for FunctionalIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let derivation = self.0.derivation();
+        Wire(&antecedent_io::transport_query_wire::MixedSourceQueryWire::from_query(
+            derivation.query(),
+        ))
+        .encode(out);
+        Wire(&derivation.to_record()).encode(out);
+        match antecedent_io::expr_arena_to_wire(derivation.arena()) {
+            Ok(arena) => Wire(&arena).encode(out),
+            Err(_) => unencodable(out, "mixed-source expression"),
+        }
+        Wire(&antecedent_io::transport_catalog_wire::EvidenceCatalogWire::from_catalog(
+            self.0.catalog(),
+        ))
+        .encode(out);
+        let cited = self.0.cited_sources();
+        out.word(cited.len() as u64);
+        for (regime, study, population) in &cited {
+            out.word(u64::from(regime.raw())).text(study).text(population);
+        }
+    }
+}
+
+/// The retained laws, canonically ordered, and the support-row bound.
+struct DataIdentity<'a>(&'a ExactTransportData);
+
+impl Canonical for DataIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.word(self.0.max_support_rows() as u64);
+        match law_wires(self.0) {
+            Ok(laws) => Wire(&laws).encode(out),
+            Err(_) => unencodable(out, "exact transport laws"),
+        }
+    }
+}
+
+/// The requests and evaluation limits of a point evaluation.
+fn request_fields(d: &mut Declaration, requests: &[Assignment], limits: ExactEvaluationLimits) {
+    let requests: Vec<_> = requests.iter().map(assignments).collect();
+    d.field("requests", &Wire(&requests))
+        .field("operations", &limits.operations)
+        .field("depth", &limits.depth);
+}
+
+/// The question of a point evaluation: the functional, the laws, the requests and the limits.
+fn point_question(
+    functional: &BoundMixedSourceFunctional,
+    data: &ExactTransportData,
+    requests: &[Assignment],
+    limits: ExactEvaluationLimits,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.transport.mixed_source_point.v2");
+    d.field("functional", &FunctionalIdentity(functional)).field("data", &DataIdentity(data));
+    request_fields(&mut d, requests, limits);
+    d.finish()
+}
+
 impl StudyBuilder {
     /// Prepare exact-law evaluation of a checked mixed-source functional for
     /// `requests`. `search` records the limits it was decided under, so a consumer
@@ -163,10 +228,7 @@ impl PreparedMixedSource {
             ctx,
             ProgramCell::MixedSourcePoint,
             "PreparedMixedSource::estimate",
-            rendered_question(
-                "antecedent.transport.mixed_source_point.v1",
-                &[&self.functional, &self.requests, &self.limits, &self.data],
-            ),
+            point_question(&self.functional, &self.data, &self.requests, self.limits),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         let distributions = evaluate_plans("mixed-source estimate", &self.plans, ctx, |plan| {
@@ -213,5 +275,26 @@ impl PreparedMixedSource {
     #[must_use]
     pub fn plans(&self) -> &[ExactEvaluationPlan] {
         &self.plans
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::{Value, VariableId};
+
+    fn fields(value: f64, operations: usize) -> [u8; 32] {
+        let request = Assignment::from_pairs([(VariableId::from_raw(0), Value::Float64(value))]);
+        let mut d = Declaration::new("antecedent.transport.mixed_source_point.v2");
+        request_fields(&mut d, &[request], ExactEvaluationLimits { operations, depth: 8 });
+        d.finish()
+    }
+
+    #[test]
+    fn the_request_fields_bind_requests_and_limits() {
+        let base = fields(1.0, 100);
+        assert_eq!(base, fields(1.0, 100));
+        assert_ne!(base, fields(2.0, 100));
+        assert_ne!(base, fields(1.0, 101));
     }
 }

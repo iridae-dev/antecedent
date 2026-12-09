@@ -1306,10 +1306,7 @@ impl BatchRetargetReport {
             ctx,
             crate::planner::lowered::ProgramCell::BatchRetargetCovariance,
             "antecedent.PreparedBatch.simultaneous_interval",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.prepared_batch.simultaneous_interval.v1",
-                &[&level, &seed, &draws],
-            ),
+            simultaneous_interval_question(level, seed, draws),
         )
         .map_err(|refusal| BatchRetargetError {
             code: refusal.code(),
@@ -1393,12 +1390,30 @@ impl BatchRetargetReport {
     }
 }
 
+/// The identity of one simultaneous interval: the level, the seed and the draw count.
+fn simultaneous_interval_question(level: f64, seed: u64, draws: u32) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.prepared_batch.simultaneous_interval.v2",
+    );
+    d.field("level", &level).field("seed", &seed).field("draws", &draws);
+    d.finish()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn near(a: f64, b: f64) {
         assert!((a - b).abs() < 1e-12, "{a} vs {b}");
+    }
+
+    #[test]
+    fn the_simultaneous_interval_question_is_deterministic_and_binds_each_number() {
+        let base = simultaneous_interval_question(0.95, 3, 100);
+        assert_eq!(base, simultaneous_interval_question(0.95, 3, 100));
+        assert_ne!(base, simultaneous_interval_question(0.9, 3, 100));
+        assert_ne!(base, simultaneous_interval_question(0.95, 4, 100));
+        assert_ne!(base, simultaneous_interval_question(0.95, 3, 101));
     }
 
     #[cfg(feature = "evidence-trace")]

@@ -132,6 +132,24 @@ impl Study {
     }
 }
 
+/// The question of the declared-grid quantile effect: the outcomes, the arm of each row, the
+/// grid and the quantile level.
+fn quantile_grid_question(
+    outcome: &[f64],
+    treated: &[bool],
+    thresholds: &[f64],
+    tau: f64,
+) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.estimate.randomized_quantile.v2",
+    );
+    d.field("outcome", outcome)
+        .field("treated", treated)
+        .field("thresholds", thresholds)
+        .field("tau", &tau);
+    d.finish()
+}
+
 /// The declared-grid quantile effect, published as `design_based.randomized_quantile_grid`.
 ///
 /// # Errors
@@ -147,14 +165,26 @@ pub fn published_randomized_quantile_on_grid(
         ctx,
         crate::planner::lowered::ProgramCell::RandomizedQuantileGrid,
         "randomized_quantile_effect_on_grid",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.estimate.randomized_quantile.v1",
-            &[&outcome, &treated, &thresholds, &tau],
-        ),
+        quantile_grid_question(outcome, treated, thresholds, tau),
     )
     .map_err(|error| refuse(error.code(), error.detail, &error.to_string()))?;
     publication.finish(
         randomized_quantile_effect_on_grid(outcome, treated, thresholds, tau)
             .map_err(CausalError::Estimate),
     )
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::quantile_grid_question;
+
+    #[test]
+    fn the_grid_question_binds_every_input() {
+        let base = quantile_grid_question(&[1.0, 2.0], &[true, false], &[1.5], 0.5);
+        assert_eq!(base, quantile_grid_question(&[1.0, 2.0], &[true, false], &[1.5], 0.5));
+        assert_ne!(base, quantile_grid_question(&[1.0, 2.1], &[true, false], &[1.5], 0.5));
+        assert_ne!(base, quantile_grid_question(&[1.0, 2.0], &[false, true], &[1.5], 0.5));
+        assert_ne!(base, quantile_grid_question(&[1.0, 2.0], &[true, false], &[1.6], 0.5));
+        assert_ne!(base, quantile_grid_question(&[1.0, 2.0], &[true, false], &[1.5], 0.6));
+    }
 }

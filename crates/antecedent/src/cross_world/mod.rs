@@ -176,12 +176,28 @@ pub fn evaluate_cross_world_effect(
         ctx,
         crate::planner::lowered::ProgramCell::CrossWorldEdgeContrast,
         "evaluate_cross_world_effect",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.cross_world.evaluate_cross_world_effect.v1",
-            &[&query, &options],
-        ),
+        effect_question(data, query, options),
     )?;
     publication.finish(evaluate_effect_probed(graph, data, query, options, ctx, &|_| {}))
+}
+
+/// The identity of one cross-world evaluation: the factual table, the canonical query and the
+/// options.
+fn effect_question(
+    data: &TabularData,
+    query: &CrossWorldQuery,
+    options: CrossWorldOptions,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest, Wire};
+    let mut d = Declaration::new("antecedent.cross_world.evaluate_cross_world_effect.v2");
+    d.field("data", &Digest(crate::analysis::supplied_terminal::table_identity(data)))
+        .field(
+            "query",
+            &Wire(&antecedent_io::cross_world_artifact::CrossWorldQueryWire::from_query(query)),
+        )
+        .field("mechanism", options.mechanism.wire_tag())
+        .field("interval_requested", &options.interval_requested);
+    d.finish()
 }
 
 /// [`evaluate_cross_world_effect`] with a hook called at every cancellation poll
@@ -402,5 +418,33 @@ impl CompiledCrossWorldEffect {
             &scoped,
             &|_| {},
         ))
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn query(minus: f64) -> CrossWorldQuery {
+        let v = VariableId::from_raw;
+        CrossWorldQuery::natural_direct(v(0), v(1), v(2), minus, 1.0).unwrap()
+    }
+
+    fn table(last: f64) -> TabularData {
+        TabularData::from_f64_columns([("x", &[0.0, 1.0][..]), ("y", &[0.0, last][..])]).unwrap()
+    }
+
+    #[test]
+    fn the_effect_question_is_deterministic_and_binds_data_query_and_options() {
+        let options = CrossWorldOptions::default();
+        let base = effect_question(&table(1.0), &query(0.0), options);
+        assert_eq!(base, effect_question(&table(1.0), &query(0.0), options));
+        assert_ne!(base, effect_question(&table(2.0), &query(0.0), options));
+        assert_ne!(base, effect_question(&table(1.0), &query(0.5), options));
+        let non_separable =
+            CrossWorldOptions { mechanism: NestedOutcomeMechanism::NonSeparableBasis, ..options };
+        assert_ne!(base, effect_question(&table(1.0), &query(0.0), non_separable));
+        let interval = CrossWorldOptions { interval_requested: true, ..options };
+        assert_ne!(base, effect_question(&table(1.0), &query(0.0), interval));
     }
 }

@@ -406,10 +406,7 @@ impl PreparedJointResponse {
             ctx,
             crate::planner::lowered::ProgramCell::JointLinearResponseWorlds,
             "PreparedJointResponse::execute",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.response.joint_linear_worlds.v1",
-                &[&self.target, &self.world_weights, &self.contrast],
-            ),
+            worlds_question(&self.target.identity(), &self.world_weights, self.contrast.as_deref()),
         )?;
         self.identification
             .validate_target(&self.target)
@@ -427,6 +424,20 @@ impl PreparedJointResponse {
             context: ctx.clone(),
         }))
     }
+}
+
+/// The question of the joint evaluation of the worlds: the scientific target's identity, each
+/// world's weights and the contrast.
+fn worlds_question(
+    target: &antecedent_core::SemanticDigest,
+    world_weights: &[Vec<f64>],
+    contrast: Option<&[f64]>,
+) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.response.joint_linear_worlds.v2",
+    );
+    d.field("target", target).field("world_weights", world_weights).field("contrast", &contrast);
+    d.finish()
 }
 
 impl JointResponseResult {
@@ -1727,5 +1738,29 @@ mod tests {
         let cancelled = ctx.clone();
         cancelled.cancellation.cancel();
         assert!(matches!(program.execute(&cancelled), Err(CausalError::Cancelled { .. })));
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::worlds_question;
+    use antecedent_core::SemanticDigest;
+
+    #[test]
+    fn the_worlds_question_binds_target_weights_and_contrast() {
+        let target = SemanticDigest::from_bytes([1; 32]);
+        let weights = vec![vec![0.5, 0.5], vec![1.0, 0.0]];
+        let base = worlds_question(&target, &weights, Some(&[1.0, -1.0]));
+        assert_eq!(base, worlds_question(&target, &weights, Some(&[1.0, -1.0])));
+        assert_ne!(
+            base,
+            worlds_question(&SemanticDigest::from_bytes([2; 32]), &weights, Some(&[1.0, -1.0]))
+        );
+        assert_ne!(
+            base,
+            worlds_question(&target, &[vec![0.5, 0.5], vec![0.9, 0.1]], Some(&[1.0, -1.0]))
+        );
+        assert_ne!(base, worlds_question(&target, &weights, Some(&[1.0, -2.0])));
+        assert_ne!(base, worlds_question(&target, &weights, None));
     }
 }

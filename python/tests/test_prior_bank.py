@@ -1062,6 +1062,20 @@ def test_mapped_posterior_transfer_runs_under_the_callers_memory_limit_and_token
     assert scoped.scale_variance == plain.scale_variance
 
 
+def test_mapped_posterior_transfer_refuses_under_an_already_cancelled_token():
+    x = np.array([1.0, 2.0])
+    sigma = np.linalg.inv(np.eye(2) + np.outer(x, x))
+    expected = _source_identity()
+    source = antecedent.artifacts.JointDistributionArtifact(
+        expected, _exact_gaussian_draws(sigma @ x, sigma, 1.0)
+    )
+    data = bytes(source.export("batch-a-posterior"))
+    token = antecedent.CancellationToken()
+    token.cancel()
+    with pytest.raises(antecedent.errors.CausalError, match="mapped_posterior_transfer.cancelled"):
+        _transfer(data, expected, cancel=token)
+
+
 def test_mapped_posterior_transfer_permutes_the_exact_conjugate_posterior_into_the_target_order():
     # Batch A: one row x = (1, 2), y = 1, prior N(0, I), sigma^2 = 1. The exact conjugate
     # posterior is Sigma = (I + x'x)^-1 = [[5, -2], [-2, 2]] / 6 and mean Sigma x' y = (1/6, 1/3).

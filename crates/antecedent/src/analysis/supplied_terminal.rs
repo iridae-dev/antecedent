@@ -329,18 +329,6 @@ macro_rules! compiled_terminal {
 
 pub(crate) use compiled_terminal;
 
-/// The identity of declared inputs that have no canonical encoding of their own: each part's
-/// `Debug` rendering under `tag`. A rendering distinguishes every value and every float bit
-/// pattern but NaN payloads; a part whose rendering is not deterministic must not be passed.
-pub(crate) fn rendered_question(tag: &str, parts: &[&dyn fmt::Debug]) -> [u8; 32] {
-    let mut writer = antecedent_core::CanonicalWriter::new(tag);
-    writer.word(parts.len() as u64);
-    for part in parts {
-        writer.text(&format!("{part:?}"));
-    }
-    writer.finish()
-}
-
 /// Seal the program of one entry over declared inputs that reads no data table of the study:
 /// one source, one point or posterior result, no decision layer.
 ///
@@ -567,7 +555,7 @@ mod family_dispatch_tests {
     use super::*;
 
     fn question(tag: &str) -> [u8; 32] {
-        rendered_question(tag, &[])
+        crate::analysis::supplied_identity::Declaration::new(tag).finish()
     }
 
     #[test]

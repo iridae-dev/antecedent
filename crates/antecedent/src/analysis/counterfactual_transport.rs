@@ -456,10 +456,7 @@ impl PreparedCounterfactualTransport {
             ctx,
             crate::planner::lowered::ProgramCell::CounterfactualTransportEvaluation,
             "counterfactual.transport_general.evaluate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.counterfactual_transport.evaluate.v1",
-                &[evidence],
-            ),
+            evidence_question("antecedent.counterfactual_transport.evaluate.v2", evidence),
         )
         .map_err(counterfactual_publication_refusal)?;
         publication.finish(self.evaluate_retained(evidence, ctx))
@@ -525,15 +522,36 @@ impl PreparedCounterfactualTransport {
             ctx,
             crate::planner::lowered::ProgramCell::CounterfactualTransportEvaluation,
             "counterfactual.transport_general.refresh",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.counterfactual_transport.refresh.v1",
-                &[&evidence],
-            ),
+            evidence_question("antecedent.counterfactual_transport.refresh.v2", &evidence),
         )
         .map_err(counterfactual_publication_refusal)?;
         let result = self.evaluate_retained(&evidence, ctx)?;
         publication.finish(Ok(Self { bound: Some(result), ..self.clone() }))
     }
+}
+
+/// The identity of the evidence one evaluation or refresh reads: the content identity of every
+/// law in retained order (the provider takes each coordinate's domain order from the first law
+/// listing it) and the support bound.
+fn evidence_question(tag: &str, evidence: &ExactTransportData) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Canonical, Declaration};
+
+    struct DataField<'a>(&'a ExactTransportData);
+
+    impl Canonical for DataField<'_> {
+        fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+            let identities = self.0.law_identities();
+            out.word(identities.len() as u64);
+            for identity in identities {
+                out.bytes(identity.as_bytes());
+            }
+            out.word(self.0.max_support_rows() as u64);
+        }
+    }
+
+    let mut d = Declaration::new(tag);
+    d.field("evidence", &DataField(evidence));
+    d.finish()
 }
 
 #[allow(
@@ -610,4 +628,39 @@ pub fn consume_counterfactual_transport_artifact(
             ))
         }
     })
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::{RegimeId, Value, VariableId};
+    use antecedent_expr::{DiscreteAxis, ExactDiscreteLaw, InterventionAssignment, LawTolerance};
+    use std::sync::Arc;
+
+    fn data(p: f64, max_support_rows: usize) -> ExactTransportData {
+        let law = ExactDiscreteLaw::try_new(
+            "source",
+            RegimeId::from_raw(0),
+            [InterventionAssignment::concrete(VariableId::from_raw(1), Value::Bool(false))],
+            [DiscreteAxis {
+                variable: VariableId::from_raw(0),
+                values: Arc::from([Value::Bool(false), Value::Bool(true)]),
+            }],
+            vec![p, 1.0 - p],
+            "do-z-0",
+            LawTolerance::default(),
+        )
+        .unwrap();
+        ExactTransportData::try_new([law], max_support_rows).unwrap()
+    }
+
+    #[test]
+    fn the_evidence_question_is_deterministic_and_binds_the_numbers() {
+        let tag = "antecedent.test.counterfactual_evidence.v1";
+        let base = evidence_question(tag, &data(0.25, 16));
+        assert_eq!(base, evidence_question(tag, &data(0.25, 16)));
+        assert_ne!(base, evidence_question(tag, &data(0.5, 16)));
+        assert_ne!(base, evidence_question(tag, &data(0.25, 32)));
+        assert_ne!(base, evidence_question("antecedent.test.other.v1", &data(0.25, 16)));
+    }
 }

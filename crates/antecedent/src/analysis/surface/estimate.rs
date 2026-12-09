@@ -1698,6 +1698,79 @@ pub mod nested_markov_binary {
         AdmgDeclaration, FitOptions, NestedMarkovInput, PilotReport, Regime, RegimeCounts,
     };
 
+    use crate::analysis::supplied_identity::{Canonical, Declaration, SetOf};
+
+    /// The declared input of the pilot: the graph (edges as sets, bidirected pairs unordered) and
+    /// each regime's counts in order.
+    struct InputIdentity<'a>(&'a NestedMarkovInput);
+
+    impl Canonical for InputIdentity<'_> {
+        fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+            let graph = &self.0.graph;
+            let directed: Vec<(usize, usize)> = graph.directed.clone();
+            let bidirected: Vec<(usize, usize)> =
+                graph.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect();
+            graph.variables.encode(out);
+            SetOf(directed.as_slice()).encode(out);
+            SetOf(bidirected.as_slice()).encode(out);
+            out.word(self.0.regimes.len() as u64);
+            for counts in &self.0.regimes {
+                match &counts.regime {
+                    Regime::Observational => {
+                        out.text("observational");
+                    }
+                    Regime::Interventional(fixed) => {
+                        out.text("interventional");
+                        fixed.encode(out);
+                    }
+                }
+                counts.levels.encode(out);
+                out.reals(&counts.cells);
+            }
+        }
+    }
+
+    /// Identity of one pilot fit: the declared input and the fit options.
+    fn pilot_question(input: &NestedMarkovInput, options: &FitOptions) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.binary_nested_markov_pilot.v2");
+        d.field("input", &InputIdentity(input))
+            .field("max_iterations", &options.max_iterations)
+            .field("tolerance", &options.tolerance)
+            .field("refuse_constraint_residual_above", &options.refuse_constraint_residual_above);
+        d.finish()
+    }
+
+    #[cfg(test)]
+    mod question_tests {
+        use super::*;
+
+        fn input(cell: f64) -> NestedMarkovInput {
+            NestedMarkovInput {
+                graph: AdmgDeclaration::selected(),
+                regimes: vec![RegimeCounts {
+                    regime: Regime::Observational,
+                    levels: vec![2, 2, 2, 2],
+                    cells: vec![cell; 16],
+                }],
+            }
+        }
+
+        #[test]
+        fn the_pilot_question_binds_the_input_and_the_options() {
+            let options = FitOptions::default();
+            let base = pilot_question(&input(1.0), &options);
+            assert_eq!(base, pilot_question(&input(1.0), &options));
+            assert_ne!(base, pilot_question(&input(2.0), &options));
+            let tighter = FitOptions { tolerance: options.tolerance / 2.0, ..options };
+            assert_ne!(base, pilot_question(&input(1.0), &tighter));
+            let bounded = FitOptions { refuse_constraint_residual_above: Some(0.1), ..options };
+            assert_ne!(base, pilot_question(&input(1.0), &bounded));
+            let mut other = input(1.0);
+            other.graph.directed.pop();
+            assert_ne!(base, pilot_question(&other, &options));
+        }
+    }
+
     /// The same pilot fit, published as `discovery.binary_nested_markov_pilot`.
     ///
     /// # Errors
@@ -1714,10 +1787,7 @@ pub mod nested_markov_binary {
             ctx,
             crate::planner::lowered::ProgramCell::BinaryNestedMarkovPilot,
             "evaluate_nested_markov_pilot",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.binary_nested_markov_pilot.v1",
-                &[input, options],
-            ),
+            pilot_question(input, options),
         )
         .map_err(|error| {
             Box::new(antecedent_estimate::nested_markov_binary::NestedMarkovRefusal {

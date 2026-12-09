@@ -23,7 +23,7 @@ pub use antecedent_io::bayesian_posterior_row_artifact::{
     PosteriorRowResultWire, ResidualPriorWire, posterior_row_calibration,
 };
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
@@ -225,6 +225,14 @@ impl crate::Study {
         })
     }
 }
+/// The identity of the question a dose-grid posterior row answers: the frozen premise and data
+/// identities of its program.
+fn dose_grid_posterior_question((premise, data): (&str, &str)) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut d = Declaration::new("antecedent.estimate.dose_grid_posterior.v2");
+    d.field("premise", premise).field("data", data);
+    d.finish()
+}
 impl crate::PreparedStudy<PosteriorRowPreparedState> {
     /// Frozen premise and data identities; inspection executes no statistical work.
     #[must_use]
@@ -243,10 +251,7 @@ impl crate::PreparedStudy<PosteriorRowPreparedState> {
             ctx,
             ProgramCell::DoseGridPosteriorRow,
             "PreparedStudy<PosteriorRowPreparedState>::estimate",
-            rendered_question(
-                "antecedent.estimate.dose_grid_posterior.v1",
-                &[&self.state.program.identities()],
-            ),
+            dose_grid_posterior_question(self.state.program.identities()),
         )
         .map_err(|error| PosteriorRowArtifactError::Refused {
             code: error.code(),
@@ -449,5 +454,13 @@ mod prepared_tests {
         assert!(pool.available().bytes() < pool.byte_budget());
         drop(row);
         assert_eq!(pool.available().bytes(), pool.byte_budget());
+    }
+
+    #[test]
+    fn dose_grid_posterior_question_is_deterministic_and_binds_both_identities() {
+        let base = dose_grid_posterior_question(("premise", "data"));
+        assert_eq!(base, dose_grid_posterior_question(("premise", "data")));
+        assert_ne!(base, dose_grid_posterior_question(("premise2", "data")));
+        assert_ne!(base, dose_grid_posterior_question(("premise", "data2")));
     }
 }

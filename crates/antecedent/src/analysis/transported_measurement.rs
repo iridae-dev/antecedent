@@ -201,6 +201,163 @@ fn data_binding(binding: &MeasurementAnalysisBinding) -> DataBinding {
     }
 }
 
+/// The established models, each by its model identity, in the order given.
+struct ModelsIdentity<'a>(&'a [MeasurementModel]);
+
+impl crate::analysis::supplied_identity::Canonical for ModelsIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for model in self.0 {
+            out.text(&model.model_id).bytes(model.identities().model.as_bytes());
+        }
+    }
+}
+
+/// The error structure a transport declares, every field.
+struct StructureIdentity<'a>(Option<&'a PopulationErrorStructure>);
+
+impl crate::analysis::supplied_identity::Canonical for StructureIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            None => {
+                out.text("absent");
+            }
+            Some(PopulationErrorStructure::Invariant(declaration)) => {
+                out.text("invariant").text(&declaration.source_population);
+                out.text(&declaration.target_population).text(&declaration.declarer);
+                // A set: the names in sorted order.
+                let invariant: Vec<&str> =
+                    declaration.invariant.iter().map(|parameter| parameter.as_str()).collect();
+                out.texts(&invariant);
+            }
+            Some(PopulationErrorStructure::Differential { declarer }) => {
+                out.text("differential").text(declarer);
+            }
+        }
+    }
+}
+
+fn encode_representation(
+    out: &mut antecedent_core::CanonicalWriter,
+    representation: &antecedent_core::measurement_model::RepresentationVersion,
+) {
+    out.text(&representation.coordinate_system_id).word(u64::from(representation.version));
+}
+
+/// The analysis binding: the construct, population, regime, arm, representation, its mapping
+/// and the assumed error structure.
+struct BindingIdentity<'a>(&'a MeasurementAnalysisBinding);
+
+impl crate::analysis::supplied_identity::Canonical for BindingIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use crate::analysis::supplied_identity::unencodable;
+        use antecedent_core::measurement_model::{ErrorStructure, MappingSemantics};
+        let binding = self.0;
+        out.text(&binding.construct_id).text(&binding.population_id).text(&binding.regime_id);
+        out.opt_text(binding.arm_id.as_deref());
+        encode_representation(out, &binding.representation);
+        match &binding.representation_mapping {
+            Some(mapping) => {
+                out.presence(true);
+                encode_representation(out, &mapping.from);
+                encode_representation(out, &mapping.to);
+                out.text(&mapping.mapping_id);
+                match &mapping.semantics {
+                    MappingSemantics::CoordinateRelabeling => {
+                        out.text("coordinate_relabeling");
+                    }
+                    MappingSemantics::InterventionPreserving { evidence_id } => {
+                        out.text("intervention_preserving").text(evidence_id);
+                    }
+                    _ => unencodable(out, "representation mapping semantics"),
+                }
+            }
+            None => {
+                out.presence(false);
+            }
+        }
+        match binding.assumed_structure {
+            ErrorStructure::NonDifferential => {
+                out.text("non_differential");
+            }
+            ErrorStructure::Differential(axis) => {
+                out.text("differential").text(axis.as_str());
+            }
+            _ => unencodable(out, "error structure"),
+        }
+    }
+}
+
+/// The question of one model transport: the established models, the declared structure and the
+/// analysis binding.
+fn model_question(
+    models: &[MeasurementModel],
+    structure: Option<&PopulationErrorStructure>,
+    binding: &MeasurementAnalysisBinding,
+) -> [u8; 32] {
+    let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.transported_measurement.model.v2",
+    );
+    declaration.field("models", &ModelsIdentity(models));
+    declaration.field("structure", &StructureIdentity(structure));
+    declaration.field("binding", &BindingIdentity(binding));
+    declaration.finish()
+}
+
+/// The question of one transported estimate: [`model_question`]'s inputs and the route's data.
+fn estimate_question(
+    models: &[MeasurementModel],
+    structure: Option<&PopulationErrorStructure>,
+    binding: &MeasurementAnalysisBinding,
+    input: &MeasurementInput,
+) -> [u8; 32] {
+    let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.transported_measurement.estimate.v2",
+    );
+    declaration.field("models", &ModelsIdentity(models));
+    declaration.field("structure", &StructureIdentity(structure));
+    declaration.field("binding", &BindingIdentity(binding));
+    declaration.field("input", &super::measurement_model::InputIdentity(input));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::measurement_model::{ErrorStructure, RepresentationVersion};
+
+    fn binding(population: &str) -> MeasurementAnalysisBinding {
+        MeasurementAnalysisBinding {
+            construct_id: "c".into(),
+            population_id: population.into(),
+            regime_id: "r".into(),
+            arm_id: None,
+            representation: RepresentationVersion { coordinate_system_id: "s".into(), version: 1 },
+            representation_mapping: None,
+            assumed_structure: ErrorStructure::NonDifferential,
+        }
+    }
+
+    #[test]
+    fn the_transport_questions_bind_the_binding_structure_and_data() {
+        let model = |population: &str| model_question(&[], None, &binding(population));
+        assert_eq!(model("a"), model("a"));
+        assert_ne!(model("a"), model("b"));
+        let differential = PopulationErrorStructure::Differential { declarer: "d".into() };
+        assert_ne!(model("a"), model_question(&[], Some(&differential), &binding("a")));
+        let estimate = |events: u64| {
+            estimate_question(
+                &[],
+                None,
+                &binding("a"),
+                &MeasurementInput::BinaryPrevalence { events, total: 10 },
+            )
+        };
+        assert_eq!(estimate(3), estimate(3));
+        assert_ne!(estimate(3), estimate(4));
+    }
+}
+
 /// Make a measurement model usable on the population of `binding`.
 ///
 /// `models` are the models established so far, each for its own population. See
@@ -219,10 +376,7 @@ pub fn transport_measurement(
     let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
         crate::planner::lowered::ProgramCell::MeasurementModelTransport,
         "transport_measurement",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.transported_measurement.model.v1",
-            &[&models, &structure, binding],
-        ),
+        model_question(models, structure, binding),
     )
     .map_err(MeasurementModelRefusal::from_support)?;
     publication.finish(transport_measurement_within(models, structure, binding))
@@ -448,10 +602,7 @@ pub fn transport_measurement_estimate(
         ctx,
         crate::planner::lowered::ProgramCell::MeasurementModelTransportEstimate,
         "transport_measurement_estimate",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.transported_measurement.estimate.v1",
-            &[&models, &structure, &binding, &input],
-        ),
+        estimate_question(models, structure, &binding, &input),
     )
     .map_err(MeasurementModelRefusal::from_support)?;
     publication

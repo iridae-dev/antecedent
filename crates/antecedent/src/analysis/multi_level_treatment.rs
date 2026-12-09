@@ -286,10 +286,7 @@ impl MultiLevelTreatment {
             ctx,
             crate::planner::lowered::ProgramCell::GeneralizedPropensityAipw,
             "MultiLevelTreatment::evaluate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.estimate.generalized_propensity_aipw.v1",
-                &[request],
-            ),
+            evaluate_question(request),
         )?;
         let report = Self::evaluate_retained(request, ctx)?;
         if report.interval.is_some() {
@@ -481,6 +478,61 @@ fn report(
         interval_status: interval_status.into(),
         interval_reason,
         adjustment_basis: MULTI_LEVEL_ADJUSTMENT_BASIS.into(),
+    }
+}
+
+/// A request, as the identity of a question: its outcome and treatment columns, every
+/// adjustment column by name and values, and the design by its wire encoding.
+struct RequestIdentity<'a>(&'a MultiLevelTreatmentRequest);
+
+impl crate::analysis::supplied_identity::Canonical for RequestIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use crate::analysis::supplied_identity::{Canonical as _, Wire};
+        let request = self.0;
+        out.reals(&request.outcome).reals(&request.treatment);
+        out.word(request.adjustment.len() as u64);
+        for column in &request.adjustment {
+            out.text(&column.name).reals(&column.values);
+        }
+        Wire(&request.spec).encode(out);
+    }
+}
+
+fn evaluate_question(request: &MultiLevelTreatmentRequest) -> [u8; 32] {
+    let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.estimate.generalized_propensity_aipw.v2",
+    );
+    declaration.field("request", &RequestIdentity(request));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(outcome: f64) -> MultiLevelTreatmentRequest {
+        MultiLevelTreatmentRequest {
+            outcome: vec![outcome, 2.0],
+            treatment: vec![0.0, 1.0],
+            adjustment: vec![AdjustmentColumn { name: "z".into(), values: vec![0.5, 0.7] }],
+            spec: MultiLevelSpecWire {
+                target: MultiLevelTargetWire::PairwiseSubpopulation,
+                active: 1.0,
+                control: 0.0,
+                levels: None,
+                folds: None,
+                seed: 0,
+            },
+        }
+    }
+
+    #[test]
+    fn the_evaluation_question_binds_every_column() {
+        assert_eq!(evaluate_question(&request(1.0)), evaluate_question(&request(1.0)));
+        assert_ne!(evaluate_question(&request(1.0)), evaluate_question(&request(1.5)));
+        let mut other = request(1.0);
+        other.adjustment[0].values[1] = 0.8;
+        assert_ne!(evaluate_question(&request(1.0)), evaluate_question(&other));
     }
 }
 

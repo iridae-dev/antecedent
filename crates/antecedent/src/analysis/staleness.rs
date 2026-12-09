@@ -26,6 +26,7 @@ use serde_json::{Map, Value, json};
 
 use super::builder::DataInput;
 use super::prepared::PreparedStudy;
+use crate::analysis::supplied_identity::{Canonical, Declaration, Digest};
 use crate::error::CausalError;
 use crate::inference::InferenceMode;
 
@@ -140,10 +141,7 @@ impl PreparedStudy {
             ctx,
             crate::planner::lowered::ProgramCell::StalenessBaseline,
             "antecedent.PreparedStudy.staleness_baseline",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.staleness.baseline.v1",
-                &[policy],
-            ),
+            staleness_question("antecedent.staleness.baseline.v2", policy, &[]),
         )?;
         publication.finish(self.build_staleness_baseline(policy, ctx))
     }
@@ -199,9 +197,10 @@ impl PreparedStudy {
             ctx,
             crate::planner::lowered::ProgramCell::PreparedStalenessReport,
             "antecedent.PreparedStudy.staleness",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.staleness.prepared.v1",
-                &[policy, &new_data.storage().content_digest()],
+            staleness_question(
+                "antecedent.staleness.prepared.v2",
+                policy,
+                &[("new_data", &Digest(new_data.storage().content_digest()))],
             ),
         )?;
         let baseline = self.build_staleness_baseline(policy, ctx)?;
@@ -225,15 +224,41 @@ pub fn assess_artifact_staleness(
         ctx,
         crate::planner::lowered::ProgramCell::ArtifactStalenessReport,
         "antecedent.assess_artifact_staleness",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.staleness.artifact.v1",
-            &[&artifact, policy, &new_data.storage().content_digest()],
+        staleness_question(
+            "antecedent.staleness.artifact.v2",
+            policy,
+            &[
+                ("artifact", &Digest(artifact_digest(artifact))),
+                ("new_data", &Digest(new_data.storage().content_digest())),
+            ],
         ),
     )?;
     publication.finish(
         antecedent_validate::staleness::assess_exported_baseline(artifact, new_data, policy, ctx)
             .map_err(causal),
     )
+}
+
+/// The question of a staleness program under the family's `tag`: the policy by its canonical
+/// identity (every field), then the further named inputs.
+fn staleness_question(
+    tag: &str,
+    policy: &StalenessPolicy,
+    inputs: &[(&str, &dyn Canonical)],
+) -> [u8; 32] {
+    let mut d = Declaration::new(tag);
+    d.field("policy", &policy.identity());
+    for (name, value) in inputs {
+        d.field(name, *value);
+    }
+    d.finish()
+}
+
+/// The content digest of an exported baseline's bytes.
+fn artifact_digest(artifact: &[u8]) -> [u8; 32] {
+    let mut writer = CanonicalWriter::new("antecedent.staleness.artifact.bytes.v1");
+    writer.bytes(artifact);
+    writer.finish()
 }
 
 fn number(value: f64) -> Value {
@@ -474,4 +499,35 @@ pub fn staleness_policy_json(policy: &StalenessPolicy) -> Value {
         "max_implications": policy.max_implications,
         "identity": policy.identity(),
     })
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_staleness_questions_bind_policy_and_inputs() {
+        let tag = "antecedent.staleness.artifact.v2";
+        let question = |policy: &StalenessPolicy, artifact: &[u8], data: u8| {
+            staleness_question(
+                tag,
+                policy,
+                &[
+                    ("artifact", &Digest(artifact_digest(artifact))),
+                    ("new_data", &Digest([data; 32])),
+                ],
+            )
+        };
+        let policy = StalenessPolicy::default();
+        let base = question(&policy, b"baseline", 1);
+        assert_eq!(base, question(&StalenessPolicy::default(), b"baseline", 1));
+        let stricter = StalenessPolicy { alpha: 0.05, ..StalenessPolicy::default() };
+        assert_ne!(base, question(&stricter, b"baseline", 1));
+        assert_ne!(base, question(&policy, b"baselinf", 1));
+        assert_ne!(base, question(&policy, b"baseline", 2));
+        assert_ne!(
+            staleness_question("antecedent.staleness.baseline.v2", &policy, &[]),
+            staleness_question("antecedent.staleness.baseline.v2", &stricter, &[])
+        );
+    }
 }

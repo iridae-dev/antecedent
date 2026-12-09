@@ -22,7 +22,8 @@ use super::propagation_chain::{
     compile_propagation_chain_within_program,
 };
 use super::propagation_chain_decision::{ChainDecisionError, admit_chain_dependency};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::Declaration;
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram, ProgramCell};
 use crate::planner::{PlanStage, PlanView};
 use crate::support::unit::{SupportKey, UnitId, require_program};
@@ -235,6 +236,14 @@ fn prepare_robust_decision(
     Ok(ChainRobustDecisionPlan { chain, contract, lowered })
 }
 
+/// The question of one execution: the identity of the compiled program.
+fn execute_question(program: &antecedent_core::SemanticDigest) -> [u8; 32] {
+    let mut declaration =
+        Declaration::new("antecedent.propagation_chain_robust_decision.execute.v2");
+    declaration.field("program", program);
+    declaration.finish()
+}
+
 impl ChainRobustDecisionPlan {
     /// Every layer of the combined compiler program.
     #[must_use]
@@ -261,10 +270,7 @@ impl ChainRobustDecisionPlan {
             ctx,
             ProgramCell::ChainRobustDecision,
             "ChainRobustDecisionPlan::execute",
-            rendered_question(
-                "antecedent.propagation_chain_robust_decision.execute.v1",
-                &[&self.lowered.identity()],
-            ),
+            execute_question(&self.lowered.identity()),
         )
         .map_err(|error| super::propagation_chain::unsupported(&error))?;
         admit_chain_dependency(ctx)?;
@@ -555,6 +561,18 @@ fn replay_chain_robust_decision(
         ));
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn an_execution_question_binds_the_program_identity() {
+        let program = |byte: u8| antecedent_core::SemanticDigest::from_bytes([byte; 32]);
+        assert_eq!(execute_question(&program(1)), execute_question(&program(1)));
+        assert_ne!(execute_question(&program(1)), execute_question(&program(2)));
+    }
 }
 
 #[cfg(test)]

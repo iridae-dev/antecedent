@@ -118,6 +118,15 @@ impl CountCoverageCandidate {
     }
 }
 
+/// The identity of one coverage candidate: the event kind.
+fn coverage_candidate_question(kind: usize) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.event_count_interval.coverage_candidate.v2",
+    );
+    d.field("kind", &kind);
+    d.finish()
+}
+
 impl PreparedEventForecast {
     /// Compute an interval candidate for a coverage experiment. This carries no coverage claim.
     ///
@@ -132,10 +141,7 @@ impl PreparedEventForecast {
             ctx,
             crate::planner::lowered::ProgramCell::EventCountInterval,
             "antecedent.PreparedEventForecast.count_coverage_candidate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.event_count_interval.coverage_candidate.v1",
-                &[&kind],
-            ),
+            coverage_candidate_question(kind),
         )
         .map_err(crate::error::CausalError::from)?;
         let candidate = self.compute_count_candidate(kind, ctx)?;
@@ -598,5 +604,16 @@ mod tests {
             total += smoothed_rank_share(&paths, pooled[left_out]);
         }
         assert!((total / pooled.len() as f64 - 0.90).abs() < 1e-12, "{total}");
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::coverage_candidate_question;
+
+    #[test]
+    fn the_coverage_candidate_question_is_deterministic_and_binds_the_kind() {
+        assert_eq!(coverage_candidate_question(1), coverage_candidate_question(1));
+        assert_ne!(coverage_candidate_question(1), coverage_candidate_question(2));
     }
 }

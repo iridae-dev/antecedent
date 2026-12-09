@@ -1,7 +1,8 @@
 //! Exact finite posterior from row-identified, partially observed joint data.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::observation_posterior::{FiniteBayesInput, finite_posterior};
-use super::supplied_terminal::{enter_family, rendered_question};
+use super::supplied_identity::{Declaration, Wire};
+use super::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_contract::InferenceBasis;
 use antecedent_core::{CanonicalWriter, ExecutionContext};
@@ -167,11 +168,42 @@ pub struct ResultLaw {
     pub source_identity: String,
 }
 
+/// The question the finite joint posterior answers: every declared field of the request. The
+/// measurement artifact's bytes are identified by their retained and model identities.
+fn evaluate_question(request: &Request) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.finite_joint_observation.evaluate.v2");
+    d.field("populations", &request.populations)
+        .field("target_population", &request.target_population)
+        .field("iid_assumption", &request.iid_assumption)
+        .field("missingness_assumption", &request.missingness_assumption)
+        .field("transport_assumption", &request.transport_assumption)
+        .field("variables", &Wire(&request.variables))
+        .field("rows", &Wire(&request.rows))
+        .field("hypotheses", &request.hypotheses)
+        .field("prior", &request.prior)
+        .field("projections", &Wire(&request.projections));
+    match &request.measurement {
+        None => {
+            d.field("measurement", &None::<String>);
+        }
+        Some(binding) => {
+            d.field("measurement", &Some(&binding.retained_identity))
+                .field("measurement_model", &binding.model_identity)
+                .field("reference_variable", &binding.reference_variable)
+                .field("recorded_variable", &binding.recorded_variable)
+                .field("reference_levels", &binding.reference_levels.map(u64::from).to_vec())
+                .field("recorded_levels", &binding.recorded_levels.map(u64::from).to_vec())
+                .field("validation_population", &binding.validation_population);
+        }
+    }
+    d.finish()
+}
+
 /// Evaluate using the existing finite-posterior owner. Participant keys are not inferred.
 /// # Errors
 /// Invalid model, duplicate participant, incompatible coordinates, impossible data or cancellation.
 pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
-    // The program question renders the declaration, so charge its size first.
+    // The program question encodes the whole declaration, so charge its size first.
     let table_values = request
         .hypotheses
         .iter()
@@ -190,38 +222,11 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, 
             "finite joint source declaration exceeds the execution resource limits",
         ));
     }
-    // The measurement artifact bytes are identified by their retained and model identities.
-    let measurement = request.measurement.as_ref().map(|binding| {
-        (
-            &binding.retained_identity,
-            &binding.model_identity,
-            binding.reference_variable,
-            binding.recorded_variable,
-            binding.reference_levels,
-            binding.recorded_levels,
-            &binding.validation_population,
-        )
-    });
     let (ctx, publication) = enter_family(
         ctx,
         ProgramCell::FiniteJointObservationDecision,
         "antecedent.analysis.finite_joint_observation.evaluate",
-        rendered_question(
-            "antecedent.finite_joint_observation.evaluate.v1",
-            &[
-                &request.populations,
-                &request.target_population,
-                &request.iid_assumption,
-                &request.missingness_assumption,
-                &request.transport_assumption,
-                &request.variables,
-                &request.rows,
-                &request.hypotheses,
-                &request.prior,
-                &request.projections,
-                &measurement,
-            ],
-        ),
+        evaluate_question(request),
     )
     .map_err(family_refusal)?;
     publication.finish(evaluate_declared(request, &ctx))
@@ -951,5 +956,65 @@ mod tests {
         request.rows[1].key = "b".into();
         let limited = ctx.with_composition_work_limit(1);
         assert!(evaluate(&request, &limited).err().unwrap().to_string().contains("exceeds"));
+    }
+
+    fn question_request() -> Request {
+        Request {
+            populations: vec!["target".into()],
+            target_population: "target".into(),
+            iid_assumption: "iid".into(),
+            missingness_assumption: "mar".into(),
+            transport_assumption: None,
+            variables: vec![Variable {
+                id: "x".into(),
+                role: "outcome".into(),
+                levels: vec!["0".into(), "1".into()],
+            }],
+            rows: vec![Row {
+                population: "target".into(),
+                namespace: "ns".into(),
+                key: "a".into(),
+                values: vec![Some(1)],
+            }],
+            hypotheses: vec![vec![vec![0.5, 0.5]], vec![vec![0.25, 0.75]]],
+            prior: vec![0.5, 0.5],
+            projections: vec![],
+            measurement: None,
+        }
+    }
+
+    #[test]
+    fn the_evaluation_question_is_deterministic_and_binds_every_declared_field() {
+        let base = evaluate_question(&question_request());
+        assert_eq!(base, evaluate_question(&question_request()));
+        let mut changed = question_request();
+        changed.hypotheses[1][0][1] = 0.8;
+        assert_ne!(base, evaluate_question(&changed));
+        let mut changed = question_request();
+        changed.prior = vec![0.4, 0.6];
+        assert_ne!(base, evaluate_question(&changed));
+        let mut changed = question_request();
+        changed.rows[0].values = vec![Some(0)];
+        assert_ne!(base, evaluate_question(&changed));
+        let mut changed = question_request();
+        changed.iid_assumption = "other".into();
+        assert_ne!(base, evaluate_question(&changed));
+        let mut bound = question_request();
+        bound.measurement = Some(MeasurementBinding {
+            artifact: vec![1],
+            retained_identity: "retained".into(),
+            model_identity: "model".into(),
+            reference_variable: 0,
+            recorded_variable: 0,
+            reference_levels: [0, 1],
+            recorded_levels: [0, 1],
+            validation_population: "target".into(),
+        });
+        let with_binding = evaluate_question(&bound);
+        assert_ne!(base, with_binding);
+        if let Some(binding) = bound.measurement.as_mut() {
+            binding.model_identity = "other".into();
+        }
+        assert_ne!(with_binding, evaluate_question(&bound));
     }
 }

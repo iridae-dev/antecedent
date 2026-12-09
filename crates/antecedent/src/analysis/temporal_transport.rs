@@ -14,7 +14,8 @@ use std::collections::BTreeMap;
 
 use super::StudyBuilder;
 use super::transport_common::{EvidenceSearch, estimate_err};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, SetOf, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::scientific_target::{HistoryIndexedTargetLaw, ScientificTarget};
 use antecedent_core::{EvidenceCatalog, ExecutionContext, Value, VariableId, reason_code};
@@ -162,6 +163,108 @@ impl StudyBuilder {
     }
 }
 
+/// Every premise of one prepared sequence, as plain values: the unrolled graph and selections,
+/// the slots, the coordinates, the question, the action sequence, the budgets, the evidence
+/// catalog, the supplied laws and the evaluated request.
+struct SequenceIdentity {
+    graph: antecedent_graph::admg::Admg,
+    selections: Vec<VariableId>,
+    baseline: Vec<VariableId>,
+    covariates: Vec<Vec<VariableId>>,
+    actions: Vec<VariableId>,
+    outcome: VariableId,
+    coordinates: Vec<antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire>,
+    source: String,
+    target: String,
+    sequence: Vec<antecedent_io::query_wire::ValueWire>,
+    search_operations: usize,
+    search_depth: usize,
+    search_memory_bytes: Option<u64>,
+    catalog: [u8; 32],
+    provider: &'static str,
+    laws: Result<Vec<antecedent_io::exact_law_wire::ExactLawWire>, ()>,
+    max_support_rows: usize,
+    request: Vec<(u32, antecedent_io::query_wire::ValueWire)>,
+    operation_limit: usize,
+    depth_limit: usize,
+}
+
+impl SequenceIdentity {
+    fn of(prepared: &PreparedTemporalSequence, catalog: &EvidenceCatalog) -> Self {
+        use antecedent_io::query_wire::ValueWire;
+        use antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire;
+        let decision = prepared.decision();
+        let slots = decision.spec.slots();
+        let mut coordinates: Vec<_> =
+            decision.spec.schema().iter().map(ScenarioCoordinateWire::from_coordinate).collect();
+        coordinates.sort_by_key(|coordinate| coordinate.variable);
+        let mut writer = antecedent_core::CanonicalWriter::new(
+            "antecedent.transport.two_step_temporal.catalog.v1",
+        );
+        antecedent_core::CanonicalEncode::encode(catalog, &mut writer);
+        Self {
+            graph: decision.spec.diagram().causal_graph().clone(),
+            selections: decision.spec.diagram().selection_targets().to_vec(),
+            baseline: slots.baseline.clone(),
+            covariates: slots.covariates.clone(),
+            actions: slots.actions.clone(),
+            outcome: slots.outcome,
+            coordinates,
+            source: decision.query.source.to_string(),
+            target: decision.query.target.to_string(),
+            sequence: decision.sequence.iter().map(ValueWire::from_value).collect(),
+            search_operations: decision.limits.budget.operations,
+            search_depth: decision.limits.budget.depth,
+            search_memory_bytes: decision.limits.memory_limit_bytes,
+            catalog: writer.finish(),
+            provider: prepared.provider(),
+            laws: super::transport_common::law_wires(prepared.data()).map_err(|_| ()),
+            max_support_rows: prepared.data().max_support_rows(),
+            request: super::transport_common::assignments(prepared.request()),
+            operation_limit: prepared.limits().operations,
+            depth_limit: prepared.limits().depth,
+        }
+    }
+}
+
+impl Canonical for SequenceIdentity {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        self.graph.encode(out);
+        SetOf(&self.selections).encode(out);
+        SetOf(&self.baseline).encode(out);
+        out.word(self.covariates.len() as u64);
+        for group in &self.covariates {
+            SetOf(group).encode(out);
+        }
+        self.actions.encode(out);
+        self.outcome.encode(out);
+        Wire(&self.coordinates).encode(out);
+        self.source.encode(out);
+        self.target.encode(out);
+        Wire(&self.sequence).encode(out);
+        self.search_operations.encode(out);
+        self.search_depth.encode(out);
+        self.search_memory_bytes.encode(out);
+        out.bytes(&self.catalog);
+        out.text(self.provider);
+        match &self.laws {
+            Ok(laws) => Wire(laws).encode(out),
+            Err(()) => crate::analysis::supplied_identity::unencodable(out, "supplied laws"),
+        }
+        self.max_support_rows.encode(out);
+        Wire(&self.request).encode(out);
+        self.operation_limit.encode(out);
+        self.depth_limit.encode(out);
+    }
+}
+
+/// The identity of one two-step temporal estimate.
+fn two_step_question(identity: &SequenceIdentity) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.transport.two_step_temporal.v2");
+    d.field("sequence", identity);
+    d.finish()
+}
+
 impl PreparedTemporalTransport {
     /// Evaluate the whole sequence's history-aware functional.
     ///
@@ -173,7 +276,7 @@ impl PreparedTemporalTransport {
             ctx,
             ProgramCell::TwoStepTemporalEstimate,
             "PreparedTemporalTransport::estimate",
-            rendered_question("antecedent.transport.two_step_temporal.v1", &[self]),
+            two_step_question(&SequenceIdentity::of(&self.inner, &self.catalog)),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         publication.finish(self.inner.evaluate(ctx).map_err(estimate_err))
@@ -329,4 +432,61 @@ fn marginal_history_law(
     }
     HistoryIndexedTargetLaw::new(law.snapshot_identity(), coordinates.iter().copied(), merged)
         .map_err(|error| law_refusal(TARGET_LAW_MISMATCH, &error.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use antecedent_io::query_wire::ValueWire;
+    use antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire;
+
+    fn identity(action: i64, operations: usize) -> SequenceIdentity {
+        let v = VariableId::from_raw;
+        SequenceIdentity {
+            graph: antecedent_graph::admg::Admg::with_variables(3),
+            selections: vec![v(2)],
+            baseline: vec![v(0)],
+            covariates: vec![vec![], vec![v(1)]],
+            actions: vec![v(0), v(1)],
+            outcome: v(2),
+            coordinates: vec![ScenarioCoordinateWire {
+                variable: 0,
+                name: "a".into(),
+                domain: "binary".into(),
+                cardinality: None,
+                unit: None,
+            }],
+            source: "source".into(),
+            target: "target".into(),
+            sequence: vec![ValueWire::from_value(&Value::Int64(action))],
+            search_operations: operations,
+            search_depth: 4,
+            search_memory_bytes: None,
+            catalog: [1; 32],
+            provider: "supplied_exact",
+            laws: Ok(vec![]),
+            max_support_rows: 100,
+            request: vec![],
+            operation_limit: 1000,
+            depth_limit: 8,
+        }
+    }
+
+    #[test]
+    fn the_two_step_question_is_deterministic_and_binds_the_premises() {
+        let base = two_step_question(&identity(1, 500));
+        assert_eq!(base, two_step_question(&identity(1, 500)));
+        assert_ne!(base, two_step_question(&identity(0, 500)));
+        assert_ne!(base, two_step_question(&identity(1, 501)));
+        let mut changed = identity(1, 500);
+        changed.catalog = [2; 32];
+        assert_ne!(base, two_step_question(&changed));
+        let mut changed = identity(1, 500);
+        changed.target = "other".into();
+        assert_ne!(base, two_step_question(&changed));
+        let mut changed = identity(1, 500);
+        changed.max_support_rows = 101;
+        assert_ne!(base, two_step_question(&changed));
+    }
 }

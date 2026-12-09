@@ -573,10 +573,7 @@ impl TransportedMechanismComposition {
             ctx,
             crate::planner::lowered::ProgramCell::FittedMechanismQuery,
             "TransportedMechanismComposition::export",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.transport.fitted_mechanism_query.v1",
-                &[&self.inner.model().spec(), &query],
-            ),
+            fitted_mechanism_question(self.inner.model().spec(), &query),
         )
         .map_err(|error| MechanismCompositionRefusal {
             refusals: vec![ExternalRefusal::new(error.code(), "export", error.detail)],
@@ -613,6 +610,22 @@ impl TransportedMechanismComposition {
     }
 }
 
+/// Identity of one fitted mechanism query: the canonical premises wire of the composition and
+/// the query wire.
+fn fitted_mechanism_question(
+    spec: &antecedent_model::compose::ComposedModelSpec,
+    query: &CompositionQueryWire,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Wire};
+    let premises =
+        antecedent_io::mechanism_composition_artifact::MechanismCompositionPremisesWire::from_spec(
+            spec,
+        );
+    let mut d = Declaration::new("antecedent.transport.fitted_mechanism_query.v2");
+    d.field("premises", &Wire(&premises)).field("query", &Wire(query));
+    d.finish()
+}
+
 /// Recompute the transport and require its identity to be the retained one.
 ///
 /// The fresh-consumer path: the receipt is re-derived from the prepared composition and
@@ -642,4 +655,40 @@ pub fn verify_mechanism_transport(
         ));
     }
     Ok(transported)
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_model::compose::ComposedModelSpec;
+
+    fn spec(population: &str) -> ComposedModelSpec {
+        ComposedModelSpec {
+            target: MechanismContext {
+                population: population.to_owned(),
+                regime: "observational".to_owned(),
+            },
+            mechanisms: vec![],
+            edges: vec![],
+            invariances: vec![],
+            selection_diagrams: vec![],
+            dependence: PosteriorDependence::Unknown,
+            admit_declared_mechanisms: false,
+        }
+    }
+
+    fn query(value: f64) -> CompositionQueryWire {
+        CompositionQueryWire::GaussianInterventionLaw {
+            interventions: vec![("x".to_owned(), value)],
+            outcome: "y".to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_fitted_mechanism_question_binds_the_composition_and_the_query() {
+        let base = fitted_mechanism_question(&spec("a"), &query(1.0));
+        assert_eq!(base, fitted_mechanism_question(&spec("a"), &query(1.0)));
+        assert_ne!(base, fitted_mechanism_question(&spec("b"), &query(1.0)));
+        assert_ne!(base, fitted_mechanism_question(&spec("a"), &query(2.0)));
+    }
 }

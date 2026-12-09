@@ -150,6 +150,26 @@ pub fn describe_artifact(kind: NodeKind, bytes: &[u8]) -> Result<ArtifactDescrip
     }
 }
 
+/// Identity of the mean decision export: the contract, the source bytes and the artifact id.
+fn mean_decision_question(
+    contract: &antecedent_design::decision_contract::DecisionContract,
+    source: &[u8],
+    artifact_id: &str,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest};
+    let mut d = Declaration::new("antecedent.composition.mean_decision_bytes.v2");
+    d.field("contract", contract)
+        .field(
+            "source",
+            &Digest(antecedent_core::CanonicalWriter::digest_bytes(
+                "antecedent.composition.mean_decision_source.v1",
+                source,
+            )),
+        )
+        .field("artifact_id", artifact_id);
+    d.finish()
+}
+
 /// Export an affine decision from a verified mean-only claim or counterfactual transport point.
 ///
 /// # Errors
@@ -162,10 +182,7 @@ pub fn mean_decision_bytes(
     let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
         crate::planner::lowered::ProgramCell::CompositionVerifiers,
         "composition::mean_decision_bytes",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.composition.mean_decision_bytes.v1",
-            &[&source, &artifact_id],
-        ),
+        mean_decision_question(contract, source, artifact_id),
     )
     .map_err(|unsupported| NodeFailure {
         stage: BundleStage::UnsupportedLaw,
@@ -4615,3 +4632,27 @@ mod site_tests;
 #[path = "composition_sequential_bundle.rs"]
 mod sequential_live;
 pub use sequential_live::*;
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_design::decision_contract::DecisionContract;
+
+    #[test]
+    fn the_mean_decision_question_binds_the_source_and_the_artifact_id() {
+        let contract = DecisionContract {
+            actions: vec![],
+            utility_units: "u".to_owned(),
+            criterion:
+                antecedent_design::decision_contract::DecisionCriterion::PosteriorExpectedUtility,
+            constraints: vec![],
+            target_population: "p".to_owned(),
+            horizon: 1,
+            structural_policy: antecedent_design::decision_contract::StructuralPolicy::Maximin,
+        };
+        let base = mean_decision_question(&contract, b"source", "id");
+        assert_eq!(base, mean_decision_question(&contract, b"source", "id"));
+        assert_ne!(base, mean_decision_question(&contract, b"sourcf", "id"));
+        assert_ne!(base, mean_decision_question(&contract, b"source", "id2"));
+    }
+}

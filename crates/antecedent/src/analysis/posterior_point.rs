@@ -5,8 +5,9 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::EstimationError;
-use antecedent_estimate::categorical_treatment::CategoricalTreatmentInput;
-use antecedent_estimate::categorical_treatment::CategoricalTreatmentSpec;
+use antecedent_estimate::categorical_treatment::{
+    CategoricalTreatmentInput, CategoricalTreatmentSpec, LevelScale, MonotonicityDirection,
+};
 use antecedent_estimate::mechanism_discrepancy::MechanismSummary;
 use antecedent_estimate::posterior_mean::{
     DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, ScalarNamespace, ScoreNamespace,
@@ -19,19 +20,345 @@ use antecedent_estimate::posterior_mean::{
 use antecedent_estimate::vector_treatment::{DesignSummary, VectorTreatmentInput};
 use antecedent_validate::msm_sensitivity::{MsmStratum, msm_dirichlet_posterior};
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
-use std::fmt::Debug;
+use antecedent_core::CanonicalWriter;
+use antecedent_estimate::vector_treatment::{NamedColumn, TreatmentColumn};
 
 fn publish<T>(
     ctx: &ExecutionContext,
     cell: ProgramCell,
     entry: &'static str,
-    inputs: &[&dyn Debug],
+    question: [u8; 32],
     value: Result<T, EstimationError>,
 ) -> Result<T, EstimationError> {
-    let (_scoped, publication) = enter_family(ctx, cell, entry, rendered_question(entry, inputs))?;
+    let (_scoped, publication) = enter_family(ctx, cell, entry, question)?;
     publication.finish(value)
+}
+
+fn declaration(entry: &str) -> Declaration {
+    Declaration::new(&format!("{entry}.v2"))
+}
+
+/// A posterior request, by variant and scale.
+struct Request(PosteriorRequest);
+
+impl Canonical for Request {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match self.0 {
+            PosteriorRequest::IndependentNormal { scale } => {
+                out.text("independent_normal").real(scale);
+            }
+            PosteriorRequest::MappedCoefficient => {
+                out.text("mapped_coefficient");
+            }
+            PosteriorRequest::ExternalPower => {
+                out.text("external_power");
+            }
+            PosteriorRequest::CredibleBand => {
+                out.text("credible_band");
+            }
+        }
+    }
+}
+
+fn quadratic_label(namespace: LocalQuadraticNamespace) -> &'static str {
+    match namespace {
+        LocalQuadraticNamespace::QuadraticDose => "quadratic_dose",
+        LocalQuadraticNamespace::DoseGrid => "dose_grid",
+    }
+}
+
+fn score_label(namespace: ScoreNamespace) -> &'static str {
+    match namespace {
+        ScoreNamespace::Penalized => "penalized",
+        ScoreNamespace::Clustered => "clustered",
+        ScoreNamespace::BatchRetarget => "batch_retarget",
+        ScoreNamespace::LearnedContinuous => "learned_continuous",
+        ScoreNamespace::SmoothedDose => "smoothed_dose",
+    }
+}
+
+fn scalar_label(namespace: ScalarNamespace) -> &'static str {
+    match namespace {
+        ScalarNamespace::Refresh => "refresh",
+        ScalarNamespace::Constancy => "constancy",
+        ScalarNamespace::ScenarioCovariance => "scenario_covariance",
+    }
+}
+
+fn dirichlet_label(namespace: DirichletNamespace) -> &'static str {
+    match namespace {
+        DirichletNamespace::Decision => "decision",
+        DirichletNamespace::FunctionalInverse => "functional_inverse",
+        DirichletNamespace::FiniteActionInverse => "finite_action_inverse",
+        DirichletNamespace::BinaryRecovery => "binary_recovery",
+        DirichletNamespace::ChainRecovery => "chain_recovery",
+        DirichletNamespace::MultiSource => "multi_source",
+        DirichletNamespace::TwoStepTemporal => "two_step_temporal",
+        DirichletNamespace::AdmgConditional => "admg_conditional",
+        DirichletNamespace::InitialState => "initial_state",
+        DirichletNamespace::Msm => "msm",
+    }
+}
+
+/// Named columns, each by its name and every value.
+struct Columns<'a>(&'a [NamedColumn<'a>]);
+
+impl Canonical for Columns<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for column in self.0 {
+            out.text(&column.name).reals(&column.values);
+        }
+    }
+}
+
+/// Treatment columns: name, values, adjustment set and snapshot of each.
+struct Treatments<'a>(&'a [TreatmentColumn<'a>]);
+
+impl Canonical for Treatments<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for column in self.0 {
+            out.text(&column.name).reals(&column.values);
+            out.word(column.adjustment_set.len() as u64);
+            for name in &column.adjustment_set {
+                out.text(name);
+            }
+            out.text(&column.row_snapshot);
+        }
+    }
+}
+
+/// A design summary's sufficient statistics.
+struct Design<'a>(&'a DesignSummary);
+
+impl Canonical for Design<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.word(self.0.n_rows as u64).word(self.0.first_treatment as u64);
+        out.reals(&self.0.gram).reals(&self.0.xty).real(self.0.rss);
+    }
+}
+
+/// A mechanism summary: label, measurement contract and sufficient statistics.
+struct Mechanism<'a>(&'a MechanismSummary);
+
+impl Canonical for Mechanism<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let summary = self.0;
+        out.text(&summary.label);
+        out.text(&summary.measurement.node)
+            .text(&summary.measurement.node_unit)
+            .text(&summary.measurement.protocol_id);
+        out.word(summary.measurement.parents.len() as u64);
+        for parent in &summary.measurement.parents {
+            out.text(&parent.name).text(&parent.unit);
+        }
+        out.word(summary.n as u64);
+        out.reals(&summary.xtx).reals(&summary.xty).real(summary.yty);
+    }
+}
+
+/// Strata: mass, propensity and both outcome laws of each.
+struct Strata<'a>(&'a [MsmStratum]);
+
+impl Canonical for Strata<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for stratum in self.0 {
+            out.real(stratum.mass).real(stratum.propensity);
+            out.reals(&stratum.treated.values).reals(&stratum.treated.probabilities);
+            out.reals(&stratum.control.values).reals(&stratum.control.probabilities);
+        }
+    }
+}
+
+fn vector_treatment_question(input: &VectorTreatmentInput, request: PosteriorRequest) -> [u8; 32] {
+    let mut d = declaration("posterior_point::vector_treatment");
+    d.field("outcome", &*input.outcome)
+        .field("row_snapshot", &*input.row_snapshot)
+        .field("adjustment", &Columns(&input.adjustment))
+        .field("treatments", &Treatments(&input.treatments))
+        .field("request", &Request(request));
+    d.finish()
+}
+
+fn categorical_treatment_question(
+    input: &CategoricalTreatmentInput,
+    spec: &CategoricalTreatmentSpec,
+    request: PosteriorRequest,
+) -> [u8; 32] {
+    let mut d = declaration("posterior_point::categorical_treatment");
+    d.field("outcome", &*input.outcome)
+        .field("row_snapshot", &*input.row_snapshot)
+        .field("adjustment", &Columns(&input.adjustment))
+        .field("levels", &*input.levels)
+        .field("declared_levels", &spec.declared_levels)
+        .field(
+            "scale",
+            match spec.scale {
+                LevelScale::Unordered => "unordered",
+                LevelScale::Ordered => "ordered",
+            },
+        )
+        .field("reference", &spec.reference)
+        .field("min_level_rows", &spec.min_level_rows)
+        .field("pairwise", &spec.pairwise)
+        .field(
+            "monotonicity",
+            match spec.monotonicity {
+                None => "none",
+                Some(MonotonicityDirection::NonDecreasing) => "non_decreasing",
+                Some(MonotonicityDirection::NonIncreasing) => "non_increasing",
+            },
+        )
+        .field("covariance", spec.covariance.as_str())
+        .field("request", &Request(request));
+    d.finish()
+}
+
+fn local_quadratic_question(
+    dose: &[f64],
+    outcome: &[f64],
+    at: f64,
+    bandwidth: f64,
+    request: PosteriorRequest,
+    namespace: LocalQuadraticNamespace,
+) -> [u8; 32] {
+    let mut d = declaration("posterior_point::local_quadratic");
+    d.field("dose", dose)
+        .field("outcome", outcome)
+        .field("at", &at)
+        .field("bandwidth", &bandwidth)
+        .field("request", &Request(request))
+        .field("namespace", quadratic_label(namespace));
+    d.finish()
+}
+
+fn dirichlet_question(
+    entry: &str,
+    weights: &[f64],
+    request: PosteriorRequest,
+    namespace: DirichletNamespace,
+) -> [u8; 32] {
+    let mut d = declaration(entry);
+    d.field("weights", weights)
+        .field("request", &Request(request))
+        .field("namespace", dirichlet_label(namespace));
+    d.finish()
+}
+
+fn normal_mean_question(
+    values: &[f64],
+    request: PosteriorRequest,
+    namespace: ScalarNamespace,
+) -> [u8; 32] {
+    let mut d = declaration("posterior_point::normal_mean");
+    d.field("values", values)
+        .field("request", &Request(request))
+        .field("namespace", scalar_label(namespace));
+    d.finish()
+}
+
+fn known_variance_question(
+    point: f64,
+    variance: f64,
+    request: PosteriorRequest,
+    namespace: ScalarNamespace,
+) -> [u8; 32] {
+    let mut d = declaration("posterior_point::known_variance");
+    d.field("point", &point)
+        .field("variance", &variance)
+        .field("request", &Request(request))
+        .field("namespace", scalar_label(namespace));
+    d.finish()
+}
+
+fn covariance_entries_question(
+    entries: &[f64],
+    sampling_variances: &[f64],
+    request: PosteriorRequest,
+) -> [u8; 32] {
+    let mut d = declaration("posterior_point::covariance_entries");
+    d.field("entries", entries)
+        .field("sampling_variances", sampling_variances)
+        .field("request", &Request(request));
+    d.finish()
+}
+
+fn score_contrast_question(
+    control: &[f64],
+    treated: &[f64],
+    request: PosteriorRequest,
+    namespace: ScoreNamespace,
+) -> [u8; 32] {
+    let mut d = declaration("posterior_point::score_contrast");
+    d.field("control", control)
+        .field("treated", treated)
+        .field("request", &Request(request))
+        .field("namespace", score_label(namespace));
+    d.finish()
+}
+
+fn mechanism_coefficients_question(
+    summary: &MechanismSummary,
+    request: PosteriorRequest,
+) -> [u8; 32] {
+    let mut d = declaration("posterior_point::mechanism_coefficients");
+    d.field("summary", &Mechanism(summary)).field("request", &Request(request));
+    d.finish()
+}
+
+fn learned_continuous_question(scores: &[f64], request: PosteriorRequest) -> [u8; 32] {
+    let mut d = declaration("posterior_point::learned_continuous");
+    d.field("scores", scores).field("request", &Request(request));
+    d.finish()
+}
+
+fn smoothed_dose_question(grids: &[Vec<f64>], request: PosteriorRequest) -> [u8; 32] {
+    let mut d = declaration("posterior_point::smoothed_dose");
+    d.field("grids", grids).field("request", &Request(request));
+    d.finish()
+}
+
+struct Designs<'a>(&'a [DesignSummary]);
+
+impl Canonical for Designs<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for design in self.0 {
+            Design(design).encode(out);
+        }
+    }
+}
+
+fn latent_class_question(designs: &[DesignSummary], request: PosteriorRequest) -> [u8; 32] {
+    let mut d = declaration("posterior_point::latent_class");
+    d.field("designs", &Designs(designs)).field("request", &Request(request));
+    d.finish()
+}
+
+fn mediation_coefficients_question(
+    mediator: &DesignSummary,
+    outcome: &DesignSummary,
+    request: PosteriorRequest,
+) -> [u8; 32] {
+    let mut d = declaration("posterior_point::mediation_coefficients");
+    d.field("mediator", &Design(mediator))
+        .field("outcome", &Design(outcome))
+        .field("request", &Request(request));
+    d.finish()
+}
+
+fn marginal_structural_model_question(
+    strata: &[MsmStratum],
+    request: PosteriorRequest,
+) -> [u8; 32] {
+    let mut d = declaration("posterior_point::marginal_structural_model");
+    d.field("strata", &Strata(strata)).field("request", &Request(request));
+    d.finish()
 }
 
 fn quadratic_cell(namespace: LocalQuadraticNamespace) -> ProgramCell {
@@ -87,7 +414,7 @@ pub fn vector_treatment(
         ctx,
         ProgramCell::VectorTreatmentBayesian,
         "posterior_point::vector_treatment",
-        &[input, &request],
+        vector_treatment_question(input, request),
         vector_treatment_posterior(input, request),
     )
 }
@@ -106,7 +433,7 @@ pub fn categorical_treatment(
         ctx,
         ProgramCell::CategoricalTreatmentBayesian,
         "posterior_point::categorical_treatment",
-        &[input, spec, &request],
+        categorical_treatment_question(input, spec, request),
         categorical_treatment_posterior(input, spec, request),
     )
 }
@@ -128,7 +455,7 @@ pub fn local_quadratic(
         ctx,
         quadratic_cell(namespace),
         "posterior_point::local_quadratic",
-        &[&dose, &outcome, &at, &bandwidth, &request, &namespace],
+        local_quadratic_question(dose, outcome, at, bandwidth, request, namespace),
         local_quadratic_posterior(dose, outcome, at, bandwidth, request, namespace),
     )
 }
@@ -147,7 +474,7 @@ pub fn dirichlet_mean(
         ctx,
         dirichlet_cell(namespace),
         "posterior_point::dirichlet_mean",
-        &[&weights, &request, &namespace],
+        dirichlet_question("posterior_point::dirichlet_mean", weights, request, namespace),
         dirichlet_posterior_mean(weights, request, namespace),
     )
 }
@@ -166,7 +493,12 @@ pub fn dirichlet_supported(
         ctx,
         dirichlet_cell(namespace),
         "posterior_point::dirichlet_supported",
-        &[&probabilities, &request, &namespace],
+        dirichlet_question(
+            "posterior_point::dirichlet_supported",
+            probabilities,
+            request,
+            namespace,
+        ),
         dirichlet_supported_mean(probabilities, request, namespace),
     )
 }
@@ -185,7 +517,7 @@ pub fn normal_mean(
         ctx,
         scalar_cell(namespace),
         "posterior_point::normal_mean",
-        &[&values, &request, &namespace],
+        normal_mean_question(values, request, namespace),
         normal_mean_posterior(values, request, namespace),
     )
 }
@@ -205,7 +537,7 @@ pub fn known_variance(
         ctx,
         scalar_cell(namespace),
         "posterior_point::known_variance",
-        &[&point, &variance, &request, &namespace],
+        known_variance_question(point, variance, request, namespace),
         known_variance_posterior(point, variance, request, namespace),
     )
 }
@@ -224,7 +556,7 @@ pub fn covariance_entries(
         ctx,
         ProgramCell::SharedScenarioCovarianceBayesian,
         "posterior_point::covariance_entries",
-        &[&entries, &sampling_variances, &request],
+        covariance_entries_question(entries, sampling_variances, request),
         covariance_entry_posterior(entries, sampling_variances, request),
     )
 }
@@ -244,7 +576,7 @@ pub fn score_contrast(
         ctx,
         score_cell(namespace),
         "posterior_point::score_contrast",
-        &[&control, &treated, &request, &namespace],
+        score_contrast_question(control, treated, request, namespace),
         score_contrast_posterior(control, treated, request, namespace),
     )
 }
@@ -262,7 +594,7 @@ pub fn mechanism_coefficients(
         ctx,
         ProgramCell::MechanismDiscrepancyBayesian,
         "posterior_point::mechanism_coefficients",
-        &[summary, &request],
+        mechanism_coefficients_question(summary, request),
         mechanism_coefficient_posterior(summary, request),
     )
 }
@@ -280,7 +612,7 @@ pub fn learned_continuous(
         ctx,
         ProgramCell::LearnedContinuousTrialBayesian,
         "posterior_point::learned_continuous",
-        &[&scores, &request],
+        learned_continuous_question(scores, request),
         learned_continuous_score_posterior(scores, request),
     )
 }
@@ -298,7 +630,7 @@ pub fn smoothed_dose(
         ctx,
         ProgramCell::SmoothedDoseResponseBayesian,
         "posterior_point::smoothed_dose",
-        &[&grids, &request],
+        smoothed_dose_question(grids, request),
         smoothed_dose_score_posterior(grids, request),
     )
 }
@@ -316,7 +648,7 @@ pub fn latent_class(
         ctx,
         ProgramCell::LatentClassEffectsBayesian,
         "posterior_point::latent_class",
-        &[&designs, &request],
+        latent_class_question(designs, request),
         latent_class_effect_posterior(designs, request),
     )
 }
@@ -335,7 +667,7 @@ pub fn mediation_coefficients(
         ctx,
         ProgramCell::NonlinearMediationBayesian,
         "posterior_point::mediation_coefficients",
-        &[mediator, outcome, &request],
+        mediation_coefficients_question(mediator, outcome, request),
         mediation_coefficient_posterior(mediator, outcome, request),
     )
 }
@@ -353,7 +685,205 @@ pub fn marginal_structural_model(
         ctx,
         ProgramCell::MarginalStructuralModelBayesian,
         "posterior_point::marginal_structural_model",
-        &[&strata, &request],
+        marginal_structural_model_question(strata, request),
         msm_dirichlet_posterior(strata, request),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use antecedent_estimate::mechanism_discrepancy::{MechanismMeasurement, ParentSpec};
+    use antecedent_estimate::vector_treatment::VectorCovariance;
+    use antecedent_validate::msm_sensitivity::MsmOutcomeLaw;
+    use std::borrow::Cow;
+
+    const NORMAL: PosteriorRequest = PosteriorRequest::IndependentNormal { scale: 1.0 };
+
+    fn design(rss: f64) -> DesignSummary {
+        DesignSummary {
+            n_rows: 10,
+            first_treatment: 1,
+            gram: vec![10.0, 5.0, 5.0, 5.0],
+            xty: vec![3.0, 2.0],
+            rss,
+        }
+    }
+
+    #[test]
+    fn scalar_and_table_questions_are_deterministic_and_bind_every_input() {
+        let base = normal_mean_question(&[1.0, 2.0], NORMAL, ScalarNamespace::Refresh);
+        assert_eq!(base, normal_mean_question(&[1.0, 2.0], NORMAL, ScalarNamespace::Refresh));
+        assert_ne!(base, normal_mean_question(&[1.0, 2.5], NORMAL, ScalarNamespace::Refresh));
+        assert_ne!(base, normal_mean_question(&[1.0, 2.0], NORMAL, ScalarNamespace::Constancy));
+        assert_ne!(
+            base,
+            normal_mean_question(
+                &[1.0, 2.0],
+                PosteriorRequest::IndependentNormal { scale: 2.0 },
+                ScalarNamespace::Refresh
+            )
+        );
+        assert_ne!(
+            base,
+            normal_mean_question(
+                &[1.0, 2.0],
+                PosteriorRequest::ExternalPower,
+                ScalarNamespace::Refresh
+            )
+        );
+
+        let known = known_variance_question(0.5, 0.1, NORMAL, ScalarNamespace::Constancy);
+        assert_eq!(known, known_variance_question(0.5, 0.1, NORMAL, ScalarNamespace::Constancy));
+        assert_ne!(known, known_variance_question(0.5, 0.2, NORMAL, ScalarNamespace::Constancy));
+
+        let mean = dirichlet_question(
+            "posterior_point::dirichlet_mean",
+            &[1.0, 2.0],
+            NORMAL,
+            DirichletNamespace::Decision,
+        );
+        assert_eq!(
+            mean,
+            dirichlet_question(
+                "posterior_point::dirichlet_mean",
+                &[1.0, 2.0],
+                NORMAL,
+                DirichletNamespace::Decision
+            )
+        );
+        assert_ne!(
+            mean,
+            dirichlet_question(
+                "posterior_point::dirichlet_mean",
+                &[1.0, 3.0],
+                NORMAL,
+                DirichletNamespace::Decision
+            )
+        );
+        assert_ne!(
+            mean,
+            dirichlet_question(
+                "posterior_point::dirichlet_supported",
+                &[1.0, 2.0],
+                NORMAL,
+                DirichletNamespace::Decision
+            )
+        );
+
+        let quadratic = |at: f64| {
+            local_quadratic_question(
+                &[0.0, 1.0],
+                &[1.0, 2.0],
+                at,
+                0.5,
+                NORMAL,
+                LocalQuadraticNamespace::DoseGrid,
+            )
+        };
+        assert_eq!(quadratic(0.5), quadratic(0.5));
+        assert_ne!(quadratic(0.5), quadratic(0.6));
+
+        let covariance = covariance_entries_question(&[1.0], &[0.1], NORMAL);
+        assert_eq!(covariance, covariance_entries_question(&[1.0], &[0.1], NORMAL));
+        assert_ne!(covariance, covariance_entries_question(&[1.0], &[0.2], NORMAL));
+
+        let contrast = score_contrast_question(&[1.0], &[2.0], NORMAL, ScoreNamespace::Penalized);
+        assert_eq!(
+            contrast,
+            score_contrast_question(&[1.0], &[2.0], NORMAL, ScoreNamespace::Penalized)
+        );
+        assert_ne!(
+            contrast,
+            score_contrast_question(&[1.0], &[2.5], NORMAL, ScoreNamespace::Penalized)
+        );
+
+        let scores = learned_continuous_question(&[1.0, 2.0], NORMAL);
+        assert_eq!(scores, learned_continuous_question(&[1.0, 2.0], NORMAL));
+        assert_ne!(scores, learned_continuous_question(&[1.0, 2.1], NORMAL));
+
+        let grids = smoothed_dose_question(&[vec![1.0], vec![2.0]], NORMAL);
+        assert_eq!(grids, smoothed_dose_question(&[vec![1.0], vec![2.0]], NORMAL));
+        assert_ne!(grids, smoothed_dose_question(&[vec![1.0], vec![2.2]], NORMAL));
+    }
+
+    #[test]
+    fn summary_questions_are_deterministic_and_bind_every_input() {
+        let classes = latent_class_question(&[design(1.0), design(2.0)], NORMAL);
+        assert_eq!(classes, latent_class_question(&[design(1.0), design(2.0)], NORMAL));
+        assert_ne!(classes, latent_class_question(&[design(1.0), design(2.5)], NORMAL));
+
+        let mediation = mediation_coefficients_question(&design(1.0), &design(2.0), NORMAL);
+        assert_eq!(mediation, mediation_coefficients_question(&design(1.0), &design(2.0), NORMAL));
+        assert_ne!(mediation, mediation_coefficients_question(&design(1.0), &design(2.5), NORMAL));
+
+        let law =
+            |value: f64| MsmOutcomeLaw { values: vec![0.0, value], probabilities: vec![0.5, 0.5] };
+        let stratum = |value: f64| MsmStratum {
+            mass: 1.0,
+            propensity: 0.5,
+            treated: law(value),
+            control: law(0.5),
+        };
+        let strata = marginal_structural_model_question(&[stratum(1.0)], NORMAL);
+        assert_eq!(strata, marginal_structural_model_question(&[stratum(1.0)], NORMAL));
+        assert_ne!(strata, marginal_structural_model_question(&[stratum(1.5)], NORMAL));
+
+        let mechanism = |yty: f64| MechanismSummary {
+            label: "source".into(),
+            measurement: MechanismMeasurement {
+                node: "y".into(),
+                node_unit: "mmHg".into(),
+                parents: vec![ParentSpec { name: "x".into(), unit: "years".into() }],
+                protocol_id: "protocol".into(),
+            },
+            n: 10,
+            xtx: vec![10.0, 5.0, 5.0, 5.0],
+            xty: vec![3.0, 2.0],
+            yty,
+        };
+        let summary = mechanism_coefficients_question(&mechanism(4.0), NORMAL);
+        assert_eq!(summary, mechanism_coefficients_question(&mechanism(4.0), NORMAL));
+        assert_ne!(summary, mechanism_coefficients_question(&mechanism(4.5), NORMAL));
+    }
+
+    #[test]
+    fn treatment_questions_are_deterministic_and_bind_every_input() {
+        let vector = |outcome: f64, name: &'static str| VectorTreatmentInput {
+            outcome: Cow::Owned(vec![outcome, 1.0]),
+            row_snapshot: Cow::Borrowed("snapshot"),
+            adjustment: vec![NamedColumn::new("z", vec![0.0, 1.0])],
+            treatments: vec![TreatmentColumn {
+                name: Cow::Borrowed(name),
+                values: Cow::Owned(vec![0.0, 1.0]),
+                adjustment_set: vec![Cow::Borrowed("z")],
+                row_snapshot: Cow::Borrowed("snapshot"),
+            }],
+        };
+        let base = vector_treatment_question(&vector(0.0, "t"), NORMAL);
+        assert_eq!(base, vector_treatment_question(&vector(0.0, "t"), NORMAL));
+        assert_ne!(base, vector_treatment_question(&vector(0.5, "t"), NORMAL));
+        assert_ne!(base, vector_treatment_question(&vector(0.0, "u"), NORMAL));
+
+        let input = |outcome: f64| CategoricalTreatmentInput {
+            outcome: Cow::Owned(vec![outcome, 1.0]),
+            row_snapshot: Cow::Borrowed("snapshot"),
+            adjustment: vec![],
+            levels: Cow::Owned(vec!["a".to_owned(), "b".to_owned()]),
+        };
+        let spec = |reference: &str| CategoricalTreatmentSpec {
+            declared_levels: vec!["a".into(), "b".into()],
+            scale: LevelScale::Unordered,
+            reference: reference.into(),
+            min_level_rows: 1,
+            pairwise: vec![("a".into(), "b".into())],
+            monotonicity: None,
+            covariance: VectorCovariance::ModelBased,
+        };
+        let categorical = categorical_treatment_question(&input(0.0), &spec("a"), NORMAL);
+        assert_eq!(categorical, categorical_treatment_question(&input(0.0), &spec("a"), NORMAL));
+        assert_ne!(categorical, categorical_treatment_question(&input(0.5), &spec("a"), NORMAL));
+        assert_ne!(categorical, categorical_treatment_question(&input(0.0), &spec("b"), NORMAL));
+    }
 }

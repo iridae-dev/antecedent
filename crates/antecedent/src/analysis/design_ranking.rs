@@ -48,10 +48,11 @@ use antecedent_design::{
     GridUtility, SamplingPlan, StudyCost,
 };
 use antecedent_io::quantity_wire::ScientificQuantityWire;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::analysis::mechanism_revision::StackedDecisionPrior;
-use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Declaration, Wire};
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family};
 use crate::planner::PhysicalExecutionPlan;
 use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
@@ -116,7 +117,7 @@ fn default_max_candidates() -> usize {
 }
 
 /// The belief the decision is made under.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PriorDeclWire {
     /// Equally weighted draws of the scalar decision state.
@@ -162,7 +163,7 @@ pub enum PriorDeclWire {
 }
 
 /// The decision problem: terminal actions with `U(a, theta) = intercept_a + slope_a * theta`.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionDeclWire {
     /// Identity of the decision contract the problem implements.
@@ -193,7 +194,7 @@ pub struct DecisionDeclWire {
 }
 
 /// Utilities tabulated over the states a decision was evaluated at.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UtilityTableDeclWire {
     /// The evaluated states, distinct.
@@ -203,7 +204,7 @@ pub struct UtilityTableDeclWire {
 }
 
 /// Declared study cost.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CostDeclWire {
     /// Amount.
@@ -213,7 +214,7 @@ pub struct CostDeclWire {
 }
 
 /// Cost-to-utility mapping.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CostMapDeclWire {
     /// Unit study costs are declared in.
@@ -225,7 +226,7 @@ pub struct CostMapDeclWire {
 }
 
 /// Exact scientific request declared for one candidate's signal.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignalDeclWire {
     /// Prior identity the update consumes.
@@ -287,7 +288,7 @@ impl SignalDeclWire {
 }
 
 /// The law an external provider attests.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "mode", rename_all = "snake_case")]
 pub enum ExternalLawDeclWire {
     /// Predictive law over the prior draws, updated natively.
@@ -339,7 +340,7 @@ pub enum ExternalLawDeclWire {
 }
 
 /// The provider declared for a candidate.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ProviderDeclWire {
     /// Native Gaussian sample mean.
@@ -357,7 +358,7 @@ pub enum ProviderDeclWire {
 /// to the exact request evaluated; the `attested_*` fields state what the supplier's object
 /// was produced for (default: the candidate's own), so a supplier answering another
 /// candidate, prior or sample size is refused rather than silently rebound.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ExternalDeclWire {
     /// Provider service or model identity.
     pub provider_id: String,
@@ -392,7 +393,7 @@ pub struct ExternalDeclWire {
 }
 
 /// One candidate study.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CandidateDeclWire {
     /// Stable semantic identity.
@@ -411,7 +412,7 @@ pub struct CandidateDeclWire {
 }
 
 /// Monte Carlo ranking configuration.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MonteCarloDeclWire {
     /// Minimum batches before an early stop.
@@ -425,7 +426,7 @@ pub struct MonteCarloDeclWire {
 }
 
 /// A declared EVSI/ranking evaluation.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DesignRankingRequestWire {
     /// Decision problem.
@@ -1107,6 +1108,13 @@ impl DesignRankingEvaluation {
     }
 }
 
+/// The question of one ranking evaluation: the whole declared request, by its wire encoding.
+fn ranking_question(tag: &str, wire: &DesignRankingRequestWire) -> [u8; 32] {
+    let mut declaration = Declaration::new(tag);
+    declaration.field("request", &Wire(wire));
+    declaration.finish()
+}
+
 /// Evaluate every declared candidate's EVSI through the existing decision-regret path and
 /// seal the ranking, under the caller's `ctx`.
 ///
@@ -1128,7 +1136,7 @@ pub fn evaluate(
         ctx,
         ProgramCell::DesignRankingEvaluation,
         "design_ranking::evaluate",
-        rendered_question("antecedent.design_ranking_evaluation.v1", &[&wire]),
+        ranking_question("antecedent.design_ranking_evaluation.v2", &wire),
     )?;
     let prepared = Prepared::try_from(wire)?;
     let valuations = prepared.enter_valuations()?;
@@ -1193,7 +1201,7 @@ pub fn evaluate_for_study(
         ctx,
         ProgramCell::DesignRankingEvaluation,
         "design_ranking::evaluate_for_study",
-        rendered_question("antecedent.design_ranking_evaluate_for_study.v1", &[&wire]),
+        ranking_question("antecedent.design_ranking_evaluate_for_study.v2", &wire),
     )?;
     let prepared = Prepared::try_from(wire)?;
     let compiled = study
@@ -1370,5 +1378,47 @@ mod retained_tests {
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         let refused = consume_in_expecting(&bytes, &expectation, &ctx, &other).unwrap_err();
         assert!(format!("{refused:?}").contains(RETAINED_ARTIFACT_REFUSAL), "{refused:?}");
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn wire(variance: f64) -> DesignRankingRequestWire {
+        DesignRankingRequestWire {
+            decision: DecisionDeclWire {
+                contract_identity: "contract".into(),
+                state_quantity: None,
+                utility_unit: "points".into(),
+                action_ids: vec!["a".into(), "b".into()],
+                intercepts: vec![0.0, 1.0],
+                slopes: vec![1.0, 0.0],
+                utility_table: None,
+                aligned_prior: None,
+                prior: PriorDeclWire::Normal { mean: 0.0, variance },
+            },
+            candidates: Vec::new(),
+            cost_map: None,
+            require_net_value: false,
+            prior_observation_ids: Vec::new(),
+            source_digests: Vec::new(),
+            rng_seed: 1,
+            mc_error_tolerance: default_mc_error_tolerance(),
+            tie_tolerance: default_tie_tolerance(),
+            max_candidates: default_max_candidates(),
+            monte_carlo: None,
+        }
+    }
+
+    #[test]
+    fn a_ranking_question_binds_the_declared_request_and_its_entry() {
+        let tag = "antecedent.design_ranking_evaluation.v2";
+        assert_eq!(ranking_question(tag, &wire(1.0)), ranking_question(tag, &wire(1.0)));
+        assert_ne!(ranking_question(tag, &wire(1.0)), ranking_question(tag, &wire(2.0)));
+        assert_ne!(
+            ranking_question(tag, &wire(1.0)),
+            ranking_question("antecedent.design_ranking_evaluate_for_study.v2", &wire(1.0))
+        );
     }
 }

@@ -96,6 +96,29 @@ pub struct ParentSetEffect {
     source: Vec<u8>,
 }
 
+/// The question of one parent-set study: the table's content, the roles, the declared analysis
+/// family, the background knowledge and the split seed.
+fn parent_set_question(
+    data_digest: [u8; 32],
+    treatment: VariableId,
+    outcome: VariableId,
+    options: ParentSetOptions,
+    knowledge: Option<&Knowledge>,
+    split_seed: u64,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest, Wire};
+    let mut d = Declaration::new("antecedent.sample_split_parent_set_effect.v2");
+    d.field("data", &Digest(data_digest))
+        .field("treatment", &treatment)
+        .field("outcome", &outcome)
+        .field("transformation", options.transformation.name())
+        .field("max_degree", &options.max_degree)
+        .field("log_shift", &options.log_shift)
+        .field("knowledge", &knowledge.map(Wire))
+        .field("split_seed", &split_seed);
+    d.finish()
+}
+
 /// Split `data`, discover on one part and estimate the treatment's effect on the other.
 ///
 /// The discovery contract's seed is the context's master seed; `split_seed` decides the row
@@ -148,16 +171,13 @@ pub fn estimate_parent_set_effect_with_knowledge(
         ctx,
         crate::planner::lowered::ProgramCell::SampleSplitParentSetEffect,
         "estimate_parent_set_effect_with_knowledge",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.sample_split_parent_set_effect.v1",
-            &[
-                &data.storage().content_digest(),
-                &treatment,
-                &outcome,
-                &options,
-                &knowledge,
-                &split_seed,
-            ],
+        parent_set_question(
+            data.storage().content_digest(),
+            treatment,
+            outcome,
+            options,
+            knowledge.as_ref(),
+            split_seed,
         ),
     )
     .map_err(|error| super::kernel_programs::io_refusal(&error))?;
@@ -324,4 +344,53 @@ pub fn measure_source(
     ctx: &ExecutionContext,
 ) -> Result<MeasuredInference, IoError> {
     split_parent_set_effect::measure(source_artifact, ctx)
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn question(
+        digest: u8,
+        outcome: u32,
+        options: ParentSetOptions,
+        knowledge: Option<&Knowledge>,
+        seed: u64,
+    ) -> [u8; 32] {
+        parent_set_question(
+            [digest; 32],
+            VariableId::from_raw(0),
+            VariableId::from_raw(outcome),
+            options,
+            knowledge,
+            seed,
+        )
+    }
+
+    #[test]
+    fn the_question_is_deterministic_and_binds_every_input() {
+        let knowledge = Knowledge {
+            required: vec![(0, 1)],
+            forbidden: vec![(2, 3), (1, 3)],
+            tiers: vec![vec![0], vec![1, 2]],
+        };
+        let linear = ParentSetOptions::linear(3);
+        let base = question(1, 1, linear, Some(&knowledge), 5);
+        for _ in 0..8 {
+            assert_eq!(base, question(1, 1, linear, Some(&knowledge), 5));
+        }
+        assert_ne!(base, question(2, 1, linear, Some(&knowledge), 5));
+        assert_ne!(base, question(1, 2, linear, Some(&knowledge), 5));
+        assert_ne!(base, question(1, 1, ParentSetOptions::linear(4), Some(&knowledge), 5));
+        assert_ne!(base, question(1, 1, ParentSetOptions::log_linear(3, 1.0), Some(&knowledge), 5));
+        assert_ne!(base, question(1, 1, linear, None, 5));
+        assert_ne!(base, question(1, 1, linear, Some(&Knowledge::default()), 5));
+        let other = Knowledge { required: vec![(0, 2)], ..knowledge.clone() };
+        assert_ne!(base, question(1, 1, linear, Some(&other), 5));
+        assert_ne!(base, question(1, 1, linear, Some(&knowledge), 6));
+        let shifted = |shift: f64| {
+            question(1, 1, ParentSetOptions::log_linear(3, shift), Some(&knowledge), 5)
+        };
+        assert_ne!(shifted(1.0), shifted(1.5));
+    }
 }

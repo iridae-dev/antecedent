@@ -236,6 +236,14 @@ impl LearnedRpcmciRequest {
         }
     }
 
+    /// The identity of one learned-regime run: the whole declaration, every column and setting.
+    fn run_question(&self) -> [u8; 32] {
+        use crate::analysis::supplied_identity::Declaration;
+        let mut d = Declaration::new("antecedent.discovery.rpcmci_portable.v2");
+        d.field("request", &crate::analysis::supplied_identity::Wire(self));
+        d.finish()
+    }
+
     /// Invoke the normal causal compiler and retain its full learned-regime report.
     ///
     /// Continuous columns carry the same context role as ordinary numeric ingestion.
@@ -247,10 +255,7 @@ impl LearnedRpcmciRequest {
             ctx,
             crate::planner::lowered::ProgramCell::LearnedRpcmciDiscovery,
             RUN_ENTRY,
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.discovery.rpcmci_portable.v1",
-                &[&self],
-            ),
+            self.run_question(),
         )
         .map_err(|refusal| RpcmciReplayError::from(CausalError::from(refusal)))?;
         publication.finish_without_interval(
@@ -709,5 +714,44 @@ mod source_schema_tests {
             consume_learned_rpcmci(&bytes, new.identity(), &ctx).unwrap().report(),
             new.report()
         );
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(alpha: f64) -> LearnedRpcmciRequest {
+        LearnedRpcmciRequest {
+            names: vec!["x".into(), "y".into()],
+            columns: vec![vec![0.0, 1.0, 2.0], vec![1.0, 0.0, 1.0]],
+            interval_ns: 1_000,
+            count: 2,
+            select_count: false,
+            starts: 3,
+            max_iterations: 10,
+            switch_penalty: 0.5,
+            min_regime_len: None,
+            max_lag: 1,
+            alpha,
+            fdr: false,
+            max_cond_size: 2,
+        }
+    }
+
+    #[test]
+    fn the_run_question_is_deterministic_and_binds_every_declared_field() {
+        let base = request(0.05).run_question();
+        assert_eq!(base, request(0.05).run_question());
+        assert_ne!(base, request(0.01).run_question());
+        let mut changed = request(0.05);
+        changed.columns[1][2] = 1.5;
+        assert_ne!(base, changed.run_question());
+        let mut changed = request(0.05);
+        changed.switch_penalty = 0.6;
+        assert_ne!(base, changed.run_question());
+        let mut changed = request(0.05);
+        changed.select_count = true;
+        assert_ne!(base, changed.run_question());
     }
 }

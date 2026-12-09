@@ -1,6 +1,7 @@
 //! In-process checked synthesis over independently trusted prepared-study claims.
 use super::PreparedStudy;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_contract::{
     CheckedWorldPointError, CheckedWorldPointLimits, ClaimDomains, ClaimEnvelope, ClaimKind,
@@ -22,6 +23,42 @@ pub struct PreparedClaimParent<'a> {
     pub claim: &'a ClaimEnvelope,
     /// Linear coefficient applied to its finite point value.
     pub coefficient: f64,
+}
+
+/// The budgets of a composition, every field in declaration order.
+struct LimitsIdentity<'a>(&'a CheckedWorldPointLimits);
+
+impl Canonical for LimitsIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let limits = self.0;
+        out.word(limits.max_target_work as u64)
+            .word(limits.max_target_payload_bytes as u64)
+            .word(limits.max_target_depth as u64)
+            .word(limits.max_memory_bytes)
+            .word(limits.max_terms as u64)
+            .word(limits.max_comparisons as u64)
+            .word(limits.max_world_actions as u64)
+            .word(limits.max_assumption_records as u64)
+            .word(limits.max_evidence_references as u64)
+            .word(limits.max_evidence_bytes as u64);
+    }
+}
+
+/// The question of one composition: the target's identity, each parent's claim identity and
+/// coefficient in the order given, the operation and the budgets.
+fn composition_question(
+    target: SemanticDigest,
+    parents: &[(SemanticDigest, f64)],
+    operation: &str,
+    limits: &CheckedWorldPointLimits,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.checked_study_claim_composition.v2");
+    declaration
+        .field("target", &target)
+        .field("parents", parents)
+        .field("operation", operation)
+        .field("limits", &LimitsIdentity(limits));
+    declaration.finish()
 }
 
 fn parent_target<'a>(
@@ -276,14 +313,11 @@ pub fn compose_checked_study_claims(
         ctx,
         ProgramCell::CheckedStudyClaimComposition,
         "antecedent.analysis.compose_checked_study_claims",
-        rendered_question(
-            "antecedent.checked_study_claim_composition.v1",
-            &[
-                target.identity().as_bytes(),
-                &parents.iter().map(|p| p.claim.claim_id).collect::<Vec<_>>(),
-                &operation.as_str(),
-                limits,
-            ],
+        composition_question(
+            target.identity(),
+            &parents.iter().map(|p| (p.claim.claim_id, p.coefficient)).collect::<Vec<_>>(),
+            operation.as_str(),
+            limits,
         ),
     )
     .map_err(|refusal| CheckedWorldPointError::NotSupported(refusal.message()))?;
@@ -522,4 +556,56 @@ fn derived_handoff(
         [],
         [Arc::from("portable_export")],
     )
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn limits(max_terms: usize) -> CheckedWorldPointLimits {
+        CheckedWorldPointLimits {
+            max_target_work: 1_000,
+            max_target_payload_bytes: 1_000,
+            max_target_depth: 8,
+            max_memory_bytes: 1 << 20,
+            max_terms,
+            max_comparisons: 100,
+            max_world_actions: 100,
+            max_assumption_records: 100,
+            max_evidence_references: 100,
+            max_evidence_bytes: 1_000,
+        }
+    }
+
+    fn digest(byte: u8) -> SemanticDigest {
+        SemanticDigest::from_bytes([byte; 32])
+    }
+
+    #[test]
+    fn the_composition_question_reads_every_input() {
+        let parents = [(digest(1), 0.5), (digest(2), -0.5)];
+        let base = composition_question(digest(9), &parents, "contrast", &limits(4));
+        assert_eq!(base, composition_question(digest(9), &parents, "contrast", &limits(4)));
+        assert_ne!(base, composition_question(digest(8), &parents, "contrast", &limits(4)));
+        assert_ne!(base, composition_question(digest(9), &parents, "aggregate", &limits(4)));
+        assert_ne!(base, composition_question(digest(9), &parents, "contrast", &limits(5)));
+        assert_ne!(
+            base,
+            composition_question(
+                digest(9),
+                &[(digest(1), 0.5), (digest(2), 0.5)],
+                "contrast",
+                &limits(4)
+            )
+        );
+        assert_ne!(
+            base,
+            composition_question(
+                digest(9),
+                &[(digest(2), -0.5), (digest(1), 0.5)],
+                "contrast",
+                &limits(4)
+            )
+        );
+    }
 }

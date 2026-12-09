@@ -12,6 +12,24 @@ pub use antecedent_estimate::randomized_missing::ResponderWeightedItt;
 
 use crate::error::CausalError;
 
+/// The identity of one responder-weighted contrast: every declared column and the covariate count.
+fn itt_question(
+    outcome: &[f64],
+    observed: &[bool],
+    treated: &[bool],
+    covariates_colmajor: &[f64],
+    ncov: usize,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut d = Declaration::new("antecedent.randomized_missing.responder_weighted_itt.v2");
+    d.field("outcome", outcome)
+        .field("observed", observed)
+        .field("treated", treated)
+        .field("covariates", covariates_colmajor)
+        .field("ncov", &ncov);
+    d.finish()
+}
+
 /// Estimate the intention-to-treat contrast with responder weighting.
 ///
 /// `outcome[i]` is read only where `observed[i]`; `covariates_colmajor` holds `ncov` complete
@@ -32,10 +50,7 @@ pub fn responder_weighted_itt(
     let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
         crate::planner::lowered::ProgramCell::RandomizedMissingOutcomesItt,
         "antecedent.randomized_missing.responder_weighted_itt",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.randomized_missing.responder_weighted_itt.v1",
-            &[&outcome, &observed, &treated, &covariates_colmajor, &ncov],
-        ),
+        itt_question(outcome, observed, treated, covariates_colmajor, ncov),
     )?;
     publication.finish(
         antecedent_estimate::randomized_missing::responder_weighted_itt(
@@ -47,4 +62,24 @@ pub fn responder_weighted_itt(
         )
         .map_err(CausalError::from),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_itt_question_is_deterministic_and_binds_every_input() {
+        let ask =
+            |outcome: &[f64], observed: &[bool], treated: &[bool], covariates: &[f64], ncov| {
+                itt_question(outcome, observed, treated, covariates, ncov)
+            };
+        let base = ask(&[1.0, 2.0], &[true, false], &[true, false], &[0.1, 0.2], 1);
+        assert_eq!(base, ask(&[1.0, 2.0], &[true, false], &[true, false], &[0.1, 0.2], 1));
+        assert_ne!(base, ask(&[1.0, 2.5], &[true, false], &[true, false], &[0.1, 0.2], 1));
+        assert_ne!(base, ask(&[1.0, 2.0], &[true, true], &[true, false], &[0.1, 0.2], 1));
+        assert_ne!(base, ask(&[1.0, 2.0], &[true, false], &[false, true], &[0.1, 0.2], 1));
+        assert_ne!(base, ask(&[1.0, 2.0], &[true, false], &[true, false], &[0.1, 0.3], 1));
+        assert_ne!(base, ask(&[1.0, 2.0], &[true, false], &[true, false], &[0.1, 0.2], 2));
+    }
 }

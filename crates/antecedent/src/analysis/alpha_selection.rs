@@ -24,8 +24,8 @@ use antecedent_estimate::OutcomePriorSource;
 
 use crate::error::CausalError;
 use crate::inference::{
-    AlphaSelectionOptions, ComposedPrior, ExternalPriorSource, LinearTarget, PriorSet,
-    SelectedAlphaReport, outcome_prior_source_from_composed,
+    AlphaCriterion, AlphaSelectionOptions, ComposedPrior, ExternalPriorSource, LinearTarget,
+    PriorSet, SelectedAlphaReport, outcome_prior_source_from_composed,
 };
 use crate::support::UnitRef;
 use antecedent_prob::power_prior_alpha::select_linear_prior;
@@ -123,6 +123,38 @@ impl OutcomePriorSelection {
         &self.coefficient_names
     }
 
+    /// The question of [`Self::resolve`]: the declared sources, baseline, coefficient names and
+    /// selection options, and the outcome.
+    fn resolve_question(&self, outcome: VariableId) -> [u8; 32] {
+        use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
+        struct Options<'a>(&'a AlphaSelectionOptions);
+        impl Canonical for Options<'_> {
+            fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+                match self.0.criterion {
+                    AlphaCriterion::EmpiricalBayes => {
+                        out.text("empirical_bayes");
+                    }
+                    AlphaCriterion::CrossValidated { folds } => {
+                        out.text("cross_validated").word(folds as u64);
+                    }
+                }
+                out.reals(&self.0.grid).real(self.0.level);
+                self.0.discrepancy_bound.encode(out);
+                out.word(self.0.seed);
+            }
+        }
+        let mut d = Declaration::new("antecedent.alpha_selection.resolve.v2");
+        d.field(
+            "sources",
+            &Wire(&antecedent_io::identity::external_compose_identity(&self.sources, None)),
+        )
+        .field("baseline", &Wire(&antecedent_io::identity::prior_set_identity(&self.baseline)))
+        .field("coefficients", &self.coefficient_names.to_vec())
+        .field("options", &Options(&self.options))
+        .field("outcome", &outcome);
+        d.finish()
+    }
+
     /// Select the discount from `table` (the outcome regressed on the named columns over every
     /// row with all of them observed) and compose the sources at it.
     ///
@@ -138,10 +170,7 @@ impl OutcomePriorSelection {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::OutcomePriorAlphaSelection,
             "antecedent.OutcomePriorSelection.resolve",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.alpha_selection.resolve.v1",
-                &[self, &outcome],
-            ),
+            self.resolve_question(outcome),
         )?;
         let mut resolved = self.resolve_for_fit(table, outcome)?;
         resolved.publication_unit = publication.decision().map(|decision| decision.unit.clone());
@@ -209,5 +238,43 @@ impl OutcomePriorSelection {
         let composed = composed.with_coefficient_names(self.coefficient_names.to_vec())?;
         let source = outcome_prior_source_from_composed(&composed)?;
         Ok(ResolvedOutcomePrior { source, composed, report, publication_unit: None })
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_prob::ExternalPriorWeight;
+
+    fn selection(alpha: f64, folds: Option<usize>, level: f64) -> OutcomePriorSelection {
+        let source = antecedent_prob::ExternalPriorSource {
+            id: Arc::from("source"),
+            prior: PriorSet::weakly_informative(1),
+            weight: ExternalPriorWeight { alpha, mixture_weight: None },
+            ess: None,
+        };
+        let criterion = folds.map_or(AlphaCriterion::EmpiricalBayes, |folds| {
+            AlphaCriterion::CrossValidated { folds }
+        });
+        let mut options = AlphaSelectionOptions::new(criterion);
+        options.level = level;
+        OutcomePriorSelection::new(
+            vec![source],
+            PriorSet::weakly_informative(1),
+            vec![Arc::from("intercept")],
+            options,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn the_resolve_question_binds_sources_options_and_outcome() {
+        let outcome = VariableId::from_raw(1);
+        let base = selection(0.5, None, 0.95).resolve_question(outcome);
+        assert_eq!(base, selection(0.5, None, 0.95).resolve_question(outcome));
+        assert_ne!(base, selection(0.6, None, 0.95).resolve_question(outcome));
+        assert_ne!(base, selection(0.5, None, 0.9).resolve_question(outcome));
+        assert_ne!(base, selection(0.5, Some(5), 0.95).resolve_question(outcome));
+        assert_ne!(base, selection(0.5, None, 0.95).resolve_question(VariableId::from_raw(2)));
     }
 }

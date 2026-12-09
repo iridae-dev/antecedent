@@ -27,7 +27,8 @@ use antecedent_estimate::{
 use serde::{Deserialize, Serialize};
 
 use super::preflight::{ArmSpec, PreflightInput, PreflightReport, preflight_design};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Digest, Wire};
+use crate::analysis::supplied_terminal::{enter_family, table_identity};
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
@@ -627,6 +628,43 @@ pub fn check_derived_treatment(
     })
 }
 
+/// The declared tuning of one factorized joint-cell fit: every field.
+struct JointConfigIdentity<'a>(&'a FactorizedJointConfig);
+
+impl Canonical for JointConfigIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let config = self.0;
+        out.reals(config.tuning.lambdas()).word(config.tuning.inner_folds() as u64);
+        out.opt_text(config.learner.map(|learner| learner.identity()).as_deref());
+        out.word(config.folds as u64)
+            .word(config.seed)
+            .real(config.clip)
+            .real(config.min_cell_ess)
+            .real(config.normalization_tolerance)
+            .real(config.ordering_tolerance_sd);
+    }
+}
+
+/// Identity of the factorized joint-cell estimate: the table, the declaration, the outcome,
+/// the adjustment, the orderings and the tuning.
+fn joint_cells_question(
+    data: [u8; 32],
+    declaration: &DerivedTreatmentDeclaration,
+    outcome: &str,
+    adjustment: &[String],
+    orderings: &[Vec<usize>],
+    config: &FactorizedJointConfig,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.factorized_joint_cells.v2");
+    d.field("data", &Digest(data))
+        .field("declaration", &Wire(declaration))
+        .field("outcome", outcome)
+        .field("adjustment", adjustment)
+        .field("orderings", orderings)
+        .field("config", &JointConfigIdentity(config));
+    d.finish()
+}
+
 /// Check the declaration, then estimate its joint cells with factorized propensities.
 ///
 /// This is a specialized checked path outside the central compiler. It checks the
@@ -657,16 +695,13 @@ pub fn estimate_derived_joint_cells(
         ctx,
         ProgramCell::FactorizedJointCells,
         PUBLICATION_NOT_SUPPORTED,
-        rendered_question(
-            "antecedent.factorized_joint_cells.v1",
-            &[
-                &data.storage().content_digest(),
-                declaration,
-                &outcome,
-                &adjustment,
-                &orderings,
-                config,
-            ],
+        joint_cells_question(
+            table_identity(data),
+            declaration,
+            outcome,
+            adjustment,
+            orderings,
+            config,
         ),
     )
     .map_err(CausalError::from)?;
@@ -698,4 +733,56 @@ pub fn estimate_derived_joint_cells(
         ctx,
     )?;
     publication.finish(Ok((plan, fit)))
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_estimate::RidgeTuning;
+
+    fn declaration(name: &str) -> DerivedTreatmentDeclaration {
+        DerivedTreatmentDeclaration {
+            name: name.to_owned(),
+            sources: vec![],
+            transformation: Transformation::JointCell,
+            legal_values: vec![0.0, 1.0],
+            intervention: InterventionMeaning::JointComponents,
+            exclusions: vec![],
+        }
+    }
+
+    #[test]
+    fn the_joint_cells_question_binds_every_input() {
+        let config = FactorizedJointConfig::new(RidgeTuning::default());
+        let base = |data: [u8; 32], name: &str, outcome: &str, config: &FactorizedJointConfig| {
+            joint_cells_question(
+                data,
+                &declaration(name),
+                outcome,
+                &["z".to_owned()],
+                &[vec![0, 1]],
+                config,
+            )
+        };
+        let reference = base([1; 32], "t", "y", &config);
+        assert_eq!(reference, base([1; 32], "t", "y", &config));
+        assert_ne!(reference, base([2; 32], "t", "y", &config));
+        assert_ne!(reference, base([1; 32], "u", "y", &config));
+        assert_ne!(reference, base([1; 32], "t", "w", &config));
+        let mut other = config.clone();
+        other.clip = 0.02;
+        assert_ne!(reference, base([1; 32], "t", "y", &other));
+        let mut seeded = config.clone();
+        seeded.seed = 1;
+        assert_ne!(reference, base([1; 32], "t", "y", &seeded));
+        let orderings = joint_cells_question(
+            [1; 32],
+            &declaration("t"),
+            "y",
+            &["z".to_owned()],
+            &[vec![1, 0]],
+            &config,
+        );
+        assert_ne!(reference, orderings);
+    }
 }

@@ -125,6 +125,13 @@ pub fn msm_sensitivity(
     spec: &MsmSensitivitySpec,
     ctx: &ExecutionContext,
 ) -> Result<MsmSensitivityResult, MsmSensitivityError> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(MsmSensitivityError {
+            code: "execution_cancelled",
+            detail: antecedent_core::reason_details::msm_sensitivity::CANCELLED,
+            message: "the execution context is cancelled".to_owned(),
+        });
+    }
     let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
         ctx,
         crate::planner::lowered::ProgramCell::MsmBoundsEstimate,

@@ -112,6 +112,79 @@ use antecedent_io::distribution_artifact::DistributionArtifact;
 use antecedent_io::propagation_chain_record::PropagationChainRecordWire;
 
 use super::propagation_chain::{PropagationChainPlan, compile_propagation_chain};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+
+/// The source claim as far as a derivation depends on it: its kind, identity, value, units,
+/// identities, evaluated status, evidence and lineage, and the quantity it is about.
+struct SourceField<'a, 'b>(&'a BridgeSource<'b>);
+
+impl Canonical for SourceField<'_, '_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let claim = self.0.claim;
+        out.text(claim.kind.as_str());
+        claim.claim_id.encode(out);
+        claim.value.encode(out);
+        claim.outcome_units.encode(out);
+        let identities = &claim.identities;
+        identities.target.encode(out);
+        identities.identification.encode(out);
+        identities.identification_product.encode(out);
+        identities.inference_binding.encode(out);
+        identities.observation.encode(out);
+        identities.data_snapshot.encode(out);
+        out.text(claim.domains.evaluated.as_str());
+        claim.evidence.encode(out);
+        claim.execution.encode(out);
+        self.0.quantity.encode(out);
+    }
+}
+
+/// The identity of one derivation: the contract by its identity, the source claim, the declared
+/// standard error and the nonlinear map.
+fn derive_question(
+    contract: &SemanticDigest,
+    source: &BridgeSource<'_>,
+    standard_error: Option<f64>,
+    nonlinear: Option<NonlinearMap>,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.scientific_bridge.derive.v2");
+    d.field("contract", contract)
+        .field("source", &SourceField(source))
+        .field("standard_error", &standard_error)
+        .field("nonlinear", &nonlinear.map(NonlinearMap::as_str));
+    d.finish()
+}
+
+/// The identity of one bridged interval: the source's declared standard error and the level.
+fn bridged_interval_question(source_standard_error: Option<f64>, level: f64) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.scientific_bridge.bridged_interval.v2");
+    d.field("source_standard_error", &source_standard_error).field("level", &level);
+    d.finish()
+}
+
+/// The identity of one shared trial bootstrap: the contract by its identity, the draw count and
+/// the seed.
+fn bootstrap_source_question(contract: &SemanticDigest, draws: usize, seed: u64) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.scientific_bridge.shared_trial_bootstrap_source.v2");
+    d.field("contract", contract).field("draws", &draws).field("seed", &seed);
+    d.finish()
+}
+
+/// The identity of one distribution derivation: the contract by its identity, the source draws
+/// by their digest, the claim kind and the seed.
+fn derive_distribution_question(
+    contract: &SemanticDigest,
+    source: &DistributionArtifact,
+    claim_kind: Option<ClaimKind>,
+    seed: u64,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.scientific_bridge.derive_distribution.v2");
+    d.field("contract", contract)
+        .field("source", source)
+        .field("claim_kind", &claim_kind.map(ClaimKind::as_str))
+        .field("seed", &seed);
+    d.finish()
+}
 
 fn compile_bridge_chain_stage(
     parts: BridgeChainStage,
@@ -343,10 +416,7 @@ impl PreparedScientificBridge {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::ScientificBridgeClaim,
             "antecedent.scientific_bridge.derive",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.scientific_bridge.derive.v1",
-                &[&self.contract, source, &standard_error, &nonlinear],
-            ),
+            derive_question(&self.contract_identity, source, standard_error, nonlinear),
         )
         .map_err(publication_refusal)?;
         publication.finish(self.derive_within(source, standard_error, nonlinear))
@@ -608,10 +678,7 @@ impl ScientificBridgeResult {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::ScientificBridgeInterval,
             "antecedent.scientific_bridge.bridged_interval",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.scientific_bridge.bridged_interval.v1",
-                &[&self.source_standard_error, &level],
-            ),
+            bridged_interval_question(self.source_standard_error, level),
         )
         .map_err(|refusal| ScientificBridgeRefusal {
             code: refusal.code(),
@@ -761,10 +828,7 @@ impl PreparedScientificBridgeDistribution {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
             "antecedent.scientific_bridge.shared_trial_bootstrap_source",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.scientific_bridge.shared_trial_bootstrap_source.v1",
-                &[&self.contract, &draws, &seed],
-            ),
+            bootstrap_source_question(&self.contract_identity, draws, seed),
         )
         .map_err(publication_refusal)?;
         publication.finish(
@@ -803,10 +867,7 @@ impl PreparedScientificBridgeDistribution {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
             "antecedent.scientific_bridge.derive_distribution",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.scientific_bridge.derive_distribution.v1",
-                &[&self.contract, source, &claim_kind, &seed],
-            ),
+            derive_distribution_question(&self.contract_identity, source, claim_kind, seed),
         )
         .map_err(|refusal| ScientificBridgeRefusal {
             code: refusal.code(),
@@ -1130,6 +1191,92 @@ fn publication_refusal(refusal: antecedent_core::NotSupported) -> ScientificBrid
             .to_owned(),
         message: refusal.to_string(),
         remedy: None,
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_contract::{
+        ClaimDomains, DomainStatus, QuantityRole, ReasoningView, ScientificQuantity,
+        SlotAvailability,
+    };
+    use std::sync::Arc;
+
+    fn digest(byte: u8) -> SemanticDigest {
+        SemanticDigest::from_bytes([byte; 32])
+    }
+
+    fn quantity() -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: "x".into(),
+            variable_name: "x".into(),
+            role: QuantityRole::Outcome,
+            units: "probability".into(),
+            population_id: "panel".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "uptake".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn claim(value: f64) -> ClaimEnvelope {
+        let slot = || SlotAvailability::unavailable("fixture");
+        ClaimEnvelope::new(
+            digest(1),
+            antecedent_core::ContractIdentities::new(
+                digest(10),
+                digest(11),
+                Some(digest(12)),
+                Some(digest(13)),
+                digest(14),
+                digest(15),
+                digest(16),
+            ),
+            ClaimKind::Point,
+            Some(value),
+            Some(Arc::from("probability")),
+            ReasoningView::new(slot(), slot(), slot(), slot()),
+            ClaimDomains::new(
+                DomainStatus::Identified,
+                DomainStatus::Supported,
+                DomainStatus::Evaluated,
+            ),
+            None,
+            [Arc::<str>::from("prior:p0")],
+        )
+    }
+
+    #[test]
+    fn the_bridge_questions_are_deterministic_and_bind_every_number() {
+        let quantity = quantity();
+        let contract = digest(5);
+        let derive = |contract: &SemanticDigest, value: f64, se: Option<f64>| {
+            let claim = claim(value);
+            derive_question(
+                contract,
+                &BridgeSource { claim: &claim, quantity: &quantity },
+                se,
+                Some(NonlinearMap::Square),
+            )
+        };
+        let base = derive(&contract, 0.5, Some(0.1));
+        assert_eq!(base, derive(&contract, 0.5, Some(0.1)));
+        assert_ne!(base, derive(&contract, 0.6, Some(0.1)));
+        assert_ne!(base, derive(&contract, 0.5, Some(0.2)));
+        assert_ne!(base, derive(&digest(6), 0.5, Some(0.1)));
+
+        let interval = |se: Option<f64>, level: f64| bridged_interval_question(se, level);
+        assert_eq!(interval(Some(0.1), 0.95), interval(Some(0.1), 0.95));
+        assert_ne!(interval(Some(0.1), 0.95), interval(Some(0.1), 0.9));
+        assert_ne!(interval(Some(0.1), 0.95), interval(None, 0.95));
+
+        let bootstrap = |draws: usize, seed: u64| bootstrap_source_question(&contract, draws, seed);
+        assert_eq!(bootstrap(100, 1), bootstrap(100, 1));
+        assert_ne!(bootstrap(100, 1), bootstrap(101, 1));
+        assert_ne!(bootstrap(100, 1), bootstrap(100, 2));
     }
 }
 

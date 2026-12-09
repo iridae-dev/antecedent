@@ -36,7 +36,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use super::discovered_transport::discovered_support_refusal;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Digest, Wire, unencodable};
+use crate::analysis::supplied_terminal::{enter_family, table_identity};
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::{CanonicalWriter, ExecutionContext, TransportQuery, VariableId};
 use antecedent_discovery::selective::{DiscoveredStructure, DiscoveryOutcome, NativeResult};
@@ -269,16 +270,13 @@ pub fn transport_discovered_temporal_structure_with_context(
         ctx,
         ProgramCell::DiscoveredTemporalClassEnvelope,
         "transport_discovered_temporal_structure_with_context",
-        rendered_question(
-            "antecedent.transport.discovered_temporal_envelope.v1",
-            &[
-                &outcome.structure_identity,
-                &outcome.result_identity,
-                &horizon,
-                &selection_targets,
-                query,
-                &member_bound,
-            ],
+        temporal_envelope_question(
+            outcome.structure_identity,
+            outcome.result_identity,
+            horizon,
+            selection_targets,
+            query,
+            member_bound,
         ),
     )
     .map_err(discovered_support_refusal)?;
@@ -290,6 +288,112 @@ pub fn transport_discovered_temporal_structure_with_context(
         member_bound,
         ctx,
     ))
+}
+
+/// The identity of the discovered structure a temporal class is read from.
+fn class_structure_identity(class: TemporalClass<'_>) -> [u8; 32] {
+    match class {
+        TemporalClass::Dag(graph) => DiscoveredStructure::from_temporal_dag(graph).identity(),
+        TemporalClass::Cpdag(graph) => DiscoveredStructure::from_temporal_cpdag(graph).identity(),
+        TemporalClass::Pag(graph) => TemporalCompletionGraph::Mag(graph.clone()).digest(),
+    }
+}
+
+/// A transport query by its wire form.
+pub(super) struct TransportQueryIdentity<'a>(pub(super) &'a TransportQuery);
+
+impl Canonical for TransportQueryIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match antecedent_io::transport_query_to_wire(self.0) {
+            Ok(wire) => Wire(&wire).encode(out),
+            Err(_) => unencodable(out, "transport query"),
+        }
+    }
+}
+
+/// The declared evidence of a transport estimate: the identity of each table (typed contents
+/// and schema) and every declared option.
+pub(super) struct TransportEvidenceIdentity<'a, 'b>(pub(super) &'a TransportEvidence<'b>);
+
+impl Canonical for TransportEvidenceIdentity<'_, '_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let evidence = self.0;
+        out.bytes(&table_identity(evidence.source)).bytes(&table_identity(evidence.target));
+        out.text(evidence.target_sampling.as_str())
+            .word(u64::from(evidence.rows_independent))
+            .word(u64::from(evidence.bootstrap_replicates))
+            .opt_word(evidence.block_length.map(u64::from))
+            .word(evidence.limits.operations as u64)
+            .word(evidence.limits.depth as u64)
+            .word(evidence.sid_limits.steps as u64)
+            .word(evidence.sid_limits.depth as u64);
+    }
+}
+
+/// The declared horizon of a temporal request.
+struct HorizonIdentity(TemporalHorizon);
+
+impl Canonical for HorizonIdentity {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.word(u64::from(self.0.horizon_steps)).opt_word(self.0.history.map(u64::from));
+    }
+}
+
+/// Identity of the envelope across a discovered temporal structure.
+fn temporal_envelope_question(
+    structure: [u8; 32],
+    result: [u8; 32],
+    horizon: TemporalHorizon,
+    selection_targets: &[VariableId],
+    query: &TransportQuery,
+    member_bound: usize,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.transport.discovered_temporal_envelope.v2");
+    d.field("structure", &Digest(structure))
+        .field("result", &Digest(result))
+        .field("horizon", &HorizonIdentity(horizon))
+        .field("selection_targets", selection_targets)
+        .field("query", &TransportQueryIdentity(query))
+        .field("member_bound", &member_bound);
+    d.finish()
+}
+
+/// Identity of the envelope across a caller-supplied temporal class.
+fn temporal_class_question(
+    class: TemporalClass<'_>,
+    exhausted_search_bounds: usize,
+    horizon: TemporalHorizon,
+    selection_targets: &[VariableId],
+    query: &TransportQuery,
+    member_bound: usize,
+) -> [u8; 32] {
+    let kind = match class {
+        TemporalClass::Dag(_) => "dag",
+        TemporalClass::Cpdag(_) => "cpdag",
+        TemporalClass::Pag(_) => "pag",
+    };
+    let mut d = Declaration::new("antecedent.transport.discovered_temporal_class.v2");
+    d.field("class", kind)
+        .field("structure", &Digest(class_structure_identity(class)))
+        .field("exhausted_search_bounds", &exhausted_search_bounds)
+        .field("horizon", &HorizonIdentity(horizon))
+        .field("selection_targets", selection_targets)
+        .field("query", &TransportQueryIdentity(query))
+        .field("member_bound", &member_bound);
+    d.finish()
+}
+
+/// Identity of a temporal transport estimate: the report, the query and the evidence.
+fn temporal_estimate_question(
+    report: &DiscoveredTemporalTransportReport,
+    query: &TransportQuery,
+    evidence: &TransportEvidence<'_>,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.transport.discovered_temporal_estimate.v2");
+    d.field("report", &Digest(*report.identity()))
+        .field("query", &TransportQueryIdentity(query))
+        .field("evidence", &TransportEvidenceIdentity(evidence));
+    d.finish()
 }
 
 /// The envelope [`transport_discovered_temporal_structure_with_context`] returns, computed
@@ -381,9 +485,13 @@ pub fn transport_temporal_class_with_context(
         ctx,
         ProgramCell::DiscoveredTemporalClassEnvelope,
         "transport_temporal_class_with_context",
-        rendered_question(
-            "antecedent.transport.discovered_temporal_class.v1",
-            &[&class, &exhausted_search_bounds, &horizon, &selection_targets, query, &member_bound],
+        temporal_class_question(
+            class,
+            exhausted_search_bounds,
+            horizon,
+            selection_targets,
+            query,
+            member_bound,
         ),
     )
     .map_err(discovered_support_refusal)?;
@@ -396,11 +504,7 @@ pub fn transport_temporal_class_with_context(
         query,
         ctx,
     )?;
-    let structure = match class {
-        TemporalClass::Dag(graph) => DiscoveredStructure::from_temporal_dag(graph).identity(),
-        TemporalClass::Cpdag(graph) => DiscoveredStructure::from_temporal_cpdag(graph).identity(),
-        TemporalClass::Pag(graph) => TemporalCompletionGraph::Mag(graph.clone()).digest(),
-    };
+    let structure = class_structure_identity(class);
     publication.finish(Ok(finish(envelope, structure, None, selection_targets)))
 }
 
@@ -478,21 +582,7 @@ pub fn estimate_discovered_temporal_transport(
         ctx,
         ProgramCell::DiscoveredTemporalTransportEstimate,
         "estimate_discovered_temporal_transport",
-        rendered_question(
-            "antecedent.transport.discovered_temporal_estimate.v1",
-            &[
-                report,
-                query,
-                &evidence.source.storage().content_digest(),
-                &evidence.target.storage().content_digest(),
-                &evidence.target_sampling,
-                &evidence.rows_independent,
-                &evidence.bootstrap_replicates,
-                &evidence.block_length,
-                &evidence.limits,
-                &evidence.sid_limits,
-            ],
-        ),
+        temporal_estimate_question(report, query, evidence),
     )
     .map_err(discovered_support_refusal)?;
     super::discovered_transport_estimate::validate_evidence_query(query)?;
@@ -581,4 +671,49 @@ pub fn estimate_discovered_temporal_transport(
         publication.returned();
     }
     Ok(estimate)
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::{ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery};
+
+    fn query(target: &str) -> TransportQuery {
+        let treatment = VariableId::from_raw(0);
+        TransportQuery::new(
+            ResponseQuery::new(ResponseFunctional::MeanCurve {
+                outcome: VariableId::from_raw(1),
+                treatment: ContinuousDomain::new(
+                    treatment,
+                    GridSpec::Values(Arc::from([0.0, 1.0])),
+                ),
+            }),
+            "source",
+            target,
+            [treatment],
+        )
+    }
+
+    #[test]
+    fn the_temporal_envelope_question_binds_every_input() {
+        let horizon = TemporalHorizon { horizon_steps: 1, history: None };
+        let targets = [VariableId::from_raw(1)];
+        let base = |structure: [u8; 32],
+                    horizon: TemporalHorizon,
+                    targets: &[VariableId],
+                    target: &str,
+                    bound: usize| {
+            temporal_envelope_question(structure, [9; 32], horizon, targets, &query(target), bound)
+        };
+        let reference = base([1; 32], horizon, &targets, "t", 4);
+        assert_eq!(reference, base([1; 32], horizon, &targets, "t", 4));
+        assert_ne!(reference, base([2; 32], horizon, &targets, "t", 4));
+        let longer = TemporalHorizon { horizon_steps: 2, history: None };
+        assert_ne!(reference, base([1; 32], longer, &targets, "t", 4));
+        let history = TemporalHorizon { horizon_steps: 1, history: Some(2) };
+        assert_ne!(reference, base([1; 32], history, &targets, "t", 4));
+        assert_ne!(reference, base([1; 32], horizon, &[], "t", 4));
+        assert_ne!(reference, base([1; 32], horizon, &targets, "u", 4));
+        assert_ne!(reference, base([1; 32], horizon, &targets, "t", 5));
+    }
 }

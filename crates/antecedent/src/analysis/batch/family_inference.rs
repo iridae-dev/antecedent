@@ -168,6 +168,15 @@ fn attach_batch_family_joint_inference(
     attach_candidate_selection(results, screen, &[], &[], None);
 }
 
+/// Identity of the joint family inference over `claims` claims.
+fn family_joint_question(claims: usize) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.batch.family_joint_inference.v2",
+    );
+    d.field("claims", &claims);
+    d.finish()
+}
+
 fn family_joint_inference(
     results: &mut [StudyResult],
     data: &TabularData,
@@ -183,10 +192,7 @@ fn family_joint_inference(
     let route = cell.plan_route();
     let unit = route.unit().unwrap_or(route.as_str());
     let evaluator = antecedent_core::reason_details::batch_joint_family::EVIDENCE_OWED;
-    let question = crate::analysis::supplied_terminal::rendered_question(
-        "antecedent.batch.family_joint_inference.v1",
-        &[&results.len()],
-    );
+    let question = family_joint_question(results.len());
     let entered = match posterior.map(|(_, ctx)| ctx) {
         Some(ctx) => {
             crate::analysis::supplied_terminal::enter_family(ctx, cell, evaluator, question)

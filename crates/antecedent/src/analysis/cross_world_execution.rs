@@ -75,9 +75,28 @@ pub use antecedent_io::cross_world_execution_artifact::{
     CrossWorldExecutionRefusalWire,
 };
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Declaration, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::ExecutionContext;
+
+/// The question of one resume: the sealed receipt and the request by its wire (units as a set,
+/// worlds in order).
+fn resume_question(receipt_digest: &str, request: &FiniteExecutionRequest) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.cross_world_execution.resume.v2");
+    declaration.field("receipt", receipt_digest).field(
+        "request",
+        &Wire(&antecedent_io::cross_world_execution_artifact::request_wire(request)),
+    );
+    declaration.finish()
+}
+
+/// The question of one whole-path derivation: the sealed receipt and the declared unit sampling.
+fn whole_path_question(receipt_digest: &str, unit_sampling: UnitSampling) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.cross_world_execution.whole_path.v2");
+    declaration.field("receipt", receipt_digest).field("unit_sampling", unit_sampling.name());
+    declaration.finish()
+}
 
 pub(super) fn support_refusal(error: antecedent_core::NotSupported) -> CrossWorldExecutionError {
     CrossWorldExecutionError::Refused(Box::new(CrossWorldRefusal {
@@ -196,10 +215,7 @@ impl CrossWorldExecution {
             ctx,
             ProgramCell::CrossWorldFiniteScmResume,
             "CrossWorldExecution::resume",
-            rendered_question(
-                "antecedent.cross_world_execution.resume.v1",
-                &[&self.artifact.identity().receipt_digest, request],
-            ),
+            resume_question(&self.artifact.identity().receipt_digest, request),
         )
         .map_err(support_refusal)?;
         publication.finish(self.artifact.executor_mut().execute(request, ctx))
@@ -356,10 +372,7 @@ impl CrossWorldExecution {
             ctx,
             ProgramCell::CrossWorldWholePathSpread,
             "CrossWorldExecution::whole_path_uncertainty",
-            rendered_question(
-                "antecedent.cross_world_execution.whole_path.v1",
-                &[&self.artifact.identity().receipt_digest, &unit_sampling],
-            ),
+            whole_path_question(&self.artifact.identity().receipt_digest, unit_sampling),
         )
         .map_err(support_refusal)?;
         publication.finish(self.derive_path_account(unit_sampling, ctx))
@@ -380,5 +393,60 @@ impl CrossWorldExecution {
             uncertainty,
             execution_receipt_digest: self.artifact.identity().receipt_digest.clone(),
         })
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(level: u8, unit_names: [&str; 2]) -> FiniteExecutionRequest {
+        let scm = FiniteScm {
+            population: "pop-a".to_owned(),
+            history: "regime-1".to_owned(),
+            exogenous: vec![ExogenousVariable { name: "u_x".to_owned(), pmf: vec![0.6, 0.4] }],
+            variables: vec![FiniteVariable {
+                name: "x".to_owned(),
+                levels: 2,
+                parents: vec![],
+                exogenous: 0,
+                table: vec![0, 1],
+            }],
+        };
+        FiniteExecutionRequest {
+            evidence_history: scm.history.clone(),
+            scm,
+            units: unit_names
+                .iter()
+                .map(|name| FactualUnit { unit: (*name).to_owned(), observed: vec![(0, 1)] })
+                .collect(),
+            worlds: vec![FiniteWorld {
+                name: "do_x".to_owned(),
+                interventions: vec![(0, level)],
+                routes: vec![],
+            }],
+            quantity: FiniteQuantity::Probability(WorldAtom { world: 0, variable: 0, level: 0 }),
+            coupling: NoiseCoupling::SharedAbducedExogenous,
+            exogenous: ExogenousInference::ExactEnumeration,
+            target_population: None,
+            reading: antecedent_contract::RequestedReading::Point,
+        }
+    }
+
+    #[test]
+    fn the_resume_question_reads_the_receipt_and_the_request() {
+        let base = resume_question("r1", &request(0, ["a", "b"]));
+        assert_eq!(base, resume_question("r1", &request(0, ["a", "b"])));
+        assert_ne!(base, resume_question("r2", &request(0, ["a", "b"])));
+        assert_ne!(base, resume_question("r1", &request(1, ["a", "b"])));
+        assert_ne!(base, resume_question("r1", &request(0, ["a", "c"])));
+    }
+
+    #[test]
+    fn the_whole_path_question_reads_the_receipt_and_the_sampling() {
+        let base = whole_path_question("r1", UnitSampling::FixedUnits);
+        assert_eq!(base, whole_path_question("r1", UnitSampling::FixedUnits));
+        assert_ne!(base, whole_path_question("r2", UnitSampling::FixedUnits));
+        assert_ne!(base, whole_path_question("r1", UnitSampling::IndependentSample));
     }
 }

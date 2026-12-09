@@ -31,7 +31,8 @@
 
 use std::sync::Arc;
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::{Assumption, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
@@ -175,6 +176,73 @@ pub struct MeasuredExposureRequest {
     pub seed: u64,
 }
 
+/// The identity of one imputation: the declaration by its own identity, the request and the
+/// outcome and covariate values it conditions on.
+fn measured_exposure_question(
+    declaration: &ExposureMeasurement,
+    request: &MeasuredExposureRequest,
+    outcome: &[f64],
+    covariates: &[f64],
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.measurement.measured_exposure.v2");
+    d.field("declaration", &declaration.identity())
+        .field("exposure", &request.exposure)
+        .field("outcome_column", &request.outcome)
+        .field("covariate_columns", &request.covariates)
+        .field("draws", &request.draws)
+        .field("seed", &request.seed)
+        .field("outcome", outcome)
+        .field("covariates", covariates);
+    d.finish()
+}
+
+/// Write the imputed draws' identity: the declaration kind, its digest, the data digest, the
+/// number of draws and the seed.
+fn draws_declaration(tag: &str, draws: &ExposureDraws) -> Declaration {
+    let mut d = Declaration::new(tag);
+    d.field("kind", draws.kind)
+        .field("declaration", &draws.declaration_identity)
+        .field("data", &draws.data_identity)
+        .field("draw_count", &draws.draw_count)
+        .field("seed", &draws.seed);
+    d
+}
+
+/// The identity of the pooled effect over a prepared imputation.
+fn effect_question(draws: &ExposureDraws) -> [u8; 32] {
+    draws_declaration("antecedent.measurement.measured_exposure_effect.v2", draws).finish()
+}
+
+/// A structure search, by the checked query it answers over the searched columns. A search that
+/// declares an invalid query writes a fixed marker: the run refuses it.
+struct SearchIdentity<'a>(&'a DiscoverySpec, &'a [VariableId]);
+
+impl Canonical for SearchIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0.query(self.1.to_vec()) {
+            Ok(query) => {
+                out.text("query");
+                antecedent_core::CanonicalEncode::encode(&query, out);
+            }
+            Err(_) => {
+                out.text("invalid_query");
+            }
+        }
+    }
+}
+
+/// The identity of the pooled effect over a structure search on every completed table.
+fn structure_effect_question(
+    draws: &ExposureDraws,
+    spec: &DiscoverySpec,
+    variables: &[VariableId],
+) -> [u8; 32] {
+    let mut d =
+        draws_declaration("antecedent.measurement.measured_exposure_structure_effect.v2", draws);
+    d.field("search", &SearchIdentity(spec, variables)).field("variables", variables);
+    d.finish()
+}
+
 /// A measured exposure whose draws have been imputed; the question is not yet answered.
 #[derive(Clone, Debug)]
 pub struct PreparedMeasuredExposure {
@@ -222,10 +290,7 @@ impl StudyBuilder {
             ctx,
             cell,
             "StudyBuilder::measured_exposure",
-            rendered_question(
-                "antecedent.measurement.measured_exposure.v1",
-                &[declaration, &request, &outcome, &covariates],
-            ),
+            measured_exposure_question(declaration, &request, outcome, &covariates),
         )
         .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
         let draws = impute_exposure(declaration, &data, request.draws, request.seed, ctx)?;
@@ -384,10 +449,7 @@ impl PreparedMeasuredExposure {
             &self.context,
             ProgramCell::MeasuredExposureEffect,
             "PreparedMeasuredExposure::estimate",
-            rendered_question(
-                "antecedent.measurement.measured_exposure_effect.v1",
-                &[&self.measurement_statement()],
-            ),
+            effect_question(&self.draws),
         )
         .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
         publication.finish(self.pool(analyse, true, None, &self.context))
@@ -440,10 +502,7 @@ impl PreparedMeasuredExposure {
             ctx,
             ProgramCell::MeasuredExposureStructureEffect,
             "PreparedMeasuredExposure::estimate_over_structures",
-            rendered_question(
-                "antecedent.measurement.measured_exposure_structure_effect.v1",
-                &[&self.measurement_statement(), spec, &variables],
-            ),
+            structure_effect_question(&self.draws, spec, variables),
         )
         .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
         let tables = self.completed_tables()?;
@@ -646,4 +705,94 @@ pub fn consume_exposure_draws(
         data_identity: parts[3].to_owned(),
         seed,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use antecedent_estimate::measurement::{ExposureErrorDeclaration, RatePair};
+
+    fn declaration(sensitivity: f64) -> ExposureMeasurement {
+        ExposureMeasurement::Misclassified {
+            recorded: vec![true, false, true],
+            error: ExposureErrorDeclaration::Shared(
+                RatePair::declared(sensitivity, 0.9, 0.001, 0.001).unwrap(),
+            ),
+            min_youden: 0.1,
+        }
+    }
+
+    fn request(draws: usize) -> MeasuredExposureRequest {
+        MeasuredExposureRequest {
+            exposure: "a".into(),
+            outcome: "y".into(),
+            covariates: vec!["x".into()],
+            draws,
+            seed: 3,
+        }
+    }
+
+    fn draws(seed: u64) -> ExposureDraws {
+        ExposureDraws {
+            kind: "misclassified_exposure",
+            levels: 2,
+            rows: 3,
+            draw_count: 4,
+            probability: vec![0.5; 3],
+            draws: vec![0.0; 12],
+            declaration_identity: "declaration".into(),
+            data_identity: "data".into(),
+            seed,
+        }
+    }
+
+    #[test]
+    fn the_imputation_question_is_deterministic_and_binds_every_input() {
+        let ask = |sensitivity: f64, draws: usize, outcome: &[f64], covariates: &[f64]| {
+            measured_exposure_question(
+                &declaration(sensitivity),
+                &request(draws),
+                outcome,
+                covariates,
+            )
+        };
+        let base = ask(0.8, 5, &[0.0, 1.0, 2.0], &[0.1, 0.2, 0.3]);
+        assert_eq!(base, ask(0.8, 5, &[0.0, 1.0, 2.0], &[0.1, 0.2, 0.3]));
+        assert_ne!(base, ask(0.85, 5, &[0.0, 1.0, 2.0], &[0.1, 0.2, 0.3]));
+        assert_ne!(base, ask(0.8, 6, &[0.0, 1.0, 2.0], &[0.1, 0.2, 0.3]));
+        assert_ne!(base, ask(0.8, 5, &[0.0, 1.0, 2.5], &[0.1, 0.2, 0.3]));
+        assert_ne!(base, ask(0.8, 5, &[0.0, 1.0, 2.0], &[0.1, 0.2, 0.4]));
+    }
+
+    #[test]
+    fn the_effect_questions_are_deterministic_and_bind_the_draws_and_the_search() {
+        let base = effect_question(&draws(1));
+        assert_eq!(base, effect_question(&draws(1)));
+        assert_ne!(base, effect_question(&draws(2)));
+
+        let params = |alpha: f64| crate::discovery::StaticDiscoverParams {
+            alpha,
+            max_cond_size: 2,
+            fdr: None,
+            ci: crate::discovery_defaults::resolve_ci("parcorr", None).unwrap(),
+            screen_pc: false,
+            max_subset: None,
+            knowledge: antecedent_discovery::BackgroundKnowledge::default(),
+        };
+        let variables = [VariableId::from_raw(0), VariableId::from_raw(1)];
+        let ask = |seed: u64, alpha: f64, variables: &[VariableId]| {
+            structure_effect_question(
+                &draws(seed),
+                &DiscoverySpec::pc(params(alpha), "parcorr"),
+                variables,
+            )
+        };
+        let structure = ask(1, 0.05, &variables);
+        assert_eq!(structure, ask(1, 0.05, &variables));
+        assert_ne!(structure, ask(2, 0.05, &variables));
+        assert_ne!(structure, ask(1, 0.01, &variables));
+        assert_ne!(structure, ask(1, 0.05, &variables[..1]));
+        assert_ne!(structure, base);
+    }
 }

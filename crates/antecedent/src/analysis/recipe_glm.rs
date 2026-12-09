@@ -23,7 +23,8 @@ use antecedent_learn::recipes::execution::{
 };
 use antecedent_learn::recipes::{CoherentComponent, Recipe, RecipeKind, StudyDefault};
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Digest};
+use crate::analysis::supplied_terminal::{enter_family, table_identity};
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
@@ -31,6 +32,39 @@ use crate::planner::lowered::ProgramCell;
 const TREATMENT_COLUMN: usize = 1;
 /// Relative disagreement allowed between the provider's score and the log-density gradient.
 const GRADIENT_TOLERANCE: f64 = 1e-5;
+
+/// A provider by its id, its name and the capabilities it declares and supplies.
+struct ProviderIdentity<'a>(&'a ProviderDeclaration);
+
+impl Canonical for ProviderIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let provider = self.0;
+        out.word(provider.id().raw()).text(provider.name());
+        let unanswered = provider.declared_but_unanswered();
+        for capability in ProviderCapability::ALL {
+            out.text(capability.as_str())
+                .word(u64::from(provider.supports(capability)))
+                .word(u64::from(unanswered.contains(capability)));
+        }
+    }
+}
+
+/// Identity of the logistic standardization: the table, the roles and the provider.
+fn logistic_question(
+    data: [u8; 32],
+    treatment: VariableId,
+    outcome: VariableId,
+    adjustment: &[VariableId],
+    fitter: &ProviderDeclaration,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.recipe_logistic_standardization.v2");
+    d.field("data", &Digest(data))
+        .field("treatment", &treatment)
+        .field("outcome", &outcome)
+        .field("adjustment", adjustment)
+        .field("fitter", &ProviderIdentity(fitter));
+    d.finish()
+}
 
 /// A standardized logistic effect and the fit behind it.
 #[derive(Clone, Debug, PartialEq)]
@@ -193,10 +227,7 @@ pub fn logistic_standardized_effect(
         ctx,
         ProgramCell::RecipeLogisticStandardization,
         "logistic_standardized_effect",
-        rendered_question(
-            "antecedent.recipe_logistic_standardization.v1",
-            &[&data.storage().content_digest(), &treatment, &outcome, &adjustment, fitter],
-        ),
+        logistic_question(table_identity(data), treatment, outcome, adjustment, fitter),
     )?;
     let response = column(data, outcome)?;
     #[allow(
@@ -327,5 +358,34 @@ mod tests {
         let provider = logistic_provider(1, "logistic").unwrap();
         let error = logistic_standardized_effect(&data, t, y, &[], &provider, &ctx).unwrap_err();
         assert!(matches!(error, CausalError::Cancelled { .. }), "{error:?}");
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_logistic_question_binds_the_roles_and_the_provider() {
+        let provider = |id: u64, calls: &[ProviderCapability]| {
+            ProviderDeclaration::new(
+                ProviderId::from_raw(id),
+                "fitter",
+                [ProviderCapability::Prediction, ProviderCapability::Density],
+            )
+            .unwrap()
+            .answering(calls.iter().copied())
+        };
+        let (t, y, z) = (VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2));
+        let base = logistic_question([1; 32], t, y, &[z], &provider(1, &[]));
+        assert_eq!(base, logistic_question([1; 32], t, y, &[z], &provider(1, &[])));
+        assert_ne!(base, logistic_question([2; 32], t, y, &[z], &provider(1, &[])));
+        assert_ne!(base, logistic_question([1; 32], y, t, &[z], &provider(1, &[])));
+        assert_ne!(base, logistic_question([1; 32], t, y, &[], &provider(1, &[])));
+        assert_ne!(base, logistic_question([1; 32], t, y, &[z], &provider(2, &[])));
+        assert_ne!(
+            base,
+            logistic_question([1; 32], t, y, &[z], &provider(1, &[ProviderCapability::Prediction]))
+        );
     }
 }

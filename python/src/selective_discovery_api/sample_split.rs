@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    AnalysisBinding, Bound, Json, Knowledge, NumericColumn, OwnedColumnarStorage, ParentSetEffect,
-    ParentSetOptions, Py, PyArray1, PyModule, PyModuleMethods, PyResult, Python, Reply, STAGE,
-    SelectiveDiscoveryError, SplitDiscovery, SplitEffect, SplitRule, TableView, TabularData,
-    Transformation, ValidityBitmap, VariableId, contract_map, declaration_json, discover_on_split,
-    discovery_failure, error_json, estimate_effect_on_split, estimate_parent_set_effect,
+    AnalysisBinding, AnalysisEffectRequest, Bound, Json, Knowledge, NumericColumn,
+    OwnedColumnarStorage, ParentSetEffect, ParentSetOptions, Py, PyArray1, PyModule,
+    PyModuleMethods, PyResult, Python, Reply, STAGE, SelectiveDiscoveryError, SplitAnalysisEffect,
+    SplitDiscovery, SplitEffect, SplitRule, TableView, TabularData, Transformation, ValidityBitmap,
+    VariableId, contract_map, declaration_json, discover_on_split, discovery_failure, error_json,
+    estimate_effect_on_split, estimate_parent_set_effect,
     estimate_parent_set_effect_with_knowledge, field, get_text, get_u64, hex, input_err, json,
     outcome_json, parse_json, pyclass, pyfunction, pymethods, refusal_json, report_json,
     split_evidence_sources, static_contract, wrap_pyfunction,
@@ -287,6 +288,60 @@ impl SampleSplitDiscoveryHandle {
         }
     }
 
+    /// Estimate the linear effect of the declared contrast on the analysis part, weighted by the
+    /// part's own weights, with the Student interval at `level` that the routed estimation
+    /// publishes.
+    ///
+    /// Returns `(effect_json, refusal)`.
+    #[pyo3(signature = (
+        treatment, outcome, adjustment, control, active, level, clusters, historical_hc1, seed, *,
+        threads=None, cancel=None
+    ))]
+    #[allow(clippy::too_many_arguments, reason = "one request: roles, levels, level and context")]
+    fn analysis_effect(
+        &self,
+        py: Python<'_>,
+        treatment: u32,
+        outcome: u32,
+        adjustment: Vec<u32>,
+        control: f64,
+        active: f64,
+        level: f64,
+        clusters: Option<Vec<u32>>,
+        historical_hc1: bool,
+        seed: u64,
+        threads: Option<u32>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<(Option<String>, Option<String>)> {
+        let request = AnalysisEffectRequest {
+            treatment: VariableId::from_raw(treatment),
+            outcome: VariableId::from_raw(outcome),
+            adjustment: adjustment.into_iter().map(VariableId::from_raw).collect(),
+            levels: (control, active),
+            clusters,
+            level,
+        };
+        let ctx =
+            crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
+        let inner = &self.inner;
+        let result = crate::detach_catch(py, || {
+            Ok(if historical_hc1 {
+                inner.estimate_analysis_effect_hc1(&request, &ctx)
+            } else {
+                inner.estimate_analysis_effect(&request, &ctx)
+            })
+        })?;
+        match result {
+            Ok(effect) => Ok((Some(analysis_effect_json(&effect)), None)),
+            Err(antecedent::estimate::EstimationError::Refused { code, message }) => {
+                let text = message.to_string();
+                let detail = text.split_once(": ").map_or("refused", |(d, _)| d);
+                Ok((None, Some(refusal_json(code, STAGE, detail, &text, &text))))
+            }
+            Err(other) => Err(crate::value_err(other.to_string())),
+        }
+    }
+
     /// Refusal of an interval for an analysis that reused the rows discovery saw.
     fn request_unsplit_interval(&self) -> String {
         match self.inner.request_unsplit_interval() {
@@ -384,6 +439,33 @@ fn effect_json(estimate: &SplitEffect) -> String {
         "receipt_identity": hex(estimate.receipt_identity()),
         "structure_identity": hex(estimate.structure_identity()),
         "basis": basis_json(&estimate.keyed_basis()),
+    })
+    .to_string()
+}
+
+fn analysis_effect_json(effect: &SplitAnalysisEffect) -> String {
+    let interval = effect.interval();
+    json!({
+        "effect": effect.effect,
+        "standard_error": effect.standard_error,
+        "se_kind": effect.se_kind.as_str(),
+        "rows": effect.rows,
+        "coefficients": effect.coefficients,
+        "analysis_row_ids": &effect.analysis_row_ids,
+        "sampling_weights": effect.sampling_weights.as_ref().map(|record| json!({
+            "rows_used": record.rows_used,
+            "zero_weight_rows": record.zero_weight_rows,
+            "effective_sample_size": record.effective_sample_size,
+            "weight_sum": record.weight_sum,
+        })),
+        "binding": parse_json(&binding_json(&effect.binding)).unwrap_or(Json::Null),
+        "interval": {
+            "level": interval.level,
+            "lower": interval.lower,
+            "upper": interval.upper,
+            "degrees_of_freedom": interval.degrees_of_freedom,
+            "calibration": interval.calibration,
+        },
     })
     .to_string()
 }

@@ -25,7 +25,8 @@ use antecedent_estimate::observational_survival::{
 use serde::{Deserialize, Serialize};
 
 use super::multi_level_treatment::AdjustmentColumn;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
@@ -148,6 +149,28 @@ pub struct ObservationalSurvivalReportWire {
 /// Observational survival effects.
 pub struct ObservationalSurvivalEffect;
 
+/// One adjustment column: its name and every value by bits.
+struct ColumnField<'a>(&'a AdjustmentColumn);
+
+impl Canonical for ColumnField<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.text(&self.0.name).reals(&self.0.values);
+    }
+}
+
+/// The identity of one survival-effect request: the three row columns, every adjustment column
+/// in order and the declared spec (by its wire form).
+fn effect_question(request: &ObservationalSurvivalRequest) -> [u8; 32] {
+    let columns: Vec<ColumnField<'_>> = request.adjustment.iter().map(ColumnField).collect();
+    let mut d = Declaration::new("antecedent.observational_survival_effect.v2");
+    d.field("duration", &request.duration)
+        .field("event", &request.event)
+        .field("treatment", &request.treatment)
+        .field("adjustment", &columns)
+        .field("spec", &Wire(&request.spec));
+    d.finish()
+}
+
 impl ObservationalSurvivalEffect {
     /// Estimate the declared survival effects under the caller's `ctx`.
     ///
@@ -171,7 +194,7 @@ impl ObservationalSurvivalEffect {
             ctx,
             ProgramCell::ObservationalSurvivalEffect,
             "ObservationalSurvivalEffect::evaluate",
-            rendered_question("antecedent.observational_survival_effect.v1", &[request]),
+            effect_question(request),
         )?;
         publication.finish(Self::evaluate_retained(request, ctx))
     }
@@ -308,4 +331,42 @@ fn assumptions(censoring: CensoringAssumption) -> Vec<String> {
         "censoring positivity: the probability of remaining uncensored through the horizon is above the floor".into(),
         "the nuisance Cox proportional-hazards models for the event and censoring hazards, or the propensity model, are correctly specified (double robustness needs one side)".into(),
     ]
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(duration: f64, covariate: f64) -> ObservationalSurvivalRequest {
+        ObservationalSurvivalRequest {
+            duration: vec![1.0, duration],
+            event: vec![1.0, 0.0],
+            treatment: vec![0.0, 1.0],
+            adjustment: vec![AdjustmentColumn {
+                name: "age".to_owned(),
+                values: vec![covariate, 2.0],
+            }],
+            spec: ObservationalSurvivalSpecWire {
+                active: 1.0,
+                control: 0.0,
+                horizon: Some(5.0),
+                censoring: Some("independent_within_arm".to_owned()),
+                folds: None,
+                min_propensity: None,
+                min_censoring_survival: None,
+                seed: 1,
+            },
+        }
+    }
+
+    #[test]
+    fn the_survival_question_is_deterministic_and_binds_each_number() {
+        let base = effect_question(&request(2.0, 3.0));
+        assert_eq!(base, effect_question(&request(2.0, 3.0)));
+        assert_ne!(base, effect_question(&request(2.5, 3.0)));
+        assert_ne!(base, effect_question(&request(2.0, 3.5)));
+        let mut seeded = request(2.0, 3.0);
+        seeded.spec.seed = 2;
+        assert_ne!(base, effect_question(&seeded));
+    }
 }

@@ -41,7 +41,8 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
 
-use crate::analysis::supplied_terminal::{enter_family_unscoped, rendered_question};
+use crate::analysis::supplied_identity::Declaration;
+use crate::analysis::supplied_terminal::enter_family_unscoped;
 
 /// Everything about a native response that its result type does not carry.
 #[derive(Clone, Debug, PartialEq)]
@@ -144,6 +145,20 @@ fn bind_refusal(detail: &str, expected: String, supplied: String) -> ExternalRef
         Some(supplied),
         "evaluate the response on the identified program's grid and variables",
     )
+}
+
+/// Identity of a decision source request: the representations that suffice, in the order the
+/// caller listed them, and whether a sampled one needs its error receipt.
+fn decision_source_question(requirement: &SourceRequirement) -> [u8; 32] {
+    let labels: Vec<&str> = requirement
+        .any_of
+        .iter()
+        .map(|representation| representation_name(*representation))
+        .collect();
+    let mut d = Declaration::new("antecedent.native_claims.decision_source.v2");
+    d.field("any_of", &labels)
+        .field("sampled_needs_error_receipt", &requirement.sampled_needs_error_receipt);
+    d.finish()
 }
 
 fn representation_name(representation: SourceRepresentation) -> &'static str {
@@ -482,7 +497,7 @@ impl NativeResponseClaim {
         let publication = enter_family_unscoped(
             crate::planner::lowered::ProgramCell::NativeResponseClaimSource,
             "NativeResponseClaim::decision_source",
-            rendered_question("antecedent.native_claims.decision_source.v1", &[requirement]),
+            decision_source_question(requirement),
         )
         .map_err(|unsupported| {
             refusal(
@@ -645,5 +660,32 @@ impl NativeResponseClaim {
             legacy_bindings: None,
         };
         DistributionArtifact::new(metadata, rows).map_err(|error| invalid(error.to_string()))
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_decision_source_question_binds_the_requirement() {
+        let requirement = |any_of: Vec<SourceRepresentation>, receipt: bool| SourceRequirement {
+            any_of,
+            sampled_needs_error_receipt: receipt,
+        };
+        let base = decision_source_question(&requirement(vec![SourceRepresentation::Mean], false));
+        assert_eq!(
+            base,
+            decision_source_question(&requirement(vec![SourceRepresentation::Mean], false))
+        );
+        assert_ne!(
+            base,
+            decision_source_question(&requirement(vec![SourceRepresentation::Cdf], false))
+        );
+        assert_ne!(
+            base,
+            decision_source_question(&requirement(vec![SourceRepresentation::Mean], true))
+        );
+        assert_ne!(base, decision_source_question(&SourceRequirement::identified_set()));
     }
 }

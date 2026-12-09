@@ -64,10 +64,7 @@ impl EffectConstancy {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::EffectConstancyTest,
             "EffectConstancy::evaluate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.effect_constancy.evaluate.v1",
-                &[request],
-            ),
+            evaluate_question(request),
         )
         .map_err(|error| {
             EffectConstancyArtifactError::refused(error.code(), error.detail, error.message())
@@ -138,5 +135,33 @@ impl From<EffectConstancyArtifactError> for CausalError {
                 }
             },
         }
+    }
+}
+
+/// The question of one evaluation: the whole declared request, by its wire encoding.
+fn evaluate_question(request: &EffectConstancyRequestWire) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Wire};
+    let mut declaration = Declaration::new("antecedent.effect_constancy.evaluate.v2");
+    declaration.field("request", &Wire(request));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(alpha: f64) -> EffectConstancyRequestWire {
+        EffectConstancyRequestWire {
+            partitions: Vec::new(),
+            dependence: DependenceWire { kind: "independent".into(), covariance: Vec::new() },
+            family: FamilyWire { kind: "all_pairs".into(), reference: None },
+            alpha,
+        }
+    }
+
+    #[test]
+    fn the_evaluation_question_binds_the_declared_request() {
+        assert_eq!(evaluate_question(&request(0.05)), evaluate_question(&request(0.05)));
+        assert_ne!(evaluate_question(&request(0.05)), evaluate_question(&request(0.1)));
     }
 }

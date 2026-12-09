@@ -140,3 +140,19 @@ fn msm_decision_keeps_sampling_withheld_and_refuses_composition() {
         antecedent_core::reason_details::sensitivity_decision_composition::COMPOSITION_NOT_SUPPORTED
     );
 }
+
+#[test]
+fn a_cancelled_context_refuses_the_analysis_with_the_cancellation_code() {
+    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+    ctx.cancellation.cancel();
+    let strata =
+        vec![MsmStratum { mass: 1.0, propensity: 0.5, treated: binary(0.8), control: binary(0.4) }];
+    let error = antecedent::analysis::msm_sensitivity::msm_sensitivity(
+        &strata,
+        &MsmSensitivitySpec::new(2.0),
+        &ctx,
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "execution_cancelled");
+    assert_eq!(error.detail, antecedent_core::reason_details::msm_sensitivity::CANCELLED);
+}

@@ -56,7 +56,8 @@ pub use super::mechanism_exports::model_crate::discretized_scm::{
 pub use super::mechanism_exports::model_crate::discretized_scm_artifact::{
     ArtifactRefusal as DiscretizedCompositionArtifactRefusal, DISCRETIZED_SCM_ARTIFACT_VERSION,
 };
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::Declaration;
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::ExecutionContext;
 
@@ -142,6 +143,27 @@ pub struct DiscretizedCompositionInspection {
     pub source_plan_identity: String,
     /// Version of the source plan's semantic identity encoding.
     pub source_plan_identity_version: u64,
+}
+
+/// The question of one refresh: the bridge's identity, the discretization plan (its method and
+/// every variable's level count in name order), the identity of the plan the bridge was built
+/// from and the identity of the composition refitted.
+fn refresh_question(
+    bridge_identity: &str,
+    plan: &DiscretizationPlan,
+    source_plan_identity: &str,
+    refit_identity: &str,
+) -> [u8; 32] {
+    let levels: Vec<(&str, usize)> =
+        plan.levels.iter().map(|(variable, levels)| (variable.as_str(), *levels)).collect();
+    let mut declaration = Declaration::new("antecedent.model.discretized_linear_gaussian_scm.v2");
+    declaration
+        .field("bridge", bridge_identity)
+        .field("method", plan.method.as_str())
+        .field("levels", &levels)
+        .field("source_plan", source_plan_identity)
+        .field("refit", refit_identity);
+    declaration.finish()
 }
 
 /// A composition discretized into an executable finite model.
@@ -278,9 +300,11 @@ impl PreparedDiscretizedComposition {
             ctx,
             ProgramCell::DiscretizedLinearGaussianScm,
             "PreparedDiscretizedComposition::refresh",
-            rendered_question(
-                "antecedent.model.discretized_linear_gaussian_scm.v1",
-                &[&self.bridge.identity_hex(), &self.plan, &self.source_plan_identity, refit],
+            refresh_question(
+                &self.bridge.identity_hex(),
+                &self.plan,
+                &self.source_plan_identity,
+                &refit.bound_identity_hex(),
             ),
         )
         .map_err(|refusal| super::kernel_programs::discretized_bridge::bridge_support(&refusal))?;
@@ -338,4 +362,27 @@ pub fn consume_discretized_composition(
     ctx: &ExecutionContext,
 ) -> Result<DiscretizedLinearGaussian, DiscretizationRefusal> {
     consume_discretized_scm(bytes, expected_identity, ctx).map_err(DiscretizationRefusal::Artifact)
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn plan(levels: usize) -> DiscretizationPlan {
+        DiscretizationPlan::uniform(
+            DiscretizationMethod::EqualProbabilityQuantile,
+            &["x".to_owned(), "y".to_owned()],
+            levels,
+        )
+    }
+
+    #[test]
+    fn the_refresh_question_reads_every_input() {
+        let base = refresh_question("bridge", &plan(4), "source", "refit");
+        assert_eq!(base, refresh_question("bridge", &plan(4), "source", "refit"));
+        assert_ne!(base, refresh_question("other", &plan(4), "source", "refit"));
+        assert_ne!(base, refresh_question("bridge", &plan(5), "source", "refit"));
+        assert_ne!(base, refresh_question("bridge", &plan(4), "other", "refit"));
+        assert_ne!(base, refresh_question("bridge", &plan(4), "source", "other"));
+    }
 }

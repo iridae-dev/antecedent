@@ -1423,6 +1423,15 @@ pub fn chain_joint_law(
     .map_err(|_| invalid("the chain's joint output law forms a distribution artifact"))
 }
 
+/// The question of one row pairing: every law in order, by its content digest (its identity, its
+/// weights, its calibration, its trust and its draws).
+fn joint_law_question(laws: &[&DistributionArtifact]) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut declaration = Declaration::new("antecedent.preference_decision.joint_law_of.v2");
+    declaration.field("laws", laws);
+    declaration.finish()
+}
+
 /// One aligned joint law over the coordinates of several laws (a single law is returned
 /// unchanged), when the joint-law rule says
 /// their rows are realizations of one joint law (equal alignment identities,
@@ -1437,14 +1446,10 @@ pub fn chain_joint_law(
 pub fn joint_law_of(
     laws: &[&DistributionArtifact],
 ) -> Result<DistributionArtifact, DecisionFacadeRefusal> {
-    let identities: Vec<_> = laws.iter().map(|law| &law.metadata().identity).collect();
     let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
         crate::planner::lowered::ProgramCell::JointLawRowPairing,
         "preference_decision::joint_law_of",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.preference_decision.joint_law_of.v1",
-            &[&identities],
-        ),
+        joint_law_question(laws),
     )
     .map_err(|refusal| {
         antecedent_contract::external_refusal::ExternalRefusal::new(
@@ -1543,4 +1548,65 @@ fn joint_law_of_unpublished(
         rows,
     )
     .map_err(|_| invalid("the paired columns form a distribution artifact"))
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_contract::{QuantityRole, ScientificQuantity};
+
+    fn law(draws: Vec<f64>) -> DistributionArtifact {
+        let quantity = ScientificQuantity {
+            variable_id: "y".into(),
+            variable_name: "y".into(),
+            role: QuantityRole::Outcome,
+            units: "units".into(),
+            population_id: "target".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "outcome".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let identity = DistributionIdentity::new(
+            DistributionMeaningWire::InterventionalPredictive,
+            &[quantity],
+            DrawAlignment::Joint,
+            DistributionProvenance {
+                source_id: "declared".into(),
+                provider_id: "fixture".into(),
+                rng_id: "fixture".into(),
+                snapshot_id: "one".into(),
+                causal_contract_id: "model".into(),
+            },
+        )
+        .expect("identity");
+        DistributionArtifact::new(
+            DistributionMetadata {
+                version: 1,
+                identity,
+                axes: ["draw".into(), "quantity".into()],
+                shape: [draws.len(), 1],
+                weights: None,
+                supported: None,
+                calibration: DistributionCalibration::Exact,
+                trust: DistributionTrust::Unverified,
+                legacy_posterior: None,
+                legacy_bindings: None,
+            },
+            draws,
+        )
+        .expect("law")
+    }
+
+    #[test]
+    fn the_row_pairing_question_reads_every_law() {
+        let a = law(vec![0.0, 1.0]);
+        let b = law(vec![0.0, 2.0]);
+        let base = joint_law_question(&[&a, &b]);
+        assert_eq!(base, joint_law_question(&[&a, &b]));
+        assert_ne!(base, joint_law_question(&[&b, &a]));
+        assert_ne!(base, joint_law_question(&[&a]));
+        assert_ne!(base, joint_law_question(&[&a, &law(vec![0.0, 3.0])]));
+    }
 }

@@ -1821,6 +1821,7 @@ class longitudinal_joint_sensitivity:  # noqa: N801
 
 
 class mapped_posterior_transfer:  # noqa: N801
+    CANCELLED: Final = "mapped_posterior_transfer.cancelled"
     COEFFICIENT_MAP: Final = "mapped_posterior_transfer.coefficient_map"
     PARAMETER_POSTERIOR: Final = "mapped_posterior_transfer.parameter_posterior"
     RESIDUAL_VARIANCE: Final = "mapped_posterior_transfer.residual_variance"
@@ -2316,6 +2317,7 @@ class msm_posterior:  # noqa: N801
 
 class msm_sensitivity:  # noqa: N801
     BOUNDS_EXCEEDED: Final = "msm_sensitivity.bounds_exceeded"
+    CANCELLED: Final = "msm_sensitivity.cancelled"
     COMPOSITION_NOT_SUPPORTED: Final = "msm_sensitivity.composition_not_supported"
     INVALID_THRESHOLD: Final = "msm_sensitivity.invalid_threshold"
     INVALID_TOLERANCE: Final = "msm_sensitivity.invalid_tolerance"
@@ -5736,6 +5738,7 @@ ALL: Final[tuple[str, ...]] = (
     "longitudinal_joint_sensitivity.invalid_declaration",
     "longitudinal_joint_sensitivity.positivity",
     "longitudinal_joint_sensitivity.resources",
+    "mapped_posterior_transfer.cancelled",
     "mapped_posterior_transfer.coefficient_map",
     "mapped_posterior_transfer.parameter_posterior",
     "mapped_posterior_transfer.residual_variance",
@@ -6091,6 +6094,7 @@ ALL: Final[tuple[str, ...]] = (
     "msm_posterior.mapped_prior",
     "msm_posterior.non_positive_scale",
     "msm_sensitivity.bounds_exceeded",
+    "msm_sensitivity.cancelled",
     "msm_sensitivity.composition_not_supported",
     "msm_sensitivity.invalid_threshold",
     "msm_sensitivity.invalid_tolerance",
@@ -9124,6 +9128,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "longitudinal_joint_sensitivity.invalid_declaration": ("invalid_argument",),
     "longitudinal_joint_sensitivity.positivity": ("positivity_violated",),
     "longitudinal_joint_sensitivity.resources": ("route_not_supported",),
+    "mapped_posterior_transfer.cancelled": ("execution_cancelled",),
     "mapped_posterior_transfer.coefficient_map": ("quantity_semantics_mismatch",),
     "mapped_posterior_transfer.parameter_posterior": ("distribution_meaning_mismatch",),
     "mapped_posterior_transfer.residual_variance": ("prior_transfer_not_hydrated",),
@@ -9512,6 +9517,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "msm_posterior.mapped_prior": ("route_not_supported",),
     "msm_posterior.non_positive_scale": ("invalid_argument",),
     "msm_sensitivity.bounds_exceeded": ("route_not_supported",),
+    "msm_sensitivity.cancelled": ("execution_cancelled",),
     "msm_sensitivity.composition_not_supported": ("route_not_supported",),
     "msm_sensitivity.invalid_threshold": ("invalid_argument",),
     "msm_sensitivity.invalid_tolerance": ("invalid_argument",),

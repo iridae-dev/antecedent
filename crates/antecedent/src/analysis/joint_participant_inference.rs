@@ -17,7 +17,8 @@
 //! merged into one row so each contributes a single likelihood term; declaring the sources
 //! independent while they share participants is refused.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use super::supplied_terminal::{enter_family, rendered_question};
+use super::supplied_identity::{Declaration, Wire};
+use super::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_contract::evidence_ledger::{
     EvidenceLedger, ObservationId, Overlap, SourceDeclaration, SourceKind,
@@ -787,10 +788,17 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, 
         ctx,
         ProgramCell::JointParticipantInferenceDecision,
         "antecedent.analysis.joint_participant_inference.evaluate",
-        rendered_question("antecedent.joint_participant_inference.evaluate.v1", &[request]),
+        evaluate_question(request),
     )
     .map_err(family_refusal)?;
     publication.finish(evaluate_declared(request, &ctx))
+}
+
+/// The question of one evaluation: the whole declared request, by its wire encoding.
+fn evaluate_question(request: &Request) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.joint_participant_inference.evaluate.v2");
+    declaration.field("request", &Wire(request));
+    declaration.finish()
 }
 
 #[allow(
@@ -1439,6 +1447,19 @@ mod tests {
         odd.fields[2].kind = "ordinal".into();
         assert!(
             evaluate(&odd, &ctx).err().unwrap().to_string().contains("unsupported outcome kind")
+        );
+    }
+
+    #[test]
+    fn the_evaluation_question_binds_the_declared_request() {
+        let base = request(Vec::new(), "joint_participants");
+        assert_eq!(evaluate_question(&base), evaluate_question(&base.clone()));
+        let mut changed = base.clone();
+        changed.prior[0] = 0.5;
+        assert_ne!(evaluate_question(&base), evaluate_question(&changed));
+        assert_ne!(
+            evaluate_question(&base),
+            evaluate_question(&request(Vec::new(), "independent_sources"))
         );
     }
 }

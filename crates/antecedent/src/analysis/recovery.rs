@@ -42,6 +42,34 @@ pub struct ObservationRecoveryResult {
     effects: Vec<ExactDistribution>,
 }
 
+/// The identity of one recovery estimate: every effect request in order (each assignment by its
+/// variables and values) and the evaluation limits.
+fn estimate_question(requests: &[Assignment], limits: ExactEvaluationLimits) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Canonical, Declaration};
+    use antecedent_core::CanonicalEncode;
+
+    struct Requests<'a>(&'a [Assignment]);
+
+    impl Canonical for Requests<'_> {
+        fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+            out.word(self.0.len() as u64);
+            for request in self.0 {
+                out.word(request.entries().len() as u64);
+                for (variable, value) in request.entries() {
+                    CanonicalEncode::encode(variable, out);
+                    CanonicalEncode::encode(value, out);
+                }
+            }
+        }
+    }
+
+    let mut d = Declaration::new("antecedent.observation_recovery.estimate.v2");
+    d.field("requests", &Requests(requests))
+        .field("operations", &limits.operations)
+        .field("depth", &limits.depth);
+    d.finish()
+}
+
 impl ObservationRecoveryResult {
     /// The recovered full law `P(X(1), O)` with its provenance.
     #[must_use]
@@ -237,10 +265,7 @@ impl PreparedObservationRecovery {
             ctx,
             crate::planner::lowered::ProgramCell::ObservationRecoveryEstimate,
             "PreparedObservationRecovery::estimate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.observation_recovery.estimate.v1",
-                &[&self.requests, &self.limits],
-            ),
+            estimate_question(&self.requests, self.limits),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         let recovered = evaluate_exact_recovery(&self.derivation, &self.observed, ctx)
@@ -293,5 +318,25 @@ impl PreparedObservationRecovery {
     #[must_use]
     pub fn requests(&self) -> &[Assignment] {
         &self.requests
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::{Value, VariableId};
+
+    fn request(value: f64) -> Assignment {
+        Assignment::from_pairs([(VariableId::from_raw(1), Value::f64(value))])
+    }
+
+    #[test]
+    fn the_recovery_question_is_deterministic_and_binds_requests_and_limits() {
+        let limits = ExactEvaluationLimits::default();
+        let base = estimate_question(&[request(0.5)], limits);
+        assert_eq!(base, estimate_question(&[request(0.5)], limits));
+        assert_ne!(base, estimate_question(&[request(0.25)], limits));
+        let tighter = ExactEvaluationLimits { operations: limits.operations - 1, ..limits };
+        assert_ne!(base, estimate_question(&[request(0.5)], tighter));
     }
 }

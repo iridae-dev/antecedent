@@ -217,3 +217,27 @@ fn named_gaussian_transfer_matches_independent_dense_precision_grid() {
         }
     }
 }
+
+#[test]
+fn a_cancelled_context_refuses_the_transfer_with_the_cancellation_code() {
+    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+    ctx.cancellation.cancel();
+    let bytes = exact_source().to_bytes("cancelled-source").unwrap();
+    let error = mapped_posterior_transfer_with(
+        &bytes,
+        &MappedTransferSpec {
+            expected_source: &identity(),
+            source_to_target: &[
+                ("source:x".into(), "target:x".into()),
+                ("source:y".into(), "target:y".into()),
+            ],
+            target_quantities: &targets(),
+            target_snapshot_id: "batch-b-snapshot",
+            target_contract_id: "fixed-gaussian-contract",
+            baseline: &baseline(1.0),
+        },
+        &ctx,
+    )
+    .unwrap_err();
+    assert!(error.to_string().contains("mapped_posterior_transfer.cancelled"), "{error}");
+}

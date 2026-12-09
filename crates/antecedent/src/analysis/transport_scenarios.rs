@@ -11,8 +11,9 @@
 //! `P*(y | do(x), w)` of the bounded ADMG conditional row, decided per
 //! scenario on the same shared budget and reported in the same envelope.
 use super::StudyBuilder;
-use super::transport_common::{EvidenceSearch, estimate_err};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use super::transport_common::{EvidenceSearch, assignments, estimate_err, law_wires};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire, unencodable};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::{EvidenceCatalog, ExecutionContext, SearchLimits};
 use antecedent_estimate::StatisticalTransportInput;
@@ -179,7 +180,7 @@ impl StudyBuilder {
             ctx,
             ProgramCell::ScenarioInvarianceReport,
             "StudyBuilder::scenario_invariance",
-            rendered_question("antecedent.transport.scenario_invariance.v1", &[prepared, report]),
+            invariance_question(prepared, report),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         publication.finish(prepared.invariance_report(report).map_err(estimate_err))
@@ -196,7 +197,7 @@ impl PreparedTransportScenarios {
             ctx,
             ProgramCell::ScenarioEnvelopeEstimate,
             "PreparedTransportScenarios::estimate",
-            rendered_question("antecedent.transport.scenario_envelope.v1", &[self]),
+            envelope_question(&self.inner, &self.catalog),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         publication.finish(self.evaluate_retained(ctx))
@@ -279,4 +280,272 @@ pub fn consume_transport_scenarios_artifact(
     ctx: &ExecutionContext,
 ) -> Result<ScenarioSetReport, IoError> {
     Ok(TransportScenarioArtifactWire::consume_with_limits(bytes, limits, ctx)?.1)
+}
+
+/// A scenario's selection diagram by io-core's transport identity wire (canonical graph, sorted
+/// selection targets) and its node labels in dense order.
+struct DiagramIdentity<'a>(&'a antecedent_graph::SelectionDiagram);
+
+impl Canonical for DiagramIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match antecedent_io_core::transport_identity(Some(self.0), None) {
+            Ok(wire) => Wire(&wire).encode(out),
+            Err(_) => unencodable(out, "selection diagram"),
+        }
+        self.0.causal_graph().nodes().encode(out);
+    }
+}
+
+/// A prepared scenario set: every scenario's name, weight and diagram, the shared coordinate
+/// schema, the question, the budgets, the provider, the request, the laws and the samples
+/// they were fitted from.
+struct PreparedIdentity<'a>(&'a PreparedScenarioSet);
+
+impl Canonical for PreparedIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use antecedent_io::transport_scenario_artifact::{
+            ScenarioCoordinateWire, ScenarioQueryWire,
+        };
+        let prepared = self.0;
+        let decision = prepared.decision();
+        let scenarios = decision.set.scenarios();
+        out.word(scenarios.len() as u64);
+        for scenario in scenarios {
+            out.text(&scenario.name);
+            scenario.weight.encode(out);
+            DiagramIdentity(&scenario.diagram).encode(out);
+        }
+        let schema = decision.set.schema();
+        out.word(schema.len() as u64);
+        for coordinate in schema {
+            Wire(&ScenarioCoordinateWire::from_coordinate(coordinate)).encode(out);
+        }
+        let question = &decision.question;
+        let base = question.base();
+        Wire(&ScenarioQueryWire {
+            outcomes: base.outcomes.iter().map(|v| v.raw()).collect(),
+            treatments: base.treatments.iter().map(|v| v.raw()).collect(),
+            source: base.source.to_string(),
+            target: base.target.to_string(),
+            conditioned_on: question
+                .is_conditional()
+                .then(|| question.conditioned_on().iter().map(|v| v.raw()).collect()),
+        })
+        .encode(out);
+        out.word(decision.limits.budget.operations as u64)
+            .word(decision.limits.budget.depth as u64)
+            .opt_word(decision.limits.memory_limit_bytes);
+        out.text(prepared.provider());
+        Wire(&assignments(prepared.request())).encode(out);
+        let limits = prepared.limits();
+        out.word(limits.operations as u64).word(limits.depth as u64);
+        out.word(prepared.data().max_support_rows() as u64);
+        match law_wires(prepared.data()) {
+            Ok(laws) => Wire(&laws).encode(out),
+            Err(_) => unencodable(out, "exact transport laws"),
+        }
+        match prepared.empirical_input() {
+            None => {
+                out.presence(false);
+            }
+            Some(input) => {
+                out.presence(true).word(input.samples.len() as u64);
+                for sample in &input.samples {
+                    match antecedent_io::transport_grid_wire::SampleSummary::from_sample(sample) {
+                        Ok(summary) => Wire(&summary).encode(out),
+                        Err(_) => unencodable(out, "sample summary"),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A scenario report: every scenario's status and point, the masses, the envelope, the
+/// declared-weight report and the budget receipt.
+struct ReportIdentity<'a>(&'a ScenarioSetReport);
+
+impl Canonical for ReportIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let report = self.0;
+        out.word(report.scenarios.len() as u64);
+        for scenario in &report.scenarios {
+            out.text(&scenario.name);
+            scenario.weight.encode(out);
+            out.text(scenario.status);
+            scenario.detail.encode(out);
+            match &scenario.distribution {
+                None => {
+                    out.presence(false);
+                }
+                Some(distribution) => {
+                    out.presence(true).word(distribution.outcomes.len() as u64);
+                    for outcome in distribution.outcomes.iter() {
+                        out.word(u64::from(outcome.raw()));
+                    }
+                    let atoms: Vec<Vec<antecedent_io::query_wire::ValueWire>> = distribution
+                        .atoms
+                        .iter()
+                        .map(|atom| {
+                            atom.iter()
+                                .map(antecedent_io::query_wire::ValueWire::from_value)
+                                .collect()
+                        })
+                        .collect();
+                    Wire(&atoms).encode(out);
+                    out.reals(&distribution.probabilities);
+                    out.word(distribution.support.len() as u64);
+                    for record in distribution.support.iter() {
+                        out.word(u64::from(record.expression.raw())).text(record.status);
+                        record.denominator.encode(out);
+                        out.word(record.assignment.len() as u64);
+                        for (variable, value) in record.assignment.iter() {
+                            out.word(u64::from(variable.raw()));
+                            Wire(&antecedent_io::query_wire::ValueWire::from_value(value))
+                                .encode(out);
+                        }
+                    }
+                }
+            }
+        }
+        out.word(report.masses.len() as u64);
+        for mass in &report.masses {
+            out.text(mass.status).word(mass.count as u64);
+            mass.mass.encode(out);
+        }
+        report.residual_mass.encode(out);
+        match &report.envelope {
+            None => {
+                out.presence(false);
+            }
+            Some(envelope) => {
+                out.presence(true).texts(&envelope.scenarios).word(envelope.means.len() as u64);
+                for mean in &envelope.means {
+                    out.word(u64::from(mean.outcome.raw()))
+                        .real(mean.lower)
+                        .real(mean.upper)
+                        .text(&mean.lower_scenario)
+                        .text(&mean.upper_scenario);
+                }
+                match &envelope.atoms {
+                    None => {
+                        out.presence(false);
+                    }
+                    Some(atoms) => {
+                        out.presence(true).word(atoms.len() as u64);
+                        for (lower, upper) in atoms {
+                            out.real(*lower).real(*upper);
+                        }
+                    }
+                }
+                out.text(envelope.interpretation);
+            }
+        }
+        match &report.weighted {
+            None => {
+                out.presence(false);
+            }
+            Some(weighted) => {
+                out.presence(true)
+                    .real(weighted.identified_mass)
+                    .real(weighted.unaccounted_mass)
+                    .word(weighted.identified_weighted_sums.len() as u64);
+                for (outcome, sum) in &weighted.identified_weighted_sums {
+                    out.word(u64::from(outcome.raw())).real(*sum);
+                }
+                match &weighted.ranges {
+                    None => {
+                        out.presence(false);
+                    }
+                    Some(ranges) => {
+                        out.presence(true).word(ranges.len() as u64);
+                        for (outcome, lower, upper) in ranges {
+                            out.word(u64::from(outcome.raw())).real(*lower).real(*upper);
+                        }
+                    }
+                }
+                out.text(weighted.interpretation);
+            }
+        }
+        match &report.receipt {
+            None => {
+                out.presence(false);
+            }
+            Some(receipt) => {
+                out.presence(true)
+                    .text(receipt.stop.code())
+                    .word(receipt.operations_limit as u64)
+                    .word(receipt.depth_limit as u64)
+                    .opt_word(receipt.memory_limit_bytes)
+                    .opt_word(receipt.operations_consumed.map(|n| n as u64))
+                    .opt_word(receipt.depth_reached.map(|n| n as u64))
+                    .texts(&receipt.explored)
+                    .texts(&receipt.unevaluated);
+            }
+        }
+    }
+}
+
+/// The question of the selection differences behind a report.
+fn invariance_question(prepared: &PreparedScenarioSet, report: &ScenarioSetReport) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.transport.scenario_invariance.v2");
+    d.field("prepared", &PreparedIdentity(prepared)).field("report", &ReportIdentity(report));
+    d.finish()
+}
+
+/// The question of the evaluation of a prepared set: the set and the catalog it was decided
+/// against.
+fn envelope_question(prepared: &PreparedScenarioSet, catalog: &EvidenceCatalog) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.transport.scenario_envelope.v2");
+    d.field("prepared", &PreparedIdentity(prepared)).field(
+        "catalog",
+        &Wire(&antecedent_io::transport_catalog_wire::EvidenceCatalogWire::from_catalog(catalog)),
+    );
+    d.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::VariableId;
+    use antecedent_estimate::transport_scenarios::{ScenarioResult, StatusMass};
+    use antecedent_expr::ExactDistribution;
+    use std::sync::Arc;
+
+    fn report(probability: f64, status: &'static str, mass: f64) -> ScenarioSetReport {
+        ScenarioSetReport {
+            scenarios: vec![ScenarioResult {
+                name: Arc::from("a"),
+                weight: Some(0.5),
+                status,
+                detail: None,
+                distribution: Some(ExactDistribution {
+                    outcomes: Arc::from(vec![VariableId::from_raw(1)]),
+                    atoms: Arc::from(vec![Arc::from(vec![antecedent_core::Value::Int64(0)])]),
+                    probabilities: Arc::from(vec![probability]),
+                    support: Arc::from(Vec::new()),
+                }),
+            }],
+            masses: vec![StatusMass { status: "identified", count: 1, mass: Some(mass) }],
+            residual_mass: None,
+            envelope: None,
+            weighted: None,
+            receipt: None,
+        }
+    }
+
+    fn digest(report: &ScenarioSetReport) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.transport.scenario_invariance.v2");
+        d.field("report", &ReportIdentity(report));
+        d.finish()
+    }
+
+    #[test]
+    fn the_report_question_binds_points_statuses_and_masses() {
+        let base = digest(&report(0.25, "identified", 0.5));
+        assert_eq!(base, digest(&report(0.25, "identified", 0.5)));
+        assert_ne!(base, digest(&report(0.30, "identified", 0.5)));
+        assert_ne!(base, digest(&report(0.25, "not_identified", 0.5)));
+        assert_ne!(base, digest(&report(0.25, "identified", 0.6)));
+    }
 }

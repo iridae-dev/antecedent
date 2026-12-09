@@ -108,6 +108,52 @@ fn mz_interval_basis(
     }
 }
 
+/// A catalog-bound mz functional: its checked derivation record, its query, its regime-bound
+/// arena and root, its catalog and the regimes its leaves cite.
+fn functional_identity(functional: &BoundMzTransportFunctional) -> [u8; 32] {
+    use super::admg_conditional_transport::{ArenaIdentity, CatalogIdentity};
+    use crate::analysis::supplied_identity::{Declaration, Wire};
+    let derivation = functional.derivation();
+    let cited: Vec<u64> =
+        functional.cited_regimes().iter().map(|regime| u64::from(regime.raw())).collect();
+    let mut declaration = Declaration::new("antecedent.transport.mz_functional.v1");
+    declaration
+        .field("record", &Wire(&derivation.to_record()))
+        .field(
+            "query",
+            &Wire(&antecedent_io::transport_query_wire::MzTransportQueryWire::from_query(
+                derivation.query(),
+            )),
+        )
+        .field("arena", &ArenaIdentity(functional.arena()))
+        .field("root", &u64::from(functional.root().raw()))
+        .field("catalog", &CatalogIdentity(functional.catalog()))
+        .field("cited_regimes", &cited);
+    declaration.finish()
+}
+
+/// The question of one execution under the family `tag`: the graph, the functional, the data,
+/// the requests in order and the evaluation budget.
+fn mz_question(
+    tag: &str,
+    graph: &antecedent_graph::Admg,
+    functional: [u8; 32],
+    data: [u8; 32],
+    requests: &[Assignment],
+    limits: ExactEvaluationLimits,
+) -> [u8; 32] {
+    use super::admg_conditional_transport::{LimitsIdentity, RequestsIdentity};
+    use crate::analysis::supplied_identity::{Declaration, Digest};
+    let mut declaration = Declaration::new(tag);
+    declaration
+        .field("graph", graph)
+        .field("functional", &Digest(functional))
+        .field("data", &Digest(data))
+        .field("requests", &RequestsIdentity(requests))
+        .field("limits", &LimitsIdentity(limits));
+    declaration.finish()
+}
+
 /// A prepared mz formula: frozen proof, bound catalog, laws and compiled plans.
 #[derive(Clone, Debug)]
 pub struct PreparedMzTransport {
@@ -388,13 +434,21 @@ impl PreparedMzTransport {
             ctx,
             crate::planner::lowered::ProgramCell::MzTransportPoint,
             "PreparedMzTransport::estimate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.mz_transport.estimate.v1",
-                &[&self.requests, &self.limits],
-            ),
+            self.question("antecedent.mz_transport.estimate.v2"),
         )
         .map_err(publication_refusal)?;
         publication.finish(self.evaluate(MZ_POINT_UNIT, ctx))
+    }
+
+    fn question(&self, tag: &str) -> [u8; 32] {
+        mz_question(
+            tag,
+            &self.graph,
+            functional_identity(&self.functional),
+            super::admg_conditional_transport::data_identity(&self.data),
+            &self.requests,
+            self.limits,
+        )
     }
 
     fn estimate_empirical(&self, ctx: &ExecutionContext) -> Result<MzTransportResult, IoError> {
@@ -402,10 +456,7 @@ impl PreparedMzTransport {
             ctx,
             crate::planner::lowered::ProgramCell::MzTransportEmpirical,
             "PreparedMzTransport::estimate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.mz_transport.estimate_empirical.v1",
-                &[&self.requests, &self.limits],
-            ),
+            self.question("antecedent.mz_transport.estimate_empirical.v2"),
         )
         .map_err(publication_refusal)?;
         let result = self.evaluate(MZ_EMPIRICAL_UNIT, ctx)?;
@@ -551,6 +602,61 @@ mod standing_tests {
         assert_ne!(
             mz_interval_basis(true, 900, MZ_INTERVAL_LEVEL, 999).key,
             mz_interval_basis(false, 900, MZ_INTERVAL_LEVEL, 999).key
+        );
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::{Value, VariableId};
+
+    fn request(value: f64) -> Assignment {
+        Assignment::from_pairs([(VariableId::from_raw(0), Value::Float64(value))])
+    }
+
+    #[test]
+    fn the_mz_question_reads_every_input() {
+        let graph = antecedent_graph::Admg::with_variables(2);
+        let limits = ExactEvaluationLimits { operations: 1_000, depth: 8 };
+        let tag = "antecedent.mz_transport.estimate.v2";
+        let base = mz_question(tag, &graph, [1; 32], [2; 32], &[request(1.0)], limits);
+        assert_eq!(base, mz_question(tag, &graph, [1; 32], [2; 32], &[request(1.0)], limits));
+        assert_ne!(base, mz_question(tag, &graph, [9; 32], [2; 32], &[request(1.0)], limits));
+        assert_ne!(base, mz_question(tag, &graph, [1; 32], [9; 32], &[request(1.0)], limits));
+        assert_ne!(base, mz_question(tag, &graph, [1; 32], [2; 32], &[request(2.0)], limits));
+        assert_ne!(
+            base,
+            mz_question(
+                tag,
+                &graph,
+                [1; 32],
+                [2; 32],
+                &[request(1.0)],
+                ExactEvaluationLimits { operations: 1_000, depth: 9 }
+            )
+        );
+        assert_ne!(
+            base,
+            mz_question(
+                "antecedent.mz_transport.estimate_empirical.v2",
+                &graph,
+                [1; 32],
+                [2; 32],
+                &[request(1.0)],
+                limits
+            )
+        );
+        assert_ne!(
+            base,
+            mz_question(
+                tag,
+                &antecedent_graph::Admg::with_variables(3),
+                [1; 32],
+                [2; 32],
+                &[request(1.0)],
+                limits
+            )
         );
     }
 }

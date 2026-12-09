@@ -1259,6 +1259,13 @@ pub fn mapped_posterior_transfer_with(
     spec: &MappedTransferSpec<'_>,
     ctx: &ExecutionContext,
 ) -> Result<PriorSet, CausalError> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(transfer_refusal(
+            "execution_cancelled",
+            antecedent_core::reason_details::mapped_posterior_transfer::CANCELLED,
+            "the execution context is cancelled",
+        ));
+    }
     let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
         ctx,
         crate::planner::lowered::ProgramCell::MappedPosteriorTransfer,

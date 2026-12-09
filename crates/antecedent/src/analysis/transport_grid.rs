@@ -893,10 +893,7 @@ impl PreparedStudy<TransportGridState> {
             ctx,
             cell,
             entry,
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.transport_grid.estimate.v1",
-                &[&entry, &statistical],
-            ),
+            grid_question(entry, statistical),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         publication.finish(self.evaluate_grid(ctx))
@@ -1457,6 +1454,28 @@ fn verify_grid_points(
         }
     }
     Ok(points)
+}
+
+/// The question of one grid estimation: the entry and whether the providers are sampled.
+fn grid_question(entry: &str, statistical: bool) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.transport_grid.estimate.v2",
+    );
+    d.field("entry", entry).field("statistical", &statistical);
+    d.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::grid_question;
+
+    #[test]
+    fn the_grid_question_binds_entry_and_provider_kind() {
+        let base = grid_question("entry", true);
+        assert_eq!(base, grid_question("entry", true));
+        assert_ne!(base, grid_question("entry", false));
+        assert_ne!(base, grid_question("other", true));
+    }
 }
 
 #[cfg(test)]
