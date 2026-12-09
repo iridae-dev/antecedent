@@ -86,6 +86,8 @@ from pathlib import Path
 from _repo import REPO_ROOT as ROOT
 from _repo import ensure_scripts_on_path, load_toml, strict_git_dirty, strict_git_head
 
+import measurement_decision as _decision
+
 LOG_DIR = ROOT / "target" / "measurement-records"
 ARCHIVE_DIR = ROOT / "target" / "measurement-archives"
 CONSOLE_DIR = ROOT / "target" / "measurement-console"
@@ -105,8 +107,12 @@ PILOT_NSIM = 8
 CORES = os.cpu_count() or 1
 # The harness default (DEFAULT_N_SIM / RECHECK_N_SIM in
 # crates/antecedent/tests/common/measurement.rs), unless the gate is told otherwise.
-FIRST_NSIM = int(os.environ.get("ANTECEDENT_MEASUREMENT_NSIM", "400"))
-RECHECK_NSIM = int(os.environ.get("ANTECEDENT_MEASUREMENT_RECHECK_NSIM", "2000"))
+# The registry is the protocol's look table: the first look and the recheck look are its
+# first and third entries, as in the Rust harness.
+FIRST_NSIM = int(os.environ.get("ANTECEDENT_MEASUREMENT_NSIM", _decision.LOOKS[0]["planned_replicates"]))
+RECHECK_NSIM = int(
+    os.environ.get("ANTECEDENT_MEASUREMENT_RECHECK_NSIM", _decision.LOOKS[2]["planned_replicates"])
+)
 
 def interim_nsim(context: str | None = None) -> int:
     """The registered look between the first pass and the final recheck under the frozen
@@ -119,16 +125,19 @@ def interim_nsim(context: str | None = None) -> int:
     import json
 
     import measurement_decision as decision
+    import measurement_family as family
 
     try:
         if context:
             config = json.loads(context)
         else:
-            import measurement_family as family
-
             config = family.current_config(ROOT)
         between = decision.interim_looks(config, FIRST_NSIM, RECHECK_NSIM)
-    except FileNotFoundError:
+    except FileNotFoundError as error:
+        # Only the frozen manifest being absent means "no family frozen yet"; a missing tool
+        # (git) or any other missing file is a failure.
+        if context or Path(error.filename or "") != ROOT / family.MANIFEST_PATH:
+            raise SystemExit(f"cannot read the registered looks of the decision protocol: {error}") from error
         return 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"cannot read the registered looks of the decision protocol: {error}") from error

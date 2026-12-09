@@ -204,6 +204,35 @@ The coverage band and the precision floor and ceiling of the harness are unchang
 replicates and above a run without a family decision applies the floor and ceiling at that count,
 and a run under a family decision applies the exact decision of that look.
 
+### Slots that run once, and slots added to the roster
+
+A published slot keeps its index, owner and hypothesis forever; each slot owns the cells of
+all three grid points whether it runs as a grid or once. A slot may change from a grid to
+a single run only when its test compares exact values at one fixed law, so that the
+tiled sizes repeat the same data and the size looks test nothing. Dropping those looks
+adds no risk: the slot's cells and weights stay in the family, so the spend is unchanged,
+and the slot is reviewed by name with its reason. The change is one way: a once slot never
+returns to a grid. Five slots changed this way when the family took the registered-look
+protocol:
+
+- the reliability fixture (one fixed ranking law, compared once with the pinned reliability
+  figures, whose tiled sizes repeat the same frequencies) and the decision-interval fixture
+  (compared once at the base sample size, the other sizes being checked in the test);
+- the vector treatment, categorical treatment and categorical monotonicity studies, each a
+  deterministic comparison of returned values scored once at the base sample size, the other
+  sizes being checked in the test.
+
+Seven slots were appended to the roster for the fixtures merged with the mechanism-revision
+and discovery work, taking the roster from 2718 to 2725 slots. Appending only adds
+hypotheses, and each new slot brings its cells into the family at the protocol's weights, so
+no published slot changes. Four run once because they compare exact or hand-computed
+values at a fixed law (the revision proposals of a planted structure change against the hand
+set, the interventional stack against the planted optimal action, the stacked point against
+the closed-form weight and the pooled point against the hand shrinkage). Three keep the grid because
+their outcome depends on the sample size and none was reviewed to run once (the stacked
+contrast interval's coverage of the true contrast, and the scoped search's recovery of the
+planted class and its hand-counted work).
+
 ## Nix sandbox
 
 Earning requires a Nix daemon with `sandbox = true` or `sandbox = relaxed`. Under `relaxed`,
