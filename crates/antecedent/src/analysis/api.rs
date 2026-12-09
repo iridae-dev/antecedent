@@ -195,6 +195,7 @@ pub use super::{
     JointIntervalNumerics, JointSensitivityIntervalArtifact,
 };
 
+#[allow(deprecated, reason = "the retired constant stays reachable until its removal")]
 pub use super::robust_decision::{
     CompiledRobustDecision, JointScenarioCarrier, MAX_COMPILED_ROBUST_ITEMS,
     MAX_SCENARIO_CARRIER_BYTES,

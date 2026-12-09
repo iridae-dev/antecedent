@@ -873,7 +873,6 @@ impl BudgetedTreatmentArtifact for VectorTreatmentArtifact {
     type Request = VectorTreatmentRequest;
     type Identity = VectorTreatmentIdentity;
     type Error = VectorTreatmentArtifactError;
-    const MAX_BYTES: usize = usize::MAX;
 
     fn seal_with(
         request: &VectorTreatmentRequest,

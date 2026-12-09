@@ -1162,7 +1162,6 @@ impl BudgetedTreatmentArtifact for CategoricalTreatmentArtifact {
     type Request = CategoricalTreatmentRequest;
     type Identity = CategoricalTreatmentIdentity;
     type Error = CategoricalTreatmentArtifactError;
-    const MAX_BYTES: usize = usize::MAX;
 
     fn seal_with(
         request: &CategoricalTreatmentRequest,

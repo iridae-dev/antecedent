@@ -24,9 +24,6 @@ pub trait BudgetedTreatmentArtifact: Sized {
     type Identity;
     /// Why sealing, exporting or consuming was refused.
     type Error;
-    /// No fixed ceiling remains: the context-free [`Self::from_bytes`] reads under the ambient
-    /// memory ceiling, and implementors set this to `usize::MAX`.
-    const MAX_BYTES: usize;
 
     /// Fit the request and seal the answer under the computation budget of `ctx`.
     ///

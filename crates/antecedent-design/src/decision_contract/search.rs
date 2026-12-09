@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use antecedent_core::{CanonicalWriter, is_blank};
 
 use super::{
-    DecisionContractError, DecisionFunctional, HardConstraint, MAX_DEPTH, MAX_INPUTS,
-    SourceRequirement, Tail, UtilityExpr, encode_constraint, joint_draws, put_list, tighten,
+    DecisionContractError, DecisionFunctional, HardConstraint, MAX_DEPTH, SourceRequirement, Tail,
+    UtilityExpr, declared_fits_memory, encode_constraint, joint_draws, put_list, tighten,
 };
 
 /// Controllable variables a search ranges over.
@@ -167,8 +167,12 @@ impl ProgramSearchContract {
         if is_blank(&self.space.id) {
             return Err(E::InvalidDeclaration("search space id"));
         }
-        if self.space.variables.is_empty() || self.space.variables.len() > MAX_INPUTS {
-            return Err(E::InvalidDeclaration("a search names between one and 256 variables"));
+        if self.space.variables.is_empty()
+            || !declared_fits_memory(self.space.variables.len(), super::INPUT_BYTES)
+        {
+            return Err(E::InvalidDeclaration(
+                "a search names at least one variable, within the memory limit",
+            ));
         }
         let mut names = HashSet::new();
         for variable in &self.space.variables {

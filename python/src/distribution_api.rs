@@ -5,10 +5,7 @@ use antecedent::analysis::inverse_query::DistributionArtifact;
 use antecedent::analysis::legacy_posterior::{self, LegacyPosteriorBinding};
 use antecedent::contract::ProviderTrust;
 use antecedent::io::EncodedArtifact;
-use antecedent::io::distribution_artifact::{
-    DistributionIdentity, DistributionMetadata, MAX_DISTRIBUTION_COORDINATES,
-    MAX_DISTRIBUTION_DRAWS,
-};
+use antecedent::io::distribution_artifact::{DistributionIdentity, DistributionMetadata};
 use numpy::ndarray::Array2;
 use numpy::{PyArray2, PyReadonlyArray2, PyUntypedArrayMethods};
 use pyo3::prelude::*;
@@ -72,14 +69,11 @@ impl PyJointDistributionArtifact {
             let metadata: DistributionMetadata =
                 serde_json::from_str(&metadata_json).map_err(artifact_error)?;
             let shape = draws.shape();
+            // The draw table is already resident; only an empty table or an overflowing byte
+            // count is refused here, and no fixed draw or coordinate count applies.
             if shape[0] == 0
-                || shape[0] > MAX_DISTRIBUTION_DRAWS
                 || shape[1] == 0
-                || shape[1] > MAX_DISTRIBUTION_COORDINATES
-                || shape[0]
-                    .checked_mul(shape[1])
-                    .and_then(|n| n.checked_mul(8))
-                    .is_none_or(|bytes| bytes > crate::bridge::artifact_ceiling())
+                || shape[0].checked_mul(shape[1]).and_then(|n| n.checked_mul(8)).is_none()
             {
                 return Err(crate::value_err("distribution draw array exceeds its bounds"));
             }
