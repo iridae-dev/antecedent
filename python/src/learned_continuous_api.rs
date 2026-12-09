@@ -308,9 +308,11 @@ fn learned_continuous_estimator_menu(
 fn consume_learned_continuous(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_features: Option<usize>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_features: Option<crate::bridge::Limit<usize>>,
 ) -> PyResult<String> {
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_features = max_features.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(PREFIX, artifact, "learned continuous")?;
     let defaults = LearnedContinuousConsumeLimits::default();
     let limits = LearnedContinuousConsumeLimits {

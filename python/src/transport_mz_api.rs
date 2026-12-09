@@ -627,12 +627,15 @@ fn consume_multi_source_z_transport_artifact(
     max_search_depth: usize,
     max_operations: usize,
     max_depth: usize,
-    max_support_rows: Option<usize>,
-    max_laws: Option<usize>,
-    max_law_cells: Option<usize>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
+    max_laws: Option<crate::bridge::Limit<usize>>,
+    max_law_cells: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
+    let max_laws = max_laws.map(crate::bridge::Limit::get);
+    let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(MZ_TRANSPORT_PREFIX, artifact, "mz-transport")?;
     let defaults = MzTransportConsumeLimits::default();
     let limits = MzTransportConsumeLimits {

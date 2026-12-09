@@ -866,7 +866,7 @@ fn discover_exact_dag_posterior(
     names: Vec<String>,
     columns: Vec<NumericColumn<'_>>,
     score: &str,
-    max_parents: Option<usize>,
+    max_parents: Option<crate::bridge::Limit<usize>>,
     seed: u64,
     threads: Option<u32>,
     equivalence_classes: bool,
@@ -875,6 +875,7 @@ fn discover_exact_dag_posterior(
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
 ) -> PyResult<PyGraphPosterior> {
+    let max_parents = max_parents.map(crate::bridge::Limit::get);
     let family = exact_score_family(score)?;
     let batch = numeric_columns_to_batch(&names, &columns)?;
     drop(columns);
@@ -984,7 +985,7 @@ fn discover_exact_dag_marginals(
     names: Vec<String>,
     columns: Vec<NumericColumn<'_>>,
     score: &str,
-    max_parents: Option<usize>,
+    max_parents: Option<crate::bridge::Limit<usize>>,
     seed: u64,
     threads: Option<u32>,
     edge_priors: Option<Vec<(String, String, f64)>>,
@@ -992,6 +993,7 @@ fn discover_exact_dag_marginals(
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
 ) -> PyResult<(Vec<f64>, f64)> {
+    let max_parents = max_parents.map(crate::bridge::Limit::get);
     let family = exact_score_family(score)?;
     let batch = numeric_columns_to_batch(&names, &columns)?;
     drop(columns);
@@ -1416,7 +1418,7 @@ fn discover_order_mcmc(
     n_draws: u32,
     thin: u32,
     require_diagnostics_gate: bool,
-    max_parents: Option<usize>,
+    max_parents: Option<crate::bridge::Limit<usize>>,
     seed: u64,
     threads: Option<u32>,
     equivalence_classes: bool,
@@ -1426,6 +1428,7 @@ fn discover_order_mcmc(
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
 ) -> PyResult<PyGraphPosterior> {
+    let max_parents = max_parents.map(crate::bridge::Limit::get);
     let family = score_family_of(noise)?;
     let batch = numeric_columns_to_batch(&names, &columns)?;
     drop(columns);
@@ -1483,7 +1486,7 @@ fn discover_structure_mcmc(
     n_warmup: u32,
     n_draws: u32,
     thin: u32,
-    max_parents: Option<usize>,
+    max_parents: Option<crate::bridge::Limit<usize>>,
     seed: u64,
     threads: Option<u32>,
     equivalence_classes: bool,
@@ -1492,6 +1495,7 @@ fn discover_structure_mcmc(
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
 ) -> PyResult<PyGraphPosterior> {
+    let max_parents = max_parents.map(crate::bridge::Limit::get);
     let batch = numeric_columns_to_batch(&names, &columns)?;
     drop(columns);
     detach_catch(py, move || {

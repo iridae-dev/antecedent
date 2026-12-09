@@ -88,9 +88,10 @@ fn discover_ges(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
     screen_pc: bool,
-    max_subset: Option<usize>,
+    max_subset: Option<crate::bridge::Limit<usize>>,
     background_knowledge: Option<String>,
 ) -> PyResult<PcmciDiscoveryResult> {
+    let max_subset = max_subset.map(crate::bridge::Limit::get);
     crate::bridge::check_count(
         "max_cond_size",
         max_cond_size as u64,

@@ -230,8 +230,9 @@ fn propagation_chain_dependents(record_json: &str, source: &str) -> Refused<Vec<
 #[pyfunction]
 fn propagation_chain_product_table(
     columns: Vec<Vec<f64>>,
-    max_rows: Option<usize>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
 ) -> Refused<Vec<Vec<f64>>> {
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
     match independent_product_table(&columns, max_rows) {
         Ok(table) => (Some(table), None),
         Err(refusal) => (None, Some(refusal_json(&refusal))),

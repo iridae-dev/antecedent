@@ -183,7 +183,7 @@ impl PyPreparedAnalysis {
         class_graph: Option<Bound<'_, PyAny>>,
         class_prior_ordered: Option<Vec<f64>>,
         class_prior_pairs: Option<Vec<(u64, f64)>>,
-        max_completions: Option<usize>,
+        max_completions: Option<crate::bridge::Limit<usize>>,
         observation_kind: Option<String>,
         latent: Option<String>,
         observed: Option<String>,
@@ -200,6 +200,7 @@ impl PyPreparedAnalysis {
         threads: Option<u32>,
         options: Option<Bound<'_, PyDict>>,
     ) -> PyResult<Self> {
+        let max_completions = max_completions.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let req = PrepareRequest::parse(names, options.as_ref(), seed, threads)?;
             let class_graph = extract_temporal_class(class_graph, &req.names)?;
@@ -347,7 +348,7 @@ impl PyPreparedAnalysis {
         class_graph: Option<Bound<'_, PyAny>>,
         class_prior_ordered: Option<Vec<f64>>,
         class_prior_pairs: Option<Vec<(u64, f64)>>,
-        max_completions: Option<usize>,
+        max_completions: Option<crate::bridge::Limit<usize>>,
         frame: Option<Bound<'_, PyDict>>,
         seed: u64,
         threads: Option<u32>,
@@ -356,6 +357,7 @@ impl PyPreparedAnalysis {
         average_functional: bool,
         average_target_population: bool,
     ) -> PyResult<Self> {
+        let max_completions = max_completions.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             if as_average_effect && average_functional {
                 return Err(crate::refusal(
@@ -489,12 +491,13 @@ impl PyPreparedAnalysis {
         class_graph: Option<Bound<'_, PyAny>>,
         class_prior_ordered: Option<Vec<f64>>,
         class_prior_pairs: Option<Vec<(u64, f64)>>,
-        max_completions: Option<usize>,
+        max_completions: Option<crate::bridge::Limit<usize>>,
         frame: Option<Bound<'_, PyDict>>,
         seed: u64,
         threads: Option<u32>,
         options: Option<Bound<'_, PyDict>>,
     ) -> PyResult<Self> {
+        let max_completions = max_completions.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let req = PrepareRequest::parse(names, options.as_ref(), seed, threads)?;
             req.refuse_prior("temporal mediation")?;

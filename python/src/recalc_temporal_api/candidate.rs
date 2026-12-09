@@ -258,12 +258,15 @@ fn consume_checked_temporal_interval_candidate(
     py: Python<'_>,
     artifact: &[u8],
     expected_identity_json: &str,
-    max_units: Option<usize>,
-    max_histories: Option<usize>,
-    max_replicates: Option<usize>,
+    max_units: Option<crate::bridge::Limit<usize>>,
+    max_histories: Option<crate::bridge::Limit<usize>>,
+    max_replicates: Option<crate::bridge::Limit<usize>>,
     memory_limit_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> Outcome {
+    let max_units = max_units.map(crate::bridge::Limit::get);
+    let max_histories = max_histories.map(crate::bridge::Limit::get);
+    let max_replicates = max_replicates.map(crate::bridge::Limit::get);
     before_copy(artifact.len(), memory_limit_bytes, cancel.as_ref())?;
     let bytes = artifact.to_vec();
     let expected_identity: ExpectedIdentity =

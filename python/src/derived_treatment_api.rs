@@ -237,8 +237,9 @@ fn joint_cell_cost_json(
     penalties: Option<Bound<'_, PyAny>>,
     inner_folds: usize,
     folds: usize,
-    rows: Option<usize>,
+    rows: Option<crate::bridge::Limit<usize>>,
 ) -> PyResult<String> {
+    let rows = rows.map(crate::bridge::Limit::get);
     let learner = declared_joint_nuisance(nuisance).map_err(estimation_err)?;
     let grid = match penalties {
         Some(raw) => crate::estimator_config::bounded_penalty_values(&raw, "penalties")?,

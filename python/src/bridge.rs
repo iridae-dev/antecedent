@@ -67,6 +67,39 @@ pub(crate) const MAX_HORIZON_STEPS: u64 = 1_000_000;
 /// Variables in one conditioning set, or one node's parents.
 pub(crate) const MAX_CONDITIONING: u64 = 4096;
 
+/// A caller-chosen count limit (`max_rows`, `max_depth`, ...) read from Python.
+///
+/// A negative or out-of-range integer raises `CausalValueError`; a bare extraction would raise
+/// `OverflowError`. Declare the parameter `Option<Limit<usize>>` and read it with
+/// `limit.map(Limit::get)`.
+pub(crate) struct Limit<T>(T);
+
+impl<T> Limit<T> {
+    /// The checked limit.
+    pub(crate) fn get(self) -> T {
+        self.0
+    }
+}
+
+impl<'a, 'py, T> FromPyObject<'a, 'py> for Limit<T>
+where
+    T: TryFrom<i128>,
+{
+    type Error = PyErr;
+
+    fn extract(obj: Borrowed<'a, 'py, PyAny>) -> PyResult<Self> {
+        let value: i128 = obj.extract()?;
+        T::try_from(value).map(Self).map_err(|_| {
+            crate::with_reason_code(
+                crate::value_err(format!(
+                    "a limit must be a nonnegative integer within range; got {value}"
+                )),
+                antecedent::reason::reason_code!("invalid_argument"),
+            )
+        })
+    }
+}
+
 /// Refuse a caller-chosen count above `limit`, as an invalid argument.
 ///
 /// The limits refuse the absurd; execution memory and cancellation bound the rest.

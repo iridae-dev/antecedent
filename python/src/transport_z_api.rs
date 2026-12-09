@@ -331,11 +331,13 @@ impl ZTransportStage {
         &self,
         py: Python<'_>,
         catalog: &Bound<'_, PyAny>,
-        max_steps: Option<usize>,
-        max_depth: Option<usize>,
+        max_steps: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyAny>> {
+        let max_steps = max_steps.map(crate::bridge::Limit::get);
+        let max_depth = max_depth.map(crate::bridge::Limit::get);
         let catalog = parse_catalog(catalog, &self.graph)?;
         let limits = SidLimits {
             steps: max_steps.unwrap_or(self.limits.max_steps),
@@ -451,11 +453,12 @@ impl ZTransportStage {
         assignments: BTreeMap<String, f64>,
         max_operations: usize,
         max_depth: usize,
-        max_support_rows: Option<usize>,
+        max_support_rows: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<u64>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedZTransportStage> {
+        let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
         self.prepare(
             py,
             catalog,
@@ -482,11 +485,12 @@ impl ZTransportStage {
         assignments: BTreeMap<String, f64>,
         max_operations: usize,
         max_depth: usize,
-        max_support_rows: Option<usize>,
+        max_support_rows: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<u64>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedZTransportStage> {
+        let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
         self.prepare(
             py,
             catalog,
@@ -515,9 +519,10 @@ impl ZTransportStage {
         catalog: &Bound<'_, PyAny>,
         candidates: Vec<Py<PyAny>>,
         failure_snapshot: Option<Vec<u8>>,
-        max_evaluated: Option<usize>,
+        max_evaluated: Option<crate::bridge::Limit<usize>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(String, Vec<Py<ZTransportProposalStage>>)> {
+        let max_evaluated = max_evaluated.map(crate::bridge::Limit::get);
         let base = parse_catalog(catalog, &self.graph)?;
         let ctx = self.limits.context(cancel);
         let expected_snapshot = crate::detach_catch(py, || {
@@ -727,11 +732,12 @@ impl ZTransportProposalStage {
         empirical: bool,
         max_operations: usize,
         max_depth: usize,
-        max_support_rows: Option<usize>,
+        max_support_rows: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<u64>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedZTransportStage> {
+        let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
         let parsed_catalog = parse_catalog(catalog, &self.graph)?;
         let proposal_wire = self.inner.to_wire().map_err(error)?;
         let base_catalog = proposal_wire.snapshot.catalog.to_catalog().map_err(error)?;
@@ -1079,12 +1085,15 @@ fn consume_z_transport_artifact(
     artifact: &[u8],
     max_operations: usize,
     max_depth: usize,
-    max_support_rows: Option<usize>,
-    max_laws: Option<usize>,
-    max_law_cells: Option<usize>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
+    max_laws: Option<crate::bridge::Limit<usize>>,
+    max_law_cells: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
+    let max_laws = max_laws.map(crate::bridge::Limit::get);
+    let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(Z_TRANSPORT_PREFIX, artifact, "z-transport")?;
     let limits =
         consume_limits(max_operations, max_depth, max_support_rows, max_laws, max_law_cells);
@@ -1158,12 +1167,15 @@ fn consume_z_transport_sensitivity_artifact(
     artifact: &[u8],
     max_operations: usize,
     max_depth: usize,
-    max_support_rows: Option<usize>,
-    max_laws: Option<usize>,
-    max_law_cells: Option<usize>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
+    max_laws: Option<crate::bridge::Limit<usize>>,
+    max_law_cells: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
+    let max_laws = max_laws.map(crate::bridge::Limit::get);
+    let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
     let bytes = artifact.to_vec();
     let limits =
         consume_limits(max_operations, max_depth, max_support_rows, max_laws, max_law_cells);

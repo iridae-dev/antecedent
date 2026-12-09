@@ -521,12 +521,14 @@ impl ScenarioCovarianceRun {
 fn consume_scenario_covariance_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_replicates: Option<usize>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_replicates: Option<crate::bridge::Limit<usize>>,
     max_compositions: Option<u64>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<String>, Option<Refusal>)> {
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_replicates = max_replicates.map(crate::bridge::Limit::get);
     let bytes = artifact
         .strip_prefix(COVARIANCE_PREFIX)
         .ok_or_else(|| serialization_error("invalid scenario covariance artifact format"))?

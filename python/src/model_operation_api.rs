@@ -258,10 +258,11 @@ fn model_operation_population_contrast(
     parent: String,
     child: String,
     delta: f64,
-    max_units: Option<usize>,
+    max_units: Option<crate::bridge::Limit<usize>>,
     seed: u64,
     threads: Option<u32>,
 ) -> PyResult<PyModelOperationAnswer> {
+    let max_units = max_units.map(crate::bridge::Limit::get);
     crate::require_finite([("delta", delta)])?;
     if delta == 0.0 {
         return Err(crate::value_err("delta must be nonzero"));

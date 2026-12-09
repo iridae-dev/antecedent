@@ -679,9 +679,10 @@ fn predictive_assessment_assess(
 fn predictive_assessment_consume(
     artifact: &[u8],
     expected_identity_json: Option<&str>,
-    max_cases: Option<usize>,
+    max_cases: Option<crate::bridge::Limit<usize>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused<PredictiveAssessmentHandle>> {
+    let max_cases = max_cases.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let expected = expected_identity_json
             .map(|text| parse(text, "assessment identity").and_then(|v| parse_identity(&v)))

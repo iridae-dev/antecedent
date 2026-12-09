@@ -26,13 +26,14 @@ impl PyPreparedAnalysis {
         n_permutations: usize,
         min_permutations: usize,
         max_equivalent_share: Option<f64>,
-        max_ci_tests: Option<usize>,
+        max_ci_tests: Option<crate::bridge::Limit<usize>>,
         ci_replicates: u32,
         permutation_seed: Option<u64>,
         seed: u64,
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_ci_tests = max_ci_tests.map(crate::bridge::Limit::get);
         let config = falsification_config(
             ci_test,
             (alpha, significance),

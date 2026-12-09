@@ -1749,16 +1749,20 @@ fn temporal_path_compile(
     min_table_total: Option<u64>,
     max_unseen_fraction: Option<f64>,
     max_envelope_evaluations: Option<u32>,
-    max_operations: Option<usize>,
-    max_depth: Option<usize>,
-    max_search_operations: Option<usize>,
-    max_search_depth: Option<usize>,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    max_search_operations: Option<crate::bridge::Limit<usize>>,
+    max_search_depth: Option<crate::bridge::Limit<usize>>,
     max_support_rows: usize,
     seed: u64,
     threads: Option<u32>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CompiledTemporalPathNative> {
+    let max_operations = max_operations.map(crate::bridge::Limit::get);
+    let max_depth = max_depth.map(crate::bridge::Limit::get);
+    let max_search_operations = max_search_operations.map(crate::bridge::Limit::get);
+    let max_search_depth = max_search_depth.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let (problem, sources, catalog) = finite_problem(&graph, levels, &sources, catalog)?;
         let spec = path_spec(&graph.names, path_json)?;

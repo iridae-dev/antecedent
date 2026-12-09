@@ -156,12 +156,14 @@ fn evaluate_dose_grid_functional(
 fn consume_dose_grid_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_grid: Option<usize>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_grid: Option<crate::bridge::Limit<usize>>,
     threads: Option<u32>,
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ConsumePayload> {
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_grid = max_grid.map(crate::bridge::Limit::get);
     let limits = DoseGridConsumeLimits { max_rows, max_grid };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     detach_catch(py, move || {
@@ -300,12 +302,14 @@ fn evaluate_dose_grid_posterior(
 fn consume_dose_grid_posterior_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_grid: Option<usize>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_grid: Option<crate::bridge::Limit<usize>>,
     threads: Option<u32>,
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservedConsumePayload> {
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_grid = max_grid.map(crate::bridge::Limit::get);
     let limits = PosteriorRowConsumeLimits { max_rows, max_points: max_grid };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     let (payload, facts) = detach_catch(py, move || {

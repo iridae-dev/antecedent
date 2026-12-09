@@ -338,7 +338,7 @@ fn discover_bootstrap_stability(
     max_cond_size: usize,
     max_lag: u32,
     screen_pc: bool,
-    max_subset: Option<usize>,
+    max_subset: Option<crate::bridge::Limit<usize>>,
     prune_threshold: f64,
     l1: f64,
     threshold: f64,
@@ -349,6 +349,7 @@ fn discover_bootstrap_stability(
     unit_lengths: Option<Vec<usize>>,
     background_knowledge: Option<String>,
 ) -> PyResult<StructureStabilityResult> {
+    let max_subset = max_subset.map(crate::bridge::Limit::get);
     crate::bridge::check_count(
         "max_cond_size",
         max_cond_size as u64,

@@ -377,13 +377,17 @@ fn consume_composition_bundle(
     data: &[u8],
     expected_identity: &str,
     supplied_json: Option<&str>,
-    max_bundle_bytes: Option<usize>,
-    max_nodes: Option<usize>,
-    max_edges: Option<usize>,
-    max_embedded_bytes: Option<usize>,
+    max_bundle_bytes: Option<crate::bridge::Limit<usize>>,
+    max_nodes: Option<crate::bridge::Limit<usize>>,
+    max_edges: Option<crate::bridge::Limit<usize>>,
+    max_embedded_bytes: Option<crate::bridge::Limit<usize>>,
     producer_roles: Option<Vec<String>>,
     producer_payloads: Option<Vec<Vec<u8>>>,
 ) -> PyResult<(Option<String>, Refusal)> {
+    let max_bundle_bytes = max_bundle_bytes.map(crate::bridge::Limit::get);
+    let max_nodes = max_nodes.map(crate::bridge::Limit::get);
+    let max_edges = max_edges.map(crate::bridge::Limit::get);
+    let max_embedded_bytes = max_embedded_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let mut supplied = supplied_from(supplied_json)?;
         match (producer_roles, producer_payloads) {

@@ -963,11 +963,13 @@ fn consume_sampled_recovery_candidate(
     artifact: &[u8],
     premises_digest: String,
     data_digest: String,
-    max_rows: Option<usize>,
-    max_replicates: Option<usize>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_replicates: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_replicates = max_replicates.map(crate::bridge::Limit::get);
     use antecedent::io::sampled_recovery_artifact::{
         SampledRecoveryArtifactWire, SampledRecoveryConsumeLimits, SampledRecoveryExpectation,
     };

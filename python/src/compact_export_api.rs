@@ -128,8 +128,9 @@ fn consume_compact_export(
     py: Python<'_>,
     artifact: &[u8],
     expected_identity: String,
-    max_bytes: Option<usize>,
+    max_bytes: Option<crate::bridge::Limit<usize>>,
 ) -> PyResult<ConsumePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let limits = limits_of(max_bytes);
     detach_catch(py, move || match CompactExport::consume(artifact, &limits, &expected_identity) {
         Ok(export) => Ok((Some(body_json(&export)?), None)),
@@ -149,8 +150,9 @@ fn evaluate_compact_export(
     artifact: &[u8],
     expected_identity: String,
     queries_json: &str,
-    max_bytes: Option<usize>,
+    max_bytes: Option<crate::bridge::Limit<usize>>,
 ) -> PyResult<ConsumePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     check_size(queries_json)?;
     let parsed: Vec<BTreeMap<String, QueryJson>> = serde_json::from_str(queries_json)
         .map_err(|e| invalid_argument(format!("compact_export.invalid_query: {e}")))?;

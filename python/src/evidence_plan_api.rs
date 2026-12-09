@@ -574,11 +574,13 @@ impl EvidencePlanStage {
 fn consume_evidence_plan(
     py: Python<'_>,
     artifact: &[u8],
-    max_operations: Option<usize>,
-    max_depth: Option<usize>,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvidencePlanStage> {
+    let max_operations = max_operations.map(crate::bridge::Limit::get);
+    let max_depth = max_depth.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(EVIDENCE_PLAN_PREFIX, artifact, "evidence plan")?;
     crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);
