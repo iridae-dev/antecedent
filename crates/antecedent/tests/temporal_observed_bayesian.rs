@@ -1,9 +1,5 @@
 //! Consuming observed-data posterior pins; no pseudo-outcome Gaussian likelihood.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, InterventionSequence,
@@ -41,7 +37,7 @@ fn data(case: usize) -> (TimeSeriesData, TemporalDag, ObservationSpec, Observati
             let p = 1.0 / (1.0 + (-0.4 * x1).exp());
             event[i] = if rng.next_f64() < p { 1.0 } else { 0.0 };
             // Deliberate arbitrary missing placeholder: never treat it as data.
-            y[i] = if event[i] == 1.0 { latent } else { 12345.0 };
+            y[i] = if event[i].to_bits() == 1.0_f64.to_bits() { latent } else { 12345.0 };
         } else {
             c[i] = 2.5
                 + if case >= 3 { 0.6 * x1 } else { 0.0 }

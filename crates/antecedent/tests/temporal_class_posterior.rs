@@ -4,7 +4,6 @@
 
 #![allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
 
@@ -262,7 +261,9 @@ fn fixture_sustained() -> TemporalEffectQuery {
 fn has_policy(result: &antecedent::StudyResult, policy: StructuralAggregationPolicy) -> bool {
     result.diagnostics.iter().any(|d| {
         d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-            && d.message.contains(policy.as_str())
+            && d.fields
+                .iter()
+                .any(|(key, value)| key.as_ref() == "policy" && value.as_ref() == policy.as_str())
     })
 }
 

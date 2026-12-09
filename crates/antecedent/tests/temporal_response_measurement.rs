@@ -50,7 +50,6 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
 
@@ -235,7 +234,9 @@ fn diagnostic<'a>(response: &'a antecedent_core::CausalResponse, id: &str) -> Op
 
 fn pointwise(response: &antecedent_core::CausalResponse) -> Option<(Vec<f64>, Vec<f64>)> {
     match &response.uncertainty {
-        ResponseUncertainty::PointwiseBand { lower, upper, level, .. } if *level == LEVEL => {
+        ResponseUncertainty::PointwiseBand { lower, upper, level, .. }
+            if level.to_bits() == LEVEL.to_bits() =>
+        {
             Some((lower.to_vec(), upper.to_vec()))
         }
         _ => None,
@@ -434,7 +435,7 @@ fn class_pag() -> TemporalPag {
 }
 
 fn noise_label(rho: f64) -> String {
-    if rho == 0.0 { "iid".to_owned() } else { format!("AR(1) rho={rho}") }
+    if rho.abs().to_bits() == 0 { "iid".to_owned() } else { format!("AR(1) rho={rho}") }
 }
 
 fn cell_labels(doses: &[f64], horizons: &[u32]) -> Vec<String> {
@@ -1231,7 +1232,7 @@ fn diagnose_joint_horizon_calibration(
             stats[2] += scale * scale;
             if scale > 0.0 {
                 max_error = max_error.max(error.abs() / scale);
-            } else if error != 0.0 {
+            } else if error.abs().to_bits() != 0 {
                 max_error = f64::INFINITY;
             }
         }

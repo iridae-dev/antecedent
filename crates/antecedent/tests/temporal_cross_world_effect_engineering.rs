@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
+use antecedent::{AcceptedGraph, BayesianConfig, CausalError, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, CounterfactualQuery, ExecutionContext, Intervention,
     InterventionalDistributionQuery, Lag, NestedCounterfactualQuery, PathSpecificEffectQuery,
@@ -329,9 +329,6 @@ fn a_multi_node_path_is_the_product_of_the_edge_coefficients_along_it() {
         // Listed against the graph's causal order, the nodes are not a directed chain.
         let reversed =
             run([ids[1], ids[0]], class).expect_err("a reversed node order is not a chain");
-        assert!(
-            reversed.to_string().contains("path nodes must be listed in causal order"),
-            "{reversed}"
-        );
+        assert!(matches!(reversed.peeled(), CausalError::Unsupported { .. }), "{reversed}");
     }
 }

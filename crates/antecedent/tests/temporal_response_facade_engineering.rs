@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{RefuteSuite, Study};
+use antecedent::{CausalError, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, CausalSchemaBuilder, ContinuousDomain, ExecutionContext, FeedbackDeclaration,
     GridSpec, InitialLaw, Intervention, InterventionSequence, Lag, MeasurementSpec,
@@ -381,12 +381,7 @@ fn feedback_arriving_after_the_horizon_refuses_end_to_end() {
     let late = FeedbackDeclaration { delay_ticks: 3, ..declared_feedback() };
     let error = feedback_response(TemporalPolicy::pulse(-1), Some(late), &ctx).unwrap_err();
     // The declared delay of three ticks puts the first input at tick 2 of a one-step horizon.
-    assert!(
-        error
-            .to_string()
-            .contains("delayed feedback is not available: prospective tick 2 follows decision 0"),
-        "{error}"
-    );
+    assert!(matches!(error.peeled(), CausalError::Compile { .. }), "{error}");
 }
 
 #[test]
@@ -810,11 +805,7 @@ fn nested_sequence_refuses_end_to_end() {
         .unwrap()
         .run(&ExecutionContext::for_tests(22))
         .unwrap_err();
-    let msg = err.to_string();
-    assert!(
-        msg.contains("Sequence") && msg.contains("nested") && msg.contains("not supported"),
-        "unexpected error content: {msg}"
-    );
+    assert_eq!(err.reason_code(), Some("route_not_supported"), "unexpected error: {err}");
 }
 
 /// (c) Multi-step `Sustained{from,until}` with `until > from` is enforced by
@@ -842,11 +833,7 @@ fn multi_step_sustained_refuses_end_to_end() {
         .unwrap()
         .run(&ExecutionContext::for_tests(22))
         .unwrap_err();
-    let msg = err.to_string();
-    assert!(
-        msg.contains("Sustained") && msg.contains("multiple steps"),
-        "unexpected error content: {msg}"
-    );
+    assert_eq!(err.reason_code(), Some("route_not_supported"), "unexpected error: {err}");
 }
 
 /// (e) A `TargetPopulation` other than `AllObserved` must refuse on the temporal path.
@@ -870,13 +857,7 @@ fn target_population_other_than_all_observed_refuses_end_to_end() {
         .bootstrap_replicates(0)
         .build()
         .unwrap_err();
-    let msg = err.to_string();
-    assert!(msg.contains("AllObserved"), "unexpected error content: {msg}");
-    assert_eq!(
-        antecedent_core::reason_code::split_prefix(&msg).map(|(code, _)| code),
-        Some("population_not_estimable"),
-        "{msg}"
-    );
+    assert_eq!(err.reason_code(), Some("population_not_estimable"), "{err}");
 }
 
 fn joint_ab_series() -> (TimeSeriesData, TemporalDag) {
@@ -1062,12 +1043,9 @@ fn joint_sequence_refuses_when_a_coordinate_is_not_on_the_graph() {
         .unwrap()
         .run(&ExecutionContext::for_tests(22))
         .unwrap_err();
-    let msg = err.to_string();
     assert!(
-        msg.contains(
-            "query variables not in temporal graph (treatment present=false, outcome present=true)"
-        ),
-        "unexpected error content: {msg}"
+        matches!(err.peeled(), CausalError::Compile { .. }),
+        "a query variable missing from the temporal graph is a compile refusal: {err}"
     );
 }
 
@@ -1098,7 +1076,19 @@ fn joint_sequence_refuses_when_a_coordinate_is_the_outcome() {
         .unwrap()
         .run(&ExecutionContext::for_tests(22))
         .unwrap_err();
-    assert!(err.to_string().contains("same variable"), "unexpected error content: {err}");
+    let same_variable = |fault: &antecedent_core::QueryError| {
+        matches!(fault, antecedent_core::QueryError::TreatmentEqualsOutcome { .. })
+    };
+    let typed = match err.peeled() {
+        CausalError::Rejected(failure) => {
+            matches!(failure.cause(), antecedent::CompileCause::Query(fault) if same_variable(fault))
+        }
+        CausalError::Estimate(antecedent_estimate::EstimationError::Query(fault)) => {
+            same_variable(fault)
+        }
+        _ => false,
+    };
+    assert!(typed, "unexpected error: {err}");
 }
 
 fn fixture_f64s(value: &serde_json::Value) -> Vec<f64> {

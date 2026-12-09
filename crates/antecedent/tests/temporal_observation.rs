@@ -4,15 +4,23 @@
 
 use std::sync::Arc;
 
-use antecedent::{RefuteSuite, Study};
+use antecedent::{CausalError, CompileCause, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, InterventionSequence,
-    ObservationAssumption, ObservationSpec, ResponseFunctional, ResponseIdentification,
-    ResponseQuery, ResponseUncertainty, ResponseValue, SequencedIntervention, StreamDomain,
-    TEMPORAL_OBSERVATION_UNSUPPORTED, TemporalPolicy, TemporalResponseSpec, Value, VariableId,
+    ObservationAssumption, ObservationSpec, QueryError, ResponseFault, ResponseFunctional,
+    ResponseIdentification, ResponseQuery, ResponseUncertainty, ResponseValue,
+    SequencedIntervention, StreamDomain, TemporalPolicy, TemporalResponseSpec, Value, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};
+
+/// Whether the identifier declined to certify, or the class envelope found no identified mass.
+fn is_certification_refusal(error: &CausalError) -> bool {
+    matches!(
+        error.peeled(),
+        CausalError::Identify(antecedent_identify::IdentificationError::NotCertified { .. })
+    ) || error.reason_code() == Some("effect_not_identified")
+}
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(
@@ -419,7 +427,7 @@ fn temporal_observation_outer_block_bootstrap_refits_and_returns_pointwise_bands
     // counts the retained surfaces and refuses against the pool limit.
     limited.set_memory_limit(Some((lower.len() * 40) as u64));
     let error = study.run(&limited).unwrap_err();
-    assert!(error.to_string().contains("exceeds memory limit"), "{error}");
+    assert!(matches!(error.peeled(), CausalError::Resource { .. }), "{error}");
 }
 
 /// Observation-adjusted Sequence overlays resample lag-aligned outcome-time tuples,
@@ -565,7 +573,19 @@ fn compile_refuses_unsupported_temporal_observation() {
         .unwrap()
         .run(&ctx)
         .unwrap_err();
-    assert!(err.to_string().contains(TEMPORAL_OBSERVATION_UNSUPPORTED), "stable refuse, got {err}");
+    let unsupported = |fault: &QueryError| {
+        matches!(fault, QueryError::InvalidResponse(ResponseFault::TemporalObservationUnsupported))
+    };
+    let typed = match err.peeled() {
+        CausalError::Rejected(failure) => {
+            matches!(failure.cause(), CompileCause::Query(fault) if unsupported(fault))
+        }
+        CausalError::Estimate(antecedent_estimate::EstimationError::Query(fault)) => {
+            unsupported(fault)
+        }
+        _ => false,
+    };
+    assert!(typed, "stable refuse, got {err}");
 }
 
 /// A lag-two autoregressive outcome would give the unfolded design a lagged outcome
@@ -630,10 +650,7 @@ fn observation_adjusted_sequence_refuses_an_autoregressive_outcome() {
             .unwrap()
             .run(&ExecutionContext::for_tests(41))
             .unwrap_err();
-        assert!(
-            err.to_string().contains("history cap while confounder ancestry still crossed"),
-            "replicates={replicates}: {err}"
-        );
+        assert!(is_certification_refusal(&err), "replicates={replicates}: {err}");
     }
 }
 
@@ -720,7 +737,7 @@ fn observation_adjusted_curve_cannot_carry_a_lagged_outcome_adjustment() {
         let g = with_edges(graph(), &edges);
         for query in [&curve, &intervention] {
             let err = run(&g, query).unwrap_err();
-            assert!(err.to_string().contains("not certified"), "{name}: {err}");
+            assert!(is_certification_refusal(&err), "{name}: {err}");
         }
     }
 
@@ -757,10 +774,7 @@ fn observation_adjusted_curve_cannot_carry_a_lagged_outcome_adjustment() {
         let err = estimator
             .adjust_temporal_series_kernel(&series, query, &[], &[key(0, -1), key(1, -1)])
             .unwrap_err();
-        assert!(
-            err.to_string().contains(antecedent_estimate::LAGGED_OUTCOME_REGRESSOR_REFUSAL),
-            "{err}"
-        );
+        assert_eq!(err.reason_code(), Some("route_not_supported"), "{err}");
         assert!(
             estimator.adjust_temporal_series_kernel(&series, query, &[], &[key(0, -1)]).is_ok()
         );

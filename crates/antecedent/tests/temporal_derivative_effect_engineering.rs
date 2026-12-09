@@ -142,9 +142,12 @@ fn derivative_support_reports_a_point_outside_the_observed_series() {
     let outside_support = &outside_response.support;
     assert_eq!(outside_support.status, SupportStatus::OutsideEmpiricalSupport);
     assert_eq!(outside_support.query_region.minima.as_ref(), &[0.0]);
-    assert!(outside_support.warnings.iter().any(|warning| {
-        warning.message.as_ref().contains("outside the observed treatment series")
-    }));
+    assert!(
+        outside_support
+            .warnings
+            .iter()
+            .any(|warning| warning.code.as_ref() == "estimate.temporal.linear_derivative.support")
+    );
 
     let inside = run(point(3.0));
     assert_eq!(inside.response().unwrap().support.status, SupportStatus::Supported);

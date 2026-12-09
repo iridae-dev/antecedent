@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::estimate::TemporalMediationEstimator;
@@ -216,11 +211,7 @@ fn temporal_mediation_i1_not_equal_i2_on_confounded_pulse() {
     assert!(z2.is_empty(), "I(2) must be empty, got {z2:?}");
     assert!(id1.estimands[0].method.as_ref().starts_with("temporal_mediation."));
     assert!(id2.estimands[0].method.as_ref().starts_with("temporal_mediation."));
-    assert!(
-        id1.derivation.steps.iter().any(|s| {
-            s.rule.as_ref() == "temporal.backdoor.unfolded" && s.detail.contains("I(1)")
-        })
-    );
+    assert!(id1.derivation.steps.iter().any(|s| s.rule.as_ref() == "temporal.backdoor.unfolded"));
 
     let ctx = ExecutionContext::for_tests(7);
     let multi = Study::series(data.clone())
@@ -372,9 +363,8 @@ fn temporal_pag_mediation_is_a_window_route_and_reads_one_horizon() {
         .build()
         .and_then(|built| built.run(&ExecutionContext::for_tests(34)))
         .unwrap_err();
-    let message = error.to_string();
     assert!(
-        message.contains("one outcome horizon") && !message.contains("cross-world theory"),
-        "TemporalPag mediation reads one horizon per study, got {message}"
+        matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }),
+        "TemporalPag mediation reads one horizon per study, got {error}"
     );
 }

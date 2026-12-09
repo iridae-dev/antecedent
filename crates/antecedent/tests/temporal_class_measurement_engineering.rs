@@ -8,7 +8,6 @@
 )]
 #![allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
 
@@ -335,7 +334,6 @@ fn confounded_cpdag_multistep_composes_each_completion() {
 #[test]
 fn short_series_mixture_threshold() {
     use antecedent_estimate::CircularBlockFamily;
-    const KEY: &str = "score effective rows ";
     let threshold = CircularBlockFamily::Mixture.min_effective_rows();
     for (rho, expect_warning) in [(0.9, true), (0.5, false)] {
         let result = run(
@@ -347,15 +345,19 @@ fn short_series_mixture_threshold() {
             8,
             23,
         );
-        let message = &result
+        let provenance = result
             .diagnostics
             .iter()
             .find(|d| d.code.as_ref() == "estimate.temporal_class.frequentist.shared_block")
-            .expect("shared-block provenance")
-            .message;
-        let rest = &message[message.find(KEY).expect("effective rows") + KEY.len()..];
-        let end = rest.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(rest.len());
-        let effective_rows: f64 = rest[..end].parse().unwrap();
+            .expect("shared-block provenance");
+        let effective_rows: f64 = provenance
+            .fields
+            .iter()
+            .find(|(key, _)| key.as_ref() == "effective_rows")
+            .expect("effective rows field")
+            .1
+            .parse()
+            .unwrap();
         let warned = has_diagnostic(&result, SHORT_SERIES);
         assert_eq!(
             warned,

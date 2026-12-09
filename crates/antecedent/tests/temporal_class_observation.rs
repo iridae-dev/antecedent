@@ -518,8 +518,13 @@ fn frequentist_incomplete_class_uses_outer_block_or_withholds() {
         .iter()
         .find(|d| d.code.as_ref() == "estimate.temporal_class.observation_no_complete_band")
         .expect("class observation note");
-    assert!(note.message.contains("outer circular-block"), "{}", note.message);
-    assert!(!note.message.contains("stay unavailable"), "{}", note.message);
+    assert!(
+        note.fields.iter().any(|(key, value)| {
+            key.as_ref() == "class_band_applied" && value.as_ref() == "true"
+        }),
+        "the note records that the outer circular-block class band applied: {:?}",
+        note.fields
+    );
 }
 
 #[test]

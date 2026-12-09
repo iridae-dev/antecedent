@@ -2,11 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
@@ -246,8 +241,9 @@ fn temporal_cpdag_mediation_cheap_and_full_run_per_completion() {
             assert!(result.mediation().is_some(), "{case}");
             assert!(result.mediation_grid().is_some_and(|grid| {
                 grid.slices[0].identified_set.is_some_and(|set| {
-                    set.lower == result.estimate().as_effect().unwrap().ate
-                        && set.upper == result.estimate().as_effect().unwrap().ate
+                    set.lower.to_bits() == result.estimate().as_effect().unwrap().ate.to_bits()
+                        && set.upper.to_bits()
+                            == result.estimate().as_effect().unwrap().ate.to_bits()
                 })
             }));
         }

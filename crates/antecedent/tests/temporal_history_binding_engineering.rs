@@ -2,7 +2,6 @@
 //! times. Column construction only; the compiled survival route is checked end to end by the
 //! Python temporal-history tests.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(clippy::float_cmp, reason = "hand values are exact in binary floating point")]
 
 use antecedent::analysis::temporal_panel::{bind_projection, projection_columns};
 use antecedent_data::TabularData;

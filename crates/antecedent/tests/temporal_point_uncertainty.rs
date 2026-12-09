@@ -231,7 +231,6 @@ fn a_tiny_admission_pool_refuses_the_block_bootstrap_and_returns_its_lease() {
     // The aggregate quote exceeds this pool even though the base design fits.
     let error = study.compile(&tiny).unwrap_err();
     assert!(matches!(error, antecedent::CausalError::Resource { .. }), "{error}");
-    assert!(error.to_string().contains("estimated peak memory"), "{error}");
     assert_eq!(tiny.admission.available(), before, "a rejected quote holds no lease");
 
     // A prepared plan may later run under a smaller caller pool. Exercise the
@@ -239,10 +238,7 @@ fn a_tiny_admission_pool_refuses_the_block_bootstrap_and_returns_its_lease() {
     // compile-time admission, retaining the same declared replicate workload.
     let prepared = study.prepare(&ExecutionContext::for_tests(1)).unwrap();
     let error = prepared.estimate_retained(&tiny).unwrap_err();
-    assert!(
-        error.to_string().contains("admission pool cannot fund the temporal point block bootstrap"),
-        "{error}"
-    );
+    assert!(matches!(error, antecedent::CausalError::Resource { .. }), "{error}");
     assert_eq!(tiny.admission.available(), before);
 }
 

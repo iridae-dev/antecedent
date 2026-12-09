@@ -6,7 +6,6 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
 
@@ -118,7 +117,9 @@ fn diagnostic<'a>(response: &'a antecedent_core::CausalResponse, id: &str) -> Op
 
 fn pointwise(response: &antecedent_core::CausalResponse) -> Option<(Vec<f64>, Vec<f64>)> {
     match &response.uncertainty {
-        ResponseUncertainty::PointwiseBand { lower, upper, level, .. } if *level == LEVEL => {
+        ResponseUncertainty::PointwiseBand { lower, upper, level, .. }
+            if level.to_bits() == LEVEL.to_bits() =>
+        {
             Some((lower.to_vec(), upper.to_vec()))
         }
         _ => None,
@@ -181,7 +182,7 @@ fn frequentist_temporal_response_lengthens_blocks_under_persistence() {
     // persistent treatment lengthens to the uncapped length, which is below the n/3 = 53 cap.
     assert_eq!((short[3], short[1], short[0]), (159.0, 13.0, 13.0), "{short:?}");
     assert_eq!((long[3], long[1]), (159.0, 13.0), "{long:?}");
-    assert_eq!(long[0], long[2].min((long[3] / 3.0).floor()), "{long:?}");
+    assert_eq!(long[0].to_bits(), long[2].min((long[3] / 3.0).floor()).to_bits(), "{long:?}");
     assert!(long[0] > long[1], "a persistent treatment must lengthen the blocks: {long:?}");
     assert!(long[0] > short[0], "persistent blocks exceed the iid ones: {long:?} {short:?}");
     assert!(long[0] <= (long[3] / 3.0).floor(), "capped at n/3: {long:?}");

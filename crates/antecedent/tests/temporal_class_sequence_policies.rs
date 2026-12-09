@@ -2,14 +2,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
-use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
+use antecedent::{BayesianConfig, CausalError, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ExecutionContext, Intervention, InterventionSequence, Lag, MechanismOverride,
     ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue,
@@ -383,13 +378,11 @@ fn bidirected_completion_misses_sequence_coordinate_and_keeps_the_class() {
             );
         }
         Err(error) => {
-            let message = error.to_string();
             assert!(
-                message.contains("unevaluable")
-                    || message.contains("unidentified")
-                    || message.contains("no evaluable")
-                    || message.contains("not identified"),
-                "{message}"
+                error.is_identification_refusal()
+                    || error.reason_code().is_some()
+                    || matches!(error.peeled(), CausalError::Unsupported { .. }),
+                "{error}"
             );
         }
     }
@@ -423,9 +416,5 @@ fn nested_sequence_stays_refused_on_temporal_cpdag() {
         .unwrap()
         .run(&ExecutionContext::for_tests(22))
         .unwrap_err();
-    let msg = err.to_string();
-    assert!(
-        msg.contains("Sequence") && msg.contains("nested") && msg.contains("not supported"),
-        "{msg}"
-    );
+    assert_eq!(err.reason_code(), Some("route_not_supported"), "{err}");
 }

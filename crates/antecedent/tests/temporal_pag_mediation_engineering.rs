@@ -240,10 +240,6 @@ fn field(diagnostic: &antecedent_core::Diagnostic, key: &str) -> f64 {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn a_window_reproduces_the_structural_decomposition_of_its_series() {
     struct Window {
         label: &'static str,
@@ -372,7 +368,6 @@ fn a_treatment_with_only_invisible_edges_is_not_identified_and_the_refusal_names
         .and_then(|built| built.run(&ctx))
         .unwrap_err();
     assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
-    assert!(error.to_string().contains("temporal PAG mediation not identified"), "{error}");
 }
 
 #[test]

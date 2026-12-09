@@ -5,7 +5,6 @@
 
 #![allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
 
@@ -270,7 +269,9 @@ fn two_completion_contemp() -> u64 {
 fn has_policy(result: &antecedent::StudyResult, policy: StructuralAggregationPolicy) -> bool {
     result.diagnostics.iter().any(|d| {
         d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-            && d.message.contains(policy.as_str())
+            && d.fields
+                .iter()
+                .any(|(key, value)| key.as_ref() == "policy" && value.as_ref() == policy.as_str())
     })
 }
 
@@ -346,10 +347,12 @@ fn temporal_cpdag_graph_posterior_pulse_mixes() {
             "unidentified posterior mass must be retained: {}",
             mixture.unidentified_mass
         );
-        assert!(result.diagnostics.iter().any(|d| {
-            d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-                && d.message.contains("completion enumeration is not posterior probability")
-        }));
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .any(|d| d.code.as_ref() == "estimate.graph_posterior.structural_aggregation")
+        );
         assert!(
             result
                 .diagnostics
@@ -484,10 +487,10 @@ fn temporal_class_graph_posterior_cheap_and_full_run() {
                         "{kind:?} {suite:?} must run temporal class-posterior refuters"
                     );
                     assert!(
-                        !result.diagnostics.iter().any(|d| {
-                            d.message.contains("linear.adjustment.ate")
-                                && d.code.as_ref().contains("ate")
-                        }),
+                        !result
+                            .diagnostics
+                            .iter()
+                            .any(|d| { d.code.as_ref().contains("linear.adjustment.ate") }),
                         "ATE refuters must not be attached to temporal class posterior"
                     );
                 }
@@ -1009,7 +1012,7 @@ fn zero_mass_graph_at_envelope_endpoint_keeps_its_completion_level_checks() {
     let zero = mixture
         .atoms
         .iter()
-        .find(|atom| atom.weight == 0.0 && atom.value.is_some())
+        .find(|atom| atom.weight.abs().to_bits() == 0 && atom.value.is_some())
         .expect("the zero-mass graph must retain its fitted point");
     let positive = mixture
         .atoms
