@@ -106,6 +106,15 @@ fn published_question(canonical: &str, law_digest: Option<String>) -> [u8; 32] {
     d.finish()
 }
 
+/// The data digest of `law` as an evaluation's identity binds it, or the refusal that gives
+/// the law none: a law outside the contract (the reason-coded refusal of [`law_wire`]) or a
+/// digest that could not be formed. A law without a digest is identified by a marker, and the
+/// evaluation refuses it when it runs with this same reason.
+fn law_identity_digest(law: &ExactDiscreteLaw) -> Result<String, CausalError> {
+    let wire = law_wire(law).map_err(|refusal| refusal_error(&refusal))?;
+    Ok(counterfactual_id_data_digest(&wire)?)
+}
+
 /// A reason-coded facade error from an identification refusal. Its text is
 /// `reason=<code>: <namespaced detail>: <message>`, followed by the search
 /// receipt's summary when the refusal is a budget or cancellation stop.
@@ -236,10 +245,7 @@ impl PreparedCounterfactualId {
             ctx,
             crate::planner::lowered::ProgramCell::CounterfactualIdEvaluation,
             "PreparedCounterfactualId::evaluate",
-            published_question(
-                &self.canonical,
-                law_wire(law).ok().and_then(|wire| counterfactual_id_data_digest(&wire).ok()),
-            ),
+            published_question(&self.canonical, law_identity_digest(law).ok()),
         )?;
         publication.finish(self.evaluate_retained(law, &scoped))
     }
@@ -265,11 +271,11 @@ impl PreparedCounterfactualId {
         }
         // A law outside the contract is identified by a marker; the program refuses it when
         // it runs, as the direct path did.
-        match law_wire(&law).ok().and_then(|wire| counterfactual_id_data_digest(&wire).ok()) {
-            Some(digest) => {
+        match law_identity_digest(&law) {
+            Ok(digest) => {
                 writer.text("law").text(&digest);
             }
-            None => {
+            Err(_refusal) => {
                 writer.text("law_outside_contract");
             }
         }
