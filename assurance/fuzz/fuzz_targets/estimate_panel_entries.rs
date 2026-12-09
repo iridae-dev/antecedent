@@ -577,14 +577,16 @@ fn mapped_posterior_transfer(r: &mut Reader) {
     let successes = if r.flag() { u64::from(r.byte()) % (trials + 1) } else { u64::from(r.byte()) };
     if let Ok(posterior) = BetaBinomialPosterior::new(prior, successes, trials) {
         let updated = posterior.posterior();
-        let _ = (updated.alpha, updated.beta, posterior.mean());
+        let kernel = posterior.posterior_kernel();
+        let _ = (updated.alpha, updated.beta, kernel.alpha, posterior.mean());
         let _ = posterior.credible_interval(r.unit());
     }
     let gamma = GammaHyperparameters { shape: r.wild(), rate: r.wild() };
     let total = u64::from(r.byte());
     if let Ok(posterior) = GammaPoissonPosterior::from_totals(gamma, total, r.wild()) {
         let updated = posterior.posterior();
-        let _ = (updated.shape, updated.rate, posterior.mean());
+        let kernel = posterior.posterior_kernel();
+        let _ = (updated.shape, updated.rate, kernel.shape, posterior.mean());
         let _ = posterior.credible_interval(r.unit());
     }
 }
