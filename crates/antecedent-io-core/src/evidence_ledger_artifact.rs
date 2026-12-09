@@ -1259,7 +1259,7 @@ fn encode_meta(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "evidence_ledger",
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

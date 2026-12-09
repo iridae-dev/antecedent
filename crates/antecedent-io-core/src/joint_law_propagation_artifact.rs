@@ -75,7 +75,6 @@ use antecedent_stats::{
 };
 
 use crate::IoError;
-use crate::distribution_artifact::MAX_DISTRIBUTION_DRAWS;
 
 /// The artifact format this reader writes.
 pub const JOINT_LAW_PROPAGATION_ARTIFACT_VERSION: u32 = 2;
@@ -101,7 +100,7 @@ pub const MAX_JOINT_LAW_PROPAGATION_SHARED_EVIDENCE: usize = 4096;
 
 /// Intake bounds for a joint-law propagation artifact. The defaults are the
 /// `JOINT_LAW_PROPAGATION_MAX_*` and `MAX_JOINT_LAW_PROPAGATION_*` constants and
-/// [`MAX_DISTRIBUTION_DRAWS`]; a consumer with a larger budget passes its own to
+/// a draw count derived from the byte ceiling; a consumer with a larger budget passes its own to
 /// [`JointLawPropagationArtifactWire::decode_within`] and
 /// [`JointLawPropagationArtifactWire::consume_within`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -124,7 +123,7 @@ impl Default for JointLawPropagationLimits {
         Self {
             max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_inputs: JOINT_LAW_PROPAGATION_MAX_INPUTS,
-            max_draws: MAX_DISTRIBUTION_DRAWS,
+            max_draws: (crate::artifact_admission::artifact_byte_ceiling_ambient() / 8).max(1),
             max_text_bytes: MAX_JOINT_LAW_PROPAGATION_TEXT_BYTES,
             max_shared_evidence: MAX_JOINT_LAW_PROPAGATION_SHARED_EVIDENCE,
         }

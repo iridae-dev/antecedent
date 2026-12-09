@@ -1,9 +1,8 @@
 //! The byte admission every artifact reader shares.
 //!
 //! An artifact reader that has no execution context protects itself from untrusted bytes with
-//! the format's default size ceiling, which the caller can raise. A reader that has a context
-//! admits the bytes against the context's memory limit instead: the context, not a constant,
-//! says how much an artifact may occupy. Writers apply no fixed ceiling.
+//! the format's default size ceiling. A reader that has a context uses the context's memory
+//! limit instead, tighter or larger, and the default only when the context sets none. Writers apply no fixed ceiling.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -12,30 +11,38 @@ use antecedent_core::execution::AdmissionLease;
 
 use crate::IoError;
 
-/// The most artifact bytes `ctx` admits: its memory limit, or no ceiling when it sets none.
+/// The ceiling a reader applies to untrusted bytes when no memory limit is set: the largest of
+/// the former per-format defaults. A memory limit replaces it, whether larger or smaller.
+pub const DEFAULT_UNTRUSTED_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
+
+/// The ceiling for a memory limit that may be absent: the limit itself when one is set (so a
+/// small limit tightens the read and a large one raises it), otherwise
+/// [`DEFAULT_UNTRUSTED_ARTIFACT_BYTES`]. Every untrusted-artifact reader derives its ceiling
+/// here.
+#[must_use]
+pub fn artifact_byte_ceiling_for(memory_limit: Option<u64>) -> usize {
+    memory_limit.map_or(DEFAULT_UNTRUSTED_ARTIFACT_BYTES, |limit| {
+        // A limit above the address space cannot be exceeded by any in-memory artifact.
+        usize::try_from(limit).unwrap_or(usize::MAX)
+    })
+}
+
+/// The most artifact bytes `ctx` admits: its memory limit when set, otherwise
+/// [`DEFAULT_UNTRUSTED_ARTIFACT_BYTES`].
 ///
 /// A reader passes it where the format's default ceiling would otherwise go, so the artifact's
 /// own over-size refusal reports it.
 #[must_use]
 pub fn artifact_byte_ceiling(ctx: &ExecutionContext) -> usize {
-    ctx.memory_limit_bytes()
-        .map_or(usize::MAX, |limit| usize::try_from(limit).unwrap_or(usize::MAX))
+    artifact_byte_ceiling_for(ctx.memory_limit_bytes())
 }
-
-/// The ceiling a reader with no workflow memory limit applies to untrusted bytes: the largest
-/// of the former per-format defaults. Run inside a workflow whose memory limit is larger to
-/// read bigger artifacts.
-pub const DEFAULT_UNTRUSTED_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 /// [`artifact_byte_ceiling`] for a caller with no context in hand: the active workflow's memory
 /// limit, or [`DEFAULT_UNTRUSTED_ARTIFACT_BYTES`] when no workflow is active or it sets none.
 /// Exporters and format sniffers use the same ceiling.
 #[must_use]
 pub fn artifact_byte_ceiling_ambient() -> usize {
-    antecedent_core::numerical_admission::memory_limit_bytes()
-        .map_or(DEFAULT_UNTRUSTED_ARTIFACT_BYTES, |limit| {
-            usize::try_from(limit).unwrap_or(usize::MAX)
-        })
+    artifact_byte_ceiling_for(antecedent_core::numerical_admission::memory_limit_bytes())
 }
 
 /// Admit `len` artifact bytes (and their decoded form, estimated at four times the encoded
@@ -71,8 +78,9 @@ mod tests {
     }
 
     #[test]
-    fn no_memory_limit_sets_no_ceiling() {
+    fn no_memory_limit_falls_back_to_the_untrusted_default() {
         let ctx = ExecutionContext::production_default(0);
-        assert_eq!(artifact_byte_ceiling(&ctx), usize::MAX);
+        assert_eq!(artifact_byte_ceiling(&ctx), DEFAULT_UNTRUSTED_ARTIFACT_BYTES);
+        assert_eq!(artifact_byte_ceiling_for(None), DEFAULT_UNTRUSTED_ARTIFACT_BYTES);
     }
 }

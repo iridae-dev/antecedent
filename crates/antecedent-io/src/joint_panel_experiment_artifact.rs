@@ -364,7 +364,7 @@ pub fn encode_panel_experiment(
         &crate::ArtifactContainer {
             kind: "joint_panel_experiment",
             note: "historical_conditional_experiment",
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id: "joint_panel_experiment",
             library_version: env!("CARGO_PKG_VERSION"),
         },

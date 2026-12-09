@@ -1001,7 +1001,7 @@ fn encode_meta(
     meta: &ScientificBridgeMeta,
     source_draws: Option<&[u8]>,
     artifact_id: &str,
-    max_bytes: usize,
+    max_bytes: Option<usize>,
 ) -> Result<Vec<u8>, ScientificBridgeArtifactError> {
     let payloads: Vec<crate::OutSection<'_>> = source_draws
         .map(|draws| crate::OutSection {
@@ -1105,7 +1105,8 @@ impl ScientificBridgeArtifact {
         source: &BridgeSource<'_>,
         artifact_id: &str,
     ) -> Result<Vec<u8>, ScientificBridgeArtifactError> {
-        Self::to_bytes_within(bridged, source, artifact_id, usize::MAX)
+        let (_, meta) = Self::seal(bridged, source)?;
+        encode_meta(&meta, None, artifact_id, None)
     }
 
     /// [`Self::to_bytes`] under the caller's byte bound; `to_bytes` itself has no ceiling.
@@ -1119,7 +1120,7 @@ impl ScientificBridgeArtifact {
         max_bytes: usize,
     ) -> Result<Vec<u8>, ScientificBridgeArtifactError> {
         let (_, meta) = Self::seal(bridged, source)?;
-        encode_meta(&meta, None, artifact_id, max_bytes)
+        encode_meta(&meta, None, artifact_id, Some(max_bytes))
     }
 
     /// Consume an artifact by replaying the derivation.
@@ -1397,7 +1398,12 @@ impl ScientificBridgeDrawsArtifact {
         };
         meta.identity = compute_identity(&meta)?;
         let artifact =
-            check_draws(&meta, &source_bytes, None, &DistributionIntakeLimits::for_writing())?;
+            check_draws(
+                &meta,
+                &source_bytes,
+                None,
+                &DistributionIntakeLimits::for_writing(source_bytes.len()),
+            )?;
         Ok((artifact, meta, source_bytes))
     }
 
@@ -1409,7 +1415,8 @@ impl ScientificBridgeDrawsArtifact {
         bridged: &BridgedDistribution,
         artifact_id: &str,
     ) -> Result<Vec<u8>, ScientificBridgeArtifactError> {
-        Self::to_bytes_within(bridged, artifact_id, usize::MAX)
+        let (_, meta, source_bytes) = Self::seal(bridged)?;
+        encode_meta(&meta, Some(&source_bytes), artifact_id, None)
     }
 
     /// [`Self::to_bytes`] under the caller's byte bound; `to_bytes` itself has no ceiling.
@@ -1422,7 +1429,7 @@ impl ScientificBridgeDrawsArtifact {
         max_bytes: usize,
     ) -> Result<Vec<u8>, ScientificBridgeArtifactError> {
         let (_, meta, source_bytes) = Self::seal(bridged)?;
-        encode_meta(&meta, Some(&source_bytes), artifact_id, max_bytes)
+        encode_meta(&meta, Some(&source_bytes), artifact_id, Some(max_bytes))
     }
 
     /// Consume an artifact by mapping its stored draws again.

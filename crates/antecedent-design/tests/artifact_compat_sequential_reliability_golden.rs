@@ -222,7 +222,7 @@ fn the_decision_reliability_golden_is_recomputed_and_gated() {
         &antecedent_io_core::ArtifactContainer {
             kind: "decision_reliability_v1",
             note: "compat",
-            max_bytes: 256 * 1024 * 1024,
+            max_bytes: Some(256 * 1024 * 1024),
             artifact_id: "newer",
             library_version: env!("CARGO_PKG_VERSION"),
         },

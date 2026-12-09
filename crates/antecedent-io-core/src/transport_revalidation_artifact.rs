@@ -617,7 +617,7 @@ fn encode_meta(meta: &TransportRevalidationMeta, artifact_id: &str) -> Result<Ve
             kind: ARTIFACT_KIND,
             note: "transport_revalidation",
             // Writing applies no fixed ceiling; the reader's context bounds what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

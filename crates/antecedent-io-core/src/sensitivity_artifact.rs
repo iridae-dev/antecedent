@@ -751,14 +751,14 @@ pub fn encode_parts(
     numbers: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, IoError> {
-    encode_parts_impl(meta, numbers, artifact_id, usize::MAX)
+    encode_parts_impl(meta, numbers, artifact_id, None)
 }
 
 fn encode_parts_impl(
     meta: &SensitivityMeta,
     numbers: &[u8],
     artifact_id: &str,
-    max_bytes: usize,
+    max_bytes: Option<usize>,
 ) -> Result<Vec<u8>, IoError> {
     crate::artifact_codec::encode_sectioned_io(
         &crate::ArtifactContainer {
@@ -1374,7 +1374,7 @@ impl SensitivityArtifact {
     /// # Errors
     /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, IoError> {
-        self.to_bytes_within(artifact_id, usize::MAX)
+        encode_parts_impl(&self.meta(), &numbers_of(&self.parts), artifact_id, None)
     }
 
     /// [`Self::to_bytes`] under an explicit byte bound.
@@ -1382,7 +1382,7 @@ impl SensitivityArtifact {
     /// # Errors
     /// As [`Self::to_bytes`]; a payload over `max_bytes` is refused.
     pub fn to_bytes_within(&self, artifact_id: &str, max_bytes: usize) -> Result<Vec<u8>, IoError> {
-        encode_parts_impl(&self.meta(), &numbers_of(&self.parts), artifact_id, max_bytes)
+        encode_parts_impl(&self.meta(), &numbers_of(&self.parts), artifact_id, Some(max_bytes))
     }
 
     /// Consume an artifact by recomputation.

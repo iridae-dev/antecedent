@@ -79,10 +79,7 @@ impl SourceEvidence {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
-        Self::from_result_bounded(
-            bytes,
-            crate::error::read_budget(ctx).max(MAX_SOURCE_EVIDENCE_BYTES),
-        )
+        Self::from_result_bounded(bytes, crate::error::read_budget(ctx))
     }
     fn from_result_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {
@@ -687,7 +684,7 @@ impl SourceEvidence {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
-        Self::consume_bounded(bytes, crate::error::read_budget(ctx).max(MAX_SOURCE_EVIDENCE_BYTES))
+        Self::consume_bounded(bytes, crate::error::read_budget(ctx))
     }
     pub(crate) fn consume_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {

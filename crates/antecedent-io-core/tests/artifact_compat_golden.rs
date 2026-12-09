@@ -113,7 +113,7 @@ fn with_body_version(bytes: &[u8], kind: &str, section: &str, max: usize, versio
         &ArtifactContainer {
             kind,
             note: "compat",
-            max_bytes: max,
+            max_bytes: Some(max),
             artifact_id: "compat-1",
             library_version: env!("CARGO_PKG_VERSION"),
         },

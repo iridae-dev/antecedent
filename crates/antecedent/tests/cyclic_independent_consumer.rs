@@ -357,7 +357,7 @@ fn reencode(record: &serde_json::Value, contract: &CyclicContractWire) -> Vec<u8
         &ArtifactContainer {
             kind: "cyclic_family",
             note: "specified_dynamic_or_constraint_model",
-            max_bytes: MAX_CYCLIC_ARTIFACT_BYTES,
+            max_bytes: Some(MAX_CYCLIC_ARTIFACT_BYTES),
             artifact_id: "cyclic_family",
             library_version: env!("CARGO_PKG_VERSION"),
         },

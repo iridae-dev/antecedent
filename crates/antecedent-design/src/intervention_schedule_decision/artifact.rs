@@ -263,9 +263,9 @@ pub enum ScheduleBundleError {
     Resource(String),
 }
 
-/// The embedded-artifact bound `ctx` admits: its memory limit, never below the default.
+/// The embedded-artifact bound `ctx` admits: its memory limit, or the shared untrusted ceiling.
 fn read_max(ctx: &ExecutionContext) -> usize {
-    crate::error::read_budget(ctx).max(MAX_BYTES)
+    crate::error::read_budget(ctx)
 }
 
 fn decode<T: serde::de::DeserializeOwned>(kind: &str, bytes: &[u8]) -> Result<T, IoError> {
@@ -286,7 +286,7 @@ fn encode<T: Serialize>(kind: &str, artifact_id: &str, value: &T) -> Result<Vec<
         kind,
         note: "integrated intervention schedule decision",
         // Writing what was computed is always allowed; readers admit.
-        max_bytes: usize::MAX,
+        max_bytes: None,
         artifact_id,
         library_version: env!("CARGO_PKG_VERSION"),
     };

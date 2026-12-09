@@ -878,7 +878,7 @@ fn encode_meta(meta: &AdaptiveResultMeta, artifact_id: &str) -> Result<Vec<u8>, 
             kind: ARTIFACT_KIND,
             note: "adaptive_inference_result",
             // A writer applies no fixed ceiling: the reader's context decides what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

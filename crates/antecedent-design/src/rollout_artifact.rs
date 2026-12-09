@@ -117,7 +117,7 @@ struct ReadBounds {
 enum Reader {
     /// The untrusted-input defaults.
     Untrusted,
-    /// The sizes a byte budget allows, never below the defaults.
+    /// The sizes a byte budget allows.
     Budget(usize),
 }
 
@@ -129,7 +129,7 @@ impl Reader {
     fn source_evidence(self) -> usize {
         match self {
             Self::Untrusted => crate::source_evidence::MAX_SOURCE_EVIDENCE_BYTES,
-            Self::Budget(budget) => budget.max(crate::source_evidence::MAX_SOURCE_EVIDENCE_BYTES),
+            Self::Budget(budget) => budget,
         }
     }
 
@@ -139,9 +139,9 @@ impl Reader {
         match self {
             Self::Untrusted => default,
             Self::Budget(budget) => DistributionIntakeLimits {
-                max_bytes: budget.max(default.max_bytes),
-                max_draws: crate::error::budget_items(budget, 8, default.max_draws),
-                max_coordinates: crate::error::budget_items(budget, 8, default.max_coordinates),
+                max_bytes: budget,
+                max_draws: crate::error::budget_items(budget, 8),
+                max_coordinates: crate::error::budget_items(budget, 8),
             },
         }
     }
@@ -176,15 +176,14 @@ impl ReadBounds {
     }
 
     fn from_budget(budget: usize) -> Self {
-        let default = Self::untrusted();
         Self {
-            container: budget.max(default.container),
-            source_evidence: budget.max(default.source_evidence),
-            source: budget.max(default.source),
-            ranking: budget.max(default.ranking),
-            items: crate::error::budget_items(budget, 64, default.items),
-            cells: crate::error::budget_items(budget, 64, default.cells),
-            quantities: crate::error::budget_items(budget, 4096, default.quantities),
+            container: budget,
+            source_evidence: budget,
+            source: budget,
+            ranking: budget,
+            items: crate::error::budget_items(budget, 64),
+            cells: crate::error::budget_items(budget, 8),
+            quantities: crate::error::budget_items(budget, 4096),
         }
     }
 }
@@ -526,7 +525,7 @@ impl RolloutArtifact {
                 kind: ROLLOUT_KIND,
                 note: "finite source-state terminal decision binding",
                 // Writing what was computed is always allowed; readers admit.
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

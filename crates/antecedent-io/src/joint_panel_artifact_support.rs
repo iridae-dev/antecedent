@@ -194,7 +194,7 @@ mod tests {
             &crate::ArtifactContainer {
                 kind: "panel_test",
                 note: "panel_section_test",
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id: "panel_test",
                 library_version: env!("CARGO_PKG_VERSION"),
             },

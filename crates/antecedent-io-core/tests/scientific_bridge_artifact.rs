@@ -485,7 +485,7 @@ fn versions_markers_layouts_and_corruption_are_refused() {
         &ArtifactContainer {
             kind: "measurement_model_v1",
             note: "not_a_bridge",
-            max_bytes: 1 << 20,
+            max_bytes: Some(1 << 20),
             artifact_id: "other",
             library_version: env!("CARGO_PKG_VERSION"),
         },

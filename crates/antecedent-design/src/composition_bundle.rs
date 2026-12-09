@@ -710,7 +710,7 @@ impl CompositionBundle {
             &antecedent_io_core::ArtifactContainer {
                 kind: BUNDLE_KIND,
                 note: "composition_bundle",
-                max_bytes: limits.max_bundle_bytes,
+                max_bytes: Some(limits.max_bundle_bytes),
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

@@ -954,7 +954,7 @@ fn a_newer_body_version_is_refused_as_a_version_before_any_field_is_read() {
         &antecedent_io_core::ArtifactContainer {
             kind: antecedent_design::design_ranking_artifact::DESIGN_RANKING_ARTIFACT_KIND,
             note: "design_ranking",
-            max_bytes: 8 * 1024 * 1024,
+            max_bytes: Some(8 * 1024 * 1024),
             artifact_id: "future",
             library_version: "0.0.0",
         },

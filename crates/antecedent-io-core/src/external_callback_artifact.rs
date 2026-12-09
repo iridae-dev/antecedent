@@ -68,13 +68,14 @@ impl ExternalCallbackArtifact {
     /// # Errors
     /// Invalid original claim or non-attested trust; the byte size has no fixed ceiling.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        self.validate(usize::MAX)?;
+        // The claim bytes are already resident; validating them applies no further ceiling.
+        self.validate(self.artifact.len())?;
         let artifact_id = self.artifact_id();
         crate::artifact_codec::encode_sectioned_io(
             &crate::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: "external_callback",
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id: &artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

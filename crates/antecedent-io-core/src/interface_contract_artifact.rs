@@ -648,7 +648,7 @@ fn encode_meta(meta: &InterfaceContractMeta, artifact_id: &str) -> Result<Vec<u8
             kind: ARTIFACT_KIND,
             note: "interface_contract",
             // Writing applies no fixed ceiling; the reader's context bounds what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

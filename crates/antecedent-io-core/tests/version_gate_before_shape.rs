@@ -35,7 +35,7 @@ fn a_newer_provider_verification_receipt_is_an_unsupported_version() {
         &ArtifactContainer {
             kind: "provider_verification_receipt_v1",
             note: "provider_verification_receipt",
-            max_bytes: 1024 * 1024,
+            max_bytes: Some(1024 * 1024),
             artifact_id: "receipt",
             library_version: "1.0.0",
         },
@@ -59,7 +59,7 @@ fn a_newer_external_callback_envelope_is_an_unsupported_version() {
         &ArtifactContainer {
             kind: "external_callback_v1",
             note: "external_callback",
-            max_bytes: 1024 * 1024,
+            max_bytes: Some(1024 * 1024),
             artifact_id: "external-callback:lab",
             library_version: "1.0.0",
         },

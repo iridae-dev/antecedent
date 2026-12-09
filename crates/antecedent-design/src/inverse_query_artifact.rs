@@ -566,7 +566,7 @@ pub fn encode_parts(
             kind: ARTIFACT_KIND,
             note: "inverse_functional_query_point_only",
             // Writing what was computed is always allowed; readers admit.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -969,16 +969,11 @@ impl InverseQueryArtifact {
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
         let budget = crate::error::read_budget(ctx);
-        let default = InverseQueryReadLimits::default();
         let limits = InverseQueryReadLimits {
-            max_claims: crate::error::budget_items(budget, 65_536, default.max_claims),
-            max_source_evidence: crate::error::budget_items(
-                budget,
-                16 * 1024 * 1024,
-                default.max_source_evidence,
-            ),
+            max_claims: crate::error::budget_items(budget, 65_536),
+            max_source_evidence: crate::error::budget_items(budget, 16 * 1024 * 1024),
         };
-        Self::read(bytes, expected, limits, budget.max(MAX_INVERSE_QUERY_ARTIFACT_BYTES), Some(ctx))
+        Self::read(bytes, expected, limits, budget, Some(ctx))
     }
 
     fn read(

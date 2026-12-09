@@ -257,16 +257,9 @@ impl ExternalColumnClaimArtifact {
     /// Serialize through the checksummed sectioned container.
     ///
     /// # Errors
-    /// A blank artifact id refuses, as does a row count over its default; the byte size has no
-    /// fixed ceiling.
+    /// A blank artifact id refuses; the byte size and the row count have no fixed ceiling.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, IoError> {
-        self.to_bytes_with_limits(
-            artifact_id,
-            &ExternalColumnIntakeLimits {
-                max_bytes: usize::MAX,
-                ..ExternalColumnIntakeLimits::default()
-            },
-        )
+        self.encode(artifact_id, self.metadata.identity.column.rows, None)
     }
 
     /// [`Self::to_bytes`] under the caller's intake bounds.
@@ -278,12 +271,21 @@ impl ExternalColumnClaimArtifact {
         artifact_id: &str,
         limits: &ExternalColumnIntakeLimits,
     ) -> Result<Vec<u8>, IoError> {
-        validate(&self.metadata, limits.max_rows)?;
+        self.encode(artifact_id, limits.max_rows, Some(limits.max_bytes))
+    }
+
+    fn encode(
+        &self,
+        artifact_id: &str,
+        max_rows: u64,
+        max_bytes: Option<usize>,
+    ) -> Result<Vec<u8>, IoError> {
+        validate(&self.metadata, max_rows)?;
         crate::artifact_codec::encode_sectioned_io(
             &crate::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: "external_column_claim",
-                max_bytes: limits.max_bytes,
+                max_bytes,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

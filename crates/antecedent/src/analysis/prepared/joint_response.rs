@@ -1459,7 +1459,7 @@ mod tests {
             &antecedent_io::ArtifactContainer {
                 kind: "joint_response",
                 note: "legacy_replay_test",
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id: "joint_response",
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -1594,7 +1594,7 @@ mod tests {
                 &antecedent_io::ArtifactContainer {
                     kind: "joint_response",
                     note: "tamper_test",
-                    max_bytes: usize::MAX,
+                    max_bytes: None,
                     artifact_id: "joint_response",
                     library_version: env!("CARGO_PKG_VERSION"),
                 },

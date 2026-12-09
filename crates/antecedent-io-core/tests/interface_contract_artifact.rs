@@ -254,7 +254,7 @@ fn an_unknown_field_and_a_corrupted_byte_do_not_decode() {
         &ArtifactContainer {
             kind: "interface_contract_v1",
             note: "interface_contract",
-            max_bytes: 1 << 20,
+            max_bytes: Some(1 << 20),
             artifact_id: "contract-0001",
             library_version: "0.0.0",
         },

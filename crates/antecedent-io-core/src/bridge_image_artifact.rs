@@ -461,7 +461,7 @@ impl BridgeImageRequest {
             &ArtifactContainer {
                 kind: BRIDGE_IMAGE_ARTIFACT,
                 note: "scientific_bridge",
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

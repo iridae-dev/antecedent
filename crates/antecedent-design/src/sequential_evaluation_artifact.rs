@@ -1037,7 +1037,7 @@ impl SequentialEvaluationArtifact {
                 kind: ARTIFACT_KIND,
                 note: NOTE,
                 // Writing what was computed is always allowed; readers admit.
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -1070,10 +1070,7 @@ impl SequentialEvaluationArtifact {
     /// # Errors
     /// As [`Self::from_bytes`].
     pub fn from_bytes_within(bytes: &[u8], ctx: &ExecutionContext) -> Result<Self, IoError> {
-        Self::read(
-            bytes,
-            crate::error::read_budget(ctx).max(MAX_SEQUENTIAL_EVALUATION_ARTIFACT_BYTES),
-        )
+        Self::read(bytes, crate::error::read_budget(ctx))
     }
 
     fn read(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {

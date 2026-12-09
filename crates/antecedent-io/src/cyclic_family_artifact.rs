@@ -785,7 +785,7 @@ impl CyclicFamilyRequest {
                 note: "specified_dynamic_or_constraint_model",
                 // A writer applies no fixed ceiling: the encoding admission above holds the bytes
                 // against the context's memory limit.
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id: "cyclic_family",
                 library_version: env!("CARGO_PKG_VERSION"),
             },

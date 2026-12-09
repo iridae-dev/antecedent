@@ -19,13 +19,17 @@ use crate::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
 /// context is in hand. A caller with a context reads through
 /// [`DistributionArtifact::from_bytes_in`], where the context's memory limit is the ceiling.
 pub const MAX_DISTRIBUTION_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
-/// Maximum number of draws.
+/// Former intake default for the number of draws; intake bounds now derive from the byte
+/// ceiling (see [`DistributionIntakeLimits`]).
 pub const MAX_DISTRIBUTION_DRAWS: usize = 100_000;
-/// Maximum number of scalar coordinates.
+/// Former intake default for the number of scalar coordinates; intake bounds now derive from
+/// the byte ceiling (see [`DistributionIntakeLimits`]).
 pub const MAX_DISTRIBUTION_COORDINATES: usize = 1_024;
 
-/// Intake bounds for a distribution artifact. The defaults are the `MAX_DISTRIBUTION_*`
-/// constants; a consumer with a larger budget passes its own to
+/// Intake bounds for a distribution artifact. The defaults derive from the byte ceiling (the
+/// active workflow's memory limit, or the untrusted-artifact default): the draw and coordinate
+/// counts are the most one `f64` column or row of that many bytes could hold, and the byte
+/// check on `draws x coordinates` bounds the product. A consumer passes its own to
 /// [`DistributionArtifact::new_within`] and [`DistributionArtifact::from_bytes_within`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DistributionIntakeLimits {
@@ -38,26 +42,32 @@ pub struct DistributionIntakeLimits {
 }
 
 impl DistributionIntakeLimits {
-    /// The bounds a read under `ctx` applies: the context's memory limit is the byte ceiling, and
-    /// the draw and coordinate counts keep their defaults.
+    /// The bounds a read under `ctx` applies: the context's memory limit (or the untrusted
+    /// default when it sets none) is the byte ceiling, and the draw and coordinate counts follow
+    /// from it at eight bytes per value.
     #[must_use]
     pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
-        Self { max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx), ..Self::default() }
+        Self::from_byte_ceiling(crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 
-    /// The bounds a writer applies: no byte ceiling, the default draw and coordinate counts.
-    pub(crate) fn for_writing() -> Self {
-        Self { max_bytes: usize::MAX, ..Self::default() }
+    /// The bounds a ceiling of `max_bytes` implies: no fixed count caps, since the `draws x
+    /// coordinates x 8` byte check against the ceiling already bounds the table.
+    #[must_use]
+    pub fn from_byte_ceiling(max_bytes: usize) -> Self {
+        let values = (max_bytes / 8).max(1);
+        Self { max_bytes, max_draws: values, max_coordinates: values }
+    }
+
+    /// The bounds a writer applies to `resident_bytes` it already holds: the table is admitted
+    /// at its own size, so writing what was computed never refuses on size.
+    pub(crate) fn for_writing(resident_bytes: usize) -> Self {
+        Self::from_byte_ceiling(resident_bytes.max(8))
     }
 }
 
 impl Default for DistributionIntakeLimits {
     fn default() -> Self {
-        Self {
-            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
-            max_draws: MAX_DISTRIBUTION_DRAWS,
-            max_coordinates: MAX_DISTRIBUTION_COORDINATES,
-        }
+        Self::from_byte_ceiling(crate::artifact_admission::artifact_byte_ceiling_ambient())
     }
 }
 
@@ -208,7 +218,9 @@ impl DistributionIdentity {
     }
 
     fn validate(&self) -> Result<(), IoError> {
-        self.validate_within(MAX_DISTRIBUTION_COORDINATES)
+        self.validate_within(
+            (crate::artifact_admission::artifact_byte_ceiling_ambient() / 8).max(1),
+        )
     }
 
     fn validate_within(&self, max_coordinates: usize) -> Result<(), IoError> {
@@ -378,7 +390,7 @@ fn convert_legacy_posterior_within(
     if old.draws_encoding != "f64_le_colmajor"
         || old.quantities.len() != bindings.len()
         || old.quantities.len() != expected.quantities.len()
-        || old.n_draws as usize > MAX_DISTRIBUTION_DRAWS
+        || old.n_draws as usize > (max_bytes / 8).max(1)
     {
         return Err(IoError::Convert(
             "legacy posterior needs complete, explicitly bound draws".into(),
@@ -461,10 +473,11 @@ impl DistributionArtifact {
     /// Validate and own one finite distribution artifact.
     ///
     /// # Errors
-    /// Shape, values, weights, masks and identities are checked, and the draw and coordinate
-    /// counts are held to their defaults; the byte size has no fixed ceiling.
+    /// Shape, values, weights, masks and identities are checked; the byte size and the draw and
+    /// coordinate counts have no fixed ceiling.
     pub fn new(metadata: DistributionMetadata, draws: Vec<f64>) -> Result<Self, IoError> {
-        Self::new_within(metadata, draws, &DistributionIntakeLimits::for_writing())
+        let limits = DistributionIntakeLimits::for_writing(draws.len().saturating_mul(8));
+        Self::new_within(metadata, draws, &limits)
     }
 
     /// [`Self::new`] under the caller's intake bounds instead of the `MAX_DISTRIBUTION_*`
@@ -597,10 +610,11 @@ impl DistributionArtifact {
     /// Serialize through the existing checksummed sectioned container.
     ///
     /// # Errors
-    /// Invalid metadata, or a draw or coordinate count over its default, is refused; the byte size
-    /// has no fixed ceiling.
+    /// Invalid metadata is refused; the byte size and the draw and coordinate counts have no
+    /// fixed ceiling.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, IoError> {
-        self.to_bytes_within(artifact_id, &DistributionIntakeLimits::for_writing())
+        let limits = DistributionIntakeLimits::for_writing(self.draws.len().saturating_mul(8));
+        self.encode(artifact_id, &limits, None)
     }
 
     /// [`Self::to_bytes`] under the caller's intake bounds instead of the `MAX_DISTRIBUTION_*`
@@ -612,6 +626,15 @@ impl DistributionArtifact {
         &self,
         artifact_id: &str,
         limits: &DistributionIntakeLimits,
+    ) -> Result<Vec<u8>, IoError> {
+        self.encode(artifact_id, limits, Some(limits.max_bytes))
+    }
+
+    fn encode(
+        &self,
+        artifact_id: &str,
+        limits: &DistributionIntakeLimits,
+        container_max_bytes: Option<usize>,
     ) -> Result<Vec<u8>, IoError> {
         validate(&self.metadata, &self.draws, limits)?;
         let mut draw_bytes = Vec::with_capacity(self.draws.len() * 8);
@@ -639,7 +662,7 @@ impl DistributionArtifact {
             &crate::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: "aligned_joint_distribution",
-                max_bytes: limits.max_bytes,
+                max_bytes: container_max_bytes,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

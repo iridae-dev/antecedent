@@ -522,7 +522,7 @@ fn meta_of(state: &PortableDiscoveryState) -> SelectiveDiscoveryMeta {
 fn encode_meta(
     meta: &SelectiveDiscoveryMeta,
     artifact_id: &str,
-    max_bytes: usize,
+    max_bytes: Option<usize>,
 ) -> Result<Vec<u8>, Failure> {
     crate::artifact_codec::encode_sectioned(
         &crate::ArtifactContainer {
@@ -596,14 +596,10 @@ impl SelectiveDiscoveryArtifact {
         state: &PortableDiscoveryState,
         artifact_id: &str,
     ) -> Result<Vec<u8>, SelectiveDiscoveryArtifactError> {
-        Self::to_bytes_with_limits(
-            state,
-            artifact_id,
-            &SelectiveDiscoveryIntakeLimits {
-                max_bytes: usize::MAX,
-                ..SelectiveDiscoveryIntakeLimits::default()
-            },
-        )
+        // Writing what was computed never refuses on size; the reader's context bounds it.
+        let (_, meta) =
+            Self::seal_with_limits(state, &SelectiveDiscoveryIntakeLimits::default())?;
+        encode_meta(&meta, artifact_id, None)
     }
 
     /// [`Self::to_bytes`] under the caller's intake bounds instead of the defaults.
@@ -617,7 +613,7 @@ impl SelectiveDiscoveryArtifact {
         limits: &SelectiveDiscoveryIntakeLimits,
     ) -> Result<Vec<u8>, SelectiveDiscoveryArtifactError> {
         let (_, meta) = Self::seal_with_limits(state, limits)?;
-        encode_meta(&meta, artifact_id, limits.max_bytes)
+        encode_meta(&meta, artifact_id, Some(limits.max_bytes))
     }
 
     /// Consume an artifact: rebuild receipts and structure, recompute every identity.
@@ -819,7 +815,7 @@ impl SelectiveDiscoveryArtifact {
         meta: &SelectiveDiscoveryMeta,
         artifact_id: &str,
     ) -> Result<Vec<u8>, SelectiveDiscoveryArtifactError> {
-        encode_meta(meta, artifact_id, usize::MAX)
+        encode_meta(meta, artifact_id, None)
     }
 }
 

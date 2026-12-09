@@ -262,7 +262,7 @@ mod tests {
             &ArtifactContainer {
                 kind,
                 note: kind,
-                max_bytes: 1024 * 1024,
+                max_bytes: Some(1024 * 1024),
                 artifact_id: kind,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

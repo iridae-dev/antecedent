@@ -1373,7 +1373,7 @@ impl CyclicEvidence {
                 note: "typed_native_cyclic_projection",
                 // A writer applies no fixed ceiling: the admission above holds the bytes against
                 // the context's memory limit, and the reader's context decides what it admits.
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id: &self.report.identity,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

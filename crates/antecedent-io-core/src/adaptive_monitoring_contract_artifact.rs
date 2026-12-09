@@ -1286,13 +1286,13 @@ fn export_refusal(needed: usize, budget: usize) -> Error {
 fn encode_meta_within(
     meta: &MonitoringContractMeta,
     artifact_id: &str,
-    export_budget: usize,
+    export_budget: Option<usize>,
 ) -> Result<Vec<u8>, Error> {
     let bytes = crate::artifact_codec::encode_sectioned::<Error, _>(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "adaptive_monitoring_contract",
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -1300,8 +1300,10 @@ fn encode_meta_within(
         meta,
         &[],
     )?;
-    if bytes.len() > export_budget {
-        return Err(export_refusal(bytes.len(), export_budget));
+    if let Some(budget) = export_budget
+        && bytes.len() > budget
+    {
+        return Err(export_refusal(bytes.len(), budget));
     }
     Ok(bytes)
 }
@@ -1460,7 +1462,8 @@ impl AdaptiveMonitoringContractArtifact {
         paradigm: InferenceParadigm,
         artifact_id: &str,
     ) -> Result<Vec<u8>, Error> {
-        Self::to_bytes_within(contract, paradigm, artifact_id, usize::MAX)
+        let (_, meta) = Self::seal(contract, paradigm)?;
+        encode_meta_within(&meta, artifact_id, None)
     }
 
     /// Serialize a sealed contract when the whole artifact fits `export_budget`
@@ -1477,7 +1480,7 @@ impl AdaptiveMonitoringContractArtifact {
         export_budget: usize,
     ) -> Result<Vec<u8>, Error> {
         let (_, meta) = Self::seal(contract, paradigm)?;
-        encode_meta_within(&meta, artifact_id, export_budget)
+        encode_meta_within(&meta, artifact_id, Some(export_budget))
     }
 
     /// Serialize a contract sealed with its participant-level procedure.
@@ -1491,7 +1494,8 @@ impl AdaptiveMonitoringContractArtifact {
         procedure: &ParticipantSpec,
         artifact_id: &str,
     ) -> Result<Vec<u8>, Error> {
-        Self::to_bytes_with_procedure_within(contract, paradigm, procedure, artifact_id, usize::MAX)
+        let (_, meta) = Self::seal_with_procedure(contract, paradigm, procedure)?;
+        encode_meta_within(&meta, artifact_id, None)
     }
 
     /// [`Self::to_bytes_with_procedure`] when the whole artifact fits
@@ -1508,7 +1512,7 @@ impl AdaptiveMonitoringContractArtifact {
         export_budget: usize,
     ) -> Result<Vec<u8>, Error> {
         let (_, meta) = Self::seal_with_procedure(contract, paradigm, procedure)?;
-        encode_meta_within(&meta, artifact_id, export_budget)
+        encode_meta_within(&meta, artifact_id, Some(export_budget))
     }
 
     /// Consume an artifact by replay and recomputation.
