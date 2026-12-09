@@ -2327,10 +2327,14 @@ def surface_problems(root: Path = ROOT) -> list[str]:
 
     The classification of every scientific computation (`compiled_path_problems`), the raw
     entries that stay behind the compiled path, the lowering record, the partial-lowering,
-    builder re-entry and context-literal scans, and the retained routes.
+    builder re-entry and context-literal scans, the retained routes, and the pinned digest
+    table the source classifiers compare against.
     """
+    from rust_execution_digests import check_problems as digest_table_problems
+
     return (
         compiled_path_problems(root)
+        + digest_table_problems(root)
         + compiler_bypass_problems(root)
         + lowering_record_problems(root)
         + partial_lowering_problems(root)

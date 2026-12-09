@@ -1,5 +1,6 @@
 """Verify canonical recovery forwarding and live proposal-arrival publication."""
 
+from _rust_digest import pin
 from rust_execution_shared_publishers import (
     _FAMILY_ENTER,
     _FAMILY_FINISH,
@@ -20,36 +21,36 @@ _UNIT = "crates/antecedent/src/support/unit.rs"
 _TRACE = "crates/antecedent/src/support/trace.rs"
 
 _BINDINGS = {
-    _RECOVERY: "76bdba8aae4e4d5ec65dd4bbf6eeaa7d8c130de4528f406fb8bb2d0d3b94421f",
-    _ARRIVAL: "de214621dae4809699d047bb9f53711ed8ad470dcc4d0e8b94f8330b11e7967f",
+    _RECOVERY: pin("recovery_arrival.recovery"),
+    _ARRIVAL: pin("recovery_arrival.arrival"),
 }
 _ARRIVAL_GATE = (
     _FAMILY_ENTER,
     _FAMILY_FINISH,
     (_ARRIVAL, None, "arrival_publication",
-     "534fe1767536473b86e7d68282987eea1076109bbb67b6b4f770a86eda585572"),
+     pin("recovery_arrival.arrival.arrival_publication")),
     (_ARRIVAL, None, "evaluate_arrival",
-     "a5b1987a9b4ff1ba24e3a5212f52fe1ccd8da438db4daf38bb7ee0f5bc31553d"),
+     pin("recovery_arrival.arrival.evaluate_arrival")),
 )
 _ARRIVAL_PREFIX = "antecedent::analysis::proposal_arrival::"
 _RECOVERY_PREFIX = "antecedent::analysis::recovery_chain::RecoveryChain::"
 _ENTRIES = {
     _RECOVERY_PREFIX + "decide": (
         _RECOVERY,
-        "a7891fb45bcec2dd470f30dc0d16d6f1e70444126c0d3f3442eac36d433f38c7",
+        pin("recovery_arrival.recovery#2"),
         (
             (_RECOVERY, None, "identification_refusal",
-             "565c10b4aa6c4802c9486ef78d19f50e96e22ab25be021e7831ce039e37fbf24"),
+             pin("recovery_arrival.recovery.identification_refusal")),
             (_IDENTIFICATION, "CompiledTransportIdentification", "identify",
-             "647fedf930772d959c37094114bd8301815ca2174365b59bf9d901c44b89ea74"),
+             pin("recovery_arrival.identification.CompiledTransportIdentification.identify")),
             (_IDENTIFICATION, None, "compile_transport_identification",
-             "2698c132a4e39a077a8f53531c6b1966b6e36dade1879f3f0af271d7c992bbbf"),
+             pin("recovery_arrival.identification.compile_transport_identification")),
             (_IDENTIFICATION, None, "run",
-             "3c75b4cb99ff3c7a75437f10686574c61b7a183c2678b621528286f098f77d1b"),
+             pin("recovery_arrival.identification.run")),
             (_IDENTIFICATION, None, "cell_of",
-             "8b2839fd7aa4c5cec1639a6b0b32010994d99a6717e2418bdb4f31725db3c2a6"),
+             pin("recovery_arrival.identification.cell_of")),
             (_TRACE, "DeferredPublications", "capture",
-             "eb50c7f120ef1c968b374724d1ddd2802e3624ecf5366d5c0d265cb86933a951"),
+             pin("recovery_arrival.trace.DeferredPublications.capture")),
         ),
         ((_FAMILIES, "ChainRecoveryIdentification => DesignBased;"),),
         "forwarded",
@@ -57,12 +58,12 @@ _ENTRIES = {
     ),
     _RECOVERY_PREFIX + "recover_with_context": (
         _RECOVERY,
-        "319153ea1a9082c2b94caa949f3145aef0677158fe506598128e277a385f040b",
+        pin("recovery_arrival.recovery#3"),
         (
             (_KERNEL, "Study", "compile_chain_observation_recovery",
-             "3558c57c60324fbe095a0de318d7a34a2f2ff37c0e47246fb7ca5424723c4baa"),
+             pin("recovery_arrival.kernel.Study.compile_chain_observation_recovery")),
             (_KERNEL, "CompiledChainObservationRecovery", "evaluate",
-             "cb1d6f8829f3d6bd09935bdd637cbc8e7dc59479853008347b710690616d17d7"),
+             pin("recovery_arrival.kernel.CompiledChainObservationRecovery.evaluate")),
         ),
         ((_FAMILIES, "ChainObservationRecovery => Structural;"),),
         "forwarded",
@@ -70,7 +71,7 @@ _ENTRIES = {
     ),
     _ARRIVAL_PREFIX + "execute_with_limits": (
         _ARRIVAL,
-        "e0b63447ba4886de368b8ac98751b9189366795cd15af8ff4a98d07ed2bbcbb3",
+        pin("recovery_arrival.arrival#2"),
         _ARRIVAL_GATE,
         (),
         "computed",
@@ -78,10 +79,10 @@ _ENTRIES = {
     ),
     _ARRIVAL_PREFIX + "ArrivalArtifact::produce_with_limits": (
         _ARRIVAL,
-        "6897fd7099a35bd4a06452267c4939b9c40751c2c3928531c064a0e027f19c47",
+        pin("recovery_arrival.arrival#3"),
         (*_ARRIVAL_GATE,
          (_ARRIVAL, "ArrivalArtifact", "digest",
-          "9ac5a96228cc547ee7da37b6e038a61e44e277dad025440fc3ff8f4e7a966cf0")),
+          pin("recovery_arrival.arrival.ArrivalArtifact.digest"))),
         (),
         "computed",
         "Admits the arrived-study point and publishes only after the artifact digest is complete",

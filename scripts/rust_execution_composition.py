@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import re
-from hashlib import sha256
+
+from _rust_digest import compact as _compact
+from _rust_digest import pin, sha_hex
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
 _BUNDLE_SOURCE = {
@@ -17,54 +19,50 @@ _BUNDLE_SOURCE = {
 # Pin the bodies so a changed success branch or missing verification reopens review.
 _REPLAY = {
     "CompiledAffineDecisionBundleRecomputation": (
-        "34bb7ba16099cc1f1872b0d585b05e7038a0219fc8dfa5046757b90595f1aa52",
+        pin("composition.1"),
         "Checks the retained terminal fingerprint under the affine decision source authority",
     ),
     "CompiledBridgeBundleRecomputation": (
-        "a22fea3c8926d14bdcce9cecc58918f304890efe963c30481f544f6730197b82",
+        pin("composition.2"),
         "Compares the replayed bridge claim and artifact identities",
     ),
     "CompiledChainBundleRecomputation": (
-        "7d184f98533b4fb5b04b3d459ba8be0603e5cbf63a404442a7bb494d1da2e7f9",
+        pin("composition.3"),
         "Checks every dependency and compares the complete retained chain",
     ),
     "CompiledCyclicPosteriorBundleRecomputation": (
-        "3223037a18e1c9b2d6070e31681fc0e3cc0559de1ea17c1c07f5da5aa7bd4680",
+        pin("composition.4"),
         "Compares the refitted producer chain to the bundle's retained terminal",
     ),
     "CompiledCyclicPosteriorNodeBundle": (
-        "dbcfe7fb3e596b068ee539d8c657323df1b2ded3212ecc1af0a3c1a612842323",
+        pin("composition.5"),
         "Checks the replayed posterior fit and terminal chain against the archived nodes",
     ),
     "CompiledDecisionBundleRecomputation": (
-        "13bb67485bc7c9c3d5d1f3b549949f5137b918805562231248cc082f602bf9e8",
+        pin("composition.6"),
         "Checks the retained decision fingerprint against recomputed scoring",
     ),
     "CompiledGraphImputationTransportNodeBundle": (
-        "b7301dff2a1c592bf15c7d3537a6069eed14874fa6b50fc8e49f250ee487e312",
+        pin("composition.7"),
         "Checks the refitted graph transport source against the archived chain terminal",
     ),
     "CompiledJointTransportEffectNodeBundle": (
-        "f7d67107de8a1c83bfaea1d7e88f54a803692a082066b6d632a56a3c8e0bdb73",
+        pin("composition.8"),
         "Checks the refitted joint transport source against the archived chain terminal",
     ),
     "CompiledPredictiveFitDecisionBundle": (
-        "600f3a3eea62abce8908c1db8612527bc0bf345ff1d700cd2e3b8e7af666a23d",
+        pin("composition.9"),
         "Checks the predictive chain and decision fingerprints against the fitted and terminal nodes",
     ),
     "CompiledSequentialReliabilityBundle": (
-        "040e1e0d94b57df115ec59a846442fc851962c09db38f609e9503adbbfbe80bc",
+        pin("composition.10"),
         "Checks the reassessed draw and reliability-report identities against all archived declarations",
     ),
     "CompiledTrialIpwNodeBundle": (
-        "1e7a41937308875c845e05aad078be3b4b53cf25ed71df9002d6572c010ab824",
+        pin("composition.11"),
         "Checks the refitted trial source against the archived chain terminal",
     ),
 }
-
-
-def _compact(body: str) -> str:
-    return re.sub(r"\s+", "", body)
 
 
 def _tail(body: str, start: str) -> str:
@@ -86,7 +84,7 @@ def _bundle_replay(root, definition, name: str, owner: str, body: str) -> tuple[
         digest, witness = _REPLAY[owner]
         raw = lex(definition.text(root))
         checked = raw.kept[raw.kept_skeleton.index("{") + 1:raw.kept_skeleton.rindex("}")]
-        if sha256(checked.encode()).hexdigest() == digest:
+        if sha_hex(checked) == digest:
             return "consumer", witness
     if (
         name in {'export', 'export_portable'} and owner in _REPLAY

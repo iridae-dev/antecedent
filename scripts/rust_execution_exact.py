@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import re
-from hashlib import sha256
 
+from _rust_digest import digest as _digest
+from _rust_digest import pin
 from rust_execution_joint_panel import _typed_item
 from rust_execution_kernel_artifacts import _compact
 from test_evidence import mask_rust, rust_items
@@ -15,11 +16,11 @@ _SENSITIVITY_PROGRAM = "crates/antecedent/src/analysis/z_transport_sensitivity_p
 _SENSITIVITY_OWNER = "ZTransportSensitivityArtifactWire"
 _SENSITIVITY_METHODS = {
     "checked_with_limits": (
-        "6ee155dbb95d3a4a083443112519081b57934e0731e76dbf0353c032801ea21c",
+        pin("exact.1"),
         "forwarded", "Returns the compiled range unchanged in an artifact bound to the verified baseline",
     ),
     "consume_with_limits": (
-        "9d95cd8ef46ccb3471be0611b57a9be1ef6ebc1ff7fbbbf4b8fef885baf7263f",
+        pin("exact.2"),
         "consumer", "Checks the retained baseline and compares the complete recomputed range without publishing",
     ),
 }
@@ -29,19 +30,19 @@ def _classify_sensitivity_artifact(root, fn, body):
     if fn.impl_owner != f"antecedent::{_SENSITIVITY_OWNER}" or fn.name not in _SENSITIVITY_METHODS:
         return None
     digest, disposition, witness = _SENSITIVITY_METHODS[fn.name]
-    if sha256(_compact(body).encode()).hexdigest() != digest:
+    if _digest(body) != digest:
         return None
     for source, owner, name, expected in (
         (_SENSITIVITY_ARTIFACT, _SENSITIVITY_OWNER, "rebuild",
-         "c4e0072b8ca026dad3b711637ede01b9712a54666e52ec3adfd90cad40b5e1c0"),
+         pin("exact.sensitivity_artifact.sensitivity_owner.rebuild")),
         (_SENSITIVITY_ARTIFACT, _SENSITIVITY_OWNER, "replays",
-         "b97f1eeb2ebeae1c88d74d9903adb948f9c86121548b66fc8d1d0b67eb15bf90"),
+         pin("exact.sensitivity_artifact.sensitivity_owner.replays")),
         (_SENSITIVITY_PROGRAM, "CompiledZTransportMechanismSensitivity", "execute",
-         "be129a6ee71c9ab6f2a4c67d8638db953a08379c292e31ef07f3f7b3e48ddbac"),
+         pin("exact.sensitivity_program.CompiledZTransportMechanismSensitivity.execute")),
         (_SENSITIVITY_PROGRAM, "CompiledZTransportMechanismSensitivity", "evaluate_within_program",
-         "44e0a9ce0a62f3267a9d1d2fe7718f5ba36879929cdbbb0f6fd7fe581d68ef9e"),
+         pin("exact.sensitivity_program.CompiledZTransportMechanismSensitivity.evaluate_within_program")),
     ):
-        if sha256(_compact(_typed_item(root, source, name, owner)).encode()).hexdigest() != expected:
+        if _digest(_typed_item(root, source, name, owner)) != expected:
             return None
     return dict(source=_SENSITIVITY_ARTIFACT, disposition=disposition, witness=witness)
 

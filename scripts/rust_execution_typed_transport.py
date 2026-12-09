@@ -1,7 +1,8 @@
 """Check typed transport publication, identity replay and claim standing."""
 
-from hashlib import sha256
 
+from _rust_digest import digest as _digest
+from _rust_digest import pin, sha_hex
 from rust_execution_joint_panel import _compact, _free_item, _typed_item
 from rust_execution_prepared_families import _checked_body
 
@@ -16,110 +17,110 @@ _OWNER = "antecedent::analysis::typed_transported_mechanism::TypedTransportedCom
 
 _GATE = (
     (_FACADE, None, "publication_refusal",
-     "6e5b2b36ff04bcb402b47297d80bea402dc1f1dd6f555458e1e0e5ef1e70934d"),
+     pin("typed_transport.facade.publication_refusal")),
     (_SUPPORT, None, "begin_publication",
-     "18e284196b9270c6f5b090a6b2ba2432a89558911a374a0ed215b263d1ad7a39"),
+     pin("typed_transport.support.begin_publication")),
     (_SUPPORT, 'UnitPublication', "finish",
-     "f8a3e20648896c1b1ceab6c09daaabf726b99c5c25f63ebf9c55b0f3b2d87f84"),
+     pin("typed_transport.support.UnitPublication.finish")),
 )
 _FIT = (
     *_GATE,
     (_FITTING, None, "fit_mechanism_polled",
-     "41c166134df0ac0f034b6ee7b5c0f3b7d0df1cc87381feebf04440631d2d4d1c"),
+     pin("typed_transport.fitting.fit_mechanism_polled")),
 )
 _REFIT = (
     *_GATE,
     (_FITTING, None, "refit_in_target_polled",
-     "8648342d66911824fd7df8c53d862bb784afea15172193d212f5dac3de718783"),
+     pin("typed_transport.fitting.refit_in_target_polled")),
     (_FITTING, None, "fit_mechanism_polled",
-     "41c166134df0ac0f034b6ee7b5c0f3b7d0df1cc87381feebf04440631d2d4d1c"),
+     pin("typed_transport.fitting.fit_mechanism_polled#2")),
 )
 _REBUILD = (
     (_FACADE, None, "rebuild_typed_transport",
-     "5873fee8695b6d2c543e5d534235cd34a5b006ec59b514caa3f81f59bedeaeac"),
+     pin("typed_transport.facade.rebuild_typed_transport")),
     (_FACADE, None, "assumptions_of",
-     "c66f1a100b56f97743175d852a1e83820a5e879d9558b3fb06f4b2f893c52d62"),
+     pin("typed_transport.facade.assumptions_of")),
     (_MODEL, None, "invariance_check",
-     "c605d10eccab1c142678513b64e87dbac7af7a12960d3458e1c3bd7a00bb59db"),
+     pin("typed_transport.model.invariance_check")),
     (_ADMISSION, None, "transport_typed",
-     "c26c7a63d66ae951f6148979dc840a9bb478996d63529c1b68d94437fb3e8d0d"),
+     pin("typed_transport.admission.transport_typed")),
     (_ADMISSION, None, "identity_of",
-     "7ed0e4352d8c982f10ab6f14f10d3ce7c52ded3df3487e222fedf8f46edc4e81"),
+     pin("typed_transport.admission.identity_of")),
     (_ADMISSION, None, "write_mechanism",
-     "a74ee82620abdaba8d4ac20d379c6bc22d34daa8d92a30d63c550bcfd6f4ca69"),
+     pin("typed_transport.admission.write_mechanism")),
 )
 _VERIFY = (
     *_REBUILD,
     (_FACADE, 'TypedTransportedComposition', "identity_hex",
-     "6b0276c3aff48eabceaad65e3a221634e589bdea1c99a1374c6ec145bc9c9df7"),
+     pin("typed_transport.facade.TypedTransportedComposition.identity_hex")),
     (_EVALUATION, 'TransportedTypedModel', "identity_hex",
-     "d39039a0f75feb31078bd40b44a52002749b49498801407d4794190dffa83af0"),
+     pin("typed_transport.evaluation.TransportedTypedModel.identity_hex")),
 )
 _POINT = (
     *_GATE,
     (_EVALUATION, 'TransportedTypedModel', "mean_contrast",
-     "5204f69201ed16fe59e5c83054bee2436ef882f64614fea33686102b36e83b0c"),
+     pin("typed_transport.evaluation.TransportedTypedModel.mean_contrast")),
 )
 _UNCERTAINTY = (
     *_GATE,
     (_EVALUATION, 'TransportedTypedModel', "mean_contrast_uncertainty",
-     "fa70738f352c8035aedfe895ef71d3490cf61dddf22c6d054c76b3ccad0e8095"),
+     pin("typed_transport.evaluation.TransportedTypedModel.mean_contrast_uncertainty")),
 )
 _INTERVAL = (
     *_UNCERTAINTY,
     (_COMPOSITION, 'FirstOrderInterval', "wald",
-     "f1260a12e35422a2f2ab1b1971d372a6104570262fad85ad09d53cdada0feee8"),
+     pin("typed_transport.composition.FirstOrderInterval.wald")),
     (_SUPPORT, 'UnitPublication', "returned_interval",
-     "fe98cf178fe475d9c1233bd66dd963f1c4f13a37f544c7a38314af3323525d4f"),
+     pin("typed_transport.support.UnitPublication.returned_interval")),
 )
 _STANDING = (
     (_FACADE, None, "typed_transport_standing",
-     "7f603d840ba62fb53632f194206c3eae8eece853e921650ce99a6ac10fb248b3"),
+     pin("typed_transport.facade.typed_transport_standing")),
     (_SUPPORT, None, "decide",
-     "5c067c47ed7d45e882cb180164f512079cf19aa5af1924db3b6f2b8834f86336"),
+     pin("typed_transport.support.decide")),
 )
 _NODE = (
     *_STANDING,
     (_FACADE, 'TypedTransportedComposition', "claim_standing",
-     "d5991f088d4f3b40a7277a3ba3202973201eff8beb79bd6a127a0beeedd41e07"),
+     pin("typed_transport.facade.TypedTransportedComposition.claim_standing")),
 )
 
 # Compiler spans bind the complete entry body, including literal owner and route.
 _ENTRIES = {
     (None, "fit_typed_mechanism"): (
-        "970248c8a7d595acd6cb55e75ca773c4e3568da0e90abcc35ab76ad41ff69174", _FIT, "computed",
+        pin("typed_transport.22"), _FIT, "computed",
         "The typed fit unit admits and publishes the completed fitted mechanism",
     ),
     (None, "refit_typed_mechanism_in_target"): (
-        "d65821fde8a8083e66b8bfc7d6de2ffcd40410aa76484524f430b4b9c8d1d9ec", _REFIT, "computed",
+        pin("typed_transport.23"), _REFIT, "computed",
         "The typed target refit unit admits and publishes the completed refit on the source design",
     ),
     (None, "transport_typed_mechanisms"): (
-        "67f9b804ce96a69afbdf9983fd7900d80d26a46ac5c38809e529ef4098e3ab67", (*_GATE, *_REBUILD), "computed",
+        pin("typed_transport.24"), (*_GATE, *_REBUILD), "computed",
         "The composition unit publishes the rebuilt model and all accepted consistency diagnostics",
     ),
     (None, "verify_typed_transport"): (
-        "6cf65703d38b53846bde0462a63839ef4582a5de75d614072738928fb1acb25f", _VERIFY, "consumer",
+        pin("typed_transport.25"), _VERIFY, "consumer",
         "Rebuilds without live publication authority and requires the exact comparator and diagnostic identity",
     ),
     (_OWNER, "mean_contrast"): (
-        "50686fd0b2622dd3c9ac053c900b9701586246ca533e8263e02a7dafccad4148", _POINT, "computed",
+        pin("typed_transport.26"), _POINT, "computed",
         "The point unit publishes the returned contrast under its own admission",
     ),
     (_OWNER, "mean_contrast_uncertainty"): (
-        "d2a2b70a428b1cf3c60166260dbcd3b647ca7e775ac0335862c9b5015bd143f6", _UNCERTAINTY, "computed",
+        pin("typed_transport.27"), _UNCERTAINTY, "computed",
         "The parameter uncertainty unit publishes the fitted-parameter contrast uncertainty",
     ),
     (_OWNER, "interval"): (
-        "bb880ec8696643b91dd6c52f2523ef2d3a06826daa1ff13bb75c8ccf0fdb39bb", _INTERVAL, "computed",
+        pin("typed_transport.28"), _INTERVAL, "computed",
         "The interval unit publishes only the completed Wald interval under its own admission",
     ),
     (_OWNER, "claim_standing"): (
-        "8c29bb19f494e6b34bc762e527b826974932e1dafba79dbf554fac9e8931f9a3", _STANDING, "consumer",
+        pin("typed_transport.29"), _STANDING, "consumer",
         "Reads canonical composition support on live metadata access and withholds live authority for replay",
     ),
     (_OWNER, "composition_node"): (
-        "7db7de5e13e8c8e185d6fedda04037de9bfe277404627b83d5043192a88ee8ce", _NODE, "consumer",
+        pin("typed_transport.30"), _NODE, "consumer",
         "Uses canonical composition claim standing while retaining the extrapolative transport premise",
     ),
 }
@@ -133,11 +134,11 @@ def classify_typed_transport(root, fn, definition, body: str) -> dict | None:
         return None
     expected, helpers, disposition, witness = entry
     try:
-        if sha256(_checked_body(definition, root).encode()).hexdigest() != expected:
+        if sha_hex(_checked_body(definition, root)) != expected:
             return None
         for source, owner, name, expected_helper in helpers:
             helper = _typed_item(root, source, name, owner) if owner else _free_item(root, source, name)
-            if sha256(_compact(helper).encode()).hexdigest() != expected_helper:
+            if _digest(helper) != expected_helper:
                 return None
     except (OSError, ValueError):
         return None

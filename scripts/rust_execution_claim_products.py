@@ -1,5 +1,6 @@
 """Verify derived reliability, composed forward source and checked-claim boundaries."""
 
+from _rust_digest import pin
 from rust_execution_shared_publishers import (
     _FAMILY_ENTER,
     _FAMILY_FINISH,
@@ -27,35 +28,35 @@ _UNIT = "crates/antecedent/src/support/unit.rs"
 _TRACE = "crates/antecedent/src/support/trace.rs"
 
 _BINDINGS = {
-    _RELIABILITY: "b5eef7be8686a16ba82045a2473d86dab3dac03e0642ce7e231623d26824f967",
-    _INVERSE: "8829b56dce8a54a9c99b228c224317459ce65f97ad818caf6d5fb1fc8439396d",
-    _CLAIM: "e37cf6b9eda516726f6787494028e0cdd168b3fda442fa2294d4987dcb61075a",
-    _COHORT: "9939b68a963bdf7ca41116a12a7835e06c6205ea094061a3b930835cc51748db",
-    _REPAIR: "4eb6dbc2da4e7d6085d9ae68072723df84fb2a02e1b336bd8d75c96ef83a74cf",
+    _RELIABILITY: pin("claim_products.reliability"),
+    _INVERSE: pin("claim_products.inverse"),
+    _CLAIM: pin("claim_products.claim"),
+    _COHORT: pin("claim_products.cohort"),
+    _REPAIR: pin("claim_products.repair"),
 }
 _PUBLICATION = (
     (_UNIT, None, "begin_publication",
-     "ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384"),
+     pin("claim_products.unit.begin_publication")),
     (_UNIT, "UnitPublication", "finish",
-     "3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8"),
+     pin("claim_products.unit.UnitPublication.finish")),
 )
 _FAMILY_PUBLICATION = (_FAMILY_ENTER, _FAMILY_FINISH)
 _ENTRIES = {
     "antecedent::analysis::decision_reliability::consume_derived_uncertainty": (
         _RELIABILITY,
-        "636c0217a45aef265b275f28fa52694864f11b4abd60d9101a46f80cb37fcbe4",
+        pin("claim_products.reliability#2"),
         (
             (_RELIABILITY, None, "consume_decision_reliability_artifact",
-             "dd5f9fa8f7cca48365d94640c2b2ec6a7d9adb754559e8d03ab5cd3a97be669a"),
+             pin("claim_products.reliability.consume_decision_reliability_artifact")),
             (_PROGRAMS, None, "compile_decision_reliability_derivation",
-             "6d4a16ea4bab927c0fc605c9a69a6cb3bfb5879ba91a6122e658e731a360787f"),
+             pin("claim_products.programs.compile_decision_reliability_derivation")),
             (_PROGRAMS, "CompiledDecisionReliabilityDerivation", "execute",
-             "cc64cf8018ff35ebfa5b1d66f23d937d12b5d38ae379cc258343da8891b12046"),
+             pin("claim_products.programs.CompiledDecisionReliabilityDerivation.execute")),
             # The compiled derivation also publishes each derived component under its own unit.
             (_PROGRAMS, None, "publish_derived_components",
-             "5183deebb9bef625790f77c989512e6c6474ca5afae03d069229b93d89747d27"),
+             pin("claim_products.programs.publish_derived_components")),
             (_PROGRAMS, None, "publish_component",
-             "5bb7227faef2ec11aa1970bf2ea6ac6abed8922eca1c3658ba8e05974d02045c"),
+             pin("claim_products.programs.publish_component")),
         ),
         ((_FAMILIES, 'DecisionReliabilityDerivation => PropagationChain;'),),
         "forwarded",
@@ -64,17 +65,17 @@ _ENTRIES = {
     ),
     "antecedent::PreparedMechanismComposition::inverse_forward_source_typed": (
         _INVERSE,
-        "649f6caa9e2377583629cbeb2409d6a0cf93fe86f693a5bfa76fe81e6a5092e4",
+        pin("claim_products.inverse#2"),
         (
             *_FAMILY_PUBLICATION,
             (_TRACE, "DeferredPublications", "capture",
-             "eb50c7f120ef1c968b374724d1ddd2802e3624ecf5366d5c0d265cb86933a951"),
+             pin("claim_products.trace.DeferredPublications.capture")),
             (_MECHANISM, "PreparedMechanismComposition", "export",
-             "8d23d9eb04385831f569aebcd03181ddae0c294b5e2cda912aa475a804b0afdb"),
+             pin("claim_products.mechanism.PreparedMechanismComposition.export")),
             (_MECHANISM, None, "consume_mechanism_composition_artifact",
-             "15beea1b6b03ef0a54fc61f2245b9da3c1ff411a931564d9de5127ecfb749659"),
+             pin("claim_products.mechanism.consume_mechanism_composition_artifact")),
             (_FORWARD, None, "composed_forward_source_accepting",
-             "ed1eb76b6b213f3fd51c5a583ff67105f3ab0b02725a62a11953620f942c3a01"),
+             pin("claim_products.forward.composed_forward_source_accepting")),
         ),
         (),
         "computed",
@@ -82,15 +83,15 @@ _ENTRIES = {
     ),
     "antecedent::analysis::api::compose_checked_study_claims": (
         _CLAIM,
-        "64f97a8dd5ac0e1c9e1f2796259b409c18a9be45e7da6a8eb6e2789be0f0da80",
+        pin("claim_products.claim#2"),
         (
             *_FAMILY_PUBLICATION,
             (_CLAIM, None, "admit_checked_claim_composition",
-             "aa27af7fab867adc44dfe9b1044ca7493a54552b1eb3f7635a0e58a712957845"),
+             pin("claim_products.claim.admit_checked_claim_composition")),
             (_CLAIM, None, "add_target_coefficients",
-             "f64c264814386f6908cf37fd5780c8d550f492a6796b605dc679b106fd970035"),
+             pin("claim_products.claim.add_target_coefficients")),
             (_CLAIM, None, "finish_checked_claim",
-             "893f481d1433bbabdd156479e493f4b29f4f7cfcf21e6f72ababe23f98fe117a"),
+             pin("claim_products.claim.finish_checked_claim")),
         ),
         (),
         "computed",
@@ -98,15 +99,15 @@ _ENTRIES = {
     ),
     "antecedent::analysis::cohort_decision::FittedEffectModel::decision_source": (
         _COHORT,
-        "1150cef576be64f8e8b2860148c068c02694cc89cb87c9d1af9b1ad931224905",
+        pin("claim_products.cohort#2"),
         (
             *_FAMILY_PUBLICATION,
             (_COHORT_BUILD, "CohortDecisionSource", "build",
-             "a8db3c2969e1e990a343a16d963af6ea3267ad68d756cb683075d1d3d5d74f96"),
+             pin("claim_products.cohort_build.CohortDecisionSource.build")),
             (_COHORT_BUILD, "CohortDecisionSource", "build_within",
-             "fd013fcb4aebf02ec3a76ab70b923dbaff72d09e68c3ae30eafab6a41efae7d1"),
+             pin("claim_products.cohort_build.CohortDecisionSource.build_within")),
             (_COHORT_SHIFT, None, "resolve_shift",
-             "ef8c9a398e3f66bdc228192fa174b4a5895d54180f4c03dd07ffdc79c951965c"),
+             pin("claim_products.cohort_shift.resolve_shift")),
         ),
         (),
         "computed",
@@ -114,11 +115,11 @@ _ENTRIES = {
     ),
     "antecedent::analysis::repair::repair_contract": (
         _REPAIR,
-        "960ea278676b583180e18495f0020e5ab60b2a0d03d859093ac6b07cabad6ce7",
+        pin("claim_products.repair#2"),
         (
             *_PUBLICATION,
             (_REPAIR_ENGINE, None, "repair",
-             "65f39578cda094e6ddea8c7351e493aa7df620bd38c4012215e0df37ee6eb80e"),
+             pin("claim_products.repair_engine.repair")),
         ),
         (),
         "computed",

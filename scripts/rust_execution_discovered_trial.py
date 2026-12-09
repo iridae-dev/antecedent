@@ -1,8 +1,9 @@
 """Check live trial-refinement publication and independent bounded replay."""
 
 import re
-from hashlib import sha256
 
+from _rust_digest import digest as _digest
+from _rust_digest import pin
 from _rust_source import lex
 from rust_execution_joint_panel import _compact, _free_item, _typed_item
 
@@ -19,80 +20,80 @@ _UNITS = {
 # members. A live result must carry the same refinement that replay can verify.
 _TRIAL = (
     (_SOURCE, None, "trial_compatibility_proof",
-     "992c60a5983a23d4710b2471162b99aef1e6a456c0f61ca034a4137dee85768e"),
+     pin("discovered_trial.source.trial_compatibility_proof")),
     (_SOURCE, None, "has_directed_path",
-     "37344c4a61c93a4ae13a9525d977b2a23a614068a4cd7285c16709d847208c88"),
+     pin("discovered_trial.source.has_directed_path")),
     (_SOURCE, None, "trial_identity",
-     "7fe1c800ca477ad95a916b92bf9bc7c15bb15b2811b12864984b2d278fd3fb81"),
+     pin("discovered_trial.source.trial_identity")),
     (_SOURCE, "TrialCompatibilityProof", "identity",
-     "d148ed9f80bb6ebc804dd1b68ce1d63706058bbaa306adbb10427a11f8478537"),
+     pin("discovered_trial.source.TrialCompatibilityProof.identity")),
     (_FISHER, None, "fisher_exact",
-     "968194f792fcdfba9a36877cb28145c57adc110f2fd8da88692cdff483384e32"),
+     pin("discovered_trial.fisher.fisher_exact")),
 )
 _LIVE = (
     (_SOURCE, None, "trial_publication_refusal",
-     "517817d0fe6f7f3aa5b8f394ada0481973e73cefb18eafd4468367149f92fc13"),
+     pin("discovered_trial.source.trial_publication_refusal")),
     (_ESTIMATE, None, "discovered_transport_io_failure",
-     "d987ecff0bb6b4ad5aedc1f25a9652e5a3a28daa0228c9f12a5fdcadcf834401"),
+     pin("discovered_trial.estimate.discovered_transport_io_failure")),
 )
 _COMPUTE = (
     (_ESTIMATE, None, "estimate_selected_discovered_transport",
-     "48526d593c52b3657831fcd33c0baf5dd8cd8f68995110db2bc502f42835aa8d"),
+     pin("discovered_trial.estimate.estimate_selected_discovered_transport")),
 )
 _ESTIMATE_REPLAY = (
     (_SOURCE, "TrialCompatibilityProof", "validate_replay_budget",
-     "f6aab4c50d6a67941ff9618e1906178736be0d62d8e82359ba5ec797f11b0b93"),
+     pin("discovered_trial.source.TrialCompatibilityProof.validate_replay_budget")),
     (_SOURCE, "TrialCompatibilityProof", "validate",
-     "2e834bfc6d2dbbef4cbb9160e2fe75cf597bc4a48a16fb9f9d26967f4af68728"),
+     pin("discovered_trial.source.TrialCompatibilityProof.validate")),
     (_SOURCE, "TrialCompatibilityProof", "validate_with_empty",
-     "6490526f68b4e1dbe326f49f4a0dbd5a30cfdbe3517e55aa70d710121c787384"),
+     pin("discovered_trial.source.TrialCompatibilityProof.validate_with_empty")),
     (_SOURCE, "TrialCompatibilityProof", "replay_original_report_identity",
-     "0432f8b3e1a69c824c90a00ae425be74580de7e88a97602979770f3980dd16fc"),
+     pin("discovered_trial.source.TrialCompatibilityProof.replay_original_report_identity")),
     (_VERIFY, None, "verify_trial_member_estimate",
-     "76ee08d536452be70ffdb1fa19a62c39ed8d7e5c22df6f142c7a9a7fad242bac"),
+     pin("discovered_trial.verify.verify_trial_member_estimate")),
     (_VERIFY, None, "verify_estimate_with_member_count",
-     "6f033b39f440359f743da6698d7168e56193eb7c6b7c8f2349f1c3da2abcd523"),
+     pin("discovered_trial.verify.verify_estimate_with_member_count")),
     *_TRIAL,
 )
 # Confidence-set replay uses the same calculation without the publication
 # gate. That keeps the padded logical fallback and archived intervals neutral.
 _SET = (
     (_SOURCE, None, "evaluate_trial_confidence_set",
-     "2d7190e370045eaccb08c3394ac660c9bc36f60c07053247f80cc2ae9ef18316"),
+     pin("discovered_trial.source.evaluate_trial_confidence_set")),
     (_SOURCE, None, "confidence_set_input_identity",
-     "598252503ed4ebbe4a730909b01712ffa0154004e3a04d9f69fa617cef20bd28"),
+     pin("discovered_trial.source.confidence_set_input_identity")),
     (_SOURCE, None, "scientific_nonidentification",
-     "a1a2394d25c10dbc58038fa79a41e520f18dce5ff260ce1e89749f41a5e5e9d7"),
+     pin("discovered_trial.source.scientific_nonidentification")),
     *_COMPUTE,
     *_ESTIMATE_REPLAY,
 )
 _ESTIMATE_WITHIN = (
     _SOURCE, None, "verify_trial_compatible_transport_estimate_within",
-    "3dd8f92d789073bebb5ee99021306ce9873289de5b04c16b8939cb5287f204f2",
+    pin("discovered_trial.source.verify_trial_compatible_transport_estimate_within"),
 )
 _SET_WITHIN = (
     _SOURCE, None, "verify_trial_compatible_transport_confidence_set_against_within",
-    "2026c9a47150ccf6053c9ff76b3fe1b6ec5d0672a33aba49519144afbe20fd82",
+    pin("discovered_trial.source.verify_trial_compatible_transport_confidence_set_against_within"),
 )
 _SET_REPLAY = (
     (_SOURCE, "TrialCompatibleTransportConfidenceSet", "export_within",
-     "471069a0478e21a0bb7e684fe4a84cad9650355733757bfd5948b87cf712df07"),
+     pin("discovered_trial.source.TrialCompatibleTransportConfidenceSet.export_within")),
     _ESTIMATE_WITHIN,
     *_SET,
 )
 _ENTRIES = {
     "estimate_trial_compatible_discovered_transport": (
-        "880679db053d59aaffd9a1d33e59f12aac12db7382bf598c45d64d8c257bb9c2",
+        pin("discovered_trial.21"),
         (*_TRIAL, *_COMPUTE, *_LIVE), "computed",
         "Admits the refined trial estimate and reports an interval only when its answer includes it",
     ),
     "estimate_trial_compatible_transport_confidence_set": (
-        "e410fa05423873a0c34e141607abc83257568a5f6903dd212529cdcb4294ff69",
+        pin("discovered_trial.22"),
         (*_SET, *_LIVE), "computed",
         "Admits this exact confidence set and reports a sampling interval only on the identified branch",
     ),
     "verify_trial_compatible_transport_estimate": (
-        "692cd1a00138413c001d63a294a60e7275db933393ddfde13b40bd89b12994b8",
+        pin("discovered_trial.23"),
         (_ESTIMATE_WITHIN, *_ESTIMATE_REPLAY), "consumer",
         "Uses the default artifact budget for independent trial and retained-member replay",
     ),
@@ -101,7 +102,7 @@ _ENTRIES = {
         "Checks the byte and replay budgets and verifies the original trial and every retained member",
     ),
     "verify_trial_compatible_transport_confidence_set_against": (
-        "e8abd99e62f3ea4b697dcfbdaba1edea47425589e74514130029f6b8027df9f2",
+        pin("discovered_trial.24"),
         (_SET_WITHIN, *_SET_REPLAY), "consumer",
         "Uses the default artifact budget for neutral confidence-set replay against supplied inputs",
     ),
@@ -110,10 +111,6 @@ _ENTRIES = {
         "Rechecks the supplied inputs, retained trial evidence and full neutral confidence-set computation",
     ),
 }
-
-
-def _digest(body):
-    return sha256(_compact(body).encode()).hexdigest()
 
 
 def _helpers_match(root, helpers):

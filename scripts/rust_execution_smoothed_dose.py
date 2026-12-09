@@ -1,5 +1,6 @@
 """Prove smoothed-dose preparation, publication and historical replay."""
 
+from _rust_digest import pin
 from rust_execution_shared_publishers import (
     _FAMILY_ENTER,
     _FAMILY_FINISH,
@@ -19,63 +20,63 @@ _TERMINAL = "crates/antecedent/src/analysis/supplied_terminal.rs"
 _OWNER = "antecedent::PreparedSmoothedDose"
 
 _RETURNED = (_TERMINAL, "FamilyPublication", "returned",
-             "b64a6594b8953836472086b30fa98459176f02939aeed35a10f3669d7a08dec7")
+             pin("smoothed_dose.terminal.FamilyPublication.returned"))
 _INTERVAL_RETURNED = (_TERMINAL, "FamilyPublication", "returned_interval",
-                      "d4bcacf40585320d46ac8245818c0f11c4feb4c05864d9f962d7da8a2bae03ec")
+                      pin("smoothed_dose.terminal.FamilyPublication.returned_interval"))
 _POINT_KERNEL = (_ESTIMATE, None, "estimate_smoothed_dose",
-                 "72b331442c15b7493c1216bc547d8f72d21dacd93c685383c76de755ec68bcc9")
+                 pin("smoothed_dose.estimate.estimate_smoothed_dose"))
 _DOSE_GATE = (_SOURCE, "PreparedSmoothedDose", "publish_dose",
-              "f25ef30d7ffdecf2b65729a97d946b93118e9b86ac05a30f7afd6e929d03aaf6")
+              pin("smoothed_dose.source.PreparedSmoothedDose.publish_dose"))
 _POSTERIOR_CHAIN = (
     _INTERVAL_RETURNED,
     (_SOURCE, "PreparedSmoothedDose", "publish_posterior",
-     "5a6cd6674e7c3a1f61180bff53dc3b0718ac0f0f5963ccac10a8dbd667cba6df"),
+     pin("smoothed_dose.source.PreparedSmoothedDose.publish_posterior")),
     (_POSTERIOR, "SmoothedDosePosteriorArtifactWire", "checked",
-     "afc5a22e24b6066c91c9f88d618ed562661c420afb4fab78905839ba0f06093b"),
+     pin("smoothed_dose.posterior.SmoothedDosePosteriorArtifactWire.checked")),
     (_POSTERIOR, "SmoothedDosePosteriorArtifactWire", "checked_with_context",
-     "b64ac73e91e9ae856750ec4ff942ad3eb90aaa18bda3e8faa0ef7a77e9bfda00"),
+     pin("smoothed_dose.posterior.SmoothedDosePosteriorArtifactWire.checked_with_context")),
     (_POSTERIOR, "SmoothedDosePosteriorArtifactWire", "build",
-     "1cc48dce3351dc1fb72a279f586cf88a10dd8a41c5b7fe232df2c4389c009f0e"),
+     pin("smoothed_dose.posterior.SmoothedDosePosteriorArtifactWire.build")),
     (_POSTERIOR, None, "evaluate",
-     "e2714494034a262924710bf4923aa5d9173067049bdcbbfae8dc2af153845a08"),
+     pin("smoothed_dose.posterior.evaluate")),
     (_POSTERIOR, None, "render",
-     "ce07af08b1bc001af56caef326c2c1ff4833eff0e60b433aafab1cb6539d36af"),
+     pin("smoothed_dose.posterior.render")),
 )
 _PUBLICATIONS = {
     "estimate": (
-        "0dff690681f8602a50619635b353d845b279033310b01027fdfdc0f95557433a",
+        pin("smoothed_dose.11"),
         "DOSE_RESPONSE_UNIT",
         (
             _DOSE_GATE, _FAMILY_FINISH, _INTERVAL_RETURNED, _POINT_KERNEL,
             (_SOURCE, "PreparedSmoothedDose", "estimate_point",
-             "485577eea266e9ede3e12c95c3fe609dc1ee2a7112a65333cca8c7e99382b8be"),
+             pin("smoothed_dose.source.PreparedSmoothedDose.estimate_point")),
             (_POINT, "SmoothedDoseArtifactWire", "checked",
-             "ace3b292129d2ddce6fd7a75dd8554588175381d2202d04c08fe4e4006e85fbb"),
+             pin("smoothed_dose.point.SmoothedDoseArtifactWire.checked")),
         ),
         "Gates the dose-response unit and publishes the checked point artifact",
     ),
     "interval": (
-        "dad6432b9bf194b8e5d16eae50695aac8033afd7116ee6da247fe78dd1810c08",
+        pin("smoothed_dose.14"),
         "DOSE_RESPONSE_UNIT",
         (
             _DOSE_GATE, _FAMILY_FINISH, _INTERVAL_RETURNED, _POINT_KERNEL,
             (_SOURCE, "PreparedSmoothedDose", "estimate_interval",
-             "fabfd0cd4d9fee541e880a6cacac2e6bc9f89a5f6d52b782cacf93499d24cb9a"),
+             pin("smoothed_dose.source.PreparedSmoothedDose.estimate_interval")),
             (_ESTIMATE, None, "smoothed_dose_interval_internal",
-             "29a580a9cbdaf34ee1170bac180afa394099fee1ca6271e4ba6393a0dd35979e"),
+             pin("smoothed_dose.estimate.smoothed_dose_interval_internal")),
             (_SOURCE, None, "smoothed_dose_interval_slot",
-             "c286f0c48b129dc009066b875bcf7ddaa7a27281247133bcdc820b8f51534d72"),
+             pin("smoothed_dose.source.smoothed_dose_interval_slot")),
         ),
         "Gates the dose-response unit and records the interval actually reported",
     ),
     "posterior_with_context": (
-        "39256a6e9ab5e7812c692a390e47added609e9e9387707f1114a149a691c89cc",
+        pin("smoothed_dose.18"),
         None,
         _POSTERIOR_CHAIN,
         "Gates the model-based outcome posterior and publishes its checked joint draw quantiles",
     ),
     "posterior": (
-        "c1253d77c9b1fc443be964f2ba4a24bead40f485214e0ceff24bb0a4044bf1ca",
+        pin("smoothed_dose.19"),
         None,
         _POSTERIOR_CHAIN,
         "Gates and publishes the same checked outcome posterior under the native workspace cap",

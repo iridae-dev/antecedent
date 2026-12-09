@@ -12,6 +12,7 @@ _assurance_sys.path.extend(
 )
 
 
+from _rust_digest import pin
 from rust_execution_shared_publishers import _digest, _item_contents
 from rust_execution_transport_preparations import _entry, _local, _normalize, _ordered
 
@@ -312,8 +313,8 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
     )
     checked_reader = "consume_chain_robust_decision" if robust else "consume_chain_decision"
     checked_body = (
-        "51fd1bc856b557c692d9432df2fc645b6aa8a754c7951cc1ede2a343a486e5c6"
-        if robust else "75515eeb839a0102ee6711c6cf9be441d0864072171c6b28b38d5f7a021afa46"
+        pin("bridge_children.1")
+        if robust else pin("bridge_children.2")
     )
     if robust:
         wrapper = "replay_chain_robust_decision(bytes,expected_program,ctx,compile_chain_robust_decision)"
@@ -360,7 +361,7 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
         compact == admission + wrapper
         and _digest(_item_contents(root, source, None, checked_reader)) == checked_body
         and _digest(_item_contents(root, _DECISION, None, "admit_chain_dependency"))
-        == "44b529202b02a426df82f3f179d6d4f2a337bcc758205795d1d3ff47b154bb21"
+        == pin("bridge_children.3")
         and _prepare_chain(root, robust) and _replay_numeric_stage(root, source)
         and _entry(_local(root, source, name), parts, """
             .as_bytes .clone .identity .map_err ChainDecisionError::Chain ChainDecisionError::Coordinate
