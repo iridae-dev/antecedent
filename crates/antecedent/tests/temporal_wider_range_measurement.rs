@@ -773,7 +773,6 @@ fn score_wald(scores: &[f64]) -> (f64, [f64; 2]) {
 
 /// Independently evaluate the two-regime score with the synthetic law's known
 /// propensities and conditional means on this exact admitted panel.
-#[allow(clippy::float_cmp, reason = "the synthetic action indicators are exactly zero or one")]
 fn oracle_sequential_scores(data: &TabularData) -> Vec<f64> {
     let [l0, a0, l1, a1, y] = [0, 1, 2, 3, 4]
         .map(|column| data.float64_values(VariableId::from_raw(column)).expect("fixture column"));
@@ -784,8 +783,8 @@ fn oracle_sequential_scores(data: &TabularData) -> Vec<f64> {
             let score = |action, first_probability, second_probability| {
                 let q0 = 1.0 + 0.7 * l0[row] + CONTRAST_TRUTH * action;
                 let q1 = 1.0 + 0.5 * l0[row] + 2.5 * action + 0.4 * l1[row];
-                let first_match = a0[row] == action;
-                let second_match = a1[row] == action;
+                let first_match = (a0[row] - action).abs() < 0.5;
+                let second_match = (a1[row] - action).abs() < 0.5;
                 q0 + flag(first_match) * (q1 - q0) / first_probability
                     + flag(first_match && second_match) * (y[row] - q1)
                         / (first_probability * second_probability)

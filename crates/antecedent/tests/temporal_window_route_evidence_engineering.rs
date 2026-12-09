@@ -10,13 +10,14 @@
     reason = "one loop covers every supported coordinate; fixture states are small exact indices"
 )]
 
-use antecedent::{AcceptedGraph, InferenceMode, RefuteSuite, Study};
+use antecedent::{AcceptedGraph, CausalError, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ExecutionContext, Lag, MediationContrast, MediationQuery, TemporalEffectQuery,
     TemporalPolicy, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalAdmg, TemporalPag};
+use antecedent_identify::IdentificationError;
 use serde_json::Value;
 
 const ALPHABET: &str = "0123456789abcdefghijklmnopqrstuv";
@@ -179,11 +180,8 @@ fn temporal_admg_window_contrasts_refuse_a_hedge_and_a_modifier_the_treatment_re
             InferenceMode::Frequentist,
             RefuteSuite::None,
         );
-        for refusal in
-            [built.run(&ctx).unwrap_err().to_string(), built.prepare(&ctx).unwrap_err().to_string()]
-        {
-            assert!(refusal.contains("effect_not_identified"), "{kind}: {refusal}");
-            assert!(refusal.contains("next attempts"), "{kind}: {refusal}");
+        for refusal in [built.run(&ctx).unwrap_err(), built.prepare(&ctx).unwrap_err()] {
+            assert_eq!(refusal.reason_code(), Some("effect_not_identified"), "{kind}: {refusal}");
         }
     }
     let refusal = contrast_study(
@@ -195,9 +193,14 @@ fn temporal_admg_window_contrasts_refuse_a_hedge_and_a_modifier_the_treatment_re
         RefuteSuite::None,
     )
     .run(&ctx)
-    .unwrap_err()
-    .to_string();
-    assert!(refusal.contains("descendant") && refusal.contains("next attempt"), "{refusal}");
+    .unwrap_err();
+    assert!(
+        matches!(
+            refusal.peeled(),
+            CausalError::Identify(IdentificationError::UnsupportedQuery { .. })
+        ),
+        "{refusal}"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -302,9 +305,8 @@ fn temporal_admg_window_mediation_refuses_a_recanting_district() {
         RefuteSuite::None,
     )
     .run(&ctx)
-    .unwrap_err()
-    .to_string();
-    assert!(refusal.contains("effect_not_identified"), "{refusal}");
+    .unwrap_err();
+    assert_eq!(refusal.reason_code(), Some("effect_not_identified"), "{refusal}");
 }
 
 // ---------------------------------------------------------------------------

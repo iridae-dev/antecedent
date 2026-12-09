@@ -23,13 +23,16 @@ mod retained_graphless;
 use std::sync::Arc;
 
 use antecedent::{
-    BayesianConfig, CausalError, EstimatorId, InferenceMode, Study, StudyBuilder, StudyResult,
+    BayesianConfig, CausalError, CompileCause, EstimatorId, InferenceMode, Study, StudyBuilder,
+    StudyResult,
 };
 use antecedent_core::{
-    CausalQuery, ExecutionContext, HistoryMatchQuery, LongitudinalRegimeMethod,
-    LongitudinalRegimeQuery, PolicyValueQuery, SequentialContrastQuery, VariableId,
+    CausalQuery, ExecutionContext, HistoryMatchQuery, LongitudinalRegimeFault,
+    LongitudinalRegimeMethod, LongitudinalRegimeQuery, PolicyValueQuery, QueryError,
+    SequentialContrastQuery, VariableId,
 };
 use antecedent_data::TabularData;
+use antecedent_io::IoError;
 use antecedent_io::analysis_result_artifact::AnalysisResultWire;
 
 const ROW_CODE: &str = "estimate.design_posterior.graphless_support";
@@ -99,9 +102,12 @@ fn effect(result: &StudyResult) -> (f64, f64, f64) {
 
 /// The error an exported body is refused with, or `None` when it is accepted.
 fn refusal(wire: &AnalysisResultWire, names: &[String]) -> Option<String> {
-    antecedent_io::encode_analysis_result_artifact(wire, names.to_vec(), "forged-support")
-        .err()
-        .map(|error| error.to_string())
+    refusal_error(wire, names).map(|error| error.to_string())
+}
+
+/// The typed error the artifact encoder refuses `wire` with, when it refuses.
+fn refusal_error(wire: &AnalysisResultWire, names: &[String]) -> Option<IoError> {
+    antecedent_io::encode_analysis_result_artifact(wire, names.to_vec(), "forged-support").err()
 }
 
 /// Run a study through the retained path and export it: the result, the decoded body and
@@ -290,7 +296,7 @@ fn supported_sequential_contrast_wald_interval_round_trips_and_refuses_forgery()
         let mut stated = body.clone();
         stated.diagnostics.push(claim.clone());
         assert!(
-            refusal(&stated, &names).is_some_and(|error| error.contains("states a graphless")),
+            matches!(refusal_error(&stated, &names), Some(IoError::Convert(_))),
             "{label}: a forged statement is refused"
         );
         let mut forged = body;
@@ -443,7 +449,16 @@ fn supported_sequential_regime_posterior_round_trips_and_refuses_forgery() {
     let CausalError::Rejected(failure) = error.peeled() else {
         panic!("expected a compile refusal, got {error}");
     };
-    assert!(failure.message().contains("subject-owned folds"), "{}", failure.message());
+    assert!(
+        matches!(
+            failure.cause(),
+            CompileCause::Query(QueryError::InvalidLongitudinalRegime(
+                LongitudinalRegimeFault::MethodPredictions
+            ))
+        ),
+        "{}",
+        failure.message()
+    );
 }
 
 // ---------------------------------------------------------------------- policy value
@@ -626,7 +641,7 @@ fn supported_period_history_interval_round_trips_and_refuses_forgery() {
         let mut stated = body.clone();
         stated.diagnostics.push(claim.clone());
         assert!(
-            refusal(&stated, &names).is_some_and(|error| error.contains("states a graphless")),
+            matches!(refusal_error(&stated, &names), Some(IoError::Convert(_))),
             "{label}: a forged statement is refused"
         );
         let mut forged = body;

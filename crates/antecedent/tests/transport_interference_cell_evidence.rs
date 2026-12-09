@@ -646,16 +646,15 @@ fn assert_cpdag_partial_identification(ctx: &ExecutionContext) {
                             .iter()
                             .find(|item| item.code.as_ref() == "estimate.cpdag.transport_sid")
                             .expect("the case rules are disclosed");
-                        assert!(
-                            rules.message.contains("transport.sid.direct=2"),
-                            "{}",
-                            rules.message
-                        );
-                        assert!(
-                            rules.message.contains("transport.sid.standardize=1"),
-                            "{}",
-                            rules.message
-                        );
+                        let count = |rule: &str| {
+                            rules
+                                .fields
+                                .iter()
+                                .find(|(key, _)| key.as_ref() == format!("rule.{rule}"))
+                                .map(|(_, value)| value.as_ref())
+                        };
+                        assert_eq!(count("transport.sid.direct"), Some("2"), "{label}");
+                        assert_eq!(count("transport.sid.standardize"), Some("1"), "{label}");
                     }
                     assert_transport_suite(&result, suite, &label);
                     if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {

@@ -37,7 +37,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     clippy::needless_range_loop,
     clippy::similar_names,
     clippy::too_many_lines,
@@ -2583,7 +2582,7 @@ fn the_published_transport_reports_overlap_mass_and_ranges_by_hand() {
     let overlap = transported.receipt().overlap;
     assert_eq!(overlap.rows_checked, 3);
     assert_eq!(overlap.rows_outside, 0);
-    assert_eq!(overlap.mass_outside, 0.0);
+    assert_eq!(overlap.mass_outside.to_bits(), 0.0_f64.to_bits());
     assert_eq!(overlap.first_row, None);
     assert_eq!(overlap.source_rows, 160);
     assert!(!overlap.any_disjoint());

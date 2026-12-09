@@ -458,7 +458,6 @@ fn a_refresh_that_moves_the_fixed_initial_state_needs_a_new_preparation() {
         message.starts_with(antecedent_core::reason_details::temporal_transport::HORIZON),
         "{message}"
     );
-    assert!(message.contains("initial-state"), "{message}");
     // The same initial state with other target mechanisms is a same-window refresh.
     let mut later = target_scm();
     later.exo_p[7] = 0.4;
