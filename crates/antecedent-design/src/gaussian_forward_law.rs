@@ -63,10 +63,6 @@ impl GaussianForwardLaw {
     ///
     /// # Errors
     /// Invalid law, missing coordinate, unsupported expression, or non-finite arithmetic.
-    #[allow(
-        clippy::float_cmp,
-        reason = "an exact zero coefficient or spread selects a degenerate law"
-    )]
     pub fn evaluate(
         &self,
         contract: &DecisionContract,
@@ -131,7 +127,6 @@ impl GaussianForwardLaw {
     }
 }
 
-#[allow(clippy::float_cmp, reason = "exact zero coefficients select the polynomial degree")]
 fn polynomial(expr: &UtilityExpr) -> Option<[f64; 3]> {
     use UtilityExpr as U;
     let out = match expr {

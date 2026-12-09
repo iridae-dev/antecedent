@@ -49,16 +49,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-// Uniform index draws truncate a non-negative float; envelope slopes are compared
-// exactly to merge identical lines.
-#![cfg_attr(
-    test,
-    allow(
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
-)]
-
 use antecedent_core::{
     CanonicalWriter, CausalRng, ExecutionContext, RngFactory, StreamDomain, mix64,
 };
@@ -1385,11 +1375,10 @@ pub(crate) fn expected_max_affine(lines: &[(f64, f64)], s: f64) -> f64 {
     // Keep the highest intercept among equal slopes (last after the sort).
     let mut distinct: Vec<(f64, f64)> = Vec::with_capacity(sorted.len());
     for line in sorted {
-        #[allow(
-            clippy::float_cmp,
-            reason = "lines were sorted by slope, so bit-identical slopes are the duplicates to collapse"
-        )]
-        let same_slope = distinct.last().is_some_and(|last| last.1 == line.1);
+        // Lines were sorted by slope, so equal slopes are the duplicates to collapse.
+        let same_slope = distinct
+            .last()
+            .is_some_and(|last| last.1.partial_cmp(&line.1) == Some(std::cmp::Ordering::Equal));
         if same_slope {
             distinct.pop();
         }

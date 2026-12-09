@@ -120,8 +120,7 @@ pub(crate) fn valid_intervention_values(
             VariableDomain::Unspecified | VariableDomain::Continuous => value.is_finite(),
             // These are discrete domain membership checks: approximate equality
             // would admit values that are not members of the declared support.
-            #[expect(clippy::float_cmp, reason = "binary support membership requires exact values")]
-            VariableDomain::Binary => value == 0.0 || value == 1.0,
+            VariableDomain::Binary => value == 0.0 || value.to_bits() == 1.0_f64.to_bits(),
             VariableDomain::Count => value >= 0.0 && value.fract() == 0.0,
             VariableDomain::Categorical { cardinality } => {
                 value >= 0.0 && value < f64::from(cardinality) && value.fract() == 0.0

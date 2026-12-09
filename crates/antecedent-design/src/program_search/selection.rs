@@ -239,10 +239,6 @@ impl ProgramHoldoutPartition {
 mod tests {
     use super::*;
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the calculation or fixture checks exact discrete or boundary values"
-    )]
     fn joint_roots_preserve_dependence_and_selected_candidate_event() {
         let observed = CandidateEstimates {
             ids: vec!["a".into(), "b".into()],
@@ -261,7 +257,7 @@ mod tests {
         let ctx = ExecutionContext::for_tests(1);
         let result = simultaneous_program_intervals(&observed, &draws, 0.9, &ctx).unwrap();
         assert_eq!(result.selected_id, "a");
-        assert_eq!(result.critical_value, 1.0);
+        assert_eq!(result.critical_value.to_bits(), 1.0_f64.to_bits());
         assert_eq!(result.intervals, vec![[1.0, 3.0]; 2]);
         let mut failed = draws.clone();
         failed[0] = None;

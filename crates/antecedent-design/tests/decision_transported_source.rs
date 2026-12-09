@@ -13,11 +13,7 @@
 //! - Transported law. Four equiprobable draws of the outcome under `a` are `1, 1, 0, 0` and
 //!   under `b` are `1, 1, 1, 0`, so `P(Y >= 1)` is `1/2` and `3/4`.
 
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "dyadic oracles; one scenario per test"
-)]
+#![allow(clippy::too_many_lines, reason = "one scenario per test")]
 
 use antecedent_contract::ScientificQuantity;
 use antecedent_contract::evidence_ledger::{

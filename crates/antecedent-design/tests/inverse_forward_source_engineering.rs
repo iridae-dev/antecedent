@@ -2,11 +2,7 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "dyadic oracles; one scenario per test"
-)]
+#![allow(clippy::too_many_lines, reason = "one scenario per test")]
 
 use antecedent_contract::provider_transport::TransportedInputPolicy;
 use antecedent_contract::{QuantityRole, ScientificQuantity};

@@ -25,11 +25,7 @@
 //! `8/12` (row 7 carries no weight), `P(E | x = 1) = 1`, `P(x = 1 | E) = 8/9`, and the Kish
 //! effective number of event draws is `9^2 / (1 + 4 + 4 + 16) = 81/25`.
 
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "dyadic oracles; one scenario per test"
-)]
+#![allow(clippy::too_many_lines, reason = "one scenario per test")]
 
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_design::inverse_observational_scenarios::{

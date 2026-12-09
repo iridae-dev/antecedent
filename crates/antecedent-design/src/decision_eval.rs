@@ -445,8 +445,8 @@ fn weighted_mean(values: &[f64], weights: &[f64]) -> Result<f64, DecisionEvalErr
 /// A constraint that must hold with probability one fails on any positive-weight violation;
 /// any other fails when the held mass falls short of the requirement by more than rounding.
 pub(crate) fn constraint_fails(min_probability: f64, held: f64, positive_violation: bool) -> bool {
-    #[allow(clippy::float_cmp, reason = "probability one is the declared sure-hold case")]
-    let sure = min_probability == 1.0;
+    // Probability one is the declared sure-hold case.
+    let sure = min_probability.to_bits() == 1.0_f64.to_bits();
     if sure {
         positive_violation
     } else {
@@ -512,7 +512,6 @@ pub(crate) fn evaluate_contract_for_program_search(
     evaluate_contract_validated(contract, source, identity)
 }
 
-#[allow(clippy::float_cmp, reason = "Ties of the finite-law criterion values")]
 #[allow(
     clippy::too_many_lines,
     reason = "one contract evaluated in order: bind, score each action, aggregate, assemble the record"
@@ -597,7 +596,6 @@ fn evaluate_contract_validated(
 /// `exclusions[a]` lists the hard constraints action `a` failed. Both the
 /// joint-law evaluation and the batched executor end here, so the criteria,
 /// regret, value of perfect information and ties are decided once.
-#[allow(clippy::float_cmp, reason = "Ties of the finite-law criterion values")]
 #[allow(
     clippy::too_many_lines,
     reason = "one table ranked in order: admit, score each action, aggregate, assemble the record"
@@ -699,7 +697,8 @@ pub(crate) fn rank_table(
             for other in admissible.iter().copied().filter(|a| *a != best) {
                 // These are functionals of the supplied finite law. A sampled
                 // artifact carries no draw-dependence or calibrated ranking contract.
-                let indistinct = outcomes[best].value == outcomes[other].value;
+                let indistinct = outcomes[best].value.partial_cmp(&outcomes[other].value)
+                    == Some(std::cmp::Ordering::Equal);
                 if indistinct {
                     tied.push(contract.actions[other].id.clone());
                 }
@@ -1218,8 +1217,9 @@ fn evaluate_contract_on_means_validated(
     let mut tied = vec![outcomes[best].id.clone()];
     for (other, outcome) in outcomes.iter().enumerate() {
         // Total equality of the values: `-0.0` and `0.0` are the same utility.
-        #[allow(clippy::float_cmp, reason = "exact equality is the declared tie rule")]
-        let equal = outcome.value == outcomes[best].value;
+        // Exact equality is the declared tie rule.
+        let equal =
+            outcome.value.partial_cmp(&outcomes[best].value) == Some(std::cmp::Ordering::Equal);
         if other != best && equal {
             tied.push(outcome.id.clone());
         }

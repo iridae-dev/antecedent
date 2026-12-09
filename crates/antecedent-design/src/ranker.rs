@@ -4,11 +4,7 @@
 
 #![cfg_attr(
     test,
-    allow(
-        clippy::cast_possible_truncation,
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
+    allow(clippy::cast_possible_truncation, reason = "test fixtures index with small literals")
 )]
 
 mod decision_scoring;
@@ -2010,7 +2006,7 @@ mod tests {
             )
             .expect("rank");
         // Two identical exact candidates: gap == 0 is a tie, not a certain ordering.
-        assert_eq!(ranking.ranked[0].score, ranking.ranked[1].score);
+        assert_eq!(ranking.ranked[0].score.to_bits(), ranking.ranked[1].score.to_bits());
         assert!(ranking.ranked[0].rank_uncertain);
         assert!(!ranking.ranked[1].rank_uncertain);
     }

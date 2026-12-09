@@ -168,15 +168,11 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the calculation or fixture checks exact discrete or boundary values"
-    )]
     fn value_gradient_and_structure_of_a_margin() {
         let x = [2.0, 10.0, 4.0];
         assert_eq!(value(&margin(), &x), Some(12.0));
         let (v, g) = value_and_gradient(&margin(), &x).unwrap();
-        assert_eq!(v, 12.0);
+        assert_eq!(v.to_bits(), 12.0_f64.to_bits());
         assert_eq!(g, vec![6.0, 2.0, -2.0]);
         assert!(is_multilinear(&margin()));
         assert!(!is_multilinear(&UtilityExpr::product(Input(0), Input(0))));

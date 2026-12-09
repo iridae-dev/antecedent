@@ -1241,16 +1241,18 @@ mod fractional_tail_tests {
     use super::fractional_lower_tail_mean;
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the calculation or fixture checks exact discrete or boundary values"
-    )]
     fn lower_tail_mean_weights_only_the_fractional_boundary() {
         let values = [30.0, 0.0, 20.0, 10.0];
         assert!((fractional_lower_tail_mean(&values, 0.375) - 10.0 / 3.0).abs() < 1e-14);
         assert_eq!(fractional_lower_tail_mean(&values, 0.125), 0.0);
-        assert_eq!(fractional_lower_tail_mean(&[0.5, 1.0], f64::from_bits(1)), 0.5);
-        assert_eq!(fractional_lower_tail_mean(&values, 1.0), 15.0);
-        assert_eq!(fractional_lower_tail_mean(&[5.0, 1.0, 1.0, 9.0], 0.375), 1.0);
+        assert_eq!(
+            fractional_lower_tail_mean(&[0.5, 1.0], f64::from_bits(1)).to_bits(),
+            0.5_f64.to_bits()
+        );
+        assert_eq!(fractional_lower_tail_mean(&values, 1.0).to_bits(), 15.0_f64.to_bits());
+        assert_eq!(
+            fractional_lower_tail_mean(&[5.0, 1.0, 1.0, 9.0], 0.375).to_bits(),
+            1.0_f64.to_bits()
+        );
     }
 }

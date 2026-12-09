@@ -14,11 +14,7 @@
 //! - Transported policy values. `7.5 - 10 p` for the inspecting policy and `0` for holding,
 //!   at the target faulty probability `p = 0.2`: `5.5` and `0`.
 
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "dyadic oracles; one scenario per test"
-)]
+#![allow(clippy::too_many_lines, reason = "one scenario per test")]
 
 use antecedent_contract::provider_transport::TransportedInputPolicy;
 use antecedent_contract::{QuantityRole, ScientificQuantity};

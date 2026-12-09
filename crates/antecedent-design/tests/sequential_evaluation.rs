@@ -24,13 +24,12 @@
 //!   the observations and the post-commit evolution under a logging policy.
 
 #![allow(
-    clippy::float_cmp,
     clippy::needless_range_loop,
     clippy::too_many_lines,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::type_complexity,
-    reason = "the test oracles index two-state arrays by state and compare exact dyadic constants"
+    reason = "the test oracles index two-state arrays by state"
 )]
 
 use std::collections::BTreeMap;
@@ -771,7 +770,7 @@ fn off_policy_weighting_recovers_the_enumerated_value_and_the_log_is_counted_onc
     assert_eq!(estimate.inference, "point_only");
     assert!(estimate.uncalibrated_standard_error.unwrap() > 0.0);
     let interval = estimate.interval.as_ref().expect("an interval above one trajectory");
-    assert_eq!(interval.level, 0.95);
+    assert_eq!(interval.level.to_bits(), 0.95_f64.to_bits());
     assert!(interval.lower < estimate.ordinary && estimate.ordinary < interval.upper);
     assert_eq!(
         interval.calibration.status,

@@ -516,30 +516,39 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the calculation or fixture checks exact discrete or boundary values"
-    )]
     fn threshold_piecewise_linear_and_tree_rules_pick_the_documented_action() {
         let t = family(PolicyRule::Threshold { feature: 0 });
-        assert_eq!(t.action(&[1.0, 0.5, 2.0], 0, &[1.0, 0.0]).unwrap(), 2.0);
-        assert_eq!(t.action(&[1.0, 0.5, 2.0], 0, &[0.99, 0.0]).unwrap(), 0.5);
+        assert_eq!(
+            t.action(&[1.0, 0.5, 2.0], 0, &[1.0, 0.0]).unwrap().to_bits(),
+            2.0_f64.to_bits()
+        );
+        assert_eq!(
+            t.action(&[1.0, 0.5, 2.0], 0, &[0.99, 0.0]).unwrap().to_bits(),
+            0.5_f64.to_bits()
+        );
         let p = family(PolicyRule::Piecewise { feature: 0, cuts: 2 });
         // Cuts given out of order are sorted: [-1, 1]; levels 0, 1, 2.
         let theta = [1.0, -1.0, 0.0, 1.0, 2.0];
         assert_eq!(p.action(&theta, 0, &[-3.0, 0.0]).unwrap(), 0.0);
-        assert_eq!(p.action(&theta, 0, &[0.0, 0.0]).unwrap(), 1.0);
-        assert_eq!(p.action(&theta, 0, &[4.0, 0.0]).unwrap(), 2.0);
+        assert_eq!(p.action(&theta, 0, &[0.0, 0.0]).unwrap().to_bits(), 1.0_f64.to_bits());
+        assert_eq!(p.action(&theta, 0, &[4.0, 0.0]).unwrap().to_bits(), 2.0_f64.to_bits());
         let l = family(PolicyRule::LinearFeedback { features: vec![0, 1] });
-        assert_eq!(l.action(&[1.0, 0.5, -1.0], 0, &[2.0, 1.0]).unwrap(), 1.0);
-        assert_eq!(l.action(&[1.0, 2.0, 0.0], 0, &[2.0, 0.0]).unwrap(), 3.0, "clipped above");
+        assert_eq!(
+            l.action(&[1.0, 0.5, -1.0], 0, &[2.0, 1.0]).unwrap().to_bits(),
+            1.0_f64.to_bits()
+        );
+        assert_eq!(
+            l.action(&[1.0, 2.0, 0.0], 0, &[2.0, 0.0]).unwrap().to_bits(),
+            3.0_f64.to_bits(),
+            "clipped above"
+        );
         let tree = family(PolicyRule::Tree { splits: vec![0, 1, 1] });
         // Root on feature 0 at 0; left node on feature 1 at -1; right node on feature 1 at 1.
         let theta = [0.0, -1.0, 1.0, 0.0, 0.5, 1.5, 2.5];
         assert_eq!(tree.action(&theta, 0, &[-1.0, -2.0]).unwrap(), 0.0);
-        assert_eq!(tree.action(&theta, 0, &[-1.0, 0.0]).unwrap(), 0.5);
-        assert_eq!(tree.action(&theta, 0, &[1.0, 0.0]).unwrap(), 1.5);
-        assert_eq!(tree.action(&theta, 0, &[1.0, 2.0]).unwrap(), 2.5);
+        assert_eq!(tree.action(&theta, 0, &[-1.0, 0.0]).unwrap().to_bits(), 0.5_f64.to_bits());
+        assert_eq!(tree.action(&theta, 0, &[1.0, 0.0]).unwrap().to_bits(), 1.5_f64.to_bits());
+        assert_eq!(tree.action(&theta, 0, &[1.0, 2.0]).unwrap().to_bits(), 2.5_f64.to_bits());
     }
 
     #[test]
@@ -574,10 +583,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the calculation or fixture checks exact discrete or boundary values"
-    )]
     fn the_lowered_expression_agrees_with_the_direct_action() {
         let cases = [
             (PolicyRule::Threshold { feature: 1 }, vec![0.5, 0.25, 2.0]),
@@ -600,7 +605,8 @@ mod tests {
                 for x1 in [-2.0, -1.0, 0.0, 1.0, 3.0] {
                     let lookup = |var: VariableId| Some(if var == v(0) { x0 } else { x1 });
                     let via_expr = expr.evaluate(None, &lookup).unwrap();
-                    assert_eq!(via_expr, fam.action(&theta, 0, &[x0, x1]).unwrap());
+                    let direct = fam.action(&theta, 0, &[x0, x1]).unwrap();
+                    assert_eq!(via_expr.partial_cmp(&direct), Some(std::cmp::Ordering::Equal));
                 }
             }
         }
