@@ -58,7 +58,8 @@ pub fn decide_claim(
     options: PreferenceEvaluationOptions,
 ) -> Result<ByHand, ExternalRefusal> {
     let requirement = source_requirement(contract)?;
-    let input = claim.decision_source(&requirement)?;
+    let input =
+        claim.decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))?;
     let evaluation = decide(contract, &input.source, measure, options)?;
     Ok(ByHand { input, evaluation })
 }

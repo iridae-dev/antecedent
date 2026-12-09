@@ -39,7 +39,7 @@ use antecedent::analysis::nonlinear_mediation::{
     NonlinearMediationRequestWire,
 };
 use antecedent::analysis::posterior_boundaries::{TrajectoryRows, trajectory_survival_bootstrap};
-use antecedent::analysis::randomized_missing::responder_weighted_itt;
+use antecedent::analysis::randomized_missing::responder_weighted_itt_in;
 use antecedent::analysis::vector_treatment::{
     AdjustmentColumnRequest, ContrastWire, TreatmentRequest, VectorResultWire, VectorTreatment,
     VectorTreatmentRequest,
@@ -215,7 +215,15 @@ fn responder_point_matches_the_arm_means() {
     // No missing outcomes and no covariates: the Hajek arm means are the sample
     // means and the contrast is their difference. Control mean 2.5, treated mean 6.5.
     let (outcome, observed, treated) = complete_trial();
-    let fit = responder_weighted_itt(&outcome, &observed, &treated, &[], 0).expect("point");
+    let fit = responder_weighted_itt_in(
+        &outcome,
+        &observed,
+        &treated,
+        &[],
+        0,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .expect("point");
     let (control, _) = neyman(&outcome, &treated, false);
     let (active, _) = neyman(&outcome, &treated, true);
     let matched = close(fit.arms[0].mean, control, 1e-12)
@@ -246,7 +254,15 @@ fn responder_variance_matches_the_neyman_sum() {
     // variance is the sum. Both arms have sum of squared deviations 5, so each
     // mean-variance is 5/12 and the contrast variance is 5/6.
     let (outcome, observed, treated) = complete_trial();
-    let fit = responder_weighted_itt(&outcome, &observed, &treated, &[], 0).expect("variance");
+    let fit = responder_weighted_itt_in(
+        &outcome,
+        &observed,
+        &treated,
+        &[],
+        0,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .expect("variance");
     let (_, control) = neyman(&outcome, &treated, false);
     let (_, active) = neyman(&outcome, &treated, true);
     let matched = close(fit.arms[0].variance, control, 1e-12)

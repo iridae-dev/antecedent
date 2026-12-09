@@ -53,6 +53,7 @@ use super::execute::Study;
 /// `invalid_data`, `invalid_loading`, `invalid_level`, `invalid_decision`, `invalid_tolerance`,
 /// `invalid_bootstrap`, `covariates_required`, `covariates_not_used`, `design_singular`,
 /// `insufficient_observed`, `bounds_exceeded`).
+#[deprecated(since = "3.1.0", note = "use mnar_sensitivity_in; removed in 4.0")]
 pub fn mnar_sensitivity(
     data: &MnarData<'_>,
     spec: &MnarSensitivitySpec,
@@ -179,6 +180,7 @@ fn run_ids<T: TableView>(
     outcome: VariableId,
     covariates: &[VariableId],
     spec: &MnarSensitivitySpec,
+    ctx: &antecedent_core::ExecutionContext,
 ) -> Result<MnarSensitivityResult, MnarSensitivityError> {
     let name_of = |id: VariableId| {
         table.schema().get(id).map_or_else(|_| format!("{id:?}"), |v| v.name.to_string())
@@ -193,7 +195,7 @@ fn run_ids<T: TableView>(
         .map(|&id| read_column(table, id, &name_of(id)))
         .collect::<Result<Vec<_>, _>>()?;
     let views: Vec<&[f64]> = columns.iter().map(Vec::as_slice).collect();
-    mnar_sensitivity(&MnarData::new(&treatment, &outcome).with_covariates(&views), spec)
+    mnar_sensitivity_in(&MnarData::new(&treatment, &outcome).with_covariates(&views), spec, ctx)
 }
 
 /// The analysis of the named `treatment`, `outcome` and `covariates` columns of `table`.
@@ -217,7 +219,14 @@ pub fn mnar_sensitivity_for_table<T: TableView>(
     };
     let covariates =
         covariates.iter().map(|name| id_of(name)).collect::<Result<Vec<VariableId>, _>>()?;
-    run_ids(table, id_of(treatment)?, id_of(outcome)?, &covariates, spec)
+    run_ids(
+        table,
+        id_of(treatment)?,
+        id_of(outcome)?,
+        &covariates,
+        spec,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
 }
 
 fn target_refusal(coordinates: &[&str]) -> MnarSensitivityError {
@@ -346,7 +355,14 @@ pub fn mnar_sensitivity_for_study(
         }
         Err(error) => return Err(not_valid(format!("the adjustment set is invalid: {error}"))),
     }
-    run_ids(table, query.treatment, query.outcome, adjustment, spec)
+    run_ids(
+        table,
+        query.treatment,
+        query.outcome,
+        adjustment,
+        spec,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
 }
 
 #[cfg(test)]

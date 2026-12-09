@@ -408,7 +408,9 @@ fn native_input() -> DecisionInput {
         NativeResponseClaim::from_response(&native_response(), &schema(), &native_context())
             .unwrap();
     let requirement = contract("mean").source_requirement().unwrap().unwrap();
-    let input = claim.into_decision_source(&requirement).unwrap();
+    let input = claim
+        .into_decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let NativeDecisionSource::Mean(source) = input.source else {
         panic!("a mean requirement is answered by a mean source");
     };
@@ -462,7 +464,9 @@ fn acceptance_native_claim_is_native_and_withholds_the_unsupported_dose() {
     assert!(!claim.has_joint_law());
 
     let requirement = contract("mean").source_requirement().unwrap().unwrap();
-    let input = claim.into_decision_source(&requirement).unwrap();
+    let input = claim
+        .into_decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert_eq!(input.coordinates, vec![quantity(0, "mean"), quantity(1, "mean")]);
     assert_eq!(input.withheld.len(), 1);
     assert_eq!(input.withheld[0].index, 2);

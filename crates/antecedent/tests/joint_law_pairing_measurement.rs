@@ -19,7 +19,7 @@ use antecedent::analysis::cyclic::ExecutedCyclicFamily;
 use antecedent::analysis::cyclic_evidence::{
     CyclicEvidence, CyclicEvidenceSchema, CyclicEvidenceSelector,
 };
-use antecedent::analysis::preference_decision::joint_law_of;
+use antecedent::analysis::preference_decision::joint_law_of_in;
 use antecedent_core::ExecutionContext;
 use antecedent_io::cyclic_family_artifact::{
     CoefficientPriorWire, CyclicFamilyRequest, CyclicInterventionWire, CyclicWorldWire,
@@ -140,7 +140,7 @@ fn aligned_cyclic_branches_publish_their_own_draws_row_for_row() {
     let ctx = ExecutionContext::for_tests(19);
     let (left, right) = branches(&ctx);
     let (want_left, want_right) = (own_draws(&left), own_draws(&right));
-    let joint = left.joint_law_with(&[&right], Some("aligned")).unwrap();
+    let joint = left.joint_law_with_in(&[&right], Some("aligned"), &ctx).unwrap();
     assert_eq!(joint.shape(), [DRAWS, 2]);
     // The recovery weights ride along exactly as the branch's own exact masses.
     let weights = joint.metadata().weights.as_ref().expect("recovery weights are carried");
@@ -177,7 +177,9 @@ fn aligned_laws_pair_as_columns_side_by_side() {
     // Each branch's own law carries the shared recovery alignment, so the rule pairs them.
     let first = left.joint_law().unwrap();
     let second = right.joint_law().unwrap();
-    let joint = joint_law_of(&[&first, &second]).unwrap();
+    let joint =
+        joint_law_of_in(&[&first, &second], &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap();
     assert_eq!(joint.shape(), [DRAWS, 2]);
     let mut expected = Vec::new();
     for row in 0..DRAWS {

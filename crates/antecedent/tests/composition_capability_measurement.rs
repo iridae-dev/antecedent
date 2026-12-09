@@ -295,7 +295,9 @@ fn native_decision() -> Vec<f64> {
     };
     let claim = NativeResponseClaim::from_response(&response, &schema, &context).unwrap();
     let requirement = contract.source_requirement().unwrap().unwrap();
-    let input = claim.decision_source(&requirement).unwrap();
+    let input = claim
+        .decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let NativeDecisionSource::JointLaw(artifact) = &input.source else {
         panic!("the product of two coordinates needs the aligned law");
     };

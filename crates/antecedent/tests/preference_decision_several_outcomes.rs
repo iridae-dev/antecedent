@@ -355,7 +355,11 @@ fn law_of(claim: &NativeResponseClaim) -> DistributionArtifact {
         any_of: vec![SourceRepresentation::JointDraws],
         sampled_needs_error_receipt: false,
     };
-    let NativeDecisionSource::JointLaw(law) = claim.decision_source(&joint).unwrap().source else {
+    let NativeDecisionSource::JointLaw(law) = claim
+        .decision_source_in(&joint, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap()
+        .source
+    else {
         panic!("a Bayesian curve retains aligned draws");
     };
     *law
@@ -465,10 +469,16 @@ fn separately_fitted_outcomes_meet_through_a_declared_dependence() {
     ];
 
     // The two analyses' draws are separate laws: their rows are never paired.
-    let refused = pd::joint_law_of(&[&law_of(&benefit), &law_of(&harm)]).unwrap_err();
+    let refused = pd::joint_law_of_in(
+        &[&law_of(&benefit), &law_of(&harm)],
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(refused.code, "joint_law_required");
     assert!(refused.detail.ends_with("alignment_mismatch"), "{}", refused.detail);
-    let one = pd::joint_law_of(&[&law_of(&benefit)]).unwrap();
+    let one =
+        pd::joint_law_of_in(&[&law_of(&benefit)], &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap();
     assert_eq!(one, law_of(&benefit));
     antecedent::evidence_unit!("capability", "propagation_chain.joint_law_row_pairing");
 

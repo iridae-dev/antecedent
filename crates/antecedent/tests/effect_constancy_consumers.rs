@@ -68,7 +68,9 @@ fn original_covariance_aware_contrast_replays_and_does_not_support_transport() {
         family: FamilyWire { kind: "all_pairs".into(), reference: None },
         alpha: 0.05,
     };
-    let original = EffectConstancy::evaluate(&req).unwrap();
+    let original =
+        EffectConstancy::evaluate_in(&req, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let diagnostic = published_transport_diagnostic(&consumer(&original), "a", "b", &ctx).unwrap();
     // Var(a-b)=.25+.25-2*.125=.25, not the independent .5.
@@ -91,7 +93,9 @@ fn original_covariance_aware_contrast_replays_and_does_not_support_transport() {
         )
     );
     req.partitions[0].effect = 1.1;
-    let changed = EffectConstancy::evaluate(&req).unwrap();
+    let changed =
+        EffectConstancy::evaluate_in(&req, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap();
     let refused =
         ConstancyConsumers::consume(&changed.export("changed").unwrap(), original.identity())
             .unwrap_err();
@@ -105,23 +109,26 @@ fn original_covariance_aware_contrast_replays_and_does_not_support_transport() {
 }
 
 fn original_of(effects: &[f64]) -> EffectConstancy {
-    EffectConstancy::evaluate(&EffectConstancyRequestWire {
-        partitions: effects
-            .iter()
-            .enumerate()
-            .map(|(i, &effect)| PartitionWire {
-                label: format!("p{i}"),
-                coordinate: format!("region:{i}"),
-                support: "supported".into(),
-                estimand: estimand(),
-                effect,
-                standard_error: 0.5,
-            })
-            .collect(),
-        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
-        family: FamilyWire { kind: "all_pairs".into(), reference: None },
-        alpha: 0.05,
-    })
+    EffectConstancy::evaluate_in(
+        &EffectConstancyRequestWire {
+            partitions: effects
+                .iter()
+                .enumerate()
+                .map(|(i, &effect)| PartitionWire {
+                    label: format!("p{i}"),
+                    coordinate: format!("region:{i}"),
+                    support: "supported".into(),
+                    estimand: estimand(),
+                    effect,
+                    standard_error: 0.5,
+                })
+                .collect(),
+            dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
+            family: FamilyWire { kind: "all_pairs".into(), reference: None },
+            alpha: 0.05,
+        },
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
     .unwrap()
 }
 
@@ -231,23 +238,26 @@ fn published_source_scores_and_policy_leaders_equal_the_hand_values() {
 }
 
 fn original(effects: &[f64]) -> EffectConstancy {
-    EffectConstancy::evaluate(&EffectConstancyRequestWire {
-        partitions: effects
-            .iter()
-            .enumerate()
-            .map(|(i, &effect)| PartitionWire {
-                label: format!("p{i}"),
-                coordinate: format!("region:{i}"),
-                support: "supported".into(),
-                estimand: estimand(),
-                effect,
-                standard_error: 0.5,
-            })
-            .collect(),
-        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
-        family: FamilyWire { kind: "all_pairs".into(), reference: None },
-        alpha: 0.05,
-    })
+    EffectConstancy::evaluate_in(
+        &EffectConstancyRequestWire {
+            partitions: effects
+                .iter()
+                .enumerate()
+                .map(|(i, &effect)| PartitionWire {
+                    label: format!("p{i}"),
+                    coordinate: format!("region:{i}"),
+                    support: "supported".into(),
+                    estimand: estimand(),
+                    effect,
+                    standard_error: 0.5,
+                })
+                .collect(),
+            dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
+            family: FamilyWire { kind: "all_pairs".into(), reference: None },
+            alpha: 0.05,
+        },
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
     .unwrap()
 }
 

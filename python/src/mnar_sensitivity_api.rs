@@ -13,7 +13,7 @@ use crate::detach_catch;
 use antecedent::analysis::mnar_sensitivity::{
     ArmLoading, MnarData, MnarDecision, MnarEstimator, MnarMechanism, MnarModel, MnarPoint,
     MnarSensitivityError, MnarSensitivityResult, MnarSensitivitySpec, MnarTipping, MnarTippingSide,
-    mnar_sensitivity,
+    mnar_sensitivity_in,
 };
 use antecedent::reason::reason_code;
 use pyo3::prelude::*;
@@ -145,6 +145,8 @@ fn mnar_sensitivity_run(
     seed: u64,
     sampling_composition: Option<String>,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    // The caller's execution policy is thread-local: build the context before detaching.
+    let ctx = crate::execution_api::context(0);
     detach_catch(py, move || {
         let estimator = match estimator {
             Some(name) => match MnarEstimator::from_name(&name) {
@@ -193,9 +195,10 @@ fn mnar_sensitivity_run(
         spec.seed = seed;
         let views: Vec<&[f64]> = covariates.iter().map(Vec::as_slice).collect();
         Ok(
-            match mnar_sensitivity(
+            match mnar_sensitivity_in(
                 &MnarData::new(&treatment, &outcome).with_covariates(&views),
                 &spec,
+                &ctx,
             ) {
                 Ok(result) => (Some(result_json(&result).to_string()), None),
                 Err(error) => (None, Some(mnar_refusal(&error))),

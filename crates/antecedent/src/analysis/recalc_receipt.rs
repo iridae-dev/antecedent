@@ -1249,18 +1249,18 @@ mod entry_question_tests {
 }
 
 /// The support gate of the recalculation family `cell` at its entry point `entry`; without a
-/// context, the calling thread's log records what a release build refuses.
+/// context, the calling thread's log records what a release build refuses. Returns the context
+/// scoped to the entry's program, which the entry's kernel runs under.
 pub(crate) fn begin_recalc_publication(
     ctx: Option<&ExecutionContext>,
     cell: crate::planner::lowered::ProgramCell,
     entry: &'static str,
-) -> Result<crate::analysis::supplied_terminal::FamilyPublication, RecalcRunError> {
+) -> Result<(ExecutionContext, crate::analysis::supplied_terminal::FamilyPublication), RecalcRunError>
+{
     let question = entry_question(entry);
     match ctx {
-        Some(ctx) => crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
-            .map(|(_scoped, publication)| publication),
-        None => crate::analysis::supplied_terminal::enter_family_ambient(cell, entry, question)
-            .map(|(_scoped, publication)| publication),
+        Some(ctx) => crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question),
+        None => crate::analysis::supplied_terminal::enter_family_ambient(cell, entry, question),
     }
     .map_err(|refusal| RecalcRunError::Execution(refusal.into()))
 }
@@ -1482,7 +1482,7 @@ pub fn execute_with_receipt(
     request: &RecalcRequest,
     ctx: &ExecutionContext,
 ) -> Result<RecalcOutcome, RecalcRunError> {
-    let publication = begin_recalc_publication(
+    let (_scoped, publication) = begin_recalc_publication(
         Some(ctx),
         crate::planner::lowered::ProgramCell::RecalculationSelective,
         "antecedent.recalc.execute_with_receipt",

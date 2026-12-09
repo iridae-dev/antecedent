@@ -120,10 +120,10 @@ fn claim_from(object: &Bound<'_, PyAny>) -> PyResult<ForwardClaim> {
         };
         let source = claim
             .claim
-            .decision_source(&SourceRequirement {
-                any_of: vec![mode],
-                sampled_needs_error_receipt: false,
-            })
+            .decision_source_in(
+                &SourceRequirement { any_of: vec![mode], sampled_needs_error_receipt: false },
+                &crate::execution_api::context(0),
+            )
             .map_err(|cause| crate::value_err(format!("{}: {}", cause.code, cause.detail)))?;
         return Ok(match source.source {
             NativeDecisionSource::Mean(source) => ForwardClaim::Means(source),

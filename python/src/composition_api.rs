@@ -408,10 +408,11 @@ fn composition_input_from_native_claim(
         }
         Err(error) => return refused(error.to_refusal()),
     };
-    let input = match claim.claim.decision_source(&requirement) {
-        Ok(input) => input,
-        Err(error) => return refused(error),
-    };
+    let input =
+        match claim.claim.decision_source_in(&requirement, &crate::execution_api::context(0)) {
+            Ok(input) => input,
+            Err(error) => return refused(error),
+        };
     let execution_id = antecedent::io::execution_digest(
         &antecedent::io::execution_identity_from_context(&claim.authority.context),
     )

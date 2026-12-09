@@ -28,7 +28,7 @@ use antecedent::analysis::mechanism_discrepancy::{
 };
 use antecedent::analysis::mnar_sensitivity::{
     ArmLoading, MnarConclusionKind, MnarData, MnarDecision, MnarMechanism, MnarModel,
-    MnarSensitivitySpec, mnar_sensitivity,
+    MnarSensitivitySpec, mnar_sensitivity_in,
 };
 use antecedent::analysis::msm_sensitivity::{MsmOutcomeLaw, MsmStratum, published_msm_ate_bounds};
 use antecedent::analysis::posterior_point::{self, mechanism_coefficients};
@@ -219,7 +219,9 @@ fn published_mnar_shift_tipping_points_match_the_closed_form() {
     let data = MnarData::new(&treatment, &outcome);
     let mut spec = shift(ArmLoading::treated_only(), -10.0, 10.0);
     spec.decisions = vec![MnarDecision { name: "treat".into(), threshold: 1.0 }];
-    let result = mnar_sensitivity(&data, &spec).unwrap();
+    let result =
+        mnar_sensitivity_in(&data, &spec, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap();
     close(result.mar.effect, 1.5, 1e-12, "MAR effect");
     // Treated-only slope l1 f1 = 0.4: the sign tips at -1.5 / 0.4.
     let sign = result.tipping.iter().find(|t| t.kind == MnarConclusionKind::Sign).unwrap();
@@ -237,7 +239,12 @@ fn published_mnar_shift_tipping_points_match_the_closed_form() {
     assert!(treat.tipping.positive.is_none());
 
     // Common loading: slope 0.4 - 0.5 = -0.1, the sign tips at 15.
-    let result = mnar_sensitivity(&data, &shift(ArmLoading::common(), -20.0, 20.0)).unwrap();
+    let result = mnar_sensitivity_in(
+        &data,
+        &shift(ArmLoading::common(), -20.0, 20.0),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let sign = result.tipping.iter().find(|t| t.kind == MnarConclusionKind::Sign).unwrap();
     close(sign.positive.unwrap().parameter, 15.0, 1e-9, "common sign tipping");
     assert!(sign.negative.is_none());

@@ -68,6 +68,7 @@ fn data_error(message: &str) -> CausalError {
 /// # Errors
 /// Invalid trajectories, identical regimes, an empty weighted risk set or a treatment
 /// probability outside the declared positivity floor.
+#[deprecated(since = "3.1.0", note = "use trajectory_survival_contrast_in; removed in 4.0")]
 pub fn trajectory_survival_contrast(
     rows: &TrajectoryRows<'_>,
     active: &[bool],

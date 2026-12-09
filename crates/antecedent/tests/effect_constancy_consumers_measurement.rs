@@ -37,28 +37,31 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 const LEVEL: f64 = 0.95;
 
 fn original(effects: &[f64]) -> EffectConstancy {
-    EffectConstancy::evaluate(&EffectConstancyRequestWire {
-        partitions: effects
-            .iter()
-            .enumerate()
-            .map(|(i, &effect)| PartitionWire {
-                label: format!("p{i}"),
-                coordinate: format!("region:{i}"),
-                support: "supported".into(),
-                estimand: EffectEstimandWire {
-                    estimand: "ate_difference".into(),
-                    units: "outcome_units".into(),
-                    regime: "treat_vs_control".into(),
-                    population: "all_observed_h2".into(),
-                },
-                effect,
-                standard_error: 0.5,
-            })
-            .collect(),
-        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
-        family: FamilyWire { kind: "all_pairs".into(), reference: None },
-        alpha: 0.05,
-    })
+    EffectConstancy::evaluate_in(
+        &EffectConstancyRequestWire {
+            partitions: effects
+                .iter()
+                .enumerate()
+                .map(|(i, &effect)| PartitionWire {
+                    label: format!("p{i}"),
+                    coordinate: format!("region:{i}"),
+                    support: "supported".into(),
+                    estimand: EffectEstimandWire {
+                        estimand: "ate_difference".into(),
+                        units: "outcome_units".into(),
+                        regime: "treat_vs_control".into(),
+                        population: "all_observed_h2".into(),
+                    },
+                    effect,
+                    standard_error: 0.5,
+                })
+                .collect(),
+            dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
+            family: FamilyWire { kind: "all_pairs".into(), reference: None },
+            alpha: 0.05,
+        },
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
     .unwrap()
 }
 

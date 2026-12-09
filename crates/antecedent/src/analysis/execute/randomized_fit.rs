@@ -438,6 +438,7 @@ pub(super) fn fit_missing_outcomes(
     outcomes: &[f64],
     observed: &[bool],
     declaration: &antecedent_data::MissingDeclaration,
+    ctx: &ExecutionContext,
 ) -> Result<TrialFit, CausalError> {
     use antecedent_data::MissingPolicy;
     let assigned = |group: bool| query.realized_assignment.iter().filter(|a| **a == group).count();
@@ -497,12 +498,13 @@ pub(super) fn fit_missing_outcomes(
             for &id in declaration.covariates.iter() {
                 covariates.extend_from_slice(&data.float64_cow(id).map_err(CausalError::from)?);
             }
-            let fit = crate::analysis::randomized_missing::responder_weighted_itt(
+            let fit = crate::analysis::randomized_missing::responder_weighted_itt_in(
                 outcomes,
                 observed,
                 &query.realized_assignment,
                 &covariates,
                 declaration.covariates.len(),
+                ctx,
             )?;
             Ok(TrialFit::point(fit.effect, fit.variance, controls, treated))
         }

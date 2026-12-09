@@ -40,6 +40,7 @@ fn itt_question(
 /// A release build refuses an unsupported unit. Misaligned inputs, an arm with no responders,
 /// an observation model that is separated or has a responder below the positivity floor, a
 /// singular observation-model information matrix, or a non-finite result.
+#[deprecated(since = "3.1.0", note = "use responder_weighted_itt_in; removed in 4.0")]
 pub fn responder_weighted_itt(
     outcome: &[f64],
     observed: &[bool],

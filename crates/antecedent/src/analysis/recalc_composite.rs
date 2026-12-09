@@ -276,7 +276,7 @@ impl CompositeSession {
         providers: &mut BTreeMap<Branch, &mut dyn ExternalMeanProvider>,
         ctx: &ExecutionContext,
     ) -> Result<CompositeOutcome, CompositeError> {
-        let publication = super::recalc_receipt::begin_recalc_publication(
+        let (_scoped, publication) = super::recalc_receipt::begin_recalc_publication(
             Some(ctx),
             crate::planner::lowered::ProgramCell::RecalculationComposite,
             "antecedent.recalc_composite.CompositeSession.execute",
@@ -321,7 +321,7 @@ impl CompositeSession {
             }
             let decision =
                 if matches!(plan.status(Stage::Decision), Some(StageStatus::Recomputed { .. })) {
-                    let inputs = decision_inputs(&native, &native_claim, &callbacks, request)?;
+                    let inputs = decision_inputs(&native, &native_claim, &callbacks, request, ctx)?;
                     let decision = evaluate_with_support(
                         &request.decision_contract,
                         &inputs,
@@ -430,6 +430,7 @@ fn decision_inputs(
     claim: &NativeResponseClaim,
     callbacks: &BTreeMap<Branch, ExternalCallbackSession>,
     request: &CompositeRequest,
+    ctx: &ExecutionContext,
 ) -> Result<Vec<DecisionInput>, CompositeError> {
     let requirement = request
         .decision_contract
@@ -438,8 +439,9 @@ fn decision_inputs(
         .ok_or(CompositeError::Request(
             antecedent_core::reason_details::external_recalc::QUANTITY_UNSUPPORTED,
         ))?;
-    let native_input =
-        claim.decision_source(&requirement).map_err(|e| CompositeError::Binding(Box::new(e)))?;
+    let native_input = claim
+        .decision_source_in(&requirement, ctx)
+        .map_err(|e| CompositeError::Binding(Box::new(e)))?;
     let NativeDecisionSource::Mean(source) = native_input.source else {
         return Err(CompositeError::Request(
             antecedent_core::reason_details::external_recalc::QUANTITY_UNSUPPORTED,

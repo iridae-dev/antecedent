@@ -64,7 +64,7 @@ use antecedent::analysis::observational_survival::{
 };
 use antecedent::analysis::posterior_point;
 use antecedent::analysis::published_randomized_quantile_on_grid;
-use antecedent::analysis::randomized_missing::responder_weighted_itt;
+use antecedent::analysis::randomized_missing::responder_weighted_itt_in;
 use antecedent::{
     BatchRetargetRequest, BatchScores, BatchStudy, Dag, EstimatorId, EstimatorSpec, InferenceMode,
     RefuteSuite, RetargetClaim, Study,
@@ -1228,7 +1228,15 @@ fn responder_weighted_itt_publishes_the_poststratified_arm_means() {
         a.push(arm);
         x.push(cell);
     }
-    let fit = responder_weighted_itt(&y, &r, &a, &x, 1).unwrap();
+    let fit = responder_weighted_itt_in(
+        &y,
+        &r,
+        &a,
+        &x,
+        1,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     for (slot, group) in [(0usize, false), (1, true)] {
         let idx: Vec<usize> = (0..n).filter(|&i| a[i] == group).collect();
         let mut expected = 0.0;

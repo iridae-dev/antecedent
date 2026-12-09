@@ -17,7 +17,7 @@ mod common;
 
 use antecedent::analysis::mnar_sensitivity::{
     ArmLoading, MnarConclusionKind, MnarData, MnarDecision, MnarMechanism, MnarModel,
-    MnarSensitivitySpec, mnar_sensitivity,
+    MnarSensitivitySpec, mnar_sensitivity_in,
 };
 
 use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
@@ -81,7 +81,12 @@ fn shift_matches_the_fixture() {
     );
     spec.decisions = vec![MnarDecision { name: "treat".into(), threshold: 1.0 }];
     for returned in map_replicates(1, |_| -> Vec<f64> {
-        let result = mnar_sensitivity(&MnarData::new(&treatment, &outcome), &spec).unwrap();
+        let result = mnar_sensitivity_in(
+            &MnarData::new(&treatment, &outcome),
+            &spec,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         let at_two =
             result.grid.iter().find(|point| (point.parameter - 2.0).abs() <= 1e-12).unwrap();
         let sign = result.tipping.iter().find(|tip| tip.kind == MnarConclusionKind::Sign).unwrap();

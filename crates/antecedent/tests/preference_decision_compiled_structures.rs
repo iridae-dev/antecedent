@@ -212,7 +212,10 @@ fn structure_gains(
         .map(|(weight, response)| {
             let claim =
                 NativeResponseClaim::from_response(response, data.schema(), &context).unwrap();
-            let NativeDecisionSource::JointLaw(law) = claim.decision_source(&joint).unwrap().source
+            let NativeDecisionSource::JointLaw(law) = claim
+                .decision_source_in(&joint, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap()
+                .source
             else {
                 panic!("a Bayesian structure retains aligned draws");
             };

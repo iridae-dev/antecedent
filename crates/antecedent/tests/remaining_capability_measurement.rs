@@ -268,12 +268,15 @@ fn effect_constancy_matches_cochrans_q() {
         effect,
         standard_error: 1.0,
     };
-    let published = EffectConstancy::evaluate(&EffectConstancyRequestWire {
-        partitions: vec![partition("early", 0.0), partition("late", 2.0)],
-        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
-        family: FamilyWire { kind: "all_pairs".into(), reference: None },
-        alpha: 0.05,
-    })
+    let published = EffectConstancy::evaluate_in(
+        &EffectConstancyRequestWire {
+            partitions: vec![partition("early", 0.0), partition("late", 2.0)],
+            dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
+            family: FamilyWire { kind: "all_pairs".into(), reference: None },
+            alpha: 0.05,
+        },
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
     .unwrap();
     let result = published.result();
     let tail = erfc_one();

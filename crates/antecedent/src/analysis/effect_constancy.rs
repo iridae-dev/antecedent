@@ -58,10 +58,23 @@ impl EffectConstancy {
     /// `effect_constancy.unsupported_partition`), `invalid_argument`
     /// (`effect_constancy.too_few_partitions`, `.invalid_covariance`, `.unknown_reference`, ...)
     /// or a bound exceeded; see [`EffectConstancyArtifactError::refusal`].
+    #[deprecated(since = "3.1.0", note = "use evaluate_in; removed in 4.0")]
     pub fn evaluate(
         request: &EffectConstancyRequestWire,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
+        Self::evaluate_in(request, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::evaluate`] under `ctx`: the publication and the test are scoped to the program.
+    ///
+    /// # Errors
+    /// As [`Self::evaluate`].
+    pub fn evaluate_in(
+        request: &EffectConstancyRequestWire,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, EffectConstancyArtifactError> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::EffectConstancyTest,
             "EffectConstancy::evaluate",
             evaluate_question(request),

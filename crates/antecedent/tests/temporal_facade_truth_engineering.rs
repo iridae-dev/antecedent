@@ -50,12 +50,15 @@ fn the_published_constancy_test_is_cochrans_q_with_its_chi_square_tail() {
     // Effects 1 and 2, each with standard error 1/2: Q = (1 - 2)^2 / (1/4 + 1/4) = 2 on one
     // degree of freedom, and P(chi2_1 > 2) = erfc(1). The single pairwise contrast has
     // z = 1 / sqrt(1/2) = sqrt(2) and the same two-sided p-value.
-    let constancy = EffectConstancy::evaluate(&EffectConstancyRequestWire {
-        partitions: vec![partition("p1", 1.0, 0.5), partition("p2", 2.0, 0.5)],
-        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
-        family: FamilyWire { kind: "all_pairs".into(), reference: None },
-        alpha: 0.05,
-    })
+    let constancy = EffectConstancy::evaluate_in(
+        &EffectConstancyRequestWire {
+            partitions: vec![partition("p1", 1.0, 0.5), partition("p2", 2.0, 0.5)],
+            dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
+            family: FamilyWire { kind: "all_pairs".into(), reference: None },
+            alpha: 0.05,
+        },
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
     .expect("the constancy test runs");
     let erfc_one = 0.157_299_207_050_285_13;
     let test = &constancy.result().test;

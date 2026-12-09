@@ -96,7 +96,14 @@ impl PyJointDistributionArtifact {
                     &expected,
                     &crate::execution_api::context(0),
                 )
-                .map_err(artifact_error)?;
+                .map_err(|error| match error {
+                    // The caller's memory limit refusing the bytes is a resource refusal, not a
+                    // malformed artifact.
+                    antecedent::io::IoError::Admission(inner) => {
+                        crate::CausalResourceError::new_err(inner.to_string())
+                    }
+                    other => artifact_error(other),
+                })?;
             Ok(Self { artifact, source_claim: None })
         })
     }

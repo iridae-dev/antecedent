@@ -332,12 +332,12 @@ impl DrSession {
                 return Err(RecalcRunError::Request(RecalcRequestCode::DrPredictionOutOfSupport));
             }
         }
-        let publication = super::recalc_receipt::begin_recalc_publication(
+        let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
             Some(ctx),
             crate::planner::lowered::ProgramCell::RecalculationDoublyRobust,
             "antecedent.recalc_dr.DrSession.predict",
         )?;
-        let predicted = model.predict(features, columns, nrows, ctx).map_err(|e| {
+        let predicted = model.predict(features, columns, nrows, &scoped).map_err(|e| {
             RecalcRunError::Execution(antecedent_estimate::EstimationError::from(e).into())
         });
         publication.finish(predicted)
@@ -524,7 +524,7 @@ pub fn execute_dr_with_receipt(
     request: &DrRequest,
     ctx: &ExecutionContext,
 ) -> Result<RecalcOutcome, RecalcRunError> {
-    let publication = super::recalc_receipt::begin_recalc_publication(
+    let (_scoped, publication) = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         crate::planner::lowered::ProgramCell::RecalculationDoublyRobust,
         "antecedent.recalc_dr.DrSession.execute",

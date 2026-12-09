@@ -173,16 +173,36 @@ impl CyclicEvidence {
     /// # Errors
     /// Shared evidence declared independent, unknown/mismatched pairing, failed slots,
     /// incompatible quantity declarations or an uncertainty port without an outcome law.
+    #[deprecated(since = "3.1.0", note = "use joint_law_with_in; removed in 4.0")]
     pub fn joint_law_with(
         &self,
         others: &[&Self],
         dependence: Option<&str>,
     ) -> Result<DistributionArtifact, CyclicArtifactError> {
+        self.joint_law_with_in(
+            others,
+            dependence,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::joint_law_with`] under `ctx`: the publication and the pairing are scoped to the
+    /// program.
+    ///
+    /// # Errors
+    /// As [`Self::joint_law_with`].
+    pub fn joint_law_with_in(
+        &self,
+        others: &[&Self],
+        dependence: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<DistributionArtifact, CyclicArtifactError> {
         let sources: Vec<&String> = std::iter::once(self)
             .chain(others.iter().copied())
             .map(|evidence| &evidence.report.source_identity)
             .collect();
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::CyclicEvidenceJointLaw,
             "CyclicEvidence::joint_law_with",
             joint_law_question(&sources, dependence),

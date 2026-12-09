@@ -463,6 +463,7 @@ impl NativeResponseClaim {
     ///
     /// # Errors
     /// See [`Self::decision_source`].
+    #[deprecated(since = "3.1.0", note = "use into_decision_source_in; removed in 4.0")]
     #[allow(
         clippy::result_large_err,
         reason = "ExternalRefusal is the structured refusal of the external contract, returned by value on a cold once-per-claim refusal path; boxing it would change every claim-source signature"
@@ -471,7 +472,23 @@ impl NativeResponseClaim {
         self,
         requirement: &SourceRequirement,
     ) -> Result<NativeDecisionInput, ExternalRefusal> {
-        self.decision_source(requirement)
+        self.decision_source_in(requirement, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::into_decision_source`] under `ctx`.
+    ///
+    /// # Errors
+    /// See [`Self::decision_source_in`].
+    #[allow(
+        clippy::result_large_err,
+        reason = "ExternalRefusal is the structured refusal of the external contract, returned by value on a cold once-per-claim refusal path; boxing it would change every claim-source signature"
+    )]
+    pub fn into_decision_source_in(
+        self,
+        requirement: &SourceRequirement,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<NativeDecisionInput, ExternalRefusal> {
+        self.decision_source_in(requirement, ctx)
     }
 
     /// Produce what the decision engine needs for `requirement`.
@@ -485,6 +502,7 @@ impl NativeResponseClaim {
     /// satisfies the requirement, `native_claims.no_supported_coordinate` when every
     /// coordinate lacks support, and `native_claims.joint_law_invalid` when the
     /// retained draws cannot form a valid artifact.
+    #[deprecated(since = "3.1.0", note = "use decision_source_in; removed in 4.0")]
     #[allow(
         clippy::result_large_err,
         reason = "ExternalRefusal is the structured refusal of the external contract, returned by value on a cold once-per-claim refusal path; boxing it would change every claim-source signature"

@@ -8,6 +8,8 @@ import sys
 import numpy as np
 import pytest
 from antecedent.artifacts import DistributionIdentity, JointDistributionArtifact, ScientificQuantity
+from antecedent.errors import CausalResourceError
+from antecedent.execution import Execution, ResourceLimits
 
 
 def identity() -> DistributionIdentity:
@@ -156,3 +158,18 @@ def test_the_draw_array_bound_is_the_native_admission_not_a_python_cap() -> None
     # The artifact format's own draw bound is enforced by the native constructor.
     with pytest.raises(ValueError, match="draw array exceeds its bounds"):
         JointDistributionArtifact(identity(), np.zeros((100_001, 2)))
+
+
+def test_load_admits_the_bytes_under_the_callers_memory_limit() -> None:
+    expected = identity()
+    artifact = JointDistributionArtifact(expected, np.array([[0.0, 0.0], [1.0, 2.0]]))
+    data = bytes(artifact.export("joint-python"))
+
+    tight = Execution(limits=ResourceLimits(memory_bytes=1))
+    with pytest.raises(CausalResourceError):
+        JointDistributionArtifact.load(data, expected_identity=expected, execution=tight)
+
+    roomy = Execution(limits=ResourceLimits(memory_bytes=1 << 30))
+    loaded = JointDistributionArtifact.load(data, expected_identity=expected, execution=roomy)
+    default = JointDistributionArtifact.load(data, expected_identity=expected)
+    assert np.asarray(loaded).tolist() == np.asarray(default).tolist()
