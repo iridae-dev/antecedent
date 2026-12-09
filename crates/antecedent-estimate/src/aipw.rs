@@ -900,7 +900,7 @@ impl AipwAte {
     fn population_linear_at(
         &self,
         problem: &PreparedPropensityProblem,
-        workspace: &mut AipwWorkspace,
+        _workspace: &mut AipwWorkspace,
         estimate: EffectEstimate,
         level: f64,
     ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {

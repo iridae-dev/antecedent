@@ -829,6 +829,26 @@ fn evidence_needs_question(
     declaration.finish()
 }
 
+
+/// What the evidence is read from: the refused query's treatment and outcome, the study's
+/// variable names and the declared graph the complete algorithm does not identify them on.
+struct FailureSetting {
+    treatment: VariableId,
+    outcome: VariableId,
+    names: Vec<Arc<str>>,
+    graph: Admg,
+}
+
+/// The typed reason the compiled associational route could not describe the data.
+fn refused_association(error: &CausalError) -> FallbackUnavailable {
+    FallbackUnavailable::new(
+        FallbackPart::Associational,
+        error.reason_code().unwrap_or("route_not_supported"),
+        "fallback.association_refused",
+        error.to_string(),
+    )
+}
+
 #[cfg(test)]
 mod question_tests {
     use super::*;
@@ -850,23 +870,4 @@ mod question_tests {
         assert_ne!(question(1, &["x", "y"]), question(2, &["x", "y"]));
         assert_ne!(question(1, &["x", "y"]), question(1, &["x", "z"]));
     }
-}
-
-/// What the evidence is read from: the refused query's treatment and outcome, the study's
-/// variable names and the declared graph the complete algorithm does not identify them on.
-struct FailureSetting {
-    treatment: VariableId,
-    outcome: VariableId,
-    names: Vec<Arc<str>>,
-    graph: Admg,
-}
-
-/// The typed reason the compiled associational route could not describe the data.
-fn refused_association(error: &CausalError) -> FallbackUnavailable {
-    FallbackUnavailable::new(
-        FallbackPart::Associational,
-        error.reason_code().unwrap_or("route_not_supported"),
-        "fallback.association_refused",
-        error.to_string(),
-    )
 }

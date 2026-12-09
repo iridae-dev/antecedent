@@ -389,7 +389,7 @@ impl DrLearner {
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,
-        mut assumptions: AssumptionSet,
+        assumptions: AssumptionSet,
         outcome: &dyn antecedent_learn::LearnerFactory,
         treatment: &dyn antecedent_learn::LearnerFactory,
     ) -> Result<EffectEstimate, EstimationError> {

@@ -106,7 +106,7 @@ pub(crate) fn discretize(
     let _cells_lease = u64::try_from(cells)
         .ok()
         .and_then(|c| c.checked_mul(std::mem::size_of::<f64>() as u64))
-        .and_then(|bytes| antecedent_core::numerical_admission::acquire(bytes))
+        .and_then(antecedent_core::numerical_admission::acquire)
         .transpose()
         .map_err(|error| {
             refuse(

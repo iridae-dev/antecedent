@@ -1469,7 +1469,11 @@ impl MechanismRevisionSession {
     /// # Errors
     /// The refusals of the membership check, fewer than two or incompatible candidates, rows
     /// that do not score, and cancellation.
-    #[allow(clippy::needless_pass_by_value)] // owned inputs are the session's consuming-style API
+    #[allow(
+        clippy::needless_pass_by_value,
+        clippy::too_many_lines,
+        reason = "owned inputs are the session's consuming-style API; one stacking pass"
+    )]
     pub fn stack(
         &self,
         candidates: Vec<StackCandidate>,
@@ -1679,8 +1683,7 @@ impl MechanismRevisionSession {
             question("antecedent.mechanism_revision.MechanismRevisionSession.pool", |d| {
                 d.field("request", request);
             }),
-            |scoped| {
-                let ctx = scoped.unwrap_or(ctx);
+            |_scoped| {
                 // The gate reads the ledger only; running it here lets the unit publish its own
                 // exchangeability and overlap refusals.
                 let admission =

@@ -97,6 +97,7 @@ impl Default for CounterfactualIdOptions {
 /// The identity of one published evaluation: the derivation's canonical text (the query, its
 /// identified functional and the search accounting) and the law by its data digest, or `None`
 /// for a law outside the contract (the program refuses it when it runs).
+#[allow(clippy::needless_pass_by_value, reason = "the digest is handed over as computed")]
 fn published_question(canonical: &str, law_digest: Option<String>) -> [u8; 32] {
     let mut d = crate::analysis::supplied_identity::Declaration::new(
         "antecedent.counterfactual_id.evaluate_published.v2",

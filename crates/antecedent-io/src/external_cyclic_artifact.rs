@@ -375,7 +375,7 @@ pub struct RecordedMechanism {
 pub fn inspect_external_cyclic_artifact(
     bytes: &[u8],
 ) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
-    inspect_record(decode_record(
+    inspect_record(&decode_record(
         bytes,
         antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
     )?)
@@ -393,10 +393,10 @@ pub fn inspect_external_cyclic_artifact_within(
 ) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
     let (ceiling, _lease) =
         crate::artifact_budget::admit_artifact_read(ctx, bytes.len()).map_err(invalid)?;
-    inspect_record(decode_record(bytes, ceiling)?)
+    inspect_record(&decode_record(bytes, ceiling)?)
 }
 
-fn inspect_record(record: Record) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
+fn inspect_record(record: &Record) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
     Ok(ExternalCyclicInspection {
         identity: record.request.identity()?,
         mechanisms: record

@@ -1391,6 +1391,21 @@ pub fn consume_mechanism_composition_artifact(
     })
 }
 
+
+impl crate::analysis::supplied_identity::Canonical for PreparedMechanismComposition {
+    /// The composition: its bound identity and the canonical premises wire of its model, which
+    /// carries every number of it.
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.text(&self.bound_identity_hex());
+        crate::analysis::supplied_identity::Wire(
+            &antecedent_io_core::mechanism_composition_artifact::MechanismCompositionPremisesWire::from_spec(
+                &self.spec,
+            ),
+        )
+        .encode(out);
+    }
+}
+
 #[cfg(test)]
 mod standing_tests {
     use super::*;
@@ -1412,20 +1427,5 @@ mod standing_tests {
         }
         assert!(FirstOrderInterval::wald(0.0, f64::NAN, 0.95).is_err());
         assert!(FirstOrderInterval::wald(0.0, 1.0, 1.0).is_err());
-    }
-}
-
-impl crate::analysis::supplied_identity::Canonical for PreparedMechanismComposition {
-    /// The composition: its bound identity and the canonical premises wire of its model, which
-    /// carries every number of it.
-    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        use crate::analysis::supplied_identity::Canonical as _;
-        out.text(&self.bound_identity_hex());
-        crate::analysis::supplied_identity::Wire(
-            &antecedent_io_core::mechanism_composition_artifact::MechanismCompositionPremisesWire::from_spec(
-                &self.spec,
-            ),
-        )
-        .encode(out);
     }
 }

@@ -703,7 +703,7 @@ fn variance_question(
     declaration
         .field("differences", differences)
         .field("dependence", &DependenceIdentity(dependence))
-        .field("cluster", &cluster.map(|labels| labels.to_vec()));
+        .field("cluster", &cluster.map(<[u32]>::to_vec));
     declaration.finish()
 }
 

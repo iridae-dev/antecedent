@@ -58,37 +58,6 @@ fn trajectory_question(
     declaration.finish()
 }
 
-#[cfg(test)]
-mod question_tests {
-    use super::*;
-
-    #[test]
-    fn a_trajectory_question_binds_rows_regimes_and_bootstrap_settings() {
-        let treatment = [true, false];
-        let event = [false, true];
-        let at_risk = [true, true];
-        let probability = [0.5, 0.5];
-        let weight = [1.0, 1.0];
-        let rows = |floor: f64| TrajectoryRows {
-            subjects: 1,
-            periods: 2,
-            treatment: &treatment,
-            event: &event,
-            at_risk: &at_risk,
-            treatment_probability: &probability,
-            censoring_weight: &weight,
-            minimum_probability: floor,
-        };
-        let tag = "antecedent.estimate.trajectory_survival_bootstrap.v2";
-        let question = |floor: f64, seed: u64, active: &[bool]| {
-            trajectory_question(tag, &rows(floor), active, &[false, false], Some((199, seed)))
-        };
-        assert_eq!(question(0.1, 1, &[true, true]), question(0.1, 1, &[true, true]));
-        assert_ne!(question(0.1, 1, &[true, true]), question(0.2, 1, &[true, true]));
-        assert_ne!(question(0.1, 1, &[true, true]), question(0.1, 2, &[true, true]));
-        assert_ne!(question(0.1, 1, &[true, true]), question(0.1, 1, &[true, false]));
-    }
-}
 
 fn data_error(message: &str) -> CausalError {
     CausalError::Estimate(EstimationError::data_msg(message.to_owned()))
@@ -109,7 +78,7 @@ pub fn trajectory_survival_contrast(
         "posterior_boundaries::trajectory_survival_contrast",
         trajectory_question(
             "antecedent.estimate.trajectory_survival_contrast.v2",
-            &rows,
+            rows,
             active,
             control,
             None,
@@ -144,7 +113,7 @@ pub fn trajectory_survival_bootstrap(
         "posterior_boundaries::trajectory_survival_bootstrap",
         trajectory_question(
             "antecedent.estimate.trajectory_survival_bootstrap.v2",
-            &rows,
+            rows,
             active,
             control,
             Some((replicates, seed)),
@@ -209,4 +178,36 @@ pub fn require_ordinary_temporal_curve_posterior(
         serial,
     )
     .map_err(CausalError::from)
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn a_trajectory_question_binds_rows_regimes_and_bootstrap_settings() {
+        let treatment = [true, false];
+        let event = [false, true];
+        let at_risk = [true, true];
+        let probability = [0.5, 0.5];
+        let weight = [1.0, 1.0];
+        let rows = |floor: f64| TrajectoryRows {
+            subjects: 1,
+            periods: 2,
+            treatment: &treatment,
+            event: &event,
+            at_risk: &at_risk,
+            treatment_probability: &probability,
+            censoring_weight: &weight,
+            minimum_probability: floor,
+        };
+        let tag = "antecedent.estimate.trajectory_survival_bootstrap.v2";
+        let question = |floor: f64, seed: u64, active: &[bool]| {
+            trajectory_question(tag, &rows(floor), active, &[false, false], Some((199, seed)))
+        };
+        assert_eq!(question(0.1, 1, &[true, true]), question(0.1, 1, &[true, true]));
+        assert_ne!(question(0.1, 1, &[true, true]), question(0.2, 1, &[true, true]));
+        assert_ne!(question(0.1, 1, &[true, true]), question(0.1, 2, &[true, true]));
+        assert_ne!(question(0.1, 1, &[true, true]), question(0.1, 1, &[true, false]));
+    }
 }

@@ -314,6 +314,10 @@ impl ConditionalLinearAdjustment {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "validate the query, build the interaction design, fit, then derive the point, delta-method SE and influence from the same coefficients and inverse"
+    )]
     pub fn estimate_ate_kernel(
         &self,
         data: &TabularData,

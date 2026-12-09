@@ -602,7 +602,7 @@ impl FrontDoorTwoStage {
         problem: &PreparedFrontDoorProblem,
         workspace: &mut FrontDoorWorkspace,
         ctx: &ExecutionContext,
-        mut assumptions: AssumptionSet,
+        assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
         self.fit_kernel(problem, workspace, ctx, assumptions)
     }

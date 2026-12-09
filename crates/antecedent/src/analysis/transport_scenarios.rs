@@ -366,6 +366,7 @@ impl Canonical for PreparedIdentity<'_> {
 struct ReportIdentity<'a>(&'a ScenarioSetReport);
 
 impl Canonical for ReportIdentity<'_> {
+    #[allow(clippy::too_many_lines, reason = "every field of the report is written in order")]
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         let report = self.0;
         out.word(report.scenarios.len() as u64);

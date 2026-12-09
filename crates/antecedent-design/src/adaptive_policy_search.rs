@@ -626,6 +626,10 @@ impl PreparedAdaptivePolicySearch {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the bounded decision procedure keeps its scientific checks together"
+    )]
     pub fn execute_kernel(
         &self,
         source: &dyn PolicyRolloutSource,

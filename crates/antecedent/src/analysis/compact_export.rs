@@ -50,21 +50,6 @@ fn export_question(query: &ExportQuery) -> [u8; 32] {
     declaration.finish()
 }
 
-#[cfg(test)]
-mod question_tests {
-    use super::*;
-
-    #[test]
-    fn an_export_question_binds_every_query_value() {
-        let query = |x: f64| ExportQuery::new().with_number("x", x).with_level("g", "a");
-        assert_eq!(export_question(&query(1.0)), export_question(&query(1.0)));
-        assert_ne!(export_question(&query(1.0)), export_question(&query(2.0)));
-        assert_ne!(
-            export_question(&query(1.0)),
-            export_question(&ExportQuery::new().with_number("x", 1.0).with_level("g", "b"))
-        );
-    }
-}
 
 /// Enter the compact-export family: under the caller's context when it holds one, otherwise
 /// under the default context.
@@ -127,5 +112,21 @@ pub fn evaluate_export_with_refusal(
 impl From<ExportRefusal> for CausalError {
     fn from(error: ExportRefusal) -> Self {
         CausalError::Compile { message: error.to_string() }
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn an_export_question_binds_every_query_value() {
+        let query = |x: f64| ExportQuery::new().with_number("x", x).with_level("g", "a");
+        assert_eq!(export_question(&query(1.0)), export_question(&query(1.0)));
+        assert_ne!(export_question(&query(1.0)), export_question(&query(2.0)));
+        assert_ne!(
+            export_question(&query(1.0)),
+            export_question(&ExportQuery::new().with_number("x", 1.0).with_level("g", "b"))
+        );
     }
 }

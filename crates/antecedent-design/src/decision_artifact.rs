@@ -178,27 +178,12 @@ pub fn decision_read_limit(ctx: &antecedent_core::ExecutionContext) -> usize {
     crate::error::read_budget(ctx).max(MAX_DECISION_ARTIFACT_BYTES)
 }
 
-pub(crate) fn decode<T: serde::de::DeserializeOwned>(
-    bytes: &[u8],
-    kind: &str,
-) -> Result<T, IoError> {
-    decode_bounded(bytes, kind, MAX_DECISION_ARTIFACT_BYTES)
-}
-
 pub(crate) fn decode_bounded<T: serde::de::DeserializeOwned>(
     bytes: &[u8],
     kind: &str,
     max: usize,
 ) -> Result<T, IoError> {
     decode_section_bounded(bytes, kind, BODY_SECTION, max)
-}
-
-pub(crate) fn decode_section<T: serde::de::DeserializeOwned>(
-    bytes: &[u8],
-    kind: &str,
-    section: &str,
-) -> Result<T, IoError> {
-    decode_section_bounded(bytes, kind, section, MAX_DECISION_ARTIFACT_BYTES)
 }
 
 pub(crate) fn decode_section_bounded<T: serde::de::DeserializeOwned>(
@@ -634,13 +619,6 @@ pub(crate) fn encode_with_method_provenance(
             },
         ],
     )
-}
-
-pub(crate) fn decode_with_method_provenance<T: serde::de::DeserializeOwned>(
-    bytes: &[u8],
-    kind: &str,
-) -> Result<(T, Option<MethodProvenanceWire>), IoError> {
-    decode_with_method_provenance_bounded(bytes, kind, MAX_DECISION_ARTIFACT_BYTES)
 }
 
 pub(crate) fn decode_with_method_provenance_bounded<T: serde::de::DeserializeOwned>(

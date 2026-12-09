@@ -371,7 +371,7 @@ fn interval_withheld() -> Unavailable {
 mod question_tests {
     use super::*;
 
-    fn reads<'a>(adjustment: &'a [VariableId], effect: Option<f64>) -> TierReads<'a> {
+    fn reads(adjustment: &[VariableId], effect: Option<f64>) -> TierReads<'_> {
         TierReads {
             lowered: None,
             execution: None,
@@ -394,7 +394,7 @@ mod question_tests {
         let adjustment = [VariableId::from_raw(1)];
         let base = tier_question(&reads(&adjustment, Some(0.5)));
         assert_eq!(base, tier_question(&reads(&adjustment, Some(0.5))));
-        assert_ne!(base, tier_question(&reads(&adjustment, Some(0.5000001))));
+        assert_ne!(base, tier_question(&reads(&adjustment, Some(0.500_000_1))));
         assert_ne!(base, tier_question(&reads(&adjustment, None)));
         assert_ne!(base, tier_question(&reads(&[VariableId::from_raw(2)], Some(0.5))));
         let mut other = reads(&adjustment, Some(0.5));

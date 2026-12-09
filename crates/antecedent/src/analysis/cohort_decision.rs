@@ -230,12 +230,12 @@ fn cohort_source_question(
 fn cohort_evaluate_question(
     contract: &DecisionContract,
     source: &CohortDecisionSource,
-    policy: &SupportPolicy,
+    policy: SupportPolicy,
 ) -> [u8; 32] {
     let mut d = Declaration::new("antecedent.cohort_decision.evaluate.v2");
     d.field("contract", contract)
         .field("source", source.identity())
-        .field("policy", &PolicyIdentity(policy));
+        .field("policy", &PolicyIdentity(&policy));
     d.finish()
 }
 
@@ -374,9 +374,9 @@ mod question_tests {
         d.finish()
     }
 
-    fn policy_digest(policy: &SupportPolicy) -> [u8; 32] {
+    fn policy_digest(policy: SupportPolicy) -> [u8; 32] {
         let mut d = Declaration::new("antecedent.cohort_decision.test.v1");
-        d.field("policy", &PolicyIdentity(policy));
+        d.field("policy", &PolicyIdentity(&policy));
         d.finish()
     }
 
@@ -401,11 +401,11 @@ mod question_tests {
     #[test]
     fn the_support_policy_question_binds_both_fields() {
         let compare = SupportPolicy::compare_supported();
-        assert_eq!(policy_digest(&compare), policy_digest(&SupportPolicy::compare_supported()));
+        assert_eq!(policy_digest(compare), policy_digest(SupportPolicy::compare_supported()));
         let require = SupportPolicy {
             unsupported: UnsupportedActionPolicy::RequireAllActions,
             weakest_support: compare.weakest_support,
         };
-        assert_ne!(policy_digest(&compare), policy_digest(&require));
+        assert_ne!(policy_digest(compare), policy_digest(require));
     }
 }

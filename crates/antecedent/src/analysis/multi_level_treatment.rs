@@ -487,7 +487,7 @@ struct RequestIdentity<'a>(&'a MultiLevelTreatmentRequest);
 
 impl crate::analysis::supplied_identity::Canonical for RequestIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        use crate::analysis::supplied_identity::{Canonical as _, Wire};
+        use crate::analysis::supplied_identity::Wire;
         let request = self.0;
         out.reals(&request.outcome).reals(&request.treatment);
         out.word(request.adjustment.len() as u64);

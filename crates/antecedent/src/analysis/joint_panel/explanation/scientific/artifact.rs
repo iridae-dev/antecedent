@@ -7,11 +7,6 @@ use super::{
     SemanticDigest, VariableId, invalid,
 };
 use serde::{Deserialize, Serialize};
-/// The former fixed artifact ceiling; [`ReferenceArtifactLimits::default`] now follows the
-/// ambient memory limit.
-#[deprecated(since = "3.1.0", note = "the default follows the memory limit; removed in 4.0")]
-pub const MAX_BYTES: usize = 24 * 1024 * 1024;
-
 /// Byte bound of a reference-decomposition or population-reference artifact, checked before
 /// decoding and after encoding. The embedded original design is bounded by the same value.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

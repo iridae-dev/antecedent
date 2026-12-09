@@ -459,7 +459,7 @@ pub(super) struct InputIdentity<'a>(pub(super) &'a MeasurementInput);
 
 impl crate::analysis::supplied_identity::Canonical for InputIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        use crate::analysis::supplied_identity::{Canonical, Wire};
+        use crate::analysis::supplied_identity::Wire;
         match self.0 {
             MeasurementInput::ClassicalLinear {
                 outcome,

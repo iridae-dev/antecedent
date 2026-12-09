@@ -451,23 +451,19 @@ impl Canonical for super::PooledMechanismSet {
     /// The pooling: its admission and the premises it pooled.
     fn encode(&self, out: &mut CanonicalWriter) {
         out.bytes(self.admission.identity().as_bytes());
-        match &self.joint {
-            Some(joint) => {
-                variant(out, "joint").bytes(joint.admission.identity().as_bytes());
-                Wire(&joint.premises).encode(out);
-            }
-            None => {
-                variant(out, "scalar");
-                match &self.premises {
-                    Some(premises) => Wire(premises).encode(out),
-                    None => {
-                        self.pooled.parent().form().encode(out);
-                        self.pooled.parent().uncertainty().encode(out);
-                        for child in self.pooled.children() {
-                            child.form().encode(out);
-                            child.uncertainty().encode(out);
-                        }
-                    }
+        if let Some(joint) = &self.joint {
+            variant(out, "joint").bytes(joint.admission.identity().as_bytes());
+            Wire(&joint.premises).encode(out);
+        } else {
+            variant(out, "scalar");
+            if let Some(premises) = &self.premises {
+                Wire(premises).encode(out);
+            } else {
+                self.pooled.parent().form().encode(out);
+                self.pooled.parent().uncertainty().encode(out);
+                for child in self.pooled.children() {
+                    child.form().encode(out);
+                    child.uncertainty().encode(out);
                 }
             }
         }

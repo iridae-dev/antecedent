@@ -86,10 +86,10 @@ impl BlockBootstrapStability {
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],
-        _workspace: &mut DiscoveryWorkspace,
+        workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<DiscoveryStabilityReport, ValidationError> {
-        self.run_kernel(data, variables, _workspace, ctx)
+        self.run_kernel(data, variables, workspace, ctx)
     }
 
     #[doc(hidden)]

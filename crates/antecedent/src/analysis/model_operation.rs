@@ -234,12 +234,11 @@ fn run_on_fit(
     }
     let scoped = ctx.enter_lowered_dispatch(lowered.identity());
     let refitted;
-    let fitted = match held {
-        Some(fitted) => fitted,
-        None => {
-            refitted = program.fit(graph, data)?;
-            &refitted
-        }
+    let fitted = if let Some(fitted) = held {
+        fitted
+    } else {
+        refitted = program.fit(graph, data)?;
+        &refitted
     };
     let answer = match operation {
         ModelOperation::ArrowStrengths(_) => {

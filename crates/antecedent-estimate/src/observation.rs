@@ -552,6 +552,10 @@ impl ObservationMechanismEstimator {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "validate the observation model, run the response estimate on the adjusted outcome, then attach the selection assumptions and weight diagnostics"
+    )]
     pub fn estimate_mean_curve_kernel(
         &self,
         response_estimator: &ContinuousResponseEstimator,

@@ -670,7 +670,6 @@ pub(super) fn run_model_query_with_fit(
     run: ModelRun<'_>,
     ctx: &ExecutionContext,
 ) -> Result<ModelAnswer, CausalError> {
-    let reading = run.reading;
     if ctx.cancellation.is_cancelled() {
         return Err(CausalError::Cancelled { stage: MODEL_STAGE });
     }
@@ -686,6 +685,7 @@ pub(super) fn run_model_query_with_fit(
 #[allow(
     clippy::too_many_lines,
     clippy::too_many_arguments,
+    clippy::needless_pass_by_value,
     reason = "the operation keeps its checked inputs and execution context together"
 )]
 fn answer_on_fitted_model(

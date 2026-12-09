@@ -377,7 +377,7 @@ impl DmlAte {
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,
-        mut assumptions: AssumptionSet,
+        assumptions: AssumptionSet,
         outcome: &dyn LearnerFactory,
         treatment: &dyn LearnerFactory,
     ) -> Result<EffectEstimate, EstimationError> {
@@ -385,6 +385,10 @@ impl DmlAte {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one cohesive factory-driven nuisance fit and result-publication path"
+    )]
     pub fn fit_with_factories_kernel(
         &self,
         problem: &PreparedPropensityProblem,

@@ -172,6 +172,7 @@ fn rank_drop_question(
 /// `route_not_supported` for another estimator or a design that is not a binary contrast of
 /// one treatment; `rank_drop_not_supported` for every refusal above; the study errors from the
 /// reduced estimate; cancellation.
+#[allow(clippy::too_many_lines, reason = "one preflight, reduced fit and publication path")]
 pub fn estimate_with_rank_drop(
     input: &PreflightInput<'_>,
     policy: &RankDropPolicy,

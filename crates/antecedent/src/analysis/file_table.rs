@@ -270,7 +270,12 @@ impl Canonical for FileIdentity<'_> {
             out.word(length);
             match modified {
                 Some(nanos) => {
-                    out.word(1).word(nanos as u64).word((nanos >> 64) as u64);
+                    #[allow(
+                        clippy::cast_possible_truncation,
+                        reason = "the timestamp is written as its low and high 64-bit halves"
+                    )]
+                    let (low, high) = (nanos as u64, (nanos >> 64) as u64);
+                    out.word(1).word(low).word(high);
                 }
                 None => {
                     out.word(0);

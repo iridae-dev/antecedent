@@ -422,6 +422,10 @@ impl JointDesignRecipe {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per design and inference pair keeps the dispatch in one table"
+    )]
     pub fn execute_native_kernel(
         &self,
         inference: &JointDesignInference,

@@ -13,7 +13,7 @@ pub use antecedent_core::{assignment_probabilities_agree, assignment_row_totals_
 pub use antecedent_estimate::forward_external;
 /// Row selection for the binary studies of a categorical difference-in-differences display:
 /// an input builder that partitions the treatment levels, not an estimator. Each selected
-/// binary study runs through the compiled DiD route.
+/// binary study runs through the compiled `DiD` route.
 pub use antecedent_estimate::four_cell_did::CategoricalDidGroups;
 /// Rust accumulator shared by the compiled DiD route and its native binding.
 #[doc(hidden)]
@@ -1760,37 +1760,6 @@ pub mod nested_markov_binary {
         d.finish()
     }
 
-    #[cfg(test)]
-    mod question_tests {
-        use super::*;
-
-        fn input(cell: f64) -> NestedMarkovInput {
-            NestedMarkovInput {
-                graph: AdmgDeclaration::selected(),
-                regimes: vec![RegimeCounts {
-                    regime: Regime::Observational,
-                    levels: vec![2, 2, 2, 2],
-                    cells: vec![cell; 16],
-                }],
-            }
-        }
-
-        #[test]
-        fn the_pilot_question_binds_the_input_and_the_options() {
-            let options = FitOptions::default();
-            let base = pilot_question(&input(1.0), &options);
-            assert_eq!(base, pilot_question(&input(1.0), &options));
-            assert_ne!(base, pilot_question(&input(2.0), &options));
-            let tighter = FitOptions { tolerance: options.tolerance / 2.0, ..options };
-            assert_ne!(base, pilot_question(&input(1.0), &tighter));
-            let bounded = FitOptions { refuse_constraint_residual_above: Some(0.1), ..options };
-            assert_ne!(base, pilot_question(&input(1.0), &bounded));
-            let mut other = input(1.0);
-            other.graph.directed.pop();
-            assert_ne!(base, pilot_question(&other, &options));
-        }
-    }
-
     /// The same pilot fit, published as `discovery.binary_nested_markov_pilot`.
     ///
     /// # Errors
@@ -2236,5 +2205,36 @@ pub mod external_learner {
             ctx,
             weights,
         )
+    }
+
+    #[cfg(test)]
+    mod question_tests {
+        use super::*;
+
+        fn input(cell: f64) -> NestedMarkovInput {
+            NestedMarkovInput {
+                graph: AdmgDeclaration::selected(),
+                regimes: vec![RegimeCounts {
+                    regime: Regime::Observational,
+                    levels: vec![2, 2, 2, 2],
+                    cells: vec![cell; 16],
+                }],
+            }
+        }
+
+        #[test]
+        fn the_pilot_question_binds_the_input_and_the_options() {
+            let options = FitOptions::default();
+            let base = pilot_question(&input(1.0), &options);
+            assert_eq!(base, pilot_question(&input(1.0), &options));
+            assert_ne!(base, pilot_question(&input(2.0), &options));
+            let tighter = FitOptions { tolerance: options.tolerance / 2.0, ..options };
+            assert_ne!(base, pilot_question(&input(1.0), &tighter));
+            let bounded = FitOptions { refuse_constraint_residual_above: Some(0.1), ..options };
+            assert_ne!(base, pilot_question(&input(1.0), &bounded));
+            let mut other = input(1.0);
+            other.graph.directed.pop();
+            assert_ne!(base, pilot_question(&other, &options));
+        }
     }
 }

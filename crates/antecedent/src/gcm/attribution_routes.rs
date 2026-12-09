@@ -305,7 +305,6 @@ struct AttributionIdentity<'a>(&'a ChangeAttributionResult);
 
 impl crate::analysis::supplied_identity::Canonical for AttributionIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        use crate::analysis::supplied_identity::Canonical;
         let result = self.0;
         out.word(u64::from(result.outcome.raw())).real(result.total_change);
         result.observed_change.encode(out);

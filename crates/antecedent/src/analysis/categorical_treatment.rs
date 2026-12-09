@@ -268,7 +268,7 @@ struct DeclaredIdentity<'a>(&'a CategoricalTreatmentRequest, Option<&'a Categori
 
 impl crate::analysis::supplied_identity::Canonical for DeclaredIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        use crate::analysis::supplied_identity::{Canonical as _, Wire};
+        use crate::analysis::supplied_identity::Wire;
         let request = self.0;
         out.reals(&request.outcome).text(&request.row_snapshot);
         out.word(request.adjustment.len() as u64);

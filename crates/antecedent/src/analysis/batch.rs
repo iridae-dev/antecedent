@@ -1581,7 +1581,6 @@ struct RetargetRequestIdentity<'a>(&'a BatchRetargetRequest);
 
 impl crate::analysis::supplied_identity::Canonical for RetargetRequestIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        use crate::analysis::supplied_identity::Canonical as _;
         out.word(self.0.claims.len() as u64);
         for claim in &self.0.claims {
             out.text(&claim.name).word(claim.query_index as u64).reals(&claim.weights);

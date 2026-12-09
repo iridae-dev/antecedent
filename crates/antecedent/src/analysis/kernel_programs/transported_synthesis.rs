@@ -9,7 +9,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
+use antecedent_contract::evidence_ledger::EvidenceLedger;
 use antecedent_contract::{DataClassification, ExternalRefusal, ScientificQuantity};
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_design::transported_synthesis::{
@@ -261,6 +261,7 @@ mod site_tests {
     use crate::identity_laws::{
         ADVERSARIAL_TEXT, bit_exact, injective, multiset_laws, ordered_laws,
     };
+    use antecedent_contract::evidence_ledger::SourceId;
     use antecedent_contract::QuantityRole;
 
     fn digest(byte: u8) -> SemanticDigest {

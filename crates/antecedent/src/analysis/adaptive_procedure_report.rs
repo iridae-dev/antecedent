@@ -40,7 +40,7 @@ use antecedent_stats::adaptive_inference::{
 
 use super::adaptive_inference::{AdaptiveInferenceRefusal, result_support_refusal};
 use super::adaptive_procedure_declaration::{AdaptiveProcedure, gap_refusal};
-use crate::analysis::supplied_identity::{Canonical, Declaration, unencodable};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
 use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 
@@ -53,7 +53,7 @@ fn encode_terminal(out: &mut CanonicalWriter, terminal: &ObservedTerminal) {
     out.opt_word(terminal.decision.map(|arm| arm as u64)).real(terminal.estimate);
 }
 
-fn encode_counts(out: &mut CanonicalWriter, counts: &Option<Vec<u16>>) {
+fn encode_counts(out: &mut CanonicalWriter, counts: Option<&Vec<u16>>) {
     match counts {
         Some(counts) => {
             out.presence(true).word(counts.len() as u64);
@@ -67,7 +67,7 @@ fn encode_counts(out: &mut CanonicalWriter, counts: &Option<Vec<u16>>) {
     }
 }
 
-fn encode_truth(out: &mut CanonicalWriter, truth: &Option<Vec<f64>>) {
+fn encode_truth(out: &mut CanonicalWriter, truth: Option<&Vec<f64>>) {
     match truth {
         Some(truth) => {
             out.presence(true).reals(truth);
@@ -106,7 +106,7 @@ impl Canonical for ReportRequestIdentity<'_> {
             ProcedureReportRequest::BayesianPosterior { prior, observed } => {
                 out.text("bayesian_posterior");
                 encode_prior(out, prior);
-                encode_counts(out, observed);
+                encode_counts(out, observed.as_ref());
             }
             ProcedureReportRequest::DecisionTheoretic { truth } => {
                 out.text("decision_theoretic").reals(truth);
@@ -141,15 +141,14 @@ impl Canonical for ReportRequestIdentity<'_> {
             }
             ProcedureReportRequest::AnytimeValid { alpha, tuning_samples, observed, truth } => {
                 out.text("anytime_valid").real(*alpha).real(*tuning_samples);
-                encode_counts(out, observed);
-                encode_truth(out, truth);
+                encode_counts(out, observed.as_ref());
+                encode_truth(out, truth.as_ref());
             }
             ProcedureReportRequest::WholeProcedureInversion { observed, grid, alpha } => {
                 out.text("whole_procedure_inversion");
                 encode_terminal(out, observed);
                 out.reals(&grid.contrasts).reals(&grid.baselines).real(*alpha);
             }
-            _ => unencodable(out, "procedure report request"),
         }
     }
 }

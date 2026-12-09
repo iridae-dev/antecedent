@@ -373,19 +373,6 @@ fn stability_question(reference: [u8; 32], resamples: &[[u8; 32]], requested: u3
     declaration.finish()
 }
 
-#[cfg(test)]
-mod question_tests {
-    use super::*;
-
-    #[test]
-    fn a_stability_question_binds_the_structures_and_the_request() {
-        let base = stability_question([1; 32], &[[2; 32], [3; 32]], 10);
-        assert_eq!(base, stability_question([1; 32], &[[2; 32], [3; 32]], 10));
-        assert_ne!(base, stability_question([9; 32], &[[2; 32], [3; 32]], 10));
-        assert_ne!(base, stability_question([1; 32], &[[2; 32], [4; 32]], 10));
-        assert_ne!(base, stability_question([1; 32], &[[2; 32], [3; 32]], 11));
-    }
-}
 
 /// The same frequency table, published as `discovery.structure_stability_frequencies`.
 ///
@@ -413,4 +400,18 @@ pub fn published_stability_frequencies(
         StructureStability::tabulate(reference, resamples, requested)
             .map_err(|error| CausalError::Compile { message: error.to_string() }),
     )
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn a_stability_question_binds_the_structures_and_the_request() {
+        let base = stability_question([1; 32], &[[2; 32], [3; 32]], 10);
+        assert_eq!(base, stability_question([1; 32], &[[2; 32], [3; 32]], 10));
+        assert_ne!(base, stability_question([9; 32], &[[2; 32], [3; 32]], 10));
+        assert_ne!(base, stability_question([1; 32], &[[2; 32], [4; 32]], 10));
+        assert_ne!(base, stability_question([1; 32], &[[2; 32], [3; 32]], 11));
+    }
 }

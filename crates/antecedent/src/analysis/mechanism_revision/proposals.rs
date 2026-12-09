@@ -300,8 +300,7 @@ impl MechanismRevisionSession {
                     d.field("live", &live);
                 },
             ),
-            |scoped| {
-                let ctx = scoped.unwrap_or(ctx);
+            |_scoped| {
                 let proposal_role =
                     [EvidenceMembership::new(EvidenceRole::Proposal, sources.iter().copied())];
                 // No sources is the proposal's own refusal, named below.
