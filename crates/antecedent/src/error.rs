@@ -998,6 +998,18 @@ fn registered_code_in(message: &str) -> Option<&'static str> {
     REASON_CODES.iter().copied().find(|known| *known == code)
 }
 
+/// The registered detail id that leads the text of a reason-coded refusal, after its code
+/// (`reason=<code>: <detail>: ...`, possibly behind a verdict prefix). An id the registry does
+/// not list is not a detail.
+fn registered_detail_in(message: &str) -> Option<&'static str> {
+    use antecedent_core::reason_code::split_prefix;
+    use antecedent_core::reason_details::REASON_DETAILS;
+    let (_, tail) = split_prefix(message)
+        .or_else(|| message.split_once(": ").and_then(|(_, rest)| split_prefix(rest)))?;
+    let token = tail.split(':').next()?.trim();
+    REASON_DETAILS.iter().copied().find(|known| *known == token)
+}
+
 impl CausalError {
     /// Refuse compilation because `cause` refused its input, keeping the typed
     /// error as the source. Prefer `?` where [`CausalError`] converts from the
@@ -1201,18 +1213,22 @@ impl CausalError {
         registered_code_in(message)
     }
 
-    /// The registered detail id a reason-coded refusal names after its code
-    /// (`reason=<code>: <detail>: ...`), when it names one.
-    #[doc(hidden)]
+    /// The registered refusal detail id this refusal carries
+    /// (`reason_details::<family>::<NAME>`): the detail a coded estimator refusal names, or the
+    /// registered id that leads the text of a reason-coded refusal. `None` when the refusal has
+    /// a code only, or none.
     #[must_use]
-    pub fn reason_detail(&self) -> Option<String> {
-        use antecedent_core::reason_code::split_prefix;
-        let text = self.peeled().to_string();
-        let (_, tail) = split_prefix(&text)
-            .or_else(|| text.split_once(": ").and_then(|(_, rest)| split_prefix(rest)))?;
-        let (detail, _) = tail.split_once(':')?;
-        let detail = detail.trim();
-        antecedent_core::reason_details::codes_of(detail).map(|_| detail.to_owned())
+    pub fn detail(&self) -> Option<&str> {
+        let message = match self.peeled() {
+            Self::Estimate(error) | Self::Validate(ValidationError::Estimation(error)) => {
+                return error.coded_refusal().and_then(|(_, message)| message.detail());
+            }
+            Self::Compile { message } => message.as_str(),
+            Self::Rejected(failure) => failure.message(),
+            Self::Unsupported { message } | Self::Support { message, .. } => message,
+            _ => return None,
+        };
+        registered_detail_in(message)
     }
 
     /// Whether this is an identification-class refusal: the question has no identified

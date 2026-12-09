@@ -423,7 +423,7 @@ mod joint_cells {
         .unwrap_err();
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
         assert_eq!(
-            error.reason_detail().as_deref(),
+            error.detail(),
             Some(
                 antecedent_core::reason_details::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED
             ),

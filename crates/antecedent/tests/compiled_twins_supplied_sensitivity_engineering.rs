@@ -198,7 +198,7 @@ fn a_kernel_refusal_is_the_same_refusal_on_both_paths() {
     )
     .unwrap_err();
     assert_eq!(refusal.reason_code(), Some("public_builder_reentry"), "{refusal}");
-    assert_eq!(refusal.reason_detail().as_deref(), Some(MATCHED_REENTRY_DETAIL), "{refusal}");
+    assert_eq!(refusal.detail(), Some(MATCHED_REENTRY_DETAIL), "{refusal}");
 }
 
 #[test]

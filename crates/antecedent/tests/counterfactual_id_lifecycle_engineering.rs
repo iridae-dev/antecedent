@@ -661,7 +661,7 @@ fn refusal_of(
 /// The refusal carries the registered reason code and detail.
 fn assert_refusal(error: &antecedent::CausalError, code: &str, detail: &str) {
     assert_eq!(error.reason_code(), Some(code), "{error}");
-    assert_eq!(error.reason_detail().as_deref(), Some(detail), "{error}");
+    assert_eq!(error.detail(), Some(detail), "{error}");
 }
 
 #[test]
@@ -949,7 +949,7 @@ fn laws_without_support_or_positivity_are_refused() {
     // A law over other variables or levels.
     let text = prepared.evaluate(&exact(&[2, 2], vec![0.25; 4], "narrow"), &ctx()).unwrap_err();
     assert_eq!(
-        text.reason_detail().as_deref(),
+        text.detail(),
         Some(antecedent_core::reason_details::counterfactual_id::INVALID_QUERY),
         "{text}"
     );

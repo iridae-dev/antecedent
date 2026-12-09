@@ -178,7 +178,7 @@ fn degenerate_one_level_treatment_does_not_take_continuous_overlap() {
     let err = result.err().expect("a one-level treatment has no control arm");
     assert_eq!(err.reason_code(), Some("arm_not_populated"), "{err}");
     assert_eq!(
-        err.reason_detail().as_deref(),
+        err.detail(),
         Some(antecedent_core::reason_details::treatment_levels::LEVEL_NOT_POPULATED),
         "{err}"
     );

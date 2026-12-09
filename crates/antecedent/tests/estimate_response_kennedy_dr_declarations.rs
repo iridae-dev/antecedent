@@ -88,7 +88,7 @@ fn a_declared_dependence_is_refused_with_or_without_a_bootstrap_setting() {
     let error = run(None, 0, true).err().expect("observation weights were ignored");
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
     assert_eq!(
-        error.reason_detail().as_deref(),
+        error.detail(),
         Some(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
         "{error}"
     );

@@ -232,7 +232,7 @@ fn an_unidentified_admg_returns_the_typed_id_star_refusal_with_its_witness() {
             .unwrap_err();
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
     assert_eq!(
-        error.reason_detail().as_deref(),
+        error.detail(),
         Some(antecedent_core::reason_details::counterfactual_id::CONFLICTING_SUBSCRIPTS),
         "{error}"
     );
@@ -288,7 +288,7 @@ fn a_query_the_population_level_route_cannot_state_is_refused_with_the_contract_
         .unwrap_err();
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
     assert_eq!(
-        error.reason_detail().as_deref(),
+        error.detail(),
         Some(antecedent_core::reason_details::counterfactual_id::QUERY_OUTSIDE_CONTRACT),
         "{error}"
     );
@@ -599,7 +599,7 @@ fn a_joint_baseline_on_an_admg_is_refused_with_the_reason_it_cannot_be_stated() 
         .unwrap_err();
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
     assert_eq!(
-        error.reason_detail().as_deref(),
+        error.detail(),
         Some(antecedent_core::reason_details::counterfactual_id::QUERY_OUTSIDE_CONTRACT),
         "{error}"
     );

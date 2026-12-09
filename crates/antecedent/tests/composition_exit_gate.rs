@@ -1442,7 +1442,7 @@ fn story_5_second_fixed_dag_cross_world_query_with_shared_abduction_and_typed_re
         let error = check(&graph, &recanting).unwrap_err();
         assert_eq!(error.reason_code(), Some("cross_world_not_identified"), "{error}");
         assert_eq!(
-            error.reason_detail().as_deref(),
+            error.detail(),
             Some(antecedent_core::reason_details::cross_world::RECANTING_WITNESS),
             "{error}"
         );
@@ -1456,7 +1456,7 @@ fn story_5_second_fixed_dag_cross_world_query_with_shared_abduction_and_typed_re
         .unwrap_err();
         assert_eq!(error.reason_code(), Some("estimator_inference_mismatch"), "{error}");
         assert_eq!(
-            error.reason_detail().as_deref(),
+            error.detail(),
             Some(antecedent_core::reason_details::cross_world::INTERVAL_REQUESTED),
             "{error}"
         );
@@ -1470,7 +1470,7 @@ fn story_5_second_fixed_dag_cross_world_query_with_shared_abduction_and_typed_re
         .unwrap_err();
         assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
         assert_eq!(
-            error.reason_detail().as_deref(),
+            error.detail(),
             Some(antecedent_core::reason_details::cross_world::GRAPH_OUTSIDE_CONTRACT),
             "{error}"
         );

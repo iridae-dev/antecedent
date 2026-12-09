@@ -374,7 +374,7 @@ fn a_response_grid_with_a_column_count_off_the_grid_refuses_at_compile() {
     let error = Study::compile_transport_response_grid(request, &ctx).expect_err("refused");
     assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
     assert_eq!(
-        error.reason_detail().as_deref(),
+        error.detail(),
         Some(antecedent_core::reason_details::transport_response_grid::GRID_COLUMNS_MISMATCH),
         "{error}"
     );

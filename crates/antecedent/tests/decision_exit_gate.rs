@@ -1103,7 +1103,7 @@ fn story_confounded_admg_ett_matches_the_latent_model_and_refuses_outside_the_ce
     .unwrap_err();
     assert_eq!(text.reason_code(), Some("route_not_supported"), "{text}");
     assert_eq!(
-        text.reason_detail().as_deref(),
+        text.detail(),
         Some(antecedent_core::reason_details::counterfactual_id::CONFLICTING_SUBSCRIPTS),
         "{text}"
     );
@@ -1119,7 +1119,7 @@ fn story_confounded_admg_ett_matches_the_latent_model_and_refuses_outside_the_ce
     .unwrap_err();
     assert_eq!(text.reason_code(), Some("estimator_inference_mismatch"), "{text}");
     assert_eq!(
-        text.reason_detail().as_deref(),
+        text.detail(),
         Some(antecedent_core::reason_details::counterfactual_id::INTERVAL_REQUESTED),
         "{text}"
     );

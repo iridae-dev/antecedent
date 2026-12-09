@@ -100,7 +100,7 @@ fn a_declaration_the_fit_refuses_is_not_costed() {
     for orderings in [vec![], vec![vec![0, 1], vec![0, 1]], vec![vec![0, 0]]] {
         let error = estimate_joint_cell_cost(&config, 2, &orderings, None).unwrap_err();
         assert_eq!(
-            error.reason_detail().as_deref(),
+            error.detail(),
             Some(antecedent_core::reason_details::joint_cells::ORDERING),
             "{error}"
         );
@@ -108,7 +108,7 @@ fn a_declaration_the_fit_refuses_is_not_costed() {
     let bad = FactorizedJointConfig { folds: 1, ..config };
     let error = estimate_joint_cell_cost(&bad, 2, &[vec![0, 1]], None).unwrap_err();
     assert_eq!(
-        error.reason_detail().as_deref(),
+        error.detail(),
         Some(antecedent_core::reason_details::joint_cells::CONFIG),
         "{error}"
     );

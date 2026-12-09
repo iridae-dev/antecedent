@@ -165,7 +165,7 @@ fn edge_query(control: f64, active: f64, intervened: &[(u32, u32)]) -> CrossWorl
 /// The refusal carries the registered reason code and detail.
 fn assert_reason(error: &antecedent::CausalError, code: &str, detail: &str) {
     assert_eq!(error.reason_code(), Some(code), "{error}");
-    assert_eq!(error.reason_detail().as_deref(), Some(detail), "{error}");
+    assert_eq!(error.detail(), Some(detail), "{error}");
 }
 
 /// Exact SCM truth for all eight edge sets of the mediation graph.
