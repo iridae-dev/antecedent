@@ -658,7 +658,7 @@ pub fn redraw_conditional(
     let quantities = target_quantities(spec, target)?;
     // The redraw table holds `draws x quantities` values and each draw refits every retained
     // mechanism once; the context's memory and fit work limits bound both.
-    let cells = (draws as u64).saturating_mul(quantities.len() as u64);
+    let cells = u64::from(draws).saturating_mul(quantities.len() as u64);
     if ctx.memory_limit_bytes().is_some_and(|limit| cells.saturating_mul(8) > limit)
         || cells.saturating_mul(retained.len().max(1) as u64) > ctx.fit_work_limit()
     {

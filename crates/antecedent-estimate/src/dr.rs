@@ -761,6 +761,7 @@ impl DrLearner {
 )]
 #[allow(
     clippy::too_many_arguments,
+    clippy::too_many_lines,
     reason = "the fitted scores, propensities, retained rows and sampling weights are distinct inputs of one profile pass"
 )]
 fn pointwise_profile_results(

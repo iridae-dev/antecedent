@@ -20,7 +20,6 @@ use antecedent_design::obligation_adapters::{
     delta_obligations, factor_obligations, support_obligations,
 };
 #[allow(deprecated)]
-use antecedent_design::repair::REPAIR_MAX_OPERATIONS;
 use antecedent_design::repair::RepairClassification;
 use antecedent_design::{
     BackdoorRepairFamily, DurableStudyCandidate, ExpectedEvidence, RepairFamily, RepairLimits,
@@ -472,7 +471,7 @@ fn subsets_larger_than_the_declared_depth_are_not_examined_and_say_so() {
 fn bounds_and_cancellation_are_refusals_or_reports_not_verdicts() {
     let family = backdoor_family();
     let too_many_operations = RepairLimits {
-        search: SearchLimits { operations: REPAIR_MAX_OPERATIONS + 1, depth: 1 },
+        search: SearchLimits { operations: 100_001, depth: 1 },
         ..defaults()
     };
     let report = repair(
