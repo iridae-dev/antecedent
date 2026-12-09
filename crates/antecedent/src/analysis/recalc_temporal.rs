@@ -85,8 +85,11 @@ fn lag_alignment(horizon: usize) -> Vec<u8> {
     alignment.push(slice(horizon));
     alignment
 }
-/// Joint cells the retained source joint may have (see [`data`]).
-const MAX_JOINT_CELLS: usize = 4096;
+/// Joint cells the retained source joint has under the default composition work limit (see
+/// [`data`]); a context with a larger limit admits proportionally more.
+const BASELINE_JOINT_CELLS: usize = 4096;
+/// Bytes one retained joint cell holds (`f64` probability).
+const JOINT_CELL_BYTES: u64 = 8;
 fn id(label: &str, text: &str) -> StageIdentity {
     StageIdentity::of(label, &[text.as_bytes()])
 }
@@ -137,10 +140,12 @@ fn validate(r: &TemporalRequest, ctx: &ExecutionContext) -> Result<(), TemporalR
         return Err(RecalcRunError::Request(RecalcRequestCode::Cancelled).into());
     }
     // The retained source joint has two levels per coordinate.
+    let max_joint_cells =
+        antecedent_io::context_replay_bound(ctx, BASELINE_JOINT_CELLS, JOINT_CELL_BYTES);
     let joint_cells = u32::try_from(coordinate_count(r.horizon))
         .ok()
         .and_then(|coordinates| 1_usize.checked_shl(coordinates));
-    if r.horizon == 0 || joint_cells.is_none_or(|cells| cells > MAX_JOINT_CELLS) {
+    if r.horizon == 0 || joint_cells.is_none_or(|cells| cells > max_joint_cells) {
         return Err(refusal(
             "temporal_transport.horizon: the joint over a history's binary coordinates must fit \
              the retained joint cells",

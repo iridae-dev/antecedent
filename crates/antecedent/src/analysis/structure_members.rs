@@ -66,12 +66,35 @@ use crate::identify_api::{Identification, identify_study_within};
 use crate::strategy_table::IdentifierId;
 use crate::support::StructureSource;
 
-/// Most members one declared structure enumerates. A class with more completions is truncated
-/// and says so ([`StructureMembers::truncated`]).
-pub const MAX_MEMBERS: usize = 1024;
+/// Members one declared structure enumerates under the default composition work limit. A class
+/// with more completions is truncated and says so ([`StructureMembers::truncated`]).
+#[deprecated(
+    since = "3.1.0",
+    note = "the member cap scales with the context's composition work limit; removed in 4.0"
+)]
+pub const MAX_MEMBERS: usize = BASELINE_MEMBERS;
 
-/// Step cap of one generalized cyclic identification.
-const CYCLIC_ID_STEPS: usize = 10_000;
+/// Members one declared structure enumerates under the default composition work limit.
+const BASELINE_MEMBERS: usize = 1024;
+/// Bytes one retained member graph and its key are estimated to hold.
+const MEMBER_BYTES: u64 = 4096;
+/// Steps of one generalized cyclic identification under the default general-identification
+/// work limit.
+const BASELINE_CYCLIC_ID_STEPS: u128 = 10_000;
+
+/// Members one declared structure enumerates in `ctx`: the baseline scaled by the composition
+/// work limit and held within the memory limit.
+fn member_cap(ctx: &ExecutionContext) -> usize {
+    antecedent_io::context_replay_bound(ctx, BASELINE_MEMBERS, MEMBER_BYTES)
+}
+
+/// Step cap of one generalized cyclic identification in `ctx`: the baseline scaled by the
+/// general-identification work limit.
+fn cyclic_id_steps(ctx: &ExecutionContext) -> usize {
+    let scaled = BASELINE_CYCLIC_ID_STEPS * u128::from(ctx.id_work_limit())
+        / u128::from(ExecutionContext::DEFAULT_ID_WORK_LIMIT);
+    usize::try_from(scaled).unwrap_or(usize::MAX)
+}
 
 /// A causal structure declared to a route, in any of the forms a causal flow carries.
 #[derive(Clone, Debug)]
@@ -581,7 +604,7 @@ impl DeclaredStructure {
             ));
         }
         let pair = Pair { treatment, outcome };
-        let mut raw = Raw::default();
+        let mut raw = Raw::new(ctx);
         let weights = match &self.form {
             Form::Graph(graph) => {
                 graph_members(graph, None, pair, ctx, &mut raw)?;
@@ -655,13 +678,16 @@ struct Pair {
     outcome: usize,
 }
 
-#[derive(Default)]
 struct Raw {
     members: Vec<StructureMember>,
     truncated: bool,
+    cap: usize,
 }
 
 impl Raw {
+    fn new(ctx: &ExecutionContext) -> Self {
+        Self { members: Vec::new(), truncated: false, cap: member_cap(ctx) }
+    }
     fn push(
         &mut self,
         graph: MemberGraph,
@@ -670,7 +696,7 @@ impl Raw {
         identification: Option<IdentificationStatus>,
         pair: Pair,
     ) -> Result<(), CausalError> {
-        if self.members.len() >= MAX_MEMBERS {
+        if self.members.len() >= self.cap {
             self.truncated = true;
             return Ok(());
         }
@@ -732,7 +758,7 @@ fn graph_members(
         }
         GraphRef::Cpdag(cpdag) => {
             let mut sampler =
-                CpdagCompletionSampler::with_budget(cpdag.clone(), MAX_MEMBERS, limits(), ctx)
+                CpdagCompletionSampler::with_budget(cpdag.clone(), raw.cap, limits(), ctx)
                     .map_err(graph_error)?;
             for completion in sampler.by_ref() {
                 poll(ctx)?;
@@ -742,8 +768,8 @@ fn graph_members(
             Ok(())
         }
         GraphRef::Pag(pag) => {
-            let mut sampler = CompletionSampler::with_budget(pag, MAX_MEMBERS, limits(), ctx)
-                .map_err(graph_error)?;
+            let mut sampler =
+                CompletionSampler::with_budget(pag, raw.cap, limits(), ctx).map_err(graph_error)?;
             for completion in sampler.by_ref() {
                 poll(ctx)?;
                 match mag_to_admg(&completion.graph) {
@@ -938,7 +964,7 @@ fn identify_cyclic_member(
                 &[pair.treatment],
                 premises,
                 true,
-                CYCLIC_ID_STEPS,
+                cyclic_id_steps(ctx),
                 ctx,
             )
             .map_err(|error| match error {
