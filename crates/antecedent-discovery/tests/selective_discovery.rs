@@ -467,12 +467,12 @@ fn exhausted_search_bound_is_preserved_identically_by_selective_and_full_runs() 
         CiTestSpec::named("parcorr"),
         SEED,
     );
-    contract.possible_d_sep_max_nodes = 0;
+    contract.possible_d_sep_max_nodes = Some(0);
     contract.discriminating_path_budget.max_paths_per_edge = 1;
     contract.discriminating_path_budget.max_len = 3;
     let mut selective = StaticSelectiveDiscovery::new();
     let mut warm = contract.clone();
-    warm.possible_d_sep_max_nodes = 1_000;
+    warm.possible_d_sep_max_nodes = Some(1_000);
     warm.discriminating_path_budget =
         antecedent_discovery::discriminating_paths::DiscriminatingPathBudget::default();
     selective.run(&warm, &data, &ctx()).unwrap();

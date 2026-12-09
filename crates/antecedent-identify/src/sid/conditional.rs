@@ -105,14 +105,13 @@ pub const ADMG_CONDITIONAL_MAX_TREATMENTS: usize = 3;
 /// Conditioned variables a stored artifact of this route may declare (parse
 /// bound only).
 pub const ADMG_CONDITIONAL_MAX_CONDITIONED: usize = 3;
-/// Search limits of one decision (every stage together). They are the defaults
-/// and the maxima; larger limits refuse. Memory and cancellation come from the
-/// execution context on every charge.
+/// Search limits of one decision (every stage together). They are the defaults: a caller
+/// may declare larger limits. Memory and cancellation come from the execution context on
+/// every charge.
 pub const ADMG_CONDITIONAL_DEFAULT_LIMITS: SearchLimits =
     SearchLimits { operations: 4096, depth: 24 };
 /// Memory cap (estimated live-state bytes, cumulative across the stages of one
-/// decision): the default and the maximum. The effective cap is the smaller of
-/// this and the context's hard limit, so it is never absent.
+/// decision) when the context sets no hard limit; with one, the hard limit is the cap.
 pub(crate) const ADMG_CONDITIONAL_MEMORY_BYTES: u64 = DEFAULT_SEARCH_MEMORY_BYTES;
 
 /// A declared bound: graph size, treatments, conditioned set or search limits.

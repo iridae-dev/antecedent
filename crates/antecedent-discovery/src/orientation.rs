@@ -1040,8 +1040,16 @@ enum LegKind {
     OutOfC,
 }
 
-/// Round budget of [`drive_to_fixed_point`].
-const MAX_ORIENTATION_ROUNDS: u32 = 10_000;
+/// Rounds [`drive_to_fixed_point`] may need on `node_count` nodes.
+///
+/// A round that does not change an edge is followed by at most one verifying round, and a
+/// changing round settles at least one of the at most `2 * n^2` endpoint marks of the graph,
+/// so no convergent run needs more. The bound follows from the algorithm; it is a
+/// non-termination guard, not a size limit.
+fn orientation_round_bound(node_count: usize) -> u64 {
+    let n = node_count as u64;
+    n.saturating_mul(n).saturating_mul(2).saturating_add(4)
+}
 
 /// Drive `round` (one pass applying every rule in order) to a fixed point.
 ///
@@ -1054,7 +1062,7 @@ const MAX_ORIENTATION_ROUNDS: u32 = 10_000;
 ///
 /// # Errors
 ///
-/// Rule failures, or no fixed point within the round budget (same failure for every
+/// Rule failures, or no fixed point within the round bound (same failure for every
 /// scheduler: a non-converged orientation must not be returned as if it were final).
 pub(crate) fn drive_to_fixed_point(
     node_count: usize,
@@ -1066,7 +1074,7 @@ pub(crate) fn drive_to_fixed_point(
     }
     let mut total = RuleDelta::default();
     let mut verifying = false;
-    for _ in 0..MAX_ORIENTATION_ROUNDS {
+    for _ in 0..orientation_round_bound(node_count) {
         let d = round(&mut queue)?;
         crate::selective::work::record_round(d.edges_changed, d.conflicts);
         let changed = d.edges_changed > 0;

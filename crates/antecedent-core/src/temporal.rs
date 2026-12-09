@@ -78,8 +78,13 @@ pub struct TemporalIndexer {
     dense_len: usize,
 }
 
-/// Most nodes an unfolded window may hold; the dense index and every graph built over it
-/// allocate per node.
+/// Former fixed ceiling on the nodes of an unfolded window. The bound is now the width of the
+/// dense node index (`u32`), and what a window costs is admitted by the memory limit of the
+/// graphs built over it.
+#[deprecated(
+    since = "3.1.0",
+    note = "an unfolded window is bounded by the u32 dense index and the context memory limit; removed in 4.0"
+)]
 pub const MAX_UNFOLDED_NODES: u32 = 1 << 24;
 
 impl TemporalIndexer {
@@ -99,9 +104,7 @@ impl TemporalIndexer {
         let slices = history.checked_add(horizon).ok_or(TemporalIndexError::WindowOverflow)?;
         let dense_u32 =
             variable_count.checked_mul(slices).ok_or(TemporalIndexError::DenseSpaceOverflow)?;
-        if dense_u32 > MAX_UNFOLDED_NODES {
-            return Err(TemporalIndexError::DenseSpaceOverflow);
-        }
+        // `DenseNodeId` is a `u32`, so the product above is the whole representation bound.
         let dense_len =
             usize::try_from(dense_u32).map_err(|_| TemporalIndexError::DenseSpaceOverflow)?;
         Ok(Self { variable_count, history, horizon, dense_len })
@@ -173,10 +176,10 @@ impl TemporalIndexer {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn a_window_beyond_the_node_limit_is_refused() {
-        assert!(super::TemporalIndexer::new(1, 0, super::MAX_UNFOLDED_NODES).is_ok());
+    fn a_window_is_bounded_by_the_dense_index_width_only() {
+        assert!(super::TemporalIndexer::new(1, 0, (1 << 24) + 1).is_ok());
         assert_eq!(
-            super::TemporalIndexer::new(1, 0, super::MAX_UNFOLDED_NODES + 1).unwrap_err(),
+            super::TemporalIndexer::new(2, 0, u32::MAX).unwrap_err(),
             super::TemporalIndexError::DenseSpaceOverflow
         );
     }

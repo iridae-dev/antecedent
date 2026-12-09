@@ -36,7 +36,9 @@ use crate::graph_posterior::{
 };
 use crate::pc::collect_float_columns;
 
-/// Most variables whose MAGs are enumerated.
+/// Most variables whose MAGs are enumerated exactly. This is a method switch, not a size
+/// refusal: above it the posterior is sampled by [`pag_posterior_mcmc`] (tagged `pag_mcmc`),
+/// because the candidate graphs, `4^(p(p-1)/2)`, cannot all be listed and held.
 pub const PAG_ENUM_MAX_NODES: usize = 4;
 
 /// Sweeps of residual iterative conditional fitting before a fit is accepted as it stands.
@@ -777,15 +779,29 @@ fn finish_posterior(
 }
 
 /// Most variables the MAG sampler can represent: node sets are `u32` masks. The cost of a run
-/// is refused by a work budget ([`PAG_MCMC_WORK_BUDGET`]), well before this width.
+/// is refused by the context's fit work limit, well before this width. The bound is the width of
+/// the node-set masks.
 pub const PAG_MCMC_MAX_NODES: usize = 31;
 
-/// Most m-separation queries one sampler run may cost: moves times the `pairs * 2^p` queries
-/// that sign one graph.
+/// Former fixed ceiling on the m-separation queries of one sampler run. The ceiling is now
+/// the context's fit work limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "the sampler's work ceiling is the ExecutionContext fit work limit; removed in 4.0"
+)]
 pub const PAG_MCMC_WORK_BUDGET: u128 = 1 << 36;
-/// Largest equivalence class explored; reaching the cap refuses rather than returning
-/// potentially over-claimed marks.
-const CLASS_COMPLETION_CAP: usize = 4000;
+
+/// Most m-separation queries one sampler run may cost, from the context: moves times the
+/// `pairs * 2^p` queries that sign one graph, plus the class completions.
+fn mcmc_work_ceiling(ctx: &ExecutionContext) -> u128 {
+    u128::from(ctx.fit_work_limit())
+}
+
+/// Bytes one retained class member costs: its links, its code in the seen set and its
+/// bookkeeping.
+fn class_member_bytes(pairs: usize) -> u64 {
+    (4 * pairs as u64).saturating_add(160)
+}
 
 /// Shared sampler/completion work allowance. Each visited candidate, subset and path
 /// expansion is charged, and cancellation is observed during exponential inner searches.
@@ -919,10 +935,17 @@ fn complete_class(
     let mut frontier = 0;
     let pairs = seed.links.len();
     while frontier < members.len() {
-        if members.len() >= CLASS_COMPLETION_CAP {
-            return Err(DiscoveryError::Resource(
-                "PAG class completion reached its member limit".into(),
-            ));
+        // A class is explored in full (a truncated one would over-claim marks), so its size
+        // is bounded by the memory the context allows, not by a member count.
+        if let Some(hard) = budget.ctx.memory_limit_bytes() {
+            let held = class_member_bytes(pairs).saturating_mul(members.len() as u64);
+            if held > hard {
+                return Err(DiscoveryError::Resource(format!(
+                    "PAG class completion holds {} members needing {held} bytes, over the \
+                     memory hard limit of {hard}",
+                    members.len()
+                )));
+            }
         }
         let current = members[frontier].clone();
         frontier += 1;
@@ -1014,7 +1037,7 @@ fn uniform_index(draw: f64, bound: usize) -> usize {
 /// # Errors
 ///
 /// Fewer than two or more than [`PAG_MCMC_MAX_NODES`] variables, a schedule whose work exceeds
-/// [`PAG_MCMC_WORK_BUDGET`], fewer than two chains, an empty schedule, missing or non-finite
+/// the context's fit work limit, fewer than two chains, an empty schedule, missing or non-finite
 /// values, or no scorable graph.
 #[allow(
     clippy::too_many_lines,
@@ -1038,10 +1061,12 @@ pub fn pag_posterior_mcmc(
             "the PAG sampler needs at least two chains, one draw and a positive thinning",
         ));
     }
-    if schedule.work(p) > PAG_MCMC_WORK_BUDGET {
+    let work_ceiling = mcmc_work_ceiling(ctx);
+    if schedule.work(p) > work_ceiling {
         return Err(DiscoveryError::Resource(format!(
-            "the PAG sampler would make about {} m-separation queries on {p} variables, over its \
-             budget of {PAG_MCMC_WORK_BUDGET}; shorten the schedule or reduce the variables",
+            "the PAG sampler would make about {} m-separation queries on {p} variables, over the \
+             context work limit of {work_ceiling}; shorten the schedule, reduce the variables or \
+             raise the limit",
             schedule.work(p)
         )));
     }
@@ -1049,7 +1074,7 @@ pub fn pag_posterior_mcmc(
     let pairs = p * (p - 1) / 2;
     let empty = Mixed { p, links: vec![Link::None; pairs] };
     let mut cache: HashMap<Vec<u8>, Option<(f64, u128)>> = HashMap::new();
-    let mut budget = CompletionBudget { remaining: PAG_MCMC_WORK_BUDGET, ctx };
+    let mut budget = CompletionBudget { remaining: work_ceiling, ctx };
     let evaluate = |graph: &Mixed,
                     cache: &mut HashMap<Vec<u8>, Option<(f64, u128)>>,
                     budget: &mut CompletionBudget<'_>|
@@ -1517,9 +1542,18 @@ mod tests {
     }
 
     #[test]
-    fn the_sampler_work_budget_refuses_wide_problems_and_not_narrow_ones() {
+    fn the_sampler_work_limit_comes_from_the_context() {
         let schedule = PagMcmcSchedule::default();
-        assert!(schedule.work(8) <= PAG_MCMC_WORK_BUDGET, "eight variables fit the default run");
-        assert!(schedule.work(20) > PAG_MCMC_WORK_BUDGET, "twenty variables do not");
+        let ctx = ExecutionContext::for_tests(1);
+        assert!(schedule.work(8) <= mcmc_work_ceiling(&ctx), "eight variables fit the default run");
+        let tight = ctx.with_fit_work_limit(u64::try_from(schedule.work(8) - 1).unwrap());
+        assert!(schedule.work(8) > mcmc_work_ceiling(&tight), "a tighter limit refuses them");
+        let (data, ids) =
+            table(&[("a", vec![0.0, 1.0, 2.0, 3.0]), ("b", vec![1.0, 0.5, 2.0, 1.0])]);
+        let tiny = ctx.with_fit_work_limit(1);
+        assert!(matches!(
+            pag_posterior_mcmc(&data, &ids, PagMcmcSchedule::default(), &tiny),
+            Err(DiscoveryError::Resource(_))
+        ));
     }
 }

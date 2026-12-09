@@ -17,7 +17,9 @@ pub struct Parallelism {
 /// This is [`NonZeroU32`]. A separate newtype would reimplement the same zero check.
 pub type NonZeroThreadCount = NonZeroU32;
 
-/// Cap on the default user thread count. An explicit `threads=` may exceed it.
+/// Ceiling of the *default* user thread count, a resource default and not a limit: it keeps an
+/// unconfigured run from taking every core of a very wide machine, and any explicit
+/// `threads=` (Rust or Python) is honored as given, above it too.
 pub const DEFAULT_USER_THREAD_CAP: u32 = 16;
 
 /// Default worker count for the product path: `available_parallelism`,

@@ -76,13 +76,15 @@ mod temporal_pag_path_specific;
 mod temporal_window;
 pub mod tiered;
 pub mod transport;
+#[allow(deprecated, reason = "retired constants stay reachable until 4.0")]
+pub use recovery::RECOVERY_MAX_OBSERVED_CELLS;
 pub use recovery::{
-    ObservationRecoveryQuery, PartiallyObserved, RECOVERY_DEFAULT_LIMITS,
-    RECOVERY_MAX_OBSERVED_CELLS, RECOVERY_RULE_VERSION, RecoveredEffect, RecoveredEffectQuery,
-    RecoveredEffectRecord, RecoveryDecision, RecoveryDerivation, RecoveryDerivationRecord,
-    RecoveryDetail, RecoveryError, RecoveryFactorRecord, RecoveryLimits, RecoveryMarginRecord,
-    RecoveryReceiptRecord, RecoveryWitness, StoredRecovery, WitnessCheck, WitnessMechanism,
-    decide_observation_recovery, verify_observation_recovery, verify_recovery_witness,
+    ObservationRecoveryQuery, PartiallyObserved, RECOVERY_DEFAULT_LIMITS, RECOVERY_RULE_VERSION,
+    RecoveredEffect, RecoveredEffectQuery, RecoveredEffectRecord, RecoveryDecision,
+    RecoveryDerivation, RecoveryDerivationRecord, RecoveryDetail, RecoveryError,
+    RecoveryFactorRecord, RecoveryLimits, RecoveryMarginRecord, RecoveryReceiptRecord,
+    RecoveryWitness, StoredRecovery, WitnessCheck, WitnessMechanism, decide_observation_recovery,
+    verify_observation_recovery, verify_recovery_witness,
 };
 pub use recovery_chain::{
     CHAIN_RECOVERY_LIMITS, CHAIN_RECOVERY_RULE_VERSION, ChainPartial, ChainRecoveryDecision,
@@ -99,24 +101,22 @@ pub use sid::{
     ConditionalTransportRecord, admg_conditional_refusal, decide_admg_conditional_transport,
 };
 pub use sid::{
-    BoundMixedSourceFunctional, MIXED_SOURCE_DEFAULT_LIMITS, MIXED_SOURCE_MAX_DISTRIBUTIONS,
-    MIXED_SOURCE_MAX_DO, MIXED_SOURCE_MAX_MOVE, MIXED_SOURCE_MAX_OBSERVED, MIXED_SOURCE_RULE_SET,
-    MixedExclusion, MixedInput, MixedMissingEvidence, MixedMissingLeaf, MixedQuantity, MixedRule,
-    MixedSearchInspection, MixedSearchSummary, MixedSourceDecision, MixedSourceDerivation,
-    MixedSourceDerivationRecord, MixedSourceLeaf, MixedSourceQuery, MixedStageRecord, MixedStep,
-    MixedStepRecord, ValidatedMixedSourceQuery, bind_mixed_source_catalog, decide_mixed_source,
-    mixed_source_rule_names, render_quantity, validate_mixed_source_query,
-    verify_mixed_source_derivation,
+    BoundMixedSourceFunctional, MIXED_SOURCE_DEFAULT_LIMITS, MIXED_SOURCE_MAX_DO,
+    MIXED_SOURCE_MAX_MOVE, MIXED_SOURCE_RULE_SET, MixedExclusion, MixedInput, MixedMissingEvidence,
+    MixedMissingLeaf, MixedQuantity, MixedRule, MixedSearchInspection, MixedSearchSummary,
+    MixedSourceDecision, MixedSourceDerivation, MixedSourceDerivationRecord, MixedSourceLeaf,
+    MixedSourceQuery, MixedStageRecord, MixedStep, MixedStepRecord, ValidatedMixedSourceQuery,
+    bind_mixed_source_catalog, decide_mixed_source, mixed_source_rule_names, render_quantity,
+    validate_mixed_source_query, verify_mixed_source_derivation,
 };
 pub use sid::{
     BoundMzTransportFunctional, BoundTransportFunctional, BoundZTransportFunctional,
     CatalogTransportResult, ClassicalTransportDerivation, ClassicalTransportQuery,
     ClassicalTransportResult, ComponentFactorization, MZ_TRANSPORT_DEFAULT_LIMITS,
-    MZ_TRANSPORT_MAX_CANDIDATE_REGIMES, MZ_TRANSPORT_MAX_CONTROLLABLE_PER_SOURCE,
-    MZ_TRANSPORT_MAX_SOURCES, MZ_TRANSPORT_MEMORY_BYTES, MetaSource, MetaTransportQuery,
-    MzSearchInspection, MzSearchRecord, MzStageRecord, MzTransportDecision, MzTransportDerivation,
-    MzTransportDerivationRecord, MzTransportObstruction, MzTransportQuery, MzTransportRoute,
-    SidLimits, TwoSourceZTransportComponent, TwoSourceZTransportDecision, TwoSourceZTransportQuery,
+    MZ_TRANSPORT_MEMORY_BYTES, MetaSource, MetaTransportQuery, MzSearchInspection, MzSearchRecord,
+    MzStageRecord, MzTransportDecision, MzTransportDerivation, MzTransportDerivationRecord,
+    MzTransportObstruction, MzTransportQuery, MzTransportRoute, SidLimits,
+    TwoSourceZTransportComponent, TwoSourceZTransportDecision, TwoSourceZTransportQuery,
     ValidatedMzTransportQuery, ZExperimentFamilyError, ZFactorObligation, ZProofOperation,
     ZTransportBudgetKind, ZTransportDecision, ZTransportDerivation, ZTransportDerivationRecord,
     ZTransportLimitsReceipt, ZTransportMissingEvidence, ZTransportNotCertifiedInspection,
@@ -145,15 +145,12 @@ pub use sid::{
 };
 pub use sid::{
     COUNTERFACTUAL_TRANSPORT_CONTRACT, COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS,
-    COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES, COUNTERFACTUAL_TRANSPORT_MAX_ATOMS,
-    COUNTERFACTUAL_TRANSPORT_MAX_CONTROLLABLE, COUNTERFACTUAL_TRANSPORT_MAX_LIMITS,
-    COUNTERFACTUAL_TRANSPORT_MAX_NODES, COUNTERFACTUAL_TRANSPORT_MAX_REGIMES,
-    COUNTERFACTUAL_TRANSPORT_MAX_SOURCES, COUNTERFACTUAL_TRANSPORT_MAX_SUM_CELLS,
-    COUNTERFACTUAL_TRANSPORT_MAX_WORLDS, COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES,
-    CounterfactualCitedRegime, CounterfactualFactor, CounterfactualFunctional, CounterfactualItem,
-    CounterfactualItemSource, CounterfactualLevel, CounterfactualLevelIndex,
-    CounterfactualMissingRegime, CounterfactualMovedAtom, CounterfactualSum, CounterfactualSymbol,
-    CounterfactualSymbolId, CounterfactualTransportDecision, CounterfactualTransportDerivation,
+    COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES, COUNTERFACTUAL_TRANSPORT_MAX_LIMITS,
+    COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES, CounterfactualCitedRegime, CounterfactualFactor,
+    CounterfactualFunctional, CounterfactualItem, CounterfactualItemSource, CounterfactualLevel,
+    CounterfactualLevelIndex, CounterfactualMissingRegime, CounterfactualMovedAtom,
+    CounterfactualSum, CounterfactualSymbol, CounterfactualSymbolId,
+    CounterfactualTransportDecision, CounterfactualTransportDerivation,
     CounterfactualTransportInspection, CounterfactualTransportMissing,
     CounterfactualTransportObstruction, CounterfactualTransportProblem,
     CounterfactualTransportQuery, CounterfactualTransportSearchRecord,
@@ -163,12 +160,20 @@ pub use sid::{
     identify_counterfactual_transport, replay_counterfactual_transport,
     verify_counterfactual_transport_witness,
 };
+#[allow(deprecated, reason = "retired constants stay reachable until 4.0")]
+pub use sid::{
+    COUNTERFACTUAL_TRANSPORT_MAX_ATOMS, COUNTERFACTUAL_TRANSPORT_MAX_CONTROLLABLE,
+    COUNTERFACTUAL_TRANSPORT_MAX_NODES, COUNTERFACTUAL_TRANSPORT_MAX_REGIMES,
+    COUNTERFACTUAL_TRANSPORT_MAX_SOURCES, COUNTERFACTUAL_TRANSPORT_MAX_SUM_CELLS,
+    COUNTERFACTUAL_TRANSPORT_MAX_WORLDS, MIXED_SOURCE_MAX_DISTRIBUTIONS, MIXED_SOURCE_MAX_OBSERVED,
+    MZ_TRANSPORT_MAX_CANDIDATE_REGIMES, MZ_TRANSPORT_MAX_CONTROLLABLE_PER_SOURCE,
+    MZ_TRANSPORT_MAX_SOURCES, STUDY_PLAN_MAX_REGIMES_PER_CANDIDATE, STUDY_PLAN_MAX_SUBSET,
+};
 pub use sid::{
     STUDY_PLAN_DEFAULT_LIMITS, STUDY_PLAN_MAX_CANDIDATES, STUDY_PLAN_MAX_PROPOSALS,
-    STUDY_PLAN_MAX_REGIMES_PER_CANDIDATE, STUDY_PLAN_MAX_SUBSET, STUDY_PLAN_MEMORY_BYTES,
-    STUDY_PLAN_RANKING, StudyBaseFailure, StudyFactor, StudyPlan, StudyPlanCandidate,
-    StudyPlanLimits, StudyPlanRefusal, StudyPlanRoute, StudyPlanStop, StudyProposal,
-    StudyProposalDerivation, StudyRepair, StudySubsetOutcome, StudySubsetRecord,
+    STUDY_PLAN_MEMORY_BYTES, STUDY_PLAN_RANKING, StudyBaseFailure, StudyFactor, StudyPlan,
+    StudyPlanCandidate, StudyPlanLimits, StudyPlanRefusal, StudyPlanRoute, StudyPlanStop,
+    StudyProposal, StudyProposalDerivation, StudyRepair, StudySubsetOutcome, StudySubsetRecord,
     plan_study_additions,
 };
 mod transport_lower;

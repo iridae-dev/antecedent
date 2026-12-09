@@ -212,3 +212,15 @@ def test_portable_replay_distinguishes_identity_memory_and_cancellation() -> Non
             )
         assert failure.value.reason_code == expected
         assert failure.value.detail == reason_details.rpcmci_learned.PORTABLE_REFUSAL
+
+
+def test_rpcmci_search_size_is_bounded_by_the_fit_work_limit_not_a_fixed_cap() -> None:
+    from antecedent.errors import CausalResourceError
+
+    data = _series(300, 150, 0.4, seed=7)
+    # Ten starts and forty iterations exceeded the earlier fixed control ranges; under a small
+    # fit work limit the same declaration is a budget refusal, and under the default it runs.
+    with pytest.raises(CausalResourceError):
+        RPCMCI(n_regimes=2, min_regime_len=40, starts=40, max_iterations=80).run(
+            data, execution=Execution(seed=3, threads=1, fit_work_limit=100)
+        )

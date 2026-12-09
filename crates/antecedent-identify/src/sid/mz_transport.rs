@@ -65,19 +65,31 @@ use super::{IdentificationError, SearchCharge, SharedSearch, SidLimits, SidMeter
 
 /// Source populations in one query under the earlier fixed ceiling. Not enforced: the number
 /// of sources is bounded by the search budget (one source is the single-source z route).
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const MZ_TRANSPORT_MAX_SOURCES: usize = 4;
 /// Controllable variables declared per source under the earlier fixed ceiling. Not enforced.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const MZ_TRANSPORT_MAX_CONTROLLABLE_PER_SOURCE: usize = 4;
 /// Available source regimes under the earlier fixed ceiling. Not enforced: the regimes are
 /// the catalog the caller already holds, and the search charges what it uses.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const MZ_TRANSPORT_MAX_CANDIDATE_REGIMES: usize = 64;
 /// Search limits for one whole decision: states charged across every stage, and
-/// recursion depth. They are the defaults and also the maxima; larger limits
-/// refuse. Memory and cancellation come from the execution context on every charge.
+/// recursion depth. They are the defaults: a caller may declare larger limits. Memory and
+/// cancellation come from the execution context on every charge.
 pub const MZ_TRANSPORT_DEFAULT_LIMITS: SearchLimits = SearchLimits { operations: 4096, depth: 24 };
 /// Memory cap (estimated live-state bytes, cumulative across every stage of one
-/// decision) of the search: the default and the maximum. The effective cap is the
-/// smaller of this and the execution context's hard limit, so it is never absent.
+/// decision) of the search when the context sets no hard limit; with one, the hard limit
+/// is the cap.
 pub const MZ_TRANSPORT_MEMORY_BYTES: u64 = DEFAULT_SEARCH_MEMORY_BYTES;
 
 /// A request outside a declared bound: source count, observed variables,
@@ -166,7 +178,7 @@ pub struct MzTransportQuery {
     pub treatments: Arc<[VariableId]>,
     /// Target population; it supplies observational evidence only.
     pub target: Arc<str>,
-    /// Two to [`MZ_TRANSPORT_MAX_SOURCES`] sources.
+    /// Two or more sources; the search budget bounds how many.
     pub sources: Arc<[ZTransportSourceSpec]>,
 }
 
@@ -660,8 +672,7 @@ const STAGE_OBSTRUCTION_CHECK: &str = "stage:obstruction_check";
 ///
 /// # Errors
 ///
-/// Limits above [`MZ_TRANSPORT_DEFAULT_LIMITS`] or a query outside its bounds
-/// (`mz_transport.bounds_exceeded`), invalid input
+/// A query outside its representable bounds (`mz_transport.bounds_exceeded`), invalid input
 /// ([`validate_mz_transport_query`]), an invalid catalog, or a derivation that
 /// fails its own check.
 pub fn decide_mz_transport(
@@ -1511,6 +1522,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated, reason = "the retired ceiling is the value the test crosses")]
     fn candidate_regimes_are_counted_without_a_ceiling() {
         let sources = query(vec![source("a", &[2], &[]), source("b", &[0], &[])]);
         let regimes = (0..=u32::try_from(MZ_TRANSPORT_MAX_CANDIDATE_REGIMES).unwrap())

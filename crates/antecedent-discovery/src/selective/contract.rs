@@ -539,8 +539,8 @@ pub struct StaticDiscoveryContract {
     pub ci_test: CiTestSpec,
     /// Multiple-testing adjustment (`None` = off). FCI refuses a configured adjustment.
     pub fdr: Option<FdrAdjustment>,
-    /// Possible-D-Sep expansion budget (FCI).
-    pub possible_d_sep_max_nodes: usize,
+    /// Possible-D-Sep expansion budget (FCI); `None` derives it from the graph.
+    pub possible_d_sep_max_nodes: Option<usize>,
     /// Discriminating-path search budget (FCI orientation).
     pub discriminating_path_budget: DiscriminatingPathBudget,
     /// The one population the rows were drawn from.
@@ -628,7 +628,9 @@ impl StaticDiscoveryContract {
             population: &self.population,
             rng_seed: self.rng_seed,
             frame_depth: 0,
-            search_limits: vec![self.possible_d_sep_max_nodes as u64],
+            search_limits: vec![
+                self.possible_d_sep_max_nodes.unwrap_or(crate::fci::DEFAULT_PDS_MAX_NODES) as u64,
+            ],
             orientation: vec![budget.max_paths_per_edge as u64, budget.max_len as u64],
         };
         stage_inputs(&settings, data, kernel)

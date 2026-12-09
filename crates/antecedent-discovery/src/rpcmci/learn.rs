@@ -8,9 +8,6 @@ use super::{
 };
 use antecedent_core::execution::StreamDomain;
 
-const MAX_COUNT: u32 = 8;
-const MAX_STARTS: u32 = 32;
-const MAX_ITERATIONS: u32 = 64;
 const INITIALIZATION: StreamDomain = StreamDomain::external(0x5250_434d_4349);
 
 /// Number of regimes to fit.
@@ -56,25 +53,41 @@ impl RpcmciLearning {
         Self { count, starts: 6, max_iterations: 12, switch_penalty: 12.0 }
     }
 
-    /// Validate the declared search bounds.
+    /// Validate the declared search controls. The size of the search is not limited here:
+    /// the work it implies is checked against the context's fit work limit and its memory
+    /// against the memory limit when learning runs.
     ///
     /// # Errors
     ///
-    /// Invalid or out-of-range count, start, iteration or penalty.
+    /// A zero count, start or iteration count, a minimum above the maximum, or a non-finite
+    /// or negative penalty.
     pub fn validate(self) -> Result<(), DiscoveryError> {
         let (min, max) = self.count.bounds();
-        if !(1..=MAX_COUNT).contains(&min)
-            || !(1..=MAX_COUNT).contains(&max)
-            || !(1..=MAX_STARTS).contains(&self.starts)
-            || !(1..=MAX_ITERATIONS).contains(&self.max_iterations)
+        if min == 0
+            || max < min
+            || self.starts == 0
+            || self.max_iterations == 0
             || !self.switch_penalty.is_finite()
             || self.switch_penalty < 0.0
         {
             return Err(DiscoveryError::unsupported(
-                "RPCMCI learning needs 1..=8 regimes, 1..=32 starts, 1..=64 iterations and a finite nonnegative switch penalty",
+                "RPCMCI learning needs at least one regime, start and iteration and a finite nonnegative switch penalty",
             ));
         }
         Ok(())
+    }
+
+    /// Work of the learning search on `rows` rows and `nodes` lagged nodes: every candidate
+    /// count runs its starts, each of which re-estimates for up to `max_iterations` updates
+    /// over one regime-weighted pass of the rows and nodes.
+    fn work(self, rows: u64, nodes: u64) -> u128 {
+        let (min, max) = self.count.bounds();
+        let regimes = (u128::from(min) + u128::from(max)) * (u128::from(max - min) + 1) / 2;
+        regimes
+            .saturating_mul(u128::from(self.starts).saturating_add(1))
+            .saturating_mul(u128::from(self.max_iterations))
+            .saturating_mul(u128::from(rows).saturating_add(1))
+            .saturating_mul(u128::from(nodes).max(1))
     }
 }
 
@@ -171,6 +184,15 @@ impl Rpcmci {
         let regimes = u64::from(max_count);
         let starts = u64::from(options.starts).saturating_mul(2).saturating_add(2);
         let nodes = width.saturating_mul(lag.saturating_add(1) as u64);
+        let work = options.work(rows, nodes);
+        if work > u128::from(ctx.fit_work_limit()) {
+            return Err(DiscoveryError::Resource(format!(
+                "RPCMCI learning would cost about {work} work units on {rows} rows, over the \
+                 context fit work limit of {}; reduce the regimes, starts or iterations, or raise \
+                 the limit",
+                ctx.fit_work_limit()
+            )));
+        }
         let duration = rows.saturating_add(1).saturating_mul(regimes).saturating_mul(32);
         let columns = rows.saturating_mul(width).saturating_mul(8);
         let candidates = starts.saturating_mul(rows.saturating_mul(8).saturating_add(
@@ -614,5 +636,28 @@ mod duration_oracle {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod limit_tests {
+    use super::*;
+
+    #[test]
+    fn learning_controls_are_unbounded_above_and_cost_work_instead() {
+        let wide = RpcmciLearning {
+            starts: 100,
+            max_iterations: 500,
+            ..RpcmciLearning::new(RegimeCountPolicy::Bic { max_regimes: 20 })
+        };
+        assert!(wide.validate().is_ok());
+        let small = RpcmciLearning::new(RegimeCountPolicy::Fixed(2));
+        assert!(wide.work(1_000, 4) > small.work(1_000, 4));
+        assert!(RpcmciLearning::new(RegimeCountPolicy::Fixed(0)).validate().is_err());
+        assert!(
+            RpcmciLearning { starts: 0, ..RpcmciLearning::new(RegimeCountPolicy::Fixed(2)) }
+                .validate()
+                .is_err()
+        );
     }
 }

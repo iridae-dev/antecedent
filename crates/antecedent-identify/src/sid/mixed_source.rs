@@ -124,13 +124,21 @@ use super::{IdentificationError, MzTransportQuery};
 
 /// Observed variables in the graph under the earlier fixed ceiling. Not enforced: the
 /// search is bounded by its budget (the mask representation holds 63 variables).
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const MIXED_SOURCE_MAX_OBSERVED: usize = 10;
 /// Usable input distributions in one query under the earlier fixed ceiling. Not enforced:
 /// every input is a step charged to the search budget.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const MIXED_SOURCE_MAX_DISTRIBUTIONS: usize = 16;
 /// Search limits of one whole decision: rule applications charged across every
-/// stage, and derivation generations. They are the defaults and also the
-/// maxima; larger limits refuse. Memory and cancellation come from the context.
+/// stage, and derivation generations. They are the defaults: a caller may declare larger
+/// limits. Memory and cancellation come from the context.
 pub const MIXED_SOURCE_DEFAULT_LIMITS: SearchLimits =
     SearchLimits { operations: 20_000, depth: 16 };
 /// Version of the frozen rule set. It is bound into every proof record.
@@ -141,9 +149,11 @@ pub const MIXED_SOURCE_MAX_MOVE: usize = 2;
 /// Hard-intervention set size of a derived quantity in the search's first pass; deeper
 /// passes raise it on demand.
 pub const MIXED_SOURCE_MAX_DO: usize = 3;
-/// Alternative last steps recorded for the target, when found.
+/// Alternative last steps recorded for the target, when found. This sizes the inspection
+/// shown to a reader and bounds no search.
 const MAX_ALTERNATIVES: usize = 4;
-/// Frontier entries an inspection keeps.
+/// Frontier entries an inspection keeps. This sizes the inspection shown to a reader and
+/// bounds no search.
 const FRONTIER_SHOWN: usize = 24;
 
 /// A request outside a declared bound: observed variables, distributions,

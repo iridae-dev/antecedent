@@ -92,10 +92,13 @@ pub const SELECTION_RULE: &str = "association_selection_rule";
 /// Level of the resampling spread and of the credible interval.
 pub const SPREAD_LEVEL: f64 = 0.95;
 /// Strata a conditional law always reports; a larger sample admits `rows / 4` (an average of
-/// four rows per stratum).
+/// four rows per stratum). This is a data-adequacy rule, not a size limit: strata thinner
+/// than about four rows each give conditional laws that are not estimable, so the bound grows
+/// with the sample.
 pub const MAX_STRATA: usize = 4096;
 /// Distinct values of a numeric column crossed into strata as they are; a column with more is
-/// coarsened into this many equal-count bins.
+/// coarsened into this many equal-count bins. The count is the resolution of the coarsening
+/// (a method setting), not a refusal: no column is refused for having more values.
 pub const MAX_STRATUM_LEVELS: usize = 64;
 /// Fewest resampling replicates or posterior draws a spread or interval is formed from.
 pub const MIN_REPLICATES: usize = 20;

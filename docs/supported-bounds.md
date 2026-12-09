@@ -204,14 +204,6 @@ The table between the markers below is generated from the records. Prose outside
 | inference.measured_scalar | max_bytes | 67108864 | `crates/antecedent-io/src/measured_inference.rs` |
 | design_based.counterfactual_transport_identification | max_observed | 31 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
 | design_based.counterfactual_transport_evaluation | max_observed | 31 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
-| design_based.counterfactual_transport_identification | max_worlds | 6 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
-| design_based.counterfactual_transport_evaluation | max_worlds | 6 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
-| design_based.counterfactual_transport_identification | max_atoms | 16 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
-| design_based.counterfactual_transport_evaluation | max_atoms | 16 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
-| design_based.counterfactual_transport_identification | max_sources | 4 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
-| design_based.counterfactual_transport_evaluation | max_sources | 4 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
-| design_based.counterfactual_transport_identification | max_regimes | 64 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
-| design_based.counterfactual_transport_evaluation | max_regimes | 64 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
 | design_based.counterfactual_transport_identification | max_operations | 400000 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
 | design_based.counterfactual_transport_evaluation | max_operations | 400000 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
 | design_based.counterfactual_transport_identification | max_depth | 256 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |

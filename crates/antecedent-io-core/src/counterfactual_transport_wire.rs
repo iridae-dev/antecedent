@@ -39,8 +39,6 @@ use antecedent_core::{IdentityDomain, VariableId};
 use antecedent_expr::{ExactEvaluationLimits, ExactTransportData};
 use antecedent_identify::{
     COUNTERFACTUAL_TRANSPORT_CONTRACT, COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES,
-    COUNTERFACTUAL_TRANSPORT_MAX_ATOMS, COUNTERFACTUAL_TRANSPORT_MAX_REGIMES,
-    COUNTERFACTUAL_TRANSPORT_MAX_SOURCES, COUNTERFACTUAL_TRANSPORT_MAX_WORLDS,
     CounterfactualTransportDerivation, CounterfactualTransportProblem,
     CounterfactualTransportQuery, CounterfactualTransportSearchRecord,
     CounterfactualTransportSource, CounterfactualTransportWitness,
@@ -627,8 +625,11 @@ pub enum DecisionInputFault {
 }
 
 /// Bound the stored inputs of a counterfactual transport decision (model class, query,
-/// catalog and names) by the contract's shape bounds. Search limits are the
-/// caller's declaration.
+/// catalog and names) by the representation. The variable count is bounded by the `u32` bit
+/// sets of the stored items and regimes; the worlds, atoms, sources and regimes are not
+/// capped here: they are already held in the parsed artifact, whose size the loader's byte
+/// and memory limits admit, and the decision they feed charges its work and live bytes to the
+/// search budget. Search limits are the caller's declaration.
 ///
 /// Every artifact that re-decides a stored derivation calls this before any work, so the
 /// bounds of the decision are one definition.
@@ -637,26 +638,14 @@ pub enum DecisionInputFault {
 /// The first [`DecisionInputFault`] found.
 pub fn check_decision_inputs(
     problem: &CounterfactualTransportProblemWire,
-    query: &CounterfactualTransportQueryWire,
+    _query: &CounterfactualTransportQueryWire,
     variable_names: &[String],
     _search: &CounterfactualTransportSearchLimitsWire,
-    catalog: &EvidenceCatalogWire,
+    _catalog: &EvidenceCatalogWire,
 ) -> Result<(), DecisionInputFault> {
     let n = problem.variables.len();
     if n == 0 || n > COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES {
         return Err(DecisionInputFault::Limit("variables"));
-    }
-    if query.sources.len() > COUNTERFACTUAL_TRANSPORT_MAX_SOURCES {
-        return Err(DecisionInputFault::Limit("sources"));
-    }
-    if query.event.worlds.len() > COUNTERFACTUAL_TRANSPORT_MAX_WORLDS {
-        return Err(DecisionInputFault::Limit("worlds"));
-    }
-    if query.event.event.len() + query.event.given.len() > COUNTERFACTUAL_TRANSPORT_MAX_ATOMS {
-        return Err(DecisionInputFault::Limit("atoms"));
-    }
-    if catalog.regimes.len() > COUNTERFACTUAL_TRANSPORT_MAX_REGIMES {
-        return Err(DecisionInputFault::Limit("regimes"));
     }
     if !variable_names.is_empty()
         && (variable_names.len() != n

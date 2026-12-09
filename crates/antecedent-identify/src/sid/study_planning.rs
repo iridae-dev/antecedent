@@ -82,12 +82,23 @@ use super::{
 /// operations.
 pub const STUDY_PLAN_MAX_CANDIDATES: usize = 16;
 /// Regimes one candidate study could propose under the earlier fixed ceiling. Not enforced.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const STUDY_PLAN_MAX_REGIMES_PER_CANDIDATE: usize = 8;
 /// Largest subset size under the earlier fixed ceiling. Not enforced: subsets are enumerated
 /// by increasing size as far as the operation budget pays for them, and a truncation is a
 /// budget stop with a receipt.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const STUDY_PLAN_MAX_SUBSET: usize = 3;
-/// Sufficient proposals one plan retains; evaluation ends after the last one.
+/// Sufficient proposals one plan retains; evaluation ends after the last one. This is the
+/// size of the ranked answer (the cheapest sufficient subsets come first, so further ones only
+/// add dearer alternatives), reported as [`StudyPlanStop::ProposalCap`]; the work of the plan
+/// is bounded by its operation budget and memory, not by this.
 pub const STUDY_PLAN_MAX_PROPOSALS: usize = 32;
 /// Plan limits used when the caller sets nothing: operations charged across the
 /// base decision and every subset decision, and depth. A larger declaration is

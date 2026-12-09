@@ -480,8 +480,6 @@ impl RecoveryArtifactWire {
         // Producer-side bounds: nothing is exported that a default consumer refuses.
         let defaults = RecoveryConsumeLimits::default();
         if input.requests.len() > defaults.max_requests
-            || input.observed.probabilities().len()
-                > antecedent_identify::RECOVERY_MAX_OBSERVED_CELLS
             || input.limits.operations > defaults.evaluation.operations
             || input.limits.depth > defaults.evaluation.depth
         {
@@ -642,8 +640,10 @@ impl RecoveryArtifactWire {
         if self.requests.len() > limits.max_requests {
             return Err(exceeded("request count"));
         }
-        if self.observed_law.probabilities.len() > antecedent_identify::RECOVERY_MAX_OBSERVED_CELLS
-        {
+        // The dense observed law is admitted against the consumer's memory cap, not a cell
+        // count (the same 64 bytes per cell the recovery evaluation holds).
+        let observed_bytes = (self.observed_law.probabilities.len() as u128).saturating_mul(64);
+        if observed_bytes > u128::from(memory_cap) {
             return Err(exceeded("observed-law cells"));
         }
         Ok(())

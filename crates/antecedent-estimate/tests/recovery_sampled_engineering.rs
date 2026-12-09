@@ -305,6 +305,17 @@ fn unrecoverable_pattern_adjacent_and_nonrecoverable_mgraphs_refuse() {
 }
 
 #[test]
+fn the_dense_law_is_bounded_by_the_context_work_limit_not_a_cell_count() {
+    let model = model();
+    let derivation = derive(&model);
+    let data = input(seeded_rows(500, 2));
+    let tight = ctx().with_fit_work_limit(1);
+    let error = estimate_sampled_recovery(&derivation, &data, &loose(1), &tight).unwrap_err();
+    assert_eq!(error.detail, SampledRecoveryDetail::BoundsExceeded);
+    assert!(estimate_sampled_recovery(&derivation, &data, &loose(1), &ctx()).is_ok());
+}
+
+#[test]
 fn unrecoverable_pattern_bounds_and_malformed_inputs_refuse() {
     let model = model();
     let derivation = derive(&model);

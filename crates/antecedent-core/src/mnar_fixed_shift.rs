@@ -51,7 +51,7 @@ pub struct FixedShiftSource {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum SourceError {
     /// Population or variable roles are absent or ambiguous.
-    #[error("population must be 1 to 256 bytes and treatment and outcome must be distinct")]
+    #[error("population must be nonempty and treatment and outcome must be distinct")]
     InvalidDeclaration,
     /// Subject identity occurs more than once in the source.
     #[error("subject identities must be distinct across rows")]
@@ -134,7 +134,7 @@ impl FixedShiftSource {
         treated_shift: f64,
         rows: Vec<SourceRow>,
     ) -> Result<Self, SourceError> {
-        if population.is_empty() || population.len() > 256 || treatment == outcome {
+        if population.is_empty() || treatment == outcome {
             return Err(SourceError::InvalidDeclaration);
         }
         if !treated_shift.is_finite() {
@@ -568,6 +568,15 @@ mod tests {
             ok(),
         );
         assert_eq!(empty_population.unwrap_err(), SourceError::InvalidDeclaration);
+        let long_population = FixedShiftSource::new(
+            "p".repeat(1000),
+            0,
+            1,
+            SamplingPremise::IndependentRandomizedArms,
+            0.0,
+            ok(),
+        );
+        assert!(long_population.is_ok(), "a population label has no length ceiling");
         let same_roles = FixedShiftSource::new(
             "p".into(),
             1,

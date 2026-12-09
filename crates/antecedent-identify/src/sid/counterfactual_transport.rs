@@ -103,26 +103,52 @@ pub const COUNTERFACTUAL_TRANSPORT_CONTRACT: &str =
 /// controllable set and the cells of a summation are each charged to the search budget as
 /// they are visited.
 pub const COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES: usize = 31;
-/// Worlds of one query under the earlier fixed ceiling. Not enforced by the decision: the
-/// work grows with the request and is charged to the search budget (a bound of stored
-/// artifacts only).
+/// Worlds of one query under the earlier fixed ceiling. Not enforced: the work grows with the
+/// request and is charged to the search budget.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const COUNTERFACTUAL_TRANSPORT_MAX_WORLDS: usize = 6;
 /// Atoms of the event and conditioning conjunctions under the earlier fixed ceiling. Not
 /// enforced by the decision (a bound of stored artifacts only).
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const COUNTERFACTUAL_TRANSPORT_MAX_ATOMS: usize = 16;
 /// Nodes of one conjunction's kept network under the earlier fixed ceiling. Not enforced.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const COUNTERFACTUAL_TRANSPORT_MAX_NODES: usize = 24;
 /// Source populations under the earlier fixed ceiling. Not enforced by the decision (a bound
 /// of stored artifacts only).
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const COUNTERFACTUAL_TRANSPORT_MAX_SOURCES: usize = 4;
-/// Controllable variables per source under the earlier fixed ceiling. Not enforced by the
-/// decision (a bound of stored artifacts only).
+/// Controllable variables per source under the earlier fixed ceiling. Not enforced.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const COUNTERFACTUAL_TRANSPORT_MAX_CONTROLLABLE: usize = 4;
 /// Catalog regimes under the earlier fixed ceiling. Not enforced by the decision (a bound of
 /// stored artifacts only).
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const COUNTERFACTUAL_TRANSPORT_MAX_REGIMES: usize = 64;
 /// Former ceiling on the joint level cells of the variables a derivation sums over. No longer
 /// enforced: a summation is quoted from the caller's search budget.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the search budget bounds the work; removed in 4.0"
+)]
 pub const COUNTERFACTUAL_TRANSPORT_MAX_SUM_CELLS: usize = 1 << 16;
 /// Nesting of the binary consistency complement tried first. A derivation that fails with a
 /// complement left untried at this nesting is retried one level deeper, on the same budget,

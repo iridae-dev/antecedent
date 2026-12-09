@@ -73,9 +73,12 @@ use crate::util::BootstrapSeResult;
 
 /// Distinct treatment values always treated as arms; a larger sample admits `n / 4` (an average
 /// of four rows per arm), so only a treatment with nearly unique values is read as continuous.
+/// This is the classification of a treatment as discrete or continuous by data adequacy, not
+/// a size limit; nothing is refused for exceeding it.
 pub(crate) const MAX_TREATMENT_LEVELS: usize = 32;
 /// Per-mediator distinct-value count up to which [`FrontDoorOutcomeModel::Auto`] always
-/// selects the saturated cell-mean model; a larger sample admits `sqrt(n)` levels.
+/// selects the saturated cell-mean model; a larger sample admits `sqrt(n)` levels. This is a
+/// model-selection rule (a saturated cell needs rows to fill it), not a size limit.
 pub(crate) const MAX_SATURATED_MEDIATOR_LEVELS: usize = 16;
 
 /// Stable id of the positivity requirement checked by the saturated model.

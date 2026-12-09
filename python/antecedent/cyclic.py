@@ -1858,7 +1858,7 @@ class CyclicGraph:
             ci="parcorr",
             alpha=0.05,
             max_cond_size=self.nodes,
-            pds_max_nodes=10_000,
+            pds_max_nodes=None,
         )
 
 
@@ -1873,7 +1873,7 @@ def _discovery_request(
     ci: str,
     alpha: float,
     max_cond_size: int,
-    pds_max_nodes: int,
+    pds_max_nodes: int | None,
     execution: Execution | None = None,
 ) -> PreparedCyclicFamily:
     assert execution is not None
@@ -1912,7 +1912,7 @@ def discover_cyclic(
     ci: str = "parcorr",
     alpha: float = 0.05,
     max_cond_size: int | None = None,
-    pds_max_nodes: int = 10_000,
+    pds_max_nodes: int | None = None,
     execution: Execution | None = None,
 ) -> PreparedCyclicFamily:
     """FCI for cyclic equivalence classes with the chosen existing CI procedure.
