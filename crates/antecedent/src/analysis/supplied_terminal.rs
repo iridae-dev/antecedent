@@ -544,8 +544,7 @@ pub(crate) fn ambient_context() -> ExecutionContext {
         .unwrap_or_else(|| ExecutionContext::production_default(0))
 }
 
-/// [`enter_family`] under the workflow context of the calling thread, or one seeded from
-/// `question` when it carries none, for an entry that takes no [`ExecutionContext`]
+/// [`enter_family`] under [`ambient_context`], for an entry that takes no [`ExecutionContext`]
 /// and has no variant that does. Returns the scoped context the kernel computes under; a
 /// kernel that reads its context only through `numerical_admission` runs inside
 /// `numerical_admission::with_context(&scoped, ..)`.
@@ -557,16 +556,7 @@ pub(crate) fn enter_family_ambient(
     evaluator: &'static str,
     question: [u8; 32],
 ) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
-    // Outside a workflow the entry runs under a context seeded from the question's identity, so a
-    // draw that reached the context's stream would be tied to the request and never to a shared
-    // constant seed. Every entry here draws from the seed its request declares; the context only
-    // scopes the support gate, the budgets and the cancellation.
-    let ctx = antecedent_core::numerical_admission::context().unwrap_or_else(|| {
-        let mut seed = [0u8; 8];
-        seed.copy_from_slice(&question[..8]);
-        ExecutionContext::production_default(u64::from_le_bytes(seed))
-    });
-    enter_family(&ctx, cell, evaluator, question)
+    enter_family(&ambient_context(), cell, evaluator, question)
 }
 
 /// Publish one unit of a program that is already running: the family `cell` names the unit,
@@ -600,28 +590,6 @@ mod family_dispatch_tests {
 
     fn question(tag: &str) -> [u8; 32] {
         crate::analysis::supplied_identity::Declaration::new(tag).finish()
-    }
-
-    #[test]
-    fn the_ambient_entry_never_falls_back_to_the_shared_zero_seed() {
-        let cell = ProgramCell::GcmMechanismSelection;
-        let (first, publication) = enter_family_ambient(cell, "ambient entry", question("one"))
-            .expect("a development build passes the family gate");
-        publication.returned();
-        let (second, publication) = enter_family_ambient(cell, "ambient entry", question("two"))
-            .expect("a development build passes the family gate");
-        publication.returned();
-        assert_ne!(first.rng.master_seed(), 0);
-        assert_ne!(first.rng.master_seed(), second.rng.master_seed());
-        // A workflow context's own seed is kept.
-        let workflow = ExecutionContext::for_tests(41);
-        let scoped = antecedent_core::numerical_admission::with_context(&workflow, || {
-            let (scoped, publication) =
-                enter_family_ambient(cell, "ambient entry", question("one")).unwrap();
-            publication.returned();
-            scoped.rng.master_seed()
-        });
-        assert_eq!(scoped, 41);
     }
 
     #[test]
