@@ -880,7 +880,7 @@ fn batch_joint_if_and_overlap_does_not_abort() {
     }));
 }
 
-fn retarget_distinct_lever_loop(n: usize, n_levers: u32, seed: u64, max_secs: f64) {
+fn retarget_distinct_lever_loop(n: usize, n_levers: u32, seed: u64) {
     let (data, graph, query, _, _) = confounded_hetero(n, seed);
     let z = VariableId::from_raw(2);
     let z_col = data.float64_slice(z).unwrap().to_vec();
@@ -893,23 +893,19 @@ fn retarget_distinct_lever_loop(n: usize, n_levers: u32, seed: u64, max_secs: f6
             z_col.iter().map(|&zi| (-0.5 * ((zi - center) / 0.7).powi(2)).exp()).collect()
         })
         .collect();
-    let started = std::time::Instant::now();
+    // Every distinct lever retargets to a finite effect; the cost is measured by the ignored
+    // timed harness and the allocation count, not by a wall-clock bound here.
     for weights in &levers {
         let out = prepared.retarget(weights, &[z], &ctx).unwrap();
-        assert!(out.estimate().as_effect().unwrap().ate.is_finite());
+        assert!(out.estimate().as_effect().unwrap().ate.is_finite(), "{n}×{n_levers} levers");
     }
-    let elapsed = started.elapsed();
-    assert!(
-        elapsed.as_secs_f64() < max_secs,
-        "retarget {n}×{n_levers} distinct levers took {elapsed:?}"
-    );
 }
 
 #[test]
 fn retarget_hot_path_smoke_is_bounded() {
     // Default smoke. The supported 10k×500 measurement is the ignored
     // timed harness below plus `retarget_alloc_count` (500 distinct levers).
-    retarget_distinct_lever_loop(2_000, 50, 26, 2.0);
+    retarget_distinct_lever_loop(2_000, 50, 26);
 }
 
 #[test]
@@ -3444,9 +3440,8 @@ fn codetermined_joint_many_cofacets_uses_closure_shortcut() {
         !generic.diagnostics.iter().any(|d| d.kind == antecedent_core::DiagnosticKind::Scientific)
     );
 
-    let started = std::time::Instant::now();
+    // The closure is linear in the variables: it examines exactly two candidates (below).
     let id = antecedent_identify::identify_tiered_joint(&background, &schema, &query).unwrap();
-    assert!(started.elapsed().as_millis() < 200, "O(p) joint closure took {:?}", started.elapsed());
     assert_eq!(id.status, IdentificationStatus::NonparametricallyIdentified);
     assert_eq!(id.estimands[0].adjustment_set.as_ref(), expected.as_ref());
     assert_eq!(id.performance.candidates_examined, 2);

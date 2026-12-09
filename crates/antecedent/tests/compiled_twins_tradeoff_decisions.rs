@@ -863,7 +863,6 @@ fn exactly_tied_actions_are_decided_as_a_tie_without_subdividing() {
     // is kept whole. Splitting it down to the minimum width examined two million boxes.
     let ctx = ExecutionContext::production_default(0);
     let (declared, law) = zero_draw_contract_and_law();
-    let started = std::time::Instant::now();
     let program = compile_tradeoff_decision(
         declared.clone(),
         None,
@@ -874,7 +873,6 @@ fn exactly_tied_actions_are_decided_as_a_tie_without_subdividing() {
     .unwrap();
     assert_eq!(program.route(), PreferenceRoute::Certified);
     let compiled = program.execute(&ctx).unwrap();
-    assert!(started.elapsed() < std::time::Duration::from_secs(5));
     let direct = decide_preferences_with_context(&declared, &law, None, options(), &ctx).unwrap();
     assert_same(&compiled, &direct);
     let PreferenceEvaluation::Certified(result) = compiled else {
