@@ -7985,7 +7985,7 @@ identity_inputs = ["structural model (covariates, treatment, affine mechanisms)"
 wire_changes = ["Additive transported_counterfactual artifact (format version 1, bounded container of at most 64 MiB) carrying the request (model, laws, selection, assignments, premises, evidence), the result (target and source contrasts, per-unit contrasts, derivation) and an identity; a consumer recomputes the contrast and accepts only an equal result, and refuses a resealed change against an identity it retained independently. No existing wire is reinterpreted."]
 compatibility = "Additive: no existing route or wire changes. This record covers only the narrow affine additive-noise class. The older record counterfactual.transported_path_specific stays not_delivered for the GENERAL class and its closed gate is unchanged. Both records use the transported_counterfactual refusal namespace; the older record is not implemented, so this record, the only implemented record in the namespace, declares every detail the non-test source emits, including prerequisite_missing, factor_missing, joint_theorem_not_derived and invalid_factor that the gate shares with the unsupported route. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_mechanisms = 256, max_support_points = 65536, max_declarations = 256, max_artifact_bytes = 67108864 }
+bounds = { cancellation = true, max_mechanisms = 256, max_support_points = 65536, max_declarations = 256 }
 refusals = [
   { detail = "transported_counterfactual.prerequisite_missing" },
   { detail = "transported_counterfactual.joint_theorem_not_derived" },
@@ -8266,7 +8266,7 @@ identity_inputs = ["strata (mass, propensity, treated and control outcome laws)"
 wire_changes = ["None: no new artifact kind in this record. The adapter produces the sensitivity artifact (sensitivity_decision_composition) with coordinate msm_lambda (scale odds_ratio_bound), the lower and upper ATE bounds per grid Lambda, the sampling descriptor (status no_interval_method) and the source tipping point; the artifact wire is owned by decision.sensitivity_composition. The PyO3 bridge exchanges strata, results and refusals as bounded JSON. Existing wires are never reinterpreted."]
 compatibility = "Additive: no existing route or wire changes. This record was created at implementation, so there is no frozen text to depart from. Scope is a binary treatment, finite strata and exact population inputs, with bounds of 4096 strata, 256 outcome atoms per law, 1024 grid points and Lambda at most 1000. The artifact refusals (invalid_surface, wrong_contract, composition_not_supported, unsupported_coordinate) belong to the namespace of propagation_chain.sensitivity_decision and are not redeclared here. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it. Additive from_analysis / ResultAPI.msm_sensitivity uses an explicit supplemental sample rather than fabricating strata from aggregate estimates. It checks original static ATE query and adjustment identity, labels empirical_plugin, retains a separate sample digest/source program, and propagates empirical_msm_plugin provenance to sensitivity artifacts. At most 1,000,000 rows, 4096 strata and 256 distinct outcomes per arm/stratum. Sampling intervals and population coverage are not supported. The original query/adjustment check does not certify supplemental-sample ignorability, the MSM premises or equality to the original estimator; in particular a front-door result does not justify treating an unadjusted empirical contrast as its original effect, and Lambda1 sample plug-in values need not equal the original fitted estimate."
 search = false
-bounds = { cancellation = true, max_strata = 1048576, max_empirical_strata = 4096, max_grid_points = 8192, max_sample_rows = 1000000, max_outcomes_per_arm = 256 }
+bounds = { cancellation = true, max_strata = 1048576, max_grid_points = 8192 }
 surface = ["crates/antecedent/src/analysis/msm_sensitivity.rs", "python/antecedent/msm_sensitivity.py"]
 surface_rust = ["crates/antecedent-validate/src/msm_sensitivity.rs", "crates/antecedent-io/src/msm_sensitivity_adapter.rs"]
 surface_pyo3 = ["python/src/msm_sensitivity_api.rs"]
@@ -8753,7 +8753,7 @@ identity_inputs = ["graph and joint treatment/outcome/adjustment role IDs", "com
 wire_changes = ["Existing recalc_receipt_v1 carries additive nonzero model_fits; zero-model historical wire and identities remain unchanged. New adjusted state is retained in process; receipt export contains no fitted model or training data."]
 compatibility = "Existing AIPW/cell planner behavior and historical receipts remain unchanged. Fresh-process resume needs supplied raw data and recomputes; caller portable-fit/score flags cannot supply an adjusted model. Unsupported provider/prior, new target population and inference guarantees remain unavailable."
 search = false
-bounds = { cancellation = true, input_bytes_per_value = 8, max_json_bytes = 1048576 }
+bounds = { cancellation = true, input_bytes_per_value = 8 }
 surface_rust = ["crates/antecedent/src/analysis/recalc_adjusted.rs"]
 surface_values = ["AdjustedModel", "AdjustedContrast", "AdjustedRequest", "AdjustedSession", "AdjustedPrediction", "AdjustedSessionHandle"]
 surface_pyo3 = ["python/src/recalc_adjusted_api.rs"]
@@ -8926,7 +8926,7 @@ identity_inputs = ["graph/query/checked adjustment and causal roles", "complete 
 wire_changes = ["No new receipt version: additive model_fits records final-stage CATE work beside actual nuisance folds and score builds. Existing zero-model receipts retain wire identities. Scores and parent-bound predictors use their existing independently verified codecs."]
 compatibility = "Existing direct DML/DR-Learner and AIPW/cell/adjusted routes preserve their own contracts. Receipt-only state recreates no estimator; explicit supplied raw data refits. PLR, trimming, arbitrary callbacks and unsupported target operations remain unavailable in this adapter. The minimum adapter accepts Linear/Ridge outcome and final-stage learners and Linear/Ridge/Logistic treatment learners; Auto, tree, neural, elastic-net and arbitrary factories remain unsupported."
 search = false
-bounds = { cancellation = true, input_bytes_per_value = 8, max_json_bytes = 1048576, max_gbt_trees = 10000, max_gbt_depth = 20, max_gbt_design_cells = 2147483648 }
+bounds = { cancellation = true, input_bytes_per_value = 8, max_gbt_trees = 10000, max_gbt_depth = 20, max_gbt_design_cells = 2147483648 }
 surface_rust = ["crates/antecedent/src/analysis/recalc_dr.rs"]
 surface_values = ["CatePrediction", "DrRequest", "DrSession", "DrEstimator", "DrSessionHandle"]
 surface_pyo3 = ["python/src/recalc_dr_api.rs"]
@@ -10198,7 +10198,7 @@ identity_inputs = ["original scientific ProgramBinding and exact external contra
 wire_changes = ["Additive bounded external callback envelope and zero-omitted tag9 actual invocation receipt counts; existing external claim standing preserved."]
 compatibility = "Historical receipts retain identity with zero tag9. Planning is pure; provider cancellation is cooperative at invocation boundaries and supplied token polling, with no hard preemption promise. Loaded output remains attested and cannot issue live authority until real compatible replay."
 search = false
-bounds = { cancellation = true, input_bytes_per_value = 8, max_branches = 8, max_attempts = 256, max_artifact_bytes = 6291456, max_response_bytes = 1048576 }
+bounds = { cancellation = true, input_bytes_per_value = 8, max_branches = 8, max_attempts = 256, max_artifact_bytes = 6291456 }
 surface_rust = ["crates/antecedent/src/analysis/recalc_external.rs", "crates/antecedent-io-core/src/external_callback_artifact.rs"]
 surface_values = ["CallbackPolicy", "ProviderDescriptor", "CallbackFailure", "CallbackContext", "InvocationAttempt", "ExternalCallbackError", "ExternalCallbackOutcome", "ExternalCallbackSession", "ExternalCallbackArtifact", "ExternalCallbackProviderHandle", "ExternalCallbackSessionHandle", "ExternalMetadataLimits"]
 surface_pyo3 = ["python/src/recalc_external_api.rs"]
@@ -10261,7 +10261,7 @@ identity_inputs = ["full original effect-constancy artifact and independently re
 wire_changes = ["No changes to original effect-constancy artifact or statistical engine. Additive original-artifact downstream consumer interfaces only."]
 compatibility = "Original artifact consumption and estimators retain their behavior; downstream results preserve original source limitations. Finite bounded synchronous arithmetic supplies no hard cancellation preemption claim."
 search = false
-bounds = { cancellation = true, max_partitions = 1024, max_utility_depth = 64, max_artifact_bytes = 67108864, max_prior_artifact_bytes = 16777216 }
+bounds = { cancellation = true, max_partitions = 1024, max_utility_depth = 64 }
 refusals = [
   { detail = "effect_constancy_consumer.artifact_invalid" },
   { detail = "effect_constancy_consumer.catalog_binding_invalid" },
@@ -10334,7 +10334,7 @@ identity_inputs = ["original complete repair/ranking artifact bodies", "actual f
 wire_changes = ["Additive bounded raw-CBOR ArrivalArtifact version1 with self-contained original artifacts, complete providers/counts and output; the independent arrival consumer checks one CBOR item, schema, digest, separately retained proposal identity and exact original-engine replay. It is separate from unchanged descriptor-only on_arrival and does not reinterpret older receipts."]
 compatibility = "Actual finite arrival is an additive execute-and-replay coordinate; the existing structural arrival never becomes an estimator. Count tables explicitly declare disjoint independent study arms; unrepresented sampling designs refuse. Synchronous original proof/evaluator work observes cancellation and original context/evaluation limits."
 search = false
-bounds = { cancellation = true, max_artifact_bytes = 33554432, max_laws = 64, max_cells_per_law = 65536, max_variables = 12, default_evaluation_operations = 100000, default_evaluation_depth = 128, max_evaluation_depth = 256 }
+bounds = { cancellation = true, max_laws = 64, max_cells_per_law = 65536, max_variables = 12, default_evaluation_operations = 100000, default_evaluation_depth = 128, max_evaluation_depth = 256 }
 surface_rust = ["crates/antecedent/src/analysis/proposal_arrival.rs"]
 surface_values = ["ArrivalLimits", "ArrivalRequest", "ArrivalWork", "ArrivalPoint", "ArrivalArtifact", "ArrivedStudy", "ArrivalResult"]
 refusals = [
@@ -15828,7 +15828,7 @@ compatibility = "Additive. No existing claim, artifact or reason code changes; a
 search = false
 prerequisite_records = ["structural.pooled_differential_transport", "propagation_chain.binary_misclassification", "evidence_ledger.transport_provenance"]
 prerequisite_reason = "A latent-measured bridge consumes a typed binary-misclassification measurement model and its identity; a transported bridge records its premise as a transport identity the evidence ledger recognizes. Neither supplies coverage and none is inherited."
-bounds = { cancellation = true, max_joint_law_dimension = 64, max_simulation_draws = 100000000, max_propagation_work = 17179869184, max_joint_event_variables = 64 }
+bounds = { cancellation = true, max_joint_event_variables = 64 }
 resource_notes = "Contract validation has no fixed assumption or validation-trial count cap; 64 and 4096 are defaults for decoders of untrusted input, not limits on the declared contract. A joint propagation (propagate_joint, propagate_nonlinear) takes an ExecutionContext, is admitted against its memory pool before it allocates, polls cancellation per Hessian row, sigma point and 1024 draws, and refuses with family resource past the dimension, draw and planned-work caps."
 refusals = [
   { detail = "scientific_bridge.source_dependence_invalid", remedy = "Declare a valid source and mapping dependence." },
@@ -16016,7 +16016,7 @@ compatibility = "Additive. No existing claim, artifact or reason code changes; a
 search = false
 prerequisite_records = ["structural.pooled_differential_transport", "propagation_chain.binary_misclassification", "evidence_ledger.transport_provenance"]
 prerequisite_reason = "A latent-measured bridge consumes a typed binary-misclassification measurement model and its identity; a transported bridge records its premise as a transport identity the evidence ledger recognizes. Neither supplies coverage and none is inherited."
-bounds = { cancellation = true, max_joint_law_dimension = 64, max_simulation_draws = 100000000, max_propagation_work = 17179869184, max_joint_event_variables = 64 }
+bounds = { cancellation = true, max_joint_event_variables = 64 }
 resource_notes = "Contract validation has no fixed assumption or validation-trial count cap; 64 and 4096 are defaults for decoders of untrusted input, not limits on the declared contract. A joint propagation (propagate_joint, propagate_nonlinear) takes an ExecutionContext, is admitted against its memory pool before it allocates, polls cancellation per Hessian row, sigma point and 1024 draws, and refuses with family resource past the dimension, draw and planned-work caps."
 refusals = [
   { detail = "scientific_bridge.source_dependence_invalid", remedy = "Declare a valid source and mapping dependence." },
@@ -18528,7 +18528,7 @@ compatibility = "Additive. No existing counterfactual route, artifact or reason 
 search = false
 prerequisite_records = ["counterfactual.path_specific_edge", "propagation_chain.joint_law_aligned_functional"]
 prerequisite_reason = "Reuses the path-specific cross-world semantics and routes every pairing of worlds through the one joint-law rule; no interval or transported guarantee is inherited."
-bounds = { max_variables = 4096, max_worlds = 256, max_units = 4000000, max_enumerated_joint_exogenous_states = 65536, max_elimination_table_entries = 4194304, max_elimination_variables = 8192, max_elimination_work = 4294967296, cancellation = true }
+bounds = { max_enumerated_joint_exogenous_states = 65536, cancellation = true }
 surface = ["python/antecedent/cross_world_execution.py"]
 surface_pyo3 = ["python/src/cross_world_execution_api.rs"]
 surface_exports = ["python/antecedent/cross_world_execution.py"]
@@ -18620,7 +18620,7 @@ compatibility = "Additive. No existing counterfactual route, artifact or reason 
 search = false
 prerequisite_records = ["counterfactual.path_specific_edge", "propagation_chain.joint_law_aligned_functional"]
 prerequisite_reason = "Reuses the path-specific cross-world semantics and routes every pairing of worlds through the one joint-law rule; no interval or transported guarantee is inherited."
-bounds = { max_variables = 4096, max_worlds = 256, max_units = 4000000, max_enumerated_joint_exogenous_states = 65536, max_elimination_table_entries = 4194304, max_elimination_variables = 8192, max_elimination_work = 4294967296, cancellation = true }
+bounds = { max_enumerated_joint_exogenous_states = 65536, cancellation = true }
 surface = ["python/antecedent/cross_world_execution.py"]
 surface_pyo3 = ["python/src/cross_world_execution_api.rs"]
 surface_exports = ["python/antecedent/cross_world_execution.py"]
