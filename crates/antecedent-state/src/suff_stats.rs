@@ -117,8 +117,9 @@ pub struct LinearOlsSuffStats {
     invalidated: bool,
 }
 
-/// Most predictor columns one OLS sufficient-statistic block holds: its Gram matrix is
-/// quadratic in the width.
+/// Retired width cap, no longer read: the Gram matrix is quadratic in the width and is checked
+/// against the workflow's memory limit instead (see [`LinearOlsSuffStats::new`]).
+#[deprecated(note = "no longer enforced: the block is admitted against the memory limit")]
 pub const MAX_OLS_COLUMNS: usize = 4096;
 
 impl LinearOlsSuffStats {
@@ -126,18 +127,26 @@ impl LinearOlsSuffStats {
     ///
     /// # Errors
     ///
-    /// `ncols` exceeds [`MAX_OLS_COLUMNS`] (the Gram matrix is quadratic in it), or `ncols²`
-    /// or `(ncols + 1)²` does not fit in `usize`.
+    /// The Gram matrix and joint scatter (quadratic in `ncols`) are not admitted by the
+    /// workflow's memory limit, or `ncols²` or `(ncols + 1)²` does not fit in `usize`.
     pub fn new(ncols: usize) -> Result<Self, StateError> {
-        if ncols > MAX_OLS_COLUMNS {
-            return Err(StateError::Shape(format!(
-                "ols dimension {ncols} exceeds the bound of {MAX_OLS_COLUMNS}"
-            )));
-        }
         let gram = square_len(ncols, "ols gram dimension overflow")?;
         let joint_dim = ncols
             .checked_add(1)
             .ok_or_else(|| StateError::Shape("ols joint dimension overflow".into()))?;
+        // The Gram and the joint scatter are each quadratic in the width: check that the
+        // workflow's memory pool can fund them before allocating (no context, nothing charged).
+        let cells = gram
+            .checked_add(square_len(joint_dim, "ols joint dimension overflow")?)
+            .and_then(|cells| cells.checked_add(ncols))
+            .and_then(|cells| cells.checked_mul(size_of::<f64>()))
+            .and_then(|bytes| u64::try_from(bytes).ok())
+            .ok_or_else(|| StateError::Shape("ols block size overflow".into()))?;
+        if let Some(Err(error)) = antecedent_core::numerical_admission::acquire(cells) {
+            return Err(StateError::Shape(format!(
+                "ols dimension {ncols} is not admitted by the memory limit: {error}"
+            )));
+        }
         Ok(Self {
             ncols,
             xtx: vec![0.0; gram],

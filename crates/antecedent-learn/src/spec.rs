@@ -67,18 +67,21 @@ impl Default for ElasticNetSpec {
     }
 }
 
-/// Most trees a gradient-boosted spec admits. Forust cannot be interrupted mid-fit, so the
-/// work a started fit does is bounded by refusing larger specs before it starts.
+/// Retired tree-count cap, no longer read: a boosted fit's working set is admitted against the
+/// context's memory limit and its work is charged against the composition work limit.
+#[deprecated(note = "no longer enforced: a boosted fit is bounded by the execution budget")]
 pub const MAX_GBT_TREES: u32 = 10_000;
 
-/// Deepest tree a gradient-boosted spec admits. A tree holds up to `2^(depth + 1)` nodes, so
-/// the depth bounds the memory one tree can take.
+/// Retired depth cap, no longer read: a tree's node count is bounded by the rows it can split
+/// and admitted against the context's memory limit.
+#[deprecated(note = "no longer enforced: a boosted fit is bounded by the execution budget")]
 pub const MAX_GBT_DEPTH: u32 = 20;
 
 /// Gradient-boosted trees (Forust in F). Public name is not the provider.
 ///
-/// `trees` is at most [`MAX_GBT_TREES`] and `depth` at most [`MAX_GBT_DEPTH`];
-/// [`LearnerSpec::validate`] refuses a larger spec as [`LearnError::ResourceLimit`].
+/// The size of a fit is bounded by the execution's memory limit and composition work limit,
+/// not by a cap on `trees` or `depth`; the fit refuses as [`LearnError::ResourceLimit`] or
+/// [`LearnError::Admission`] when the budget cannot fund it.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct GbtSpec {
@@ -208,21 +211,6 @@ fn valid_f32_rate(rate: f64) -> bool {
     rate.is_finite() && rate32.is_finite() && rate32 > 0.0
 }
 
-/// Refuse a boosted-tree spec above the declared tree or depth limit.
-fn check_gbt_limits(spec: GbtSpec) -> Result<(), LearnError> {
-    if spec.trees > MAX_GBT_TREES {
-        return Err(LearnError::ResourceLimit {
-            message: "gradient-boosted trees above the tree limit",
-        });
-    }
-    if spec.depth > MAX_GBT_DEPTH {
-        return Err(LearnError::ResourceLimit {
-            message: "gradient-boosted trees above the depth limit",
-        });
-    }
-    Ok(())
-}
-
 impl LearnerSpec {
     /// Stable exact-parameter identity, shared by compilation and provider caches.
     #[must_use]
@@ -259,12 +247,8 @@ impl LearnerSpec {
 
     /// Validate configuration independently of feature availability or task coercion.
     /// # Errors
-    /// Nonfinite, negative, or otherwise invalid hyperparameters; a boosted-tree spec above
-    /// [`MAX_GBT_TREES`] trees or [`MAX_GBT_DEPTH`] levels is [`LearnError::ResourceLimit`].
+    /// Nonfinite, negative, or otherwise invalid hyperparameters.
     pub fn validate(self) -> Result<(), LearnError> {
-        if let Self::GradientBoostedTrees(s) = self {
-            check_gbt_limits(s)?;
-        }
         let valid = match self {
             Self::Ridge(s) => s.lambda.is_finite() && s.lambda >= 0.0,
             Self::Logistic(s) => s.ridge_lambda.is_finite() && s.ridge_lambda >= 0.0,
@@ -551,17 +535,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gbt_spec_refuses_one_past_the_tree_and_depth_limits() {
-        let at_limit = GbtSpec { trees: MAX_GBT_TREES, depth: MAX_GBT_DEPTH, learning_rate: 0.1 };
-        assert!(LearnerSpec::GradientBoostedTrees(at_limit).validate().is_ok());
-        let too_many = GbtSpec { trees: MAX_GBT_TREES + 1, ..at_limit };
-        let too_deep = GbtSpec { depth: MAX_GBT_DEPTH + 1, ..at_limit };
-        for spec in [too_many, too_deep] {
-            let error = LearnerSpec::GradientBoostedTrees(spec).validate().unwrap_err();
-            assert!(matches!(error, LearnError::ResourceLimit { .. }), "{error:?}");
-            assert!(error.is_resource_limit());
-        }
-        let zero = GbtSpec { trees: 0, ..at_limit };
+    fn gbt_spec_size_is_not_capped_by_validate() {
+        let big = GbtSpec { trees: 1_000_000, depth: 64, learning_rate: 0.1 };
+        assert!(LearnerSpec::GradientBoostedTrees(big).validate().is_ok());
+        let zero = GbtSpec { trees: 0, ..big };
         let error = LearnerSpec::GradientBoostedTrees(zero).validate().unwrap_err();
         assert!(!error.is_resource_limit());
     }

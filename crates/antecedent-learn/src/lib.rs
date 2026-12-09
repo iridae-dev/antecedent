@@ -85,6 +85,7 @@ pub use prior_regression::GaussianPriorRegression;
 pub(crate) use ridge::RidgeLearner;
 #[cfg(test)]
 pub(crate) use spec::FOREST_PROBABILITY_MIN_LEAF;
+#[allow(deprecated, reason = "the retired caps stay exported until the next major version")]
 pub use spec::{
     DevicePolicy, ElasticNetSpec, ForestSpec, GbtSpec, LearnerSpec, LinearSpec, LogisticSpec,
     MAX_GBT_DEPTH, MAX_GBT_TREES, NeuralSpec, RidgeSpec, resolve, resolve_for,
