@@ -432,6 +432,8 @@ class AteAnalysisResult:
     posterior_backend: str | None
     posterior_artifact: list[int] | None
     diagnostics: list[str]
+    # Structured key/value fields of each diagnostic, aligned with ``diagnostics``.
+    diagnostic_fields: list[list[tuple[str, str]]]
     # One ``(route, outcome, failed, unevaluable_mass)`` row per ``route.*`` diagnostic; the
     # mass is ``None`` when the route did not report one.
     route_diagnostics: list[tuple[str, str, bool, float | None]]

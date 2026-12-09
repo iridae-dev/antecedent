@@ -1779,6 +1779,10 @@ def _wrap_ate(
             resampling=_resampling_from_raw(getattr(sec_performance, "resampling", None)),
         ),
         diagnostics=list(raw.diagnostics),
+        diagnostic_fields=tuple(
+            {str(key): str(value) for key, value in fields}
+            for fields in getattr(raw, "diagnostic_fields", ())
+        ),
         route_diagnostics=tuple(
             {"route": route, "outcome": outcome, "failed": failed, "unevaluable_mass": mass}
             for route, outcome, failed, mass in getattr(raw, "route_diagnostics", ())
