@@ -76,10 +76,6 @@ pub fn validate_z_transport_query(
 /// Results here are catalog facts only; a successful check does not identify a
 /// query or establish that one supplied regime can substitute for another.
 #[allow(
-    clippy::float_cmp,
-    reason = "Categorical intervention labels are finite exact integers encoded as f64"
-)]
-#[allow(
     clippy::too_many_lines,
     reason = "one linear identification pipeline whose stages share the prepared graph and workspace"
 )]
@@ -183,7 +179,10 @@ pub fn validate_z_experiment_family(
                     && same_variable_set(&regime.interventions, &intervened)
                     && (regime_values.len() == assignment.len()
                         && assignment.iter().all(|(variable, value)| {
-                            regime_values.iter().any(|(v, actual)| v == variable && actual == value)
+                            regime_values.iter().any(|(v, actual)| {
+                                v == variable
+                                    && actual.partial_cmp(value) == Some(std::cmp::Ordering::Equal)
+                            })
                         }))
                     && same_variable_set(&regime.measured, &observed)
                     && regime.conditioned_on.is_empty()

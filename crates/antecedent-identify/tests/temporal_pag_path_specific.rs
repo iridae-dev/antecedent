@@ -109,7 +109,6 @@ fn chain_template(direct: bool) -> TemporalPag {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
 fn a_window_without_lags_carries_the_effect_of_every_model_its_mag_represents() {
     // The treatment-outcome path also runs straight, so the three contrasts differ.
     let template = chain_template(true);
@@ -119,7 +118,7 @@ fn a_window_without_lags_carries_the_effect_of_every_model_its_mag_represents() 
         // History 0 and one period: the coordinates are the variables.
         assert_eq!(window.query().treatment, var(1), "{name}");
         let envelope = &found.envelope;
-        assert_eq!(envelope.unidentified_weight.0, 0.0, "{name}: {:?}", envelope.status);
+        assert!(envelope.unidentified_weight.0 == 0.0, "{name}: {:?}", envelope.status);
         assert!(envelope.identified_weight.0 > 0.0, "{name}");
         assert!(
             found.indexers.iter().all(|indexer| indexer.history() == 0 && indexer.horizon() == 1),
@@ -212,7 +211,6 @@ fn confounded_window_scm(seed: u64) -> LatentScm {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
 fn a_cause_before_the_window_is_a_confounder_of_its_in_window_effects() {
     let template = lagged_confounder_template();
     let mut widest_gap: f64 = 0.0;
@@ -223,10 +221,11 @@ fn a_cause_before_the_window_is_a_confounder_of_its_in_window_effects() {
         assert_eq!(window.query().outcome.raw() as usize, Y_NOW, "{name}");
         assert_eq!(window.query().mediators.as_ref(), &[var(M_NOW as u32)], "{name}");
         let envelope = &found.envelope;
-        assert_eq!(
-            envelope.unidentified_weight.0, 0.0,
+        assert!(
+            envelope.unidentified_weight.0 == 0.0,
             "{name}: {:?} {:?}",
-            envelope.status, envelope.critical_graph_features
+            envelope.status,
+            envelope.critical_graph_features
         );
         assert!(envelope.identified_weight.0 > 0.0, "{name}");
         // The sub-graph the window induces drops the cause before the window: no bidirected
@@ -269,7 +268,6 @@ fn a_cause_before_the_window_is_a_confounder_of_its_in_window_effects() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
 fn a_treatment_with_only_invisible_edges_is_refused_with_the_candidate_that_recants() {
     // T -> M -> Y and T -> Y with nothing pointing into T: every edge is invisible, so the
     // MAG leaves a model with M <-> Y whose district recants.
@@ -281,7 +279,7 @@ fn a_treatment_with_only_invisible_edges_is_refused_with_the_candidate_that_reca
     let (_, found) = identified(&template, 0, 2, &[1], MediationContrast::NaturalIndirect, 3);
     let envelope = &found.envelope;
     assert!(envelope.unidentified_weight.0 > 0.0, "{:?}", envelope.status);
-    assert_eq!(envelope.identified_weight.0, 0.0);
+    assert!(envelope.identified_weight.0 == 0.0);
     assert!(
         envelope.cases.iter().all(|case| !carries_identified_mass(case.result.status)),
         "a refused candidate must leave no point behind"

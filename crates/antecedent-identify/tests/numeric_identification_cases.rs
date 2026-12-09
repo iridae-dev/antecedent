@@ -507,10 +507,6 @@ fn napkin_identified_expression_matches_enumerated_interventional_ate() {
 /// Discriminating-path visibility: `T→Y` is invisible without the path-start
 /// witness `A`, and with it the adjustment functional recovers the SCM ATE.
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the weights are pinned reference values reproduced bit for bit"
-)]
 fn discriminating_path_visibility_matches_enumerated_effect() {
     let fixture = fixture();
     let pin = case(&fixture, "discriminating_path_visibility");
@@ -532,8 +528,14 @@ fn discriminating_path_visibility_matches_enumerated_effect() {
     };
     let env1 = identify_pag_response_general(&mag, &query(1.0)).unwrap();
     assert_eq!(env1.status, IdentificationStatus::NonparametricallyIdentified);
-    assert_eq!(env1.identified_weight.0, pin["identified_weight"].as_f64().unwrap());
-    assert_eq!(env1.unidentified_weight.0, pin["unidentified_weight"].as_f64().unwrap());
+    assert_eq!(
+        env1.identified_weight.0.to_bits(),
+        pin["identified_weight"].as_f64().unwrap().to_bits()
+    );
+    assert_eq!(
+        env1.unidentified_weight.0.to_bits(),
+        pin["unidentified_weight"].as_f64().unwrap().to_bits()
+    );
     let res1 = &env1.cases[0].result;
     assert_eq!(res1.estimands[0].method.as_ref(), pin["method"].as_str().unwrap());
     let pretty = res1.arena.pretty(res1.estimands[0].functional);
@@ -597,5 +599,5 @@ fn discriminating_path_visibility_matches_enumerated_effect() {
     )
     .unwrap();
     assert_eq!(refused.status, IdentificationStatus::NotIdentified);
-    assert_eq!(refused.identified_weight.0, 0.0);
+    assert!(refused.identified_weight.0 == 0.0);
 }

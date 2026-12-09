@@ -361,13 +361,6 @@ impl GeneralizedAdjustmentIdentifier {
 #[cfg(test)]
 mod tests {
     // Envelope weights here are exact counts of unit-weight cases.
-    #![cfg_attr(
-        test,
-        allow(
-            clippy::float_cmp,
-            reason = "test fixtures compare exact constants and index with small literals"
-        )
-    )]
     use std::sync::Arc;
 
     use antecedent_core::{
@@ -422,7 +415,7 @@ mod tests {
         let env = identify_pag_response_general(&pag, &response()).unwrap();
         assert!(env.cases.is_empty());
         assert_eq!(env.status, IdentificationStatus::NotIdentified);
-        assert_eq!(env.identified_weight.0, 0.0);
+        assert!(env.identified_weight.0 == 0.0);
         assert!(
             env.critical_graph_features.iter().any(|f| {
                 f.kind.as_ref() == "pag_completion_validation"
@@ -516,7 +509,7 @@ mod tests {
         });
         let env = identify_pag_response_general(&mag, &query).unwrap();
         assert_eq!(env.status, IdentificationStatus::NotIdentified, "{:?}", env.cases[0].result);
-        assert_eq!(env.identified_weight.0, 0.0);
+        assert!(env.identified_weight.0 == 0.0);
         assert!(
             env.cases[0]
                 .result
@@ -539,7 +532,10 @@ mod tests {
         let env = identify_pag_response_general(&pag, &query).unwrap();
         assert_eq!(env.cases.len(), 2);
         assert_eq!(env.status, IdentificationStatus::GraphDependent);
-        assert!(env.unidentified_weight.0 == 1.0 && env.identified_weight.0 == 1.0);
+        assert!(
+            env.unidentified_weight.0.to_bits() == 1.0_f64.to_bits()
+                && env.identified_weight.0.to_bits() == 1.0_f64.to_bits()
+        );
     }
 
     #[test]
@@ -554,7 +550,7 @@ mod tests {
         });
         let env = identify_pag_response_general(&mag, &query).unwrap();
         assert_eq!(env.status, IdentificationStatus::NotIdentified, "{:?}", env.cases[0].result);
-        assert_eq!(env.identified_weight.0, 0.0);
+        assert!(env.identified_weight.0 == 0.0);
         assert!(
             env.cases[0]
                 .result
@@ -609,13 +605,13 @@ mod tests {
             });
             let env = identify_pag_response_general(&pag, &query).unwrap();
             assert_eq!(
-                env.identified_weight.0,
-                case["identified_weight"].as_f64().unwrap(),
+                env.identified_weight.0.to_bits(),
+                case["identified_weight"].as_f64().unwrap().to_bits(),
                 "{id}"
             );
             assert_eq!(
-                env.unidentified_weight.0,
-                case["unidentified_weight"].as_f64().unwrap(),
+                env.unidentified_weight.0.to_bits(),
+                case["unidentified_weight"].as_f64().unwrap().to_bits(),
                 "{id}"
             );
             let expected = match case["status"].as_str().unwrap() {

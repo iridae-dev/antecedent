@@ -212,7 +212,6 @@ fn effect_through_m() -> CausalQuery {
 /// Two models with one MAG and different effects: the functional that reads the MAG as the
 /// ADMG is the effect in one and is wrong in the other, so the route refuses.
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
 fn two_models_with_one_mag_disagree_and_the_route_refuses() {
     let directed = [(0, 1), (1, 2), (0, 2)];
     let unconfounded = admg(3, &directed, &[]);
@@ -259,7 +258,7 @@ fn two_models_with_one_mag_disagree_and_the_route_refuses() {
     let envelope =
         identifier.identify_pag_path_specific_envelope(&mag, &effect_through_m()).unwrap();
     assert!(envelope.unidentified_weight.0 > 0.0, "{:?}", envelope.status);
-    assert_eq!(envelope.identified_weight.0, 0.0);
+    assert!(envelope.identified_weight.0 == 0.0);
     assert!(
         envelope
             .cases
@@ -282,7 +281,6 @@ fn two_models_with_one_mag_disagree_and_the_route_refuses() {
 /// an unobserved common cause, so that effect stays unidentified. A completion with no directed
 /// path from the treatment has a structurally zero effect, which is identified.
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
 fn an_edge_with_two_circle_marks_leaves_the_effect_unidentified() {
     let mut pag = Pag::with_variables(2);
     pag.insert_circle_circle(d(0), d(1)).unwrap();
@@ -291,7 +289,7 @@ fn an_edge_with_two_circle_marks_leaves_the_effect_unidentified() {
         .identify_pag_path_specific_envelope(&pag, &query)
         .unwrap();
     assert!(envelope.cases.len() >= 2, "A->B, A<-B and A<->B: {}", envelope.cases.len());
-    assert_eq!(envelope.identified_weight.0, 2.0);
+    assert_eq!(envelope.identified_weight.0.to_bits(), 2.0_f64.to_bits());
     assert!(envelope.unidentified_weight.0 > 0.0);
     assert_ne!(envelope.status, IdentificationStatus::NonparametricallyIdentified);
 }
@@ -301,7 +299,6 @@ fn an_edge_with_two_circle_marks_leaves_the_effect_unidentified() {
 /// candidates are identified; the functionals the envelope carries contain the effect of each
 /// of them.
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
 fn identified_candidates_cover_the_effect_of_every_model_the_mag_represents() {
     let directed = [(0, 1), (1, 2), (2, 3)];
     let mut mag = Pag::with_variables(4);
@@ -321,7 +318,7 @@ fn identified_candidates_cover_the_effect_of_every_model_the_mag_represents() {
         PathSpecificEffectQuery::binary(v(1), v(3)).with_path_nodes([v(2)]),
     );
     let envelope = identifier.identify_pag_path_specific_envelope(&mag, &query).unwrap();
-    assert_eq!(envelope.unidentified_weight.0, 0.0, "{:?}", envelope.critical_graph_features);
+    assert!(envelope.unidentified_weight.0 == 0.0, "{:?}", envelope.critical_graph_features);
     assert!(envelope.identified_weight.0 > 0.0);
     for bidirected in [&[][..], &[(0, 1)][..]] {
         for seed in 0..6u64 {

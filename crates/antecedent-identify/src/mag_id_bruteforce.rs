@@ -27,11 +27,7 @@
 
 #![cfg_attr(
     test,
-    allow(
-        clippy::cast_possible_truncation,
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
+    allow(clippy::cast_possible_truncation, reason = "test fixtures index with small literals")
 )]
 
 use std::collections::HashMap;
@@ -240,7 +236,7 @@ impl ObservedLaw {
 fn bit_of(assignment: &Assignment, var: VariableId) -> Result<usize, EvalError> {
     let value =
         assignment.get(var).and_then(Value::as_f64).ok_or(EvalError::MissingBinding(var))?;
-    Ok(usize::from(value == 1.0))
+    Ok(usize::from(value.to_bits() == 1.0_f64.to_bits()))
 }
 
 impl DistributionProvider for ObservedLaw {

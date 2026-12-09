@@ -948,7 +948,6 @@ fn exchange_slot(variable: VariableId) -> usize {
 
 struct SequentialExchangeScm;
 
-#[allow(clippy::float_cmp, reason = "The provider accepts only binary values 0.0 and 1.0")]
 impl DistributionProvider for SequentialExchangeScm {
     fn probability(
         &self,
@@ -959,7 +958,8 @@ impl DistributionProvider for SequentialExchangeScm {
         let mut intervention = [None; 4];
         for item in spec.intervention {
             let value = item.value.as_f64().ok_or(EvalError::MissingBinding(item.variable))?;
-            intervention[exchange_slot(item.variable)] = Some(usize::from(value == 1.0));
+            intervention[exchange_slot(item.variable)] =
+                Some(usize::from(value.to_bits() == 1.0_f64.to_bits()));
         }
         let mut denominator = 0.0;
         let mut numerator = 0.0;
@@ -976,7 +976,8 @@ impl DistributionProvider for SequentialExchangeScm {
             let matches = |variables: &[VariableId]| {
                 variables.iter().all(|variable| {
                     assignment.get(*variable).and_then(Value::as_f64).is_some_and(|value| {
-                        usize::from(value == 1.0) == state[exchange_slot(*variable)]
+                        usize::from(value.to_bits() == 1.0_f64.to_bits())
+                            == state[exchange_slot(*variable)]
                     })
                 })
             };

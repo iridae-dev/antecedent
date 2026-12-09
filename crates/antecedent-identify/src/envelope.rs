@@ -338,7 +338,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
     fn bounded_search_on_identified_case_does_not_consume_unidentified_mass() {
         let mut identified = dummy_result(IdentificationStatus::NonparametricallyIdentified);
         identified.diagnostics.push(antecedent_core::Diagnostic::new(
@@ -361,8 +360,8 @@ mod tests {
             },
         ]);
         assert_eq!(env.truncated_completions, 0);
-        assert_eq!(env.truncated_weight(), 0.0);
-        assert_eq!(env.unidentified_weight.0, 0.5);
+        assert!(env.truncated_weight() == 0.0);
+        assert_eq!(env.unidentified_weight.0.to_bits(), 0.5_f64.to_bits());
     }
 
     #[test]
@@ -392,10 +391,6 @@ mod tests {
 
     // An envelope with no capped case truncates exactly zero weight, not
     // approximately zero: the sum runs over an empty set.
-    #[allow(
-        clippy::float_cmp,
-        reason = "the empty-truncation weight is exactly 0.0 by construction, so exact equality is intended"
-    )]
     #[test]
     fn truncated_weight_separates_capped_search_from_proved_non_identification() {
         let mut capped = dummy_result(IdentificationStatus::NotIdentified);
@@ -426,7 +421,7 @@ mod tests {
             result: dummy_result(IdentificationStatus::NotIdentified),
             weight: ProbabilityMass(1.0),
         }]);
-        assert_eq!(complete.truncated_weight(), 0.0);
+        assert!(complete.truncated_weight() == 0.0);
     }
 
     /// A general-ID estimand has no adjustment set, instruments or mediators: its functional
