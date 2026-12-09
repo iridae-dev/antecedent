@@ -307,6 +307,8 @@ class EffectConstancyResult(ScientificResult):
     inference_claim: str
     identity: EffectConstancyIdentity
     _artifact_bytes: bytes
+    #: The measurement of the unit the test ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @artifact_export
     def export(self) -> ExportedArtifact[EffectConstancyResult]:
@@ -403,6 +405,7 @@ def _result(report_json: str, artifact: bytes) -> EffectConstancyResult:
         inference_claim=report["inference_claim"],
         identity=EffectConstancyIdentity(**report["identity"]),
         _artifact_bytes=artifact,
+        _measurement=report.get("measurement"),
     )
 
 
