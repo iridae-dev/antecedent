@@ -137,6 +137,8 @@ def test_recanting_witness_refuses_with_cross_world_not_identified():
         path_specific_effect(dag, data, query)
     assert raised.value.reason_code == "cross_world_not_identified"
     assert reason_details.cross_world.RECANTING_WITNESS in str(raised.value)
+    # The refusal names the recanting variable by its column name, not its numeric id.
+    assert "variable w " in str(raised.value)
     # Every edge intervened has no witness.
     path_specific_effect(dag, data, EdgeIntervention("x", "y", 0.0, 1.0, tuple(edges)))
 

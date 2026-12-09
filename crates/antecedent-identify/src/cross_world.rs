@@ -76,9 +76,31 @@ pub struct CrossWorldRefusal {
     pub detail: &'static str,
     /// Explanation naming what failed.
     pub message: String,
+    /// The variable (its raw id) the explanation leads with; `None` when it names none.
+    pub variable: Option<u32>,
 }
 
 impl CrossWorldRefusal {
+    /// The leading words of a message about `variable`, as the explanation spells them.
+    fn variable_lead(variable: u32) -> String {
+        format!("variable {variable} ")
+    }
+
+    /// The explanation with its leading variable spelled by `name` (a caller's name for the
+    /// raw id); the message itself when the refusal names no variable or `name` has none.
+    #[must_use]
+    pub fn message_naming(&self, name: impl Fn(u32) -> Option<String>) -> String {
+        let Some(variable) = self.variable else {
+            return self.message.clone();
+        };
+        let (Some(rest), Some(name)) =
+            (self.message.strip_prefix(&Self::variable_lead(variable)), name(variable))
+        else {
+            return self.message.clone();
+        };
+        format!("variable {name} {rest}")
+    }
+
     /// A well-formed query whose shape this cell does not implement. Not a
     /// nonidentification finding: nothing is claimed about whether the shape is
     /// identified, only that no route here evaluates it.
@@ -87,6 +109,7 @@ impl CrossWorldRefusal {
             code: antecedent_core::reason_code!("route_not_supported"),
             detail: antecedent_core::reason_details::cross_world::QUERY_OUTSIDE_CONTRACT,
             message: message.into(),
+            variable: None,
         }
     }
 
@@ -94,7 +117,8 @@ impl CrossWorldRefusal {
         Self {
             code: antecedent_core::reason_code!("cross_world_not_identified"),
             detail: antecedent_core::reason_details::cross_world::RECANTING_WITNESS,
-            message: format!("variable {variable} {}", message.into()),
+            message: format!("{}{}", Self::variable_lead(variable), message.into()),
+            variable: Some(variable),
         }
     }
 
@@ -103,6 +127,7 @@ impl CrossWorldRefusal {
             code: antecedent_core::reason_code!("route_not_supported"),
             detail: antecedent_core::reason_details::cross_world::GRAPH_OUTSIDE_CONTRACT,
             message: message.into(),
+            variable: None,
         }
     }
 
@@ -111,6 +136,7 @@ impl CrossWorldRefusal {
             code: antecedent_core::reason_code!("invalid_argument"),
             detail: antecedent_core::reason_details::cross_world::INVALID_QUERY,
             message: message.into(),
+            variable: None,
         }
     }
 }
@@ -384,6 +410,19 @@ mod tests {
     use crate::test_support::v;
 
     const MEDIATION: [(u32, u32); 3] = [(0, 1), (0, 2), (1, 2)];
+
+    #[test]
+    fn a_refusal_names_its_variable_as_a_typed_field() {
+        let recanting = CrossWorldRefusal::recanting(3, "is a recanting witness");
+        assert_eq!(recanting.variable, Some(3));
+        let named = recanting.message_naming(|id| (id == 3).then(|| "w".to_string()));
+        assert_eq!(named, "variable w is a recanting witness");
+        // A name the caller lacks leaves the explanation as written.
+        assert_eq!(recanting.message_naming(|_| None), recanting.message);
+        let graph = CrossWorldRefusal::graph("variable 3 is not read");
+        assert_eq!(graph.variable, None);
+        assert_eq!(graph.message_naming(|_| Some("w".to_string())), graph.message);
+    }
 
     #[test]
     fn direct_and_indirect_are_checked_with_their_dependencies() {

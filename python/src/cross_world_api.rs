@@ -20,25 +20,17 @@ use crate::{
 };
 
 /// A facade failure as its Python class: a reason-coded refusal is the registered
-/// unsupported class (a malformed query the value class) with its `reason_code`,
-/// and `variable <id>` is spelled with the variable's name.
-fn refused(error: antecedent::CausalError, names: &[String]) -> PyErr {
+/// unsupported class (a malformed query the value class) with its `reason_code`. The
+/// facade has already spelled a named variable with its column name.
+fn refused(error: antecedent::CausalError) -> PyErr {
     let text = error.to_string();
-    let Some((code, rest)) = antecedent::reason::reason_code::split_prefix(&text) else {
+    let Some((code, message)) = antecedent::reason::reason_code::split_prefix(&text) else {
         return py_err(error);
     };
-    let mut words: Vec<String> = rest.split(' ').map(str::to_string).collect();
-    for i in 1..words.len() {
-        if words[i - 1] == "variable"
-            && let Some(name) = words[i].parse::<usize>().ok().and_then(|k| names.get(k))
-        {
-            words[i].clone_from(name);
-        }
-    }
-    let message = words.join(" ");
     if !antecedent::reason::reason_code::is_runtime_refusal(code) {
         return py_err(error);
     }
+    let message = message.to_string();
     if code == "invalid_argument" {
         return crate::value_err_code(code, message);
     }
@@ -104,7 +96,7 @@ fn evaluate_cross_world_edge_contrast(
     seed: u64,
 ) -> PyResult<(String, Vec<u8>)> {
     let mechanism = mechanism_of(mechanism)?;
-    let data = tabular_from_py_columns(names.clone(), columns)?;
+    let data = tabular_from_py_columns(names, columns)?;
     detach_catch(py, move || {
         let id = |name: &str| {
             data.schema()
@@ -137,7 +129,7 @@ fn evaluate_cross_world_edge_contrast(
             &ctx,
         )
         .and_then(|program| program.execute(&ctx))
-        .map_err(|e| refused(e, &names))?;
+        .map_err(refused)?;
         payload(&effect)
     })
 }

@@ -104,8 +104,21 @@ pub struct CrossWorldEffect {
 /// The code travels with the refusal, so a renamed detail string cannot change the error
 /// class; a code that is not a registered runtime refusal is reported as `invalid_argument`.
 fn refusal_error(refusal: CrossWorldRefusal) -> CausalError {
-    let CrossWorldRefusal { code, detail, message } = refusal;
-    let code = if crate::error::is_runtime_refusal_code(code) { code } else { "invalid_argument" };
+    let message = refusal.message.clone();
+    refusal_error_with(&refusal, message)
+}
+
+/// [`refusal_error`] with the variable the refusal names spelled by its column name in `data`.
+fn named_refusal_error(refusal: CrossWorldRefusal, data: &TabularData) -> CausalError {
+    let message = refusal.message_naming(|id| {
+        data.schema().variables().get(usize::try_from(id).ok()?).map(|v| v.name.to_string())
+    });
+    refusal_error_with(&refusal, message)
+}
+
+fn refusal_error_with(refusal: &CrossWorldRefusal, message: String) -> CausalError {
+    let CrossWorldRefusal { code, detail, .. } = refusal;
+    let code = if crate::error::is_runtime_refusal_code(code) { *code } else { "invalid_argument" };
     CausalError::Compile {
         message: format!("{}{code}: {detail}: {message}", crate::error::REASON_PREFIX),
     }
@@ -250,7 +263,7 @@ fn evaluate_effect_on(
             dag.node_count()
         ));
     }
-    let witness = check(dag, query)?;
+    let witness = check_cross_world(dag, query).map_err(|r| named_refusal_error(r, data))?;
     let (names, columns) = float_columns(data)?;
     let data_digest = cross_world_data_digest(&names, &columns)?;
     poll(ctx)?;
