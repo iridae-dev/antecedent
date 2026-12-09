@@ -33,10 +33,7 @@ pub(crate) fn parcorr_mode(policy: &KernelPolicy) -> ParCorrMode {
 /// missing information, not evidence of independence, so it is refused rather than reported as
 /// `p = 1` (which constraint-based search would read as "delete the edge").
 fn undefined_partial_correlation() -> StatsError {
-    StatsError::Unsupported {
-        message: "partial correlation is undefined (a constant variable or a collinear \
-                  conditioning set), so the data carry no information about this independence",
-    }
+    StatsError::UndefinedPartialCorrelation
 }
 
 /// Partial-correlation CI test.
@@ -272,7 +269,7 @@ mod tests {
             &mut workspace,
             &ctx,
         );
-        assert!(matches!(result, Err(StatsError::Unsupported { .. })), "{result:?}");
+        assert!(matches!(result, Err(StatsError::UndefinedPartialCorrelation)), "{result:?}");
     }
 
     fn simple_residuals(t: &[f64], z: &[f64]) -> Vec<f64> {

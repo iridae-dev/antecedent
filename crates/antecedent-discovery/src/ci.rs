@@ -70,15 +70,8 @@ pub(crate) fn finite_outcome(result: &CiResult) -> Result<(f64, f64), DiscoveryE
 /// search must neither delete the edge on it nor count it as a rejection.
 #[must_use]
 pub(crate) fn is_untestable(error: &DiscoveryError) -> bool {
-    matches!(
-        error,
-        DiscoveryError::Stats(StatsError::Unsupported { message })
-            if message.starts_with(UNDEFINED_PARTIAL_CORRELATION)
-    )
+    matches!(error, DiscoveryError::Stats(StatsError::UndefinedPartialCorrelation))
 }
-
-/// Leading words of the statistics crate's refusal of an undefined partial correlation.
-const UNDEFINED_PARTIAL_CORRELATION: &str = "partial correlation is undefined";
 
 /// One single-query CI batch, its only result checked for finiteness.
 ///

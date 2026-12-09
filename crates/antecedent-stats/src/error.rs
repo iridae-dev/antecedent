@@ -49,6 +49,15 @@ pub enum StatsError {
         /// Context.
         message: &'static str,
     },
+    /// A constant or collinear variable or conditioning set has no partial correlation. That
+    /// is missing information about the independence, not evidence of it, so a caller reads
+    /// this variant to tell an unanswerable query from a broken run. Renders as the
+    /// [`Self::Unsupported`] it replaces (same text).
+    #[error(
+        "unsupported: partial correlation is undefined (a constant variable or a collinear \
+         conditioning set), so the data carry no information about this independence"
+    )]
+    UndefinedPartialCorrelation,
     /// A local-polynomial fit whose kernel-weighted design is singular: fewer
     /// distinct regressor values carry weight at the evaluation point than the
     /// polynomial has coefficients (`order + 1`).
