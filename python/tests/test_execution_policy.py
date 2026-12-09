@@ -119,7 +119,23 @@ def test_id_work_limit_is_validated_and_follows_the_existing_fields():
     with pytest.raises(CausalValueError):
         Execution(id_work_limit=-1)
     fields = [f for f in Execution.__dataclass_fields__ if not f.startswith("_")]
-    assert fields[-1] == "id_work_limit"
+    assert fields[-3] == "id_work_limit"
+
+
+def test_evsi_limits_are_validated_and_follow_the_existing_fields():
+    from antecedent.errors import CausalTypeError, CausalValueError
+
+    execution = Execution(evsi_exact_compositions=1000, evsi_monte_carlo_draws=500)
+    assert (execution.evsi_exact_compositions, execution.evsi_monte_carlo_draws) == (1000, 500)
+    assert Execution().evsi_exact_compositions is None
+    assert Execution().evsi_monte_carlo_draws is None
+    for name in ("evsi_exact_compositions", "evsi_monte_carlo_draws"):
+        with pytest.raises(CausalTypeError):
+            Execution(**{name: 1.5})
+        with pytest.raises(CausalValueError):
+            Execution(**{name: -1})
+    fields = [f for f in Execution.__dataclass_fields__ if not f.startswith("_")]
+    assert fields[-2:] == ["evsi_exact_compositions", "evsi_monte_carlo_draws"]
 
 
 def test_a_declared_size_is_admitted_against_the_execution_memory_limit():

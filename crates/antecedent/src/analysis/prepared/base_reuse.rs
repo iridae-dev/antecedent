@@ -244,6 +244,8 @@ impl FitKey {
             .debug("fit_work_limit", &ctx.fit_work_limit())
             .debug("exact_fit_work_limit", &ctx.exact_fit_work_limit())
             .debug("id_work_limit", &ctx.id_work_limit())
+            .debug("evsi_exact_compositions", &ctx.evsi_exact_compositions())
+            .debug("evsi_monte_carlo_draws", &ctx.evsi_monte_carlo_draws())
             .debug("temporal_materialization_limits", &ctx.temporal_materialization_limits())
             .debug("randomization_test_limits", &ctx.randomization_test_limits())
             .debug("memory_limit_bytes", &ctx.memory_limit_bytes())

@@ -85,6 +85,8 @@ pub(crate) fn apply(ctx: &mut ExecutionContext) {
     *ctx = ctx.with_fit_work_limit(policy.context.fit_work_limit());
     *ctx = ctx.with_exact_fit_work_limit(policy.context.exact_fit_work_limit());
     *ctx = ctx.with_id_work_limit(policy.context.id_work_limit());
+    *ctx = ctx.with_evsi_exact_compositions(policy.context.evsi_exact_compositions());
+    *ctx = ctx.with_evsi_monte_carlo_draws(policy.context.evsi_monte_carlo_draws());
     *ctx =
         ctx.with_temporal_materialization_limits(policy.context.temporal_materialization_limits());
     *ctx = ctx.with_randomization_test_limits(policy.context.randomization_test_limits());
@@ -112,7 +114,7 @@ pub(crate) struct PythonExecution {
 #[pymethods]
 impl PythonExecution {
     #[new]
-    #[pyo3(signature = (*, seed=1, threads=None, memory_bytes=None, cache="bounded", cache_bytes=Some(crate::PY_DEFAULT_CACHE_MAX_BYTES), kernel="auto", cancel=None, on_progress=None, callback_failure_capacity=crate::interrupt::DEFAULT_CALLBACK_FAILURE_CAPACITY, pulse_extrapolation_ranges=None, exposure_probability_work_limit=None, hmc_work_limit=None, composition_work_limit=None, fit_work_limit=None, exact_fit_work_limit=None, temporal_materialization_limits=None, randomization_test_max_row_visits=None, id_work_limit=None))]
+    #[pyo3(signature = (*, seed=1, threads=None, memory_bytes=None, cache="bounded", cache_bytes=Some(crate::PY_DEFAULT_CACHE_MAX_BYTES), kernel="auto", cancel=None, on_progress=None, callback_failure_capacity=crate::interrupt::DEFAULT_CALLBACK_FAILURE_CAPACITY, pulse_extrapolation_ranges=None, exposure_probability_work_limit=None, hmc_work_limit=None, composition_work_limit=None, fit_work_limit=None, exact_fit_work_limit=None, temporal_materialization_limits=None, randomization_test_max_row_visits=None, id_work_limit=None, evsi_exact_compositions=None, evsi_monte_carlo_draws=None))]
     fn new(
         seed: u64,
         threads: Option<u32>,
@@ -132,6 +134,8 @@ impl PythonExecution {
         temporal_materialization_limits: Option<(u64, u64, u64, u64, u64)>,
         randomization_test_max_row_visits: Option<crate::bridge::Limit<u64>>,
         id_work_limit: Option<crate::bridge::Limit<u64>>,
+        evsi_exact_compositions: Option<crate::bridge::Limit<u64>>,
+        evsi_monte_carlo_draws: Option<crate::bridge::Limit<usize>>,
     ) -> PyResult<Self> {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let exposure_probability_work_limit =
@@ -143,6 +147,8 @@ impl PythonExecution {
         let randomization_test_max_row_visits =
             randomization_test_max_row_visits.map(crate::bridge::Limit::get);
         let id_work_limit = id_work_limit.map(crate::bridge::Limit::get);
+        let evsi_exact_compositions = evsi_exact_compositions.map(crate::bridge::Limit::get);
+        let evsi_monte_carlo_draws = evsi_monte_carlo_draws.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             if let Some(ranges) = pulse_extrapolation_ranges
                 && !(ranges.is_finite() && ranges >= 0.0)
@@ -174,6 +180,12 @@ impl PythonExecution {
             }
             if let Some(limit) = id_work_limit {
                 context = context.with_id_work_limit(limit);
+            }
+            if let Some(limit) = evsi_exact_compositions {
+                context = context.with_evsi_exact_compositions(limit);
+            }
+            if let Some(draws) = evsi_monte_carlo_draws {
+                context = context.with_evsi_monte_carlo_draws(draws);
             }
             if let Some((max_offsets, max_work, max_bytes, max_graph_nodes, max_graph_edges)) =
                 temporal_materialization_limits

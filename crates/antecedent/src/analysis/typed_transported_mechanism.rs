@@ -44,10 +44,16 @@ pub use super::mechanism_exports::model_crate::typed_mechanism_transport::{
     DETAIL_PARENT_WITHOUT_MECHANISM, DETAIL_PARENTS_CHANGED, DETAIL_REGIME_NOT_DECLARED,
     DETAIL_SELECTION_TARGET_UNKNOWN, DETAIL_SHIFTED_WITHOUT_TARGET_EVIDENCE,
     DETAIL_TARGET_SPEC_DIFFERS, DETAIL_UNKNOWN_VARIABLE, FittedMechanism, InvarianceCheck,
-    MAX_EXPRESSION_PARAMETERS, MAX_POLYNOMIAL_DEGREE, MAX_TYPED_DRAWS, MAX_TYPED_PARENTS, MeanSpec,
-    MechanismRole, MechanismSpec, ParameterDependence, ResponseFamily, TYPED_TRANSPORT_VERSION,
-    TypedDisposition, TypedFitError, TypedFunctionalUncertainty, TypedTransportRequest,
-    UNCERTAINTY_SCOPE, selection_targets, typed_refusal_code,
+    MAX_EXPRESSION_PARAMETERS, MeanSpec, MechanismRole, MechanismSpec, ParameterDependence,
+    ResponseFamily, TYPED_TRANSPORT_VERSION, TypedDisposition, TypedFitError,
+    TypedFunctionalUncertainty, TypedTransportRequest, UNCERTAINTY_SCOPE, selection_targets,
+    typed_refusal_code,
+};
+// The ceilings are deprecated where they are defined and the deprecation reaches this path;
+// they stay reachable here until their removal.
+#[allow(deprecated, reason = "re-exported until its 4.0 removal")]
+pub use super::mechanism_exports::model_crate::typed_mechanism_transport::{
+    MAX_POLYNOMIAL_DEGREE, MAX_TYPED_DRAWS, MAX_TYPED_PARENTS,
 };
 use super::mechanism_exports::model_crate::typed_mechanism_transport::{
     TransportedTypedModel, fit_mechanism_polled, invariance_check, refit_in_target_polled,
