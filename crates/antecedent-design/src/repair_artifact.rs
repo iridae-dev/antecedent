@@ -580,6 +580,7 @@ impl DurableStudyCandidateWire {
     /// # Errors
     /// `repair_artifact.invalid_artifact` for an unknown kind or a semantic id
     /// that does not match the content.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn to_candidate(&self) -> Result<DurableStudyCandidate, RepairArtifactError> {
         candidate_from_wire(self)
     }

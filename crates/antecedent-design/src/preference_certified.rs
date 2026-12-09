@@ -1029,6 +1029,7 @@ pub fn evaluate_preference_certified_structural(
 /// # Errors
 /// As [`evaluate_preference_certified_structural`]; [`PreferenceCertifiedError::Cancelled`]
 /// once the token is set.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn evaluate_preference_certified_structural_with_context(
     contract: &PreferenceContract,
     atoms: &[StructuralAtom],

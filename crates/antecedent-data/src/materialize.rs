@@ -132,6 +132,7 @@ impl PreparationBudget {
 
     /// Budget of what `lease` still holds.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn from_lease(lease: &AdmissionLease) -> Self {
         Self::new(lease.remainder().bytes())
     }

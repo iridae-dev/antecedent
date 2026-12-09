@@ -402,6 +402,7 @@ impl StageIdentities {
     }
 
     /// Declare the representation standing input.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn set_representation(&mut self, input: &RepresentationInput) {
         self.set(Stage::Representation, input.identity());
     }

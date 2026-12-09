@@ -248,6 +248,7 @@ impl ValidatedOutput {
 
     /// Consume into the accepted output.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn into_output(self) -> CallbackOutput {
         self.output
     }

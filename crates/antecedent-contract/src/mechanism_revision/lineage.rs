@@ -156,6 +156,7 @@ impl RevisionOperation {
 
     /// Whether the operation creates a version.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn creates_version(&self) -> bool {
         !matches!(self, Self::Supersede { .. } | Self::Retire)
     }

@@ -534,6 +534,7 @@ impl CompiledSde {
     ///
     /// # Errors
     /// Non-finite state or evaluation.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn drift_at(
         &self,
         state: &[f64],

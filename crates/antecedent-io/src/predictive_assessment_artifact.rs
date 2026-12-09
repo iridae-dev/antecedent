@@ -59,6 +59,7 @@ pub const PREDICTIVE_ASSESSMENT_ARTIFACT_VERSION: u16 = 2;
 pub const PREDICTIVE_ASSESSMENT_ARTIFACT_FEATURE: &str = "predictive_assessment_v1";
 /// The calibration state of the predictive-assessment unit the artifact's routes belong to.
 #[must_use]
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 pub fn predictive_assessment_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("design_based.predictive_proper_scores")
 }

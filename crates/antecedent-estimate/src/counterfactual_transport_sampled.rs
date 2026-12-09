@@ -1155,6 +1155,7 @@ pub fn sampled_transport_wald_interval_internal(
 
 /// Population and regime identity of a cited law, for artifacts and reports.
 #[must_use]
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn cited_identities(
     derivation: &CounterfactualTransportDerivation,
 ) -> Vec<(Arc<str>, RegimeId)> {

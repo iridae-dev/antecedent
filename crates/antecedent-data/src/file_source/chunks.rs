@@ -150,6 +150,7 @@ impl FileChunk {
     /// # Errors
     ///
     /// The row is not inside this chunk.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn local_index(&self, row: GlobalId) -> Result<ChunkIndex, FileSourceError> {
         let index = chunk_local_index(self.start, row)?;
         if (index.get() as usize) < self.rows {
@@ -286,6 +287,7 @@ impl TableChunkReader {
 
     /// Whether every row has been delivered.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn is_exhausted(&self) -> bool {
         self.exhausted
     }

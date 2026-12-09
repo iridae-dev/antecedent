@@ -514,6 +514,7 @@ impl FunctionalDistribution {
 
     /// Set the two-sided level of the published atom-probability intervals.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn with_confidence_level(mut self, level: f64) -> Self {
         self.confidence_level = level;
         self

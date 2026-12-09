@@ -344,6 +344,7 @@ impl Fits<'_> {
 impl FunctionalCellLaw<'static> {
     /// [`Self::over_union`] owning its functionals, so the law outlives the caller's borrow (a
     /// refuter keeps it across its replicates).
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     #[must_use]
     #[allow(
         clippy::needless_pass_by_value,

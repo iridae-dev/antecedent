@@ -139,6 +139,7 @@ impl Welford {
 
     /// Sum of squared weights.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn mass_squared(&self) -> f64 {
         self.mass_sq
     }

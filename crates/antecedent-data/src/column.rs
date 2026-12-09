@@ -72,6 +72,7 @@ impl ValidityBitmap {
 
     /// The shared packed representation.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn as_row_mask(&self) -> &RowMask {
         &self.mask
     }

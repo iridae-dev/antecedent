@@ -94,6 +94,7 @@ pub const SUBMIT_REGULAR_GRID: NextAttempt = NextAttempt::new(
 );
 
 /// Every next attempt this module names.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub const PANEL_PREPARATION_NEXT_ATTEMPTS: [NextAttempt; 6] = [
     DECLARE_BALANCED_PANEL,
     DECLARE_AVAILABLE_CASE,

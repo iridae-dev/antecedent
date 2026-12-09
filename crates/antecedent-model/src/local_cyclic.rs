@@ -337,6 +337,7 @@ fn max_abs(values: &[f64]) -> f64 {
 /// Adapter for an existing additive `DynamicMechanism` and its declared local derivatives.
 /// Evaluates the existing column API at zero structural noise. The declaration
 /// that the original mechanism is additive must be checked by its caller.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub struct DynamicCyclicAdapter<M, G> {
     /// Stable mechanism identity.
     pub id: String,
@@ -347,6 +348,7 @@ pub struct DynamicCyclicAdapter<M, G> {
     /// Correct derivatives of its zero-noise value in declared input order.
     pub derivatives: G,
 }
+#[allow(deprecated)]
 impl<M, G> LocalCyclicMechanism for DynamicCyclicAdapter<M, G>
 where
     M: crate::compile::DynamicMechanism,

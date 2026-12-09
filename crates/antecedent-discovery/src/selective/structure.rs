@@ -184,6 +184,7 @@ pub struct StructureEdge {
 impl StructureEdge {
     /// Whether both endpoint marks are a resolved tail or arrowhead.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn is_resolved(&self) -> bool {
         matches!(self.at_a, Mark::Tail | Mark::Arrow)
             && matches!(self.at_b, Mark::Tail | Mark::Arrow)

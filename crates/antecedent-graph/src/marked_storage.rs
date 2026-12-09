@@ -409,6 +409,7 @@ macro_rules! impl_cpdag_accessors {
         }
 
         /// Borrowed directed-child iterator.
+        #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
         pub fn children_iter(&self, id: DenseNodeId) -> impl Iterator<Item = DenseNodeId> + '_ {
             marked_storage::directed_children(&self.adj, id)
         }

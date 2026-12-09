@@ -302,6 +302,7 @@ impl TemporalAdmg {
     /// # Errors
     ///
     /// As [`Self::unroll_window_over`].
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn unroll_window(&self, periods: u32) -> Result<UnrolledTemporalAdmg, GraphError> {
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let mut budget =

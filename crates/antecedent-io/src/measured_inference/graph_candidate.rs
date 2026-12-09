@@ -764,6 +764,7 @@ pub struct RetainedSupport {
 ///
 /// # Errors
 /// A structurally supported graph that has no adjustment set cannot be identified.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn retained_support(
     n: usize,
     treatment: u32,

@@ -103,6 +103,7 @@ impl WeightedRow {
 
     /// Whether the row is masked out of the summary.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn is_masked(&self) -> bool {
         self.masked
     }

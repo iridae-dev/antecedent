@@ -115,6 +115,7 @@ pub fn project_ranking_record(
 /// Read the winner from the sealed wire's stored `semantic_id`, `sample_size` and `rank`.
 ///
 /// The signal request's candidate id is a different field and is not read.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn project_ranking_wire(
     wire: &DesignRankingArtifactWire,
 ) -> Result<WinningDesignDeclaration, WinningDesignError> {

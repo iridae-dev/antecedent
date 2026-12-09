@@ -463,6 +463,7 @@ impl ParticipantSpec {
 
     /// How the correlation enters the posterior.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn correlation_model(&self) -> CorrelationModel {
         self.correlation
     }

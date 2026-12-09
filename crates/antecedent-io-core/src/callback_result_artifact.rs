@@ -1256,6 +1256,7 @@ impl CallbackResultArtifact {
     /// The contract operations the result's declaration discloses, for a
     /// consumer that connects it through the interface contract.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn contract_operations(&self) -> BTreeSet<ContractOperation> {
         self.record
             .declaration

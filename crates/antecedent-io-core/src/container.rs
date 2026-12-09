@@ -144,6 +144,7 @@ impl ArtifactManifest {
 
     /// The would-refuse entries a development build sealed into this manifest, as text lines.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn development_entries(&self) -> Vec<&str> {
         self.provenance
             .note

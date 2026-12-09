@@ -332,6 +332,7 @@ impl<R: Read + Seek> ArtifactReader<R> {
     /// # Errors
     ///
     /// Propagates [`Self::load_section`] errors.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn load_sections(&mut self, ids: &[&str]) -> Result<Vec<(String, SectionAccess)>, IoError> {
         let mut out = Vec::with_capacity(ids.len());
         for id in ids {
@@ -346,6 +347,7 @@ impl<R: Read + Seek> ArtifactReader<R> {
     /// # Errors
     ///
     /// Load failures for any section.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn into_encoded_artifact(mut self) -> Result<EncodedArtifact, IoError> {
         let ids: Vec<String> = self.index.iter().map(|e| e.id.clone()).collect();
         let mut sections = Vec::with_capacity(ids.len());

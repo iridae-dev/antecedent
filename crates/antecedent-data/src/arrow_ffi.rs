@@ -133,6 +133,7 @@ impl ArrowCColumn {
     /// # Errors
     ///
     /// When the CDI pair is malformed or the column still has several chunks.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn into_array(self) -> Result<ArrayRef, DataError> {
         let mut chunks = self.into_chunk_arrays()?;
         if chunks.len() == 1 {

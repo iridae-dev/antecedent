@@ -374,8 +374,10 @@ pub const DETAIL_LEVEL_INVALID: &str =
 pub const INTERVAL_SCOPE: &str = "interval for the declared-cohort mean of the true conditional effect under a correctly specified linear effect basis, ignorable or randomized treatment and independent rows, for a cohort of the fitted population; excludes support selection and a shifted target population";
 /// Earlier row ceiling. Not applied. A native fit is admitted by [`native_fit_working_bytes`]
 /// against the execution pool.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub const MAX_FIT_ROWS: usize = 1_000_000;
 /// Earlier modifier-count ceiling. Not applied. The same working-set quote admits the fit.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub const MAX_FIT_FEATURES: usize = 32;
 
 /// Bytes to admit before fitting or replaying `value_count` retained `f64`s.

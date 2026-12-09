@@ -106,6 +106,7 @@ pub const TEMPORAL_COMPLETE_CASE: NextAttempt = NextAttempt::new(
 );
 
 /// Every next attempt this module names.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub const MULTIPLE_IMPUTATION_NEXT_ATTEMPTS: [NextAttempt; 5] = [
     SENSITIVITY_ANALYSIS,
     USE_CHAINED_EQUATIONS,

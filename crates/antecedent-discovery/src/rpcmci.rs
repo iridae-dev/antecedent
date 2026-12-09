@@ -187,6 +187,7 @@ impl Rpcmci {
 
     /// Store regime labels.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn with_assignment(mut self, assignment: RegimeAssignment) -> Self {
         self.assignment = Some(assignment);
         self

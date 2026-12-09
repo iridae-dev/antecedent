@@ -101,6 +101,7 @@ impl LagMap {
     /// # Errors
     ///
     /// Length mismatch or lag exceeding `max_lag`.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn fill_row_indexes(&self, lag: Lag, out: &mut [usize]) -> Result<(), DataError> {
         if out.len() != self.n_effective {
             return Err(DataError::LengthMismatch {
@@ -206,6 +207,7 @@ impl LaggedSamplePlan {
     /// # Errors
     ///
     /// Empty column list, or a column lag exceeding the shared map's `max_lag`.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn with_shared(
         lag_map: Arc<LagMap>,
         columns: Arc<[LaggedColumn]>,
@@ -250,6 +252,7 @@ impl LaggedSamplePlan {
 
     /// Shared lag-map Arc (identical lengths can share one map).
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn lag_map_arc(&self) -> &Arc<LagMap> {
         &self.lag_map
     }

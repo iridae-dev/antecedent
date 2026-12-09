@@ -790,6 +790,7 @@ pub fn evaluate_preference_contract_on_means(
 /// # Errors
 /// As [`evaluate_preference_contract_on_means`]; [`PreferenceDecisionError::Cancelled`] once
 /// the token is set.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn evaluate_preference_contract_on_means_with_context(
     contract: &PreferenceContract,
     source: &MeanSource,
@@ -850,6 +851,7 @@ pub fn evaluate_preference_structural(
 /// # Errors
 /// As [`evaluate_preference_structural`]; [`PreferenceDecisionError::Cancelled`] once the token
 /// is set.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn evaluate_preference_structural_with_context(
     contract: &PreferenceContract,
     atoms: &[StructuralAtom],
