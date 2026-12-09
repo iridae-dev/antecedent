@@ -13,6 +13,7 @@ mod per_population;
 mod sample_split;
 
 use crate::NumericColumn;
+use antecedent::CausalError;
 use antecedent::analysis::composition_verification::{CompositionGraph, GraphError};
 use antecedent::analysis::evidence_ledger::{SourceDeclaration, SourceId};
 use antecedent::analysis::per_population_discovery::{
@@ -28,12 +29,12 @@ use antecedent::analysis::sample_split_parent_set_effect::{
     estimate_parent_set_effect_with_knowledge,
 };
 use antecedent::analysis::selective_discovery::{
-    CiTestSpec, DataIdentity, DeclaredCompletion, DiscoveredStructure, DiscoveredStructureRefusal,
+    CiTestSpec, DeclaredCompletion, DiscoveredStructure, DiscoveredStructureRefusal,
     DiscoveryClaimKeys, DiscoveryOutcome, DiscoveryPlan, DiscoverySnapshot, FixedKind,
     FixedStatement, GraphAcceptance, NativeResult, PortableDiscoveryState, ScopeJustification,
-    ScopeReceipt, ScopedDiscoveryContract, SelectiveDiscoveryError, SelectiveRunReport,
-    StageDecision, StageInputs, StaticAlgorithm, StaticDiscoveryContract, StaticSelectiveDiscovery,
-    TemporalAlgorithm, TemporalDiscoveryContract, TemporalSelectiveDiscovery, WorkUnits,
+    ScopeReceipt, ScopedDiscoveryContract, SelectiveDiscoveryError, SelectiveDiscoverySession,
+    SelectiveRunReport, StageDecision, StaticAlgorithm, StaticDiscoveryContract,
+    StaticSelectiveDiscovery, TemporalAlgorithm, TemporalDiscoveryContract, WorkUnits,
     accepted_graph_stage_identity, add_discovery_claims, check_scope_independence,
     discovered_graph_source, discovered_structure_refusal, discovery_data_source,
     discovery_rows_source, request_selection_diagram, scoped_static_search,
@@ -136,6 +137,32 @@ fn reply(result: Result<String, SelectiveDiscoveryError>) -> Reply {
         Err(error) => match error_json(&error) {
             Some(refusal) => Ok((None, Some(refusal))),
             None => Err(discovery_failure(&error)),
+        },
+    }
+}
+
+/// The refusal JSON of a selective search the route refused with a typed record.
+pub(crate) fn causal_refusal_json(error: &CausalError) -> Option<String> {
+    error.selective_refusal().and_then(error_json)
+}
+
+/// The Python failure of a selective search that did not refuse: an algorithm failure, a
+/// resource limit or a cancellation raises `CausalDiscoveryError`.
+pub(crate) fn causal_failure(error: CausalError) -> PyErr {
+    match error.peeled() {
+        CausalError::Discovery(_)
+        | CausalError::Cancelled { .. }
+        | CausalError::Resource { .. } => crate::CausalDiscoveryError::new_err(error.to_string()),
+        _ => crate::py_err(error),
+    }
+}
+
+fn causal_reply(result: Result<String, CausalError>) -> Reply {
+    match result {
+        Ok(json) => Ok((Some(json), None)),
+        Err(error) => match causal_refusal_json(&error) {
+            Some(refusal) => Ok((None, Some(refusal))),
+            None => Err(causal_failure(error)),
         },
     }
 }
@@ -570,52 +597,10 @@ fn state_json(state: &PortableDiscoveryState) -> String {
 // Handle and entry points.
 // ---------------------------------------------------------------------------
 
-enum Adapter {
-    Static(StaticSelectiveDiscovery),
-    Temporal(TemporalSelectiveDiscovery),
-}
-
-impl Adapter {
-    fn outcome(&self) -> Option<&DiscoveryOutcome> {
-        match self {
-            Self::Static(a) => a.outcome(),
-            Self::Temporal(a) => a.outcome(),
-        }
-    }
-
-    fn export_state(&self) -> Result<PortableDiscoveryState, SelectiveDiscoveryError> {
-        match self {
-            Self::Static(a) => a.export_state(),
-            Self::Temporal(a) => a.export_state(),
-        }
-    }
-
-    fn retained(&self) -> usize {
-        match self {
-            Self::Static(a) => a.retained_statistics(),
-            Self::Temporal(a) => a.retained_statistics(),
-        }
-    }
-
-    fn inputs(&self) -> Option<&StageInputs> {
-        match self {
-            Self::Static(a) => a.inputs(),
-            Self::Temporal(a) => a.inputs(),
-        }
-    }
-
-    fn data_identity(&self) -> Option<&DataIdentity> {
-        match self {
-            Self::Static(a) => a.data_identity(),
-            Self::Temporal(a) => a.data_identity(),
-        }
-    }
-}
-
 /// One selective-discovery adapter and the state it retains.
 #[pyclass(name = "SelectiveDiscoveryHandle", skip_from_py_object)]
 pub(crate) struct SelectiveDiscoveryHandle {
-    inner: Option<Adapter>,
+    inner: Option<SelectiveDiscoverySession>,
     kind: &'static str,
 }
 
@@ -640,7 +625,7 @@ pub(crate) fn parse_json(text: &str) -> PyResult<Json> {
 }
 
 /// What a run or plan returns inside the detached closure.
-type Ran = (Adapter, Result<String, SelectiveDiscoveryError>);
+type Ran = (SelectiveDiscoverySession, Result<String, CausalError>);
 
 #[pymethods]
 impl SelectiveDiscoveryHandle {
@@ -648,8 +633,8 @@ impl SelectiveDiscoveryHandle {
     fn new(kind: &str) -> PyResult<Self> {
         let kind = kind_of(kind)?;
         let inner = match kind {
-            "static" => Adapter::Static(StaticSelectiveDiscovery::new()),
-            _ => Adapter::Temporal(TemporalSelectiveDiscovery::new()),
+            "static" => SelectiveDiscoverySession::static_search(),
+            _ => SelectiveDiscoverySession::temporal_search(),
         };
         Ok(Self { inner: Some(inner), kind })
     }
@@ -685,12 +670,12 @@ impl SelectiveDiscoveryHandle {
 
     /// The retained outcome as JSON, or `None` before any run.
     fn outcome_json(&self) -> Option<String> {
-        self.inner.as_ref().and_then(Adapter::outcome).map(outcome_json)
+        self.inner.as_ref().and_then(SelectiveDiscoverySession::outcome).map(outcome_json)
     }
 
     /// Statistics currently retained.
     fn retained_statistics(&self) -> usize {
-        self.inner.as_ref().map_or(0, Adapter::retained)
+        self.inner.as_ref().map_or(0, SelectiveDiscoverySession::retained_statistics)
     }
 
     /// Add this run's data, statistics and structure (and a declared completion) to a
@@ -705,9 +690,9 @@ impl SelectiveDiscoveryHandle {
     ) -> Reply {
         let adapter = self.inner.as_ref();
         let (Some(inputs), Some(data), Some(outcome)) = (
-            adapter.and_then(Adapter::inputs),
-            adapter.and_then(Adapter::data_identity),
-            adapter.and_then(Adapter::outcome),
+            adapter.and_then(SelectiveDiscoverySession::inputs),
+            adapter.and_then(SelectiveDiscoverySession::data_identity),
+            adapter.and_then(SelectiveDiscoverySession::outcome),
         ) else {
             return Err(input_err("run discovery before adding its claims to a graph"));
         };
@@ -734,7 +719,7 @@ impl SelectiveDiscoveryHandle {
         completion_label: Option<&str>,
         completion_identity: Option<&str>,
     ) -> Reply {
-        let Some(outcome) = self.inner.as_ref().and_then(Adapter::outcome) else {
+        let Some(outcome) = self.inner.as_ref().and_then(SelectiveDiscoverySession::outcome) else {
             return Err(input_err("run discovery before accepting its graph"));
         };
         let completion = declared_completion(completion_label, completion_identity)?;
@@ -752,15 +737,15 @@ impl SelectiveDiscoveryHandle {
         py: Python<'_>,
         artifact_id: &str,
     ) -> PyResult<(Option<(String, Py<PyBytes>, String)>, Option<String>)> {
-        let Some(adapter) = self.inner.as_ref() else {
+        let Some(session) = self.inner.as_ref() else {
             return Ok((None, None));
         };
-        let state = match adapter.export_state() {
+        let state = match session.export_state() {
             Ok(state) => state,
             Err(error) => {
-                return match error_json(&error) {
+                return match causal_refusal_json(&error) {
                     Some(refusal) => Ok((None, Some(refusal))),
-                    None => Err(discovery_failure(&error)),
+                    None => Err(causal_failure(error)),
                 };
             }
         };
@@ -807,7 +792,7 @@ impl SelectiveDiscoveryHandle {
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<String>, Option<String>)> {
-        let Some(outcome) = self.inner.as_ref().and_then(Adapter::outcome) else {
+        let Some(outcome) = self.inner.as_ref().and_then(SelectiveDiscoverySession::outcome) else {
             return Ok((
                 None,
                 Some(refusal_json(
@@ -851,7 +836,7 @@ impl SelectiveDiscoveryHandle {
             u64::from(horizon_steps),
             crate::bridge::MAX_HORIZON_STEPS,
         )?;
-        let Some(outcome) = self.inner.as_ref().and_then(Adapter::outcome) else {
+        let Some(outcome) = self.inner.as_ref().and_then(SelectiveDiscoverySession::outcome) else {
             return Ok((
                 None,
                 Some(refusal_json(
@@ -878,7 +863,7 @@ impl SelectiveDiscoveryHandle {
 
     /// Refusal of a selection diagram built from the retained structure.
     fn request_selection_diagram(&self, targets: Vec<u32>) -> String {
-        let Some(outcome) = self.inner.as_ref().and_then(Adapter::outcome) else {
+        let Some(outcome) = self.inner.as_ref().and_then(SelectiveDiscoverySession::outcome) else {
             return refusal_json(
                 antecedent::reason::reason_code!("invalid_argument"),
                 STAGE,
@@ -900,7 +885,7 @@ impl SelectiveDiscoveryHandle {
         &self,
         request: impl FnOnce(&DiscoveryOutcome) -> Result<(), SelectiveDiscoveryError>,
     ) -> String {
-        let Some(outcome) = self.inner.as_ref().and_then(Adapter::outcome) else {
+        let Some(outcome) = self.inner.as_ref().and_then(SelectiveDiscoverySession::outcome) else {
             return refusal_json(
                 antecedent::reason::reason_code!("invalid_argument"),
                 STAGE,
@@ -932,59 +917,55 @@ impl SelectiveDiscoveryHandle {
         let batch = crate::numeric_columns_to_batch(names, columns)?;
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let adapter = self.inner.take().ok_or_else(|| input_err("handle is unavailable"))?;
+        let mut session = self.inner.take().ok_or_else(|| input_err("handle is unavailable"))?;
         let n = names.len();
-        let outcome: PyResult<Ran> = match adapter {
-            Adapter::Static(mut adapter) => {
-                let contract = match static_contract(map, n) {
-                    Ok(c) => c,
-                    Err(e) => {
-                        self.inner = Some(Adapter::Static(adapter));
-                        return Err(e);
-                    }
+        let outcome: PyResult<Ran> = if self.kind == "static" {
+            let contract = match static_contract(map, n) {
+                Ok(c) => c,
+                Err(e) => {
+                    self.inner = Some(session);
+                    return Err(e);
+                }
+            };
+            crate::detach_catch(py, move || {
+                let (data, _): (TabularData, _) = crate::discovery_api::tabular_from_batch(&batch)?;
+                let result = if plan_only {
+                    session.plan_static(&contract, &data, &ctx).map(|p| plan_json(&p).to_string())
+                } else {
+                    session.run_static(&contract, data, &ctx).map(|r| report_json(&r))
                 };
-                crate::detach_catch(py, move || {
-                    let (data, _): (TabularData, _) =
-                        crate::discovery_api::tabular_from_batch(&batch)?;
-                    let result = if plan_only {
-                        adapter.plan(&contract, &data, &ctx).map(|p| plan_json(&p).to_string())
-                    } else {
-                        adapter.run(&contract, &data, &ctx).map(|r| report_json(&r))
-                    };
-                    Ok((Adapter::Static(adapter), result))
-                })
-            }
-            Adapter::Temporal(mut adapter) => {
-                let contract = match temporal_contract(map, n) {
-                    Ok(c) => c,
-                    Err(e) => {
-                        self.inner = Some(Adapter::Temporal(adapter));
-                        return Err(e);
-                    }
+                Ok((session, result))
+            })
+        } else {
+            let contract = match temporal_contract(map, n) {
+                Ok(c) => c,
+                Err(e) => {
+                    self.inner = Some(session);
+                    return Err(e);
+                }
+            };
+            crate::detach_catch(py, move || {
+                let (data, _): (TimeSeriesData, _) =
+                    crate::discovery_api::series_from_batch(&batch)?;
+                let result = if plan_only {
+                    session.plan_temporal(&contract, &data, &ctx).map(|p| plan_json(&p).to_string())
+                } else {
+                    session.run_temporal(&contract, data, &ctx).map(|r| report_json(&r))
                 };
-                crate::detach_catch(py, move || {
-                    let (data, _): (TimeSeriesData, _) =
-                        crate::discovery_api::series_from_batch(&batch)?;
-                    let result = if plan_only {
-                        adapter.plan(&contract, &data, &ctx).map(|p| plan_json(&p).to_string())
-                    } else {
-                        adapter.run(&contract, &data, &ctx).map(|r| report_json(&r))
-                    };
-                    Ok((Adapter::Temporal(adapter), result))
-                })
-            }
+                Ok((session, result))
+            })
         };
         match outcome {
-            Ok((adapter, result)) => {
-                self.inner = Some(adapter);
-                reply(result)
+            Ok((session, result)) => {
+                self.inner = Some(session);
+                causal_reply(result)
             }
             Err(error) => {
-                // The detached call failed before returning the adapter (an input or
+                // The detached call failed before returning the session (an input or
                 // conversion failure inside the closure): start from no retained state.
                 self.inner = Some(match self.kind {
-                    "static" => Adapter::Static(StaticSelectiveDiscovery::new()),
-                    _ => Adapter::Temporal(TemporalSelectiveDiscovery::new()),
+                    "static" => SelectiveDiscoverySession::static_search(),
+                    _ => SelectiveDiscoverySession::temporal_search(),
                 });
                 Err(error)
             }
@@ -1146,37 +1127,35 @@ fn selective_discovery_resume(
     let ctx =
         crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
     let n = names.len();
-    let result: Result<(Adapter, SelectiveRunReport), SelectiveDiscoveryError> = if kind == "static"
-    {
-        let contract = static_contract(map, n)?;
-        crate::detach_catch(py, move || {
-            let data = match &batch {
-                Some(b) => Some(crate::discovery_api::tabular_from_batch(b)?.0),
-                None => None,
-            };
-            Ok(StaticSelectiveDiscovery::resume(&contract, data.as_ref(), &state, &ctx)
-                .map(|(a, r)| (Adapter::Static(a), r)))
-        })?
-    } else {
-        let contract = temporal_contract(map, n)?;
-        crate::detach_catch(py, move || {
-            let data = match &batch {
-                Some(b) => Some(crate::discovery_api::series_from_batch(b)?.0),
-                None => None,
-            };
-            Ok(TemporalSelectiveDiscovery::resume(&contract, data.as_ref(), &state, &ctx)
-                .map(|(a, r)| (Adapter::Temporal(a), r)))
-        })?
-    };
+    let result: Result<(SelectiveDiscoverySession, SelectiveRunReport), CausalError> =
+        if kind == "static" {
+            let contract = static_contract(map, n)?;
+            crate::detach_catch(py, move || {
+                let data = match &batch {
+                    Some(b) => Some(crate::discovery_api::tabular_from_batch(b)?.0),
+                    None => None,
+                };
+                Ok(SelectiveDiscoverySession::resume_static(&contract, data, &state, &ctx))
+            })?
+        } else {
+            let contract = temporal_contract(map, n)?;
+            crate::detach_catch(py, move || {
+                let data = match &batch {
+                    Some(b) => Some(crate::discovery_api::series_from_batch(b)?.0),
+                    None => None,
+                };
+                Ok(SelectiveDiscoverySession::resume_temporal(&contract, data, &state, &ctx))
+            })?
+        };
     match result {
-        Ok((adapter, report)) => Ok((
-            Some(SelectiveDiscoveryHandle { inner: Some(adapter), kind }),
+        Ok((session, report)) => Ok((
+            Some(SelectiveDiscoveryHandle { inner: Some(session), kind }),
             Some(report_json(&report)),
             None,
         )),
-        Err(error) => match error_json(&error) {
+        Err(error) => match causal_refusal_json(&error) {
             Some(refusal) => Ok((None, None, Some(refusal))),
-            None => Err(discovery_failure(&error)),
+            None => Err(causal_failure(error)),
         },
     }
 }

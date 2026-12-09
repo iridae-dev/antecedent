@@ -12,25 +12,17 @@ use antecedent::analysis::discovery_validation::{
     NullCalibrationReport, OrientationStabilityReport, RegimeStabilityReport,
 };
 use antecedent::data::TableView;
-use antecedent::discovery::{DiscoveryWorkspace, MultiDatasetConstraints, Pcmci, RegimeAssignment};
-use antecedent::discovery_defaults::{DEFAULT_MAX_COND_SIZE, pcmci_constraints, resolve_ci};
+use antecedent::discovery::{MultiDatasetConstraints, RegimeAssignment};
+use antecedent::discovery_defaults::{DEFAULT_MAX_COND_SIZE, resolve_ci};
 use antecedent::prelude::{MultiEnvironmentData, VariableId};
 use antecedent::schema::RegimeId;
-use antecedent::validate::{NullTransform, SyntheticNullCalibration};
+use antecedent::validate::NullTransform;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
 use crate::{
     detach_catch, numeric_columns_to_batch, py_err, py_execution_context, series_from_batch,
 };
-
-fn pcmci_from_params(max_lag: u32, alpha: f64, fdr: bool, ci: &str) -> PyResult<Pcmci> {
-    let ci_impl = resolve_ci(ci, None).map_err(py_err)?;
-    Ok(Pcmci::new()
-        .with_fdr(fdr)
-        .with_constraints(pcmci_constraints(max_lag, alpha, DEFAULT_MAX_COND_SIZE))
-        .with_ci(ci_impl))
-}
 
 /// A validation check of the search the parameters describe over one series, through the
 /// compiled `DiscoveryValidation` route (PCMCI+ for `orientation`, regime PCMCI over `regimes`
@@ -292,12 +284,19 @@ fn validate_synthetic_null_calibration(
 ) -> PyResult<Py<PyDict>> {
     let ci = ci.to_string();
     detach_catch(py, move || {
-        let pcmci = pcmci_from_params(max_lag, alpha, fdr, &ci)?;
-        let checker = SyntheticNullCalibration::new(pcmci, alpha, n_sim, n_obs, n_vars);
-        let mut ws = DiscoveryWorkspace::default();
+        let params = check_params(max_lag, alpha, fdr, &ci)?;
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let report = checker.run(&mut ws, &ctx).map_err(py_err)?;
-        Python::attach(|py| null_calibration_dict(py, &report))
+        let validation = antecedent::analysis::discovery_validation::validate_synthetic_null(
+            params, ci, n_sim, n_obs, n_vars, &ctx,
+        )
+        .map_err(py_err)?;
+        let antecedent::analysis::discovery_validation::DiscoveryCheckReport::NullCalibration(
+            report,
+        ) = validation.report()
+        else {
+            return Err(crate::value_err("the synthetic-null check returned another report"));
+        };
+        Python::attach(|py| null_calibration_dict(py, report))
     })
 }
 

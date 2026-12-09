@@ -1,14 +1,19 @@
 //! Independent per-population selective discovery.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent::CausalError;
+use antecedent::Study;
+use antecedent::analysis::compiled_per_population_discovery::{
+    PerPopulationSearchError, PerPopulationSearchRequest,
+};
+
 use super::{
     Bound, DiscoveryClaimKeys, Json, NumericColumn, PerPopulationDiscovery, PerPopulationReport,
-    PopulationRows, PyModule, PyModuleMethods, PyResult, Python, Reply, STAGE,
-    SelectiveDiscoveryError, StaticSelectiveDiscovery, TabularData, VariableId,
-    add_per_population_claims, claim_graph, claim_graph_refusal, claims_json, contract_map,
-    get_u64, hex, input_err, json, node_json, outcome_json, parse_json, pyclass, pymethods,
-    refusal_json, reply, report_value, request_selection_targets_from_differences, static_contract,
-    structure_refusal,
+    PyModule, PyModuleMethods, PyResult, Python, Reply, STAGE, StaticSelectiveDiscovery,
+    TabularData, VariableId, add_per_population_claims, claim_graph, claim_graph_refusal,
+    claims_json, contract_map, get_u64, hex, input_err, json, node_json, outcome_json, parse_json,
+    pyclass, pymethods, refusal_json, reply, report_value,
+    request_selection_targets_from_differences, static_contract, structure_refusal,
 };
 
 fn per_population_report_json(report: &PerPopulationReport) -> String {
@@ -112,26 +117,39 @@ impl PerPopulationDiscoveryHandle {
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         let mut driver = self.inner.take().ok_or_else(|| input_err("handle is unavailable"))?;
-        let ran: PyResult<(PerPopulationDiscovery, Result<String, SelectiveDiscoveryError>)> =
+        let ran: PyResult<(PerPopulationDiscovery, Result<String, PerPopulationSearchError>)> =
             crate::detach_catch(py, move || {
-                let mut tables: Vec<TabularData> = Vec::with_capacity(batches.len());
-                for batch in &batches {
+                let mut declared: Vec<(String, TabularData)> = Vec::with_capacity(batches.len());
+                for (population, batch) in populations.into_iter().zip(&batches) {
                     let (data, _): (TabularData, _) =
                         crate::discovery_api::tabular_from_batch(batch)?;
-                    tables.push(data);
+                    declared.push((population, data));
                 }
-                let rows: Vec<PopulationRows<'_>> = populations
-                    .iter()
-                    .zip(&tables)
-                    .map(|(population, data)| PopulationRows { population, data })
-                    .collect();
-                let result = driver.run(&contract, &rows, &ctx).map(per_population_report_json);
+                let request = PerPopulationSearchRequest::new(contract, declared);
+                let compiled = match Study::compile_per_population_discovery(request, &ctx) {
+                    Ok(compiled) => compiled,
+                    Err(error) => {
+                        return Ok((driver, Err(PerPopulationSearchError::Program(error))));
+                    }
+                };
+                let result = compiled.execute_on(&mut driver, &ctx).and_then(|_| {
+                    driver.report().map(per_population_report_json).ok_or_else(|| {
+                        PerPopulationSearchError::Program(CausalError::Compile {
+                            message: "the per-population search committed no report".to_owned(),
+                        })
+                    })
+                });
                 Ok((driver, result))
             });
         match ran {
             Ok((driver, result)) => {
                 self.inner = Some(driver);
-                reply(result)
+                match result {
+                    Ok(report) => Ok((Some(report), None)),
+                    Err(PerPopulationSearchError::Search(error)) => reply(Err(error)),
+                    Err(PerPopulationSearchError::Program(error)) => Err(crate::py_err(error)),
+                    Err(other) => Err(input_err(other.to_string())),
+                }
             }
             Err(error) => {
                 self.inner = Some(PerPopulationDiscovery::new());
@@ -156,10 +174,6 @@ impl PerPopulationDiscoveryHandle {
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<String>, Option<String>, Option<String>)> {
-        use antecedent::Study;
-        use antecedent::analysis::compiled_per_population_discovery::{
-            PerPopulationSearchError, PerPopulationSearchRequest,
-        };
         let parsed = parse_json(contract_json)?;
         let map = contract_map(&parsed, "static")?;
         let seed = get_u64(map, "seed")?;

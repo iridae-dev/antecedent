@@ -67,6 +67,11 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 - **Draft propagation chains.** A chain joining separately fitted studies compiles before anything is fitted, with its family table deferred (`PropagationChainPlan::is_deferred`, `execute_bound`, `deferred_family_table`). The draft travels in the new `antecedent_io_core::PropagationChainDraftWire` (`record`, `deferred`) beside the record, carries the required feature `propagation_chain_deferred_sources_v1`, and is never sealed, exported or consumed until its table is bound (`propagation_chain.deferred_source_unbound`). `PropagationChainRecordWire` and the bytes and identity of every released record are unchanged.
 
 
+**Compiled entries that keep a held state or a distinct input.**
+
+- **Selective discovery session.** `SelectiveDiscoverySession` (`antecedent::analysis::selective_discovery`) holds the live static or temporal adapter and runs, resumes, plans and exports through the compiled `DiscoverStatic` and `DiscoverTemporal` routes. `CausalError::SelectiveRefused`, `CausalError::selective_refused` and `CausalError::selective_refusal` carry a selective refusal's typed code, detail and remedy. `CompiledPerPopulationDiscovery::execute_on` runs the per-population search on a retained driver.
+- **Held fits, series-free calibration and priors.** `antecedent::analysis::model_operation::model_operation_on_fit` runs a `ModelOperation` on a fitted model the caller holds. `antecedent::analysis::discovery_validation::validate_synthetic_null` runs the synthetic-null calibration without a series. `Study::compile_external_prior_composition_with_alphas` composes external Gaussian priors with distinct requested and applied alphas. `antecedent::inference::{beta_binomial_posterior_hyperparameters, beta_binomial_prior, gamma_poisson_posterior_hyperparameters, gamma_poisson_prior}` return the conjugate hyperparameters.
+
 ### Changed
 
 - A decision over a range is `decision.Contract(value=decision.Value(...), policy=)`. A call that omits `value=` constructs and evaluates as before. `utility_units`, `criterion`, and `target_population` default to `None` and stay required unless `value=` is given. Every decision result carries `standing` and `statement`.

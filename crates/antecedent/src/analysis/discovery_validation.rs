@@ -476,6 +476,36 @@ impl Study {
     }
 }
 
+/// The synthetic-null calibration of a PCMCI search with `params`, through the compiled
+/// `DiscoveryValidation` route, on no data of the caller's.
+///
+/// The calibration simulates its own independent Gaussian series, so the study the check is
+/// lowered over carries a placeholder series of the declared simulation shape; the report is
+/// that of the check the study's own search parameters configure, at the study's own level.
+///
+/// # Errors
+///
+/// A simulation shape or level the calibration cannot run, the refusals of
+/// [`Study::validate_discovery`], or cancellation.
+pub fn validate_synthetic_null(
+    params: DiscoverParams,
+    ci_label: impl Into<Arc<str>>,
+    n_sim: u32,
+    n_obs: usize,
+    n_vars: usize,
+    ctx: &ExecutionContext,
+) -> Result<DiscoveryValidation, CausalError> {
+    let shape =
+        SyntheticNullCalibration::new(pcmci_for(&params), params.alpha, n_sim, n_obs, n_vars);
+    shape.check_shape()?;
+    let series = shape.placeholder_series()?;
+    let variables: Vec<VariableId> = series.schema().variables().iter().map(|v| v.id).collect();
+    let study = Study::series(series)
+        .discovery(DiscoverySpec::pcmci(params, ci_label), variables)
+        .build()?;
+    study.validate_discovery(DiscoveryCheck::SyntheticNull { n_sim, n_obs, n_vars }, ctx)
+}
+
 /// The lowered program of a check, before it runs: the handle its support gate reads.
 struct CheckProgram(Arc<LoweredProgram>);
 

@@ -153,6 +153,13 @@ impl BetaBinomialPosterior {
     /// Prior hyperparameters.
     #[must_use]
     pub const fn prior(&self) -> BetaHyperparameters {
+        self.prior_hyperparameters()
+    }
+
+    /// Prior hyperparameters.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn prior_hyperparameters(&self) -> BetaHyperparameters {
         self.prior
     }
 
@@ -171,6 +178,13 @@ impl BetaBinomialPosterior {
     /// Posterior `Beta(α + k, β + n − k)`.
     #[must_use]
     pub fn posterior(&self) -> BetaHyperparameters {
+        self.posterior_hyperparameters()
+    }
+
+    /// Posterior `Beta(α + k, β + n − k)`.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn posterior_hyperparameters(&self) -> BetaHyperparameters {
         BetaHyperparameters {
             alpha: self.prior.alpha + self.successes as f64,
             beta: self.prior.beta + (self.trials - self.successes) as f64,
@@ -397,6 +411,13 @@ impl GammaPoissonPosterior {
     /// Prior hyperparameters.
     #[must_use]
     pub const fn prior(&self) -> GammaHyperparameters {
+        self.prior_hyperparameters()
+    }
+
+    /// Prior hyperparameters.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn prior_hyperparameters(&self) -> GammaHyperparameters {
         self.prior
     }
 
@@ -415,6 +436,13 @@ impl GammaPoissonPosterior {
     /// Posterior `Gamma(a + Σy, b + Σt)`.
     #[must_use]
     pub fn posterior(&self) -> GammaHyperparameters {
+        self.posterior_hyperparameters()
+    }
+
+    /// Posterior `Gamma(a + Σy, b + Σt)`.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn posterior_hyperparameters(&self) -> GammaHyperparameters {
         GammaHyperparameters {
             shape: self.prior.shape + self.total_count as f64,
             rate: self.prior.rate + self.exposure,

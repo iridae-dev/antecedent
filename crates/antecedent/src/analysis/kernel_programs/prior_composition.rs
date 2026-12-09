@@ -34,8 +34,8 @@ use antecedent_prob::{
     GammaHyperparameters, KernelFamily, PriorSet, ProbError, TargetOverlap, TransportAdjustment,
     TransportContext, TransportError, TransportKernel, TransportOutcome, TransportPolicy,
     WeightedTarget, apply_transport, apply_weighted_target_transport, compose_beta_power_priors,
-    compose_external_priors, compose_gamma_power_priors, compose_with_transport,
-    compose_with_weighted_target_transport, kernel_bandwidth_sensitivity,
+    compose_external_priors, compose_external_priors_with_alphas, compose_gamma_power_priors,
+    compose_with_transport, compose_with_weighted_target_transport, kernel_bandwidth_sensitivity,
 };
 
 use super::{KernelProgram, KernelProgramShape, KernelRealization};
@@ -137,11 +137,13 @@ const BANDWIDTH_SENSITIVITY: KernelProgramShape = KernelProgramShape {
     design: TRANSPORT_DESIGN,
 };
 
-/// The declared Gaussian composition: sources and baseline.
+/// The declared Gaussian composition: sources, baseline, and the requested and applied alphas
+/// when they are declared apart from the sources' own.
 #[derive(Clone, Debug)]
 struct GaussianCompositionInput {
     sources: Vec<ExternalPriorSource>,
     baseline: PriorSet,
+    alphas: Option<(Vec<f64>, Vec<f64>)>,
 }
 
 /// The declared Beta count composition: base and `(successes, trials, alpha)` sources.
@@ -314,6 +316,9 @@ impl Canonical for GaussianCompositionInput {
     fn encode(&self, out: &mut CanonicalWriter) {
         Sources(&self.sources).encode(out);
         Prior(&self.baseline).encode(out);
+        if let Some((requested, applied)) = &self.alphas {
+            out.text("alphas").reals(requested).reals(applied);
+        }
     }
 }
 
@@ -412,7 +417,33 @@ impl Study {
         baseline: PriorSet,
         ctx: &ExecutionContext,
     ) -> Result<CompiledExternalPriorComposition, CausalError> {
-        let input = GaussianCompositionInput { sources, baseline };
+        let input = GaussianCompositionInput { sources, baseline, alphas: None };
+        let canonical = canonical_identity("antecedent.prior_composition.gaussian.v2", &input);
+        let program = KernelProgram::compile(&GAUSSIAN_COMPOSITION, input, &canonical, ctx)?;
+        Ok(CompiledExternalPriorComposition { program })
+    }
+
+    /// Compile the composition of external Gaussian coefficient priors with a baseline when the
+    /// requested and the applied alphas differ from the sources' own (the inputs of
+    /// `compose_external_priors_with_alphas`) under the `ExternalPriorComposition` route.
+    /// `alphas_applied[k]` overrides `sources[k]`'s alpha for the composition, and the sources'
+    /// mixture-weight mode is kept. Compiling executes nothing.
+    ///
+    /// # Errors
+    ///
+    /// Compiling from inside a lowered dispatch, or cancellation.
+    pub fn compile_external_prior_composition_with_alphas(
+        sources: Vec<ExternalPriorSource>,
+        alphas_requested: Vec<f64>,
+        alphas_applied: Vec<f64>,
+        baseline: PriorSet,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledExternalPriorComposition, CausalError> {
+        let input = GaussianCompositionInput {
+            sources,
+            baseline,
+            alphas: Some((alphas_requested, alphas_applied)),
+        };
         let canonical = canonical_identity("antecedent.prior_composition.gaussian.v2", &input);
         let program = KernelProgram::compile(&GAUSSIAN_COMPOSITION, input, &canonical, ctx)?;
         Ok(CompiledExternalPriorComposition { program })
@@ -548,7 +579,15 @@ impl CompiledExternalPriorComposition {
     pub fn compose(&self, ctx: &ExecutionContext) -> Result<ComposedPrior, ProbError> {
         let publication = self.program.gate(ctx).map_err(|refusal| prob_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(compose_external_priors(&input.sources, &input.baseline))
+        publication.finish(match &input.alphas {
+            None => compose_external_priors(&input.sources, &input.baseline),
+            Some((requested, applied)) => compose_external_priors_with_alphas(
+                &input.sources,
+                requested,
+                applied,
+                &input.baseline,
+            ),
+        })
     }
 }
 
@@ -833,7 +872,10 @@ mod identity_tests {
     }
 
     fn gaussian(sources: Vec<ExternalPriorSource>) -> [u8; 32] {
-        canonical_identity(TAG, &GaussianCompositionInput { sources, baseline: prior(0.0) })
+        canonical_identity(
+            TAG,
+            &GaussianCompositionInput { sources, baseline: prior(0.0), alphas: None },
+        )
     }
 
     fn beta(sources: Vec<(u64, u64, f64)>) -> [u8; 32] {
@@ -979,7 +1021,7 @@ mod site_tests {
             let sources = sources.iter().map(|&(id, mean)| source(id, mean)).collect();
             Some(canonical_identity(
                 TAG,
-                &GaussianCompositionInput { sources, baseline: prior(0.0) },
+                &GaussianCompositionInput { sources, baseline: prior(0.0), alphas: None },
             ))
         });
         ordered_laws(&[(3_u64, 10_u64, 0.5), (1, 4, 1.0), (2, 5, 0.25)], |sources| {
@@ -1014,8 +1056,11 @@ mod site_tests {
             |parts| *parts,
             |&(a, b)| Some(tag_transport(&[Some(a), Some(b)], None)),
         );
-        let gaussian =
-            GaussianCompositionInput { sources: vec![source("a", 0.5)], baseline: prior(0.0) };
+        let gaussian = GaussianCompositionInput {
+            sources: vec![source("a", 0.5)],
+            baseline: prior(0.0),
+            alphas: None,
+        };
         all_distinct(&[
             tag_transport(&[Some("p")], None),
             tag_transport(&[Some("p")], Some("")),

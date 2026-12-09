@@ -64,6 +64,39 @@ impl SyntheticNullCalibration {
         Self { pcmci, alpha, n_sim, n_obs, n_vars, band_tol: 3.0 }
     }
 
+    /// Refuse a simulation shape or level the calibration cannot run.
+    ///
+    /// # Errors
+    ///
+    /// `n_sim = 0`, `n_obs < 8`, `n_vars < 2`, or a level outside `(0, 1]`.
+    #[doc(hidden)]
+    pub fn check_shape(&self) -> Result<(), ValidationError> {
+        if self.n_sim == 0 || self.n_obs < 8 || self.n_vars < 2 {
+            return Err(ValidationError::NotApplicable {
+                message: "synthetic-null needs n_sim>0, n_obs≥8, n_vars≥2",
+            });
+        }
+        if !(self.alpha > 0.0 && self.alpha <= 1.0) {
+            return Err(ValidationError::NotApplicable {
+                message: "synthetic-null alpha must be in (0, 1]",
+            });
+        }
+        Ok(())
+    }
+
+    /// A deterministic series of the shape one simulation has, for a study that carries the
+    /// declared shape and never reads the values.
+    ///
+    /// # Errors
+    ///
+    /// A shape the series cannot take.
+    #[doc(hidden)]
+    pub fn placeholder_series(&self) -> Result<TimeSeriesData, ValidationError> {
+        series_of(self.n_obs, self.n_vars, |row, variable| {
+            u8::try_from((row + 3 * variable) % 7).map_or(0.0, f64::from)
+        })
+    }
+
     /// Run synthetic-null calibration.
     ///
     /// # Errors
@@ -78,16 +111,7 @@ impl SyntheticNullCalibration {
         _workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<NullCalibrationReport, ValidationError> {
-        if self.n_sim == 0 || self.n_obs < 8 || self.n_vars < 2 {
-            return Err(ValidationError::NotApplicable {
-                message: "synthetic-null needs n_sim>0, n_obs≥8, n_vars≥2",
-            });
-        }
-        if !(self.alpha > 0.0 && self.alpha <= 1.0) {
-            return Err(ValidationError::NotApplicable {
-                message: "synthetic-null alpha must be in (0, 1]",
-            });
-        }
+        self.check_shape()?;
         let variables: Vec<VariableId> =
             (0..self.n_vars as u32).map(VariableId::from_raw).collect();
         // Candidate lagged links PCMCI scores under its own lag constraints.
@@ -128,14 +152,22 @@ impl SyntheticNullCalibration {
     }
 }
 
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "the synthetic-null variable count is a small simulation size, far below 2^32"
-)]
 fn independent_noise_series(
     n_obs: usize,
     n_vars: usize,
     rng: &mut antecedent_core::CausalRng,
+) -> Result<TimeSeriesData, ValidationError> {
+    series_of(n_obs, n_vars, |_, _| standard_normal(rng))
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the synthetic-null variable count is a small simulation size, far below 2^32"
+)]
+fn series_of(
+    n_obs: usize,
+    n_vars: usize,
+    mut value: impl FnMut(usize, usize) -> f64,
 ) -> Result<TimeSeriesData, ValidationError> {
     let mut b = CausalSchemaBuilder::new();
     for i in 0..n_vars {
@@ -156,7 +188,7 @@ fn independent_noise_series(
     })?;
     let mut cols = Vec::with_capacity(n_vars);
     for v in 0..n_vars {
-        let values: Vec<f64> = (0..n_obs).map(|_| standard_normal(rng)).collect();
+        let values: Vec<f64> = (0..n_obs).map(|row| value(row, v)).collect();
         cols.push(OwnedColumn::Float64(
             Float64Column::new(
                 VariableId::from_raw(v as u32),

@@ -28,9 +28,11 @@
 use std::sync::Arc;
 
 use antecedent_core::{
-    AttributeQuery, AttributeTarget, ExecutionContext, ModelOperation, QueryError, SimulateQuery,
-    SimulationTarget,
+    AttributeQuery, AttributeTarget, ExecutionContext, ModelOperation, QueryError, SemanticDigest,
+    SimulateQuery, SimulationTarget,
 };
+use antecedent_data::TabularData;
+use antecedent_graph::Dag;
 
 use crate::analysis::builder::DataInput;
 use crate::analysis::lowering::model_operation::OperationSource;
@@ -44,7 +46,7 @@ use crate::analysis::structure_route::{
     run_simulate,
 };
 use crate::error::CausalError;
-use crate::gcm::MechanismAssignment;
+use crate::gcm::{FittedGcm, MechanismAssignment};
 use crate::planner::PlanView;
 use crate::planner::lowered::LoweredProgram;
 
@@ -172,69 +174,112 @@ impl PreparedStudy {
         };
         let standard = MechanismProgram::standard();
         let program = study.mechanisms.as_deref().unwrap_or(&standard);
-        let label = program.label();
-        let source = OperationSource {
-            study_program: self.plan().lowered().map(LoweredProgram::identity),
-            mechanism_program: &label,
+        run_on_fit(
+            None,
+            program,
             graph,
             data,
-        };
-        let lowered =
-            Arc::new(crate::analysis::lowering::model_operation::lower(&source, operation)?);
-        let publication = gate_program(ctx, &OperationProgram(Arc::clone(&lowered)))?;
-        if ctx.cancellation.is_cancelled() {
-            return Err(CausalError::Cancelled { stage: "fitted-model operation" });
-        }
-        let scoped = ctx.enter_lowered_dispatch(lowered.identity());
-        let fitted = program.fit(graph, data)?;
-        let answer = match operation {
-            ModelOperation::ArrowStrengths(_) => {
-                ModelOperationAnswer::ArrowStrengths(run_arrow_strengths(&fitted)?)
-            }
-            ModelOperation::PopulationDoContrast(target) => {
-                // The query form's executor, on this operation's fitted model.
-                let query = AttributeQuery::new(AttributeTarget::PopulationDoContrast(*target));
-                let outcome = run_attribute_with_fit(
-                    &fitted,
-                    graph,
-                    data,
-                    &query,
-                    None,
-                    ChangeReading::default(),
-                    None,
-                    None,
-                    &scoped,
-                )?;
-                let AttributionOutcome::PopulationDoContrast(result) = outcome else {
-                    return Err(outcome_mismatch());
-                };
-                ModelOperationAnswer::PopulationDoContrast(result)
-            }
-            ModelOperation::DoSample(target) => {
-                ModelOperationAnswer::DoSample(run_do_sampler(&fitted, data, target, &scoped)?)
-            }
-            ModelOperation::ModelEvaluation(target) => ModelOperationAnswer::ModelEvaluation(
-                run_model_evaluation(&fitted, data, target, &scoped)?,
-            ),
-            ModelOperation::NestedCounterfactual(target) => {
-                // The query form's executor, on this operation's fitted model.
-                let query =
-                    SimulateQuery::new(SimulationTarget::NestedCounterfactual(target.clone()));
-                let SimulationOutcome::NestedCounterfactual(mean) =
-                    run_simulate(&fitted, data, &query, &scoped)?
-                else {
-                    return Err(outcome_mismatch());
-                };
-                ModelOperationAnswer::NestedCounterfactual(mean)
-            }
-            other => {
-                return Err(refuse(&format!("`{}` is not known to this version", other.as_str())));
-            }
-        };
-        publication.finish(Ok(CompiledModelOperation {
-            answer,
-            mechanisms: Arc::from(fitted.assignments.clone()),
-            lowered,
-        }))
+            self.plan().lowered().map(LoweredProgram::identity),
+            operation,
+            ctx,
+        )
     }
+}
+
+/// Run `operation` on a fitted model the caller already holds, through the same lowered program
+/// and gate as [`PreparedStudy::model_operation`].
+///
+/// `fitted` is the fit of `program` on `graph` and `data`; nothing is refitted. The operation's
+/// target is not validated beforehand: a control the kernel refuses (zero draws, a negative
+/// tolerance) is refused by the kernel itself, as a direct call would be. The do-samplers start
+/// their generator at the target's seed.
+///
+/// # Errors
+///
+/// An unsupported unit in a release build; cancellation; a kernel refusal.
+pub fn model_operation_on_fit(
+    fitted: &FittedGcm,
+    program: &MechanismProgram,
+    graph: &Dag,
+    data: &TabularData,
+    operation: &ModelOperation,
+    ctx: &ExecutionContext,
+) -> Result<CompiledModelOperation, CausalError> {
+    crate::analysis::lowering::refuse_reentry(ctx)?;
+    run_on_fit(Some(fitted), program, graph, data, None, operation, ctx)
+}
+
+fn run_on_fit(
+    held: Option<&FittedGcm>,
+    program: &MechanismProgram,
+    graph: &Dag,
+    data: &TabularData,
+    study_program: Option<SemanticDigest>,
+    operation: &ModelOperation,
+    ctx: &ExecutionContext,
+) -> Result<CompiledModelOperation, CausalError> {
+    let label = program.label();
+    let source = OperationSource { study_program, mechanism_program: &label, graph, data };
+    let lowered = Arc::new(crate::analysis::lowering::model_operation::lower(&source, operation)?);
+    let publication = gate_program(ctx, &OperationProgram(Arc::clone(&lowered)))?;
+    if ctx.cancellation.is_cancelled() {
+        return Err(CausalError::Cancelled { stage: "fitted-model operation" });
+    }
+    let scoped = ctx.enter_lowered_dispatch(lowered.identity());
+    let refitted;
+    let fitted = match held {
+        Some(fitted) => fitted,
+        None => {
+            refitted = program.fit(graph, data)?;
+            &refitted
+        }
+    };
+    let answer = match operation {
+        ModelOperation::ArrowStrengths(_) => {
+            ModelOperationAnswer::ArrowStrengths(run_arrow_strengths(fitted)?)
+        }
+        ModelOperation::PopulationDoContrast(target) => {
+            // The query form's executor, on this operation's fitted model.
+            let query = AttributeQuery::new(AttributeTarget::PopulationDoContrast(*target));
+            let outcome = run_attribute_with_fit(
+                fitted,
+                graph,
+                data,
+                &query,
+                None,
+                ChangeReading::default(),
+                None,
+                None,
+                &scoped,
+            )?;
+            let AttributionOutcome::PopulationDoContrast(result) = outcome else {
+                return Err(outcome_mismatch());
+            };
+            ModelOperationAnswer::PopulationDoContrast(result)
+        }
+        ModelOperation::DoSample(target) => {
+            ModelOperationAnswer::DoSample(run_do_sampler(fitted, data, target, &scoped)?)
+        }
+        ModelOperation::ModelEvaluation(target) => ModelOperationAnswer::ModelEvaluation(
+            run_model_evaluation(fitted, data, target, &scoped)?,
+        ),
+        ModelOperation::NestedCounterfactual(target) => {
+            // The query form's executor, on this operation's fitted model.
+            let query = SimulateQuery::new(SimulationTarget::NestedCounterfactual(target.clone()));
+            let SimulationOutcome::NestedCounterfactual(mean) =
+                run_simulate(fitted, data, &query, &scoped)?
+            else {
+                return Err(outcome_mismatch());
+            };
+            ModelOperationAnswer::NestedCounterfactual(mean)
+        }
+        other => {
+            return Err(refuse(&format!("`{}` is not known to this version", other.as_str())));
+        }
+    };
+    publication.finish(Ok(CompiledModelOperation {
+        answer,
+        mechanisms: Arc::from(fitted.assignments.clone()),
+        lowered,
+    }))
 }

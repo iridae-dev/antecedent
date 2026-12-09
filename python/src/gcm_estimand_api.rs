@@ -8,21 +8,24 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use antecedent::CausalError;
+use antecedent::analysis::model_operation::{ModelOperationAnswer, model_operation_on_fit};
 use antecedent::data::TableView;
-use antecedent::execution::StreamDomain;
+use antecedent::execution::{CausalRng, StreamDomain};
 #[allow(
     deprecated,
     reason = "the Python binding of the deprecated direct path; the Python function warns"
 )]
 use antecedent::gcm::{
-    CounterfactualEngine, DoSampleResult, KdeDoSampler, McmcDoSampler, MechanismWorkspace,
-    ModelEvaluator, WeightingDoSampler, arrow_strengths, counterfactual_contrasts,
-    interventional_mean, population_do_contrast, simultaneous_hard_counterfactual,
+    CounterfactualEngine, DoSampleResult, MechanismWorkspace, arrow_strengths,
+    counterfactual_contrasts, interventional_mean, population_do_contrast,
+    simultaneous_hard_counterfactual,
 };
 use antecedent::prelude::{Intervention, TabularData, Value, VariableId};
+use antecedent::query::{DoSamplerMethod, DoSamplerTarget, ModelEvaluationTarget, ModelOperation};
 use numpy::PyArray1;
 use pyo3::prelude::*;
 
+use crate::compiled_route_api::outcome_mismatch;
 use crate::gcm_api::PyFittedGcm;
 use crate::{detach_catch, py_err, py_execution_context, py_msg, resolve_user_threads};
 
@@ -267,6 +270,12 @@ pub(crate) fn hard_interventions(
     Ok(pairs.into_iter().map(|(id, v)| Intervention::set(id, Value::f64(v))).collect())
 }
 
+/// The seed whose generator starts where the counterfactual stream `index` of `ctx` starts.
+fn stream_seed(ctx: &antecedent::prelude::ExecutionContext, index: u64) -> u64 {
+    let stream = ctx.rng.stream_for(StreamDomain::Counterfactual, index);
+    stream.state() ^ CausalRng::from_seed(0).state()
+}
+
 fn variable_of(data: &TabularData, name: &str) -> PyResult<VariableId> {
     data.schema().id_of(name).map_err(py_err)
 }
@@ -495,7 +504,6 @@ impl PyFittedGcm {
         threads: Option<u32>,
     ) -> PyResult<PyDoSample> {
         crate::require_finite(interventions.iter().map(|(name, level)| (name.as_str(), *level)))?;
-        let model = self.inner.model.clone();
         let data = Arc::clone(&self.data);
         let outcome_id = variable_of(&data, &outcome)?;
         let ints = hard_interventions(&data, &interventions)?;
@@ -518,9 +526,11 @@ impl PyFittedGcm {
         applicable("burn_in", burn_in.is_some(), &["mcmc"])?;
         applicable("thin", thin.is_some(), &["mcmc"])?;
         applicable("root_match_tolerance", root_match_tolerance.is_some(), &["weighting"])?;
-        let weighting_level = if method == "weighting" {
-            match interventions.iter().collect::<Vec<_>>().as_slice() {
-                [(name, level)] => Some((variable_of(&data, name)?, **level)),
+        if method == "weighting" {
+            match interventions.keys().collect::<Vec<_>>().as_slice() {
+                [name] => {
+                    variable_of(&data, name)?;
+                }
                 _ => {
                     return Err(py_msg(
                         "the weighting do-sampler targets one hard intervention do(T = t); \
@@ -528,45 +538,35 @@ impl PyFittedGcm {
                     ));
                 }
             }
-        } else {
-            None
-        };
+        }
+        let program = Arc::clone(&self.program);
+        let fitted = Arc::clone(&self.inner);
         let result = detach_catch(py, move || {
             let ctx = py_execution_context(seed, resolve_user_threads(threads));
-            let mut rng = ctx.rng.stream_for(StreamDomain::Counterfactual, 0xD05A);
-            let mut ws = MechanismWorkspace::default();
-            match (method.as_str(), weighting_level) {
-                ("weighting", Some((treatment, level))) => {
-                    let mut sampler = WeightingDoSampler::new(treatment, outcome_id);
-                    if let Some(tolerance) = root_match_tolerance {
-                        sampler = sampler.with_root_match_tolerance(tolerance);
-                    }
-                    sampler
-                        .estimate(&model, &data, level, &ctx)
-                        .map_err(|e| py_err(CausalError::from(e)))
-                }
-                ("kde", _) => {
-                    let mut sampler = KdeDoSampler::new(outcome_id);
-                    sampler.bandwidth = bandwidth;
-                    sampler
-                        .sample(&model, &ints, n, &mut rng, &mut ws, &ctx)
-                        .map_err(|e| py_err(CausalError::from(e)))
-                }
-                _ => {
-                    let mut sampler = McmcDoSampler::new(outcome_id);
-                    if let Some(v) = proposal_sd {
-                        sampler.proposal_sd = v;
-                    }
-                    if let Some(v) = burn_in {
-                        sampler.burn_in = v;
-                    }
-                    if let Some(v) = thin {
-                        sampler.thin = v;
-                    }
-                    sampler
-                        .sample(&model, &ints, n, &mut rng, &mut ws, &ctx)
-                        .map_err(|e| py_err(CausalError::from(e)))
-                }
+            let method = match method.as_str() {
+                "weighting" => DoSamplerMethod::Weighting { root_match_tolerance },
+                "kde" => DoSamplerMethod::Kde { bandwidth },
+                _ => DoSamplerMethod::Mcmc { proposal_sd, burn_in, thin },
+            };
+            let target = DoSamplerTarget {
+                method,
+                outcome: outcome_id,
+                interventions: Arc::from(ints),
+                draws: n,
+                seed: stream_seed(&ctx, 0xD05A),
+            };
+            let compiled = model_operation_on_fit(
+                &fitted,
+                &program,
+                &fitted.model.graph,
+                &data,
+                &ModelOperation::DoSample(target),
+                &ctx,
+            )
+            .map_err(py_err)?;
+            match compiled.into_answer() {
+                ModelOperationAnswer::DoSample(result) => Ok(result),
+                _ => Err(outcome_mismatch()),
             }
         })?;
         Ok(PyDoSample::from_result(result))
@@ -590,13 +590,25 @@ impl PyFittedGcm {
         if !(alpha > 0.0 && alpha < 1.0) {
             return Err(crate::value_err(format!("alpha must lie in (0, 1), got {alpha}")));
         }
-        let model = self.inner.model.clone();
         let data = Arc::clone(&self.data);
+        let program = Arc::clone(&self.program);
+        let fitted = Arc::clone(&self.inner);
         let report = detach_catch(py, move || {
             let ctx = py_execution_context(seed, resolve_user_threads(threads));
-            ModelEvaluator { alpha, n_permutations, seed }
-                .evaluate(&model, &data, &ctx)
-                .map_err(|e| py_err(CausalError::from(e)))
+            let target = ModelEvaluationTarget { alpha, n_permutations, seed };
+            let compiled = model_operation_on_fit(
+                &fitted,
+                &program,
+                &fitted.model.graph,
+                &data,
+                &ModelOperation::ModelEvaluation(target),
+                &ctx,
+            )
+            .map_err(py_err)?;
+            match compiled.into_answer() {
+                ModelOperationAnswer::ModelEvaluation(report) => Ok(report),
+                _ => Err(outcome_mismatch()),
+            }
         })?;
         Ok(PyModelEvaluation {
             in_sample_loglik: report.in_sample_loglik,

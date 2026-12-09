@@ -560,7 +560,8 @@ impl IntoCausalPyErr for RustCausalError {
 pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
     match error {
         // A refusal with structured fields is the refusal it wraps.
-        RustCausalError::Diagnosed { error, .. } => uncoded_py_err(*error),
+        RustCausalError::Diagnosed { error, .. }
+        | RustCausalError::SelectiveRefused { error, .. } => uncoded_py_err(*error),
         RustCausalError::Identify(
             e @ antecedent::identify::IdentificationError::UnsupportedQuery { .. },
         ) => unsupported_py_err(e.to_string()),

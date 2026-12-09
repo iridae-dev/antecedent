@@ -407,6 +407,25 @@ impl CompiledPerPopulationDiscovery {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PerPopulationSearchRun, PerPopulationSearchError> {
+        let mut driver = PerPopulationDiscovery::new();
+        let lowered_program_identity = self.execute_on(&mut driver, ctx)?;
+        Ok(PerPopulationSearchRun { driver, lowered_program_identity })
+    }
+
+    /// Search every population's rows on `driver`, which reuses the statistics it retains for
+    /// each population and commits its report only when every population succeeds.
+    ///
+    /// A refusal or failure of any population leaves `driver` as it was: its committed report,
+    /// its adapters and their retained stores. Returns the identity of the lowered program.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::execute`].
+    pub fn execute_on(
+        &self,
+        driver: &mut PerPopulationDiscovery,
+        ctx: &ExecutionContext,
+    ) -> Result<SemanticDigest, PerPopulationSearchError> {
         crate::analysis::lowering::refuse_reentry(ctx)
             .map_err(PerPopulationSearchError::Program)?;
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
@@ -418,14 +437,10 @@ impl CompiledPerPopulationDiscovery {
             .iter()
             .map(|(population, data)| PopulationRows { population: population.as_str(), data })
             .collect();
-        let mut driver = PerPopulationDiscovery::new();
         driver
             .run(&self.request.contract, &rows, &scoped)
             .map_err(PerPopulationSearchError::Search)?;
-        publication.finish_without_interval(Ok(PerPopulationSearchRun {
-            driver,
-            lowered_program_identity: self.lowered.identity(),
-        }))
+        publication.finish_without_interval(Ok(self.lowered.identity()))
     }
 }
 
