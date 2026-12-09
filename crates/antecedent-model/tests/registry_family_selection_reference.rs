@@ -193,7 +193,10 @@ fn registry() -> MechanismRegistry {
 }
 
 #[test]
-#[allow(clippy::too_many_lines, reason = "the reference fixture keeps its setup and assertions together")]
+#[allow(
+    clippy::too_many_lines,
+    reason = "the reference fixture keeps its setup and assertions together"
+)]
 #[allow(clippy::cast_sign_loss, reason = "the fixture uses bounded graph and category values")]
 #[allow(
     clippy::cast_possible_truncation,

@@ -50,7 +50,6 @@ fn export_question(query: &ExportQuery) -> [u8; 32] {
     declaration.finish()
 }
 
-
 /// Enter the compact-export family: under the caller's context when it holds one, otherwise
 /// under the default context.
 fn enter_export_family(

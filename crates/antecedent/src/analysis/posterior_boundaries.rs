@@ -58,7 +58,6 @@ fn trajectory_question(
     declaration.finish()
 }
 
-
 fn data_error(message: &str) -> CausalError {
     CausalError::Estimate(EstimationError::data_msg(message.to_owned()))
 }

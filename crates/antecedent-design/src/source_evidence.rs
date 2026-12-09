@@ -845,7 +845,10 @@ mod retained_tests {
                 .map(|error| format!("{error:?}")),
         ] {
             let refused = refused.expect("other bytes are refused");
-            assert!(refused.contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL), "{refused}");
+            assert!(
+                refused.contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL),
+                "{refused}"
+            );
         }
     }
 }

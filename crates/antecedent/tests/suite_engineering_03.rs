@@ -98,6 +98,8 @@ mod compiled_twins_gcm_attribution_engineering;
 mod compiled_twins_gcm_engineering;
 #[path = "compiled_twins_gcm_model_operations.rs"]
 mod compiled_twins_gcm_model_operations;
+#[path = "compiled_twins_gcm_selection.rs"]
+mod compiled_twins_gcm_selection;
 #[path = "compiled_twins_graph_falsification.rs"]
 mod compiled_twins_graph_falsification;
 #[path = "compiled_twins_interference.rs"]
@@ -114,7 +116,5 @@ mod compiled_twins_joint_panel;
 mod compiled_twins_learner_factories;
 #[path = "compiled_twins_local_cyclic.rs"]
 mod compiled_twins_local_cyclic;
-#[path = "compiled_twins_gcm_selection.rs"]
-mod compiled_twins_gcm_selection;
 #[path = "declared_interval_construction.rs"]
 mod declared_interval_construction;

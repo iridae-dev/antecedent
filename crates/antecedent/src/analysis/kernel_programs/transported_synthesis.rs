@@ -261,8 +261,8 @@ mod site_tests {
     use crate::identity_laws::{
         ADVERSARIAL_TEXT, bit_exact, injective, multiset_laws, ordered_laws,
     };
-    use antecedent_contract::evidence_ledger::SourceId;
     use antecedent_contract::QuantityRole;
+    use antecedent_contract::evidence_ledger::SourceId;
 
     fn digest(byte: u8) -> SemanticDigest {
         SemanticDigest::from_bytes([byte; 32])

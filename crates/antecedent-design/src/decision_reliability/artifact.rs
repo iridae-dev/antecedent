@@ -410,7 +410,6 @@ mod retained_tests {
         let bytes = b"not an artifact".to_vec();
         let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
         let _expected = DecisionReliabilityExpectation::default();
-        let ctx = ExecutionContext::for_tests(1);
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         refused_as_not_retained(&DecisionReliabilityArtifact::from_bytes_expecting_within(
             &bytes,

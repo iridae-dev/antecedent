@@ -828,18 +828,16 @@ pub(crate) mod retained_tests {
         let _retained = RetainedArtifactIdentity::of_bytes(bytes);
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         let ctx = antecedent_core::ExecutionContext::production_default(0);
-        for refused in [ExternalClaimArtifact::from_bytes_expecting_in(
+        let refused = ExternalClaimArtifact::from_bytes_expecting_in(
             bytes,
             &crate::external_claim_artifact::retained_tests::placeholder_identity(),
             &other,
             &ctx,
         )
         .err()
-        .map(|error| format!("{error:?}"))]
-        {
-            let refused = refused.expect("other bytes are refused");
-            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
-        }
+        .map(|error| format!("{error:?}"));
+        let refused = refused.expect("other bytes are refused");
+        assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
     }
 }
 

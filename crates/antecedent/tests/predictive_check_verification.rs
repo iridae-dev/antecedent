@@ -1,10 +1,10 @@
 //! Pinned-oracle verification of the prior and posterior predictive checks a Bayesian
 //! g-computation publishes: each check is read from a real study run and compared with the
 //! values of `assurance/verification/conformance/bayesian/predictive_checks/expected.json`,
-//! which a pinned PyMC and ArviZ reference computes from the stated replicate laws
+//! which a pinned `PyMC` and `ArviZ` reference computes from the stated replicate laws
 //! (`pm.sample_prior_predictive` with a deterministic fitted-mean replicate for the prior check;
-//! `pm.sample` and `pm.sample_posterior_predictive` for the posterior check; ArviZ summaries and
-//! the `plot_bpv` t-statistic Bayesian p-value for the moments and raw tails; SciPy closed forms
+//! `pm.sample` and `pm.sample_posterior_predictive` for the posterior check; `ArviZ` summaries and
+//! the `plot_bpv` t-statistic Bayesian p-value for the moments and raw tails; `SciPy` closed forms
 //! as the cross-check). The `(1 + count) / (n + 1)` convention, the two-sided doubling capped at
 //! 1 and the mean-only dispersion rule are asserted here from the published rule.
 //!
@@ -35,6 +35,10 @@ fn oracle() -> Value {
 
 fn number(value: &Value) -> f64 {
     value.as_f64().expect("the oracle value is a number")
+}
+
+fn count(value: &Value) -> u32 {
+    u32::try_from(value.as_u64().expect("the oracle value is a count")).expect("a count fits")
 }
 
 fn column(oracle: &Value, name: &str) -> Vec<f64> {
@@ -78,7 +82,8 @@ fn checks(oracle: &Value, prior: Option<PriorSet>) -> Vec<PredictiveCheckReport>
         .unwrap()
         .run(&ExecutionContext::for_tests(3))
         .unwrap()
-        .predictive_checks.clone()
+        .predictive_checks
+        .clone()
 }
 
 fn only(checks: &[PredictiveCheckReport], kind: PredictiveCheckKind) -> &PredictiveCheckReport {
@@ -113,10 +118,10 @@ fn the_prior_predictive_check_scores_the_observed_outcome_against_the_stated_pri
     let all = checks(&oracle, Some(prior));
     let check = only(&all, PredictiveCheckKind::Prior);
 
-    assert_eq!(check.n_sims, number(&oracle["data"]["n_sims"]) as u32);
+    assert_eq!(check.n_sims, count(&oracle["data"]["n_sims"]));
     assert_eq!(check.noise, PredictiveNoise::MeanOnlyImproperScale);
     assert!(check.serial.is_none() && check.residual.is_empty());
-    assert_eq!(check.residual_p_value, 1.0);
+    assert_eq!(check.residual_p_value.to_bits(), 1.0_f64.to_bits());
 
     close(check.observed, number(&oracle["data"]["observed_mean"]), 1e-12, "observed mean");
     close(check.observed_dispersion, number(&oracle["data"]["observed_sd"]), 1e-12, "observed SD");
@@ -140,7 +145,7 @@ fn the_prior_predictive_check_scores_the_observed_outcome_against_the_stated_pri
         "location upper tail",
     );
     close(check.p_value, number(&pinned["p_value"]["expected"]), 1e-12, "two-sided location p");
-    assert_eq!(check.p_value, two_sided(check.location_tails));
+    assert_eq!(check.p_value.to_bits(), two_sided(check.location_tails).to_bits());
 
     // A mean-only check scores dispersion one-sided: the lower tail follows the pinned law, the
     // upper tail is reported as 1 by the stated rule (unbounded noise reaches any larger spread).
@@ -150,9 +155,9 @@ fn the_prior_predictive_check_scores_the_observed_outcome_against_the_stated_pri
         &pinned["dispersion_tails"]["lower"],
         "dispersion lower tail",
     );
-    assert_eq!(check.dispersion_tails[1], number(&rule["upper_tail_reported"]));
+    assert_eq!(check.dispersion_tails[1].to_bits(), number(&rule["upper_tail_reported"]).to_bits());
     close(check.dispersion_p_value, number(&rule["dispersion_p_value"]), 1e-12, "dispersion p");
-    assert_eq!(check.dispersion_p_value, two_sided(check.dispersion_tails));
+    assert_eq!(check.dispersion_p_value.to_bits(), two_sided(check.dispersion_tails).to_bits());
 }
 
 /// The posterior predictive check of the default prior on the linear data against the pinned
@@ -166,7 +171,7 @@ fn the_posterior_predictive_check_scores_the_observed_outcome_against_the_fitted
     let all = checks(&oracle, None);
     let check = only(&all, PredictiveCheckKind::Posterior);
 
-    assert_eq!(check.n_sims, number(&oracle["data"]["n_sims"]) as u32);
+    assert_eq!(check.n_sims, count(&oracle["data"]["n_sims"]));
     assert_eq!(check.noise, PredictiveNoise::Likelihood);
     assert!(check.serial.is_none(), "exchangeable rows carry no serial axis");
     // The four residual-shape axes are computed for 20 rows (at least 8).

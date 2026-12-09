@@ -1,10 +1,10 @@
 //! The cross-fitted AIPW, DML (doubly robust and partially linear) and DR-learner routes, run
-//! through the study entry, against outputs recorded once from DoubleML and EconML.
+//! through the study entry, against outputs recorded once from `DoubleML` and `EconML`.
 //!
 //! `assurance/verification/conformance/estimate/doubleml_cross_fit_ate/expected.json` holds the
 //! fit, standard error and confidence interval of `DoubleMLIRM(score="ATE")` and
 //! `DoubleMLPLR(score="partialling out")` on small fixed tables with the fold of every row passed
-//! through DoubleML's external sample splitting, ordinary least squares and an unpenalised
+//! through `DoubleML`'s external sample splitting, ordinary least squares and an unpenalised
 //! logistic regression as the nuisances. `.../econml_dr_pointwise/expected.json` holds the CATE,
 //! HC0 standard error and pointwise intervals of `LinearDRLearner` at levels 0.9, 0.95 and 0.99.
 //! The libraries are never run here and are not dependencies; each generator is retained beside
@@ -16,7 +16,7 @@
 //! folds, and every test first asserts that the folds the entry reports (the score table's fold
 //! ids, or the recorded fold assignment of the partially linear score) equal the recorded ones.
 //!
-//! DoubleML divides the sum of squared centred scores by n where the product divides by n - 1, so
+//! `DoubleML` divides the sum of squared centred scores by n where the product divides by n - 1, so
 //! the reference standard error and half-width are multiplied by sqrt(n / (n - 1)) before the
 //! comparison. The product publishes an interval at one level (0.95) for these routes; the
 //! 0.9 interval is the published estimate and standard error with the same normal quantile
@@ -132,7 +132,7 @@ fn assert_interval(got: &EffectEstimate, reference: &Value, n: f64, what: &str) 
     ] {
         let bounds = floats(&reference[level]);
         let (centre, half) =
-            ((bounds[0] + bounds[1]) / 2.0, (bounds[1] - bounds[0]) / 2.0 * factor);
+            (bounds[0].midpoint(bounds[1]), (bounds[1] - bounds[0]) / 2.0 * factor);
         close(got_lower, centre - half, 1e-5, &format!("{what} lower at {level}"));
         close(got_upper, centre + half, 1e-5, &format!("{what} upper at {level}"));
     }
@@ -259,7 +259,8 @@ fn the_dr_learner_matches_econml_cate_standard_errors_and_pointwise_intervals() 
                 let effect = through_the_entry(case, declared);
                 let results = effect.heterogeneity.pointwise.as_ref().expect("pointwise profiles");
                 for (profile, result) in profiles.iter().zip(results.iter()) {
-                    let row = x.iter().position(|v| *v == profile.values[0]).unwrap();
+                    let row =
+                        x.iter().position(|v| v.total_cmp(&profile.values[0]).is_eq()).unwrap();
                     let interval = &case["intervals"][level];
                     let (want_lo, want_hi) = (
                         interval["lower"][row].as_f64().unwrap(),

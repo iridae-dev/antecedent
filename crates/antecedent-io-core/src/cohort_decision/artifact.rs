@@ -657,17 +657,15 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let _retained = RetainedArtifactIdentity::of_bytes(bytes);
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
-        for refused in [CohortDecisionSource::consume_expecting_in(
+        let refused = CohortDecisionSource::consume_expecting_in(
             bytes,
             &CohortExpectation::default(),
             &other,
             &ctx,
         )
         .err()
-        .map(|error| format!("{error:?}"))]
-        {
-            let refused = refused.expect("other bytes are refused");
-            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
-        }
+        .map(|error| format!("{error:?}"));
+        let refused = refused.expect("other bytes are refused");
+        assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
     }
 }

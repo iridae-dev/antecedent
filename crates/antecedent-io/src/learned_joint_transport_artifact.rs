@@ -614,7 +614,9 @@ impl LearnedJointArtifactWire {
         if limits.max_features.is_some_and(|max| self.model.features.len() > max) {
             return Err(exceeded("feature count"));
         }
-        if limits.max_draws.is_some_and(|max| self.options.draws > max || self.result.draws.n_draws > max)
+        if limits
+            .max_draws
+            .is_some_and(|max| self.options.draws > max || self.result.draws.n_draws > max)
             || self.options.draws > JOINT_TRANSPORT_MAX_DRAWS
         {
             return Err(exceeded("draw count"));

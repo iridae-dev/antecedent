@@ -193,8 +193,9 @@ fn a_sealed_stacked_belief_replays_to_the_exact_rational_value_of_information() 
             "stacking weights are a simplex"
         );
         // The row masses are w_k / m, structure-major.
+        let per_structure = usize::try_from(m).unwrap();
         let masses: Vec<f64> =
-            weights.iter().flat_map(|w| std::iter::repeat_n(w / m as f64, m as usize)).collect();
+            weights.iter().flat_map(|w| std::iter::repeat_n(w / m as f64, per_structure)).collect();
         let identity = stacked_structures_identity(&labels, &weights, m, &states);
         let prior = DecisionPrior::WeightedDraws { states: states.clone(), weights: masses };
         let mut wire = sealed(case, &prior, &identity);

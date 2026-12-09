@@ -475,7 +475,10 @@ fn search_size_is_governed_by_the_context_work_limit() {
     )
     .expect("sizes are governed at execution");
     let small = ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
-    assert!(matches!(prepared.execute_kernel(&ok, &small), Err(AdaptivePolicySearchError::Resource(_))));
+    assert!(matches!(
+        prepared.execute_kernel(&ok, &small),
+        Err(AdaptivePolicySearchError::Resource(_))
+    ));
 }
 
 #[test]

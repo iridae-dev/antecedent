@@ -829,7 +829,6 @@ fn evidence_needs_question(
     declaration.finish()
 }
 
-
 /// What the evidence is read from: the refused query's treatment and outcome, the study's
 /// variable names and the declared graph the complete algorithm does not identify them on.
 struct FailureSetting {

@@ -45,10 +45,9 @@ use antecedent_estimate::recovery_sampled::{
     SampledBcaReceipt, SampledIntervalMethod, SampledJackknifeRecord, SampledReplicateRecord,
 };
 use antecedent_estimate::{
-    ObservationPattern, ObservationRow, SampledEffectInterval,
-    SampledObservationInput, SampledRecoveryConfig, SampledRecoveryDetail, SampledRecoveryError,
-    SampledRecoveryReceipt, SampledRecoveryResult, replay_sampled_recovery,
-    sampled_recovery_calibration,
+    ObservationPattern, ObservationRow, SampledEffectInterval, SampledObservationInput,
+    SampledRecoveryConfig, SampledRecoveryDetail, SampledRecoveryError, SampledRecoveryReceipt,
+    SampledRecoveryResult, replay_sampled_recovery, sampled_recovery_calibration,
 };
 use antecedent_graph::{Admg, NodeRef};
 use antecedent_identify::{

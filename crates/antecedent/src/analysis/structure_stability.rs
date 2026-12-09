@@ -373,7 +373,6 @@ fn stability_question(reference: [u8; 32], resamples: &[[u8; 32]], requested: u3
     declaration.finish()
 }
 
-
 /// The same frequency table, published as `discovery.structure_stability_frequencies`.
 ///
 /// # Errors

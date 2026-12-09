@@ -1004,14 +1004,12 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let _retained = RetainedArtifactIdentity::of_bytes(bytes);
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
-        for refused in
-            [CrossWorldExecutionArtifact::from_bytes_expecting_in(bytes, None, &other, &ctx)
+        let refused =
+            CrossWorldExecutionArtifact::from_bytes_expecting_in(bytes, None, &other, &ctx)
                 .err()
-                .map(|error| format!("{error:?}"))]
-        {
-            let refused = refused.expect("other bytes are refused");
-            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
-        }
+                .map(|error| format!("{error:?}"));
+        let refused = refused.expect("other bytes are refused");
+        assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
     }
 }
 
