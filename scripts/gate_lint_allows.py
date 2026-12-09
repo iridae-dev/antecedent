@@ -56,13 +56,6 @@ def rust_allows(text):
 
 
 TARGETS = ("/tests/", "/benches/", "/examples/")
-# Reviewed exceptions: library files whose bytes are bound to measured coverage records.
-# Moving the allow changes no number but would invalidate every record that reads the
-# file; the allow moves onto its statement at the next measurement of these records.
-MEASUREMENT_FROZEN = {
-    "crates/antecedent-estimate/src/count_fitted_posterior.rs": "bound to the count-fitted posterior coverage records",
-    "crates/antecedent-stats/src/adaptive_inference/procedure_repeated_measures.rs": "a core measurement-surface file bound to every coverage record",
-}
 
 files = sorted({os.fsdecode(path) for path in subprocess.run(
     ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "*.rs"],
@@ -91,7 +84,6 @@ for name in files:
             inner
             and not cfg
             and not target
-            and name not in MEASUREMENT_FROZEN
         ):
             problems.append(
                 f"{name}:{line}: library code {kind}s {', '.join(named)} file-wide; put the "
