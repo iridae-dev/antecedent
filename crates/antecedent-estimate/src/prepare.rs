@@ -851,13 +851,9 @@ mod design_measurement {
     #[test]
     #[ignore = "explicit performance measurement; requires a quiet machine"]
     fn measure_direct_design() {
-        assert_eq!(std::env::var("CLASSIC_MEASURE").as_deref(), Ok("1"));
-        let number = |name: &str, default| {
-            std::env::var(name).ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(default)
-        };
-        let n = number("CLASSIC_ROWS", 100_000);
-        let width = number("CLASSIC_COLUMNS", 32);
-        let repeats = number("CLASSIC_REPEATS", 9);
+        let n = 100_000_usize;
+        let width = 32_usize;
+        let repeats = 9;
         let names: Vec<_> = (0..width).map(|i| format!("v{i}")).collect();
         let columns: Vec<Vec<f64>> = (0..width)
             .map(|c| (0..n).map(|r| ((r * (c + 1)) as f64 * 0.013).sin()).collect())
@@ -888,11 +884,8 @@ mod design_measurement {
             assert_eq!(actual.matrix, expected.matrix);
             assert_eq!(actual.outcome, expected.outcome);
             assert_eq!(actual.row_selection, expected.row_selection);
-            let mut modes = ["reference", "direct"];
-            if std::env::var_os("CLASSIC_REVERSE").is_some() {
-                modes.reverse();
-            }
-            for mode in modes {
+            // Both orders, so a first-run advantage cannot be read as a difference between modes.
+            for mode in ["reference", "direct", "direct", "reference"] {
                 let mut samples = Vec::new();
                 for _ in 0..repeats {
                     let start = std::time::Instant::now();
