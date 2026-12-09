@@ -28,9 +28,9 @@ use std::sync::Arc;
 
 use antecedent::gcm::{
     MechanismFamily, NodeFamilyConstraint, SelectionOptions, SelectionRule, ValidationSplits,
-    fit_gcm_with, registry_from_candidates,
+    fit_gcm_with_in, registry_from_candidates,
 };
-use antecedent_core::{CausalRng, VariableId};
+use antecedent_core::{CausalRng, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::standard_normal;
@@ -41,6 +41,7 @@ const Y: VariableId = VariableId::from_raw(1);
 /// Runs the example end to end; `main` calls it and the example test suite runs it.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut rng = CausalRng::from_seed(11);
+    let ctx = ExecutionContext::for_tests(7);
     let x: Vec<f64> = (0..600).map(|_| standard_normal(&mut rng)).collect();
     let y: Vec<f64> =
         x.iter().map(|x| 1.0 + 0.5 * x + 0.8 * x * x + 0.3 * standard_normal(&mut rng)).collect();
@@ -55,7 +56,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     ])?;
 
     // 1. Best score wins, and the choice is auditable.
-    let fitted = fit_gcm_with(graph.clone(), &data, &registry, &SelectionOptions::default())?;
+    let fitted =
+        fit_gcm_with_in(graph.clone(), &data, &registry, &SelectionOptions::default(), &ctx)?;
     let node = |assignments: &[antecedent::gcm::MechanismAssignment], v| {
         assignments.iter().position(|a| a.variable == v).ok_or("node is assigned")
     };
@@ -104,7 +106,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         )],
         ..SelectionOptions::default()
     };
-    let forced = fit_gcm_with(graph.clone(), &data, &registry, &options)?;
+    let forced = fit_gcm_with_in(graph.clone(), &data, &registry, &options, &ctx)?;
     let required = &forced.assignments[node(&forced.assignments, Y)?];
     assert_eq!(required.selected, MechanismFamily::LinearGaussian);
     assert_eq!(required.provenance.rule, SelectionRule::RequiredByNodeConstraint);
@@ -122,7 +124,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         )],
         ..SelectionOptions::default()
     };
-    let refused = fit_gcm_with(graph, &data, &registry, &contradictory)
+    let refused = fit_gcm_with_in(graph, &data, &registry, &contradictory, &ctx)
         .expect_err("required and excluded contradict");
     assert!(refused.to_string().contains("mechanism_candidates_invalid"), "{refused}");
     Ok(())

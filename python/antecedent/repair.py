@@ -1651,6 +1651,11 @@ class CandidateOutcome:
         )
 
 
+# The receipt records an execution with no memory limit as the largest representable limit; the
+# Python receipt reports that as ``None``.
+_UNBOUNDED_MEMORY = 2**64 - 1
+
+
 @dataclass(frozen=True, slots=True)
 class SearchReceipt:
     """What the subset search consumed and left.
@@ -1658,13 +1663,14 @@ class SearchReceipt:
     ``unevaluated`` lists subsets a stop left unexamined (``unevaluated_total``
     counts all of them); ``beyond_declared_depth`` says subsets larger than the
     declared depth exist and were not examined. Neither is ever a verdict.
+    ``memory_limit_bytes`` is ``None`` when the execution set no memory limit.
     ``stop`` is ``search.operations``, ``search.depth``, ``search.memory`` or
     ``search.cancelled`` when a bound ended the search, else ``None``.
     """
 
     operations_limit: int
     depth_limit: int
-    memory_limit_bytes: int
+    memory_limit_bytes: int | None
     operations_consumed: int
     depth_reached: int
     explored: tuple[str, ...]
@@ -1703,7 +1709,11 @@ class RepairResult:
         self.receipt = SearchReceipt(
             operations_limit=receipt["operations_limit"],
             depth_limit=receipt["depth_limit"],
-            memory_limit_bytes=receipt["memory_limit_bytes"],
+            memory_limit_bytes=(
+                None
+                if receipt["memory_limit_bytes"] == _UNBOUNDED_MEMORY
+                else receipt["memory_limit_bytes"]
+            ),
             operations_consumed=receipt["operations_consumed"],
             depth_reached=receipt["depth_reached"],
             explored=tuple(receipt["explored"]),

@@ -25,6 +25,14 @@ unit = "propagation_chain.stratified_moving_block_sampling_assumption_union"
 records = ["propagation_chain.sampling_assumption_union", "propagation_chain.iid_sampling_assumption_union", "propagation_chain.cluster_sampling_assumption_union", "propagation_chain.moving_block_sampling_assumption_union"]
 
 [[method_provenance]]
+unit = "design_based.posterior_predictive_check"
+records = ["validate.ppc_prior_sensitivity"]
+
+[[method_provenance]]
+unit = "design_based.prior_predictive_check"
+records = ["validate.ppc_prior_sensitivity"]
+
+[[method_provenance]]
 unit = "design_based.cluster_evidence"
 records = ["estimate.joint_design"]
 

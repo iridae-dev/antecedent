@@ -405,7 +405,7 @@ fn check_portable_retarget(
 ) {
     // Execute the existing data-free consumer, not only its artifact decoder.
     use antecedent::analysis::recalc_cell::{
-        ScoreQuantity, ScoreResumeRequest, ScoreResumeSession, execute_resumed_retarget,
+        ScoreQuantity, ScoreResumeRequest, ScoreResumeSession, execute_resumed_retarget_in,
     };
     use antecedent::analysis::recalc_receipt::TargetWeights;
     let weights: Vec<f64> = table
@@ -430,7 +430,7 @@ fn check_portable_retarget(
     };
     let ((resumed, builds), fits) = antecedent_learn::fit_counts::observe_resolved_fits(|| {
         antecedent_estimate::dml::count_aipw_score_builds(|| {
-            execute_resumed_retarget(&mut portable, &resume_request)
+            execute_resumed_retarget_in(&mut portable, &resume_request, &ctx())
         })
     });
     let resumed = resumed.unwrap();
@@ -447,7 +447,7 @@ fn check_portable_retarget(
     resume_request.edges.clear();
     let ((refused, builds), fits) = antecedent_learn::fit_counts::observe_resolved_fits(|| {
         antecedent_estimate::dml::count_aipw_score_builds(|| {
-            execute_resumed_retarget(&mut portable, &resume_request)
+            execute_resumed_retarget_in(&mut portable, &resume_request, &ctx())
         })
     });
     assert!(matches!(
@@ -746,7 +746,7 @@ fn dr_bundle_independently_consumes_historical_receipt_and_real_resumable_scores
         BundleBuilder, NodeKind, SuppliedSources, consume, export_bundle,
     };
     use antecedent::analysis::recalc_cell::{
-        ScoreResumeRequest, ScoreResumeSession, execute_resumed_retarget,
+        ScoreResumeRequest, ScoreResumeSession, execute_resumed_retarget_in,
     };
     use antecedent::analysis::recalc_dr::DrSession;
     use antecedent::analysis::recalc_receipt::UtilitySpec;
@@ -782,7 +782,7 @@ fn dr_bundle_independently_consumes_historical_receipt_and_real_resumable_scores
         changed_inputs: vec![],
         utility: UtilitySpec { benefit_per_unit: 2.0, cost: 0.5 },
     };
-    let updated = execute_resumed_retarget(&mut resumed, &target).unwrap();
+    let updated = execute_resumed_retarget_in(&mut resumed, &target, &ctx()).unwrap();
     close(updated.law.ate, 2.0);
     assert_eq!(updated.receipt.totals().fold_fits, 0);
     assert_eq!(updated.receipt.totals().reweights, 1);

@@ -1,7 +1,7 @@
 //! Independent finite source-state, terminal decision and ranking acceptance.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
-use antecedent::design::rollout_artifact::consume;
+use antecedent::design::rollout_artifact::consume_within;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_design::composition_bundle::{
     BundleLimits, BundleNode, CompositionBundle, NodeKind, SuppliedSources,
@@ -120,7 +120,12 @@ fn rollout_finite_source_and_ranking_replay_match_independent_bet_truth() {
     for posterior in [false, true] {
         let artifact = fixture(posterior);
         let bytes = artifact.to_bytes("rollout").unwrap();
-        let decoded = consume(&bytes, &artifact.binding).unwrap();
+        let decoded = consume_within(
+            &bytes,
+            &artifact.binding,
+            &antecedent::prelude::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         assert_eq!(decoded.digest, artifact.digest);
         let ranking = antecedent_design::design_ranking_artifact::consume(
             &decoded.ranking_artifact,
@@ -333,7 +338,11 @@ fn rollout_bundle_verifies_source_rollout_ranking_chain_and_refuses_swapped_meta
 fn rollout_truncation_corruption_and_nonfinite_prior_refuse() {
     let artifact = fixture(false);
     let bytes = artifact.to_bytes("rollout").unwrap();
-    match consume(&bytes[..bytes.len() / 2], &artifact.binding) {
+    match consume_within(
+        &bytes[..bytes.len() / 2],
+        &artifact.binding,
+        &antecedent::prelude::ExecutionContext::for_tests(0),
+    ) {
         Err(IoError::Io(failure)) => assert_eq!(failure.message(), "failed to fill whole buffer"),
         other => panic!("a truncated rollout ends unexpectedly, got {:?}", other.err()),
     }

@@ -207,9 +207,9 @@ fn composed_gaussian_matches_the_fixture() {
         || {
             let prepared =
                 StudyBuilder::mechanism_composition(request_of(chain()), &ctx()).unwrap();
-            let observed = prepared.intervention_law(&[]).unwrap();
-            let intervened = prepared.intervention_law(&[("X", 2.0)]).unwrap();
-            let effect = prepared.mean_contrast(&difference()).unwrap();
+            let observed = prepared.intervention_law_in(&[], &ctx()).unwrap();
+            let intervened = prepared.intervention_law_in(&[("X", 2.0)], &ctx()).unwrap();
+            let effect = prepared.mean_contrast_in(&difference(), &ctx()).unwrap();
             vec![
                 observed.mean_of("X").unwrap(),
                 observed.mean_of("M").unwrap(),
@@ -299,7 +299,8 @@ fn composed_delta_matches_the_fixture() {
             let mut request = request_of(uncertain_chain());
             request.dependence = DependenceInput::CrossCovariance { blocks: cross_blocks() };
             let prepared = StudyBuilder::mechanism_composition(request, &ctx()).unwrap();
-            let uncertainty = prepared.mean_contrast_uncertainty(&contrast(2.0)).unwrap();
+            let uncertainty =
+                prepared.mean_contrast_uncertainty_in(&contrast(2.0), &ctx()).unwrap();
             vec![uncertainty.point, uncertainty.variance]
         },
         &truth,

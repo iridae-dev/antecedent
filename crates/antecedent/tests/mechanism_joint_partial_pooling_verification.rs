@@ -1232,7 +1232,7 @@ fn assert_composed_contrast(
             ContrastArm { weight: -1.0, interventions: vec![("X".into(), 0.0)] },
         ],
     };
-    near(composed.mean_contrast(&contrast).unwrap(), 5.0 / 36.0);
-    let interval = composed.mean_contrast_uncertainty(&contrast).unwrap();
+    near(composed.mean_contrast_in(&contrast, &ctx()).unwrap(), 5.0 / 36.0);
+    let interval = composed.mean_contrast_uncertainty_in(&contrast, &ctx()).unwrap();
     near(interval.variance, 667.0 / 540.0);
 }

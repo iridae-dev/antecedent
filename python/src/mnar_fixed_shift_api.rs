@@ -72,10 +72,10 @@ fn mnar_fixed_shift_prepare(
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<NativePreparedMnarFixedShift>, Option<String>)> {
-    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     use antecedent::schema::mnar_fixed_shift::{
         FixedShiftSource, SamplingPremise, SourceError, SourceRow,
     };
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     if subject_ids.len() != treatment.len() || treatment.len() != outcome.len() {
         return Ok((
             None,

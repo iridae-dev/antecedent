@@ -213,7 +213,7 @@ pub struct RepairReportArtifact {
 }
 
 /// Maxima a consumer accepts; stored limits above them refuse before any work.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RepairConsumeLimits {
     /// Most search operations a stored report may have run under; `None` is the context's fit
     /// work limit.

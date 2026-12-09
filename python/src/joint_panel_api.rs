@@ -570,7 +570,6 @@ impl PyJointPanelResult {
         max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyPanelProgramCertificate> {
-        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         use antecedent::design::decision_contract::{
             ProgramObjective, ProgramSearchContract, ProgramSearchSpace, UtilityExpr,
         };
@@ -578,6 +577,7 @@ impl PyJointPanelResult {
         use antecedent::design::program_search::{
             FiniteProgramDomain, ProgramControl, ProgramRestriction,
         };
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "panel program certificate")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let _input =

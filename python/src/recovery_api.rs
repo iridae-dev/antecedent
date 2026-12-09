@@ -477,10 +477,10 @@ impl ObservationRecoveryStage {
         memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
-        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         use antecedent::io::sampled_recovery_artifact::{
             SampledRecoveryArtifactWire, SampledRecoveryConsumeLimits, SampledRecoveryExpectation,
         };
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let memory = match (self.memory_bytes, memory_limit_bytes) {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
@@ -973,12 +973,12 @@ fn consume_sampled_recovery_candidate(
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
-    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-    let max_rows = max_rows.map(crate::bridge::Limit::get);
-    let max_replicates = max_replicates.map(crate::bridge::Limit::get);
     use antecedent::io::sampled_recovery_artifact::{
         SampledRecoveryArtifactWire, SampledRecoveryConsumeLimits, SampledRecoveryExpectation,
     };
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_replicates = max_replicates.map(crate::bridge::Limit::get);
     let valid_digest = |value: &str| {
         value.len() == 64 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
     };

@@ -7049,3 +7049,75 @@ rust = "antecedent::inference::gamma_poisson_prior"
 kind = "fn"
 status = "internal"
 reason = "the prior constructor Python reads through the prior bank and gamma_poisson_posterior"
+
+[[entry]]
+rust = "antecedent::analysis::decision_claims::cpdag_claims_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of cpdag_claims; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::analysis::decision_claims::evaluate_cpdag_decision_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of evaluate_cpdag_decision; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::analysis::decision_claims::evaluate_scenario_decision_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of evaluate_scenario_decision; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::analysis::decision_claims::scenario_claims_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of scenario_claims; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::analysis::mnar_sensitivity::mnar_sensitivity_for_study_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of mnar_sensitivity_for_study; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::analysis::mnar_sensitivity::mnar_sensitivity_for_table_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of mnar_sensitivity_for_table; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::analysis::recalc_cell::execute_resumed_retarget_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of execute_resumed_retarget; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::analysis::recalc_cell::freeze_crossfit_scores_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of freeze_crossfit_scores; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of derive_measurement_bridge_expecting; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::gcm::fit_gcm_counterfactual_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of fit_gcm_counterfactual; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::gcm::fit_gcm_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of fit_gcm; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::gcm::fit_gcm_with_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of fit_gcm_with; Python passes execution to the same operation"

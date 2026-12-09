@@ -334,7 +334,6 @@ impl ClassicalTransportStage {
         max_steps: usize,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<ExactStagePayload> {
-        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let mut prepared = self.prepare_exact(
             py,
             catalog,

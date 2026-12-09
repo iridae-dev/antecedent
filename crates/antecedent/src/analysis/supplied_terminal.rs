@@ -421,6 +421,11 @@ impl FamilyPublication {
 ///
 /// The match is exhaustive and has no wildcard arm: a family added to the program-family table
 /// does not compile until it is classified here by what its kernel computes.
+#[allow(
+    clippy::too_many_lines,
+    clippy::match_same_arms,
+    reason = "the classification is one exhaustive table with a group of arms per reading"
+)]
 const fn family_reading(cell: ProgramCell) -> Reading {
     match cell {
         // Not program families: a route cell, a cyclic family, a planning design or a chain
@@ -469,6 +474,7 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::PosteriorIntervalMeaning
         | ProgramCell::ChoicePooledPosterior
         | ProgramCell::ChoiceHierarchicalPosterior
+        | ProgramCell::ChoiceStudyRanking
         | ProgramCell::ChoicePooledStudyRanking
         | ProgramCell::ChoiceHierarchicalStudyRanking
         | ProgramCell::DoseGridPosteriorRow

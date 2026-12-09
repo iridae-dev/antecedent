@@ -693,6 +693,10 @@ fn cell_resume_rejects_overridden_request_identities_without_changing_live_state
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one scenario kept in one body: every refused request is built and asserted against the same resumed session"
+)]
 fn cell_resume_refuses_every_request_that_needs_data_or_a_fit() {
     let base = request();
     let mut session = CellSession::new();

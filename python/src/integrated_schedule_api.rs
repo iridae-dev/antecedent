@@ -142,11 +142,11 @@ fn integrated_schedule_decision_compile(
     cancel: Option<PyCancellationToken>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<ScheduleResult<PyIntegratedSchedulePlan>> {
-    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     use antecedent::design::{
         ScheduleBundleError as B, ScheduleDecisionDeclaration, ScheduleDecisionError as D,
         ScheduleSourceSubject, compile_integrated_schedule_decision,
     };
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let refused = |error| Ok((None, Some(integrated_schedule_error(&error))));
     let ctx = context(seed, threads, cancel, memory_bytes);
     crate::detach_catch(py, move || {

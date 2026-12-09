@@ -34,7 +34,7 @@
 
 use std::sync::Arc;
 
-use antecedent::gcm::fit_gcm;
+use antecedent::gcm::fit_gcm_in;
 use antecedent::{CompiledExecution, SimulationOutcome, Study};
 use antecedent_core::{
     BatchCallback, CallbackError, CallbackImplementation, CallbackOutput, CallbackSpec,
@@ -148,8 +148,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     ])?;
     let mut graph = Dag::with_variables(2);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1))?;
-    let fitted = fit_gcm(graph.clone(), &data)?;
     let ctx = ExecutionContext::for_tests(7);
+    let fitted = fit_gcm_in(graph.clone(), &data, &ctx)?;
 
     // 1. Forward sampling. On the same noise the policy is the hand-applied floor.
     let floor = Intervention::transform(

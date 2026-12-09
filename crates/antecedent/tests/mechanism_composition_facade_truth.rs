@@ -114,7 +114,7 @@ fn composed_chain_laws_and_contrast_match_the_hand_computed_gaussian_scm() {
             .unwrap();
     assert_eq!(prepared.family(), MechanismFamily::LinearGaussian);
 
-    let obs = prepared.intervention_law(&[]).unwrap();
+    let obs = prepared.intervention_law_in(&[], &ExecutionContext::for_tests(1)).unwrap();
     antecedent::evidence_unit!(
         "capability",
         "structural.mechanism_composition_acyclic_joint_model"
@@ -129,7 +129,8 @@ fn composed_chain_laws_and_contrast_match_the_hand_computed_gaussian_scm() {
     near(obs.covariance_of("X", "Y").unwrap(), 26.0);
     near(obs.covariance_of("M", "Y").unwrap(), 55.0);
 
-    let do_x = prepared.intervention_law(&[("X", 2.0)]).unwrap();
+    let do_x =
+        prepared.intervention_law_in(&[("X", 2.0)], &ExecutionContext::for_tests(1)).unwrap();
     near(do_x.mean_of("M").unwrap(), 4.5);
     near(do_x.mean_of("Y").unwrap(), 13.5);
     near(do_x.variance_of("X").unwrap(), 0.0);
@@ -137,7 +138,8 @@ fn composed_chain_laws_and_contrast_match_the_hand_computed_gaussian_scm() {
     near(do_x.variance_of("Y").unwrap(), 9.25);
     near(do_x.covariance_of("M", "Y").unwrap(), 3.0);
 
-    let do_m = prepared.intervention_law(&[("M", 1.0)]).unwrap();
+    let do_m =
+        prepared.intervention_law_in(&[("M", 1.0)], &ExecutionContext::for_tests(1)).unwrap();
     near(do_m.mean_of("Y").unwrap(), 2.5);
     near(do_m.variance_of("Y").unwrap(), 1.25);
     near(do_m.mean_of("X").unwrap(), 1.0);
@@ -150,5 +152,5 @@ fn composed_chain_laws_and_contrast_match_the_hand_computed_gaussian_scm() {
             ContrastArm { weight: -1.0, interventions: vec![("X".into(), 0.0)] },
         ],
     };
-    near(prepared.mean_contrast(&ate).unwrap(), 6.5);
+    near(prepared.mean_contrast_in(&ate, &ExecutionContext::for_tests(1)).unwrap(), 6.5);
 }

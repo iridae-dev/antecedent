@@ -27,6 +27,8 @@
 #[doc(hidden)] pub fn <antecedent_identify::TransportIdentifier>::fn identify_with_context_kernel(&self, diagram: &antecedent_graph::selection::SelectionDiagram, query: &antecedent_core::query::transport::TransportQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::TransportIdentification, antecedent_identify::IdentificationError>
 #[doc(hidden)] pub fn antecedent_identify::admg_conditional_refusal(error: &antecedent_identify::IdentificationError) -> core::option::Option<(&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent_identify::counterfactual_id::evaluate_counterfactual_functional(problem: &antecedent_identify::counterfactual_id::CounterfactualIdProblem, derivation: &antecedent_identify::counterfactual_id::CounterfactualIdDerivation, law: &antecedent_expr::exact::ExactDiscreteLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::counterfactual_id::CounterfactualIdPoint, antecedent_identify::counterfactual_id::CounterfactualIdRefusal>
+#[doc(hidden)] pub fn antecedent_identify::counterfactual_transport_consumer_memory(ctx: &antecedent_core::execution::context::ExecutionContext, declared: core::option::Option<u64>) -> u64
+#[doc(hidden)] pub fn antecedent_identify::counterfactual_transport_consumer_search(ctx: &antecedent_core::execution::context::ExecutionContext, operations: core::option::Option<usize>, depth: core::option::Option<usize>) -> antecedent_core::search::SearchLimits
 #[doc(hidden)] pub fn antecedent_identify::counterfactual_transport_refusal(error: &antecedent_identify::IdentificationError) -> core::option::Option<(&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent_identify::cross_world::check_cross_world_edges(node_count: usize, edges: &[(u32, u32)], query: &antecedent_core::query::cross_world::CrossWorldQuery) -> core::result::Result<antecedent_identify::cross_world::CrossWorldWitness, antecedent_identify::cross_world::CrossWorldRefusal>
 #[doc(hidden)] pub fn antecedent_identify::id::rebind_set_level(result: &antecedent_identify::IdentificationResult, variable: antecedent_core::ids::VariableId, level: &antecedent_core::value::Value, query: antecedent_core::query::variants::CausalQuery) -> core::option::Option<antecedent_identify::IdentificationResult>
@@ -6385,6 +6387,8 @@ pub use antecedent_identify::sid::admg_conditional_refusal = antecedent_identify
 pub use antecedent_identify::sid::bind_mixed_source_catalog = antecedent_identify::bind_mixed_source_catalog
 pub use antecedent_identify::sid::bind_mz_transport_catalog = antecedent_identify::bind_mz_transport_catalog
 pub use antecedent_identify::sid::bind_z_transport_catalog = antecedent_identify::bind_z_transport_catalog
+pub use antecedent_identify::sid::counterfactual_transport_consumer_memory = antecedent_identify::counterfactual_transport_consumer_memory
+pub use antecedent_identify::sid::counterfactual_transport_consumer_search = antecedent_identify::counterfactual_transport_consumer_search
 pub use antecedent_identify::sid::counterfactual_transport_refusal = antecedent_identify::counterfactual_transport_refusal
 pub use antecedent_identify::sid::decide_admg_conditional_transport = antecedent_identify::decide_admg_conditional_transport
 pub use antecedent_identify::sid::decide_mixed_source = antecedent_identify::decide_mixed_source

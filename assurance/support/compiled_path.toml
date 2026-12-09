@@ -136,7 +136,9 @@ path = "antecedent::analysis::preference_decision::chain_joint_law"
 disposition = "consumer"
 [[row]]
 path = "antecedent::analysis::preference_decision::structure_claims"
-disposition = "consumer"
+disposition = "forwarder"
+unit = "PreferenceAttachedDecision"
+direct = true
 [[row]]
 path = "antecedent::analysis::propagation_chain::DeferredFamilyTable::draft"
 disposition = "consumer"
@@ -6558,7 +6560,7 @@ witness = "let program = compile_contract_decision(contract, source, ctx)?;"
 path = "antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting"
 source = "crates/antecedent/src/analysis/scientific_bridge_measurement.rs"
 disposition = "forwarded"
-witness = ".derive_with_standard_error("
+witness = "derive_measurement_bridge_expecting_in("
 
 [[rust_result]]
 path = "antecedent::analysis::finite_joint_observation::DecisionReceipt::produce"
@@ -6718,7 +6720,7 @@ witness = "admit_compile(ctx)?;"
 path = "antecedent::PreparedScientificBridge::derive_with_standard_error"
 source = "crates/antecedent/src/analysis/scientific_bridge.rs"
 disposition = "forwarded"
-witness = "self.derive_propagating(source, standard_error, None)"
+witness = "self.derive_with_standard_error_in("
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_mixture"
@@ -8019,3 +8021,67 @@ reason = "allocates empty sufficient statistics under the execution context's ad
 path = "antecedent_stats::describe::mean_and_sample_variance"
 disposition = "not_scientific"
 reason = "the sample mean and variance arithmetic of a vector of values; a numerical primitive with no estimate, interval or test"
+[[row]]
+path = "antecedent::PreparedMechanismComposition::mean_contrast"
+disposition = "not_scientific"
+reason = "deprecated wrapper that returns the point value of mean_contrast_in under the ambient execution context; adds no claim"
+[[row]]
+path = "antecedent::ScientificBridgeDistributionResult::bridged_interval"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_admg_conditional_transport_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_mz_transport_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_core::grid_point_matches"
+disposition = "not_scientific"
+reason = "indices of the grid points equal to a target value, an exact match first and otherwise within the grid tolerance; computes no estimate"
+[[row]]
+path = "antecedent_core::survival_time_is_tau"
+disposition = "not_scientific"
+reason = "whether a survival time lies within the grid tolerance of a horizon; a predicate with no estimate"
+[[row]]
+path = "antecedent_core::tolerance::weights_are_equal"
+disposition = "not_scientific"
+reason = "whether a set of weights are equal within the relative-spread tolerance; a predicate with no estimate"
+[[row]]
+path = "antecedent_design::RepairConsumeLimits::max_operations"
+disposition = "not_scientific"
+reason = "the operation maximum the limits impose under an execution context; reads a bound"
+[[row]]
+path = "antecedent_design::RepairConsumeLimits::max_memory_bytes"
+disposition = "not_scientific"
+reason = "the memory maximum the limits impose under an execution context; reads a bound"
+[[row]]
+path = "antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::cells_per_table"
+disposition = "not_scientific"
+reason = "the per-table cell bound a consumer admits under an execution context; reads a bound"
+[[row]]
+path = "antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::tables"
+disposition = "not_scientific"
+reason = "the count-table bound a consumer admits under an execution context; reads a bound"
+[[row]]
+path = "antecedent::analysis::categorical_treatment::CategoricalTreatment::evaluate"
+disposition = "forwarder"
+unit = "CategoricalTreatmentDeclared"
+direct = true
+[[row]]
+path = "antecedent::analysis::latent_class_effects::LatentClassEffects::fit"
+disposition = "forwarder"
+unit = "LatentClassEffects"
+direct = true
+[[row]]
+path = "antecedent::analysis::nonlinear_mediation::NonlinearMediation::estimate"
+disposition = "forwarder"
+unit = "NonlinearMediationEstimate"
+direct = true
+[[row]]
+path = "antecedent::analysis::vector_treatment::VectorTreatment::evaluate"
+disposition = "forwarder"
+unit = "VectorTreatmentFit"
+direct = true

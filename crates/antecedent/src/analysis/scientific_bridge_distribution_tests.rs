@@ -502,9 +502,7 @@ fn a_bridge_of_draws_is_prepared_derived_exported_and_consumed_independently() {
             antecedent_core::reason_details::scientific_bridge::INTERVAL_NOT_SUPPORTED
         )
     );
-    let refusal = result
-        .bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
-        .unwrap_err();
+    let refusal = result.bridged_interval(0.95).unwrap_err();
     assert_eq!(
         code(&refusal),
         (
@@ -601,9 +599,8 @@ fn an_exact_map_publishes_its_interval_as_an_exact_transform_and_a_line_of_few_t
         .unwrap()
         .derive_in(&table, None, 3, &antecedent_core::ExecutionContext::for_tests(0))
         .unwrap();
-    let interval = result
-        .bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
-        .expect("an exact transform of the source interval");
+    let interval =
+        result.bridged_interval(0.95).expect("an exact transform of the source interval");
     assert_eq!(interval.supported_by, "exact_transform_of_declared_source_interval");
     let sd = result.bridged().source_variance().sqrt();
     let half = antecedent_stats::normal_ppf(0.975) * 2.0 * sd;
@@ -653,16 +650,8 @@ fn an_exact_map_publishes_its_interval_as_an_exact_transform_and_a_line_of_few_t
     let few = bridged_line(5);
     let many = bridged_line(20);
     antecedent_io_core::calibration_test_support::assert_status_follows_records(
-        || {
-            many.bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
-                .expect("reported whatever its calibration")
-                .calibration
-        },
-        || {
-            few.bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
-                .expect("reported whatever its calibration")
-                .calibration
-        },
+        || many.bridged_interval(0.95).expect("reported whatever its calibration").calibration,
+        || few.bridged_interval(0.95).expect("reported whatever its calibration").calibration,
     );
 }
 

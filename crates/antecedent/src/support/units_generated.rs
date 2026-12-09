@@ -225,6 +225,8 @@ pub(crate) const DESIGN_BASED_PENALIZED_PROPENSITY_AIPW_BAYESIAN: UnitId =
     UnitId::new("design_based.penalized_propensity_aipw_bayesian");
 pub(crate) const DESIGN_BASED_POLICY_SUBSAMPLING: UnitId =
     UnitId::new("design_based.policy_subsampling");
+pub(crate) const DESIGN_BASED_POSTERIOR_PREDICTIVE_CHECK: UnitId =
+    UnitId::new("design_based.posterior_predictive_check");
 pub(crate) const DESIGN_BASED_PREDICTIVE_ASSESSMENT_SEALED_REPORT: UnitId =
     UnitId::new("design_based.predictive_assessment_sealed_report");
 pub(crate) const DESIGN_BASED_PREDICTIVE_CALIBRATION_DIAGNOSTICS: UnitId =
@@ -243,6 +245,8 @@ pub(crate) const DESIGN_BASED_PREPARED_POLICY_VALUE: UnitId =
     UnitId::new("design_based.prepared_policy_value");
 pub(crate) const DESIGN_BASED_PREPARED_SCORE_RETARGET: UnitId =
     UnitId::new("design_based.prepared_score_retarget");
+pub(crate) const DESIGN_BASED_PRIOR_PREDICTIVE_CHECK: UnitId =
+    UnitId::new("design_based.prior_predictive_check");
 pub(crate) const DESIGN_BASED_PROPOSAL_ARRIVAL: UnitId =
     UnitId::new("design_based.proposal_arrival");
 pub(crate) const DESIGN_BASED_QUADRATIC_DOSE_BAYESIAN: UnitId =

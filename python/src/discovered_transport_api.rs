@@ -599,12 +599,12 @@ fn discovered_temporal_graph_transport(
     cancel: Option<crate::PyCancellationToken>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Reply> {
-    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     enum Owned {
         Dag(antecedent::graph::TemporalDag),
         Cpdag(antecedent::graph::TemporalCpdag),
         Pag(antecedent::graph::TemporalPag),
     }
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let query = query_of(query_json)?;
     let ids: Vec<VariableId> = selection_targets.into_iter().map(VariableId::from_raw).collect();
     let bound = member_bound.unwrap_or(DEFAULT_ENVELOPE_MEMBER_BOUND);

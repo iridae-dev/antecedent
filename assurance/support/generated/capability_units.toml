@@ -134,6 +134,7 @@ units = [
   "design_based.penalized_propensity_aipw",
   "design_based.penalized_propensity_aipw_bayesian",
   "design_based.policy_subsampling",
+  "design_based.posterior_predictive_check",
   "design_based.predictive_assessment_sealed_report",
   "design_based.predictive_calibration_diagnostics",
   "design_based.predictive_distribution_drift",
@@ -143,6 +144,7 @@ units = [
   "design_based.prepared_adjusted_recalculation",
   "design_based.prepared_policy_value",
   "design_based.prepared_score_retarget",
+  "design_based.prior_predictive_check",
   "design_based.proposal_arrival",
   "design_based.quadratic_dose_bayesian",
   "design_based.quadratic_dose_estimate",
@@ -916,6 +918,7 @@ PosteriorAffineBridge = "propagation_chain.posterior_affine_bridge"
 PosteriorDecisionBundleRecomputation = "propagation_chain.posterior_decision_bundle_recomputation"
 PosteriorIntervalAlignedDraws = "propagation_chain.posterior_interval_aligned_draws"
 PosteriorIntervalMeaning = "propagation_chain.posterior_interval_meaning"
+PosteriorPredictiveCheck = "design_based.posterior_predictive_check"
 PowerPriorBetaSelection = "associational.power_prior_beta_selection"
 PowerPriorGammaSelection = "associational.power_prior_gamma_selection"
 PowerPriorLinearSelection = "associational.power_prior_linear_selection"
@@ -933,6 +936,7 @@ PreparedDataDiagnostics = "associational.prepared_data_diagnostics"
 PreparedPolicyValue = "design_based.prepared_policy_value"
 PreparedScoreRetarget = "design_based.prepared_score_retarget"
 PreparedStalenessReport = "associational.prepared_staleness_report"
+PriorPredictiveCheck = "design_based.prior_predictive_check"
 PriorSignalAdaptation = "planning.prior_signal_adaptation"
 ProbabilisticCategoricalMeasurement = "propagation_chain.probabilistic_categorical_measurement"
 PropagationChain = "propagation_chain.propagation_chain"

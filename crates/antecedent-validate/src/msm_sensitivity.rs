@@ -816,6 +816,6 @@ mod lease_tests {
         let held = antecedent_core::numerical_admission::with_context(&roomy, || {
             admit_bytes(Some(bytes), "the retained outcome laws").map(|lease| lease.is_some())
         });
-        assert_eq!(held.unwrap(), true);
+        assert!(held.unwrap());
     }
 }

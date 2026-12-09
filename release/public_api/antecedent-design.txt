@@ -8,6 +8,7 @@
 #[deprecated(since = "3.1.0")] pub const antecedent_design::choice_evsi::MAX_MONTE_CARLO_STUDY: u32
 #[deprecated(since = "3.1.0")] pub const antecedent_design::confounder_value::MAX_PRIOR_DRAWS: u64
 #[deprecated(since = "3.1.0")] pub const antecedent_design::decision_evidence::MAX_UNKNOWN_DIMENSIONS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_design::decision_robust_artifact::MAX_COMPILED_ROBUST_ITEMS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_design::decision_robust_artifact::MAX_SCENARIO_CARRIER_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_design::evidence_plan::PLAN_BUDGET_STATEMENT: &str
 #[deprecated(since = "3.1.0")] pub const antecedent_design::planning::MAX_SIMULATION_REPLICATES: u32
@@ -10714,7 +10715,6 @@ pub const antecedent_design::decision_reliability::interval::MAX_PAIRED_COMPARIS
 pub const antecedent_design::decision_reliability::interval::MIN_INTERVAL_LEVEL: f64
 pub const antecedent_design::decision_reliability::report::RELIABILITY_REPORT_VERSION: u32
 pub const antecedent_design::decision_reliability::selection::MAX_QUADRATURE_GROUPS: usize
-pub const antecedent_design::decision_robust_artifact::MAX_COMPILED_ROBUST_ITEMS: usize
 pub const antecedent_design::decision_transported_source::DETAIL_CALIBRATION_INFLATED: &str
 pub const antecedent_design::decision_transported_source::DETAIL_IDENTITY_INCOMPLETE: &str
 pub const antecedent_design::decision_transported_source::DETAIL_IDENTITY_NOT_DIGEST: &str
@@ -11331,8 +11331,9 @@ pub field antecedent_design::RankedCandidate::score: f64
 pub field antecedent_design::RepairArtifactError::code: &'static str
 pub field antecedent_design::RepairArtifactError::detail: &'static str
 pub field antecedent_design::RepairArtifactError::message: alloc::string::String
-pub field antecedent_design::RepairConsumeLimits::memory_limit_bytes: u64
-pub field antecedent_design::RepairConsumeLimits::search: antecedent_core::search::SearchLimits
+pub field antecedent_design::RepairConsumeLimits::depth: core::option::Option<usize>
+pub field antecedent_design::RepairConsumeLimits::memory_limit_bytes: core::option::Option<u64>
+pub field antecedent_design::RepairConsumeLimits::operations: core::option::Option<usize>
 pub field antecedent_design::RepairError::code: &'static str
 pub field antecedent_design::RepairError::detail: &'static str
 pub field antecedent_design::RepairError::message: alloc::string::String
@@ -11350,7 +11351,7 @@ pub field antecedent_design::RepairOutcome::sample_budget: u64
 pub field antecedent_design::RepairOutcome::unmet: alloc::vec::Vec<alloc::sync::Arc<str>>
 pub field antecedent_design::RepairReadLimits::max_bytes: usize
 pub field antecedent_design::RepairReadLimits::max_obligations: usize
-pub field antecedent_design::RepairReadLimits::max_outcomes: usize
+pub field antecedent_design::RepairReadLimits::max_outcomes: core::option::Option<usize>
 pub field antecedent_design::RepairReceipt::beyond_declared_depth: bool
 pub field antecedent_design::RepairReceipt::depth_reached: usize
 pub field antecedent_design::RepairReceipt::dominated_skipped: usize
@@ -14115,6 +14116,8 @@ pub fn <antecedent_design::PreposteriorAnalysis<'a, O>>::fn new_weighted<A>(prob
 pub fn <antecedent_design::PreposteriorAnalysis<'a, O>>::fn sample_evsi(&self, n: u64, rng: &mut antecedent_core::execution::rng::CausalRng) -> core::result::Result<f64, antecedent_design::DesignError>
 pub fn <antecedent_design::PreposteriorAnalysis<'a, O>>::fn signal(&self) -> &'a dyn antecedent_design::DecisionSignal<O>
 pub fn <antecedent_design::RepairClassification>::const fn as_str(self) -> &'static str
+pub fn <antecedent_design::RepairConsumeLimits>::fn max_memory_bytes(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::option::Option<u64>
+pub fn <antecedent_design::RepairConsumeLimits>::fn max_operations(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> usize
 pub fn <antecedent_design::RepairConsumeLimits>::fn within(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_design::RepairFamilyRef<'_>>::fn family(&self) -> &dyn antecedent_design::RepairFamily
 pub fn <antecedent_design::RepairReadLimits>::fn within(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
@@ -15090,6 +15093,7 @@ pub fn antecedent_design::decision_robust_artifact::admissible_contract_from_jso
 pub fn antecedent_design::decision_robust_artifact::admissible_contract_to_json(contract: &antecedent_design::decision_contract::AdmissibleDecisionContract) -> core::result::Result<alloc::string::String, antecedent_io_core::error::IoError>
 pub fn antecedent_design::decision_robust_artifact::atom_digests_of(atoms: &[antecedent_design::decision_structural::StructuralAtom]) -> alloc::vec::Vec<(alloc::string::String, core::option::Option<alloc::string::String>)>
 pub fn antecedent_design::decision_robust_artifact::bound_decision_identity(decision_identity: &str, causal_target: &str, causal_identification: &str) -> alloc::string::String
+pub fn antecedent_design::decision_robust_artifact::check_robust_work(atoms: usize, actions: usize, constraints: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent_io_core::error::IoError>
 pub fn antecedent_design::decision_robustness::assess_robustness(contract: &antecedent_design::decision_contract::AdmissibleDecisionContract, structural: &antecedent_design::decision_structural::StructuralDecisionResult, profile: &antecedent_design::decision_robustness::ClaimProfile) -> core::result::Result<antecedent_design::decision_robustness::RobustDecisionResult, antecedent_design::decision_robustness::RobustnessError>
 pub fn antecedent_design::decision_robustness::evaluate_robust(contract: &antecedent_design::decision_contract::AdmissibleDecisionContract, atoms: &[antecedent_design::decision_structural::StructuralAtom], profile: &antecedent_design::decision_robustness::ClaimProfile) -> core::result::Result<(antecedent_design::decision_structural::StructuralDecisionResult, antecedent_design::decision_robustness::RobustDecisionResult), antecedent_design::decision_robustness::RobustnessError>
 pub fn antecedent_design::decision_structural::evaluate_structural(contract: &antecedent_design::DecisionContract, atoms: &[antecedent_design::decision_structural::StructuralAtom]) -> core::result::Result<antecedent_design::decision_structural::StructuralDecisionResult, antecedent_design::decision_structural::StructuralError>

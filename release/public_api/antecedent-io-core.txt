@@ -13109,9 +13109,9 @@ pub field antecedent_io_core::ClaimSectionWire::kind: alloc::string::String
 pub field antecedent_io_core::ClaimSectionWire::support_domain: alloc::string::String
 pub field antecedent_io_core::ClaimSectionWire::value_bits: core::option::Option<u64>
 pub field antecedent_io_core::ConsumeLimits::evaluation: antecedent_expr::exact_plan::ExactEvaluationLimits
-pub field antecedent_io_core::ConsumeLimits::max_law_cells: usize
-pub field antecedent_io_core::ConsumeLimits::max_laws: usize
-pub field antecedent_io_core::ConsumeLimits::max_support_rows: usize
+pub field antecedent_io_core::ConsumeLimits::max_law_cells: core::option::Option<usize>
+pub field antecedent_io_core::ConsumeLimits::max_laws: core::option::Option<usize>
+pub field antecedent_io_core::ConsumeLimits::max_support_rows: core::option::Option<usize>
 pub field antecedent_io_core::ConsumedJointLawPropagation::alignment_id: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::ConsumedJointLawPropagation::identity: alloc::string::String
 pub field antecedent_io_core::ConsumedJointLawPropagation::label: alloc::string::String
@@ -16920,8 +16920,11 @@ pub fn <antecedent_io_core::CodecError>::fn into_io(self, layout: &'static str) 
 pub fn <antecedent_io_core::CompatibilityReport>::const fn is_usable(&self) -> bool
 pub fn <antecedent_io_core::CompatibilityReport>::fn artifact_id(&self) -> &str
 pub fn <antecedent_io_core::ConsumeLimits>::const fn identification(&self) -> antecedent_identify::sid::SidLimits
-pub fn <antecedent_io_core::ConsumeLimits>::fn budget(&self, operation_limit: usize, depth_limit: usize, stored_support_rows: usize, law_count: usize) -> core::option::Option<&'static str>
-pub fn <antecedent_io_core::ConsumeLimits>::fn law_cells(&self, laws: &[antecedent_io_core::exact_law_wire::ExactLawWire], empirical: bool) -> core::option::Option<&'static str>
+pub fn <antecedent_io_core::ConsumeLimits>::fn budget(&self, ctx: &antecedent_core::execution::context::ExecutionContext, operation_limit: usize, depth_limit: usize, stored_support_rows: usize, law_count: usize) -> core::option::Option<&'static str>
+pub fn <antecedent_io_core::ConsumeLimits>::fn cells_per_law(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> usize
+pub fn <antecedent_io_core::ConsumeLimits>::fn law_cells(&self, ctx: &antecedent_core::execution::context::ExecutionContext, laws: &[antecedent_io_core::exact_law_wire::ExactLawWire], empirical: bool) -> core::option::Option<&'static str>
+pub fn <antecedent_io_core::ConsumeLimits>::fn laws(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> usize
+pub fn <antecedent_io_core::ConsumeLimits>::fn support_rows(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> usize
 pub fn <antecedent_io_core::ConsumedJointLawPropagation>::fn is_envelope(&self) -> bool
 pub fn <antecedent_io_core::ConsumedJointLawPropagation>::fn n_rows(&self) -> core::option::Option<u64>
 pub fn <antecedent_io_core::ConsumedJointLawPropagation>::fn value(&self, name: &str) -> core::option::Option<f64>
@@ -17959,11 +17962,14 @@ pub fn antecedent_io_core::analysis_wire::identification_from_wire(w: &anteceden
 pub fn antecedent_io_core::analysis_wire::identification_to_wire(r: &antecedent_identify::result::IdentificationResult) -> core::result::Result<antecedent_io_core::IdentificationResultWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::analysis_wire::identification_to_wire_with_registry(r: &antecedent_identify::result::IdentificationResult, registry: core::option::Option<&antecedent_core::query::population::PopulationRegistry>) -> core::result::Result<antecedent_io_core::IdentificationResultWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::analysis_wire::validate_refutation_scope(scope: &antecedent_io_core::analysis_wire::RefutationScopeWire) -> core::result::Result<(), antecedent_io_core::IoError>
+pub fn antecedent_io_core::artifact_admission::admission_bytes(bytes: &[u8]) -> u64
+pub fn antecedent_io_core::artifact_admission::admit_artifact(ctx: &antecedent_core::execution::context::ExecutionContext, bytes: &[u8]) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_io_core::IoError>
 pub fn antecedent_io_core::artifact_admission::admit_artifact_bytes(ctx: &antecedent_core::execution::context::ExecutionContext, len: usize) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_io_core::IoError>
 pub fn antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx: &antecedent_core::execution::context::ExecutionContext) -> usize
 pub fn antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() -> usize
 pub fn antecedent_io_core::artifact_admission::artifact_byte_ceiling_for(memory_limit: core::option::Option<u64>) -> usize
 pub fn antecedent_io_core::artifact_codec::container_kind(bytes: &[u8]) -> core::option::Option<alloc::string::String>
+pub fn antecedent_io_core::artifact_codec::context_replay_bound(ctx: &antecedent_core::execution::context::ExecutionContext, baseline: usize, unit_bytes: u64) -> usize
 pub fn antecedent_io_core::artifact_codec::decode_container(kind: &str, max_bytes: usize, section_ids: &[&str], bytes: &[u8]) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<u8>>, antecedent_io_core::CodecError>
 pub fn antecedent_io_core::artifact_codec::decode_sectioned<E: antecedent_io_core::artifact_codec::ArtifactFamilyError, M: serde_core::de::DeserializeOwned>(kind: &str, max_bytes: usize, meta_section: &str, payload_sections: &[&str], supported_version: u16, bytes: &[u8]) -> core::result::Result<(M, alloc::vec::Vec<alloc::vec::Vec<u8>>), E>
 pub fn antecedent_io_core::artifact_codec::decode_sectioned_io<M: serde_core::de::DeserializeOwned, const N: usize>(kind: &str, max_bytes: usize, meta_section: &str, payload_sections: &[&str; N], layout: &'static str, bytes: &[u8]) -> core::result::Result<(M, [alloc::vec::Vec<u8>; N]), antecedent_io_core::IoError>
@@ -17993,7 +17999,9 @@ pub fn antecedent_io_core::bound_identity::bind(required: antecedent_io_core::bo
 pub fn antecedent_io_core::bound_identity::facet_digest(bound: &antecedent_io_core::bound_identity::BoundIdentity) -> antecedent_core::identity::SemanticDigest
 pub fn antecedent_io_core::bridge_distribution::bridge_draws(contract: &antecedent_contract::bridge::contract::BridgeContract, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, claim_kind: core::option::Option<antecedent_contract::claim::ClaimKind>, seed: u64) -> core::result::Result<antecedent_io_core::bridge_distribution::BridgedDistribution, antecedent_contract::bridge::refusal::BridgeRefusal>
 pub fn antecedent_io_core::bridge_distribution::bridge_draws_cancellable(contract: &antecedent_contract::bridge::contract::BridgeContract, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, claim_kind: core::option::Option<antecedent_contract::claim::ClaimKind>, seed: u64, cancel: &antecedent_core::execution::cancel::CancellationToken) -> core::result::Result<antecedent_io_core::bridge_distribution::BridgedDistribution, antecedent_contract::bridge::refusal::BridgeRefusal>
+pub fn antecedent_io_core::bridge_distribution::bridge_draws_in(contract: &antecedent_contract::bridge::contract::BridgeContract, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, claim_kind: core::option::Option<antecedent_contract::claim::ClaimKind>, seed: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_distribution::BridgedDistribution, antecedent_contract::bridge::refusal::BridgeRefusal>
 pub fn antecedent_io_core::bridge_distribution::shared_trial_bootstrap_source(contract: &antecedent_contract::bridge::contract::BridgeContract, draws: usize, seed: u64) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_contract::bridge::refusal::BridgeRefusal>
+pub fn antecedent_io_core::bridge_distribution::shared_trial_bootstrap_source_in(contract: &antecedent_contract::bridge::contract::BridgeContract, draws: usize, seed: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_contract::bridge::refusal::BridgeRefusal>
 pub fn antecedent_io_core::calibration::calibration_slot(basis: &antecedent_io_core::calibration::CalibrationBasisWire) -> antecedent_io_core::CalibrationSlotWire
 pub fn antecedent_io_core::calibration::calibration_slot_for(kind: &str, id: &str, basis: &antecedent_io_core::calibration::CalibrationBasisWire) -> antecedent_io_core::CalibrationSlotWire
 pub fn antecedent_io_core::calibration::calibration_slot_in(basis: &antecedent_io_core::calibration::CalibrationBasisWire, records: &[antecedent_io_core::coverage_records_data::CoverageRecord]) -> antecedent_io_core::CalibrationSlotWire
@@ -19435,6 +19443,7 @@ pub use antecedent_io_core::container::EncodedArtifact = antecedent_io_core::Enc
 pub use antecedent_io_core::container::MAGIC = antecedent_io_core::MAGIC
 pub use antecedent_io_core::container::SectionBytes = antecedent_io_core::SectionBytes
 pub use antecedent_io_core::container_kind = antecedent_io_core::artifact_codec::container_kind
+pub use antecedent_io_core::context_replay_bound = antecedent_io_core::artifact_codec::context_replay_bound
 pub use antecedent_io_core::contract_section::AnalysisResultConsumption = antecedent_io_core::AnalysisResultConsumption
 pub use antecedent_io_core::contract_section::AnalysisResultContractWire = antecedent_io_core::AnalysisResultContractWire
 pub use antecedent_io_core::contract_section::AnalysisResultLoad = antecedent_io_core::AnalysisResultLoad

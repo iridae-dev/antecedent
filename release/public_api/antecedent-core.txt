@@ -7858,11 +7858,13 @@ pub const antecedent_core::ATTACH_RESTRICTION_ON_ASSUMPTION_BRANCH: antecedent_c
 pub const antecedent_core::BUILD_FLAVOR: &str
 pub const antecedent_core::DEFAULT_SEARCH_MEMORY_BYTES: u64
 pub const antecedent_core::DEFAULT_USER_THREAD_CAP: u32
+pub const antecedent_core::EQUAL_WEIGHT_RELATIVE_SPREAD: f64
 pub const antecedent_core::EXPOSURE_LEVEL_TOLERANCE: f64
 pub const antecedent_core::FNV1A_64_OFFSET: u64
 pub const antecedent_core::FNV1A_64_PRIME: u64
 pub const antecedent_core::GENERALIZED_BAYES_TAG: &str
 pub const antecedent_core::GOLDEN_GAMMA: u64
+pub const antecedent_core::GRID_MATCH_TOLERANCE: f64
 pub const antecedent_core::IDENTIFICATION_ATTEMPTS: [antecedent_core::NextAttempt; 2]
 pub const antecedent_core::IDENTITY_FORMAT: u16
 pub const antecedent_core::IDENTITY_FORMAT_TAG: &str
@@ -7883,6 +7885,7 @@ pub const antecedent_core::SCIENTIFIC_TARGET_FORMAT: u16
 pub const antecedent_core::SCIENTIFIC_TARGET_IDENTITY_TAG: &str
 pub const antecedent_core::SCORE_FREQUENTIST_TAG: &str
 pub const antecedent_core::STRUCTURAL_ENVELOPE_LABEL: &str
+pub const antecedent_core::SURVIVAL_TIME_GRID_TOLERANCE: f64
 pub const antecedent_core::TEMPORAL_OBSERVATION_UNSUPPORTED: &str
 pub const antecedent_core::VERSION: &str
 pub const antecedent_core::categorical_candidate_contract::CREDIBLE_LEVEL: f64
@@ -13142,6 +13145,7 @@ pub fn <antecedent_core::ScratchLease>::fn remainder(&self) -> antecedent_core::
 pub fn <antecedent_core::ScreenWeight>::const fn as_str(self) -> &'static str
 pub fn <antecedent_core::SearchBudget<'a>>::const fn depth_reached(&self) -> usize
 pub fn <antecedent_core::SearchBudget<'a>>::const fn limits(&self) -> antecedent_core::SearchLimits
+pub fn <antecedent_core::SearchBudget<'a>>::const fn memory_limit(&self) -> core::option::Option<u64>
 pub fn <antecedent_core::SearchBudget<'a>>::const fn memory_limit_bytes(&self) -> u64
 pub fn <antecedent_core::SearchBudget<'a>>::const fn operations(&self) -> usize
 pub fn <antecedent_core::SearchBudget<'a>>::const fn operations_remaining(&self) -> usize
@@ -13931,6 +13935,7 @@ pub fn antecedent_core::graph_imputation_contract::admission_bytes_for_atoms(row
 pub fn antecedent_core::graph_imputation_contract::labeled_dag_count(n: usize) -> u64
 pub fn antecedent_core::graph_imputation_contract::valid_variable_count(variables: usize) -> bool
 pub fn antecedent_core::graph_imputation_contract::write_mask(writer: &mut antecedent_core::CanonicalWriter, mask: &antecedent_core::adjacency_mask::AdjacencyMask, variables: usize)
+pub fn antecedent_core::grid_point_matches(points: &[f64], target: f64) -> alloc::vec::Vec<usize>
 pub fn antecedent_core::identity::to_hex(bytes: &[u8]) -> alloc::string::String
 pub fn antecedent_core::inspect::inspect(inputs: antecedent_core::inspect::InspectionInputs) -> core::result::Result<antecedent_core::inspect::PlanInspection, antecedent_core::inspect::InspectionRefusal>
 pub fn antecedent_core::is_blank(text: &str) -> bool
@@ -13954,6 +13959,8 @@ pub fn antecedent_core::scientific_target::quote_composition_target(target: &ant
 pub fn antecedent_core::support_gate::drain_unscoped() -> alloc::vec::Vec<antecedent_core::WouldRefuse>
 pub fn antecedent_core::support_gate::forbid_fixture_write()
 pub fn antecedent_core::support_gate::require_supported_unscoped(detail: &'static str, missing: &[&str]) -> core::result::Result<(), antecedent_core::NotSupported>
+pub fn antecedent_core::survival_time_is_tau(time: f64, tau: f64) -> bool
+pub fn antecedent_core::tolerance::weights_are_equal(weights: &[f64]) -> bool
 pub fn antecedent_core::treatment_indicator::is_treated_indicator(indicator: f64) -> bool
 pub mod antecedent_core::adjacency_mask
 pub mod antecedent_core::assumption
@@ -15274,7 +15281,12 @@ pub use antecedent_core::temporal::TemporalIndexer = antecedent_core::TemporalIn
 pub use antecedent_core::temporal::TemporalNodeKey = antecedent_core::TemporalNodeKey
 pub use antecedent_core::text::is_blank = antecedent_core::is_blank
 pub use antecedent_core::to_hex = antecedent_core::identity::to_hex
+pub use antecedent_core::tolerance::EQUAL_WEIGHT_RELATIVE_SPREAD = antecedent_core::EQUAL_WEIGHT_RELATIVE_SPREAD
+pub use antecedent_core::tolerance::GRID_MATCH_TOLERANCE = antecedent_core::GRID_MATCH_TOLERANCE
+pub use antecedent_core::tolerance::SURVIVAL_TIME_GRID_TOLERANCE = antecedent_core::SURVIVAL_TIME_GRID_TOLERANCE
 pub use antecedent_core::tolerance::ToleranceClass = antecedent_core::ToleranceClass
+pub use antecedent_core::tolerance::grid_point_matches = antecedent_core::grid_point_matches
+pub use antecedent_core::tolerance::survival_time_is_tau = antecedent_core::survival_time_is_tau
 pub use antecedent_core::value::Value = antecedent_core::Value
 pub use antecedent_core::value::same_intervention_level = antecedent_core::same_intervention_level
 pub use antecedent_core::value_expr::ArithOp = antecedent_core::ArithOp
@@ -15288,6 +15300,7 @@ pub use antecedent_core::value_expr::MAX_EXPR_NODES = antecedent_core::MAX_EXPR_
 pub use antecedent_core::value_expr::PolicyReads = antecedent_core::PolicyReads
 pub use antecedent_core::value_expr::ValueExpr = antecedent_core::ValueExpr
 pub use antecedent_core::value_expr::clip_value = antecedent_core::clip_value
+pub use antecedent_core::weights_are_equal = antecedent_core::tolerance::weights_are_equal
 pub variant antecedent_core::ActionFault::Intervention(antecedent_core::InterventionError)
 pub variant antecedent_core::ActionFault::Level(antecedent_core::value::InterventionValueError)
 pub variant antecedent_core::ActionFault::MediationTreatmentTarget

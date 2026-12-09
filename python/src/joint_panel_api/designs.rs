@@ -172,7 +172,6 @@ impl PyJointDesignResult {
         max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         #[derive(serde::Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Bindings {
@@ -187,6 +186,7 @@ impl PyJointDesignResult {
         fn identified_default() -> bool {
             true
         }
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         bounded_json(declaration_json, "joint-design component decomposition")?;
         let declaration: Bindings =
             serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;

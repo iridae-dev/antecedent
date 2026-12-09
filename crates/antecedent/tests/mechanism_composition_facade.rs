@@ -591,6 +591,10 @@ fn unknown_dependence_stays_unknown_and_refuses_the_uncertainty_claim() {
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one scenario kept in one body: both dependence assumptions are prepared and compared on the same fixture"
+)]
 fn independent_assumption_and_declared_covariance_give_different_checked_variances() {
     // E[Y | do(X=2)] = a_Y + b_YX*2 + b_YM*(a_M + b_MX*2). Gradient: a_M 3,
     // b_MX 6, a_X 0, a_Y 1, b_YX 2, b_YM 4.5. Independent: M block

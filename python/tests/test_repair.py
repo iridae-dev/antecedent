@@ -468,8 +468,8 @@ def test_an_execution_without_a_memory_limit_leaves_the_search_memory_unbounded(
     from antecedent import Execution, ResourceLimits
 
     unbounded = repair.repair(backdoor(), candidates(), execution=Execution())
-    # No hidden 256 MiB cap: the receipt records "none" as the largest representable limit.
-    assert unbounded.receipt.memory_limit_bytes == 2**64 - 1
+    # No hidden 256 MiB cap: the receipt reports no limit as None.
+    assert unbounded.receipt.memory_limit_bytes is None
     capped = repair.repair(
         backdoor(),
         candidates(),

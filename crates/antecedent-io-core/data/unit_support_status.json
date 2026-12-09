@@ -2368,6 +2368,14 @@
       "candidate": true
     },
     {
+      "id": "design_based.posterior_predictive_check",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
       "id": "design_based.predictive_assessment_sealed_report",
       "status": "not_supported",
       "missing_evidence": [
@@ -2436,6 +2444,14 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: design_based.prepared_score_retarget: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "design_based.prior_predictive_check",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
       ],
       "candidate": true
     },
@@ -7851,6 +7867,7 @@
     "capability:design_based.penalized_propensity_aipw": "owed",
     "capability:design_based.penalized_propensity_aipw_bayesian": "flagged",
     "capability:design_based.policy_subsampling": "flagged",
+    "capability:design_based.posterior_predictive_check": "owed",
     "capability:design_based.predictive_assessment_sealed_report": "flagged",
     "capability:design_based.predictive_calibration_diagnostics": "flagged",
     "capability:design_based.predictive_distribution_drift": "flagged",
@@ -7860,6 +7877,7 @@
     "capability:design_based.prepared_adjusted_recalculation": "flagged",
     "capability:design_based.prepared_policy_value": "flagged",
     "capability:design_based.prepared_score_retarget": "owed",
+    "capability:design_based.prior_predictive_check": "owed",
     "capability:design_based.proposal_arrival": "flagged",
     "capability:design_based.quadratic_dose_bayesian": "flagged",
     "capability:design_based.quadratic_dose_estimate": "owed",

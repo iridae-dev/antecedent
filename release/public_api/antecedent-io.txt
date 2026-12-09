@@ -6767,11 +6767,11 @@ pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalArt
 pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::evaluation: antecedent_expr::exact_plan::ExactEvaluationLimits
 pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_conditioned: usize
 pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_latent_levels: usize
-pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_law_cells: usize
-pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_laws: usize
+pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_law_cells: core::option::Option<usize>
+pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_laws: core::option::Option<usize>
 pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_observed: usize
 pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_requests: usize
-pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_support_rows: usize
+pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_support_rows: core::option::Option<usize>
 pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::max_treatments: usize
 pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits::search: antecedent_core::search::SearchLimits
 pub field antecedent_io::admg_conditional_transport_artifact::AdmgConditionalObstructionWire::graph: antecedent_io_core::wire::AdmgWire
@@ -7072,11 +7072,12 @@ pub field antecedent_io::counterfactual_transport_artifact::ConsumedObstructedCo
 pub field antecedent_io::counterfactual_transport_artifact::ConsumedObstructedCounterfactualTransport::reason: alloc::string::String
 pub field antecedent_io::counterfactual_transport_artifact::ConsumedObstructedCounterfactualTransport::witness: antecedent_identify::sid::counterfactual_transport::witness::CounterfactualTransportWitness
 pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::evaluation: antecedent_expr::exact_plan::ExactEvaluationLimits
-pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::max_law_cells: usize
-pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::max_laws: usize
-pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::max_support_rows: usize
-pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::search: antecedent_core::search::SearchLimits
-pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::search_memory_bytes: u64
+pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::max_law_cells: core::option::Option<usize>
+pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::max_laws: core::option::Option<usize>
+pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::max_support_rows: core::option::Option<usize>
+pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::search_depth: core::option::Option<usize>
+pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::search_memory_bytes: core::option::Option<u64>
+pub field antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits::search_operations: core::option::Option<usize>
 pub field antecedent_io::cpdag_completion_artifact::CompletionCpdagWire::directed: alloc::vec::Vec<(u32, u32)>
 pub field antecedent_io::cpdag_completion_artifact::CompletionCpdagWire::undirected: alloc::vec::Vec<(u32, u32)>
 pub field antecedent_io::cpdag_completion_artifact::CompletionCpdagWire::variables: alloc::vec::Vec<u32>
@@ -7108,8 +7109,8 @@ pub field antecedent_io::cpdag_completion_artifact::CpdagCompletionArtifactWire:
 pub field antecedent_io::cpdag_completion_artifact::CpdagCompletionArtifactWire::search_operations: usize
 pub field antecedent_io::cpdag_completion_artifact::CpdagCompletionArtifactWire::version: u32
 pub field antecedent_io::cpdag_completion_artifact::CpdagConsumeLimits::evaluation: antecedent_expr::exact_plan::ExactEvaluationLimits
-pub field antecedent_io::cpdag_completion_artifact::CpdagConsumeLimits::max_laws: usize
-pub field antecedent_io::cpdag_completion_artifact::CpdagConsumeLimits::max_support_rows: usize
+pub field antecedent_io::cpdag_completion_artifact::CpdagConsumeLimits::max_laws: core::option::Option<usize>
+pub field antecedent_io::cpdag_completion_artifact::CpdagConsumeLimits::max_support_rows: core::option::Option<usize>
 pub field antecedent_io::cpdag_completion_artifact::CpdagConsumeLimits::search_budget: antecedent_core::search::SearchLimits
 pub field antecedent_io::cpdag_completion_artifact::CpdagEvidenceWire::bindings: alloc::vec::Vec<antecedent_io::cpdag_completion_artifact::CompletionEvidenceWire>
 pub field antecedent_io::cpdag_completion_artifact::CpdagEvidenceWire::mode: alloc::string::String
@@ -8051,10 +8052,10 @@ pub field antecedent_io::mixed_source_artifact::MixedSourceArtifactWire::uncerta
 pub field antecedent_io::mixed_source_artifact::MixedSourceArtifactWire::variable_names: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_io::mixed_source_artifact::MixedSourceArtifactWire::version: u32
 pub field antecedent_io::mixed_source_artifact::MixedSourceConsumeLimits::evaluation: antecedent_expr::exact_plan::ExactEvaluationLimits
-pub field antecedent_io::mixed_source_artifact::MixedSourceConsumeLimits::max_law_cells: usize
-pub field antecedent_io::mixed_source_artifact::MixedSourceConsumeLimits::max_laws: usize
+pub field antecedent_io::mixed_source_artifact::MixedSourceConsumeLimits::max_law_cells: core::option::Option<usize>
+pub field antecedent_io::mixed_source_artifact::MixedSourceConsumeLimits::max_laws: core::option::Option<usize>
 pub field antecedent_io::mixed_source_artifact::MixedSourceConsumeLimits::max_requests: usize
-pub field antecedent_io::mixed_source_artifact::MixedSourceConsumeLimits::max_support_rows: usize
+pub field antecedent_io::mixed_source_artifact::MixedSourceConsumeLimits::max_support_rows: core::option::Option<usize>
 pub field antecedent_io::mixed_source_artifact::MixedSourceConsumeLimits::search: antecedent_core::search::SearchLimits
 pub field antecedent_io::mixed_source_artifact::MixedSourcePointWire::atoms: alloc::vec::Vec<alloc::vec::Vec<antecedent_io_core::query_wire::ValueWire>>
 pub field antecedent_io::mixed_source_artifact::MixedSourcePointWire::outcomes: alloc::vec::Vec<u32>
@@ -8103,10 +8104,10 @@ pub field antecedent_io::mz_transport_artifact::MzTransportArtifactWire::variabl
 pub field antecedent_io::mz_transport_artifact::MzTransportArtifactWire::version: u32
 pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::evaluation: antecedent_expr::exact_plan::ExactEvaluationLimits
 pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::max_bootstrap_replicates: u32
-pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::max_law_cells: usize
-pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::max_laws: usize
+pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::max_law_cells: core::option::Option<usize>
+pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::max_laws: core::option::Option<usize>
 pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::max_requests: usize
-pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::max_support_rows: usize
+pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::max_support_rows: core::option::Option<usize>
 pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::search: antecedent_core::search::SearchLimits
 pub field antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::search_memory_bytes: u64
 pub field antecedent_io::mz_transport_artifact::MzUncertaintyWire::contrast_intervals: alloc::vec::Vec<(u32, u32, f64, f64)>
@@ -8564,10 +8565,11 @@ pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCount
 pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportArtifactWire::variable_names: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportArtifactWire::version: u32
 pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::evaluation: antecedent_expr::exact_plan::ExactEvaluationLimits
-pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::max_table_cells: usize
-pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::max_tables: usize
-pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::search: antecedent_core::search::SearchLimits
-pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::search_memory_bytes: u64
+pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::max_table_cells: core::option::Option<usize>
+pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::max_tables: core::option::Option<usize>
+pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::search_depth: core::option::Option<usize>
+pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::search_memory_bytes: core::option::Option<u64>
+pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits::search_operations: core::option::Option<usize>
 pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportExpectedIdentity::data_digest: core::option::Option<alloc::string::String>
 pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportExpectedIdentity::premises_digest: core::option::Option<alloc::string::String>
 pub field antecedent_io::sampled_counterfactual_transport_artifact::SampledEnvelopeWire::defined_members: u64
@@ -9041,8 +9043,8 @@ pub field antecedent_io::temporal_transport_artifact::TemporalSlotsWire::covaria
 pub field antecedent_io::temporal_transport_artifact::TemporalSlotsWire::outcome: u32
 pub field antecedent_io::temporal_transport_artifact::TemporalTransportConsumeLimits::budget: antecedent_core::search::SearchLimits
 pub field antecedent_io::temporal_transport_artifact::TemporalTransportConsumeLimits::evaluation: antecedent_expr::exact_plan::ExactEvaluationLimits
-pub field antecedent_io::temporal_transport_artifact::TemporalTransportConsumeLimits::max_laws: usize
-pub field antecedent_io::temporal_transport_artifact::TemporalTransportConsumeLimits::max_support_rows: usize
+pub field antecedent_io::temporal_transport_artifact::TemporalTransportConsumeLimits::max_laws: core::option::Option<usize>
+pub field antecedent_io::temporal_transport_artifact::TemporalTransportConsumeLimits::max_support_rows: core::option::Option<usize>
 pub field antecedent_io::transport_grid_wire::BayesianTransportPosteriorWire::atom_intervals: alloc::vec::Vec<(f64, f64)>
 pub field antecedent_io::transport_grid_wire::BayesianTransportPosteriorWire::draws_failed: u32
 pub field antecedent_io::transport_grid_wire::BayesianTransportPosteriorWire::draws_ok: u32
@@ -9158,8 +9160,8 @@ pub field antecedent_io::transport_scenario_artifact::TransportScenarioArtifactW
 pub field antecedent_io::transport_scenario_artifact::TransportScenarioArtifactWire::scenarios: alloc::vec::Vec<antecedent_io::transport_scenario_artifact::ScenarioWire>
 pub field antecedent_io::transport_scenario_artifact::TransportScenarioArtifactWire::version: u32
 pub field antecedent_io::transport_scenario_artifact::TransportScenarioConsumeLimits::evaluation: antecedent_expr::exact_plan::ExactEvaluationLimits
-pub field antecedent_io::transport_scenario_artifact::TransportScenarioConsumeLimits::max_laws: usize
-pub field antecedent_io::transport_scenario_artifact::TransportScenarioConsumeLimits::max_support_rows: usize
+pub field antecedent_io::transport_scenario_artifact::TransportScenarioConsumeLimits::max_laws: core::option::Option<usize>
+pub field antecedent_io::transport_scenario_artifact::TransportScenarioConsumeLimits::max_support_rows: core::option::Option<usize>
 pub field antecedent_io::transport_scenario_artifact::TransportScenarioConsumeLimits::scenario_budget: antecedent_core::search::SearchLimits
 pub field antecedent_io::transport_scenario_artifact::WeightedWire::identified_mass: f64
 pub field antecedent_io::transport_scenario_artifact::WeightedWire::identified_weighted_sums: alloc::vec::Vec<(u32, f64)>
@@ -9804,6 +9806,8 @@ pub fn <antecedent_io::sampled_counterfactual_transport_artifact::SampledCounter
 pub fn <antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportArtifactWire>::fn identity(&self) -> antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportExpectedIdentity
 pub fn <antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportArtifactWire>::fn sealed(self) -> core::result::Result<Self, antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportArtifactError>
 pub fn <antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportArtifactWire>::fn validate_shape(&self) -> core::result::Result<(), antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportArtifactError>
+pub fn <antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits>::fn cells_per_table(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> usize
+pub fn <antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits>::fn tables(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> usize
 pub fn <antecedent_io::sampled_counterfactual_transport_artifact::SampledEstimateWire>::fn from_estimate(estimate: &antecedent_estimate::counterfactual_transport_sampled::SampledCounterfactualTransportEstimate) -> Self
 pub fn <antecedent_io::sampled_counterfactual_transport_artifact::SampledLimitsWire>::fn from_limits(limits: &antecedent_estimate::counterfactual_transport_sampled::counts::SampledTransportLimits) -> Self
 pub fn <antecedent_io::sampled_counterfactual_transport_artifact::SampledLimitsWire>::fn to_limits(&self) -> antecedent_estimate::counterfactual_transport_sampled::counts::SampledTransportLimits
@@ -11063,6 +11067,7 @@ pub use antecedent_io::compiled_study = antecedent_io_core::compiled_study
 pub use antecedent_io::composition_verification_artifact = antecedent_io_core::composition_verification_artifact
 pub use antecedent_io::container = antecedent_io_core::container
 pub use antecedent_io::container_kind = antecedent_io_core::container_kind
+pub use antecedent_io::context_replay_bound = antecedent_io_core::context_replay_bound
 pub use antecedent_io::contract_seal = antecedent_io_core::contract_seal
 pub use antecedent_io::contract_section = antecedent_io_core::contract_section
 pub use antecedent_io::contract_wire = antecedent_io_core::contract_wire

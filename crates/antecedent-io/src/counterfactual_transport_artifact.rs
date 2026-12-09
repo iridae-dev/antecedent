@@ -58,7 +58,7 @@ use antecedent_io_core::counterfactual_transport_wire::{
 type Error = CounterfactualTransportArtifactError;
 
 /// Bounds a consumer imposes on a replay. Nothing the artifact stores raises them.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct CounterfactualTransportConsumeLimits {
     /// Most search operations a stored decision may have run under; `None` derives it from the
     /// context's ID work limit.
@@ -76,20 +76,6 @@ pub struct CounterfactualTransportConsumeLimits {
     pub max_laws: Option<usize>,
     /// Most cells one stored law may carry; `None` derives it from the context.
     pub max_law_cells: Option<usize>,
-}
-
-impl Default for CounterfactualTransportConsumeLimits {
-    fn default() -> Self {
-        Self {
-            search_operations: None,
-            search_depth: None,
-            search_memory_bytes: None,
-            evaluation: ExactEvaluationLimits::default(),
-            max_support_rows: None,
-            max_laws: None,
-            max_law_cells: None,
-        }
-    }
 }
 
 impl CounterfactualTransportConsumeLimits {

@@ -1008,7 +1008,7 @@ pub fn sampled_counterfactual_transport_artifact(
 // ---------------------------------------------------------------------------
 
 /// Bounds a consumer imposes on a replay. Nothing the artifact stores raises them.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct SampledCounterfactualTransportConsumeLimits {
     /// Most search operations a stored decision may have run under; `None` derives it from the
     /// context's ID work limit.
@@ -1048,19 +1048,6 @@ impl SampledCounterfactualTransportConsumeLimits {
 const TABLE_BYTES: u64 = 4096;
 /// Bytes one stored count-table cell holds (a `u64` count and its parsed form).
 const TABLE_CELL_BYTES: u64 = 16;
-
-impl Default for SampledCounterfactualTransportConsumeLimits {
-    fn default() -> Self {
-        Self {
-            search_operations: None,
-            search_depth: None,
-            search_memory_bytes: None,
-            evaluation: ExactEvaluationLimits::default(),
-            max_tables: None,
-            max_table_cells: None,
-        }
-    }
-}
 
 /// Everything a replay reconstructed.
 #[derive(Debug)]

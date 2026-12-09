@@ -8,6 +8,11 @@
 #[deprecated(since = "3.1.0")] pub const antecedent_model::linear_moments::MAX_AFFINE_MOMENT_WORK: u64
 #[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_equilibrium::MAX_DENSE_MATRIX_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_equilibrium::MAX_ORDER: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_KNOTS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_PATHS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_RETAINED_CELLS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_STEPS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_STEP_EVALUATIONS: u64
 #[deprecated(since = "3.1.0")] pub const antecedent_model::observation_query::MAX_BAYES_HYPOTHESES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::observation_query::MAX_BAYES_OBSERVATION_LEVELS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::observation_query::MAX_BAYES_TABLE_CELLS: usize
@@ -4288,13 +4293,8 @@ pub const antecedent_model::mechanism_transport::MECHANISM_TRANSPORT_VERSION: u3
 pub const antecedent_model::mechanism_transport::UNCERTAINTY_SCOPE: &str
 pub const antecedent_model::nonlinear_sde::BASELINE_WORLD: &str
 pub const antecedent_model::nonlinear_sde::MAX_SDE_INPUTS: usize
-pub const antecedent_model::nonlinear_sde::MAX_SDE_KNOTS: usize
 pub const antecedent_model::nonlinear_sde::MAX_SDE_PARAMETERS: usize
-pub const antecedent_model::nonlinear_sde::MAX_SDE_PATHS: usize
-pub const antecedent_model::nonlinear_sde::MAX_SDE_RETAINED_CELLS: usize
 pub const antecedent_model::nonlinear_sde::MAX_SDE_STATE: usize
-pub const antecedent_model::nonlinear_sde::MAX_SDE_STEPS: usize
-pub const antecedent_model::nonlinear_sde::MAX_SDE_STEP_EVALUATIONS: u64
 pub const antecedent_model::observation_query::LEVEL_TOLERANCE: f64
 pub const antecedent_model::observation_query::SIMPLEX_TOLERANCE: f64
 pub const antecedent_model::observation_uncertainty::CONDITIONAL_MEAN: &str
@@ -7017,6 +7017,7 @@ pub variant antecedent_model::observation_query::ObservationQueryError::LevelUnr
 pub variant antecedent_model::observation_query::ObservationQueryError::ObservedAndIntervened(alloc::string::String)
 pub variant antecedent_model::observation_query::ObservationQueryError::OutcomeObserved(alloc::string::String)
 pub variant antecedent_model::observation_query::ObservationQueryError::RepeatedVariable(alloc::string::String)
+pub variant antecedent_model::observation_query::ObservationQueryError::ResourceLimit { what: &'static str, limit: &'static str, value: u64, bound: u64 }
 pub variant antecedent_model::observation_query::ObservationQueryError::UnknownLevel { variable: alloc::string::String, level: alloc::string::String }
 pub variant antecedent_model::observation_query::ObservationQueryError::UnknownVariable(alloc::string::String)
 pub variant antecedent_model::observation_query::ObservationQueryError::ZeroProbabilityEvidence

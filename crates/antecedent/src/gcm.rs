@@ -1938,7 +1938,7 @@ mod tests {
             TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
         let mut g = Dag::with_variables(2);
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        (fit_gcm(g, &data).unwrap().model, data)
+        (fit_gcm_in(g, &data, &ExecutionContext::for_tests(0)).unwrap().model, data)
     }
 
     /// Deterministic conditional mean of a fitted slot at explicit parent

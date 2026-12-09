@@ -300,10 +300,10 @@ fn compile_trial_bridge_confidence_interval(
     cancel: Option<crate::PyCancellationToken>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> Outcome<ImageProgram> {
-    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     use antecedent::analysis::kernel_programs::bridge_images::{
         TrialBridgeExperiment, TrialBridgeReleaseDesign, TrialMeanStudy,
     };
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let study = match study {
         Some((study_id, surrogate_effects)) => {
             TrialMeanStudy::Independent { study_id, surrogate_effects }

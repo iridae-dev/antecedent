@@ -17,7 +17,7 @@
 use std::sync::Arc;
 
 use antecedent::analysis::decision_claims::{
-    OutcomeBinding, ScenarioClaimBinding, evaluate_scenario_decision,
+    OutcomeBinding, ScenarioClaimBinding, evaluate_scenario_decision_in,
 };
 use antecedent::{
     AdmissibilityRules, AdmissibleDecisionContract, AtomSupport, BoundDecisionContract,
@@ -260,6 +260,7 @@ fn binding(bound: &BoundDecisionContract) -> ScenarioClaimBinding {
 #[test]
 fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
     antecedent::evidence_unit!("capability", "propagation_chain.decision_scenario_claims");
+    let ctx = ExecutionContext::for_tests(1);
     let report = two_report();
     let leaders = vec![
         ("a_direct".to_owned(), vec!["hold".to_owned()]),
@@ -285,24 +286,26 @@ fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
     };
     #[cfg(feature = "evidence-trace")]
     if let Some(before) = publication_count() {
-        let mismatched = evaluate_scenario_decision(
+        let mismatched = evaluate_scenario_decision_in(
             invariant.decision(),
             invariant.causal_identification(),
             &report,
             &binding(&invariant),
             StructuralPolicy::Maximin,
             None,
+            &ctx,
         );
         assert!(mismatched.is_err());
         assert_eq!(publication_count(), Some(before));
     }
-    let decided = evaluate_scenario_decision(
+    let decided = evaluate_scenario_decision_in(
         invariant.decision(),
         invariant.causal_identification(),
         &report,
         &binding(&invariant),
         StructuralPolicy::RequireInvariantBestAction,
         None,
+        &ctx,
     )
     .unwrap();
     #[cfg(feature = "evidence-trace")]
@@ -320,13 +323,14 @@ fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
     assert!(near(lo, 0.275) && near(hi, 0.30625), "{lo} {hi}");
 
     let maximin = bound(COST, StructuralPolicy::Maximin);
-    let decided = evaluate_scenario_decision(
+    let decided = evaluate_scenario_decision_in(
         maximin.decision(),
         maximin.causal_identification(),
         &report,
         &binding(&maximin),
         StructuralPolicy::Maximin,
         None,
+        &ctx,
     )
     .unwrap();
     assert_eq!(
