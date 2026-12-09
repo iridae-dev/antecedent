@@ -25,7 +25,7 @@ mod common;
 
 use std::sync::Arc;
 
-use antecedent::{PanelDidQuery, Study};
+use antecedent::{EstimatorSpec, PanelDidQuery, PublishedScalarUncertainty, RefuteSuite, Study};
 use antecedent_core::{
     AssumptionSet, AverageEffectQuery, CausalRng, ExecutionContext, StreamDomain, TargetPopulation,
     VariableId,
@@ -34,11 +34,12 @@ use antecedent_data::TabularData;
 use antecedent_estimate::{
     AipwAte, AipwWorkspace, AnalyticSeKind, ClusterDml, DistanceMatching, DmlAte, DrLearner,
     EffectEstimate, EstimationWorkspace, GlmAdjustmentAte, GlmAdjustmentWorkspace,
-    LinearAdjustmentAte, OverlapPolicy, PropensityEstimationWorkspace, PropensityMatching,
-    PropensityNuisance, PropensityStratification, PropensityWeighting, RidgeTuning,
-    SamplingWeights,
+    IntervalConstruction, LinearAdjustmentAte, OverlapPolicy, PropensityEstimationWorkspace,
+    PropensityMatching, PropensityNuisance, PropensityStratification, PropensityWeighting,
+    RidgeTuning, SamplingWeights,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
+use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::{sigmoid, standard_normal};
 use antecedent_stats::GlmFamily;
 use common::measurement::{
@@ -134,6 +135,47 @@ fn table(sample: &Sample) -> Option<(TabularData, IdentifiedEstimand)> {
     let estimand =
         IdentifiedEstimand::backdoor("backdoor.adjustment", Arc::from([Z]), ExprId::from_raw(0));
     Some((data, estimand))
+}
+
+/// The endpoints and point a study publishes under the estimator's declared interval
+/// construction.
+struct PublishedFit {
+    lower: f64,
+    upper: f64,
+    ate: f64,
+}
+
+/// The backdoor graph of [`table`]: `z` confounds `t` and `y`, and `t` causes `y`.
+fn dag() -> Dag {
+    let mut graph = Dag::with_variables(3);
+    for (from, to) in [(2, 0), (2, 1), (0, 1)] {
+        graph
+            .insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to))
+            .expect("the fixture graph is acyclic");
+    }
+    graph
+}
+
+/// Run `estimator` as a study over `data` and read the interval the result publishes.
+fn published(
+    data: &TabularData,
+    estimator: impl Into<EstimatorSpec>,
+    query: AverageEffectQuery,
+) -> Option<PublishedFit> {
+    let context = ExecutionContext::for_tests(1);
+    let prepared = Study::tabular(data.clone())
+        .graph(dag())
+        .query(query)
+        .estimator(estimator)
+        .refute(RefuteSuite::None)
+        .build()
+        .ok()?
+        .prepare(&context)
+        .ok()?;
+    let result = prepared.estimate(data, &context).ok()?;
+    let effect = result.estimate().as_effect()?;
+    let (lower, upper) = PublishedScalarUncertainty::select(effect).interval(effect)?;
+    Some(PublishedFit { lower, upper, ate: effect.ate })
 }
 
 fn query() -> AverageEffectQuery {
@@ -680,50 +722,28 @@ fn measure_balanced_hajek(test: &'static str, cluster: bool) {
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: method }, REPORTED_LEVEL)
             .measures("capability", "estimate.uncertainty");
-    let mut reference_df = Vec::new();
     for fit in map_replicates(n_sim(), |rep| {
         let sample = sample(n, grid_seed(91_000 + rep), Effect::Heterogeneous, cluster);
-        let (data, estimand) = table(&sample)?;
+        let (data, _) = table(&sample)?;
         let mut estimator = PropensityWeighting::new()
             .with_bootstrap_replicates(0)
             .with_overlap(no_clip())
             .with_sampling_weights(SamplingWeights::new(sample.w).ok()?)
-            .with_covariate_balance(true);
+            .with_covariate_balance(true)
+            .with_interval_construction(if cluster {
+                IntervalConstruction::PopulationScore
+            } else {
+                IntervalConstruction::PopulationLinearScore
+            });
         if cluster {
             estimator = estimator.with_source_cluster_ids(sample.cluster);
         }
-        let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
-        let mut workspace = PropensityEstimationWorkspace::default();
-        let context = ExecutionContext::for_tests(1);
-        if cluster {
-            estimator
-                .population_score_interval(
-                    &prepared,
-                    &mut workspace,
-                    &context,
-                    AssumptionSet::new(),
-                    REPORTED_LEVEL,
-                )
-                .ok()
-        } else {
-            estimator
-                .population_linear_score_interval(
-                    &prepared,
-                    &mut workspace,
-                    &context,
-                    AssumptionSet::new(),
-                    REPORTED_LEVEL,
-                )
-                .ok()
-        }
+        published(&data, estimator, query())
     }) {
         let Some(fit) = fit else {
             tally.skip();
             continue;
         };
-        if let Some(df) = fit.reference_df {
-            reference_df.push(df);
-        }
         tally.bind_validation(
             &basis,
             ScopeFacts {
@@ -736,14 +756,6 @@ fn measure_balanced_hajek(test: &'static str, cluster: bool) {
         );
         tally.record(Some((fit.lower, fit.upper)), TRUTH);
     }
-    if !reference_df.is_empty() {
-        let mean = reference_df.iter().sum::<f64>() / reference_df.len() as f64;
-        eprintln!(
-            "info calibrated interval reference df {test}: mean={mean:.3} min={:.3} max={:.3}",
-            reference_df.iter().copied().fold(f64::INFINITY, f64::min),
-            reference_df.iter().copied().fold(0.0_f64, f64::max)
-        );
-    }
     tally.assert();
 }
 
@@ -751,7 +763,7 @@ fn measure_balanced_hajek(test: &'static str, cluster: bool) {
 fn measure_population_aipw(
     test: &'static str,
     estimator: &str,
-    fit: impl Fn(&Sample) -> Option<antecedent_estimate::population_aipw::PopulationAipwInterval> + Sync,
+    fit: impl Fn(&Sample) -> Option<PublishedFit> + Sync,
 ) {
     let n = grid_n(1200);
     let method = "population_linear_aipw_score";
@@ -768,7 +780,7 @@ fn measure_population_aipw(
         REPORTED_LEVEL,
     )
     .measures("capability", "estimate.uncertainty");
-    let mut diagnostics = Vec::new();
+    let mut diagnostics: Vec<f64> = Vec::new();
     for result in map_replicates(n_sim(), |rep| {
         fit(&sample(n, grid_seed(91_000 + rep), Effect::Heterogeneous, false))
     }) {
@@ -787,25 +799,17 @@ fn measure_population_aipw(
             "not_applicable",
         );
         tally.record(Some((result.lower, result.upper)), TRUTH);
-        diagnostics.push((
-            result.estimate.ate,
-            result.noise_variance,
-            result.target_variance,
-            result.point_correction,
-        ));
+        diagnostics.push(result.ate);
     }
     if !diagnostics.is_empty() {
         let count = diagnostics.len() as f64;
-        let mean = diagnostics.iter().map(|d| d.0).sum::<f64>() / count;
+        let mean = diagnostics.iter().sum::<f64>() / count;
         let variance =
-            diagnostics.iter().map(|d| (d.0 - mean).powi(2)).sum::<f64>() / (count - 1.0);
+            diagnostics.iter().map(|ate| (ate - mean).powi(2)).sum::<f64>() / (count - 1.0);
         eprintln!(
-            "info population AIPW {test}: bias={:.6} sd={:.6} noise_variance={:.6} target_variance={:.6} point_correction={:.6}",
+            "info population interval {test}: bias={:.6} sd={:.6}",
             mean - TRUTH,
             variance.sqrt(),
-            diagnostics.iter().map(|d| d.1).sum::<f64>() / count,
-            diagnostics.iter().map(|d| d.2).sum::<f64>() / count,
-            diagnostics.iter().map(|d| d.3).sum::<f64>() / count
         );
     }
     tally.assert();
@@ -831,20 +835,12 @@ fn weighted_aipw_interval() {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_aipw_population_linear_interval() {
     measure_population_aipw("weighted_aipw_population_linear_interval", "aipw", |sample| {
-        let (data, estimand) = table(sample)?;
+        let (data, _) = table(sample)?;
         let estimator = AipwAte::new()
             .with_bootstrap_replicates(0)
-            .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?);
-        let p = estimator.prepare(&data, &estimand, &query()).ok()?;
-        estimator
-            .population_linear_interval(
-                &p,
-                &mut AipwWorkspace::default(),
-                &ExecutionContext::for_tests(1),
-                AssumptionSet::new(),
-                REPORTED_LEVEL,
-            )
-            .ok()
+            .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?)
+            .with_interval_construction(IntervalConstruction::PopulationLinear);
+        published(&data, estimator, query())
     });
 }
 
@@ -998,18 +994,11 @@ fn weighted_dml_aipw_interval() {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_dml_aipw_population_linear_interval() {
     measure_population_aipw("weighted_dml_aipw_population_linear_interval", "dml", |sample| {
-        let (data, estimand) = table(sample)?;
-        let estimator =
-            DmlAte::new().with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?);
-        let p = estimator.prepare(&data, &estimand, &query()).ok()?;
-        estimator
-            .population_linear_interval(
-                &p,
-                &ExecutionContext::for_tests(1),
-                AssumptionSet::new(),
-                REPORTED_LEVEL,
-            )
-            .ok()
+        let (data, _) = table(sample)?;
+        let estimator = DmlAte::new()
+            .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?)
+            .with_interval_construction(IntervalConstruction::PopulationLinear);
+        published(&data, estimator, query())
     });
 }
 
@@ -1052,18 +1041,11 @@ fn weighted_dr_learner_population_linear_interval() {
         "weighted_dr_learner_population_linear_interval",
         "dr.learner",
         |sample| {
-            let (data, estimand) = table(sample)?;
+            let (data, _) = table(sample)?;
             let estimator = DrLearner::new()
-                .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?);
-            let p = estimator.prepare(&data, &estimand, &query()).ok()?;
-            estimator
-                .population_linear_interval(
-                    &p,
-                    &ExecutionContext::for_tests(1),
-                    AssumptionSet::new(),
-                    REPORTED_LEVEL,
-                )
-                .ok()
+                .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?)
+                .with_interval_construction(IntervalConstruction::PopulationLinear);
+            published(&data, estimator, query())
         },
     );
 }
@@ -1117,23 +1099,13 @@ fn weighted_aipw_atc_interval() {
     .measures("capability", "estimate.uncertainty");
     for result in map_replicates(n_sim(), |rep| {
         let s = sample(n, grid_seed(91_000 + rep), Effect::Constant, false);
-        let (data, estimand) = table(&s)?;
+        let (data, _) = table(&s)?;
         let estimator = AipwAte::new()
             .with_bootstrap_replicates(0)
             .with_overlap(no_clip())
-            .with_sampling_weights(SamplingWeights::new(s.w).ok()?);
-        let p = estimator
-            .prepare(&data, &estimand, &query().with_target_population(TargetPopulation::Untreated))
-            .ok()?;
-        estimator
-            .population_linear_atc_interval(
-                &p,
-                &mut AipwWorkspace::default(),
-                &ExecutionContext::for_tests(1),
-                AssumptionSet::new(),
-                REPORTED_LEVEL,
-            )
-            .ok()
+            .with_sampling_weights(SamplingWeights::new(s.w).ok()?)
+            .with_interval_construction(IntervalConstruction::PopulationLinearAtc);
+        published(&data, estimator, query().with_target_population(TargetPopulation::Untreated))
     }) {
         let Some(result) = result else {
             tally.skip();

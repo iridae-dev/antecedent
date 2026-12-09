@@ -294,6 +294,45 @@ class CounterfactualContrastView(ResultModel):
     unit_effects_homogeneous: bool = False
 
 
+class PublishedIntervalView(ResultModel):
+    """The interval a declared construction published, and what it assumes.
+
+    ``construction`` names the declared interval construction (``population_linear``,
+    ``population_linear_atc``, ``population_score`` or ``population_linear_score``);
+    ``lower`` and ``upper`` are its endpoints at the nominal ``level``, and ``statement`` says
+    what the construction assumes. The endpoints are the construction's own: they are not
+    ``ate`` plus or minus a multiple of the standard error.
+    """
+
+    construction: str
+    lower: float
+    upper: float
+    level: float
+    statement: str
+
+    def __repr__(self) -> str:
+        return (
+            f"<PublishedIntervalView {self.construction} "
+            f"[{fmt_float(self.lower)}, {fmt_float(self.upper)}] level={self.level:g}>"
+        )
+
+
+class PointwiseProfileView(ResultModel):
+    """Pointwise linear HC0 inference of a DR-learner at one prespecified profile.
+
+    The bounds are uncalibrated. ``profile`` is in adjustment-set order; ``control_count`` and
+    ``treated_count`` are the retained observed units at the exact profile.
+    """
+
+    profile: tuple[float, ...]
+    estimate: float
+    standard_error: float
+    lower_95: float
+    upper_95: float
+    control_count: int
+    treated_count: int
+
+
 class EstimateView(ResultModel):
     """The estimate section of an :class:`AnalysisResult`: the point value and its standard errors.
 
@@ -386,6 +425,10 @@ class EstimateView(ResultModel):
     penalized_support: tuple[PenalizedFoldSupport, ...] = ()
     #: The refit bootstrap's record (per-replicate penalties, influence SE) when requested.
     penalized_bootstrap: RefitBootstrapReport | None = None
+    #: The interval published under a declared construction (``None`` when none was declared).
+    published_interval: PublishedIntervalView | None = None
+    #: Pointwise inference at the prespecified DR-learner profiles (``None`` when none).
+    pointwise_profiles: tuple[PointwiseProfileView, ...] | None = None
 
     def __repr__(self) -> str:
         if self.limitation is not None:
@@ -1145,8 +1188,8 @@ class AnalysisResult(ResultModel, ResultAPI):
     #: on the same data. The refit construction that carries this uncertainty is
     #: the Bayesian one above (``inference=Bayesian(...)``). For a frequentist
     #: pointwise interval on the conditional average effect ``tau(x)`` rather
-    #: than a unit ITE, see the Rust ``DrLearner::fit_pointwise_profiles``
-    #: (uncalibrated; ``docs/guides/heterogeneous-effects-and-policies.md``).
+    #: than a unit ITE, declare ``DRLearner(pointwise_profiles=[...])`` and read
+    #: ``result.estimate.pointwise_profiles`` (uncalibrated; ``docs/guides/heterogeneous-effects-and-policies.md``).
     unit_effect_intervals: Sequence[tuple[float, float]] | None = None
     unit_effect_intervals_level: float | None = None
     unit_effect_intervals_method: str | None = None

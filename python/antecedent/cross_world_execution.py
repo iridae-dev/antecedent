@@ -45,7 +45,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal
 
 from . import _native, _retained
@@ -72,6 +72,8 @@ __all__ = [
     "CrossWorldExecutionRefusal",
     "CrossWorldExecutor",
     "CrossWorldRequest",
+    "EnvelopeMember",
+    "EnvelopeResult",
     "ExecutionResult",
     "ExogenousTerm",
     "FactualUnit",
@@ -79,6 +81,7 @@ __all__ = [
     "FiniteVariable",
     "MeasuredCrossWorldInterval",
     "SourceAccount",
+    "UnitEnvelope",
     "UnitSpread",
     "WholePathAccount",
     "World",
@@ -429,6 +432,56 @@ class ExecutionResult(ScientificResult):
         )
 
 
+@dataclass(frozen=True)
+class EnvelopeMember:
+    """One declared parameterisation's point value (index 0 is the request's own)."""
+
+    index: int
+    value: float
+
+
+@dataclass(frozen=True)
+class UnitEnvelope:
+    """One unit's range over the declared set."""
+
+    unit: str
+    lower: float
+    upper: float
+
+
+@dataclass(repr=False, frozen=True)
+class EnvelopeResult(ScientificResult):
+    """The range of the exact point value over a finite declared set of parameterisations.
+
+    It is exactly the range over the declared members, each executed by the exact point row;
+    it says nothing about parameter values between or beyond them.
+    """
+
+    lower: float
+    upper: float
+    lower_member: int
+    upper_member: int
+    members: tuple[EnvelopeMember, ...]
+    units: tuple[UnitEnvelope, ...]
+    label: str
+
+    @property
+    def answer(self) -> Answer:
+        return Answer("bounds", bounds=(self.lower, self.upper), detail=self.label)
+
+    @classmethod
+    def _from(cls, info: Mapping[str, Any]) -> EnvelopeResult:
+        return cls(
+            lower=info["lower"],
+            upper=info["upper"],
+            lower_member=info["lower_member"],
+            upper_member=info["upper_member"],
+            members=tuple(EnvelopeMember(**m) for m in info["members"]),
+            units=tuple(UnitEnvelope(**u) for u in info["units"]),
+            label=info["label"],
+        )
+
+
 class CrossWorldExecutor:
     """A selective executor that retains abductions across calls.
 
@@ -456,6 +509,38 @@ class CrossWorldExecutor:
         _refuse(refusal)
         assert payload is not None
         return ExecutionResult._from(json.loads(payload))
+
+    @outcome_operation
+    def execute_envelope(
+        self,
+        request: CrossWorldRequest,
+        alternatives: Sequence[FiniteSCM],
+        *,
+        execution: Execution | None = None,
+    ) -> EnvelopeResult:
+        """The range of the point value over the request's own SCM and each alternative.
+
+        ``alternatives`` are SCMs of the same structure (variables, parents and tables) with
+        other exogenous laws or populations declared by the caller. The request is executed
+        under the envelope reading on the ``CrossWorldFiniteExecution`` cell, reusing this
+        executor's retained abductions.
+        """
+        if not isinstance(request, CrossWorldRequest):
+            raise CausalTypeError("request must be a CrossWorldRequest")
+        scms = tuple(alternatives)
+        if not all(isinstance(scm, FiniteSCM) for scm in scms):
+            raise CausalTypeError("alternatives must be FiniteSCM values")
+        wire = json.loads(replace(request, reading="envelope").to_json())
+        members = [json.loads(replace(request, scm=scm).to_json())["scm"] for scm in scms]
+        payload, refusal = _run(
+            execution,
+            self._native.execute_envelope,
+            json.dumps(wire, allow_nan=False),
+            json.dumps(members, allow_nan=False),
+        )
+        _refuse(refusal)
+        assert payload is not None
+        return EnvelopeResult._from(json.loads(payload))
 
     def retained_len(self) -> int:
         """Number of retained abductions."""

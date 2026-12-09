@@ -16,6 +16,7 @@ use crate::arm::TreatmentArm;
 use crate::cluster_dml_aipw::{ClusterDml, DeclaredUnits};
 use crate::dml_outcome_prior::OutcomePriorSource;
 use crate::error::EstimationError;
+use crate::interval_construction::IntervalConstruction;
 use crate::learn_nuisance::{
     AipwPredictions, NuisanceDesign, aipw_scores, cached_aipw_nuisances, cross_fit_nuisance,
     guarded_propensity, iid_se, retained_fold_ids,
@@ -92,6 +93,8 @@ pub struct DmlAte {
     /// the cross-fitting and the influence-function interval are unchanged. `None` runs the
     /// configured outcome learner exactly as without a prior.
     pub outcome_prior: Option<OutcomePriorSource>,
+    /// The interval construction the fit publishes under (see [`IntervalConstruction`]).
+    pub interval_construction: IntervalConstruction,
 }
 
 impl Default for DmlAte {
@@ -120,7 +123,15 @@ impl DmlAte {
             },
             sampling_weights: None,
             outcome_prior: None,
+            interval_construction: IntervalConstruction::Default,
         }
+    }
+
+    /// Declare the interval construction the fit publishes under.
+    #[must_use]
+    pub fn with_interval_construction(mut self, construction: IntervalConstruction) -> Self {
+        self.interval_construction = construction;
+        self
     }
 
     /// Regularize the per-arm outcome-regression nuisance with a coefficient prior (see
@@ -275,6 +286,30 @@ impl DmlAte {
         ctx: &ExecutionContext,
         assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
+        let estimate = self.fit_point(problem, ctx, assumptions)?;
+        match self.interval_construction {
+            IntervalConstruction::Default => Ok(estimate),
+            IntervalConstruction::PopulationLinear => {
+                let interval = self.population_linear_from(problem, ctx, estimate)?;
+                Ok(crate::interval_construction::published(
+                    IntervalConstruction::PopulationLinear,
+                    interval.estimate,
+                    interval.lower,
+                    interval.upper,
+                    interval.level,
+                ))
+            }
+            other => Err(crate::interval_construction::not_formed_by(other, "dml")),
+        }
+    }
+
+    /// The fit without a declared construction.
+    fn fit_point(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
         if !matches!(problem.target_population, TargetPopulation::AllObserved) {
             return Err(EstimationError::TargetPopulation);
         }
@@ -328,6 +363,13 @@ impl DmlAte {
         outcome: &dyn LearnerFactory,
         treatment: &dyn LearnerFactory,
     ) -> Result<EffectEstimate, EstimationError> {
+        if !matches!(self.interval_construction, IntervalConstruction::Default) {
+            return Err(EstimationError::unsupported_coded(
+                antecedent_core::reason_code!("route_not_supported"),
+                "a declared interval construction is formed from the built-in nuisances, not \
+                 from caller-supplied learner factories",
+            ));
+        }
         if !matches!(problem.target_population, TargetPopulation::AllObserved) {
             return Err(EstimationError::TargetPopulation);
         }
@@ -454,11 +496,35 @@ impl DmlAte {
     ///
     /// # Errors
     /// Nonlinear outcome learners, dependence, unsupported target, failed fit, or invalid level.
+    #[deprecated(
+        since = "3.1.0",
+        note = "declare DmlAte::with_interval_construction(IntervalConstruction::PopulationLinear) and read the study's published interval"
+    )]
     pub fn population_linear_interval(
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,
         assumptions: AssumptionSet,
+        level: f64,
+    ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
+        let estimate = self.fit_point(problem, ctx, assumptions)?;
+        self.population_linear_at(problem, ctx, estimate, level)
+    }
+
+    fn population_linear_from(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        estimate: EffectEstimate,
+    ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
+        self.population_linear_at(problem, ctx, estimate, crate::DECLARED_INTERVAL_LEVEL)
+    }
+
+    fn population_linear_at(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        estimate: EffectEstimate,
         level: f64,
     ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
         if self.units.spec.is_some() || !matches!(self.score, DmlScore::Aipw) {
@@ -485,7 +551,6 @@ impl DmlAte {
                 ));
             }
         };
-        let estimate = self.fit(problem, ctx, assumptions)?;
         let nuisance =
             cached_aipw_nuisances(problem, self.outcome, self.treatment, self.folds, ctx)?;
         let propensity =

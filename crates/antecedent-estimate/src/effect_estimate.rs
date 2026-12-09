@@ -115,6 +115,8 @@ pub struct EstimateUncertainty {
     pub bootstrap: BootstrapAccounting,
     /// Circular-block provenance of [`Self::bootstrap`].
     pub block: BlockSeRecord,
+    /// The interval published under a declared construction, when one was declared.
+    pub declared_interval: Option<crate::DeclaredInterval>,
 }
 
 /// What the estimate was fitted under: carried premises and the analysed sample.
@@ -414,6 +416,9 @@ pub struct EstimateHeterogeneity {
     /// variance; `cate ± 1.96·cate_leaf_dispersion` is not a confidence interval.
     /// Read it as "how noisy the typical honest leaf around this row is".
     pub cate_leaf_dispersion: Option<Arc<[f64]>>,
+    /// Pointwise linear HC0 inference at the prespecified profiles a DR-learner was declared
+    /// with. The bounds are uncalibrated.
+    pub pointwise: Option<Arc<[crate::PointwiseCateEstimate]>>,
     /// Whether the fitted mechanisms on every treatment → outcome path admit no
     /// effect modification, so the reported per-unit effects are equal by
     /// construction of the selected mechanism families, not by measurement.
@@ -489,6 +494,7 @@ impl EffectEstimate {
                 analytic: AnalyticSe { se: se_analytic, kind: None, reference_df: None },
                 bootstrap,
                 block: BlockSeRecord::default(),
+                declared_interval: None,
             },
             provenance: EstimateProvenance {
                 assumptions,

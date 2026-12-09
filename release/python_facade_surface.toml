@@ -3765,6 +3765,7 @@ rust = "antecedent::gcm::fit_gcm_polled"
 kind = "fn"
 status = "bound"
 python = "antecedent.counterfactual.fit_gcm"
+reason = "antecedent.counterfactual.fit_gcm reaches the fit through Study::compile_gcm_mechanism_selection and its fit; the deprecated direct function remains for Rust callers"
 
 [[entry]]
 rust = "antecedent::gcm::rank_root_causes"

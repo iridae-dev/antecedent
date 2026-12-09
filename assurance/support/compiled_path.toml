@@ -2892,10 +2892,12 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::AipwAte::population_linear_atc_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::AipwAte::population_linear_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::CausalForest::fit"
 disposition = "forwarder"
@@ -2960,6 +2962,7 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::DmlAte::population_linear_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DmlAte::score_table"
 disposition = "forwarder"
@@ -2972,6 +2975,7 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::DrLearner::fit_pointwise_profiles"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DrLearner::fit_with_factories"
 disposition = "forwarder"
@@ -2980,6 +2984,7 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::DrLearner::population_linear_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DrLearner::score_table"
 disposition = "forwarder"
@@ -3100,10 +3105,12 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::PropensityWeighting::population_linear_score_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::PropensityWeighting::population_score_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::RegimeSample::from_tabular"
 disposition = "not_scientific"

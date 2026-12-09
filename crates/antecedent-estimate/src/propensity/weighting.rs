@@ -17,6 +17,7 @@ use crate::adjustment::EffectEstimate;
 use crate::arm::TreatmentArm;
 use crate::error::EstimationError;
 use crate::inference::InferenceSpec;
+use crate::interval_construction::IntervalConstruction;
 use crate::overlap::{IpwTarget, OverlapPolicy};
 use crate::sampling_weights::SamplingWeights;
 use crate::se::AnalyticSeKind;
@@ -104,6 +105,8 @@ pub struct PropensityWeighting {
     pub other_levels: OtherLevels,
     /// Sampling weights of every row of the source table (see [`crate::sampling_weights`]).
     pub sampling_weights: Option<SamplingWeights>,
+    /// The interval construction the fit publishes under (see [`IntervalConstruction`]).
+    pub interval_construction: IntervalConstruction,
 }
 
 impl Default for PropensityWeighting {
@@ -125,7 +128,15 @@ impl PropensityWeighting {
             population_registry: None,
             other_levels: OtherLevels::default(),
             sampling_weights: None,
+            interval_construction: IntervalConstruction::Default,
         }
+    }
+
+    /// Declare the interval construction the fit publishes under.
+    #[must_use]
+    pub fn with_interval_construction(mut self, construction: IntervalConstruction) -> Self {
+        self.interval_construction = construction;
+        self
     }
 
     crate::inference::with_bootstrap_interval!(inference);
@@ -239,8 +250,40 @@ impl PropensityWeighting {
         assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
         super::require_supported_inference(&self.inference)?;
-        let point = self.fit_point(problem, workspace, assumptions)?;
-        self.attach_bootstrap(problem, workspace, ctx, point)
+        let level = crate::DECLARED_INTERVAL_LEVEL;
+        let (construction, interval) = match self.interval_construction {
+            IntervalConstruction::Default => {
+                let point = self.fit_point(problem, workspace, assumptions)?;
+                return self.attach_bootstrap(problem, workspace, ctx, point);
+            }
+            IntervalConstruction::PopulationScore => (
+                IntervalConstruction::PopulationScore,
+                self.population_score_interval_at(problem, workspace, ctx, assumptions, level)?,
+            ),
+            IntervalConstruction::PopulationLinearScore => (
+                IntervalConstruction::PopulationLinearScore,
+                self.population_linear_score_interval_at(
+                    problem,
+                    workspace,
+                    ctx,
+                    assumptions,
+                    level,
+                )?,
+            ),
+            other => {
+                return Err(crate::interval_construction::not_formed_by(
+                    other,
+                    "propensity.weighting",
+                ));
+            }
+        };
+        Ok(crate::interval_construction::published(
+            construction,
+            interval.estimate,
+            interval.lower,
+            interval.upper,
+            interval.level,
+        ))
     }
 
     /// Invert the calibrated contrast's population estimating equation using its full joint
@@ -253,7 +296,22 @@ impl PropensityWeighting {
     ///
     /// # Errors
     /// Invalid level, cancellation, failed calibrated fit, or an unbounded confidence set.
+    #[deprecated(
+        since = "3.1.0",
+        note = "declare PropensityWeighting::with_interval_construction(IntervalConstruction::PopulationScore) and read the study's published interval"
+    )]
     pub fn population_score_interval(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut PropensityEstimationWorkspace,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+        level: f64,
+    ) -> Result<BalancedWeightingInterval, EstimationError> {
+        self.population_score_interval_at(problem, workspace, ctx, assumptions, level)
+    }
+
+    fn population_score_interval_at(
         &self,
         problem: &PreparedPropensityProblem,
         workspace: &mut PropensityEstimationWorkspace,
@@ -338,7 +396,22 @@ impl PropensityWeighting {
     /// # Errors
     /// Invalid level, cancellation, unsupported clustering, failed fit, insufficient residual
     /// degrees of freedom, or an unbounded population-mass confidence set.
+    #[deprecated(
+        since = "3.1.0",
+        note = "declare PropensityWeighting::with_interval_construction(IntervalConstruction::PopulationLinearScore) and read the study's published interval"
+    )]
     pub fn population_linear_score_interval(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut PropensityEstimationWorkspace,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+        level: f64,
+    ) -> Result<BalancedWeightingInterval, EstimationError> {
+        self.population_linear_score_interval_at(problem, workspace, ctx, assumptions, level)
+    }
+
+    fn population_linear_score_interval_at(
         &self,
         problem: &PreparedPropensityProblem,
         workspace: &mut PropensityEstimationWorkspace,

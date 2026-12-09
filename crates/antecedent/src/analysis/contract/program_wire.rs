@@ -105,9 +105,21 @@ impl ProgramLowerings {
             | CheckedProgramBinding::FunctionalEffect(_)
             | CheckedProgramBinding::Distribution(_) => {}
             CheckedProgramBinding::Aipw(checked) => {
-                let (wire, se_kind) = aipw_lowering(checked);
-                commitments.se_kind = Some(se_kind);
-                lowerings.aipw = Some(wire);
+                // A declared interval construction replaces the uncertainty the lowering
+                // names, so no independent replay of the plain procedure covers it.
+                let declared = matches!(
+                    study.declared.estimator_spec.as_deref(),
+                    Some(crate::estimator_spec::EstimatorSpec::Aipw(config))
+                        if !matches!(
+                            config.interval_construction,
+                            antecedent_estimate::IntervalConstruction::Default
+                        )
+                );
+                if !declared {
+                    let (wire, se_kind) = aipw_lowering(checked);
+                    commitments.se_kind = Some(se_kind);
+                    lowerings.aipw = Some(wire);
+                }
             }
             CheckedProgramBinding::FrontDoor(checked) => {
                 lowerings.frontdoor = Some(frontdoor_lowering(checked, commitments)?);
@@ -222,7 +234,14 @@ pub(super) fn dr_lowering(
         return None;
     }
     let learner = executed_dr_learner(study)?;
-    if learner.units.spec.is_some() || learner.sampling_weights.is_some() {
+    if learner.units.spec.is_some()
+        || learner.sampling_weights.is_some()
+        || !matches!(
+            learner.interval_construction,
+            antecedent_estimate::IntervalConstruction::Default
+        )
+        || !learner.pointwise_profiles.is_empty()
+    {
         return None;
     }
     let overlap = learner.overlap.replay_overlap()?;

@@ -72,6 +72,19 @@ NuisanceFallbackName = Literal["none", "ml", "ridge_logistic", "lasso"]
 IndependenceUnitName = Literal["cluster", "dyad"]
 OtherLevelsName = Literal["refuse", "exclude_undeclared"]
 TreatmentClassificationName = Literal["levels", "dose"]
+IntervalConstructionName = Literal[
+    "default",
+    "population_linear",
+    "population_linear_atc",
+    "population_score",
+    "population_linear_score",
+]
+_INTERVAL_CONSTRUCTIONS: dict[str, frozenset[str]] = {
+    "aipw": frozenset({"default", "population_linear", "population_linear_atc"}),
+    "dml": frozenset({"default", "population_linear"}),
+    "dr.learner": frozenset({"default", "population_linear"}),
+    "propensity.weighting": frozenset({"default", "population_score", "population_linear_score"}),
+}
 GlmFamilyName = Literal[
     "binomial_logit",
     "binomial_probit",
@@ -548,6 +561,25 @@ class Overlap:
         }
 
 
+def _validate_interval_construction(estimator_id: str, construction: str | None) -> None:
+    """A declared interval construction must be one the estimator forms."""
+    if construction is None:
+        return
+    allowed = _INTERVAL_CONSTRUCTIONS[estimator_id]
+    if construction not in allowed:
+        raise CausalValueError(
+            f"{estimator_id} forms the interval constructions {sorted(allowed)}, "
+            f"got interval_construction={construction!r} (reason=route_not_supported)"
+        )
+
+
+def _wire_interval_construction(construction: str | None) -> dict[str, Any]:
+    """The declared interval construction; ``None`` and ``"default"`` declare none."""
+    if construction is None or construction == "default":
+        return {}
+    return {"interval_construction": construction}
+
+
 def _wire_other_levels(other_levels: OtherLevelsName) -> dict[str, Any]:
     """The declared handling of treatment rows at neither declared level.
 
@@ -774,6 +806,11 @@ class PropensityWeighting:
     are multiplied by the sampling weights, and the estimate is the effect in the weighted
     population; rows of weight zero are excluded and counted, and the effective sample size is
     reported with the result.
+
+    ``covariate_balance=True`` calibrates the weights to the covariate means. With it,
+    ``interval_construction="population_score"`` (Fieller population score interval) or
+    ``"population_linear_score"`` (independent homoskedastic arm-linear outcomes) publishes
+    that construction's endpoints and its statement in ``result.estimate.published_interval``.
     """
 
     bootstrap: int | None = None
@@ -783,11 +820,14 @@ class PropensityWeighting:
     cluster: str | None = None
     cluster_ids: Sequence[int] | None = None
     weights: str | Sequence[float] | None = None
+    covariate_balance: bool = False
+    interval_construction: IntervalConstructionName | None = None
 
     def __post_init__(self) -> None:
         _validate_bootstrap(self.bootstrap)
         _validate_cluster_only(self.cluster, self.cluster_ids)
         _validate_weights(self.weights)
+        _validate_interval_construction("propensity.weighting", self.interval_construction)
 
     @property
     def estimator_id(self) -> str:
@@ -805,6 +845,9 @@ class PropensityWeighting:
         if self.cluster_ids is not None:
             out["cluster_ids"] = list(self.cluster_ids)
         out.update(_wire_weights(self.weights))
+        if self.covariate_balance:
+            out["covariate_balance"] = True
+        out.update(_wire_interval_construction(self.interval_construction))
         return _omit_empty(out)
 
 
@@ -1036,6 +1079,12 @@ class Aipw:
     trimmed, ATT/ATC or quantile/exceedance fit with ``route_not_supported``. The prior-regularized
     fit keeps no score table, so a retarget refuses ``score_table_unavailable``.
     :class:`DRLearner` and :class:`CausalForest` take no prior.
+
+    ``interval_construction="population_linear"`` publishes the complete-coefficient Gaussian
+    population interval under independent homoskedastic arm-linear outcomes;
+    ``"population_linear_atc"`` the control-population interval with heteroskedastic outcome
+    variances (ATC). Either needs ``bootstrap=0`` and independent rows. The endpoints and the
+    statement of what the construction assumes are in ``result.estimate.published_interval``.
     """
 
     bootstrap: int | None = None
@@ -1054,8 +1103,10 @@ class Aipw:
     weights: str | Sequence[float] | None = None
     prior_from: bytes | ComposedPrior | None = None
     mapping: PriorMapping | None = None
+    interval_construction: IntervalConstructionName | None = None
 
     def __post_init__(self) -> None:
+        _validate_interval_construction("aipw", self.interval_construction)
         _validate_bootstrap(self.bootstrap)
         _validate_se(
             se=self.se,
@@ -1144,6 +1195,7 @@ class Aipw:
             out["cluster_dml"] = self.cluster_dml._wire()
         out.update(_wire_weights(self.weights))
         out.update(_outcome_prior_wire(self.prior_from, self.mapping))
+        out.update(_wire_interval_construction(self.interval_construction))
         return _omit_empty(out)
 
 
@@ -1408,8 +1460,10 @@ class DML:
     weights: str | Sequence[float] | None = None
     prior_from: bytes | ComposedPrior | None = None
     mapping: PriorMapping | None = None
+    interval_construction: IntervalConstructionName | None = None
 
     def __post_init__(self) -> None:
+        _validate_interval_construction("dml", self.interval_construction)
         if self.cluster_dml is not None and not isinstance(self.cluster_dml, ClusterDml):
             raise CausalValueError(f"cluster_dml must be a ClusterDml, got {self.cluster_dml!r}")
         _validate_weights(self.weights)
@@ -1454,6 +1508,7 @@ class DML:
             out["cluster_dml"] = self.cluster_dml._wire()
         out.update(_wire_weights(self.weights))
         out.update(_outcome_prior_wire(self.prior_from, self.mapping))
+        out.update(_wire_interval_construction(self.interval_construction))
         return _omit_empty(out)
 
 
@@ -1469,6 +1524,13 @@ class DRLearner:
     ATE's doubly robust score, as for :class:`DML`: the standard error is the cluster
     sandwich of the cross-fitted scores. ``cluster_ids`` / ``multiway_ids`` without a unit
     declaration refuse ``route_not_supported``.
+
+    ``interval_construction="population_linear"`` publishes the complete-coefficient Gaussian
+    population interval of the marginal effect (as for :class:`DML`).
+    ``pointwise_profiles`` lists prespecified covariate profiles (each in adjustment-set order,
+    matching a design row observed in both arms) and publishes pointwise linear HC0 inference at
+    them in ``result.estimate.pointwise_profiles``; it needs an unpenalized linear final stage and
+    its bounds are uncalibrated.
     """
 
     learner: LearnerSpec | str | None = None
@@ -1479,8 +1541,13 @@ class DRLearner:
     overlap: Overlap | None = None
     cluster_dml: ClusterDml | None = None
     weights: str | Sequence[float] | None = None
+    interval_construction: IntervalConstructionName | None = None
+    pointwise_profiles: Sequence[Sequence[float]] | None = None
 
     def __post_init__(self) -> None:
+        _validate_interval_construction("dr.learner", self.interval_construction)
+        if self.pointwise_profiles is not None and len(self.pointwise_profiles) == 0:
+            raise CausalValueError("pointwise_profiles must list at least one profile")
         if self.cluster_dml is not None and not isinstance(self.cluster_dml, ClusterDml):
             raise CausalValueError(f"cluster_dml must be a ClusterDml, got {self.cluster_dml!r}")
         _validate_weights(self.weights)
@@ -1507,6 +1574,9 @@ class DRLearner:
         if self.cluster_dml is not None:
             out["cluster_dml"] = self.cluster_dml._wire()
         out.update(_wire_weights(self.weights))
+        out.update(_wire_interval_construction(self.interval_construction))
+        if self.pointwise_profiles is not None:
+            out["pointwise_profiles"] = [[float(v) for v in row] for row in self.pointwise_profiles]
         return _omit_empty(out)
 
 

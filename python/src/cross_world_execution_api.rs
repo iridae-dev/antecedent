@@ -23,6 +23,8 @@ use crate::transport_common::execution_context;
 type Refused<T> = (Option<T>, Option<String>);
 
 const STAGE: &str = "execute";
+const INVALID_ALTERNATIVES: &str =
+    antecedent::reason::reason_details::cross_world_execution::INVALID_REQUEST;
 
 fn invalid_json(detail: &str, message: String) -> String {
     json!({
@@ -346,6 +348,80 @@ impl PyCrossWorldExecutor {
             })?;
         Ok(match outcome {
             Ok(result) => (Some(result_json(&result).to_string()), None),
+            Err(error) => (None, Some(core_refusal(&error))),
+        })
+    }
+
+    /// The range of the exact point value over the request's own mechanisms and each declared
+    /// alternative, on the compiled `CrossWorldFiniteExecution` cell and this executor's
+    /// retained abductions. The request's reading must be the envelope.
+    #[pyo3(signature = (request_json, alternatives_json, cancel=None))]
+    fn execute_envelope(
+        &mut self,
+        py: Python<'_>,
+        request_json: &str,
+        alternatives_json: &str,
+        cancel: Option<PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        let wire = match parse_request(request_json) {
+            Ok(wire) => wire,
+            Err(e) => return Ok((None, Some(e))),
+        };
+        let request = match request_of(&wire) {
+            Ok(request) => request,
+            Err(e) => return Ok((None, Some(artifact_refusal(&e)))),
+        };
+        let scms: Vec<serde_json::Value> = match serde_json::from_str(alternatives_json) {
+            Ok(scms) => scms,
+            Err(e) => {
+                return Ok((None, Some(invalid_json(INVALID_ALTERNATIVES, e.to_string()))));
+            }
+        };
+        let mut alternatives = Vec::with_capacity(scms.len());
+        for scm in scms {
+            let mut member = serde_json::to_value(&wire).unwrap_or(Json::Null);
+            member["scm"] = scm;
+            let member: CrossWorldRequestWire = match serde_json::from_value(member) {
+                Ok(member) => member,
+                Err(e) => {
+                    return Ok((None, Some(invalid_json(INVALID_ALTERNATIVES, e.to_string()))));
+                }
+            };
+            match request_of(&member) {
+                Ok(member) => alternatives.push(member.scm),
+                Err(e) => return Ok((None, Some(artifact_refusal(&e)))),
+            }
+        }
+        let ctx = execution_context(0, None, cancel);
+        let outcome = detach_catch(py, || {
+            match antecedent::Study::compile_cross_world_envelope(&request, &alternatives, &ctx) {
+                Ok(compiled) => Ok(compiled.execute_retained(&mut self.inner, &ctx)),
+                Err(antecedent::CausalError::Cancelled { .. }) => {
+                    Ok(Err(CrossWorldExecutionError::Cancelled))
+                }
+                Err(error) => Err(crate::py_err(error)),
+            }
+        })?;
+        Ok(match outcome {
+            Ok(result) => (
+                Some(
+                    json!({
+                        "lower": result.lower,
+                        "upper": result.upper,
+                        "lower_member": result.lower_member,
+                        "upper_member": result.upper_member,
+                        "members": result.members.iter().map(|m| json!({
+                            "index": m.index, "value": m.value,
+                        })).collect::<Vec<_>>(),
+                        "units": result.units.iter().map(|u| json!({
+                            "unit": u.unit, "lower": u.lower, "upper": u.upper,
+                        })).collect::<Vec<_>>(),
+                        "label": result.label,
+                    })
+                    .to_string(),
+                ),
+                None,
+            ),
             Err(error) => (None, Some(core_refusal(&error))),
         })
     }

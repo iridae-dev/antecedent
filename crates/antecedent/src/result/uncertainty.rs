@@ -135,6 +135,10 @@ pub struct PublishedScalarUncertainty {
     pub lower: Option<f64>,
     /// Upper endpoint of a published Anderson–Rubin set. May be infinite.
     pub upper: Option<f64>,
+    /// The declared construction that formed the published endpoints, when one was declared.
+    /// The endpoints of a declared construction are [`Self::lower`] and [`Self::upper`], and
+    /// [`Self::standard_error`] is the construction's own standard error.
+    pub construction: Option<antecedent_estimate::IntervalConstruction>,
 }
 
 impl PublishedScalarUncertainty {
@@ -156,6 +160,21 @@ impl PublishedScalarUncertainty {
     pub fn select(estimate: &EffectEstimate) -> Self {
         use antecedent_core::IntervalMethod as M;
 
+        if let Some(declared) = estimate.uncertainty.declared_interval
+            && declared.lower.is_finite()
+            && declared.upper.is_finite()
+        {
+            return Self {
+                standard_error: Some(estimate.se_analytic()).filter(|se| positive_finite(*se)),
+                method: M::AnalyticSe,
+                level: declared.level,
+                withheld_reason: None,
+                lower: Some(declared.lower),
+                upper: Some(declared.upper),
+                construction: Some(declared.construction),
+            };
+        }
+
         if let Some(diagnostics) = &estimate.diagnostics.first_stage {
             if let Some((lower, upper, level)) = diagnostics.anderson_rubin
                 && !lower.is_nan()
@@ -170,6 +189,7 @@ impl PublishedScalarUncertainty {
                     withheld_reason: None,
                     lower: Some(lower),
                     upper: Some(upper),
+                    construction: None,
                 };
             }
             if positive_finite(estimate.se_analytic()) {
@@ -180,6 +200,7 @@ impl PublishedScalarUncertainty {
                     withheld_reason: None,
                     lower: None,
                     upper: None,
+                    construction: None,
                 };
             }
             return Self::withhold_iv(diagnostics.uncertainty_withheld);
@@ -193,6 +214,7 @@ impl PublishedScalarUncertainty {
                 withheld_reason: None,
                 lower: None,
                 upper: None,
+                construction: None,
             };
         }
         if positive_finite(estimate.se_analytic()) {
@@ -203,6 +225,7 @@ impl PublishedScalarUncertainty {
                 withheld_reason: None,
                 lower: None,
                 upper: None,
+                construction: None,
             };
         }
         Self {
@@ -212,6 +235,7 @@ impl PublishedScalarUncertainty {
             withheld_reason: None,
             lower: None,
             upper: None,
+            construction: None,
         }
     }
 
@@ -232,9 +256,20 @@ impl PublishedScalarUncertainty {
     /// published.
     #[must_use]
     pub fn interval(&self, estimate: &EffectEstimate) -> Option<(f64, f64)> {
+        if self.construction.is_some()
+            && let (Some(lower), Some(upper)) = (self.lower, self.upper)
+        {
+            return Some((lower, upper));
+        }
         let se = self.standard_error?;
         let half = self.critical_value(estimate) * se;
         Some((estimate.ate - half, estimate.ate + half))
+    }
+
+    /// What the published interval assumes, when a construction was declared.
+    #[must_use]
+    pub fn statement(&self) -> Option<&'static str> {
+        self.construction.map(antecedent_estimate::IntervalConstruction::statement)
     }
 
     fn withhold_iv(reason: Option<&'static str>) -> Self {
@@ -247,6 +282,7 @@ impl PublishedScalarUncertainty {
             )),
             lower: None,
             upper: None,
+            construction: None,
         }
     }
 }

@@ -287,7 +287,7 @@ pub struct IteResult {
     /// Dirichlet mechanism-refit posterior, already published and calibrated
     /// under `InferenceMode::Bayesian`; a frequentist copy of it would target
     /// the same object. A pointwise interval for the conditional average effect
-    /// `tau(x)` (not a unit ITE) is `DrLearner::fit_pointwise_profiles`
+    /// `tau(x)` (not a unit ITE) is `DrLearner::with_pointwise_profiles`
     /// (uncalibrated). The diagnostic `gcm.counterfactual.uncertainty_unavailable`
     /// carries this reason on the result.
     pub unit_effect_intervals: Option<UnitEffectIntervals>,
