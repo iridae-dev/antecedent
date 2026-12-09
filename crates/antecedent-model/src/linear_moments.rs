@@ -24,11 +24,15 @@ struct Group {
 /// are sparse. Beyond it the refusal is `solver_model_order_budget`.
 pub const MAX_AFFINE_MOMENT_ORDER: usize = 1024;
 
-/// Most solve work one [`LinearRegimeMoments::likelihood_score`] may do, summed over every
-/// retained regime, in the units of [`regime_work`] (about one floating-point operation each).
-/// A single regime at [`MAX_AFFINE_MOMENT_ORDER`] costs about `1.3e10`, so this admits roughly
-/// fifteen of them; the per-regime order bound alone would let 4096 regimes cost `5e13`. Beyond
-/// it the refusal is `solver_iteration_budget`, raised before any regime is solved.
+/// Former fixed ceiling on the solve work of one [`LinearRegimeMoments::likelihood_score`].
+/// No longer enforced: the work, summed over every retained regime in the units of
+/// [`regime_work`] (about one floating-point operation each), is charged against the execution
+/// context's fit work limit, and a score over it refuses with `solver_iteration_budget` before
+/// any regime is solved.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's fit work limit governs; removed in 4.0"
+)]
 pub const MAX_AFFINE_MOMENT_WORK: u64 = 200_000_000_000;
 
 /// Conservative operation count of one regime with `k` free variables in an order-`n` model:
@@ -306,9 +310,10 @@ impl LinearRegimeMoments {
         // variables.
         let work: u128 =
             self.groups.iter().map(|g| regime_work(n.saturating_sub(g.clamps.len()), n)).sum();
-        if work > u128::from(MAX_AFFINE_MOMENT_WORK) {
+        let work_limit = ctx.fit_work_limit();
+        if work > u128::from(work_limit) {
             return Err(SolverBudgetCode::IterationBudget
-                .refusal(u64::try_from(work).unwrap_or(u64::MAX), MAX_AFFINE_MOMENT_WORK));
+                .refusal(u64::try_from(work).unwrap_or(u64::MAX), work_limit));
         }
         // Worst-case scratch of one regime, held for the whole score: the covariance, its
         // Cholesky factor, the scaled copy, the identity/inverse pair and the precision
@@ -469,11 +474,13 @@ mod tests {
     fn total_solve_work_across_regimes_is_bounded_before_any_regime_is_solved() {
         let n = 300;
         let per_regime = regime_work(n, n);
-        let regimes = usize::try_from(u128::from(MAX_AFFINE_MOMENT_WORK) / per_regime).unwrap() + 1;
+        let limit = 10 * u64::try_from(per_regime).unwrap();
+        let regimes = 11;
         // Aggregates are empty: the refusal precedes every use of them.
         let group = Group { count: 1, mean: Vec::new(), scatter: Vec::new(), clamps: Vec::new() };
         let over = LinearRegimeMoments { order: n, groups: vec![group.clone(); regimes] };
-        let error = over.likelihood_score(&identity_model(n), &ExecutionContext::for_tests(1));
+        let ctx = ExecutionContext::for_tests(1).with_fit_work_limit(limit);
+        let error = over.likelihood_score(&identity_model(n), &ctx);
         assert_eq!(error.unwrap_err().budget_code(), Some(SolverBudgetCode::IterationBudget));
     }
 }

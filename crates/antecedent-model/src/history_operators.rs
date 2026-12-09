@@ -1282,18 +1282,14 @@ const fn finite_bits(value: f64) -> Result<u64, HistoryOperatorError> {
 
 fn horizon_steps(history: &HistoryConstruction) -> Result<u32, HistoryOperatorError> {
     let steps = history.frame().horizon().end_ns() / history.frame().interval_ns();
-    u32::try_from(steps)
-        .ok()
-        .filter(|&steps| steps <= MAX_HORIZON_STEPS)
-        .ok_or(HistoryOperatorError::HorizonStepsUncountable)
+    // The tick index is a `u32`: a representation bound. The rollout's memory and work are
+    // admitted against the execution context when a program runs.
+    u32::try_from(steps).map_err(|_| HistoryOperatorError::HorizonStepsUncountable)
 }
 
-/// Most ticks a history program rolls out; each rollout keeps one outcome per step.
-const MAX_HORIZON_STEPS: u32 = 10_000_000;
-
-/// Most work units one execution charges across both rollouts. A unit is one rolled tick
-/// over one retained state value (`2 * depth` lags of outcome and action, plus the tick).
-pub(crate) const MAX_ROLLOUT_WORK: u64 = 2_000_000_000;
+// Work units one execution charges across both rollouts are capped by the execution context's
+// composition work limit. A unit is one rolled tick over one retained state value (`2 * depth`
+// lags of outcome and action, plus the tick).
 
 /// Rolled ticks between cancellation polls and work charges.
 const ROLLOUT_POLL_STEPS: u32 = 4_096;
@@ -2802,6 +2798,10 @@ mod execution_tests {
 
     #[test]
     fn rollout_work_cap_refuses_one_past_and_admits_the_bound() {
+        const MAX_ROLLOUT_WORK: u64 = 2_000_000_000;
+        assert!(
+            MAX_ROLLOUT_WORK <= antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT
+        );
         assert_eq!(admit_rollout_work(MAX_ROLLOUT_WORK, MAX_ROLLOUT_WORK), Ok(()));
         assert_eq!(
             admit_rollout_work(MAX_ROLLOUT_WORK + 1, MAX_ROLLOUT_WORK),
