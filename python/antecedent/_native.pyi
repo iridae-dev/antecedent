@@ -4098,6 +4098,7 @@ def discover_lingam(
     max_cond_size: int = 8,
     threads: int | None = None,
     cancel: CancellationToken | None = None,
+    background_knowledge: str | None = None,
 ) -> PcmciDiscoveryResult: ...
 def discover_notears(
     names: list[str],
@@ -4111,6 +4112,7 @@ def discover_notears(
     threads: int | None = None,
     cancel: CancellationToken | None = None,
     missing: str | None = None,
+    background_knowledge: str | None = None,
 ) -> PcmciDiscoveryResult: ...
 def discover_fci(
     names: list[str],

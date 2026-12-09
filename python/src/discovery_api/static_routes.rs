@@ -147,7 +147,7 @@ fn discover_ges(
 
 /// Run DirectLiNGAM discovery over tabular columns → DAG summary.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, prune_threshold=0.05, seed=1, max_cond_size=8, threads=None, cancel=None))]
+#[pyo3(signature = (names, columns, *, prune_threshold=0.05, seed=1, max_cond_size=8, threads=None, cancel=None, background_knowledge=None))]
 fn discover_lingam(
     py: Python<'_>,
     names: Vec<String>,
@@ -157,12 +157,15 @@ fn discover_lingam(
     max_cond_size: usize,
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
+    background_knowledge: Option<String>,
 ) -> PyResult<PcmciDiscoveryResult> {
     crate::bridge::check_count(
         "max_cond_size",
         max_cond_size as u64,
         crate::bridge::MAX_CONDITIONING,
     )?;
+    let knowledge = knowledge_arg(background_knowledge.as_deref())?;
+    let identity = knowledge_identity(&knowledge);
     let batch = numeric_columns_to_batch(&names, &columns)?;
     drop(columns);
 
@@ -175,7 +178,7 @@ fn discover_lingam(
             ci: Arc::new(PartialCorrelation),
             screen_pc: false,
             max_subset: None,
-            knowledge: BackgroundKnowledge::default(),
+            knowledge,
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
@@ -210,6 +213,7 @@ fn discover_lingam(
             0,
             graph_edges,
         )
+        .with_knowledge(identity)
         .with_review(slot, &names)
         .with_route(route))
     })
@@ -217,7 +221,7 @@ fn discover_lingam(
 
 /// Run NOTEARS discovery over tabular columns → DAG summary.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, l1=0.1, threshold=0.3, standardize=true, seed=1, max_cond_size=8, threads=None, cancel=None, missing=None))]
+#[pyo3(signature = (names, columns, *, l1=0.1, threshold=0.3, standardize=true, seed=1, max_cond_size=8, threads=None, cancel=None, missing=None, background_knowledge=None))]
 fn discover_notears(
     py: Python<'_>,
     names: Vec<String>,
@@ -230,12 +234,15 @@ fn discover_notears(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
     missing: Option<String>,
+    background_knowledge: Option<String>,
 ) -> PyResult<PcmciDiscoveryResult> {
     crate::bridge::check_count(
         "max_cond_size",
         max_cond_size as u64,
         crate::bridge::MAX_CONDITIONING,
     )?;
+    let knowledge = knowledge_arg(background_knowledge.as_deref())?;
+    let identity = knowledge_identity(&knowledge);
     let missing = missing.as_deref().map(crate::missing_report::parse_policy).transpose()?;
     let batch = numeric_columns_to_batch(&names, &columns)?;
     drop(columns);
@@ -249,7 +256,7 @@ fn discover_notears(
             ci: Arc::new(PartialCorrelation),
             screen_pc: false,
             max_subset: None,
-            knowledge: BackgroundKnowledge::default(),
+            knowledge,
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
@@ -283,6 +290,7 @@ fn discover_notears(
             0,
             graph_edges,
         )
+        .with_knowledge(identity)
         .with_review(ReviewSlot::Dag(result.discovery.review.clone()), &names)
         .with_row_accounting(&result.row_accounting)
         .with_route(route))
