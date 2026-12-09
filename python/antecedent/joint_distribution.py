@@ -24,6 +24,7 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._native import JointDistributionArtifact as _NativeJointDistributionArtifact
+from ._native import grid_point_matches as _grid_point_matches
 from ._scientific import ScientificResult
 from ._validate import count as _count
 
@@ -409,20 +410,9 @@ class ScientificQuantity:
             raise CausalValueError("dose must be finite")
         if len(points) != len(coordinates):
             raise CausalValueError("response coordinates do not match its grid")
-        exact = [
-            coordinate
-            for point, coordinate in zip(points, coordinates, strict=True)
-            if point == dose
-        ]
-        if len(exact) == 1:
-            return exact[0]
-        nearby = [
-            coordinate
-            for point, coordinate in zip(points, coordinates, strict=True)
-            if math.isclose(point, dose, rel_tol=1e-12, abs_tol=1e-12)
-        ]
+        nearby = _grid_point_matches([float(point) for point in points], float(dose))
         if len(nearby) == 1:
-            return nearby[0]
+            return coordinates[nearby[0]]
         if nearby:
             raise CausalValueError(f"dose {dose!r} ambiguously matches multiple grid points")
         raise CausalValueError(f"dose {dose!r} is not a grid point of this response: {points}")

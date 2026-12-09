@@ -143,12 +143,12 @@ class StratifiedCensoringSurvival:
             or self.entry_stratum == self.censoring_stratum
             or len(weights) != 2
             or any(not np.isfinite(weight) or weight <= 0.0 for weight in weights)
-            or abs(sum(weights) - 1.0) > 1e-12
             or not 0.0 < self.minimum_probability <= 1.0
         ):
             raise CausalValueError(
                 "conditional survival requires distinct baseline strata, two positive "
-                "source-population proportions summing to one, and a positive probability floor"
+                "source-population proportions and a positive probability floor; the "
+                "identification checks that the proportions sum to one"
             )
         coerce_fields(self, population_weights=weights)
 

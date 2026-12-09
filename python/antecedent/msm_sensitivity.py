@@ -46,6 +46,7 @@ import numpy as np
 from . import _retained
 from ._columns import coerce_fields
 from ._digest import canonical_digest
+from ._native import grid_point_matches as _grid_point_matches
 from ._native import msm_empirical_strata as _empirical_strata
 from ._native import msm_sensitivity_artifact_run as _artifact_run
 from ._native import msm_sensitivity_run as _run
@@ -392,9 +393,9 @@ class MsmResult:
     def assumption_range(self, lambda_value: float | None = None) -> tuple[float, float]:
         """The ATE assumption range at a grid ``Lambda`` (default: ``lambda_max``)."""
         target = self.lambda_max if lambda_value is None else lambda_value
-        for point in self.grid:
-            if math.isclose(point.lambda_value, target, rel_tol=1e-12, abs_tol=1e-12):
-                return point.bounds
+        matches = _grid_point_matches([point.lambda_value for point in self.grid], float(target))
+        if matches:
+            return self.grid[matches[0]].bounds
         raise CausalValueError(f"Lambda {target!r} is not a grid point of this result")
 
     def explain(self) -> str:

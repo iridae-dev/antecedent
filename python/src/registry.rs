@@ -55,7 +55,7 @@ use super::{
     set_strategy_incompatible_error_class, set_unsupported_error_class, set_value_error_class,
     smoothed_dose_api, source_evidence_api, source_projection_api, stability, state_api,
     study_planning_api, survival_api, temporal_api, temporal_counterfactual_api,
-    temporal_extension_api, temporal_support, temporal_transport_api,
+    temporal_extension_api, temporal_support, temporal_transport_api, tolerances_api,
     transport_admg_conditional_api, transport_counterfactual_api,
     transport_counterfactual_sampled_api, transport_exact_api, transport_grid_api,
     transport_interference_api, transport_joint_sensitivity_api, transport_mixed_api,
@@ -212,6 +212,7 @@ pub(super) fn register_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     measurement_model_api::register(m)?;
     measurement_exposure_api::register(m)?;
     measured_exposure_api::register(m)?;
+    tolerances_api::register(m)?;
     mechanism_composition_api::register(m)?;
     mechanism_revision_api::register(m)?;
     typed_mechanism_transport_api::register(m)?;

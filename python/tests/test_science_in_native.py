@@ -65,7 +65,9 @@ def test_mnar_defaults_and_estimator_choice_come_from_the_library() -> None:
     )
     assert len(result.grid) == 21
     with pytest.raises(MnarSensitivityRefusal):
-        mnar_ate_sensitivity(treatment, outcome, model="delta_pattern_mixture", lower=1.0, upper=2.0)
+        mnar_ate_sensitivity(
+            treatment, outcome, model="delta_pattern_mixture", lower=1.0, upper=2.0
+        )
 
 
 def test_the_empirical_strata_are_grouped_in_rust() -> None:
@@ -89,3 +91,15 @@ def _stratum():
     from antecedent.msm_sensitivity import MsmStratum, OutcomeLaw
 
     return MsmStratum(1.0, 0.5, OutcomeLaw.binary(0.8), OutcomeLaw.binary(0.4))
+
+
+def test_grid_and_weight_tolerances_are_decided_by_the_engine():
+    from antecedent import _native
+
+    assert _native.grid_point_matches([0.0, 0.5, 1.0], 0.5) == [1]
+    assert _native.grid_point_matches([0.0, 0.5, 1.0], 0.5 + 1e-14) == [1]
+    assert _native.grid_point_matches([0.0, 0.5, 1.0], 0.75) == []
+    assert _native.grid_point_matches([0.5, 0.5], 0.5) == [0, 1]
+    assert _native.weights_are_equal([0.25, 0.25, 0.25, 0.25])
+    assert not _native.weights_are_equal([0.2, 0.3])
+    assert _native.scenario_weight_tolerance() == pytest.approx(1e-12)

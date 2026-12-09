@@ -60,6 +60,7 @@ from .._artifact_protocol import (
 )
 from .._columns import coerce_fields
 from .._native import composition_lineage as _composition_lineage
+from .._native import weights_are_equal as _weights_are_equal
 from .._native import consume_design_ranking as _consume
 from .._refusal import raise_refusal
 from .._validate import count as _count
@@ -275,7 +276,7 @@ class StatePrior:
                 f"a state prior needs one of {sorted(_BELIEF_MEANINGS)}"
             )
         weights = distribution.weights
-        if weights is not None and (max(weights) - min(weights)) > 1e-12 * max(weights):
+        if weights is not None and not _weights_are_equal([float(w) for w in weights]):
             raise CausalValueError("a state prior is equally weighted; weighted draws refuse")
         supported = distribution.supported
         if supported is not None and not all(supported):
@@ -735,7 +736,9 @@ class RolloutResult:
         from ..execution import resolve_execution
 
         return consume(
-            bytes(resolve_execution(None)._call(rollout_ranking, self._bytes, self._expectation_json)),
+            bytes(
+                resolve_execution(None)._call(rollout_ranking, self._bytes, self._expectation_json)
+            ),
             skip_expectation_check=True,
             retained_identity=_retained.ADMITTED,
         )
