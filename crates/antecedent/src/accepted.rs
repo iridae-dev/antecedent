@@ -734,6 +734,13 @@ impl AcceptedGraph {
         self
     }
 
+    /// Bind this structure to the ordered variable names its node indices refer to.
+    #[must_use]
+    pub(crate) fn with_variable_names(mut self, names: &[String]) -> Self {
+        self.schema_names = Some(names.iter().map(|name| Arc::from(name.as_str())).collect());
+        self
+    }
+
     /// Ordered variable names this structure is bound to, if any.
     #[must_use]
     pub fn variable_names(&self) -> Option<&[Arc<str>]> {

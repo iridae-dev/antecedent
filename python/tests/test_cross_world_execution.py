@@ -695,5 +695,5 @@ def test_the_envelope_is_the_exact_range_over_the_declared_parameterisations() -
     assert envelope.answer.kind == "bounds"
     assert envelope.answer.bounds == (envelope.lower, envelope.upper)
     # An empty declared set is refused by the executor, not computed.
-    empty = cw.CrossWorldExecutor().execute_envelope(request, [])
-    assert empty.refusal is not None
+    with pytest.raises(cw.CrossWorldExecutionRefusal, match="envelope_parameter_set_empty"):
+        cw.CrossWorldExecutor().execute_envelope(request, [])

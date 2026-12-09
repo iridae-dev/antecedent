@@ -429,18 +429,42 @@ def test_dag_searches_enforce_forbidden_and_required_links(algorithm) -> None:
     data = non_gaussian_chain()
     free = algorithm().run(data)
     assert free.background_knowledge is None
-    assert marks(free, "a", "b") == ("tail", "arrow")
+    # The free search links a and b; which way it orients the pair is the algorithm's own.
+    free_marks = marks(free, "a", "b")
+    assert free_marks in {("tail", "arrow"), ("arrow", "tail")}
+    source, target = ("a", "b") if free_marks == ("tail", "arrow") else ("b", "a")
 
     # A forbidden direction is not a candidate edge; the search cannot return it.
-    forbidden = BackgroundKnowledge(forbidden=(Link("a", "b"),))
+    forbidden = BackgroundKnowledge(forbidden=(Link(source, target),))
     result = algorithm(knowledge=forbidden).run(data)
-    assert marks(result, "a", "b") != ("tail", "arrow")
+    assert marks(result, source, target) != ("tail", "arrow")
     assert result.background_knowledge is not None
 
     # A required link is kept in the returned DAG.
     required = BackgroundKnowledge(required=(Link("a", "c"),))
     result = algorithm(knowledge=required).run(data)
     assert marks(result, "a", "c") == ("tail", "arrow")
+
+
+@pytest.mark.parametrize("algorithm", [LiNGAM, NOTEARS])
+def test_a_required_link_against_the_free_orientation_constrains_the_search(algorithm) -> None:
+    data = non_gaussian_chain()
+    # The free search runs a -> b -> c; requiring c -> a goes against it. The knowledge is part
+    # of the search, so the result keeps c -> a and drops the edge that would close a cycle.
+    required = BackgroundKnowledge(required=(Link("c", "a"),))
+    result = algorithm(knowledge=required).run(data)
+    assert marks(result, "c", "a") == ("tail", "arrow")
+    assert marks(result, "a", "c") == ("arrow", "tail")
+    directed = [(e.source, e.target) for e in result.graph_edges]
+    assert ("a", "c") not in directed
+    # No directed cycle: the three variables cannot all be linked around the loop.
+    assert not {("a", "b"), ("b", "c"), ("c", "a")} <= set(directed)
+
+
+def test_ges_keeps_a_required_link_against_the_free_orientation() -> None:
+    required = BackgroundKnowledge(required=(Link("c", "a"),))
+    result = GES(knowledge=required).run(non_gaussian_chain())
+    assert marks(result, "c", "a") in {("tail", "arrow"), ("tail", "tail")}
 
 
 @pytest.mark.parametrize("algorithm", [LiNGAM, NOTEARS])

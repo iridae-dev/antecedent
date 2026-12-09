@@ -1261,6 +1261,7 @@ mod tests {
     /// [`GP_INDUCING_POINTS`] training rows in its slot).
     #[cfg(feature = "gaussian-process")]
     #[test]
+    #[allow(deprecated)]
     fn gp_family_uses_inducing_points_when_the_exact_fit_exceeds_the_work_budget() {
         let n = 1_001;
         let mut b = CausalSchemaBuilder::new();

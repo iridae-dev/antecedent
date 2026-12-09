@@ -270,8 +270,11 @@ pub(crate) fn linear_interval(
     estimate.uncertainty.analytic.se = variance.sqrt();
     estimate.uncertainty.analytic.kind = Some(crate::AnalyticSeKind::Homoskedastic);
     estimate.uncertainty.analytic.reference_df = None;
-    // The old score table describes the raw score construction, not the corrected point.
+    // The raw scores and influence values do not describe the corrected point, so they are
+    // cleared. The table stays as the record of the complete-case rows the fit retained.
+    let table = estimate.scores.table.take();
     estimate.scores = crate::EstimateScores::default();
+    estimate.scores.table = table;
     estimate.joint.covariance = None;
     Ok(PopulationAipwInterval {
         estimate,

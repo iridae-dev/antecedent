@@ -450,10 +450,16 @@ def _run_route(kind: str, data: str, structure: str, options: str = "") -> None:
         assert loaded.answer.kind != "unavailable"
         replayed = loaded.replay().acceptance
         assert not replayed.replayed
-        assert replayed.not_replayable == (
-            "dependencies.distribution_posterior_factor_draws",
-            "dependencies.distribution_factor_laws",
-        )
+        if temporal:
+            # A temporal mixture is answered per window template through the temporal wrapper:
+            # no functional factor laws are published, so the replay names the one missing
+            # checked operation.
+            assert replayed.not_replayable == ("dependencies.checked_estimator_operation",)
+        else:
+            assert replayed.not_replayable == (
+                "dependencies.distribution_posterior_factor_draws",
+                "dependencies.distribution_factor_laws",
+            )
     else:
         assert_answer_kept(loaded)
 

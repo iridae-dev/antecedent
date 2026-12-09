@@ -125,22 +125,24 @@ def test_a_study_with_a_sampling_realization_publishes_no_posterior_and_is_refus
         assert info.value.reason_code == "distribution_meaning_mismatch"
 
 
-def test_a_store_the_admission_pool_cannot_hold_is_refused_before_anything_is_scored():
-    with pytest.raises(CausalError, match="Monte Carlo"):
+def test_a_declaration_the_execution_cannot_hold_is_refused_before_anything_is_scored():
+    # The declared size is admitted against the memory limit before the store is quoted, so the
+    # refusal is the resource error of the declaration.
+    with pytest.raises(CausalError, match="too large"):
         sr.compile_for_study(
             _study_of(),
             _bet(),
             [_study("study-a")],
             signal=_signal(),
-            execution=Execution(limits=ResourceLimits(memory_bytes=100_000)),
+            execution=Execution(limits=ResourceLimits(memory_bytes=1_000)),
         )
-    with pytest.raises(CausalError, match="Monte Carlo"):
+    with pytest.raises(CausalError, match="too large"):
         sr.evaluate_for_study(
             _study_of(),
             _bet(),
             [_study("study-a")],
             signal=_signal(),
-            execution=Execution(limits=ResourceLimits(memory_bytes=100_000)),
+            execution=Execution(limits=ResourceLimits(memory_bytes=1_000)),
         )
 
 

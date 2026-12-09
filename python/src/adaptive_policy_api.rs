@@ -5,7 +5,7 @@
 //! native layer holds the search, constraints, standing label, held-out refusal and replayable
 //! record; the Python object only supplies paths.
 use antecedent::analysis::input_decision_programs::{
-    TerminalError, compile_adaptive_policy_search,
+    CompiledAdaptivePolicySearch, TerminalError, compile_adaptive_policy_search,
 };
 use antecedent::design::{
     AdaptivePolicyFamily, AdaptivePolicySearchError, ChanceBound, DrawSplit, HeldOutDesign,
@@ -422,6 +422,21 @@ fn stop_name(stop: SearchStop) -> &'static str {
     }
 }
 
+/// Validate the declared search and lower it through the compiler.
+fn compiled_search(
+    families: Vec<AdaptivePolicyFamily>,
+    baseline: Option<usize>,
+    constraints: PolicyConstraints,
+    objective: PolicyObjective,
+    options: PolicySearchOptions,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> PyResult<CompiledAdaptivePolicySearch> {
+    let prepared =
+        PreparedAdaptivePolicySearch::compile(families, baseline, constraints, objective, options)
+            .map_err(translate)?;
+    compile_adaptive_policy_search(prepared, ctx).map_err(crate::py_err)
+}
+
 /// Run the search described by `config` on a response source and return the result as JSON.
 fn run_config(
     config: &Value,
@@ -476,18 +491,10 @@ fn run_config(
         },
     };
     let baseline = opt_size(config, "baseline")?;
-    let prepared = PreparedAdaptivePolicySearch::compile(
-        families,
-        baseline,
-        constraints,
-        objective,
-        options.clone(),
-    )
-    .map_err(translate)?;
     let mut ctx = antecedent::prelude::ExecutionContext::production_default(options.seed);
     crate::apply_cancel(&mut ctx, cancel);
     crate::execution_api::apply(&mut ctx);
-    let program = compile_adaptive_policy_search(prepared, &ctx).map_err(crate::py_err)?;
+    let program = compiled_search(families, baseline, constraints, objective, options, &ctx)?;
     // Release the GIL for the search; a Python source reattaches for each callback.
     let result =
         Python::attach(|py| py.detach(|| program.execute(source, &ctx))).map_err(|error| {

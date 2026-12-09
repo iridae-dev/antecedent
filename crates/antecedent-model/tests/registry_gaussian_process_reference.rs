@@ -67,6 +67,7 @@ fn close(got: f64, want: f64, rel: f64, what: &str) {
 }
 
 #[test]
+#[allow(deprecated)]
 fn registry_gaussian_process_reference_selects_the_exact_marginal_likelihood_cell() {
     let cases: Value =
         serde_json::from_str(include_str!("oracle_data/registry_gaussian_process_reference.json"))

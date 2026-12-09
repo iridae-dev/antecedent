@@ -127,7 +127,9 @@ def test_a_declared_size_is_admitted_against_the_execution_memory_limit():
 
     rows = "[" + " " * 4096 + "]"
     tight = Execution(limits=ResourceLimits(memory_bytes=1024))
-    with pytest.raises(ValueError, match="too large") as raised:
+    from antecedent.errors import CausalResourceError
+
+    with pytest.raises(CausalResourceError, match="too large") as raised:
         tight._call(_native.project_winning_design, rows)
     assert raised.value.reason_code == "execution_resource_limit"
     # With no memory limit the same declaration is no longer refused for its size.

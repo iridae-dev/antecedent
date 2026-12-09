@@ -401,6 +401,23 @@ impl Notears {
             }
         }
 
+        // A required edge fixes the orientation of its pair: the reverse entry stays at zero
+        // during the optimisation, so the fit never prefers the opposite direction.
+        for r in self.constraints.required.iter() {
+            if !r.source_lag.is_contemporaneous() || !r.target_lag.is_contemporaneous() {
+                continue;
+            }
+            let (Some(si), Some(ti)) = (
+                variables.iter().position(|v| *v == r.source),
+                variables.iter().position(|v| *v == r.target),
+            ) else {
+                continue;
+            };
+            if si != ti {
+                frozen[ti * d + si] = true;
+            }
+        }
+
         let cfg = SolverConfig {
             lambda: self.lambda,
             max_iter: self.max_iter,
@@ -419,11 +436,17 @@ impl Notears {
 
         let mut edge_coefs = self.candidate_edges(&soft_w, variables, &frozen);
 
-        // Stronger edges are inserted first. A directed cycle refuses the whole
-        // set before any edge is given to the DAG.
+        // Stronger edges are inserted first. A directed cycle among the fitted edges refuses
+        // the whole set before any edge is given to the DAG.
         edge_coefs.sort_by(|a, b| b.2.abs().total_cmp(&a.2.abs()));
-        let directed = dense_edge_ids(&edge_coefs);
-        if antecedent_graph::error::directed_edges_contain_cycle(d, &directed) {
+        let is_required = |par: usize, child: usize| {
+            self.constraints
+                .is_required(crate::constraints::contemp_link(variables[par], variables[child]))
+        };
+        let (required_edges, fitted_edges): (Vec<_>, Vec<_>) =
+            edge_coefs.iter().copied().partition(|&(par, child, _)| is_required(par, child));
+        let fitted_ids = dense_edge_ids(&fitted_edges);
+        if antecedent_graph::error::directed_edges_contain_cycle(d, &fitted_ids) {
             return Err(DiscoveryError::stats_msg(notears_cycle_refusal()));
         }
 
@@ -432,7 +455,10 @@ impl Notears {
             dag.add_node(NodeRef::Static(v))?;
         }
         let mut kept: Vec<(usize, usize, f64)> = Vec::new();
-        for &(par, child, w) in &edge_coefs {
+        // Required edges are part of the search: they are placed first, and a fitted edge that
+        // would close a directed cycle with them is the one left out. Required edges that form
+        // a cycle themselves were refused with the background knowledge.
+        for &(par, child, w) in required_edges.iter().chain(&fitted_edges) {
             let from = DenseNodeId::from_raw(crate::indexing::dense_u32(par));
             let to = DenseNodeId::from_raw(crate::indexing::dense_u32(child));
             if dag.children(from).contains(&to) {
@@ -441,7 +467,9 @@ impl Notears {
             match dag.insert_directed(from, to) {
                 Ok(()) => kept.push((par, child, w)),
                 Err(antecedent_graph::GraphError::Cycle { .. }) => {
-                    return Err(DiscoveryError::stats_msg(notears_cycle_refusal()));
+                    if is_required(par, child) {
+                        return Err(DiscoveryError::stats_msg(notears_cycle_refusal()));
+                    }
                 }
                 Err(e) => return Err(DiscoveryError::from(e)),
             }
@@ -796,6 +824,61 @@ mod tests {
         let d = |i: u32| DenseNodeId::from_raw(i);
         assert!(!g.children(d(0)).contains(&d(1)), "forbidden 0→1 must be absent");
         assert_eq!(result.weights[1], 0.0);
+    }
+
+    fn required_link(from: VariableId, to: VariableId) -> LaggedLink {
+        LaggedLink {
+            source: from,
+            source_lag: Lag::CONTEMPORANEOUS,
+            target: to,
+            target_lag: Lag::CONTEMPORANEOUS,
+        }
+    }
+
+    fn static_constraints() -> DiscoveryConstraints {
+        DiscoveryConstraints {
+            temporal: crate::constraints::TemporalConstraints {
+                max_lag: Lag::CONTEMPORANEOUS,
+                min_lag: Lag::CONTEMPORANEOUS,
+            },
+            ..DiscoveryConstraints::default()
+        }
+    }
+
+    #[test]
+    fn a_required_edge_against_the_free_orientation_is_kept_and_the_graph_is_acyclic() {
+        // The free fit orients 0 -> 1 -> 2; requiring 2 -> 0 and 1 -> 0 goes against it.
+        let (data, vars) = linear_chain(800);
+        for (from, to) in [(2, 0), (1, 0), (2, 1)] {
+            let mut constraints = static_constraints();
+            constraints.required = Arc::from([required_link(vars[from], vars[to])]);
+            let alg =
+                Notears::new().with_constraints(constraints).with_lambda(0.05).with_threshold(0.2);
+            let mut ws = DiscoveryWorkspace::default();
+            let ctx = ExecutionContext::for_tests(1);
+            let result = alg.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
+            let g = &result.discovery.evidence.graph;
+            let id = |i: usize| DenseNodeId::from_raw(crate::indexing::dense_u32(i));
+            let edges = g.directed_edge_pairs_sorted();
+            assert!(g.children(id(from)).contains(&id(to)), "required {from}->{to}: {edges:?}");
+            assert!(!g.children(id(to)).contains(&id(from)), "reverse of {from}->{to}: {edges:?}");
+            assert!(!antecedent_graph::error::directed_edges_contain_cycle(3, &edges));
+        }
+    }
+
+    #[test]
+    fn required_edges_that_form_a_cycle_are_refused() {
+        let (data, vars) = linear_chain(200);
+        let mut constraints = static_constraints();
+        constraints.required = Arc::from([
+            required_link(vars[0], vars[1]),
+            required_link(vars[1], vars[2]),
+            required_link(vars[2], vars[0]),
+        ]);
+        let alg = Notears::new().with_constraints(constraints);
+        let mut ws = DiscoveryWorkspace::default();
+        let ctx = ExecutionContext::for_tests(1);
+        assert!(alg.run_kernel(&data, &vars, &mut ws, &ctx).is_err());
     }
 
     #[test]

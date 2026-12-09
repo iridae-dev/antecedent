@@ -399,11 +399,16 @@ def test_msm_artifact_runs_under_the_callers_limit_and_token():
             **limits,
         )
 
-    assert build(memory_bytes=1 << 30, cancel=_native.CancellationToken()).grid == (1.0, 1.5, 2.0)
+    import antecedent
+
+    roomy = antecedent.Execution(
+        limits=antecedent.ResourceLimits(memory_bytes=1 << 30), cancel=_native.CancellationToken()
+    )
+    assert build(execution=roomy).grid == (1.0, 1.5, 2.0)
     token = _native.CancellationToken()
     token.cancel()
     with pytest.raises(msm.MsmSensitivityRefusal) as raised:
-        build(cancel=token)
+        build(execution=antecedent.Execution(cancel=token))
     assert raised.value.code == "execution_cancelled"
 
 

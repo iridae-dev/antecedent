@@ -222,6 +222,11 @@ fn external_spec_identity(spec_json: &str) -> PyResult<String> {
     Ok(spec.identity())
 }
 
+/// Parse a request document; a malformed one is an operation error under the context.
+fn parse_request(request_json: &str, ctx: &ExecutionContext) -> PyResult<ExternalCyclicRequest> {
+    serde_json::from_str(request_json).map_err(|e| operation_error(e, ctx))
+}
+
 /// Verify, fit and evaluate a request; the report as JSON.
 #[pyfunction]
 #[pyo3(signature = (request_json, resolver=None, *, max_bytes=None, cancel=None))]
@@ -234,8 +239,7 @@ fn external_execute(
 ) -> PyResult<String> {
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
-    let request: ExternalCyclicRequest =
-        serde_json::from_str(request_json).map_err(|e| operation_error(e, &ctx))?;
+    let request = parse_request(request_json, &ctx)?;
     let resolver = resolver_of(resolver);
     crate::detach_catch(py, move || {
         let compiled =
@@ -260,8 +264,7 @@ fn external_export(
 ) -> PyResult<(String, Py<PyBytes>)> {
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
-    let request: ExternalCyclicRequest =
-        serde_json::from_str(request_json).map_err(|e| operation_error(e, &ctx))?;
+    let request = parse_request(request_json, &ctx)?;
     let resolver = resolver_of(resolver);
     let artifact_id = artifact_id.to_owned();
     let (report, bytes) = crate::detach_catch(py, move || {

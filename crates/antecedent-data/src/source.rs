@@ -729,7 +729,11 @@ mod tests {
                 .unwrap();
         }
         let schema = builder.build().unwrap();
-        let hex: String = schema_digest(&schema).iter().map(|byte| format!("{byte:02x}")).collect();
+        let hex = schema_digest(&schema).iter().fold(String::new(), |mut acc, byte| {
+            use std::fmt::Write as _;
+            let _ = write!(acc, "{byte:02x}");
+            acc
+        });
         assert_eq!(hex, "01338f051692bca06973611b9c2b4ddb127a90a3be9867b6be68285f6ca6788a");
     }
 

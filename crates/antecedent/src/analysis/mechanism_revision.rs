@@ -2363,7 +2363,11 @@ impl StackedMechanismComposition {
         let graphs = self
             .candidates
             .iter()
-            .map(|c| c.composition.accepted_graph())
+            .map(|c| {
+                c.composition
+                    .accepted_graph()
+                    .map(|graph| graph.with_variable_names(&c.composition.variable_names()))
+            })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(super::structure_members::DeclaredStructure::candidates(
             graphs,

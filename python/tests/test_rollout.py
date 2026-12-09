@@ -273,7 +273,9 @@ def test_rollout_native_byte_budget_refuses_before_owned_copy_and_parse() -> Non
     _, _, rollout = fixture()
     expected = json.dumps(rollout.expectation())
     starved = Execution(limits=ResourceLimits(memory_bytes=1024))
-    with pytest.raises(ValueError, match="is too large"):
+    from antecedent.errors import CausalResourceError
+
+    with pytest.raises(CausalResourceError, match="is too large"):
         starved._call(_native.consume_rollout, bytes(4096), expected)
-    with pytest.raises(ValueError, match="is too large"):
+    with pytest.raises(CausalResourceError, match="is too large"):
         starved._call(_native.export_rollout, bytes(4096), b"", "{}", "rollout")
