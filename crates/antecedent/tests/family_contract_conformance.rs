@@ -2462,7 +2462,7 @@ fn every_route_family_has_a_row_that_is_covered_or_states_its_gap() {
                 ] {
                     let test = &row[obligation][0];
                     assert!(
-                        OBLIGATION_TESTS.iter().any(|(name, _)| name == test),
+                        OBLIGATION_TESTS.iter().any(|(name, _)| *name == test.as_str()),
                         "`{family}` names `{test}` for {obligation}, which this suite does not define"
                     );
                 }
