@@ -114,9 +114,15 @@ fn mask_from_pyint(value: &Bound<'_, PyAny>) -> PyResult<AdjacencyMask> {
     Ok(AdjacencyMask::from_le_bytes(&bytes))
 }
 
-/// Most variables of a supplied atom posterior. The default edge marginals are `n_vars²` cells,
-/// so the count is bounded before any edge set is sized by it.
-const MAX_ATOM_VARIABLES: usize = 4096;
+/// Bytes per variable pair of a supplied atom posterior: the default edge and orientation
+/// marginals (`f64` each) and their working copies.
+const ATOM_PAIR_BYTES: u64 = 32;
+
+/// Most variables of a supplied atom posterior: the largest count whose `n_vars²` pairs fit the
+/// default execution memory, checked before any edge set is sized by it (4096 variables).
+fn max_atom_variables() -> usize {
+    crate::context::max_square_side(ATOM_PAIR_BYTES)
+}
 
 /// Arguments of [`PyGraphPosterior::from_atom_inputs`]: explicit posterior atoms.
 struct AtomInputs {
@@ -501,9 +507,10 @@ impl PyGraphPosterior {
         if n_vars == 0 {
             return Err(crate::value_err("from_atoms requires at least one variable"));
         }
-        if n_vars > MAX_ATOM_VARIABLES {
+        let max_variables = max_atom_variables();
+        if n_vars > max_variables {
             return Err(crate::value_err(format!(
-                "from_atoms supports at most {MAX_ATOM_VARIABLES} variables, got {n_vars}"
+                "from_atoms supports at most {max_variables} variables, got {n_vars}"
             )));
         }
         let edge_bits = n_directed_edges(n_vars);

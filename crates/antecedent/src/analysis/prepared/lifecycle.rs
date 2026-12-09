@@ -1062,7 +1062,9 @@ impl PreparedStudy {
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
         super::base_reuse::within(&self.base_fits, || {
-            self.estimate_series_with_provenance(data, None, ctx)
+            crate::analysis::latency::within_wall_limit(ctx, self.analysis.wall_ms, |ctx| {
+                self.estimate_series_with_provenance(data, None, ctx)
+            })
         })
     }
 
@@ -1206,7 +1208,11 @@ impl PreparedStudy {
         data: &PanelData,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
-        super::base_reuse::within(&self.base_fits, || self.estimate_panel_unscoped(data, ctx))
+        super::base_reuse::within(&self.base_fits, || {
+            crate::analysis::latency::within_wall_limit(ctx, self.analysis.wall_ms, |ctx| {
+                self.estimate_panel_unscoped(data, ctx)
+            })
+        })
     }
 
     fn estimate_panel_unscoped(
@@ -1278,7 +1284,11 @@ impl PreparedStudy {
         data: &antecedent_data::MultiEnvironmentData,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
-        super::base_reuse::within(&self.base_fits, || self.estimate_multi_env_unscoped(data, ctx))
+        super::base_reuse::within(&self.base_fits, || {
+            crate::analysis::latency::within_wall_limit(ctx, self.analysis.wall_ms, |ctx| {
+                self.estimate_multi_env_unscoped(data, ctx)
+            })
+        })
     }
 
     fn estimate_multi_env_unscoped(

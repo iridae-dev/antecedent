@@ -443,7 +443,7 @@ impl ZTransportStage {
         to_py_json(py, &inspection)
     }
 
-    #[pyo3(signature=(catalog, laws, assignments, *, max_operations=10_000_000, max_depth=256, max_support_rows=None, memory_bytes=None, seed=0, cancel=None))]
+    #[pyo3(signature=(catalog, laws, assignments, *, max_operations=None, max_depth=None, max_support_rows=None, memory_bytes=None, seed=0, cancel=None))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_exact(
         &self,
@@ -451,13 +451,15 @@ impl ZTransportStage {
         catalog: &Bound<'_, PyAny>,
         laws: &Bound<'_, PyAny>,
         assignments: BTreeMap<String, f64>,
-        max_operations: usize,
-        max_depth: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         max_support_rows: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedZTransportStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
         self.prepare(
@@ -476,7 +478,7 @@ impl ZTransportStage {
     }
 
     /// Prepare an empirical plugin table only when every law has counts.
-    #[pyo3(signature=(catalog, laws, assignments, *, max_operations=10_000_000, max_depth=256, max_support_rows=None, memory_bytes=None, seed=0, cancel=None))]
+    #[pyo3(signature=(catalog, laws, assignments, *, max_operations=None, max_depth=None, max_support_rows=None, memory_bytes=None, seed=0, cancel=None))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_empirical(
         &self,
@@ -484,13 +486,15 @@ impl ZTransportStage {
         catalog: &Bound<'_, PyAny>,
         laws: &Bound<'_, PyAny>,
         assignments: BTreeMap<String, f64>,
-        max_operations: usize,
-        max_depth: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         max_support_rows: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedZTransportStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
         self.prepare(
@@ -718,7 +722,7 @@ impl ZTransportProposalStage {
 
     /// Receive matching study results, reidentify against the actual catalog, and prepare.
     #[pyo3(signature=(catalog, laws, assignments, provider_snapshot, *, empirical=false,
-        max_operations=10_000_000, max_depth=256, max_support_rows=None, memory_bytes=None, seed=0, cancel=None))]
+        max_operations=None, max_depth=None, max_support_rows=None, memory_bytes=None, seed=0, cancel=None))]
     #[allow(clippy::too_many_arguments)]
     #[allow(
         deprecated,
@@ -732,13 +736,15 @@ impl ZTransportProposalStage {
         assignments: BTreeMap<String, f64>,
         provider_snapshot: String,
         empirical: bool,
-        max_operations: usize,
-        max_depth: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         max_support_rows: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedZTransportStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
         let parsed_catalog = parse_catalog(catalog, &self.graph)?;
@@ -1085,19 +1091,21 @@ const SENSITIVITY_ESTIMAND: &str = "target active-minus-control mean outcome res
 /// the consumer's limits; nothing the artifact stores raises them. The io
 /// crate decides which artifact versions it accepts.
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_operations=10_000_000, max_depth=256, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_operations=None, max_depth=None, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 fn consume_z_transport_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_operations: usize,
-    max_depth: usize,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     max_support_rows: Option<crate::bridge::Limit<usize>>,
     max_laws: Option<crate::bridge::Limit<usize>>,
     max_law_cells: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_operations = crate::bridge::default_operations(max_operations);
+    let max_depth = crate::bridge::default_depth(max_depth);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
@@ -1168,19 +1176,21 @@ fn mechanism_refusal(
 /// recomputed from the embedded baseline, so the consumed dictionary carries
 /// every field `estimate` does.
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_operations=10_000_000, max_depth=256, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_operations=None, max_depth=None, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 fn consume_z_transport_sensitivity_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_operations: usize,
-    max_depth: usize,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     max_support_rows: Option<crate::bridge::Limit<usize>>,
     max_laws: Option<crate::bridge::Limit<usize>>,
     max_law_cells: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let max_operations = crate::bridge::default_operations(max_operations);
+    let max_depth = crate::bridge::default_depth(max_depth);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
@@ -1236,15 +1246,17 @@ fn consume_z_transport_sensitivity_artifact(
 /// Independently replay a portable proposal: the frozen failure is re-derived
 /// under the caller's identification limits and the hypothetical proof rebound.
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_steps=100_000, max_depth=256, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_steps=None, max_depth=None, memory_bytes=None, cancel=None))]
 fn replay_z_transport_proposal(
     py: Python<'_>,
     artifact: &[u8],
-    max_steps: usize,
-    max_depth: usize,
+    max_steps: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<()> {
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: antecedent::design::ZTransportProposalWire =
         serde_json::from_slice(artifact).map_err(serialization_error)?;
@@ -1259,15 +1271,17 @@ fn replay_z_transport_proposal(
 /// embedded graph, query and catalog under the caller's identification
 /// limits, so an edited status never survives.
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_steps=100_000, max_depth=256, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_steps=None, max_depth=None, memory_bytes=None, cancel=None))]
 fn consume_z_transport_failure_snapshot(
     py: Python<'_>,
     artifact: &[u8],
-    max_steps: usize,
-    max_depth: usize,
+    max_steps: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: ZTransportFailureSnapshotWire =
         serde_json::from_slice(artifact).map_err(serialization_error)?;
@@ -1292,7 +1306,7 @@ fn consume_z_transport_failure_snapshot(
 }
 
 #[pyfunction]
-#[pyo3(signature=(graph, selections, source, target, outcomes, treatments, controllable, experiment_assignment, *, max_steps=100_000, max_depth=256, max_support_rows=1_000_000, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(graph, selections, source, target, outcomes, treatments, controllable, experiment_assignment, *, max_steps=None, max_depth=None, max_support_rows=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 #[allow(
     deprecated,
@@ -1308,12 +1322,15 @@ fn identify_z_transport_stage(
     treatments: Vec<String>,
     controllable: Vec<String>,
     experiment_assignment: BTreeMap<String, f64>,
-    max_steps: usize,
-    max_depth: usize,
-    max_support_rows: usize,
+    max_steps: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ZTransportStage> {
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
+    let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let coordinates = |variables: Vec<String>| -> PyResult<Arc<[VariableId]>> {
         variables
@@ -1372,7 +1389,7 @@ pub(crate) fn intervention_assignments(
 /// in the order of `catalogs`. The result names a single identifying source,
 /// two checked component proofs, both line-11 obstructions, or a typed refusal.
 #[pyfunction]
-#[pyo3(signature=(graph, target, outcomes, treatments, sources, catalogs, *, max_steps=100_000, max_depth=256, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(graph, target, outcomes, treatments, sources, catalogs, *, max_steps=None, max_depth=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 #[allow(
     deprecated,
@@ -1386,11 +1403,13 @@ fn decide_two_source_z_transport_stage(
     treatments: Vec<String>,
     sources: Vec<(String, Vec<String>, BTreeMap<String, f64>, Vec<String>)>,
     catalogs: Vec<Bound<'_, PyAny>>,
-    max_steps: usize,
-    max_depth: usize,
+    max_steps: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     if sources.len() != 2 || catalogs.len() != 2 {
         return Err(crate::value_err(

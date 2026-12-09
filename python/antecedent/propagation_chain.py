@@ -1348,7 +1348,7 @@ def family_table(
     dependence: str = "independent",
     covariance: Sequence[Sequence[float]] | np.ndarray | None = None,
     ledger: Any = None,
-    rows: int = 1597,
+    rows: int | None = None,
     execution: Execution | None = None,
 ) -> FamilyTable:
     """Turn family estimates into one aligned joint-draw table carrying their dependence.
@@ -1363,6 +1363,9 @@ def family_table(
     is the squared standard errors; a nonzero off-diagonal term needs a shared declared factor
     and a shared factor needs a nonzero term) or ``"ledger_overlap"`` (the correlation is read
     from the rows the ``ledger`` sources of two estimates share).
+
+    ``rows`` is the number of joint draws; ``None`` is the library default of 1597, which holds
+    the Monte Carlo error of each margin near 2.5% of its spread.
 
     Raises:
         PropagationChainRefusal: a dependence the declarations do not support
@@ -1382,7 +1385,7 @@ def family_table(
         raise CausalValueError("a covariance matrix applies only to dependence='covariance'")
     if ledger is not None and not isinstance(ledger, EvidenceLedger):
         raise CausalTypeError("ledger must be an EvidenceLedger")
-    if isinstance(rows, bool) or not isinstance(rows, int) or rows < 1:
+    if rows is not None and (isinstance(rows, bool) or not isinstance(rows, int) or rows < 1):
         raise CausalValueError("rows must be a positive integer")
     policy = resolve_execution(execution)
     parts, refusal = policy._call(

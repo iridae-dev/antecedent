@@ -31,7 +31,9 @@ pub use antecedent_core::{CausalRng, RngFactory, StreamDomain};
 /// Declared capabilities of an inference provider.
 pub use antecedent_core::{ProviderCapability, ProviderDeclaration};
 /// The bounded-search contract every bounded search runs under.
-pub use antecedent_core::{SearchLimits, SearchReceipt, SearchStop};
+pub use antecedent_core::{
+    DEFAULT_SEARCH_MEMORY_BYTES, SearchLimits, SearchReceipt, SearchStop,
+};
 /// Measured facts for one physical run.
 pub mod execution_facts {
     pub use antecedent_core::execution_facts::{

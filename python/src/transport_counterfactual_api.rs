@@ -520,7 +520,7 @@ fn parse_atoms(names: &[String], atoms: Vec<AtomTuple>) -> PyResult<Vec<Counterf
 /// are `(population, controllable, selection targets)`; `levels` declares every
 /// variable's finite levels.
 #[pyfunction]
-#[pyo3(signature=(graph, levels, worlds, event, given, target, sources, catalog, *, max_operations=None, max_depth=None, max_eval_operations=None, max_eval_depth=None, max_support_rows=1_000_000, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(graph, levels, worlds, event, given, target, sources, catalog, *, max_operations=None, max_depth=None, max_eval_operations=None, max_eval_depth=None, max_support_rows=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 #[allow(
     clippy::too_many_lines,
@@ -545,10 +545,11 @@ fn identify_counterfactual_transport_native(
     max_depth: Option<crate::bridge::Limit<usize>>,
     max_eval_operations: Option<crate::bridge::Limit<usize>>,
     max_eval_depth: Option<crate::bridge::Limit<usize>>,
-    max_support_rows: usize,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CounterfactualTransportDecisionNative> {
+    let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_operations = max_operations.map(crate::bridge::Limit::get);
     let max_depth = max_depth.map(crate::bridge::Limit::get);

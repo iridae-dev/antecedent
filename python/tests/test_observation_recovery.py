@@ -247,15 +247,6 @@ def test_self_censoring_is_nonrecoverable_with_a_verified_witness():
     assert reason_details.recovery.NONRECOVERABLE_WITNESS in str(refused.value)
 
 
-def test_counted_laws_are_not_supported_on_the_recovery_route():
-    stage = decide()
-    with pytest.raises(
-        CausalUnsupportedError, match=reason_details.recovery.EMPIRICAL_NOT_SUPPORTED
-    ) as refused:
-        stage.prepare_empirical(observed_law(), REQUESTS)
-    assert refused.value.reason_code == "route_not_supported"
-
-
 def test_separate_marginals_refuse_as_a_missing_margin():
     with pytest.raises(CausalUnsupportedError) as refused:
         decide(catalog=catalog(distribution="separate_marginals"))

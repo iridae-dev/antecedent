@@ -9,8 +9,10 @@ use antecedent_io::recalc_receipt_artifact::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-/// Default most bytes of a sealed ranking payload built, decoded or hashed.
-const DEFAULT_MAX_BYTES: usize = 4 * 1024 * 1024;
+/// Most bytes of a sealed ranking payload built, decoded or hashed under the default context: a
+/// payload carries the policy, the source and the receipt, and 4 MiB holds a policy of tens of
+/// thousands of candidates.
+const BASELINE_MAX_BYTES: usize = 4 * 1024 * 1024;
 /// Byte budget of a conditional ranking: the sealed payload (policy, source and receipt) built,
 /// serialized, decoded or hashed may not exceed it, and a policy whose identifiers alone cannot
 /// fit is refused before any per-candidate work.
@@ -19,9 +21,18 @@ pub struct ConditionalRankingLimits {
     /// Largest payload, in bytes.
     pub max_bytes: usize,
 }
+impl ConditionalRankingLimits {
+    /// The budget `ctx` admits: the default payload size scaled by the context's composition
+    /// work limit and held within its memory limit.
+    #[must_use]
+    pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
+        Self { max_bytes: antecedent_io::context_replay_bound(ctx, BASELINE_MAX_BYTES, 1) }
+    }
+}
 impl Default for ConditionalRankingLimits {
+    /// The budget of a default context ([`Self::in_context`] of an unconfigured one).
     fn default() -> Self {
-        Self { max_bytes: DEFAULT_MAX_BYTES }
+        Self { max_bytes: BASELINE_MAX_BYTES }
     }
 }
 /// Explicit original candidate declaration; the caller owns its sufficiency verdict.
@@ -366,11 +377,23 @@ impl ConditionalStudyRanking {
     /// Execute original structural ranking from the current actually issued terminal verdict.
     /// # Errors
     /// Missing/ambiguous actual state, incomplete policy, budget or original ranking refusal.
+    #[deprecated(since = "3.1.0", note = "use execute_in; removed in 4.0")]
     pub fn execute(
         session: &CompositeSession,
         policy: ConditionalStudyPolicy,
     ) -> Result<Self, ConditionalRankingError> {
         Self::execute_with_limits(session, policy, ConditionalRankingLimits::default())
+    }
+
+    /// [`Self::execute`] under the byte budget `ctx` admits ([`ConditionalRankingLimits::in_context`]).
+    /// # Errors
+    /// Those of [`Self::execute`].
+    pub fn execute_in(
+        session: &CompositeSession,
+        policy: ConditionalStudyPolicy,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, ConditionalRankingError> {
+        Self::execute_with_limits(session, policy, ConditionalRankingLimits::in_context(ctx))
     }
 
     /// [`Self::execute`] under the caller's byte budget instead of the default.
@@ -430,8 +453,19 @@ impl ConditionalStudyRanking {
     /// Inspect complete rule, source request/order and full historical work without granting authority.
     /// # Errors
     /// Serialization exceeds the byte budget or fails.
+    #[deprecated(since = "3.1.0", note = "use to_bytes_in; removed in 4.0")]
     pub fn to_bytes(&self) -> Result<Vec<u8>, ConditionalRankingError> {
         self.to_bytes_with_limits(ConditionalRankingLimits::default())
+    }
+
+    /// [`Self::to_bytes`] under the byte budget `ctx` admits.
+    /// # Errors
+    /// Those of [`Self::to_bytes`].
+    pub fn to_bytes_in(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Vec<u8>, ConditionalRankingError> {
+        self.to_bytes_with_limits(ConditionalRankingLimits::in_context(ctx))
     }
 
     /// [`Self::to_bytes`] under the caller's byte budget instead of the default.
@@ -458,6 +492,7 @@ impl ConditionalStudyRanking {
     /// combined native/provider state; [`Self::consume`] performs that check.
     /// # Errors
     /// Bounds, encoding, identity, receipt or retained ranking mismatch.
+    #[deprecated(since = "3.1.0", note = "use inspect_retained_in; removed in 4.0")]
     pub fn inspect_retained(
         bytes: &[u8],
         expected_identity: Option<&str>,
@@ -466,6 +501,21 @@ impl ConditionalStudyRanking {
             bytes,
             expected_identity,
             ConditionalRankingLimits::default(),
+        )
+    }
+
+    /// [`Self::inspect_retained`] under the byte budget `ctx` admits.
+    /// # Errors
+    /// Those of [`Self::inspect_retained`].
+    pub fn inspect_retained_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, ConditionalRankingError> {
+        Self::inspect_retained_with_limits(
+            bytes,
+            expected_identity,
+            ConditionalRankingLimits::in_context(ctx),
         )
     }
 
@@ -496,6 +546,7 @@ impl ConditionalStudyRanking {
     /// Historical receipt inspection cannot replace the executing native/provider state.
     /// # Errors
     /// Bounds/hash/version/receipt/rule/source mismatch, or original ranking does not reproduce.
+    #[deprecated(since = "3.1.0", note = "use consume_in; removed in 4.0")]
     pub fn consume(
         bytes: &[u8],
         session: &CompositeSession,
@@ -507,6 +558,56 @@ impl ConditionalStudyRanking {
             expected_identity,
             ConditionalRankingLimits::default(),
         )
+    }
+
+    /// [`Self::consume`] under the byte budget `ctx` admits.
+    /// # Errors
+    /// Those of [`Self::consume`].
+    pub fn consume_in(
+        bytes: &[u8],
+        session: &CompositeSession,
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, ConditionalRankingError> {
+        Self::consume_with_limits(
+            bytes,
+            session,
+            expected_identity,
+            ConditionalRankingLimits::in_context(ctx),
+        )
+    }
+
+    /// [`Self::inspect_retained_in`] that first binds `bytes` to the independently retained
+    /// artifact identity `retained`.
+    /// # Errors
+    /// Bytes other than the retained artifact, or those of [`Self::inspect_retained_in`].
+    pub fn inspect_retained_expecting_in(
+        bytes: &[u8],
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, ConditionalRankingError> {
+        antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|_| {
+            refuse(antecedent_core::reason_details::conditional_study_ranking::ARTIFACT_INVALID)
+        })?;
+        Self::inspect_retained_in(bytes, expected_identity, ctx)
+    }
+
+    /// [`Self::consume_in`] that first binds `bytes` to the independently retained artifact
+    /// identity `retained`.
+    /// # Errors
+    /// Bytes other than the retained artifact, or those of [`Self::consume_in`].
+    pub fn consume_expecting_in(
+        bytes: &[u8],
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        session: &CompositeSession,
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, ConditionalRankingError> {
+        antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|_| {
+            refuse(antecedent_core::reason_details::conditional_study_ranking::ARTIFACT_INVALID)
+        })?;
+        Self::consume_in(bytes, session, expected_identity, ctx)
     }
 
     /// [`Self::consume`] under the caller's byte budget instead of the default.
@@ -629,5 +730,18 @@ mod tests {
         // A caller-declared budget replaces the default: the heavy policy fits a larger one.
         let larger = ConditionalRankingLimits { max_bytes: 64 * 1024 * 1024 };
         assert!(validate(&heavy, &source, larger).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod context_limit_tests {
+    use super::*;
+
+    #[test]
+    fn the_default_context_gives_the_default_budget() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        assert_eq!(ConditionalRankingLimits::in_context(&ctx), ConditionalRankingLimits::default());
+        let small = ctx.with_memory_limit(Some(1024));
+        assert_eq!(ConditionalRankingLimits::in_context(&small).max_bytes, 1024);
     }
 }

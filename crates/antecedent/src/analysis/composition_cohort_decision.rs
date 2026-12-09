@@ -25,7 +25,7 @@ use super::cohort_decision::{CohortDecisionSource, CohortExpectation};
 use super::composition::{
     BundleBuilder, BundleConsumer, BundleError, BundleLimits, BundleNode, BundleStage,
     CompositionBundle, NodeKind, NodeSource, ReplayedBundleDependency, SuppliedSources,
-    export_bundle, standard_consumer_with_context,
+    export_bundle, portable_bytes_exceed, standard_consumer_with_context,
 };
 use super::composition_decision_terminal::{
     DecisionBundleRecomputationReceipt, DecisionBundleRecomputeError,
@@ -50,7 +50,6 @@ const FEATURE: &str = "cohort_decision_bundle_recomputation_portable_v1";
 const TRANSPORT_COMPILE: &str =
     "antecedent.composition.compile_counterfactual_transport_decision_bundle_recomputation";
 const TRANSPORT_CONSUME: &str = "antecedent.composition.consume_portable_counterfactual_transport_decision_bundle_recomputation";
-const MAX_PORTABLE_BYTES: usize = 32 * 1024 * 1024;
 
 type Error = DecisionBundleRecomputeError;
 
@@ -650,7 +649,7 @@ impl CompiledAffineDecisionBundleRecomputation {
             bundle_bytes: export_bundle(&self.bundle, self.carrier.artifact_id())?,
             receipt: receipt.clone(),
         })?;
-        if bytes.len() > MAX_PORTABLE_BYTES {
+        if portable_bytes_exceed(ctx, bytes.len()) {
             return Err(refused(
                 BundleStage::Oversized,
                 "the portable affine decision exceeds its byte bound",
@@ -725,7 +724,7 @@ pub(super) fn consume_portable_affine_decision_bundle(
     carrier: AffineDecisionSource,
 ) -> Result<DecisionBundleRecomputationReceipt, Error> {
     require_program(ctx, &SupportKey::Unit(bundle_unit(carrier.cell())), carrier.consume_route())?;
-    if bytes.len() > MAX_PORTABLE_BYTES {
+    if portable_bytes_exceed(ctx, bytes.len()) {
         return Err(refused(
             BundleStage::Oversized,
             "the portable affine decision exceeds its byte bound",

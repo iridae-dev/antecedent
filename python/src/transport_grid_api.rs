@@ -280,7 +280,7 @@ impl PreparedTransportGridStage {
     }
 }
 #[pyfunction]
-#[pyo3(signature=(stage,catalog,data,at,*,statistical=false,estimator=None,bootstrap=crate::transport_defaults::BOOTSTRAP,coverage_level=crate::transport_defaults::COVERAGE_LEVEL,seed=1,max_operations=10_000_000,max_depth=256,max_support_rows=1_000_000,max_steps=100_000,posterior_draws=199,memory_bytes=None,cancel=None))]
+#[pyo3(signature=(stage,catalog,data,at,*,statistical=false,estimator=None,bootstrap=crate::transport_defaults::BOOTSTRAP,coverage_level=crate::transport_defaults::COVERAGE_LEVEL,seed=1,max_operations=None,max_depth=None,max_support_rows=None,max_steps=None,posterior_draws=199,memory_bytes=None,cancel=None))]
 #[allow(clippy::too_many_arguments)]
 fn prepare_transport_grid(
     py: Python<'_>,
@@ -293,14 +293,18 @@ fn prepare_transport_grid(
     bootstrap: u32,
     coverage_level: f64,
     seed: u64,
-    max_operations: usize,
-    max_depth: usize,
-    max_support_rows: usize,
-    max_steps: usize,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
+    max_steps: Option<crate::bridge::Limit<usize>>,
     posterior_draws: u32,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedTransportGridStage> {
+    let max_operations = crate::bridge::default_operations(max_operations);
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
+    let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let proof = stage.identified()?;
     let catalog = parse_catalog(catalog, stage.graph())?;
@@ -387,16 +391,19 @@ fn prepare_transport_grid(
     })
 }
 #[pyfunction]
-#[pyo3(signature=(artifact,*,max_operations=10_000_000,max_depth=256,max_support_rows=1_000_000,memory_bytes=None,cancel=None))]
+#[pyo3(signature=(artifact,*,max_operations=None,max_depth=None,max_support_rows=None,memory_bytes=None,cancel=None))]
 fn consume_transport_grid(
     py: Python<'_>,
     artifact: &[u8],
-    max_operations: usize,
-    max_depth: usize,
-    max_support_rows: usize,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedTransportGridStage> {
+    let max_operations = crate::bridge::default_operations(max_operations);
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let bytes = artifact
         .strip_prefix(b"ANTECEDENT-TRANSPORT-GRID\x01")

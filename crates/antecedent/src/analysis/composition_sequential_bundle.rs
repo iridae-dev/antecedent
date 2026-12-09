@@ -3,14 +3,14 @@ use super::{
     Arc, BundleBuilder, BundleLimits, BundleNode, BundleStage, CanonicalWriter,
     ChainBundleRecomputeError, ClaimDemand, Composition, CompositionBundle, DataClassification,
     Deserialize, DesignShape, EvidenceDecisionProgram, EvidenceRole, EvidenceSourceRef,
-    ExecutionContext, FunctionalKind, IdentificationLayer, IoError, LoweredProgram,
-    MAX_BUNDLE_RECOMPUTE_BYTES, NodeFailure, NodeKind, NodeSource, NodeVerifier,
-    NonGraphicalIdentification, PhysicalEffect, PhysicalLayer, PhysicalOperator, PlanView,
-    ProblemTarget, ProgramCell, ProgramIdentityScope, Realization, ReplayedBundleDependency,
-    ScientificProblem, SemanticDigest, Serialize, StandaloneCompositionLoweredParts,
-    StatisticalProgram, SuppliedSources, UncertaintyReading, UpstreamNode, VerifiedNode,
-    export_bundle, fit_node_context, fit_node_failure, native_fit_consumer, node_refused,
-    require_bundle_route, require_bundle_route_unscoped,
+    ExecutionContext, FunctionalKind, IdentificationLayer, IoError, LoweredProgram, NodeFailure,
+    NodeKind, NodeSource, NodeVerifier, NonGraphicalIdentification, PhysicalEffect, PhysicalLayer,
+    PhysicalOperator, PlanView, ProblemTarget, ProgramCell, ProgramIdentityScope, Realization,
+    ReplayedBundleDependency, ScientificProblem, SemanticDigest, Serialize,
+    StandaloneCompositionLoweredParts, StatisticalProgram, SuppliedSources, UncertaintyReading,
+    UpstreamNode, VerifiedNode, bundle_bytes_exceed, export_bundle, fit_node_context,
+    fit_node_failure, native_fit_consumer, node_refused, require_bundle_route,
+    require_bundle_route_unscoped,
 };
 use antecedent_design::decision_reliability::{
     DecisionDraws, ReliabilityReport, ReliabilityRequest, assess,
@@ -83,7 +83,7 @@ impl NodeVerifier for SequentialFitVerifier {
         bytes: &[u8],
         _: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
             return Err(failed("sequential fit exceeds bound"));
         }
         let wire: FitWire = antecedent_io::from_cbor(bytes).map_err(|e| failed(e.to_string()))?;
@@ -119,7 +119,7 @@ impl NodeVerifier for SequentialDrawsVerifier {
         bytes: &[u8],
         _: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
             return Err(failed("sequential draws exceed bound"));
         }
         let wire: DrawWire = antecedent_io::from_cbor(bytes).map_err(|e| failed(e.to_string()))?;
@@ -150,7 +150,7 @@ impl NodeVerifier for SequentialDiagnosticVerifier {
         bytes: &[u8],
         _: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
             return Err(failed("diagnostic exceeds bound"));
         }
         let wire: DiagnosticWire =
@@ -574,7 +574,7 @@ impl CompiledSequentialReliabilityBundle {
             receipt: receipt.clone(),
         })
         .map_err(ChainBundleRecomputeError::Io)?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(SequentialReliabilityBundleError::Invalid("portable bundle exceeds bound"));
         }
         Ok(bytes)
@@ -596,7 +596,7 @@ pub fn consume_portable_sequential_reliability_node_bundle(
         ProgramCell::SequentialPolicyReliabilityNodeBundleRecomputation,
         CONSUME_ROUTE,
     )?;
-    if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(SequentialReliabilityBundleError::Invalid("portable bundle exceeds bound"));
     }
     let wire: PortableWire =

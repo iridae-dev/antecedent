@@ -277,7 +277,7 @@ fn family_estimates(estimates: Vec<FamilyEstimateArg>) -> Result<Vec<FamilyEstim
 /// `dependence` is `independent`, `covariance` (with the row-major `covariance`) or
 /// `ledger_overlap` (with the `ledger` that holds the authorizing sources).
 #[pyfunction]
-#[pyo3(signature = (alignment, estimates, dependence, covariance=None, ledger=None, rows=1597, seed=0))]
+#[pyo3(signature = (alignment, estimates, dependence, covariance=None, ledger=None, rows=None, seed=0))]
 fn propagation_chain_family_table(
     py: Python<'_>,
     alignment: &str,
@@ -285,9 +285,10 @@ fn propagation_chain_family_table(
     dependence: &str,
     covariance: Option<Vec<f64>>,
     ledger: Option<PyRef<'_, crate::evidence_ledger_api::EvidenceLedgerHandle>>,
-    rows: usize,
+    rows: Option<usize>,
     seed: u64,
 ) -> PyResult<Refused<FamilyTableParts>> {
+    let rows = rows.unwrap_or(antecedent::analysis::propagation_chain::DEFAULT_FAMILY_TABLE_ROWS);
     // The Python arguments are already extracted by PyO3; honor a scoped
     // cancellation before converting them into owned native family values.
     let ctx = crate::py_execution_context(seed, 1);

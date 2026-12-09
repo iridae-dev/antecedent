@@ -383,17 +383,17 @@ fn conditional_study_ranking_follows_the_hand_utilities() {
     let mut got = Vec::new();
     // wait 2.8 > treat 3.5 - 1 = 2.5 > extend 4.0 - 3 = 1.0.
     run_session(&mut session, &request, &mut p1, &mut p2);
-    let first = ConditionalStudyRanking::execute(&session, study_policy(&TABLE)).unwrap();
+    let first = ConditionalStudyRanking::execute_in(&session, study_policy(&TABLE), &ctx).unwrap();
     got.extend(read_ranking(&first, "wait"));
     // External.0 intercept 4.5: treat 5.0 - 1 = 4.0 beats wait 2.8.
     request.externals[0].model_parameters[0].1 = 4.5;
     run_session(&mut session, &request, &mut p1, &mut p2);
-    let second = ConditionalStudyRanking::execute(&session, study_policy(&TABLE)).unwrap();
+    let second = ConditionalStudyRanking::execute_in(&session, study_policy(&TABLE), &ctx).unwrap();
     got.extend(read_ranking(&second, "treat"));
     // External.1 intercept 9.0: extend 9.0 + 1.0 - 3 = 7.0 beats treat 4.0.
     request.externals[1].model_parameters[0].1 = 9.0;
     run_session(&mut session, &request, &mut p1, &mut p2);
-    let third = ConditionalStudyRanking::execute(&session, study_policy(&TABLE)).unwrap();
+    let third = ConditionalStudyRanking::execute_in(&session, study_policy(&TABLE), &ctx).unwrap();
     got.extend(read_ranking(&third, "extend"));
     let want = [0.0, 1.0, 1.0, 5.0, 1.0, 1.0, 1.0, 5.0, 2.0, 1.0, 1.0, 5.0];
     score(

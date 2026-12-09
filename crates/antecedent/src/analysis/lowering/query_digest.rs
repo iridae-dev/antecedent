@@ -252,6 +252,7 @@ fn audit_identification_inputs(study: &Study) {
         data_diagnostics: _,
         latency_bootstrap_not_applied: _,
         stage_sink: _,
+        wall_ms: _,
         // Estimation options: identification chooses an estimand, never reads these.
         estimator_spec_identity: _,
         response_options: _,

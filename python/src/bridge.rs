@@ -5,6 +5,9 @@
 //! Declared sizes are admitted against the execution context's memory limit, so no
 //! binding carries a byte ceiling of its own and the error spelling lives here once.
 
+use antecedent::estimate::ExactEvaluationLimits;
+use antecedent::identify::SidLimits;
+use antecedent::io::z_transport_artifact::ZTransportConsumeLimits;
 use pyo3::prelude::*;
 
 /// Bytes held per declared byte while a declaration is parsed: the text itself, its decoded
@@ -85,6 +88,33 @@ where
             )
         })
     }
+}
+
+/// The operation limit of an exact evaluation: the caller's, else the default of
+/// [`ExactEvaluationLimits`].
+pub(crate) fn default_operations(limit: Option<Limit<usize>>) -> usize {
+    limit.map_or_else(|| ExactEvaluationLimits::default().operations, Limit::get)
+}
+
+/// The depth limit of an exact evaluation or search: the caller's, else the default of
+/// [`ExactEvaluationLimits`].
+pub(crate) fn default_depth(limit: Option<Limit<usize>>) -> usize {
+    limit.map_or_else(|| ExactEvaluationLimits::default().depth, Limit::get)
+}
+
+/// The step limit of an identification search: the caller's, else the default of
+/// [`antecedent::identify::SidLimits`].
+pub(crate) fn default_steps(limit: Option<Limit<usize>>) -> usize {
+    limit.map_or_else(|| SidLimits::default().steps, Limit::get)
+}
+
+/// The support-row limit of a law replay: the caller's, else the bound the execution context
+/// admits for the default consumer limits.
+pub(crate) fn default_support_rows(limit: Option<Limit<usize>>) -> usize {
+    limit.map_or_else(
+        || ZTransportConsumeLimits::default().support_rows(&crate::execution_api::context(0)),
+        Limit::get,
+    )
 }
 
 /// Refuse a caller-chosen amount of work the caller's execution cannot pay for.

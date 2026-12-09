@@ -206,7 +206,7 @@ fn the_selected_action_and_candidate_order_follow_the_hand_derived_utilities() {
     supported_split(&mut p1, &mut p2);
     run(&mut session, &request, &mut p1, &mut p2);
     // wait 2.8 > treat 2.5 > extend 1.0.
-    let first = ConditionalStudyRanking::execute(&session, policy(&TABLE)).unwrap();
+    let first = ConditionalStudyRanking::execute_in(&session, policy(&TABLE), &ctx).unwrap();
     assert_eq!(first.selected_action(), "wait");
     let ids: Vec<_> = first.entries().iter().map(|e| e.semantic_id.as_str()).collect();
     assert_eq!(ids, ["wait-d", "wait-a", "wait-z", "wait-b", "wait-e"]);
@@ -216,7 +216,7 @@ fn the_selected_action_and_candidate_order_follow_the_hand_derived_utilities() {
     // External.0 intercept 4.5: treat 5.0 - 1 = 4.0 beats wait 2.8.
     request.externals[0].model_parameters[0].1 = 4.5;
     run(&mut session, &request, &mut p1, &mut p2);
-    let second = ConditionalStudyRanking::execute(&session, policy(&TABLE)).unwrap();
+    let second = ConditionalStudyRanking::execute_in(&session, policy(&TABLE), &ctx).unwrap();
     assert_eq!(second.selected_action(), "treat");
     let ids: Vec<_> = second.entries().iter().map(|e| e.semantic_id.as_str()).collect();
     assert_eq!(ids, ["treat-d", "treat-a", "treat-z", "treat-b", "treat-e"]);
@@ -224,7 +224,7 @@ fn the_selected_action_and_candidate_order_follow_the_hand_derived_utilities() {
     // External.1 intercept 9.0: extend 9.0 + 1.0 - 3 = 7.0 beats treat 4.0.
     request.externals[1].model_parameters[0].1 = 9.0;
     run(&mut session, &request, &mut p1, &mut p2);
-    let third = ConditionalStudyRanking::execute(&session, policy(&TABLE)).unwrap();
+    let third = ConditionalStudyRanking::execute_in(&session, policy(&TABLE), &ctx).unwrap();
     assert_eq!(third.selected_action(), "extend");
     assert_eq!(third.entries()[0].semantic_id, "extend-d");
     assert_eq!(third.entries()[0].cost_units, 5);

@@ -42,7 +42,8 @@ const INFLUENCE_INNER_DRAWS: usize = 40;
 const INFLUENCE_REPLICATES: usize = 4;
 /// Interval level of an intrinsic-influence attribution.
 const INFLUENCE_LEVEL: f64 = 0.95;
-/// Largest source count of an intrinsic-influence attribution.
+/// Largest source count of an intrinsic-influence attribution: the default of the compiled
+/// attribution query, passed through as a caller-overridable `max_sources` argument.
 const INFLUENCE_MAX_SOURCES: usize = 64;
 /// Significance level of a graph falsification.
 const FALSIFICATION_SIGNIFICANCE: f64 = 0.05;

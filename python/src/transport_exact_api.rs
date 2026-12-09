@@ -160,14 +160,16 @@ impl ClassicalTransportStage {
     fn certificate_json(&self) -> PyResult<String> {
         serde_json::to_string(&self.certificate).map_err(error)
     }
-    #[pyo3(signature=(catalog,*,max_steps=100_000,max_depth=256))]
+    #[pyo3(signature=(catalog,*,max_steps=None,max_depth=None))]
     fn proof_graph_json(
         &self,
         py: Python<'_>,
         catalog: &Bound<'_, PyAny>,
-        max_steps: usize,
-        max_depth: usize,
+        max_steps: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
     ) -> PyResult<String> {
+        let max_depth = crate::bridge::default_depth(max_depth);
+        let max_steps = crate::bridge::default_steps(max_steps);
         let antecedent::io::transport_certificate::CertificateOutcome::Identified(proof) =
             &self.certificate.outcome
         else {
@@ -263,16 +265,18 @@ impl ClassicalTransportStage {
             _ => Vec::new(),
         }
     }
-    #[pyo3(signature=(catalog,*,max_steps=100_000,max_depth=256,memory_bytes=None,cancel=None))]
+    #[pyo3(signature=(catalog,*,max_steps=None,max_depth=None,memory_bytes=None,cancel=None))]
     fn catalog_search(
         &self,
         py: Python<'_>,
         catalog: &Bound<'_, PyAny>,
-        max_steps: usize,
-        max_depth: usize,
+        max_steps: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_depth = crate::bridge::default_depth(max_depth);
+        let max_steps = crate::bridge::default_steps(max_steps);
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ClassicalTransportResult::Identified(proof) = &self.result else {
             return Err(error("catalog search requires an identified theorem query"));
@@ -321,19 +325,23 @@ impl ClassicalTransportStage {
             Ok(value.to_string())
         })
     }
-    #[pyo3(signature = (catalog, laws, assignments, *, max_operations=10_000_000, max_depth=256, max_support_rows=1_000_000, max_steps=100_000, memory_bytes=None))]
+    #[pyo3(signature = (catalog, laws, assignments, *, max_operations=None, max_depth=None, max_support_rows=None, max_steps=None, memory_bytes=None))]
     fn evaluate_exact(
         &self,
         py: Python<'_>,
         catalog: &Bound<'_, PyAny>,
         laws: &Bound<'_, PyAny>,
         assignments: std::collections::BTreeMap<String, f64>,
-        max_operations: usize,
-        max_depth: usize,
-        max_support_rows: usize,
-        max_steps: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
+        max_support_rows: Option<crate::bridge::Limit<usize>>,
+        max_steps: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<ExactStagePayload> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
+        let max_steps = crate::bridge::default_steps(max_steps);
+        let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
         let mut prepared = self.prepare_exact(
             py,
             catalog,
@@ -348,20 +356,24 @@ impl ClassicalTransportStage {
         )?;
         prepared.estimate(py, None, None)
     }
-    #[pyo3(signature = (catalog, laws, assignments, *, max_operations=10_000_000, max_depth=256, max_support_rows=1_000_000, max_steps=100_000, memory_bytes=None, cancel=None))]
+    #[pyo3(signature = (catalog, laws, assignments, *, max_operations=None, max_depth=None, max_support_rows=None, max_steps=None, memory_bytes=None, cancel=None))]
     fn prepare_exact(
         &self,
         py: Python<'_>,
         catalog: &Bound<'_, PyAny>,
         laws: &Bound<'_, PyAny>,
         assignments: std::collections::BTreeMap<String, f64>,
-        max_operations: usize,
-        max_depth: usize,
-        max_support_rows: usize,
-        max_steps: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
+        max_support_rows: Option<crate::bridge::Limit<usize>>,
+        max_steps: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedExactStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
+        let max_steps = crate::bridge::default_steps(max_steps);
+        let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ClassicalTransportResult::Identified(proof) = &self.result else {
             return Err(error("exact evaluation requires a native checked derivation"));
@@ -410,7 +422,7 @@ impl ClassicalTransportStage {
 }
 
 #[pyfunction]
-#[pyo3(signature = (graph, selections, source, target, outcomes, treatments, *, max_steps=100_000, max_depth=256, memory_bytes=None, cancel=None))]
+#[pyo3(signature = (graph, selections, source, target, outcomes, treatments, *, max_steps=None, max_depth=None, memory_bytes=None, cancel=None))]
 #[allow(
     deprecated,
     reason = "the Python binding of the deprecated direct path; the Python function warns"
@@ -423,11 +435,13 @@ fn identify_classical_transport_stage(
     target: String,
     outcomes: Vec<String>,
     treatments: Vec<String>,
-    max_steps: usize,
-    max_depth: usize,
+    max_steps: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ClassicalTransportStage> {
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let coordinates = |variables: Vec<String>| {
         variables.iter().map(|v| resolve(&graph.names, v)).collect::<PyResult<Arc<[VariableId]>>>()
@@ -467,7 +481,7 @@ fn identify_classical_transport_stage(
 }
 
 #[pyfunction]
-#[pyo3(signature=(graph, catalog, target, outcomes, treatments, *, max_steps=100_000,max_depth=256,memory_bytes=None,cancel=None))]
+#[pyo3(signature=(graph, catalog, target, outcomes, treatments, *, max_steps=None,max_depth=None,memory_bytes=None,cancel=None))]
 #[allow(
     deprecated,
     reason = "the Python binding of the deprecated direct path; the Python function warns"
@@ -479,11 +493,13 @@ fn identify_meta_transport_stage(
     target: String,
     outcomes: Vec<String>,
     treatments: Vec<String>,
-    max_steps: usize,
-    max_depth: usize,
+    max_steps: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ClassicalTransportStage> {
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let catalog = parse_catalog(catalog, &graph)?;
     let coordinates = |names: Vec<String>| {
@@ -547,15 +563,17 @@ fn identify_meta_transport_stage(
 }
 
 #[pyfunction]
-#[pyo3(signature=(artifact,*,max_steps=100_000,max_depth=256,memory_bytes=None,cancel=None))]
+#[pyo3(signature=(artifact,*,max_steps=None,max_depth=None,memory_bytes=None,cancel=None))]
 fn consume_transport_certificate(
     py: Python<'_>,
     artifact: &[u8],
-    max_steps: usize,
-    max_depth: usize,
+    max_steps: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ClassicalTransportStage> {
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let bytes = artifact
         .strip_prefix(b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01")
@@ -996,16 +1014,19 @@ impl PreparedExactStage {
 }
 
 #[pyfunction]
-#[pyo3(signature=(bytes,*,max_operations=10_000_000,max_depth=256,max_support_rows=1_000_000,memory_bytes=None,cancel=None))]
+#[pyo3(signature=(bytes,*,max_operations=None,max_depth=None,max_support_rows=None,memory_bytes=None,cancel=None))]
 fn consume_exact_transport(
     py: Python<'_>,
     bytes: &[u8],
-    max_operations: usize,
-    max_depth: usize,
-    max_support_rows: usize,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedExactStage> {
+    let max_operations = crate::bridge::default_operations(max_operations);
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::detach_catch(py, move || {
         if memory_bytes.is_some_and(|n| bytes.len() as u64 > n) {

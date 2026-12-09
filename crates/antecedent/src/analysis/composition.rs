@@ -676,7 +676,23 @@ pub fn consume_with_limits(
 
 const BUNDLE_RECOMPUTE_FEATURE: &str = "chain_bundle_recomputation_v1";
 const PORTABLE_BUNDLE_RECOMPUTE_FEATURE: &str = "chain_bundle_recomputation_portable_v2";
-const MAX_BUNDLE_RECOMPUTE_BYTES: usize = 16 * 1024 * 1024;
+/// Bytes a recomputation receipt or node artifact may hold under the default composition work
+/// limit.
+const BUNDLE_RECOMPUTE_BASELINE_BYTES: usize = 16 * 1024 * 1024;
+/// Bytes a portable affine decision bundle may hold under the default composition work limit.
+const PORTABLE_DECISION_BASELINE_BYTES: usize = 32 * 1024 * 1024;
+
+/// Whether `len` bytes exceed the receipt or node-artifact bound `ctx` admits: the default
+/// 16 MiB scaled by the context's composition work limit and capped by its memory limit.
+pub(super) fn bundle_bytes_exceed(ctx: &ExecutionContext, len: usize) -> bool {
+    len > antecedent_io::context_replay_bound(ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES, 1)
+}
+
+/// Whether `len` bytes exceed the portable affine decision bound `ctx` admits: the default
+/// 32 MiB scaled by the context's composition work limit and capped by its memory limit.
+pub(super) fn portable_bytes_exceed(ctx: &ExecutionContext, len: usize) -> bool {
+    len > antecedent_io::context_replay_bound(ctx, PORTABLE_DECISION_BASELINE_BYTES, 1)
+}
 
 /// A bundle whose dependencies are all independently replayable, with one
 /// propagation-chain terminal recomputed from its retained compiler program.
@@ -938,7 +954,7 @@ impl CompiledChainBundleRecomputation {
             required_feature: BUNDLE_RECOMPUTE_FEATURE.into(),
             receipt: receipt.clone(),
         })?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(ChainBundleRecomputeError::Invalid(
                 "bundle recomputation receipt exceeds its byte bound",
             ));
@@ -967,7 +983,7 @@ impl CompiledChainBundleRecomputation {
             terminal_node: self.terminal_node.clone(),
             receipt: receipt.clone(),
         })?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(ChainBundleRecomputeError::Invalid(
                 "portable bundle receipt exceeds its byte bound",
             ));
@@ -986,7 +1002,7 @@ impl CompiledChainBundleRecomputation {
         expected_program: SemanticDigest,
         ctx: &ExecutionContext,
     ) -> Result<ChainBundleRecomputationReceipt, ChainBundleRecomputeError> {
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(ChainBundleRecomputeError::Invalid(
                 "bundle recomputation receipt exceeds its byte bound",
             ));
@@ -1023,7 +1039,7 @@ pub fn consume_portable_chain_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<ChainBundleRecomputationReceipt, ChainBundleRecomputeError> {
-    if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(ChainBundleRecomputeError::Invalid(
             "portable bundle receipt exceeds its byte bound",
         ));
@@ -1512,7 +1528,7 @@ impl CompiledBridgeBundleRecomputation {
             terminal_node: self.terminal_node.clone(),
             receipt: receipt.clone(),
         })?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(BridgeBundleRecomputeError::Invalid(
                 "portable bridge bundle exceeds its byte bound",
             ));
@@ -1534,7 +1550,7 @@ pub fn consume_portable_bridge_bundle_recomputation(
     ctx: &ExecutionContext,
 ) -> Result<BridgeBundleRecomputationReceipt, BridgeBundleRecomputeError> {
     require_bundle_route(ctx, ProgramCell::BridgeBundleRecomputation, BRIDGE_CONSUME_ROUTE)?;
-    if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(BridgeBundleRecomputeError::Invalid(
             "portable bridge bundle exceeds its byte bound",
         ));
@@ -1692,7 +1708,7 @@ impl NodeVerifier for CyclicPosteriorFitVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
             return Err(NodeFailure {
                 stage: BundleStage::Oversized,
                 reason: "cyclic posterior fit node exceeds its bound".into(),
@@ -1897,7 +1913,7 @@ pub fn compile_cyclic_posterior_bundle_recomputation(
         ProgramCell::CyclicPosteriorBundleRecomputation,
         CYCLIC_COMPILE_ROUTE,
     )?;
-    if producer_artifact.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, producer_artifact.len()) {
         return Err(CyclicPosteriorBundleError::Invalid("producer artifact exceeds its bound"));
     }
     let node = bundle
@@ -2044,7 +2060,7 @@ impl CompiledCyclicPosteriorBundleRecomputation {
             receipt: receipt.clone(),
         })
         .map_err(ChainBundleRecomputeError::Io)?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(CyclicPosteriorBundleError::Invalid("portable bundle exceeds its bound"));
         }
         Ok(bytes)
@@ -2067,7 +2083,7 @@ pub fn consume_portable_cyclic_posterior_bundle_recomputation(
         ProgramCell::CyclicPosteriorBundleRecomputation,
         CYCLIC_CONSUME_ROUTE,
     )?;
-    if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(CyclicPosteriorBundleError::Invalid("portable bundle exceeds its bound"));
     }
     let wire: PortableCyclicPosteriorBundleWire =
@@ -2324,7 +2340,7 @@ impl CompiledCyclicPosteriorNodeBundle {
             receipt: receipt.clone(),
         })
         .map_err(ChainBundleRecomputeError::Io)?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(CyclicPosteriorBundleError::Invalid(
                 "portable node bundle exceeds its bound",
             ));
@@ -2348,7 +2364,7 @@ pub fn consume_portable_cyclic_posterior_node_bundle_recomputation(
         ProgramCell::CyclicPosteriorNodeBundleRecomputation,
         CYCLIC_NODE_CONSUME_ROUTE,
     )?;
-    if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(CyclicPosteriorBundleError::Invalid("portable node bundle exceeds its bound"));
     }
     let wire: PortableCyclicPosteriorNodeBundleWire =
@@ -2413,7 +2429,7 @@ impl NodeVerifier for TrialIpwFitVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
             return Err(NodeFailure {
                 stage: BundleStage::Oversized,
                 reason: "trial IPW fit node exceeds its bound".into(),
@@ -2743,7 +2759,7 @@ impl CompiledTrialIpwNodeBundle {
             receipt: receipt.clone(),
         })
         .map_err(ChainBundleRecomputeError::Io)?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(TrialIpwBundleError::Invalid("portable trial bundle exceeds its bound"));
         }
         Ok(bytes)
@@ -2765,7 +2781,7 @@ pub fn consume_portable_trial_ipw_node_bundle_recomputation(
         ProgramCell::TrialIpwNodeBundleRecomputation,
         TRIAL_IPW_NODE_CONSUME_ROUTE,
     )?;
-    if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(TrialIpwBundleError::Invalid("portable trial bundle exceeds its bound"));
     }
     let wire: PortableTrialIpwNodeBundleWire =
@@ -2835,7 +2851,7 @@ impl NodeVerifier for GraphImputationTransportFitVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
             return Err(NodeFailure {
                 stage: BundleStage::Oversized,
                 reason: "graph-imputation transport fit node exceeds its bound".into(),
@@ -3183,7 +3199,7 @@ impl CompiledGraphImputationTransportNodeBundle {
             receipt: receipt.clone(),
         })
         .map_err(ChainBundleRecomputeError::Io)?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(GraphImputationTransportBundleError::Invalid(
                 "portable graph transport bundle exceeds its bound",
             ));
@@ -3207,7 +3223,7 @@ pub fn consume_portable_graph_imputation_transport_node_bundle_recomputation(
         ProgramCell::GraphImputationTransportNodeBundleRecomputation,
         GRAPH_TRANSPORT_NODE_CONSUME_ROUTE,
     )?;
-    if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(GraphImputationTransportBundleError::Invalid(
             "portable graph transport bundle exceeds its bound",
         ));
@@ -3281,7 +3297,7 @@ impl NodeVerifier for JointTransportEffectFitVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
             return Err(NodeFailure {
                 stage: BundleStage::Oversized,
                 reason: "joint transport effect fit node exceeds its bound".into(),
@@ -3634,7 +3650,7 @@ impl CompiledJointTransportEffectNodeBundle {
             receipt: receipt.clone(),
         })
         .map_err(ChainBundleRecomputeError::Io)?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(JointTransportEffectBundleError::Invalid(
                 "portable joint transport effect bundle exceeds its bound",
             ));
@@ -3658,7 +3674,7 @@ pub fn consume_portable_joint_transport_effect_node_bundle_recomputation(
         ProgramCell::JointTransportEffectNodeBundleRecomputation,
         JOINT_EFFECT_NODE_CONSUME_ROUTE,
     )?;
-    if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(JointTransportEffectBundleError::Invalid(
             "portable joint transport effect bundle exceeds its bound",
         ));
@@ -3812,7 +3828,7 @@ impl NodeVerifier for PredictiveFitVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
             return Err(fail("predictive fit exceeds bound".into()));
         }
         let wire: PredictiveFitWire =
@@ -3858,7 +3874,7 @@ impl NodeVerifier for PredictiveTerminalVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
             return Err(fail("predictive decision exceeds bound".into()));
         }
         let wire: PredictiveTerminalWire =
@@ -4458,7 +4474,7 @@ impl CompiledPredictiveFitDecisionBundle {
             receipt: receipt.clone(),
         })
         .map_err(ChainBundleRecomputeError::Io)?;
-        if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+        if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(PredictiveFitDecisionBundleError::Invalid("portable bundle exceeds bound"));
         }
         Ok(bytes)
@@ -4476,7 +4492,7 @@ pub fn consume_portable_predictive_fit_decision_bundle(
     ctx: &ExecutionContext,
 ) -> Result<PredictiveFitDecisionBundleReceipt, PredictiveFitDecisionBundleError> {
     require_bundle_route(ctx, ProgramCell::BundleRecomputation, PREDICTIVE_CONSUME_ROUTE)?;
-    if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
+    if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(PredictiveFitDecisionBundleError::Invalid("portable bundle exceeds bound"));
     }
     let wire: PortablePredictiveFitDecisionBundle =
@@ -4675,5 +4691,29 @@ mod question_tests {
         assert_eq!(base, mean_decision_question(&contract, b"source", "id"));
         assert_ne!(base, mean_decision_question(&contract, b"sourcf", "id"));
         assert_ne!(base, mean_decision_question(&contract, b"source", "id2"));
+    }
+}
+
+#[cfg(test)]
+mod byte_bound_tests {
+    use super::*;
+
+    #[test]
+    fn the_default_context_keeps_the_receipt_and_portable_byte_bounds() {
+        let ctx = ExecutionContext::for_tests(1);
+        assert!(!bundle_bytes_exceed(&ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES));
+        assert!(bundle_bytes_exceed(&ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES + 1));
+        assert!(!portable_bytes_exceed(&ctx, PORTABLE_DECISION_BASELINE_BYTES));
+        assert!(portable_bytes_exceed(&ctx, PORTABLE_DECISION_BASELINE_BYTES + 1));
+    }
+
+    #[test]
+    fn a_memory_limit_and_a_work_limit_move_the_bound() {
+        let limited = ExecutionContext::for_tests(1).with_memory_limit(Some(1024));
+        assert!(bundle_bytes_exceed(&limited, 1025));
+        assert!(!bundle_bytes_exceed(&limited, 1024));
+        let doubled = ExecutionContext::for_tests(1)
+            .with_composition_work_limit(2 * ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT);
+        assert!(!bundle_bytes_exceed(&doubled, BUNDLE_RECOMPUTE_BASELINE_BYTES + 1));
     }
 }

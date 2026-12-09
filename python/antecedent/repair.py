@@ -604,8 +604,8 @@ class TransportContract:
     outcomes: Sequence[str]
     treatments: Sequence[str]
     catalog: EvidenceCatalog
-    max_steps: int = 100_000
-    max_depth: int = 256
+    max_steps: int | None = None
+    max_depth: int | None = None
     _stage: Any = field(init=False, repr=False, compare=False, default=None)
 
     def __post_init__(self) -> None:
@@ -625,8 +625,8 @@ class TransportContract:
             list(self.outcomes),
             list(self.treatments),
             self.catalog,
-            max_steps=_count(self.max_steps, "max_steps"),
-            max_depth=_count(self.max_depth, "max_depth"),
+            max_steps=None if self.max_steps is None else _count(self.max_steps, "max_steps"),
+            max_depth=None if self.max_depth is None else _count(self.max_depth, "max_depth"),
         )
         coerce_fields(self, _stage=stage)
 
@@ -737,8 +737,8 @@ class ZTransportContract:
 
     names: Sequence[str]
     failure_snapshot: bytes
-    max_steps: int = 100_000
-    max_depth: int = 256
+    max_steps: int | None = None
+    max_depth: int | None = None
     execution: Execution | None = field(default=None, repr=False, compare=False)
     _stage: Any = field(init=False, repr=False, compare=False, default=None)
 
@@ -754,8 +754,8 @@ class ZTransportContract:
                 _native.repair_z_transport_contract,
                 list(names),
                 self.failure_snapshot,
-                max_steps=_count(self.max_steps, "max_steps"),
-                max_depth=_count(self.max_depth, "max_depth"),
+                max_steps=None if self.max_steps is None else _count(self.max_steps, "max_steps"),
+                max_depth=None if self.max_depth is None else _count(self.max_depth, "max_depth"),
                 memory_bytes=execution.limits.memory_bytes,
             ),
         )

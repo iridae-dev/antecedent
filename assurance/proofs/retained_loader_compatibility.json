@@ -47,7 +47,6 @@
   ["crates/antecedent/src/analysis/composition_ledger_decision.rs", "select_ledger_pooled_result"],
   ["crates/antecedent/src/analysis/composition_sequential_bundle.rs", "consume_portable_sequential_reliability_node_bundle"],
   ["crates/antecedent/src/analysis/composition_verification.rs", "consume_composition_verification_artifact"],
-  ["crates/antecedent/src/analysis/conditional_study_ranking.rs", "consume"],
   ["crates/antecedent/src/analysis/conditional_study_ranking.rs", "consume_with_limits"],
   ["crates/antecedent/src/analysis/conditional_study_ranking.rs", "inspect_retained_with_limits"],
   ["crates/antecedent/src/analysis/counterfactual_transport.rs", "consume_counterfactual_transport_artifact"],

@@ -1164,9 +1164,10 @@ impl StudyBuilder {
 
     /// Field-level compute budget overrides (applied after latency mode mapping).
     ///
-    /// [`ComputeBudget::wall_ms`] is advisory only: it is recorded on the
-    /// resolved budget and is not a hard stop. Bootstrap, draw, and refute
-    /// overrides *are* applied. Cancellation is a separate token, not this field.
+    /// [`ComputeBudget::wall_ms`] bounds each estimate or refute call: when it elapses the
+    /// call's context is cancelled and the call refuses with a resource error. Bootstrap,
+    /// draw, and refute overrides are applied. The caller's own cancellation token is a
+    /// separate control and keeps its own error.
     #[must_use]
     pub fn compute_budget(mut self, budget: ComputeBudget) -> Self {
         // The budget replaces the previous one, so the declarations it carried go with it.

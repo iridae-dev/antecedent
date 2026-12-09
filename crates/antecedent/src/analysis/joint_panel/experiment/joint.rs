@@ -22,8 +22,19 @@ use super::{
 use antecedent_contract::bridge::BridgeContract;
 use antecedent_design::decision_contract::UtilityExpr;
 
-/// Largest number of components whose assumed-bias box is enumerated at its vertices.
-const MAX_BIAS_COMPONENTS: usize = 12;
+/// Vertices of the assumed-bias box enumerated under the default composition work limit: a box
+/// over `k` components has `2^k` vertices, so the default admits 12 components. A context with a
+/// larger work limit admits proportionally more vertices.
+const BASELINE_BIAS_VERTICES: usize = 1 << 12;
+/// Bytes one enumerated vertex holds (`f64` mean).
+const BIAS_VERTEX_BYTES: u64 = 8;
+
+/// Largest number of components whose assumed-bias box `ctx` enumerates at its vertices.
+fn max_bias_components(ctx: &ExecutionContext) -> usize {
+    let vertices =
+        antecedent_io::context_replay_bound(ctx, BASELINE_BIAS_VERTICES, BIAS_VERTEX_BYTES);
+    vertices.checked_ilog2().map_or(0, |bits| bits as usize)
+}
 /// The `format` discriminator of a joint experiment artifact.
 const JOINT_EXPERIMENT_FORMAT: &str = "joint_panel_joint_experiment_v1";
 
@@ -121,11 +132,14 @@ impl PanelJointExperimentUpdate {
     ///
     /// The per-observation variance handed to that owner is only the finiteness-checked
     /// carrier of the component's marginal; the joint likelihood never uses it.
-    fn scalar_updates(&self) -> Result<Vec<PanelExperimentUpdate>, JointPanelError> {
+    fn scalar_updates(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<PanelExperimentUpdate>, JointPanelError> {
         let k = self.components.len();
         let bad_bounds = self.contrast_bias_bounds.as_ref().is_some_and(|bounds| {
             bounds.len() != k
-                || k > MAX_BIAS_COMPONENTS
+                || k > max_bias_components(ctx)
                 || bounds.iter().any(|b| !b.is_finite() || *b < 0.0)
         });
         if bad_bounds {
@@ -302,7 +316,7 @@ impl JointPanelResult {
         lowered: Arc<LoweredProgram>,
         caller: &ExecutionContext,
     ) -> Result<PanelJointExperimentResult, JointPanelError> {
-        let scalars = update.scalar_updates()?;
+        let scalars = update.scalar_updates(ctx)?;
         for scalar in &scalars {
             validate_update(scalar, ledger)?;
         }
@@ -917,7 +931,7 @@ impl PanelJointExperimentResult {
             },
             contrast_bias_bounds: wire.bias_bounds.as_deref().map(floats),
         };
-        let scalars = update.scalar_updates()?;
+        let scalars = update.scalar_updates(ctx)?;
         let source_values: Vec<Vec<f64>> = wire.source_values.iter().map(|v| floats(v)).collect();
         if source_values.len() != scalars.len() {
             return Err(JointPanelError::compile("retained source values do not match components"));
@@ -971,4 +985,18 @@ pub(super) fn component_law_digest(dependency: SemanticDigest, component: usize)
     let mut law = CanonicalWriter::new("antecedent.joint_panel.joint_component_law.v1");
     law.bytes(dependency.as_bytes()).word(component as u64);
     SemanticDigest::from_bytes(law.finish())
+}
+
+#[cfg(test)]
+mod bias_cap_tests {
+    use super::*;
+
+    #[test]
+    fn the_default_context_enumerates_twelve_bias_components() {
+        let ctx = ExecutionContext::for_tests(1);
+        assert_eq!(max_bias_components(&ctx), 12);
+        let wider =
+            ctx.with_composition_work_limit(2 * ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT);
+        assert_eq!(max_bias_components(&wider), 13);
+    }
 }
