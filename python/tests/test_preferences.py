@@ -416,6 +416,15 @@ def test_export_and_replay_recompute_the_decision():
         decision.replay(
             bytes(changed), contract=contract, source=_source(), retained_identity=retained
         )
+    # The same refusal when an execution is given: the bound form reads under its context.
+    with pytest.raises(CausalError, match="external_binding_mismatch"):
+        decision.replay(
+            bytes(changed),
+            contract=contract,
+            source=_source(),
+            execution=ant.Execution(seed=11),
+            retained_identity=retained,
+        )
 
 
 def test_replay_keeps_the_stored_evaluation_options():

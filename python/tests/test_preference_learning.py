@@ -11,6 +11,7 @@ import json
 import math
 from pathlib import Path
 
+import antecedent as ant
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
@@ -170,6 +171,14 @@ def test_records_narrow_the_set_then_the_accepted_preferences_decide():
     changed[len(changed) // 2] ^= 0x01
     with pytest.raises(CausalError, match="external_binding_mismatch"):
         dl.load(bytes(changed), expected_identity=reviewed.identity, retained_identity=retained)
+    # The same refusal when an execution is given: the bound form reads under its context.
+    with pytest.raises(CausalError, match="external_binding_mismatch"):
+        dl.load(
+            bytes(changed),
+            expected_identity=reviewed.identity,
+            execution=ant.Execution(seed=11),
+            retained_identity=retained,
+        )
 
 
 def test_an_unavailable_option_teaches_nothing():

@@ -1391,7 +1391,7 @@ fn export_preference_decision<'py>(
 /// contract's identity and the draws' digest, recompute, and require the stored result.
 /// Returns the result JSON (with `measure` and `options` as stored) or a refusal. The
 /// recomputation reads `cancel` at its work boundaries. With `retained_identity`, the bytes
-/// bind to it before they are read (`PreferenceDecisionArtifact::from_bytes_expecting`);
+/// bind to it before they are read (`PreferenceDecisionArtifact::from_bytes_expecting_within`, under the call's execution context);
 /// without one, the Python wrapper has already admitted them.
 #[pyfunction]
 #[pyo3(signature = (data, contract_json, source, cancel=None, retained_identity=None))]
@@ -1410,8 +1410,8 @@ fn replay_preference_decision(
             let identity = contract.identity().map_err(|e| refusal(&e.to_refusal()))?;
             let digest = source_digest(source.inner());
             let artifact = match &retained {
-                Some(retained) => PreferenceDecisionArtifact::from_bytes_expecting(
-                    data, &identity, &digest, retained,
+                Some(retained) => PreferenceDecisionArtifact::from_bytes_expecting_within(
+                    data, &identity, &digest, retained, &ctx,
                 ),
                 None => PreferenceDecisionArtifact::from_bytes(data, &identity, &digest),
             }
