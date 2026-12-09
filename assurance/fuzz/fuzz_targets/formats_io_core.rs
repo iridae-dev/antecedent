@@ -42,7 +42,7 @@ fuzz_target!(|data: &[u8]| {
             let _ = CompactExport::consume_expecting(body, &limits, "", &retained(body));
         }
         1 => {
-            let _ = StudyInvariant::decode(body);
+            assert_eq!(StudyInvariant::decode(body).is_ok(), StudyInvariant::decode(body).is_ok());
             let _ = StudyInvariant::decode_expecting(body, &retained(body));
             let _ = compiled_study::open(body, "", &|_| None, false);
             let _ = compiled_study::source_content_digest(body, &[]);
@@ -52,21 +52,36 @@ fuzz_target!(|data: &[u8]| {
             if let Ok(table) = FrozenScoreTable::from_bytes(body, None) {
                 let _ = table.to_bytes("fuzz");
             }
-            let _ = FrozenScoreTable::from_bytes_within(body, None, &limits);
+            assert_eq!(
+                FrozenScoreTable::from_bytes_within(body, None, &limits).is_ok(),
+                FrozenScoreTable::from_bytes_within(body, None, &limits).is_ok()
+            );
             let _ = FrozenScoreTable::from_bytes_expecting(body, None, &retained(body));
         }
         3 => {
-            let _ = StoredPatientSurrogate::decode(body);
+            assert_eq!(
+                StoredPatientSurrogate::decode(body).is_ok(),
+                StoredPatientSurrogate::decode(body).is_ok()
+            );
             let _ = StoredPatientSurrogate::decode_expecting(body, &retained(body));
             let zero = SemanticDigest::from_bytes([0_u8; 32]);
             let _ = StoredPatientSurrogate::open(body, zero, zero);
         }
         4 => {
-            let _ = ScientificBridgeAny::from_bytes(body, None);
+            assert_eq!(
+                ScientificBridgeAny::from_bytes(body, None).is_ok(),
+                ScientificBridgeAny::from_bytes(body, None).is_ok()
+            );
             let _ = ScientificBridgeAny::shape(body);
-            let _ = ScientificBridgeArtifact::from_bytes(body, None);
+            assert_eq!(
+                ScientificBridgeArtifact::from_bytes(body, None).is_ok(),
+                ScientificBridgeArtifact::from_bytes(body, None).is_ok()
+            );
             let _ = ScientificBridgeArtifact::from_bytes_expecting(body, None, &retained(body));
-            let _ = ScientificBridgeDrawsArtifact::from_bytes(body, None);
+            assert_eq!(
+                ScientificBridgeDrawsArtifact::from_bytes(body, None).is_ok(),
+                ScientificBridgeDrawsArtifact::from_bytes(body, None).is_ok()
+            );
         }
         5 => {
             let _ = StalenessBaselineWire::consume(body);

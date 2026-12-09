@@ -280,7 +280,10 @@ fn parent_set_effect(r: &mut Reader) {
 }
 
 fn noise_dependence(r: &mut Reader) {
-    let _ = serde_json::from_slice::<NoiseDependence>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<NoiseDependence>(r.rest()).is_ok(),
+        serde_json::from_slice::<NoiseDependence>(r.rest()).is_ok()
+    );
 }
 
 fn transport_sensitivity_spec(r: &mut Reader) {
@@ -370,11 +373,17 @@ fn change_attribution_result(r: &mut Reader) {
 }
 
 fn dose_grid_request_wire(r: &mut Reader) {
-    let _ = serde_json::from_slice::<DoseGridRequestWire>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<DoseGridRequestWire>(r.rest()).is_ok(),
+        serde_json::from_slice::<DoseGridRequestWire>(r.rest()).is_ok()
+    );
 }
 
 fn ranking_request(r: &mut Reader) {
-    let _ = serde_json::from_slice::<RankingRequest>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<RankingRequest>(r.rest()).is_ok(),
+        serde_json::from_slice::<RankingRequest>(r.rest()).is_ok()
+    );
 }
 
 fn mnar_fixed_shift(r: &mut Reader) {
@@ -416,7 +425,10 @@ fn model_view(r: &mut Reader) {
 }
 
 fn hawkes_parameters(r: &mut Reader) {
-    let _ = serde_json::from_slice::<HawkesParameters>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<HawkesParameters>(r.rest()).is_ok(),
+        serde_json::from_slice::<HawkesParameters>(r.rest()).is_ok()
+    );
 }
 
 fn binary_iv_law(r: &mut Reader) {
@@ -433,11 +445,17 @@ fn binary_iv_law(r: &mut Reader) {
 }
 
 fn marked_history(r: &mut Reader) {
-    let _ = serde_json::from_slice::<MarkedHistory>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<MarkedHistory>(r.rest()).is_ok(),
+        serde_json::from_slice::<MarkedHistory>(r.rest()).is_ok()
+    );
 }
 
 fn panel_response(r: &mut Reader) {
-    let _ = serde_json::from_slice::<PanelResponse>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<PanelResponse>(r.rest()).is_ok(),
+        serde_json::from_slice::<PanelResponse>(r.rest()).is_ok()
+    );
     let n = r.count(8);
     let response = PanelResponse { means: r.units(n), program: "program".into() };
     let _ = PanelResponse::clone(&response);
@@ -597,7 +615,10 @@ fn gamma_hyperparameters(r: &mut Reader) {
 }
 
 fn patient_surrogate_request(r: &mut Reader) {
-    let _ = serde_json::from_slice::<PatientSurrogateRequest>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<PatientSurrogateRequest>(r.rest()).is_ok(),
+        serde_json::from_slice::<PatientSurrogateRequest>(r.rest()).is_ok()
+    );
 }
 
 fuzz_target!(|data: &[u8]| {

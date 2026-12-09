@@ -6,5 +6,8 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let _ = TransportHandoffArtifact::inspect(data);
-    let _ = TransportHandoffArtifact::from_bytes(data, None);
+    assert_eq!(
+        TransportHandoffArtifact::from_bytes(data, None).is_ok(),
+        TransportHandoffArtifact::from_bytes(data, None).is_ok()
+    );
 });

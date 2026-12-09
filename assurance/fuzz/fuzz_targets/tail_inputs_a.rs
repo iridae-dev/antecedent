@@ -278,7 +278,10 @@ fn binary_policy_design(r: &mut Reader) {
 }
 
 fn schedule_target_cohort(r: &mut Reader) {
-    let _ = serde_json::from_slice::<ScheduleTargetCohort>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<ScheduleTargetCohort>(r.rest()).is_ok(),
+        serde_json::from_slice::<ScheduleTargetCohort>(r.rest()).is_ok()
+    );
     let n = r.count(48);
     let baseline = r.flags(n);
     assert_eq!(
@@ -407,7 +410,10 @@ fn mechanism_composition(r: &mut Reader) {
 }
 
 fn distribution_identity(r: &mut Reader) {
-    let _ = serde_json::from_slice::<DistributionIdentity>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<DistributionIdentity>(r.rest()).is_ok(),
+        serde_json::from_slice::<DistributionIdentity>(r.rest()).is_ok()
+    );
 }
 
 fn split_effect(r: &mut Reader) {
@@ -522,7 +528,10 @@ fn transported_response(r: &mut Reader) {
 }
 
 fn within_stream_dependence(r: &mut Reader) {
-    let _ = serde_json::from_slice::<WithinStreamDependence>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<WithinStreamDependence>(r.rest()).is_ok(),
+        serde_json::from_slice::<WithinStreamDependence>(r.rest()).is_ok()
+    );
 }
 
 fn partial_correlation(_r: &mut Reader) {
@@ -676,11 +685,17 @@ fn adjusted_estimate(r: &mut Reader) {
 }
 
 fn mechanism_discrepancy_request(r: &mut Reader) {
-    let _ = serde_json::from_slice::<MechanismDiscrepancyRequestWire>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<MechanismDiscrepancyRequestWire>(r.rest()).is_ok(),
+        serde_json::from_slice::<MechanismDiscrepancyRequestWire>(r.rest()).is_ok()
+    );
 }
 
 fn marked_parameters(r: &mut Reader) {
-    let _ = serde_json::from_slice::<antecedent::analysis::events::MarkedParameters>(r.rest());
+    assert_eq!(
+        serde_json::from_slice::<antecedent::analysis::events::MarkedParameters>(r.rest()).is_ok(),
+        serde_json::from_slice::<antecedent::analysis::events::MarkedParameters>(r.rest()).is_ok()
+    );
 }
 
 fn latent_class_settings(r: &mut Reader) {

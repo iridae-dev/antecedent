@@ -7,7 +7,16 @@ use antecedent_io_core::transported_counterfactual_artifact::TransportedCounterf
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    let _ = CounterfactualTransportArtifactWire::decode(data);
-    let _ = TransportedCounterfactualArtifact::from_bytes(data, None);
-    let _ = SampledCounterfactualTransportArtifactWire::decode(data);
+    assert_eq!(
+        CounterfactualTransportArtifactWire::decode(data).is_ok(),
+        CounterfactualTransportArtifactWire::decode(data).is_ok()
+    );
+    assert_eq!(
+        TransportedCounterfactualArtifact::from_bytes(data, None).is_ok(),
+        TransportedCounterfactualArtifact::from_bytes(data, None).is_ok()
+    );
+    assert_eq!(
+        SampledCounterfactualTransportArtifactWire::decode(data).is_ok(),
+        SampledCounterfactualTransportArtifactWire::decode(data).is_ok()
+    );
 });

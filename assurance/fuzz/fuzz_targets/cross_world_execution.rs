@@ -11,7 +11,10 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let ctx = ExecutionContext::production_default(0);
-    let _ = CrossWorldExecutionArtifact::from_bytes(data, None, &ctx);
+    assert_eq!(
+        CrossWorldExecutionArtifact::from_bytes(data, None, &ctx).is_ok(),
+        CrossWorldExecutionArtifact::from_bytes(data, None, &ctx).is_ok()
+    );
     let Some((&len, rest)) = data.split_first() else {
         return;
     };

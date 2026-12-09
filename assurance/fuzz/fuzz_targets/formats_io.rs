@@ -89,9 +89,15 @@ fuzz_target!(|data: &[u8]| {
             }
         }
         9 => {
-            let _ = PeriodRefreshArtifactWire::decode(body);
+            assert_eq!(
+                PeriodRefreshArtifactWire::decode(body).is_ok(),
+                PeriodRefreshArtifactWire::decode(body).is_ok()
+            );
             let _ = PeriodRefreshArtifactWire::consume(body);
-            let _ = PeriodRefreshSummaryWire::decode(body);
+            assert_eq!(
+                PeriodRefreshSummaryWire::decode(body).is_ok(),
+                PeriodRefreshSummaryWire::decode(body).is_ok()
+            );
             let _ = PeriodRefreshSummaryWire::consume(body);
         }
         10 => {
@@ -101,7 +107,10 @@ fuzz_target!(|data: &[u8]| {
         }
         11 => {
             let limits = TemporalIntervalConsumeLimits::default();
-            let _ = TemporalIntervalArtifactWire::decode(body);
+            assert_eq!(
+                TemporalIntervalArtifactWire::decode(body).is_ok(),
+                TemporalIntervalArtifactWire::decode(body).is_ok()
+            );
             let _ = TemporalIntervalArtifactWire::consume(body, &limits, &ctx);
             let _ = TemporalIntervalArtifactWire::measure(body, "", &limits, &ctx);
             if let Some((&len, rest)) = body.split_first() {
@@ -115,7 +124,10 @@ fuzz_target!(|data: &[u8]| {
         }
         12 => {
             let limits = TemporalInitialStateConsumeLimits::default();
-            let _ = TemporalInitialStateArtifactWire::decode(body);
+            assert_eq!(
+                TemporalInitialStateArtifactWire::decode(body).is_ok(),
+                TemporalInitialStateArtifactWire::decode(body).is_ok()
+            );
             let _ = TemporalInitialStateArtifactWire::consume(body, &limits);
         }
         _ => {

@@ -15,9 +15,15 @@ fuzz_target!(|data: &[u8]| {
     };
     let (identity, body) = rest.split_at(rest.len().min(usize::from(len)));
     if let Ok(expected) = from_cbor::<ExternalClaimIdentity>(identity) {
-        let _ = ExternalClaimArtifact::from_bytes(body, &expected);
+        assert_eq!(
+            ExternalClaimArtifact::from_bytes(body, &expected).is_ok(),
+            ExternalClaimArtifact::from_bytes(body, &expected).is_ok()
+        );
     }
     if let Ok(expected) = from_cbor::<ExternalColumnIdentity>(identity) {
-        let _ = ExternalColumnClaimArtifact::from_bytes(body, &expected);
+        assert_eq!(
+            ExternalColumnClaimArtifact::from_bytes(body, &expected).is_ok(),
+            ExternalColumnClaimArtifact::from_bytes(body, &expected).is_ok()
+        );
     }
 });

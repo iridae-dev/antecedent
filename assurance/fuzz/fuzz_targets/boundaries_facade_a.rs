@@ -231,7 +231,10 @@ fuzz_target!(|data: &[u8]| {
             }
         }
         14 => {
-            let _ = serde_json::from_slice::<ExactStudyIdentities>(r.rest());
+            assert_eq!(
+                serde_json::from_slice::<ExactStudyIdentities>(r.rest()).is_ok(),
+                serde_json::from_slice::<ExactStudyIdentities>(r.rest()).is_ok()
+            );
         }
         15 | 16 => preference_evidence(&mut r),
         17 => {
@@ -275,10 +278,16 @@ fuzz_target!(|data: &[u8]| {
         }
         23 | 24 => joint_panel_records(&mut r),
         25 => {
-            let _ = serde_json::from_slice::<LocalRatioGaussianRegularization>(r.rest());
+            assert_eq!(
+                serde_json::from_slice::<LocalRatioGaussianRegularization>(r.rest()).is_ok(),
+                serde_json::from_slice::<LocalRatioGaussianRegularization>(r.rest()).is_ok()
+            );
         }
         _ => {
-            let _ = serde_json::from_slice::<NativeExperimentBinding>(r.rest());
+            assert_eq!(
+                serde_json::from_slice::<NativeExperimentBinding>(r.rest()).is_ok(),
+                serde_json::from_slice::<NativeExperimentBinding>(r.rest()).is_ok()
+            );
         }
     }
 });

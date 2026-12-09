@@ -5,5 +5,8 @@ use antecedent_io_core::callback_result_artifact::CallbackResultArtifact;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    let _ = CallbackResultArtifact::from_bytes(data, None);
+    assert_eq!(
+        CallbackResultArtifact::from_bytes(data, None).is_ok(),
+        CallbackResultArtifact::from_bytes(data, None).is_ok()
+    );
 });

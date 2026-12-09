@@ -15,26 +15,41 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let ctx = ExecutionContext::production_default(0);
-    let _ = JointBayesianArtifactWire::decode(data);
+    assert_eq!(
+        JointBayesianArtifactWire::decode(data).is_ok(),
+        JointBayesianArtifactWire::decode(data).is_ok()
+    );
     let _ = JointBayesianArtifactWire::consume_with_limits(
         data,
         JointBayesianConsumeLimits::default(),
         &ctx,
     );
-    let _ = AdmgConditionalArtifactWire::decode(data);
+    assert_eq!(
+        AdmgConditionalArtifactWire::decode(data).is_ok(),
+        AdmgConditionalArtifactWire::decode(data).is_ok()
+    );
     let _ = AdmgConditionalArtifactWire::consume_with_limits(
         data,
         AdmgConditionalConsumeLimits::default(),
         &ctx,
     );
-    let _ = AdmgConditionalObstructionWire::decode(data);
+    assert_eq!(
+        AdmgConditionalObstructionWire::decode(data).is_ok(),
+        AdmgConditionalObstructionWire::decode(data).is_ok()
+    );
     let _ = AdmgConditionalObstructionWire::consume(data, &ctx);
-    let _ = MzTransportArtifactWire::decode(data);
+    assert_eq!(
+        MzTransportArtifactWire::decode(data).is_ok(),
+        MzTransportArtifactWire::decode(data).is_ok()
+    );
     let _ = MzTransportArtifactWire::consume_with_limits(
         data,
         MzTransportConsumeLimits::default(),
         &ctx,
     );
-    let _ = ZTransportArtifactWire::decode(data);
+    assert_eq!(
+        ZTransportArtifactWire::decode(data).is_ok(),
+        ZTransportArtifactWire::decode(data).is_ok()
+    );
     let _ = ZTransportArtifactWire::consume(data, &ctx);
 });
