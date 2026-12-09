@@ -13987,6 +13987,7 @@ class _Execution:
         exact_fit_work_limit: int | None = None,
         temporal_materialization_limits: tuple[int, int, int, int, int] | None = None,
         randomization_test_max_row_visits: int | None = None,
+        id_work_limit: int | None = None,
     ) -> None: ...
     @property
     def available_memory_bytes(self) -> int: ...
@@ -15270,7 +15271,7 @@ class DirectPagPlanHandle:
     def execute(
         self,
         *,
-        steps: int = 1048576,
+        steps: int | None = None,
         retain_resource_stop: bool = False,
         seed: int = 1,
         threads: int | None = None,
@@ -15315,7 +15316,7 @@ def direct_pag_consume(
     expected_result: str,
     expected_program: str,
     *,
-    steps: int = 1048576,
+    steps: int | None = None,
     seed: int = 1,
     threads: int | None = None,
     cancel: CancellationToken | None = None,

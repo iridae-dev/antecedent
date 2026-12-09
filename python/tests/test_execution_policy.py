@@ -110,3 +110,15 @@ def test_work_limits_are_validated_and_leave_positional_fields_in_place():
         "temporal_materialization",
         "randomization_test",
     ]
+
+
+def test_id_work_limit_is_validated_and_follows_the_existing_fields():
+    from antecedent.errors import CausalTypeError, CausalValueError
+
+    assert Execution(id_work_limit=7).id_work_limit == 7
+    with pytest.raises(CausalTypeError):
+        Execution(id_work_limit=1.5)
+    with pytest.raises(CausalValueError):
+        Execution(id_work_limit=-1)
+    fields = [f for f in Execution.__dataclass_fields__ if not f.startswith("_")]
+    assert fields[-1] == "id_work_limit"

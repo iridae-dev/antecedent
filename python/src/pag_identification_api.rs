@@ -40,6 +40,15 @@ fn fail(error: &PagReplayError) -> String {
     RefusalJson::new(code, "pag_identification", detail, &error.to_string()).json()
 }
 
+/// The explicit `steps` as the identification recursion ceiling; without it the execution
+/// policy's ceiling already on `ctx` stands.
+fn with_steps(
+    ctx: antecedent::prelude::ExecutionContext,
+    steps: Option<u64>,
+) -> antecedent::prelude::ExecutionContext {
+    steps.map_or(ctx.clone(), |limit| ctx.with_id_work_limit(limit))
+}
+
 #[pyclass(name = "DirectPagPlanHandle", skip_from_py_object)]
 pub(crate) struct PyDirectPagPlan {
     plan: CompiledPagIdentification,
@@ -65,18 +74,18 @@ impl PyDirectPagPlan {
         crate::errors::unit_support_json(&self.plan.plan_view())
     }
 
-    #[pyo3(signature = (*, steps=1_048_576, retain_resource_stop=false, seed=1, threads=None, cancel=None, memory_bytes=None))]
+    #[pyo3(signature = (*, steps=None, retain_resource_stop=false, seed=1, threads=None, cancel=None, memory_bytes=None))]
     fn execute(
         &self,
         py: Python<'_>,
-        steps: u64,
+        steps: Option<u64>,
         retain_resource_stop: bool,
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
         memory_bytes: Option<u64>,
     ) -> PyResult<Refused<PyDirectPagResult>> {
-        let ctx = context(seed, threads, cancel, memory_bytes).with_id_work_limit(steps);
+        let ctx = with_steps(context(seed, threads, cancel, memory_bytes), steps);
         let plan = &self.plan;
         let run = crate::detach_catch(py, move || {
             Ok(if retain_resource_stop {
@@ -274,21 +283,21 @@ fn direct_pag_compile(
 }
 
 #[pyfunction]
-#[pyo3(signature = (data, expected_result, expected_program, *, steps=1_048_576, seed=1, threads=None, cancel=None, memory_bytes=None))]
+#[pyo3(signature = (data, expected_result, expected_program, *, steps=None, seed=1, threads=None, cancel=None, memory_bytes=None))]
 #[allow(clippy::too_many_arguments, reason = "the retained artifact and execution controls")]
 fn direct_pag_consume(
     py: Python<'_>,
     data: &[u8],
     expected_result: &str,
     expected_program: &str,
-    steps: u64,
+    steps: Option<u64>,
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
     memory_bytes: Option<u64>,
 ) -> PyResult<Refused<PyDirectPagResult>> {
     let program = crate::digest::digest(expected_program, "expected_program")?;
-    let ctx = context(seed, threads, cancel, memory_bytes).with_id_work_limit(steps);
+    let ctx = with_steps(context(seed, threads, cancel, memory_bytes), steps);
     let result = crate::detach_catch(py, move || {
         Ok(consume_pag_identification(data, expected_result, program, &ctx))
     })?;

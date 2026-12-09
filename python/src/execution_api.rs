@@ -71,6 +71,7 @@ pub(crate) fn apply(ctx: &mut ExecutionContext) {
     *ctx = ctx.with_composition_work_limit(policy.context.composition_work_limit());
     *ctx = ctx.with_fit_work_limit(policy.context.fit_work_limit());
     *ctx = ctx.with_exact_fit_work_limit(policy.context.exact_fit_work_limit());
+    *ctx = ctx.with_id_work_limit(policy.context.id_work_limit());
     *ctx =
         ctx.with_temporal_materialization_limits(policy.context.temporal_materialization_limits());
     *ctx = ctx.with_randomization_test_limits(policy.context.randomization_test_limits());
@@ -98,7 +99,7 @@ pub(crate) struct PythonExecution {
 #[pymethods]
 impl PythonExecution {
     #[new]
-    #[pyo3(signature = (*, seed=1, threads=None, memory_bytes=None, cache="bounded", cache_bytes=Some(crate::PY_DEFAULT_CACHE_MAX_BYTES), kernel="auto", cancel=None, on_progress=None, callback_failure_capacity=crate::interrupt::DEFAULT_CALLBACK_FAILURE_CAPACITY, pulse_extrapolation_ranges=None, exposure_probability_work_limit=None, hmc_work_limit=None, composition_work_limit=None, fit_work_limit=None, exact_fit_work_limit=None, temporal_materialization_limits=None, randomization_test_max_row_visits=None))]
+    #[pyo3(signature = (*, seed=1, threads=None, memory_bytes=None, cache="bounded", cache_bytes=Some(crate::PY_DEFAULT_CACHE_MAX_BYTES), kernel="auto", cancel=None, on_progress=None, callback_failure_capacity=crate::interrupt::DEFAULT_CALLBACK_FAILURE_CAPACITY, pulse_extrapolation_ranges=None, exposure_probability_work_limit=None, hmc_work_limit=None, composition_work_limit=None, fit_work_limit=None, exact_fit_work_limit=None, temporal_materialization_limits=None, randomization_test_max_row_visits=None, id_work_limit=None))]
     fn new(
         seed: u64,
         threads: Option<u32>,
@@ -117,6 +118,7 @@ impl PythonExecution {
         exact_fit_work_limit: Option<u64>,
         temporal_materialization_limits: Option<(u64, u64, u64, u64, u64)>,
         randomization_test_max_row_visits: Option<u64>,
+        id_work_limit: Option<u64>,
     ) -> PyResult<Self> {
         crate::catch_ffi(|| {
             if let Some(ranges) = pulse_extrapolation_ranges
@@ -146,6 +148,9 @@ impl PythonExecution {
             }
             if let Some(limit) = exact_fit_work_limit {
                 context = context.with_exact_fit_work_limit(limit);
+            }
+            if let Some(limit) = id_work_limit {
+                context = context.with_id_work_limit(limit);
             }
             if let Some((max_offsets, max_work, max_bytes, max_graph_nodes, max_graph_edges)) =
                 temporal_materialization_limits
