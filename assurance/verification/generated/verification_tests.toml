@@ -1431,8 +1431,20 @@ why = "Independent finite enumeration; deliberately owed and excluded from engin
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_artifact_producers.rs"
+evidence_assertion = "external_feedback_export_equals_the_compiled_family"
+basis = ["returns"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_artifact_producers.rs"
 evidence_assertion = "external_feedback_report_equals_the_compiled_family"
 basis = ["declares", "returns"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_artifact_producers.rs"
+evidence_assertion = "joint_bayesian_fit_equals_the_compiled_family"
+basis = ["returns"]
 fixtures = []
 
 [[test]]
@@ -3613,7 +3625,7 @@ why = "Two plans' sample sizes are the candidates' samples of a bound decision r
 [[test]]
 evidence_test = "crates/antecedent/tests/external_cross_fit_verification.rs"
 evidence_assertion = "the_cross_fitted_aipw_route_matches_doubleml_irm"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5147,43 +5159,43 @@ why = "The two newly compiled validation suites keep the mechanism-refit interva
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_bidirected_edge_proposes_a_latent_cause_and_reports_the_confounding"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_collider_class_proposes_the_added_parent_with_its_obligation"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_decision_under_a_non_bayes_policy_keeps_the_declared_policy_and_no_probabilities"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_discovered_added_parent_composes_stacks_and_decides"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_discovered_reversal_composes_stacks_and_decides"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_lagged_structure_is_refused_by_name"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_new_collider_is_not_a_member_of_the_discovered_class"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5201,19 +5213,19 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_structurally_different_successor_withdraws_what_rests_on_the_superseded_version"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_study_binding_follows_the_structure_of_the_live_mechanisms"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "an_accepted_proposal_adds_the_alternative_and_needs_reidentification"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5225,31 +5237,31 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "an_unchanged_structure_proposes_nothing"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "an_undirected_edge_keeps_the_current_orientation_and_proposes_the_reverse"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "an_unresolved_edge_proposes_nothing_and_is_reported"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "later_validation_never_reuses_earlier_rows_of_any_role"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "retiring_a_version_shared_by_every_candidate_withdraws_the_stacked_claim"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5261,7 +5273,7 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "the_proposal_identity_does_not_depend_on_variable_or_edge_order"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5273,19 +5285,19 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_interventional_verification.rs"
 evidence_assertion = "degenerate_unknown_and_missing_regimes_are_refused_by_name"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_interventional_verification.rs"
 evidence_assertion = "finite_interventional_rows_follow_the_truncated_factorization_weights"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_interventional_verification.rs"
 evidence_assertion = "interventional_rows_separate_observationally_equivalent_structures_by_the_closed_form_weight"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5381,7 +5393,7 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
 evidence_assertion = "the_stack_decides_over_its_structures_with_the_stacking_weights_as_mixture_weights"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5816,6 +5828,13 @@ evidence_test = "crates/antecedent/tests/named_composed_prior.rs"
 evidence_assertion = "a_named_prior_maps_by_name_onto_the_design_and_equals_the_positional_prior"
 basis = ["declares", "returns"]
 fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/named_composed_prior.rs"
+evidence_assertion = "the_conflict_shrink_of_a_reindexed_prior_equals_the_positional_result"
+basis = ["returns"]
+fixtures = []
+why = "The conflict re-shrink is per source and per coordinate, so mapping each source onto the design by name first gives exactly the result of the positional sources in design order."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/native_response_claims_exact.rs"
@@ -7516,14 +7535,14 @@ why = "The compiled discretized linear-Gaussian bridge of the chain `X = 1 + 2 e
 [[test]]
 evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
 evidence_assertion = "a_false_fixed_statement_is_reported_not_honoured"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "fixing the true edge v1 - v2 absent removes it from the result; the full search keeps it"
 
 [[test]]
 evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
 evidence_assertion = "a_fixed_absent_pair_without_a_separating_set_leaves_its_triples_unresolved"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "without a separating set for v0, v2 the triple v0 - v1 - v2 is left unresolved, never a collider"
 
@@ -7537,14 +7556,14 @@ why = "a source sharing rows with the data, one that is disjoint, and one with u
 [[test]]
 evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
 evidence_assertion = "the_scoped_oracle_search_equals_the_full_search_restricted_to_the_scope"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "the class `v0 - v1`, `v1 -> v2`, `v3 -> v2` derived by hand; the scoped result equals the full one"
 
 [[test]]
 evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
 evidence_assertion = "the_scoped_search_runs_the_hand_counted_number_of_depth_zero_tests"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "6 pairs searched in full at depth zero, 3 under a scope that affects one of four variables"
 
