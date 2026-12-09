@@ -170,7 +170,8 @@ impl CompiledCyclicFamilyProgram {
         if ctx.cancellation.is_cancelled() {
             return Err(CyclicArtifactError::Cancelled);
         }
-        let (plans, linear_routes) = compile_plans(request)?;
+        let (plans, linear_routes) =
+            antecedent_core::numerical_admission::with_context(ctx, || compile_plans(request))?;
         let retained_source = previous
             .filter(|previous| same_source(request, &previous.request))
             .and_then(|previous| previous.source.clone());
@@ -685,7 +686,6 @@ fn compile_plans(
                 _ => None,
             };
             if let Some(worlds) = worlds {
-                super::worlds::check_world_count(worlds.len())?;
                 let clamp_sets: Vec<&[_]> = worlds.iter().map(Vec::as_slice).collect();
                 compile_equilibria(model, &clamp_sets)?
             } else {
@@ -800,7 +800,6 @@ fn compile_plans(
         },
         R::System { request } => {
             request.model.validate()?;
-            super::worlds::check_world_count(request.worlds.len())?;
             let clamp_sets: Vec<&[_]> = request.worlds.iter().map(Vec::as_slice).collect();
             compile_equilibria(&request.model, &clamp_sets)?
         }

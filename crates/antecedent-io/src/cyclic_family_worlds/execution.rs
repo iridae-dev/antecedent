@@ -3,11 +3,11 @@ use super::{
     CyclicAction, CyclicArtifactError, CyclicComponentWire, CyclicFamily, CyclicVariables,
     CyclicWorldRequest, CyclicWorldResult, CyclicWorldWire, EquilibriumModel, ExecutionContext,
     GaussianDisturbance, HardClamp, LinearCyclicSpecification, LinearCyclicWire, LinearRouteSet,
-    LinearStructuralMap, MAX_DRAWS, MAX_REQUEST_WORLD_WORK, NonlinearCyclicSpecification,
-    OdePolicy, OdeSystem, SolvePolicy, admit_worlds, budget, compile_equilibria, compile_ode,
+    LinearStructuralMap, MAX_DRAWS, NonlinearCyclicSpecification, OdePolicy, OdeSystem,
+    SolvePolicy, admit_worlds, budget, compile_equilibria, compile_ode,
     evaluate_continuous_time_world, evaluate_linear_worlds, evaluate_linear_worlds_routed,
     evaluate_nonlinear_world, gaussian_equilibrium_peak_bytes, invalid, refused,
-    resolve_cyclic_world, variables_of, world_answer, world_requests,
+    request_world_work_limit, resolve_cyclic_world, variables_of, world_answer, world_requests,
 };
 
 /// Hard-clamp positions and levels of every world, after admission on `family`.
@@ -56,6 +56,7 @@ pub(in crate::cyclic_family_artifact) fn linear_world_plans(
         .map_err(invalid)?;
     let mut routes = LinearRouteSet::new(&map);
     let mut charged = 0_u64;
+    let work_limit = request_world_work_limit();
     let mut plans = Vec::with_capacity(clamp_sets.len());
     for clamps in clamp_sets {
         let nodes: Vec<usize> = clamps.iter().map(|(node, _)| *node).collect();
@@ -65,10 +66,10 @@ pub(in crate::cyclic_family_artifact) fn linear_world_plans(
             continue;
         }
         charged = charged.saturating_add(route_work);
-        if charged > MAX_REQUEST_WORLD_WORK {
+        if charged > work_limit {
             return Err(invalid(format!(
                 "{}{}: cyclic_worlds.work_limit: routing {} distinct clamp sets of a \
-                 {}-variable model exceeds the request work limit of {MAX_REQUEST_WORLD_WORK}. \
+                 {}-variable model exceeds the request work limit of {work_limit}. \
                  Next attempt: fewer distinct clamp sets",
                 antecedent_core::reason_code::PREFIX,
                 antecedent_core::reason_code!("execution_resource_limit"),
