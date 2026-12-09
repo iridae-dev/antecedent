@@ -137,6 +137,12 @@ pub fn query_error_refusals(error: &ObservationQueryError) -> Vec<ExternalRefusa
             (*what).to_owned(),
             "supply a well formed declaration: probabilities in range, distributions that sum to one, named levels",
         )),
+        ObservationQueryError::ResourceLimit { .. } => one(registry_refusal(
+            invalid,
+            antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
+            error.to_string(),
+            "declare a smaller model, or raise the execution's memory or fit work limit",
+        )),
         ObservationQueryError::LevelUnreachable { level, extremum, direction, bound } => {
             let bound = match bound {
                 UnreachableBound::SignalDoesNotMove => "signal_does_not_move",
