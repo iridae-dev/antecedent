@@ -9,8 +9,10 @@ use antecedent_io::recalc_receipt_artifact::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-/// Default most bytes of a sealed ranking payload built, decoded or hashed.
-const DEFAULT_MAX_BYTES: usize = 4 * 1024 * 1024;
+/// Most bytes of a sealed ranking payload built, decoded or hashed under the default context: a
+/// payload carries the policy, the source and the receipt, and 4 MiB holds a policy of tens of
+/// thousands of candidates.
+const BASELINE_MAX_BYTES: usize = 4 * 1024 * 1024;
 /// Byte budget of a conditional ranking: the sealed payload (policy, source and receipt) built,
 /// serialized, decoded or hashed may not exceed it, and a policy whose identifiers alone cannot
 /// fit is refused before any per-candidate work.
@@ -19,9 +21,18 @@ pub struct ConditionalRankingLimits {
     /// Largest payload, in bytes.
     pub max_bytes: usize,
 }
+impl ConditionalRankingLimits {
+    /// The budget `ctx` admits: the default payload size scaled by the context's composition
+    /// work limit and held within its memory limit.
+    #[must_use]
+    pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
+        Self { max_bytes: antecedent_io::context_replay_bound(ctx, BASELINE_MAX_BYTES, 1) }
+    }
+}
 impl Default for ConditionalRankingLimits {
+    /// The budget of a default context ([`Self::in_context`] of an unconfigured one).
     fn default() -> Self {
-        Self { max_bytes: DEFAULT_MAX_BYTES }
+        Self { max_bytes: BASELINE_MAX_BYTES }
     }
 }
 /// Explicit original candidate declaration; the caller owns its sufficiency verdict.

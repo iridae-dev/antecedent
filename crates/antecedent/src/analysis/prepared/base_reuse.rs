@@ -29,8 +29,12 @@ use std::sync::{Arc, Mutex};
 
 use antecedent_core::ExecutionContext;
 
-/// Fits one handle kept. Bounded: the base fits of an execution come before its refuters'
-/// refits, so a full store still holds them; later inputs are computed and not kept.
+/// Fits one handle keeps. This is a retention policy, not a limit on work or a refusal: a fit
+/// not kept is recomputed to the same value, so no result depends on it. It is a count because a
+/// kept fit is a type-erased estimator result whose size the store cannot measure (the
+/// byte-sized per-fit value vectors below are bounded by the context's memory limit). The base
+/// fits of an execution come before its refuters' refits, so a full store still holds them;
+/// later inputs are computed and not kept.
 const CAPACITY: usize = 16;
 
 /// One kept fit: the site that computed it, the digest of its inputs, and its value.

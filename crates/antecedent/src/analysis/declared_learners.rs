@@ -32,7 +32,9 @@ use crate::CausalError;
 use crate::estimator_spec::EstimatorSpec;
 use crate::strategy_table::StaticEstimateInput;
 
-/// Longest declared identity, in bytes.
+/// Longest declared identity, in bytes. The identity enters the program's estimator identity
+/// and the wire form of the estimator spec as a bounded text field; 4096 bytes holds a list of
+/// provider names and their specification digests. It is a representation bound, not a budget.
 const MAX_IDENTITY_BYTES: usize = 4096;
 
 /// The outcome and propensity learners a study fits its cross-fitted estimator with.
