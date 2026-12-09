@@ -11,6 +11,7 @@ from .. import _native
 from .._columns import coerce_fields
 from .._refusal import raise_refusal
 from ..errors import CausalTypeError, CausalValueError
+from ..execution import Execution, resolve_execution
 from ..joint_distribution import ScientificQuantity
 from ..priors import PriorCatalog, _query_estimand
 from ._declarations import BinomialSignal, GaussianMeanSignal, StatePrior, _refusal_type
@@ -103,6 +104,7 @@ def adapt_prior_to_signal(
     transport_policy_id: str | None = None,
     candidate_observation_ids: Sequence[str] = (),
     resolution: int = 1024,
+    execution: Execution | None = None,
 ) -> CheckedPriorSignal:
     """Adapt compatible original posterior rows through Rust's checked adapter.
 
@@ -112,7 +114,8 @@ def adapt_prior_to_signal(
     Transport policy is explicit when populations differ. Shared observations refuse
     both now and later at ranking, including reuse omitted from this declaration.
     Resolution is bounded by the native adapter (1,000,000); total source artifacts
-    and request declarations are bounded to 16 MiB and 64 sources.
+    and request declarations are bounded to 16 MiB and 64 sources. ``execution`` is the
+    :class:`~antecedent.Execution` the adaptation runs under.
     """
     if not isinstance(state, ScientificQuantity):
         raise CausalTypeError("state must be a ScientificQuantity")
@@ -157,7 +160,7 @@ def adapt_prior_to_signal(
         text = json.dumps(request, allow_nan=False)
     except (TypeError, ValueError) as error:
         raise CausalValueError("invalid prior signal declaration") from error
-    native, refusal = _native.adapt_prior_signal(payload, text)
+    native, refusal = resolve_execution(execution)._call(_native.adapt_prior_signal, payload, text)
     raise_refusal(refusal, _refusal_type)
     assert native is not None
     return CheckedPriorSignal._from_native(native, signal, prior_id)
