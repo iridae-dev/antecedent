@@ -79,8 +79,12 @@ pub mod estimator;
 pub mod experimental_fit;
 pub mod external_cyclic_fit;
 pub mod factorial_bernoulli;
+#[doc(hidden)]
+pub mod forward_external;
 pub use antecedent_stats::fitted_regime_q;
 pub use antecedent_stats::longitudinal_policy;
+#[doc(hidden)]
+pub use antecedent_stats::mean_and_sample_variance;
 pub mod frontdoor;
 pub(crate) mod frontdoor_functional;
 pub mod functional_distribution;
@@ -308,6 +312,7 @@ pub use counterfactual_transport::{
 };
 pub use crossfit_aipw::{
     DEFAULT_AIPW_FOLDS, WeightedSupport, build_binary_scores, crossfit_binary_scores,
+    exceedance_indicator,
 };
 pub use crossfit_cache::{CrossfitCacheStats, CrossfitNuisanceCache, NuisanceScopeUse};
 pub use descriptive_comparison::{

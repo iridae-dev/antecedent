@@ -62,6 +62,7 @@ from ._artifact_protocol import (
 from ._digest import canonical_digest
 from ._native import attribute_gap_to_columns as _attribute_gap_to_columns
 from ._native import raw_vs_adjusted as _raw_vs_adjusted
+from ._native import raw_contrast_from_arms as _raw_contrast_from_arms
 from ._native import transform_mean_pair as _transform_mean_pair
 from ._native import transform_raw_arms as _transform_raw_arms
 from ._scientific import ScientificResult
@@ -114,11 +115,6 @@ class ArmSummary:
 
 def _arm(raw: tuple[int, float, float]) -> ArmSummary:
     return ArmSummary(n=raw[0], mean=raw[1], sum_squares=raw[2])
-
-
-def _variance_of_mean(arm: ArmSummary) -> float | None:
-    """``s^2 / n``, the variance of an arm mean under independent sampling."""
-    return arm.sum_squares / (arm.n - 1) / arm.n if arm.n >= 2 else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,6 +234,9 @@ class ReportingTransform:
     intervals: tuple[tuple[float, float] | None, ...] = ()
     interval_calibration: Mapping[str, Any] | None = None
     claim: Literal["point_only"] = "point_only"
+    #: Delta-method standard error of each scale, as computed in Rust (``None`` without a
+    #: covariance).
+    standard_errors: tuple[float | None, ...] = ()
 
     def explain(self) -> str:
         """The transformed values and whether a covariance (and so a standard error) exists."""
@@ -271,10 +270,7 @@ class ReportingTransform:
 
     def standard_error(self, scale: str) -> float | None:
         """Delta-method standard error of one scale, or ``None`` without a covariance."""
-        if self.covariance is None:
-            return None
-        i = self.scales.index(scale)
-        return math.sqrt(max(self.covariance[i][i], 0.0))
+        return self.standard_errors[self.scales.index(scale)]
 
 
 def _floats(name: str, values: Iterable[Any]) -> list[float]:
@@ -357,10 +353,11 @@ def _transform(
         list[float] | None,
         list[tuple[float, float] | None],
         str | None,
+        list[float | None],
     ],
     unavailable: tuple[str, str] | None,
 ) -> ReportingTransform:
-    values, gradients, covariance, intervals, slot = raw
+    values, gradients, covariance, intervals, slot, standard_errors = raw
     k = len(values)
     rows = (
         None
@@ -375,6 +372,7 @@ def _transform(
         covariance_unavailable=unavailable if rows is None else None,
         intervals=tuple(None if i is None else (i[0], i[1]) for i in intervals),
         interval_calibration=None if slot is None else json.loads(slot),
+        standard_errors=tuple(standard_errors),
     )
 
 
@@ -538,9 +536,10 @@ def replay_descriptive_comparison(
         isinstance(adjusted_se, int | float) and math.isfinite(adjusted_se) and adjusted_se >= 0
     ):
         raise _bad("adjusted_standard_error must be a non-negative number or null")
-    difference = active.mean - control.mean
-    va, vc = _variance_of_mean(active), _variance_of_mean(control)
-    se = None if va is None or vc is None else math.sqrt(va + vc)
+    difference, se = _raw_contrast_from_arms(
+        (active.n, active.mean, active.sum_squares),
+        (control.n, control.mean, control.sum_squares),
+    )
     if (
         body["raw_difference"] != difference
         or body["raw_standard_error"] != se

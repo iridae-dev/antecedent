@@ -340,7 +340,10 @@ def test_origin_scoped_learners_supply_a_forward_temporal_average_effect():
     outcome = ant.analyze(data, graph=graph, query=query, learners=learners, estimator="aipw")
     assert outcome.refusal is None
     assert outcome.answer.value == pytest.approx(2.0)
+    # The identification and its adjustment set are the compiler's, not a Python claim.
     assert outcome.value.identification.adjustment_set == ("z",)
+    assert outcome.value.identification.status == "NonparametricallyIdentified"
+    assert outcome.value.identification.derivation_step_count >= 1
     receipts = outcome.value.provenance["fold_receipts"]
     assert receipts
     assert len({item.origin for item in receipts}) == len(receipts)
@@ -357,3 +360,74 @@ def test_origin_scoped_learners_supply_a_forward_temporal_average_effect():
     with pytest.raises(CausalUnsupportedError, match="temporal AIPW or DML") as caught:
         ant.analyze(data, graph=graph, query=query, learners=learners, estimator="dr_learner")
     assert caught.value.reason_code == "option_not_applicable"
+
+
+def test_origin_windows_and_fit_checks_are_native_refusals():
+    from antecedent.external_learners import OriginScopedLearner
+
+    registry = ProviderRegistry()
+    registry.register("series", _SeriesMean())
+    learner = OriginScopedLearner(registry, "series", "regression")
+    times = [0, 1, 2, 3]
+    with pytest.raises(ValueError, match="strictly increasing"):
+        learner.fit_at_origins([[1.0]] * 4, [1, 3, 1, 3], times, [2, 1])
+    with pytest.raises(ValueError, match="needs history and a row after it"):
+        learner.fit_at_origins([[1.0]] * 4, [1, 3, 1, 3], times, [3])
+    with pytest.raises(ValueError, match="only after the origin"):
+        fc.fit_origin(
+            learner, [[1.0]] * 4, [1, 3, 1, 3], origin=1, times=times, history=[0, 1], predict=[1]
+        )
+
+
+def _temporal_study(*, clip=None, rows=40):
+    from antecedent.external_learners import OriginScopedLearner, OriginScopedLearners
+    from antecedent.query import AverageEffect
+
+    registry = ProviderRegistry()
+    registry.register("outcome", _SeriesMean())
+    registry.register("treatment", _SeriesMean())
+    learners = OriginScopedLearners(
+        OriginScopedLearner(registry, "outcome", "regression"),
+        OriginScopedLearner(registry, "treatment", "binary_probability"),
+        propensity_clip=clip,
+    )
+    arms = [float(i % 2) for i in range(rows)]
+    data = {
+        "z": [float(i) for i in range(rows)],
+        "t": arms,
+        "y": [1 + 2 * arm for arm in arms],
+        "time": list(range(rows)),
+    }
+    graph = [("z", "t"), ("z", "y"), ("t", "y")]
+    return data, graph, AverageEffect("t", "y"), learners
+
+
+def test_the_temporal_propensity_clip_defaults_to_the_library_and_can_be_declared():
+    data, graph, query, learners = _temporal_study()
+    default = ant.analyze(data, graph=graph, query=query, learners=learners, estimator="aipw")
+    assert default.refusal is None
+    data, graph, query, learners = _temporal_study(clip=0.2)
+    clipped = ant.analyze(data, graph=graph, query=query, learners=learners, estimator="aipw")
+    assert clipped.refusal is None
+    assert clipped.answer.value == pytest.approx(2.0)
+
+
+def test_a_forward_plan_with_fewer_than_two_scored_rows_is_refused_by_the_native_route():
+    import numpy as np
+
+    from antecedent import _native
+
+    with pytest.raises(ValueError, match="at least two"):
+        _native.forward_external_effect(
+            ["t", "y"],
+            [np.array([0.0, 1.0]), np.array([1.0, 2.0])],
+            [("t", "y")],
+            "t",
+            "y",
+            "aipw",
+            np.array([1.0]),
+            np.array([2.0]),
+            control_mean=np.array([1.0]),
+            treated_mean=np.array([2.0]),
+            propensity=np.array([0.5]),
+        )

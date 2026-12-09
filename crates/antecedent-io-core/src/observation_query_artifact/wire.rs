@@ -703,7 +703,97 @@ fn optional_levels_close(
     }
 }
 
+/// The reading of an evidence-requirement result on the log scale: whether its Bayes factor
+/// is representable and the log factor the query implies.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EvidenceReading {
+    /// `finite`, `overflow`, `underflow`, `infinite`, `zero`, `not_needed`, `not_applicable`
+    /// or `unavailable`.
+    pub status: &'static str,
+    /// The natural log of the Bayes factor, when it is defined.
+    pub log_factor: Option<f64>,
+}
+
+/// Whether a Bayes factor is representable: `overflow` at infinity, `underflow` at zero.
+#[doc(hidden)]
+#[must_use]
+pub fn bayes_factor_range_status(factor: f64) -> &'static str {
+    if factor.is_infinite() {
+        "overflow"
+    } else if factor == 0.0 {
+        "underflow"
+    } else {
+        "finite"
+    }
+}
+
 impl ObservationResultWire {
+    /// The log-scale reading of an evidence-requirement result under the query that asked for
+    /// it; `None` for a result that is not one or whose query is absent or of another kind
+    /// (a required Bayes factor reads only under its own query).
+    #[doc(hidden)]
+    #[must_use]
+    pub fn evidence_reading(
+        &self,
+        query: Option<&ObservationQueryWire>,
+    ) -> Option<EvidenceReading> {
+        match self {
+            Self::RequiredBayesFactor { factor_bits, already_satisfied } => {
+                let Some(ObservationQueryWire::RequiredBayesFactor {
+                    prior_bits, level_bits, ..
+                }) = query
+                else {
+                    return None;
+                };
+                let log_factor = if *already_satisfied {
+                    0.0
+                } else {
+                    let prior = f64::from_bits(*prior_bits);
+                    let level = f64::from_bits(*level_bits);
+                    (level.ln() - (-level).ln_1p()) - (prior.ln() - (-prior).ln_1p())
+                };
+                Some(EvidenceReading {
+                    status: bayes_factor_range_status(f64::from_bits(*factor_bits)),
+                    log_factor: Some(log_factor),
+                })
+            }
+            Self::RequiredObservations { bayes_factor_bits, .. } => {
+                let factor = bayes_factor_bits.map(f64::from_bits);
+                let (status, log_factor) = match (factor, query) {
+                    (None, Some(ObservationQueryWire::RequiredObservationsBinarySignal { .. })) => {
+                        ("not_needed", None)
+                    }
+                    (None, _) => ("not_applicable", None),
+                    (
+                        Some(value),
+                        Some(ObservationQueryWire::RequiredObservationsBinarySignal {
+                            direction,
+                            rate_given_hypothesis_bits,
+                            rate_given_complement_bits,
+                            ..
+                        }),
+                    ) => {
+                        let h = f64::from_bits(*rate_given_hypothesis_bits);
+                        let c = f64::from_bits(*rate_given_complement_bits);
+                        let (num, den) =
+                            if direction == "raise" { (h, c) } else { (1.0 - h, 1.0 - c) };
+                        if den == 0.0 {
+                            ("infinite", None)
+                        } else if num == 0.0 {
+                            ("zero", None)
+                        } else {
+                            (bayes_factor_range_status(value), Some(num.ln() - den.ln()))
+                        }
+                    }
+                    (Some(_), _) => ("unavailable", None),
+                };
+                Some(EvidenceReading { status, log_factor })
+            }
+            _ => None,
+        }
+    }
+
     /// Whether this stored result is the replay of `replayed`: the same variant, exactly
     /// equal discrete fields and numbers within [`OBSERVATION_REPLAY`].
     #[must_use]

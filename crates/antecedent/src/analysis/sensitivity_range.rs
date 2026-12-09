@@ -982,6 +982,29 @@ impl ArmCounts {
     }
 }
 
+/// The empirical strata of a supplemental sample, for a caller that holds the sample itself
+/// rather than a prepared study: `columns` are the treatment, the outcome and then the
+/// adjustment set, in rows that must all be finite. The strata are the ones the compiled
+/// marginal sensitivity route reads on a study's own rows.
+///
+/// # Errors
+///
+/// `Unsupported` for a non-finite value, no rows, a treatment outside the query's two levels,
+/// a stratum missing an arm, or a stratum or outcome count beyond the model's reading.
+#[doc(hidden)]
+pub fn msm_strata_of_columns(
+    columns: &[Vec<f64>],
+    control: f64,
+    active: f64,
+) -> Result<Vec<MsmStratum>, CausalError> {
+    if columns.iter().any(|column| column.iter().any(|v| !v.is_finite())) {
+        return Err(CausalError::Unsupported {
+            message: "the empirical marginal sensitivity model needs a finite sample",
+        });
+    }
+    empirical_strata(columns, control, active)
+}
+
 /// The empirical strata of `columns` (treatment, outcome, then the adjustment set): one per
 /// distinct adjustment value, in order of first appearance, with mass `count / rows`,
 /// propensity `treated / count` and the empirical outcome law of each arm.

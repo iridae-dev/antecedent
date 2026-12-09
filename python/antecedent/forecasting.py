@@ -14,11 +14,12 @@ from __future__ import annotations
 import copy
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from itertools import pairwise
 from typing import Any, Literal
 
 from . import predictive_assessment as pa
 from ._digest import canonical_digest
+from ._native import check_origin_fit as _check_origin_fit
+from ._native import origin_windows_after as _origin_windows_after
 from .errors import CausalValueError
 from .extensibility import (
     FoldPolicy,
@@ -384,12 +385,7 @@ def fit_origin(
     history_rows = tuple(int(index) for index in history)
     predicted_rows = tuple(int(index) for index in predict)
     clock = [int(time) for time in times]
-    if not history_rows or not predicted_rows:
-        raise CausalValueError("an origin needs history and a row after it")
-    if any(clock[index] > origin for index in history_rows):
-        raise CausalValueError("history must end at the origin")
-    if any(clock[index] <= origin for index in predicted_rows):
-        raise CausalValueError("predictions are only after the origin")
+    _check_origin_fit(clock, int(origin), list(history_rows), list(predicted_rows))
     rows = [list(map(float, row)) for row in x]
     target = [float(value) for value in y]
     fitted = learner.fit(
@@ -415,12 +411,9 @@ def fit_at_origins(
     """Fit one origin at a time. Each origin predicts every row strictly after it."""
     clock = [int(time) for time in times]
     cuts = [int(origin) for origin in origins]
-    if any(left >= right for left, right in pairwise(cuts)):
-        raise CausalValueError("origins must be strictly increasing")
+    windows = _origin_windows_after(clock, cuts)
     fits = []
-    for origin in cuts:
-        history = [index for index, time in enumerate(clock) if time <= origin]
-        predict = [index for index, time in enumerate(clock) if time > origin]
+    for origin, history, predict in windows:
         fits.append(
             fit_origin(
                 learner,

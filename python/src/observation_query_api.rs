@@ -76,16 +76,6 @@ fn bits_levels(values: &[(String, u64)]) -> Json {
     Json::Array(values.iter().map(|(l, p)| json!([l, f64::from_bits(*p)])).collect())
 }
 
-fn bayes_factor_range_status(factor: f64) -> &'static str {
-    if factor.is_infinite() {
-        "overflow"
-    } else if factor == 0.0 {
-        "underflow"
-    } else {
-        "finite"
-    }
-}
-
 fn result_json(result: &ObservationResultWire, query: Option<&ObservationQueryWire>) -> Json {
     match result {
         ObservationResultWire::Conditional {
@@ -193,26 +183,14 @@ fn result_json(result: &ObservationResultWire, query: Option<&ObservationQueryWi
         }),
         ObservationResultWire::RequiredBayesFactor { factor_bits, already_satisfied } => {
             let factor = f64::from_bits(*factor_bits);
-            let log_factor = match query {
-                Some(ObservationQueryWire::RequiredBayesFactor {
-                    prior_bits, level_bits, ..
-                }) => {
-                    let prior = f64::from_bits(*prior_bits);
-                    let level = f64::from_bits(*level_bits);
-                    if *already_satisfied {
-                        0.0
-                    } else {
-                        (level.ln() - (-level).ln_1p()) - (prior.ln() - (-prior).ln_1p())
-                    }
-                }
-                _ => return Json::Null,
+            let Some(reading) = result.evidence_reading(query) else {
+                return Json::Null;
             };
-            let status = bayes_factor_range_status(factor);
             json!({
                 "kind": "required_bayes_factor",
-                "factor": if status == "finite" { Some(factor) } else { None },
-                "factor_status": status,
-                "log_factor": log_factor,
+                "factor": if reading.status == "finite" { Some(factor) } else { None },
+                "factor_status": reading.status,
+                "log_factor": reading.log_factor,
                 "already_satisfied": already_satisfied,
             })
         }
@@ -223,34 +201,9 @@ fn result_json(result: &ObservationResultWire, query: Option<&ObservationQueryWi
             bayes_factor_bits,
         } => {
             let factor = bayes_factor_bits.map(f64::from_bits);
-            let (status, log_factor) = match (factor, query) {
-                (None, Some(ObservationQueryWire::RequiredObservationsBinarySignal { .. })) => {
-                    ("not_needed", None)
-                }
-                (None, _) => ("not_applicable", None),
-                (
-                    Some(value),
-                    Some(ObservationQueryWire::RequiredObservationsBinarySignal {
-                        direction,
-                        rate_given_hypothesis_bits,
-                        rate_given_complement_bits,
-                        ..
-                    }),
-                ) => {
-                    let h = f64::from_bits(*rate_given_hypothesis_bits);
-                    let c = f64::from_bits(*rate_given_complement_bits);
-                    let (num, den) = if direction == "raise" { (h, c) } else { (1.0 - h, 1.0 - c) };
-                    if den == 0.0 {
-                        ("infinite", None)
-                    } else if num == 0.0 {
-                        ("zero", None)
-                    } else {
-                        let status = bayes_factor_range_status(value);
-                        (status, Some(num.ln() - den.ln()))
-                    }
-                }
-                (Some(_), _) => ("unavailable", None),
-            };
+            let reading = result.evidence_reading(query);
+            let (status, log_factor) =
+                reading.map_or(("unavailable", None), |r| (r.status, r.log_factor));
             json!({
                 "kind": "required_observations", "observations": observations,
                 "value": f64::from_bits(*value_bits), "already_satisfied": already_satisfied,
@@ -935,6 +888,15 @@ fn count_fitted_observation_interval(
     })
 }
 
+/// `(mean, sample standard deviation)` of one quantity's draws, divisor `n - 1`.
+#[pyfunction]
+#[allow(clippy::needless_pass_by_value)]
+fn draws_spread(values: Vec<f64>) -> PyResult<(f64, f64)> {
+    antecedent::estimate::mean_and_sample_variance(&values)
+        .map(|(mean, variance)| (mean, variance.sqrt()))
+        .ok_or_else(|| crate::value_err("a spread needs at least two draws"))
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(count_fitted_observation_build, module)?)?;
     module.add_function(wrap_pyfunction!(count_fitted_observation_point, module)?)?;
@@ -959,5 +921,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     )?)?;
     module.add_function(wrap_pyfunction!(observation_query_unsupported, module)?)?;
     module.add_function(wrap_pyfunction!(observation_query_consume, module)?)?;
+    module.add_function(wrap_pyfunction!(draws_spread, module)?)?;
     Ok(())
 }

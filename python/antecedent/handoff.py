@@ -30,6 +30,7 @@ from ._artifact_protocol import (
 )
 from ._deprecation import accessor_deprecated
 from ._digest import canonical_digest
+from ._native import exceedance_outcome as _exceedance_outcome
 from .errors import CausalError, CausalTypeError
 from .estimation import IdentifyResult
 from .extensibility import FoldPolicy, ProviderRefusal, ProviderValueRefusal
@@ -272,21 +273,21 @@ class AdjustmentHandoff:
 
             functional = coerce_outcome_functional(self.outcome_functional)
             if functional is not None:
-                y = np.asarray(cols["Y"])
                 if functional["kind"] in ("exceedance", "exceedance_grid"):
-                    # NaN compares false to every threshold, but an unknown outcome
-                    # is not a known non-event. Preserve it for the caller.
-                    missing_y = np.not_equal(y, y)
-
-                    def event(threshold: float) -> np.ndarray:
-                        return np.where(missing_y, np.nan, (y > threshold).astype(float))
-
-                    if functional["kind"] == "exceedance":
-                        cols["Y"] = event(float(cast(float, functional["threshold"])))
-                    else:
-                        cols["Y"] = np.column_stack(
-                            [event(c) for c in cast(list[float], functional["thresholds"])]
-                        )
+                    # Rust owns the event; an unknown outcome stays unknown, not a non-event.
+                    thresholds = (
+                        [float(cast(float, functional["threshold"]))]
+                        if functional["kind"] == "exceedance"
+                        else [float(c) for c in cast(list[float], functional["thresholds"])]
+                    )
+                    events = _exceedance_outcome(
+                        [float(v) for v in np.asarray(cols["Y"], dtype=float)], thresholds
+                    )
+                    cols["Y"] = (
+                        np.asarray(events[0])
+                        if functional["kind"] == "exceedance"
+                        else np.column_stack([np.asarray(e) for e in events])
+                    )
         if self.target_weights is not None:
             weights = np.asarray(self.target_weights, dtype=float)
             if (

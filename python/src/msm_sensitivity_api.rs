@@ -70,18 +70,20 @@ fn strata_of(strata: Vec<StratumTuple>) -> Vec<MsmStratum> {
         .collect()
 }
 
+/// The analysis settings; an omitted grid size or tolerance is the library default.
 fn spec_of(
     lambda_max: f64,
-    grid_points: usize,
+    grid_points: Option<usize>,
     decision_threshold: Option<f64>,
-    tolerance: f64,
+    tolerance: Option<f64>,
     sampling_composition: Option<String>,
 ) -> MsmSensitivitySpec {
+    let default = MsmSensitivitySpec::new(lambda_max);
     MsmSensitivitySpec {
         lambda_max,
-        grid_points,
+        grid_points: grid_points.unwrap_or(default.grid_points),
         decision_threshold,
-        tolerance,
+        tolerance: tolerance.unwrap_or(default.tolerance),
         sampling_composition,
     }
 }
@@ -132,16 +134,17 @@ fn result_json(result: &MsmSensitivityResult) -> Value {
 /// a structured refusal.
 #[pyfunction]
 #[pyo3(signature = (
-    strata, lambda_max, grid_points, decision_threshold, tolerance, sampling_composition=None
+    strata, lambda_max, grid_points=None, decision_threshold=None, tolerance=None,
+    sampling_composition=None
 ))]
 #[doc(hidden)]
 fn msm_sensitivity_run(
     py: Python<'_>,
     strata: Vec<StratumTuple>,
     lambda_max: f64,
-    grid_points: usize,
+    grid_points: Option<usize>,
     decision_threshold: Option<f64>,
-    tolerance: f64,
+    tolerance: Option<f64>,
     sampling_composition: Option<String>,
 ) -> PyResult<(Option<String>, Option<String>)> {
     let spec =
@@ -178,9 +181,9 @@ fn msm_sensitivity_artifact_run<'py>(
     py: Python<'py>,
     strata: Vec<StratumTuple>,
     lambda_max: f64,
-    grid_points: usize,
+    grid_points: Option<usize>,
     decision_threshold: Option<f64>,
-    tolerance: f64,
+    tolerance: Option<f64>,
     effect_json: &str,
     point_quantities_json: &str,
     actions_json: &str,
@@ -233,8 +236,51 @@ fn msm_sensitivity_artifact_run<'py>(
     Ok((bytes.map(|bytes| PyBytes::new(py, &bytes)), refusal))
 }
 
+/// The empirical strata of a supplemental sample as stratum tuples. `columns` are the
+/// treatment, the outcome and then the adjustment set; `control` and `active` are the query's
+/// two treatment levels. The sample's bytes are admitted against the call's memory budget.
+#[pyfunction]
+#[pyo3(signature = (columns, control, active, *, memory_limit_bytes=None, cancel=None))]
+#[doc(hidden)]
+fn msm_empirical_strata(
+    columns: Vec<numpy::PyReadonlyArray1<'_, f64>>,
+    control: f64,
+    active: f64,
+    memory_limit_bytes: Option<u64>,
+    cancel: Option<crate::PyCancellationToken>,
+) -> PyResult<Vec<StratumTuple>> {
+    let mut ctx = crate::py_execution_context_cancel(0, 1, cancel);
+    if memory_limit_bytes.is_some() && ctx.memory_limit_bytes().is_none() {
+        ctx = ctx.with_memory_limit(memory_limit_bytes);
+    }
+    let bytes = columns
+        .iter()
+        .try_fold(0_u64, |total, column| total.checked_add(column.as_array().len() as u64 * 16))
+        .ok_or_else(|| crate::value_err("input size overflow"))?;
+    let _hold = ctx.acquire_admission(0, bytes).map_err(|e| crate::value_err(e.to_string()))?;
+    let columns: Vec<Vec<f64>> =
+        columns.iter().map(|c| c.as_array().iter().copied().collect()).collect();
+    let strata =
+        antecedent::analysis::sensitivity_range::msm_strata_of_columns(&columns, control, active)
+            .map_err(crate::py_err)?;
+    Ok(strata
+        .into_iter()
+        .map(|s| {
+            (
+                s.mass,
+                s.propensity,
+                s.treated.values,
+                s.treated.probabilities,
+                s.control.values,
+                s.control.probabilities,
+            )
+        })
+        .collect())
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(msm_sensitivity_run, module)?)?;
+    module.add_function(wrap_pyfunction!(msm_empirical_strata, module)?)?;
     module.add_function(wrap_pyfunction!(msm_sensitivity_artifact_run, module)?)?;
     Ok(())
 }

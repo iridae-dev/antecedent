@@ -103,7 +103,7 @@ def declared_learner_ate(
     treatment: Any,
     *,
     identity: str,
-    folds: int = 5,
+    folds: int | None = None,
     weights: NDArray[np.float64] | None = None,
     seed: int = 1,
     cancel: Any | None = None,
@@ -122,7 +122,41 @@ def declared_learner_ate(
     list[float] | None,
     list[tuple[int, Any, Any]],
     list[float] | None,
+    tuple[str, str, int, int],
 ]: ...
+def forward_origin_windows(times: list[int]) -> list[tuple[int, list[int], list[int]]]: ...
+def origin_windows_after(
+    times: list[int], origins: list[int]
+) -> list[tuple[int, list[int], list[int]]]: ...
+def check_origin_fit(
+    times: list[int], origin: int, history: list[int], predict: list[int]
+) -> None: ...
+def forward_arm_histories(
+    treatment: list[float], history: list[int]
+) -> tuple[list[int], list[int]] | None: ...
+def forward_series_frame(
+    names: list[str], columns: Sequence[NDArray[np.float64]], treatment: str, outcome: str
+) -> tuple[list[int], list[int]]: ...
+def forward_external_effect(
+    names: Sequence[str],
+    columns: Sequence[NDArray[np.float64]],
+    edges: Sequence[tuple[str, str]],
+    treatment_name: str,
+    outcome_name: str,
+    estimator: str,
+    treatment: NDArray[np.float64],
+    outcome: NDArray[np.float64],
+    *,
+    control_mean: NDArray[np.float64] | None = None,
+    treated_mean: NDArray[np.float64] | None = None,
+    propensity: NDArray[np.float64] | None = None,
+    treatment_hat: NDArray[np.float64] | None = None,
+    outcome_hat: NDArray[np.float64] | None = None,
+    propensity_clip: float | None = None,
+    seed: int = 1,
+    cancel: Any | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[float, float, list[str], tuple[str, str, int, int]]: ...
 def temporal_response_spec() -> dict[str, Any]:
     """Supported temporal-response query policy from Rust ``TemporalResponseSpec::support``."""
 
@@ -7120,6 +7154,10 @@ def raw_vs_adjusted(
     float,
 ]: ...
 def attribute_gap_to_columns() -> None: ...
+def exceedance_outcome(outcome: list[float], thresholds: list[float]) -> list[list[float]]: ...
+def raw_contrast_from_arms(
+    active: tuple[int, float, float], control: tuple[int, float, float]
+) -> tuple[float, float | None]: ...
 def transform_mean_pair(
     mean_active: float,
     mean_control: float,
@@ -7133,6 +7171,7 @@ def transform_mean_pair(
     list[float] | None,
     list[tuple[float, float] | None],
     str | None,
+    list[float | None],
 ]: ...
 def transform_raw_arms(
     outcome: list[float],
@@ -7150,6 +7189,7 @@ def transform_raw_arms(
         list[float] | None,
         list[tuple[float, float] | None],
         str | None,
+        list[float | None],
     ],
 ]: ...
 def adaptive_policy_search(
@@ -7204,11 +7244,19 @@ def learned_joint_transport_scope(
 def msm_sensitivity_run(
     strata: list[tuple[float, float, list[float], list[float], list[float], list[float]]],
     lambda_max: float,
-    grid_points: int,
-    decision_threshold: float | None,
-    tolerance: float,
+    grid_points: int | None = None,
+    decision_threshold: float | None = None,
+    tolerance: float | None = None,
     sampling_composition: str | None = None,
 ) -> tuple[str | None, str | None]: ...
+def msm_empirical_strata(
+    columns: list[NDArray[np.float64]],
+    control: float,
+    active: float,
+    *,
+    memory_limit_bytes: int | None = None,
+    cancel: Any | None = None,
+) -> list[tuple[float, float, list[float], list[float], list[float], list[float]]]: ...
 def graph_selection_imputation_interval() -> str: ...
 def graph_selection_imputation_run(
     names: list[str],
@@ -7246,24 +7294,25 @@ def mnar_sensitivity_run(
     model: str | None,
     loading_treated: float,
     loading_control: float,
-    estimator: str,
     lower: float,
     upper: float,
-    grid_points: int,
-    level: float,
     decisions: list[tuple[str, float]],
-    tolerance: float,
+    estimator: str | None = None,
+    grid_points: int | None = None,
+    level: float | None = None,
+    tolerance: float | None = None,
     covariates: list[list[float]] = ...,
-    bootstrap_replicates: int = 200,
+    bootstrap_replicates: int | None = None,
     seed: int = 0,
     sampling_composition: str | None = None,
 ) -> tuple[str | None, str | None]: ...
+def mnar_target_refusal(target_population: bool, outcome_functional: bool) -> str | None: ...
 def msm_sensitivity_artifact_run(
     strata: list[tuple[float, float, list[float], list[float], list[float], list[float]]],
     lambda_max: float,
-    grid_points: int,
+    grid_points: int | None,
     decision_threshold: float | None,
-    tolerance: float,
+    tolerance: float | None,
     effect_json: str,
     point_quantities_json: str,
     actions_json: str,
@@ -10865,6 +10914,7 @@ def observation_query_pair(
     *,
     cancel: CancellationToken | None = None,
 ) -> tuple[tuple[str, bytes] | None, str | None]: ...
+def draws_spread(values: list[float]) -> tuple[float, float]: ...
 def observation_query_threshold(
     handle: PreparedCompositionHandle,
     request_json: str,

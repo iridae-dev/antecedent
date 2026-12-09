@@ -659,6 +659,24 @@ pub(crate) fn thresholds_of(functional: &OutcomeFunctional) -> Vec<Option<f64>> 
     }
 }
 
+/// The exceedance event `1{y > threshold}` of each outcome as a 0/1 value. An unknown outcome is
+/// not a known non-event: a `NaN` stays `NaN`, so a consumer sees the row as missing.
+#[doc(hidden)]
+#[must_use]
+pub fn exceedance_indicator(y: &[f64], threshold: f64) -> Vec<f64> {
+    y.iter()
+        .map(|&yi| {
+            if yi.is_nan() {
+                f64::NAN
+            } else if yi > threshold {
+                1.0
+            } else {
+                0.0
+            }
+        })
+        .collect()
+}
+
 fn transform_outcome(y: &[f64], threshold: Option<f64>) -> Vec<f64> {
     match threshold {
         None => y.to_vec(),
@@ -736,6 +754,15 @@ mod tests {
     use antecedent_core::StreamDomain;
 
     use super::*;
+
+    #[test]
+    fn an_unknown_outcome_is_not_a_known_non_event() {
+        let events = exceedance_indicator(&[0.5, f64::NAN, 2.0], 1.0);
+        assert_eq!(events[0], 0.0);
+        assert!(events[1].is_nan());
+        assert_eq!(events[2], 1.0);
+    }
+
     use crate::aipw::AipwAte;
     use antecedent_core::{
         AverageEffectQuery, CausalSchemaBuilder, ExecutionContext, MeasurementSpec, RoleHint,

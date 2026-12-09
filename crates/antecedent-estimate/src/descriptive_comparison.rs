@@ -435,6 +435,18 @@ pub struct RawContrast {
 }
 
 impl RawContrast {
+    /// The contrast of two arm summaries: the difference of the means and the Welch standard
+    /// error, or the typed reason an arm is too small. Re-deriving a stored contrast from its
+    /// arm sufficient statistics goes through here, as does building one from rows.
+    #[must_use]
+    pub fn from_arms(active: ArmSummary, control: ArmSummary) -> Self {
+        let se = match (active.variance_of_mean(), control.variance_of_mean()) {
+            (Some(va), Some(vc)) => Availability::Available((va + vc).sqrt()),
+            _ => Availability::Unavailable(arm_too_small()),
+        };
+        Self { active, control, difference: active.mean - control.mean, se }
+    }
+
     /// The raw arm means as a pair, with the independent-groups covariance
     /// `diag(s1^2/n1, s0^2/n0)` (zero cross term: two disjoint groups of one sample).
     #[must_use]
@@ -493,12 +505,7 @@ pub fn raw_contrast(
             ),
         ));
     }
-    let (active, control) = (ArmSummary::of(&active), ArmSummary::of(&control));
-    let se = match (active.variance_of_mean(), control.variance_of_mean()) {
-        (Some(va), Some(vc)) => Availability::Available((va + vc).sqrt()),
-        _ => Availability::Unavailable(arm_too_small()),
-    };
-    Ok(RawContrast { active, control, difference: active.mean - control.mean, se })
+    Ok(RawContrast::from_arms(ArmSummary::of(&active), ArmSummary::of(&control)))
 }
 
 /// Accounted width of one `f64` outcome and one `f64` treatment.
@@ -735,6 +742,19 @@ mod tests {
     use antecedent_core::execution::AdmissionPool;
 
     use super::*;
+
+    #[test]
+    fn a_contrast_from_arm_summaries_is_the_contrast_of_the_rows() {
+        let y = [1.0, 2.0, 4.0, 3.0, 7.0, 8.0];
+        let t = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        let rows = raw_contrast(&y, &t, &ctx).unwrap();
+        let again = RawContrast::from_arms(rows.active, rows.control);
+        assert_eq!(rows, again);
+        let one = ArmSummary { n: 1, mean: 2.0, m2: 0.0 };
+        assert!(RawContrast::from_arms(one, rows.control).se.available().is_none());
+    }
+
 
     fn mean(values: &[f64]) -> f64 {
         values.iter().copied().sum::<f64>() / values.len() as f64

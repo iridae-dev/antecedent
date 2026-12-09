@@ -53,6 +53,8 @@ pub use wire::{
     DependentMeasurementWire, MeasuredSlotWire, ObservationQueryWire, ObservationResultWire,
     RedrawPriorWire, RedrawTargetWire, RetainedMechanismWire,
 };
+#[doc(hidden)]
+pub use wire::{EvidenceReading, bayes_factor_range_status};
 use wire::{level_bits, real_refs};
 
 use antecedent_contract::{

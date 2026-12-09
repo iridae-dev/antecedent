@@ -352,11 +352,9 @@ class ParameterDraws:
 
     def spread(self, quantity: str) -> tuple[float, float]:
         """``(mean, sample standard deviation)`` of one quantity over the draws."""
-        column = self.column(quantity)
-        n = len(column)
-        mean = math.fsum(column) / n
-        variance = math.fsum((v - mean) ** 2 for v in column) / (n - 1)
-        return mean, math.sqrt(variance)
+        from ._native import draws_spread
+
+        return draws_spread(list(self.column(quantity)))
 
 
 @dataclass(frozen=True, slots=True)

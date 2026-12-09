@@ -527,6 +527,24 @@ impl GammaPoissonPosterior {
         exposure * post.shape / post.rate * (1.0 + exposure / post.rate)
     }
 
+    /// The largest count a tabulated predictive mass function covers by default: the
+    /// predictive mean plus eight predictive standard deviations plus ten. The negative
+    /// binomial predictive has a geometric upper tail, so the mass beyond this bound is
+    /// negligible for a table; a caller that needs the tail exactly reads the cdf instead.
+    #[must_use]
+    pub fn predictive_table_bound(&self, exposure: f64) -> u64 {
+        let mean = self.predictive_mean(exposure);
+        let sd = self.predictive_variance(exposure).sqrt();
+        // A non-negative finite bound; a non-finite one saturates to the cast's limits.
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a non-negative count bound; the float cast saturates"
+        )]
+        let bound = (mean + 8.0 * sd + 10.0) as u64;
+        bound
+    }
+
     /// `P(Y ≤ y)` for a new count over `exposure`.
     ///
     /// # Errors
@@ -562,6 +580,16 @@ impl GammaPoissonPosterior {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_predictive_table_bound_covers_the_mean_and_its_tail() {
+        let prior = GammaHyperparameters { shape: 2.0, rate: 1.0 };
+        let posterior = GammaPoissonPosterior::from_counts(prior, &[3, 5, 4], None).unwrap();
+        let top = posterior.predictive_table_bound(2.0);
+        assert!(top as f64 > posterior.predictive_mean(2.0));
+        assert!(posterior.predictive_cdf(top, 2.0).unwrap() > 0.999_999);
+    }
+
     use crate::prior::PriorSpec;
 
     fn beta_set(alpha: f64, beta: f64) -> PriorSet {

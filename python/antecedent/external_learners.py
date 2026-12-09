@@ -280,6 +280,9 @@ class ExternalAteEstimate:
     #: Out-of-fold treatment propensity of each analysed row, when the fit keeps an AIPW
     #: score table (set by :func:`analyze_ate`; the direct entries leave it ``None``).
     propensity: tuple[float, ...] | None = None
+    #: The compiled identification as ``(status, method, assumption_count, derivation_steps)``,
+    #: set by :func:`analyze_ate` and the direct entries from the study the estimate ran in.
+    identification: tuple[str, str, int, int] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -404,7 +407,7 @@ def analyze_ate(
     outcome_name: str,
     *,
     learners: Learners,
-    folds: int = 5,
+    folds: int | None = None,
     weights: Any | None = None,
     fold_policy: FoldPolicy | str = FoldPolicy.HOST_OWNED,
     estimator: Literal["dml", "aipw", "dr_learner", "causal_forest"] = "dml",
@@ -444,7 +447,7 @@ def _fit_static_ate(
     *,
     outcome: ExternalLearner,
     treatment: ExternalLearner,
-    folds: int,
+    folds: int | None,
     weights: Any | None,
     fold_policy: FoldPolicy | str,
     estimator: Literal["dml", "aipw", "dr_learner", "causal_forest"],
@@ -476,6 +479,7 @@ def _fit_static_ate(
         cate_se,
         receipts,
         propensity,
+        identification,
     ) = _native.declared_learner_ate(
         names,
         raw_columns,
@@ -511,6 +515,7 @@ def _fit_static_ate(
         tuple(receipts),
         policy,
         None if propensity is None else tuple(propensity),
+        tuple(identification),
     )
 
 
@@ -521,11 +526,11 @@ _ANALYZE = (
 
 
 def _study_replacement(
-    estimator: str, score: str = "aipw", *, folds: int = 5, weights: Any = None
+    estimator: str, score: str = "aipw", *, folds: int | None = None, weights: Any = None
 ) -> str:
     selector = "aipw" if estimator == "dml" and score == "aipw" else estimator
     study = _ANALYZE.format(estimator=selector)
-    if folds != 5 or weights is not None or (estimator == "dml" and score == "aipw"):
+    if folds is not None or weights is not None or (estimator == "dml" and score == "aipw"):
         return (
             "antecedent.external_learners.analyze_ate with learners=Learners(outcome, treatment) "
             f"and estimator={estimator!r}, score={score!r}, folds={folds!r}, preserving weights and execution, "
@@ -542,7 +547,7 @@ def dml_ate(
     *,
     outcome: ExternalLearner,
     treatment: ExternalLearner,
-    folds: int = 5,
+    folds: int | None = None,
     weights: Any | None = None,
     fold_policy: FoldPolicy | str = FoldPolicy.HOST_OWNED,
     estimator: Literal["dml", "aipw", "dr_learner", "causal_forest"] = "dml",
@@ -587,7 +592,7 @@ def _direct_ate(
     *,
     outcome: ExternalLearner,
     treatment: ExternalLearner,
-    folds: int = 5,
+    folds: int | None = None,
     weights: Any | None = None,
     fold_policy: FoldPolicy | str = FoldPolicy.HOST_OWNED,
     estimator: Literal["dml", "aipw", "dr_learner", "causal_forest"] = "dml",
@@ -620,7 +625,7 @@ def aipw_ate(
     """
     _deprecation.compiled_wrapper_deprecated(
         "antecedent.external_learners.aipw_ate",
-        _study_replacement("aipw", folds=kwargs.get("folds", 5), weights=kwargs.get("weights")),
+        _study_replacement("aipw", folds=kwargs.get("folds"), weights=kwargs.get("weights")),
     )
     return _direct_ate(data, edges, treatment_name, outcome_name, estimator="aipw", **kwargs)
 
@@ -635,7 +640,7 @@ def dr_learner_ate(
     _deprecation.compiled_wrapper_deprecated(
         "antecedent.external_learners.dr_learner_ate",
         _study_replacement(
-            "dr_learner", folds=kwargs.get("folds", 5), weights=kwargs.get("weights")
+            "dr_learner", folds=kwargs.get("folds"), weights=kwargs.get("weights")
         ),
     )
     return _direct_ate(data, edges, treatment_name, outcome_name, estimator="dr_learner", **kwargs)
@@ -652,7 +657,7 @@ def causal_forest_ate(
     _deprecation.compiled_wrapper_deprecated(
         "antecedent.external_learners.causal_forest_ate",
         _study_replacement(
-            "causal_forest", folds=kwargs.get("folds", 5), weights=kwargs.get("weights")
+            "causal_forest", folds=kwargs.get("folds"), weights=kwargs.get("weights")
         ),
     )
     return _direct_ate(
@@ -776,6 +781,8 @@ class OriginScopedLearners:
 
     outcome: OriginScopedLearner
     treatment: OriginScopedLearner
+    #: Overlap clip of the temporal AIPW propensity; ``None`` is the library default.
+    propensity_clip: float | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.outcome, OriginScopedLearner) or not isinstance(
@@ -932,7 +939,7 @@ def _analysis_result(
     estimator: str,
     method: str,
     adjustment: Sequence[str],
-    assumptions: Sequence[Any],
+    identification: tuple[str, str, int, int],
     provenance: Mapping[str, Any],
     query: Any,
     cate: tuple[float, ...] | None = None,
@@ -946,13 +953,14 @@ def _analysis_result(
         ValidationView,
     )
 
+    status, identification_method, assumption_count, derivation_step_count = identification
     return AnalysisResult(
         identification=IdentificationView(
-            status="NonparametricallyIdentified",
-            method="adjustment",
+            status=status,
+            method=identification_method,
             adjustment_set=tuple(adjustment),
-            assumption_count=len(assumptions),
-            derivation_step_count=1,
+            assumption_count=assumption_count,
+            derivation_step_count=derivation_step_count,
         ),
         estimate=EstimateView(
             ate=float(point),
@@ -972,14 +980,6 @@ def _analysis_result(
     )
 
 
-def _mean_se(values: Sequence[float]) -> tuple[float, float]:
-    array = np.asarray(values, dtype=np.float64)
-    point = float(array.mean())
-    if array.size < 2:
-        return point, 0.0
-    return point, float(array.std(ddof=1) / np.sqrt(array.size))
-
-
 def _static_result(spec: Mapping[str, Any]) -> Any:
     learners = spec["learners"]
     query = spec["query"]
@@ -993,7 +993,7 @@ def _static_result(spec: Mapping[str, Any]) -> Any:
         query.outcome,
         outcome=learners.outcome,
         treatment=learners.treatment,
-        folds=5,
+        folds=None,
         weights=None,
         fold_policy=FoldPolicy.HOST_OWNED,
         estimator=method,
@@ -1006,7 +1006,7 @@ def _static_result(spec: Mapping[str, Any]) -> Any:
         estimator=effect.estimator,
         method=effect.score,
         adjustment=effect.adjustment_set,
-        assumptions=effect.assumptions,
+        identification=effect.identification,
         provenance={
             "fold_receipts": effect.receipts,
             "fold_ids": effect.fold_ids,
@@ -1024,40 +1024,19 @@ def _static_result(spec: Mapping[str, Any]) -> Any:
 
 def _series_frame(
     data: Mapping[str, Any], query: Any
-) -> tuple[Any, list[int], NDArray[np.float64], tuple[str, ...]]:
+) -> tuple[list[NDArray[np.float64]], list[int], NDArray[np.float64], tuple[str, ...]]:
+    from . import _native
+
     names, columns, n = _columns(data)
-    if query.treatment not in names or query.outcome not in names:
-        raise CausalValueError("treatment and outcome must be columns of the learner study")
-    time_name = "time" if "time" in names else None
-    if time_name is None:
-        times = list(range(n))
-    else:
-        times = []
-        for value in columns[names.index(time_name)]:
-            whole = int(value)
-            if value != whole:
-                raise CausalValueError("time must be whole numbers")
-            times.append(whole)
-    skip = {query.treatment, query.outcome}
-    if time_name is not None:
-        skip.add(time_name)
-    kept = tuple(name for name in names if name not in skip)
+    times, covariates = _native.forward_series_frame(
+        names, columns, query.treatment, query.outcome
+    )
+    kept = tuple(names[index] for index in covariates)
     if kept:
-        matrix = np.column_stack([columns[names.index(name)] for name in kept])
+        matrix = np.column_stack([columns[index] for index in covariates])
     else:
         matrix = np.ones((n, 1), dtype=np.float64)
     return columns, times, matrix, kept
-
-
-def _forward_origins(times: Sequence[int]) -> list[tuple[int, list[int], list[int]]]:
-    ordered = sorted(set(times))
-    windows = []
-    for origin, nxt in zip(ordered, ordered[1:], strict=False):
-        history = [index for index, time in enumerate(times) if time <= origin]
-        predict = [index for index, time in enumerate(times) if time == nxt]
-        if history and predict:
-            windows.append((origin, history, predict))
-    return windows
 
 
 def _temporal_result(spec: Mapping[str, Any]) -> Any:
@@ -1073,100 +1052,83 @@ def _temporal_result(spec: Mapping[str, Any]) -> Any:
             "an origin-scoped series model supplies a temporal AIPW or DML route",
             reason_code="option_not_applicable",
         )
-    columns, times, matrix, adjustment = _series_frame(spec["data"], query)
+    from . import _native
+
+    columns, times, matrix, _covariates = _series_frame(spec["data"], query)
     names = list(spec["data"])
     treatment = columns[names.index(query.treatment)]
     outcome = columns[names.index(query.outcome)]
-    windows = _forward_origins(times)
+    windows = _native.forward_origin_windows(times)
     groups: list[OriginNuisance] = []
-    if method == "aipw":
-        scores: list[float] = []
-        for origin, history, predict in windows:
-            hist0 = [index for index in history if treatment[index] == 0]
-            hist1 = [index for index in history if treatment[index] == 1]
-            if not hist0 or not hist1:
+    scored: list[int] = []
+    keys = (
+        ("control_mean", "treated_mean", "propensity")
+        if method == "aipw"
+        else ("outcome_hat", "treatment_hat")
+    )
+    arrays: dict[str, list[float]] = {key: [] for key in keys}
+    for origin, history, predict in windows:
+        if method == "aipw":
+            arms = _native.forward_arm_histories([float(v) for v in treatment], history)
+            if arms is None:
                 continue
-            m0 = fit_origin(
-                learners.outcome,
-                matrix,
-                outcome,
-                origin=origin,
-                times=times,
-                history=hist0,
-                predict=predict,
-            )
-            m1 = fit_origin(
-                learners.outcome,
-                matrix,
-                outcome,
-                origin=origin,
-                times=times,
-                history=hist1,
-                predict=predict,
-            )
-            propensity = fit_origin(
-                learners.treatment,
-                matrix,
-                treatment,
-                origin=origin,
-                times=times,
-                history=history,
-                predict=predict,
-            )
-            for offset, row in enumerate(predict):
-                e = min(max(propensity.predictions[offset], 1e-6), 1.0 - 1e-6)
-                treated = float(treatment[row])
-                y = float(outcome[row])
-                scores.append(
-                    (m1.predictions[offset] - m0.predictions[offset])
-                    + (treated / e) * (y - m1.predictions[offset])
-                    - ((1.0 - treated) / (1.0 - e)) * (y - m0.predictions[offset])
+            hist0, hist1 = arms
+            fits = tuple(
+                fit_origin(
+                    learner,
+                    matrix,
+                    target,
+                    origin=origin,
+                    times=times,
+                    history=rows,
+                    predict=predict,
                 )
-            groups.append(OriginNuisance(origin, (m0, m1, propensity)))
-        if not scores:
-            raise CausalValueError("the forward plan scored no row")
-        point, se = _mean_se(scores)
-    else:
-        residuals: list[tuple[float, float]] = []
-        for origin, history, predict in windows:
-            y_hat = fit_origin(
-                learners.outcome,
-                matrix,
-                outcome,
-                origin=origin,
-                times=times,
-                history=history,
-                predict=predict,
-            )
-            t_hat = fit_origin(
-                learners.treatment,
-                matrix,
-                treatment,
-                origin=origin,
-                times=times,
-                history=history,
-                predict=predict,
-            )
-            for offset, row in enumerate(predict):
-                residuals.append(
-                    (
-                        float(treatment[row]) - t_hat.predictions[offset],
-                        float(outcome[row]) - y_hat.predictions[offset],
-                    )
+                for learner, target, rows in (
+                    (learners.outcome, outcome, hist0),
+                    (learners.outcome, outcome, hist1),
+                    (learners.treatment, treatment, history),
                 )
-            groups.append(OriginNuisance(origin, (y_hat, t_hat)))
-        if not residuals:
-            raise CausalValueError("the forward plan scored no row")
-        numerator = sum(treated * y for treated, y in residuals)
-        denominator = sum(treated * treated for treated, _y in residuals)
-        if denominator == 0:
-            raise CausalValueError("temporal DML treatment residual has no variation")
-        point = numerator / denominator
-        mean_square = denominator / len(residuals)
-        influence = [
-            (treated * y - point * treated * treated) / mean_square for treated, y in residuals
-        ]
-        se = _mean_se(influence)[1]
+            )
+            m0, m1, propensity = fits
+            arrays["control_mean"].extend(m0.predictions)
+            arrays["treated_mean"].extend(m1.predictions)
+            arrays["propensity"].extend(propensity.predictions)
+        else:
+            fits = tuple(
+                fit_origin(
+                    learner,
+                    matrix,
+                    target,
+                    origin=origin,
+                    times=times,
+                    history=history,
+                    predict=predict,
+                )
+                for learner, target in ((learners.outcome, outcome), (learners.treatment, treatment))
+            )
+            arrays["outcome_hat"].extend(fits[0].predictions)
+            arrays["treatment_hat"].extend(fits[1].predictions)
+        scored.extend(predict)
+        groups.append(OriginNuisance(origin, fits))
+    execution = spec["execution"]
+    point, se, adjustment_set, identification = _native.forward_external_effect(
+        names,
+        columns,
+        _edge_list(spec["graph"]),
+        query.treatment,
+        query.outcome,
+        method,
+        np.asarray([treatment[row] for row in scored], dtype=np.float64),
+        np.asarray([outcome[row] for row in scored], dtype=np.float64),
+        **{key: np.asarray(values, dtype=np.float64) for key, values in arrays.items()},
+        propensity_clip=learners.propensity_clip,
+        **native_controls(
+            execution,
+            seed="seed",
+            cancel="cancel",
+            memory="memory_limit_bytes",
+        ),
+    )
     assumptions = (
         "origin_scoped_fit",
         "forward_only",
@@ -1178,8 +1140,8 @@ def _temporal_result(spec: Mapping[str, Any]) -> Any:
         se=se,
         estimator=method,
         method=score,
-        adjustment=adjustment,
-        assumptions=assumptions,
+        adjustment=adjustment_set,
+        identification=identification,
         provenance={
             "fold_receipts": tuple(groups),
             "assumptions": assumptions,

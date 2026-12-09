@@ -96,6 +96,15 @@ fn raw_vs_adjusted(
     })
 }
 
+/// Re-derive a raw contrast from its stored arm sufficient statistics:
+/// `(difference, Welch SE or None)`.
+#[pyfunction]
+fn raw_contrast_from_arms(active: Arm, control: Arm) -> (f64, Option<f64>) {
+    let summary = |(n, mean, m2): Arm| antecedent::estimate::ArmSummary { n, mean, m2 };
+    let raw = RawContrast::from_arms(summary(active), summary(control));
+    (raw.difference, raw_se(&raw))
+}
+
 /// A column attribution of the gap is always refused.
 #[pyfunction]
 fn attribute_gap_to_columns() -> PyResult<()> {
@@ -107,8 +116,15 @@ fn attribute_gap_to_columns() -> PyResult<()> {
 /// The fourth element holds the equal-tailed delta-method Wald interval of each scale at the
 /// requested level (empty without a level; `None` for a scale without a covariance), and the
 /// fifth the calibration slot (JSON) that annotates those intervals.
-type Transformed =
-    (Vec<f64>, Vec<(f64, f64)>, Option<Vec<f64>>, Vec<Option<(f64, f64)>>, Option<String>);
+/// The sixth holds the delta-method standard error of each scale (`None` without a covariance).
+type Transformed = (
+    Vec<f64>,
+    Vec<(f64, f64)>,
+    Option<Vec<f64>>,
+    Vec<Option<(f64, f64)>>,
+    Option<String>,
+    Vec<Option<f64>>,
+);
 
 fn check_level(level: Option<f64>) -> PyResult<()> {
     match level {
@@ -140,6 +156,7 @@ fn transformed(transform: &ReportingTransform, level: Option<f64>) -> Transforme
         },
         intervals,
         slot,
+        (0..transform.contrasts.len()).map(|i| transform.se(i)).collect(),
     )
 }
 
@@ -199,10 +216,23 @@ fn transform_raw_arms(
     })
 }
 
+/// The exceedance event `1{y > c}` of an outcome at each threshold, one vector per threshold;
+/// a missing outcome stays missing. Handed to an external learner as the outcome column.
+#[pyfunction]
+#[allow(clippy::needless_pass_by_value)]
+fn exceedance_outcome(outcome: Vec<f64>, thresholds: Vec<f64>) -> Vec<Vec<f64>> {
+    thresholds
+        .into_iter()
+        .map(|threshold| antecedent::estimate::exceedance_indicator(&outcome, threshold))
+        .collect()
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(raw_vs_adjusted, module)?)?;
     module.add_function(wrap_pyfunction!(attribute_gap_to_columns, module)?)?;
+    module.add_function(wrap_pyfunction!(raw_contrast_from_arms, module)?)?;
     module.add_function(wrap_pyfunction!(transform_mean_pair, module)?)?;
     module.add_function(wrap_pyfunction!(transform_raw_arms, module)?)?;
+    module.add_function(wrap_pyfunction!(exceedance_outcome, module)?)?;
     Ok(())
 }
