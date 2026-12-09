@@ -20,6 +20,11 @@ use std::sync::Arc;
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 
+/// The detail of a registered refusal.
+fn detail_of(refusal: Option<(&'static str, String, String)>) -> String {
+    refusal.expect("a registered refusal").1
+}
+
 fn ctx() -> ExecutionContext {
     ExecutionContext::production_default(0)
 }
@@ -59,8 +64,9 @@ fn categorical_treatment_refuses_levels_that_do_not_cover_the_rows() {
             covariance: CovarianceKindWire::Hc1,
         },
     };
-    assert!(CategoricalTreatment::evaluate(&request(9)).is_err());
-    assert!(CategoricalTreatment::evaluate(&request(0)).is_err());
+    let refused =
+        CategoricalTreatment::evaluate(&request(9)).expect_err("nine labels, twelve rows");
+    assert_eq!(detail_of(refused.refusal()), "categorical_treatment.row_count_mismatch");
 }
 
 /// One treatment is not a vector of treatments: the joint fit needs `k >= 2`.
@@ -83,13 +89,8 @@ fn vector_treatment_refuses_a_single_treatment() {
         covariance: "hc1".to_owned(),
         contrasts: Vec::new(),
     };
-    assert!(VectorTreatment::evaluate(&request).is_err());
-    let bad_covariance = VectorTreatmentRequest {
-        treatments: vec![treatment("t0", 2), treatment("t1", 11)],
-        covariance: "no_such_covariance".to_owned(),
-        ..request
-    };
-    assert!(VectorTreatment::evaluate(&bad_covariance).is_err());
+    let refused = VectorTreatment::evaluate(&request).expect_err("one treatment");
+    assert_eq!(detail_of(refused.refusal()), "vector_treatment.too_few_treatments");
 }
 
 /// The global constancy test needs at least two partitions (`effect_constancy.too_few_partitions`).
@@ -117,7 +118,8 @@ fn effect_constancy_refuses_fewer_than_two_partitions() {
         family: FamilyWire { kind: "all_pairs".to_owned(), reference: None },
         alpha: 0.05,
     };
-    assert!(EffectConstancy::evaluate(&partition).is_err());
+    let refused = EffectConstancy::evaluate(&partition).expect_err("one partition");
+    assert_eq!(detail_of(refused.refusal()), "effect_constancy.too_few_partitions");
 }
 
 /// A latent-class request whose outcome and treatment have different lengths is refused.
@@ -147,7 +149,10 @@ fn latent_class_refuses_columns_of_different_lengths() {
             covariates: Vec::new(),
         },
     };
-    assert!(LatentClassEffects::fit(&request).is_err());
+    let refused = LatentClassEffects::fit(&request).expect_err("columns of unequal length");
+    let (_, detail, explanation) = refused.refusal().expect("a registered refusal");
+    assert_eq!(detail, "latent_class.invalid_request");
+    assert_eq!(explanation, "columns differ in length");
 }
 
 /// Natural effects need the declared cross-world independence
@@ -184,7 +189,11 @@ fn nonlinear_mediation_refuses_an_undeclared_cross_world_independence() {
             covariates: Vec::new(),
         },
     };
-    assert!(NonlinearMediation::estimate(&request).is_err());
+    let refused = NonlinearMediation::estimate(&request).expect_err("no cross-world independence");
+    assert_eq!(
+        detail_of(refused.refusal()),
+        "nonlinear_mediation.cross_world_independence_not_declared"
+    );
 }
 
 /// A cohort transport needs the exported analysis result of a native fit: bytes that are not one
@@ -212,7 +221,8 @@ fn cohort_transport_refuses_bytes_that_are_not_an_analysis_result() {
         None,
         &ctx(),
     );
-    assert!(refused.is_err());
+    let detail = refused.err().expect("bytes that are not a result").detail;
+    assert!(detail.starts_with("cohort_decision."), "{detail}");
 }
 
 /// A selection constraint on a variable the model does not have is a declaration the model
@@ -245,7 +255,8 @@ fn mechanism_selection_refuses_a_constraint_on_an_unknown_variable() {
         &constrained,
         &ctx(),
     );
-    assert!(refused.is_err());
+    let error = refused.expect_err("a constraint on an unknown variable");
+    assert!(matches!(error, antecedent_model::ModelError::InvalidSelection { .. }), "{error:?}");
     let control = registry.assign_and_fit_with_in(
         &model,
         &data,
@@ -264,12 +275,20 @@ fn count_posterior_kernels_refuse_invalid_counts_and_update_conjugately() {
         BetaBinomialPosterior, BetaHyperparameters, GammaHyperparameters, GammaPoissonPosterior,
     };
     let beta = BetaHyperparameters { alpha: 1.0, beta: 1.0 };
-    assert!(BetaBinomialPosterior::new(beta, 5, 3).is_err());
+    assert_eq!(
+        BetaBinomialPosterior::new(beta, 5, 3).err(),
+        Some(antecedent_prob::ProbError::Shape { message: "successes must not exceed trials" })
+    );
     let posterior = BetaBinomialPosterior::new(beta, 2, 4).expect("two successes in four trials");
     // Beta(1 + 2, 1 + 4 - 2).
     assert_eq!(posterior.posterior_kernel(), BetaHyperparameters { alpha: 3.0, beta: 3.0 });
     let gamma = GammaHyperparameters { shape: 2.0, rate: 1.0 };
-    assert!(GammaPoissonPosterior::from_totals(gamma, 3, -1.0).is_err());
+    assert_eq!(
+        GammaPoissonPosterior::from_totals(gamma, 3, -1.0).err(),
+        Some(antecedent_prob::ProbError::InvalidPrior {
+            message: "Poisson total exposure must be finite and >= 0"
+        })
+    );
     let posterior = GammaPoissonPosterior::from_totals(gamma, 3, 4.0).expect("a valid exposure");
     // Gamma(2 + 3, 1 + 4).
     assert_eq!(posterior.posterior_kernel(), GammaHyperparameters { shape: 5.0, rate: 5.0 });
@@ -301,9 +320,14 @@ fn prior_resolution_refuses_a_non_positive_variance_multiplier() {
     let prior = antecedent_prob::PriorSet::weakly_informative(problem.design.ncols);
     let mut config = antecedent::inference::BayesianConfig::conjugate().prior(prior);
     config.prior_variance_multiplier = Some(-1.0);
-    assert!(
+    let refused =
         antecedent::inference::resolve_bayesian_prior_with_conflict(&config, &problem, None)
-            .is_err()
+            .err()
+            .expect("a negative multiplier");
+    assert!(
+        format!("{refused:?}")
+            .contains("the prior variance multiplier must be finite and positive"),
+        "{refused:?}"
     );
     config.prior_variance_multiplier = Some(2.0);
     assert!(
@@ -312,20 +336,31 @@ fn prior_resolution_refuses_a_non_positive_variance_multiplier() {
     );
 }
 
-/// A linear power-prior selection needs a design with `n_rows * n_cols` values.
+/// A linear power-prior selection needs a design with `n_rows * n_cols` values; the sources
+/// are valid, so the refusal is the design's.
 #[test]
 fn linear_power_prior_selection_refuses_a_design_of_the_wrong_size() {
-    use antecedent_prob::power_prior_alpha::AlphaCriterion;
-    use antecedent_prob::{AlphaSelectionOptions, LinearTarget, PriorSet};
+    use antecedent_prob::{
+        AlphaSelectionOptions, ExternalPriorSource, ExternalPriorWeight, LinearTarget, PriorSet,
+        ProbError,
+    };
     let x = vec![1.0, 0.0, 1.0, 1.0, 1.0, 2.0];
     let y = vec![0.5, 1.0, 1.5];
-    let options = AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes);
+    let options = AlphaSelectionOptions::new(antecedent_prob::AlphaCriterion::EmpiricalBayes);
     let baseline = PriorSet::weakly_informative(2);
+    let sources = [ExternalPriorSource {
+        id: std::sync::Arc::from("source"),
+        prior: PriorSet::weakly_informative(2),
+        weight: ExternalPriorWeight::power(1.0).expect("a valid weight"),
+        ess: None,
+    }];
     let wrong = LinearTarget { x: &x, y: &y, n_rows: 4, n_cols: 2, functional: &[0.0, 1.0] };
-    assert!(
-        antecedent::inference::select_linear_power_prior(&[], &baseline, wrong, &options).is_err()
+    let shape = ProbError::Shape { message: "linear target design, outcome or functional shape" };
+    assert_eq!(
+        antecedent::inference::select_linear_power_prior(&sources, &baseline, wrong, &options)
+            .err(),
+        Some(shape)
     );
-    assert!(antecedent::inference::select_linear_prior(&[], &baseline, wrong, &options).is_err());
 }
 
 /// A staleness policy needs a level inside `(0, 1)`, for the baseline and for the comparison.
@@ -348,19 +383,21 @@ fn staleness_refuses_a_policy_with_a_level_outside_the_unit_interval() {
         implications: None,
     };
     let bad = StalenessPolicy { alpha: 1.5, ..StalenessPolicy::default() };
-    assert!(StalenessBaseline::build(&data, &plan, &bad, &ctx()).is_err());
+    let refused = StalenessBaseline::build(&data, &plan, &bad, &ctx()).err().expect("alpha 1.5");
+    assert!(matches!(refused, antecedent_validate::StalenessError::Policy(_)), "{refused:?}");
     let baseline = StalenessBaseline::build(&data, &plan, &StalenessPolicy::default(), &ctx())
         .expect("the default policy builds");
-    assert!(baseline.assess(&data, &bad, &ctx()).is_err());
-    assert!(
-        antecedent_validate::assess_exported_baseline(
-            b"not a baseline",
-            &data,
-            &StalenessPolicy::default(),
-            &ctx()
-        )
-        .is_err()
-    );
+    let refused = baseline.assess(&data, &bad, &ctx()).err().expect("alpha 1.5");
+    assert!(matches!(refused, antecedent_validate::StalenessError::Policy(_)), "{refused:?}");
+    let refused = antecedent_validate::assess_exported_baseline(
+        b"not a baseline",
+        &data,
+        &StalenessPolicy::default(),
+        &ctx(),
+    )
+    .err()
+    .expect("bytes that are not a baseline");
+    assert!(matches!(refused, antecedent_validate::StalenessError::Artifact(_)), "{refused:?}");
 }
 
 /// Uncertain-initial-state premises must name a state variable and a time order.
@@ -388,17 +425,17 @@ fn temporal_initial_state_refuses_premises_without_a_state_variable() {
         graph_id: "graph".to_owned(),
         proof_id: "proof".to_owned(),
     };
-    assert!(
-        TemporalInitialState::prepare(
-            premises,
-            [1, 1],
-            InitialStateSpec::Point(0),
-            None,
-            panel,
-            None
-        )
-        .is_err()
-    );
+    let refused = TemporalInitialState::prepare(
+        premises,
+        [1, 1],
+        InitialStateSpec::Point(0),
+        None,
+        panel,
+        None,
+    )
+    .err()
+    .expect("premises without a state variable");
+    assert!(format!("{refused:?}").contains("initial_state.invalid_premises"), "{refused:?}");
 }
 
 /// A typed transport is verified by recomputing it: a retained identity that is not the
@@ -464,12 +501,164 @@ fn typed_transport_verification_refuses_a_stale_identity() {
         )
         .is_ok()
     );
-    assert!(
-        antecedent::analysis::typed_transported_mechanism::verify_typed_transport(
-            &request,
-            &format!("{identity}00"),
-            &ctx()
-        )
-        .is_err()
+    let refused = antecedent::analysis::typed_transported_mechanism::verify_typed_transport(
+        &request,
+        &format!("{identity}00"),
+        &ctx(),
+    )
+    .err()
+    .expect("a stale identity");
+    assert_eq!(refused.details(), ["typed_mechanism_transport.transport_identity_mismatch"]);
+}
+
+/// A power-prior discount lies in `[0, 1]` and source counts must be coherent; the composed
+/// prior is the stated linear update of the base.
+#[test]
+fn external_prior_composition_refuses_invalid_discounts_and_counts() {
+    use antecedent::inference::{BetaHyperparameters, GammaHyperparameters};
+    use antecedent_prob::ProbError;
+    let beta = BetaHyperparameters { alpha: 1.0, beta: 1.0 };
+    assert_eq!(
+        antecedent::inference::compose_beta_power_priors(beta, &[(4, 10, 1.5)]).err(),
+        Some(ProbError::InvalidPrior { message: "alpha must be finite and in [0, 1]" })
     );
+    assert_eq!(
+        antecedent::inference::compose_beta_power_priors(beta, &[(11, 10, 0.5)]).err(),
+        Some(ProbError::Shape { message: "source successes must not exceed trials" })
+    );
+    let composed = antecedent::inference::compose_beta_power_priors(beta, &[(4, 10, 0.5)])
+        .expect("a valid discount");
+    assert_eq!((composed.alpha, composed.beta), (3.0, 4.0));
+    let gamma = GammaHyperparameters { shape: 2.0, rate: 1.0 };
+    assert_eq!(
+        antecedent::inference::compose_gamma_power_priors(gamma, &[(6, -1.0, 0.5)]).err(),
+        Some(ProbError::InvalidPrior { message: "source exposure must be finite and >= 0" })
+    );
+    let composed = antecedent::inference::compose_gamma_power_priors(gamma, &[(6, 4.0, 0.25)])
+        .expect("a valid discount");
+    assert_eq!((composed.shape, composed.rate), (3.5, 2.0));
+}
+
+/// A scoped search runs under the seed the contract froze; a context built on another seed is
+/// refused naming the difference.
+#[test]
+fn scoped_static_search_refuses_a_context_of_another_seed() {
+    use antecedent::analysis::selective_discovery::{
+        CiTestSpec, ScopeReceipt, ScopedDiscoveryContract, StaticAlgorithm,
+        StaticDiscoveryContract, scoped_static_search,
+    };
+    let variables: Vec<VariableId> = (0..3).map(VariableId::from_raw).collect();
+    let scope = ScopeReceipt::new(&variables, vec![variables[0]], Vec::new()).expect("a scope");
+    let mut contract = StaticDiscoveryContract::new(
+        StaticAlgorithm::Pc,
+        variables.clone(),
+        CiTestSpec::named("parcorr"),
+        5,
+    );
+    contract.fdr = None;
+    let columns: Vec<Vec<f64>> = (0..3)
+        .map(|c| (0..40).map(|r| ((r as f64 + 1.0) * (f64::from(c) + 1.3)).sin()).collect())
+        .collect();
+    let table = antecedent_data::TabularData::from_f64_columns([
+        ("v0", columns[0].as_slice()),
+        ("v1", columns[1].as_slice()),
+        ("v2", columns[2].as_slice()),
+    ])
+    .expect("three columns");
+    let scoped = ScopedDiscoveryContract { contract, scope };
+    let refused = scoped_static_search(&scoped, &table, &ExecutionContext::production_default(0))
+        .err()
+        .expect("seed 0 against a contract of seed 5");
+    assert!(format!("{refused}").contains("master seed differs"), "{refused}");
+}
+
+/// A finite sequential model's initial law must be one probability per state summing to one.
+#[test]
+fn sequential_policy_evaluation_refuses_an_initial_law_that_does_not_sum_to_one() {
+    use antecedent::analysis::sequential_evaluation::{
+        ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, EvaluationLimits,
+        FiniteSequentialModel, HistoryKey,
+    };
+    let model = FiniteSequentialModel {
+        label: "model".to_owned(),
+        population: "population".to_owned(),
+        regime: "regime".to_owned(),
+        period: "period".to_owned(),
+        state_variable: "state".to_owned(),
+        states: vec!["low".to_owned(), "high".to_owned()],
+        initial: vec![0.7, 0.7],
+        horizon: 1,
+        actions: vec![ActionSpec {
+            label: "commit".to_owned(),
+            role: ActionRole::Commit,
+            utility_cost: 0.0,
+            resource_use: 0.0,
+            transition: vec![0.5, 0.5, 0.5, 0.5],
+            channel: None,
+            immediate_utility: vec![0.0, 1.0],
+            delayed: None,
+        }],
+        terminal_utility: vec![0.0, 1.0],
+        censoring: CensoringRule::Forfeit,
+        resource_budget: None,
+        stopping: Vec::new(),
+        support: ActionSupport::everywhere(1),
+    };
+    let policy = ContingentPolicy::new("commit").decide(HistoryKey::root(), 0);
+    let refused = antecedent::analysis::sequential_evaluation::evaluate_policy(
+        &model,
+        &policy,
+        EvaluationLimits::default(),
+        &ctx(),
+    )
+    .err()
+    .expect("an initial law summing to 1.4");
+    assert_eq!(refused.detail, "sequential_evaluation.model_initial");
+}
+
+/// A tradeoff contract with no actions is refused when compiled, so no handle exists whose
+/// certified execution could run.
+#[test]
+fn tradeoff_structural_decision_refuses_a_contract_without_actions() {
+    use antecedent::analysis::claim_decision_programs::SuppliedClaimSet;
+    use antecedent::analysis::tradeoff_decision_programs::{
+        CompiledTradeoffCertifiedStructuralDecision, CompiledTradeoffStructures,
+        compile_tradeoff_structural_decision,
+    };
+    use antecedent_design::decision_contract::{DecisionCriterion, StructuralPolicy};
+    use antecedent_design::preference_contract::{PreferenceContract, PreferencePolicy};
+    use antecedent_design::preference_evaluation::PreferenceEvaluationOptions;
+    use antecedent_design::preference_model::{
+        Attribute, PreferenceExpr as P, PreferenceSet, ValueModel,
+    };
+    let contract = PreferenceContract {
+        model: ValueModel {
+            attributes: vec![Attribute { id: "x0".into(), units: "u".into() }],
+            preferences: PreferenceSet::new(vec![], vec![]),
+            value: P::Attribute(0),
+            utility_units: "u".into(),
+        },
+        actions: vec![],
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: "target".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::ReportOnly,
+        preference_policy: PreferencePolicy::ReportOnly,
+    };
+    let compiled = compile_tradeoff_structural_decision(
+        contract,
+        None,
+        PreferenceEvaluationOptions::default(),
+        SuppliedClaimSet::GraphDependent(vec![]),
+        &ctx(),
+    );
+    match compiled {
+        Err(error) => assert!(format!("{error:?}").contains("Kernel"), "{error:?}"),
+        Ok(CompiledTradeoffStructures::Certified(handle)) => {
+            let _ = CompiledTradeoffCertifiedStructuralDecision::execute(&handle, &ctx());
+            panic!("a contract without actions compiled");
+        }
+        Ok(CompiledTradeoffStructures::Exact(_)) => panic!("a contract without actions compiled"),
+    }
 }

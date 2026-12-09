@@ -43,12 +43,8 @@ use antecedent_identify::{
     PopulationFactor, TransportCertificate, TransportFormula, TransportIdentification,
 };
 use antecedent_io::IoError;
-use antecedent_io::adaptive_inference_result_artifact::{
-    AdaptiveInferenceResultArtifact, compute_adaptive_result,
-};
-use antecedent_io::choice_inference_result_artifact::{
-    ChoiceInferenceResultArtifact, compute_choice_result,
-};
+use antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact;
+use antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact;
 use antecedent_io::cyclic_family_artifact::{CyclicFamilyAnswer, CyclicFamilyRequest};
 use antecedent_io::cyclic_system_artifact::{CyclicArtifactError, CyclicExecutionRequest};
 use antecedent_io::joint_bayesian_transport_artifact::JointBayesianArtifactWire;
@@ -315,14 +311,35 @@ fn s1_adaptive_inference_refuses_an_unsupported_paradigm_and_an_undeclared_look(
     assert_eq!(refused.detail, PARADIGM_NOT_SUPPORTED_FOR_CELL);
 
     let contract = session.contract();
-    let refused = expect_err(compute_adaptive_result(contract, &stopping(1), &ctx), "stopping");
+    let refused = expect_err(
+        antecedent_io::adaptive_inference_result_artifact::compute_adaptive_result(
+            contract,
+            &stopping(1),
+            &ctx,
+        ),
+        "stopping",
+    );
     assert_eq!(refused.code, "route_not_supported");
     assert_eq!(refused.detail, PARADIGM_NOT_SUPPORTED_FOR_CELL);
     // Only two looks are declared; look 9 is outside the design.
-    let refused = expect_err(compute_adaptive_result(contract, &posterior(9), &ctx), "look 9");
+    let refused = expect_err(
+        antecedent_io::adaptive_inference_result_artifact::compute_adaptive_result(
+            contract,
+            &posterior(9),
+            &ctx,
+        ),
+        "look 9",
+    );
     assert_eq!(refused.code, "invalid_argument");
     assert_eq!(refused.detail, INPUT_INVALID);
-    let computed = expect_ok(compute_adaptive_result(contract, &posterior(1), &ctx), "look 1");
+    let computed = expect_ok(
+        antecedent_io::adaptive_inference_result_artifact::compute_adaptive_result(
+            contract,
+            &posterior(1),
+            &ctx,
+        ),
+        "look 1",
+    );
     assert_eq!(computed.values[..4], outcome.result.values[..4]);
 }
 
@@ -453,12 +470,22 @@ fn s1_choice_inference_refuses_a_route_of_the_other_outcome_structure() {
     assert_eq!(refused.detail, ROUTE_OUTCOME_MISMATCH);
 
     let contract = session.contract();
-    let refused =
-        expect_err(compute_choice_result(contract, &hierarchical(), &ctx), "hierarchical");
+    let refused = expect_err(
+        antecedent_io::choice_inference_result_artifact::compute_choice_result(
+            contract,
+            &hierarchical(),
+            &ctx,
+        ),
+        "hierarchical",
+    );
     assert_eq!(refused.code, "invalid_argument");
     assert_eq!(refused.detail, ROUTE_OUTCOME_MISMATCH);
     let computed = expect_ok(
-        compute_choice_result(contract, &ChoiceRequest::Posterior { look: 0 }, &ctx),
+        antecedent_io::choice_inference_result_artifact::compute_choice_result(
+            contract,
+            &ChoiceRequest::Posterior { look: 0 },
+            &ctx,
+        ),
         "the pooled posterior",
     );
     assert_eq!(computed.values[..2], outcome.result.values[..2]);

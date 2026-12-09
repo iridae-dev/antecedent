@@ -6685,6 +6685,30 @@ kind = "invalid"
 runner = "rust"
 test = "typed_transport_verification_refuses_a_stale_identity"
 
+[[cases]]
+id = "surface.declared_external_prior_composition_refuses_invalid_discounts_and_counts"
+kind = "invalid"
+runner = "rust"
+test = "external_prior_composition_refuses_invalid_discounts_and_counts"
+
+[[cases]]
+id = "surface.declared_scoped_static_search_refuses_a_context_of_another_seed"
+kind = "invalid"
+runner = "rust"
+test = "scoped_static_search_refuses_a_context_of_another_seed"
+
+[[cases]]
+id = "surface.declared_sequential_policy_evaluation_refuses_an_initial_law_that_does_not_sum_to_one"
+kind = "invalid"
+runner = "rust"
+test = "sequential_policy_evaluation_refuses_an_initial_law_that_does_not_sum_to_one"
+
+[[cases]]
+id = "surface.declared_tradeoff_structural_decision_refuses_a_contract_without_actions"
+kind = "invalid"
+runner = "rust"
+test = "tradeoff_structural_decision_refuses_a_contract_without_actions"
+
 [[mutations]]
 id = "surface_prior_variance_multiplier_unchecked"
 file = "crates/antecedent/src/inference.rs"
