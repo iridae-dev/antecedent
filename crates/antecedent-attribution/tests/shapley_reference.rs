@@ -125,10 +125,9 @@ fn null_player_and_symmetric_players_are_recognized() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact values")]
 fn single_player_receives_the_whole_difference() {
     let fixture = fixture();
     let game = fixture.games.iter().find(|g| g.name == "random_1").unwrap();
     let est = run(game, &ShapleyConfig::exact(), false);
-    assert_eq!(est.values[0], game.values[1] - game.values[0]);
+    assert_eq!(est.values[0].to_bits(), (game.values[1] - game.values[0]).to_bits());
 }

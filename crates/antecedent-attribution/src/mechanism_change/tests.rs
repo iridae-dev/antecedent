@@ -52,7 +52,6 @@ fn two_period_data() -> (CompiledCausalModel, TabularData) {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the test checks exact boundary values")]
 #[allow(
     clippy::single_range_in_vec_init,
     reason = "the fixture explicitly supplies one contiguous run"
@@ -91,7 +90,7 @@ fn run_aware_block_stream_is_deterministic_and_keeps_intact_block_behavior() {
         &ctx,
     )
     .unwrap();
-    assert_eq!(static_result[0].p_value, intact[0].p_value);
+    assert_eq!(static_result[0].p_value.to_bits(), intact[0].p_value.to_bits());
     let run = || {
         let mut budget =
             antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
@@ -110,7 +109,7 @@ fn run_aware_block_stream_is_deterministic_and_keeps_intact_block_behavior() {
         .unwrap()[0]
             .p_value
     };
-    assert_eq!(run(), run());
+    assert_eq!(run().to_bits(), run().to_bits());
     assert!(validate_runs(&[0..17, 18..40], 40, &ctx).is_err());
 }
 

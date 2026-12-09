@@ -279,7 +279,6 @@ mod tests {
     use super::*;
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact boundary values")]
     fn segmented_weights_keep_primary_draws_and_primary_stream_position() {
         let ctx = ExecutionContext::for_tests(4);
         let runs = [0..2, 2..5, 5..8];
@@ -298,9 +297,9 @@ mod tests {
         let first = antecedent_kernels::bayesian_bootstrap_weights(&mut primary, 1, false)[0];
         let second = antecedent_kernels::bayesian_bootstrap_weights(&mut primary, 1, false)[0];
         assert_eq!(&actual[0..2], &[first, first]);
-        assert_eq!(actual[4], second);
+        assert_eq!(actual[4].to_bits(), second.to_bits());
         // A block crossing a run boundary gets a separate draw for each further segment.
-        assert_eq!(actual[2], actual[3]);
+        assert_eq!(actual[2].to_bits(), actual[3].to_bits());
         assert_eq!(&actual[5..8], &[actual[5]; 3]);
         assert_ne!(actual[2].to_bits(), first.to_bits());
         assert_ne!(actual[5].to_bits(), second.to_bits());
@@ -313,12 +312,11 @@ mod tests {
         assert_eq!(again, actual);
         let (other, _) = draw(8);
         assert_eq!(&other[0..2], &actual[0..2]);
-        assert_eq!(other[4], actual[4]);
+        assert_eq!(other[4].to_bits(), actual[4].to_bits());
         assert_ne!(other[2].to_bits(), actual[2].to_bits());
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact boundary values")]
     fn block_counts_preserve_mass_and_primary_draw_count_after_splits() {
         let ctx = ExecutionContext::for_tests(4);
         let mut budget = TemporalBudget::new(ctx.temporal_materialization_limits());
@@ -326,7 +324,7 @@ mod tests {
         let counts =
             bootstrap_run_counts(10, 4, &[0..3, 3..7, 7..10], 7, &mut split_rng, &mut budget, &ctx)
                 .unwrap();
-        assert_eq!(counts.iter().sum::<f64>(), 10.0);
+        assert_eq!(counts.iter().sum::<f64>().to_bits(), 10.0_f64.to_bits());
         assert!(counts.iter().all(|n| *n >= 0.0 && n.fract() == 0.0));
         let mut original_rng = CausalRng::from_seed(9);
         for _ in 0..3 {

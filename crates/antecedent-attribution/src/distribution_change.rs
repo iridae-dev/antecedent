@@ -1237,10 +1237,6 @@ mod tests {
     /// The row bootstrap reports estimation uncertainty the permutation-sampling standard error
     /// cannot: exact Shapley has none of the latter (`stderr` is `None`), yet refitting on
     /// resampled 40-row populations moves the contributions.
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact constants: the values compared are representable results, not measurements"
-    )]
     #[test]
     fn fit_uncertainty_is_a_row_bootstrap_of_the_refit_attribution() {
         let (model, data) = two_period_chain_with_noise();
@@ -1265,7 +1261,7 @@ mod tests {
         )
         .unwrap();
         // The point attribution is the ordinary one.
-        assert_eq!(with_fit.total_change, plain.total_change);
+        assert_eq!(with_fit.total_change.to_bits(), plain.total_change.to_bits());
         assert_eq!(with_fit.contributions.len(), plain.contributions.len());
         let fit = with_fit.fit_uncertainty.as_ref().unwrap();
         assert_eq!((fit.replicates, fit.failures), (40, 0));

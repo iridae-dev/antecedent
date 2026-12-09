@@ -599,7 +599,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact boundary values")]
     fn tiny_and_degenerate_variances_are_not_regularized() {
         let empty = Coalition::empty();
         let full = Coalition::from_bits(1);
@@ -608,9 +607,8 @@ mod tests {
         let v0 = measure_value(DifferenceMeasure::VarianceDiff, &empty, 0.0, tiny, None).unwrap();
         let v1 = measure_value(DifferenceMeasure::VarianceDiff, &full, 0.0, larger, None).unwrap();
         assert!((v1 - v0 - 3e-14).abs() < 1e-28);
-        assert_eq!(
-            measure_value(DifferenceMeasure::VarianceDiff, &empty, 0.0, 0.0, None).unwrap(),
-            0.0
+        assert!(
+            measure_value(DifferenceMeasure::VarianceDiff, &empty, 0.0, 0.0, None).unwrap() == 0.0
         );
         let kl =
             measure_value(DifferenceMeasure::GaussianKl, &full, 0.0, larger, Some((0.0, tiny)))
@@ -629,7 +627,7 @@ mod tests {
             observed_change(DifferenceMeasure::GaussianKl, &[0.0, 0.0], &[1.0, 1.0]),
             Err(AttributionError::Stats(_))
         ));
-        assert_eq!(observed_change(DifferenceMeasure::VarianceDiff, &[1.0], &[2.0]).unwrap(), 0.0);
+        assert!(observed_change(DifferenceMeasure::VarianceDiff, &[1.0], &[2.0]).unwrap() == 0.0);
     }
 
     #[test]
