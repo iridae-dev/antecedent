@@ -9,7 +9,7 @@ use std::sync::Arc;
 use antecedent_core::{ExecutionContext, Lag, VariableId};
 use antecedent_data::{LaggedFrame, TimeSeriesData};
 use antecedent_graph::{
-    DenseNodeId, Endpoint, MiddleMark, NodeRef, TemporalPag, TemporalPagReview,
+    DenseNodeId, Endpoint, GraphError, MiddleMark, NodeRef, TemporalPag, TemporalPagReview,
 };
 use antecedent_stats::FdrAdjustment;
 
@@ -202,7 +202,6 @@ fn homologous_pairs(
     // Stationarity: same var-pair and lag-difference, shifted.
     let dx = i64::from(x_lag.raw());
     let dy = i64::from(y_lag.raw());
-    let lag_diff = dx - dy;
     let mut out = Vec::new();
     for shift in 0..=max_lag {
         let xl = dx + i64::from(shift);
@@ -214,7 +213,6 @@ fn homologous_pairs(
         if yl != 0 && xl != 0 {
             continue;
         }
-        let _ = lag_diff;
         // Both lags were just checked to lie in `0..=max_lag`.
         let (Ok(xl), Ok(yl)) = (u32::try_from(xl), u32::try_from(yl)) else {
             continue;
@@ -233,7 +231,39 @@ fn homologous_pairs(
     out
 }
 
-fn apply_remembered_parents(pag: &mut TemporalPag, idx: &NodeIndex, parents: &ParentMemory) {
+/// Orient an existing edge, tolerating only a rejection by the graph's own invariants
+/// (a directed cycle, or an arrowhead into an earlier lag): such an orientation is not
+/// applied and the edge keeps its previous marks. Any other failure is a defect and propagates.
+fn set_marks_unless_rejected(
+    pag: &mut TemporalPag,
+    a: DenseNodeId,
+    b: DenseNodeId,
+    at_a: Endpoint,
+    at_b: Endpoint,
+) -> Result<(), DiscoveryError> {
+    match pag.set_marks(a, b, at_a, at_b) {
+        Ok(()) | Err(GraphError::Cycle { .. } | GraphError::FutureToPast { .. }) => Ok(()),
+        Err(error) => Err(DiscoveryError::from(error)),
+    }
+}
+
+/// Remove an edge that an earlier homologous pair may already have removed.
+fn remove_edge_if_present(
+    pag: &mut TemporalPag,
+    a: DenseNodeId,
+    b: DenseNodeId,
+) -> Result<(), DiscoveryError> {
+    if pag.has_edge(a, b) {
+        pag.remove_edge(a, b)?;
+    }
+    Ok(())
+}
+
+fn apply_remembered_parents(
+    pag: &mut TemporalPag,
+    idx: &NodeIndex,
+    parents: &ParentMemory,
+) -> Result<(), DiscoveryError> {
     for (&tgt_raw, set) in parents {
         let Some(&tgt) = idx.get(&(tgt_raw, 0)) else {
             continue;
@@ -245,10 +275,11 @@ fn apply_remembered_parents(pag: &mut TemporalPag, idx: &NodeIndex, parents: &Pa
             if !pag.has_edge(src, tgt) {
                 continue;
             }
-            let _ = pag.set_marks(src, tgt, Endpoint::Tail, Endpoint::Arrow);
-            let _ = pag.set_middle(src, tgt, MiddleMark::Empty);
+            set_marks_unless_rejected(pag, src, tgt, Endpoint::Tail, Endpoint::Arrow)?;
+            pag.set_middle(src, tgt, MiddleMark::Empty)?;
         }
     }
+    Ok(())
 }
 
 fn contemporaneous_mark_snapshot(
@@ -277,18 +308,19 @@ fn contemporaneous_mark_snapshot(
 fn restore_contemporaneous_marks(
     pag: &mut TemporalPag,
     snap: &[(DenseNodeId, DenseNodeId, Endpoint, Endpoint, MiddleMark)],
-) {
+) -> Result<(), DiscoveryError> {
     for &(a, b, at_a, at_b, mid) in snap {
         if !pag.has_edge(a, b) {
             continue;
         }
-        let _ = pag.set_marks(a, b, at_a, at_b);
-        let _ = pag.set_middle(a, b, mid);
+        set_marks_unless_rejected(pag, a, b, at_a, at_b)?;
+        pag.set_middle(a, b, mid)?;
     }
+    Ok(())
 }
 
 /// End-of-phase: force remaining ambiguous middle marks to `!` (Both).
-fn force_ambiguous_middles_to_both(pag: &mut TemporalPag) {
+fn force_ambiguous_middles_to_both(pag: &mut TemporalPag) -> Result<(), DiscoveryError> {
     let n = pag.node_count();
     for a_raw in 0..n {
         let a = DenseNodeId::from_raw(crate::indexing::dense_u32(a_raw));
@@ -303,9 +335,10 @@ fn force_ambiguous_middles_to_both(pag: &mut TemporalPag) {
             if matches!(e.middle, MiddleMark::Empty | MiddleMark::Both) {
                 continue;
             }
-            let _ = pag.set_middle(a, b, MiddleMark::Both);
+            pag.set_middle(a, b, MiddleMark::Both)?;
         }
     }
+    Ok(())
 }
 
 fn orient_lagged_only(
@@ -317,7 +350,7 @@ fn orient_lagged_only(
 ) -> Result<crate::orientation::RuleDelta, DiscoveryError> {
     let snap = contemporaneous_mark_snapshot(pag, idx, variables);
     let delta = run_lpcmci_orientation(pag, rules, state).map_err(DiscoveryError::from)?;
-    restore_contemporaneous_marks(pag, &snap);
+    restore_contemporaneous_marks(pag, &snap)?;
     Ok(delta)
 }
 
@@ -545,7 +578,7 @@ fn ancestral_removal_phase(
                     let s_def = known_parents_of(pag, idx, y);
                     let n_search = search.iter().filter(|p| !s_def.contains(p)).count();
                     if n_search < p_pc {
-                        let _ = pag.apply_middle(xid, yid, MiddleMark::Right);
+                        pag.apply_middle(xid, yid, MiddleMark::Right)?;
                     } else {
                         has_converged = false;
                         let (separation, tests) = try_side(
@@ -634,7 +667,7 @@ fn ancestral_removal_phase(
 
             for (x, x_lag, y) in to_remove {
                 for (a, b) in homologous_pairs(idx, x, x_lag, y, Lag::CONTEMPORANEOUS, max_lag) {
-                    let _ = pag.remove_edge(a, b);
+                    remove_edge_if_present(pag, a, b)?;
                 }
                 any_removal = true;
             }
@@ -655,7 +688,7 @@ fn ancestral_removal_phase(
     }
     // End-of-phase: force middle marks to `!`, then full orientation including contemporaneous
     // (`prelim_with_collider_rules` / `_rules_all` with `only_lagged=False`).
-    force_ambiguous_middles_to_both(pag);
+    force_ambiguous_middles_to_both(pag)?;
     let _ = run_lpcmci_orientation(pag, &default_lpcmci_rules(), state)
         .map_err(DiscoveryError::from)?;
     Ok(ci_tests)
@@ -680,7 +713,6 @@ fn non_ancestral_removal_phase(
     let rules = prelim_lpcmci_rules();
 
     for p_pc in 0..=max_p {
-        let mut any_removal = false;
         let phase_pag = pag.clone();
         let mut to_remove: Vec<(VariableId, Lag, VariableId)> = Vec::new();
         for &y in variables {
@@ -785,12 +817,10 @@ fn non_ancestral_removal_phase(
         }
         for (x, x_lag, y) in to_remove {
             for (a, b) in homologous_pairs(idx, x, x_lag, y, Lag::CONTEMPORANEOUS, max_lag) {
-                let _ = pag.remove_edge(a, b);
+                remove_edge_if_present(pag, a, b)?;
             }
-            any_removal = true;
         }
         let _ = run_lpcmci_orientation(pag, &rules, state).map_err(DiscoveryError::from)?;
-        let _ = any_removal;
     }
     let _ = run_lpcmci_orientation(pag, &rules, state).map_err(DiscoveryError::from)?;
     Ok(ci_tests)
@@ -996,7 +1026,7 @@ fn run_lpcmci_on_frame(
             state = OrientationState::default();
         }
         let (mut pag, idx) = init_complete_pag(variables, max_lag)?;
-        apply_remembered_parents(&mut pag, &idx, &parents_mem);
+        apply_remembered_parents(&mut pag, &idx, &parents_mem)?;
         let phase = RemovalPhase { engine, frame, idx: &idx, variables, max_p: max_cond };
         let t = {
             let mut work = PhaseWork {
@@ -1015,14 +1045,13 @@ fn run_lpcmci_on_frame(
             label: Arc::from(format!("lpcmci.prelim.{k}")),
             ci_tests: t,
         });
-        let _ = pag;
     }
 
     // Full ancestral + non-ancestral. Fresh orientation state: preliminary sepsets belonged
     // to graphs that were thrown away.
     state = OrientationState::default();
     let (mut pag, idx) = init_complete_pag(variables, max_lag)?;
-    apply_remembered_parents(&mut pag, &idx, &parents_mem);
+    apply_remembered_parents(&mut pag, &idx, &parents_mem)?;
     let phase = RemovalPhase { engine, frame, idx: &idx, variables, max_p: max_cond };
     let t = {
         let mut work = PhaseWork {
@@ -1282,7 +1311,7 @@ mod tests {
         let a = idx[&(vars[0].raw(), 0)];
         let b = idx[&(vars[1].raw(), 0)];
         assert!(pag.has_edge(a, b));
-        let _ = pag.remove_edge(a, b);
+        pag.remove_edge(a, b).unwrap();
         assert!(!pag.has_edge(a, b));
 
         let mut scored = vec![scored_link(vars[0], 0, vars[1], 0, 0.1, 0.9)];
@@ -1339,7 +1368,7 @@ mod tests {
         let key: SepsetKey = (vars[0], Lag::CONTEMPORANEOUS, vars[1], Lag::CONTEMPORANEOUS);
         let a = idx[&(vars[0].raw(), 0)];
         let b = idx[&(vars[1].raw(), 0)];
-        let _ = pag.remove_edge(a, b);
+        pag.remove_edge(a, b).unwrap();
         assert!(!pag.has_edge(a, b));
 
         let mut scored = Vec::new();
@@ -1414,7 +1443,7 @@ mod tests {
                     let a = idx[&(vars[0].raw(), 0)];
                     let b = idx[&(vars[1].raw(), 0)];
                     assert!(pag.has_edge(a, b));
-                    let _ = pag.remove_edge(a, b);
+                    pag.remove_edge(a, b).unwrap();
                     assert!(!pag.has_edge(a, b));
 
                     let mut scored = vec![scored_link(vars[0], 0, vars[1], 0, 0.1, 0.9)];
@@ -1483,7 +1512,7 @@ mod tests {
                         (vars[0], Lag::CONTEMPORANEOUS, vars[1], Lag::CONTEMPORANEOUS);
                     let a = idx[&(vars[0].raw(), 0)];
                     let b = idx[&(vars[1].raw(), 0)];
-                    let _ = pag.remove_edge(a, b);
+                    pag.remove_edge(a, b).unwrap();
                     assert!(!pag.has_edge(a, b));
 
                     let mut scored = Vec::new();
