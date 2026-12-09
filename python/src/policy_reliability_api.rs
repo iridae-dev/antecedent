@@ -523,7 +523,7 @@ fn stage_sequential(
         )
         .map_err(StageFailure::Node)?;
     builder
-        .add_sequential_decision_draws(draws, &reliability.result.draws)
+        .add_sequential_decision_draws(draws, &reliability.result.draws, ctx)
         .map_err(StageFailure::Node)?;
     builder
         .add_sequential_reliability_diagnostic(

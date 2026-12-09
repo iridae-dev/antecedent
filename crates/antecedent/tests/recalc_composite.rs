@@ -462,6 +462,7 @@ fn actual_combined_decision_routes_original_structural_ranking_and_fresh_source_
         SupportStatus::OutsideEmpiricalSupport,
         SupportStatus::Supported,
     ];
+    let ctx = ExecutionContext::for_tests(7);
     let no_source = ConditionalStudyRanking::execute_in(&session, conditional_policy(), &ctx);
     assert_eq!(
         no_source.err().unwrap().detail,

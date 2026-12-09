@@ -1784,7 +1784,7 @@ fn native_fit_verifiers(ctx: &ExecutionContext) -> Vec<Box<dyn NodeVerifier>> {
         predictive(PredictiveFitKind::Bridge),
         Box::new(PredictiveTerminalVerifier { ctx: ctx.clone() }),
         Box::new(sequential_live::SequentialFitVerifier { ctx: ctx.clone() }),
-        Box::new(sequential_live::SequentialDrawsVerifier),
+        Box::new(sequential_live::SequentialDrawsVerifier { ctx: ctx.clone() }),
         Box::new(sequential_live::SequentialDiagnosticVerifier { ctx: ctx.clone() }),
     ]
 }

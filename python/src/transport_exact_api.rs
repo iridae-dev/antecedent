@@ -338,10 +338,6 @@ impl ClassicalTransportStage {
         max_steps: Option<crate::bridge::Limit<usize>>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<ExactStagePayload> {
-        let max_operations = crate::bridge::default_operations(max_operations);
-        let max_depth = crate::bridge::default_depth(max_depth);
-        let max_steps = crate::bridge::default_steps(max_steps);
-        let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
         let mut prepared = self.prepare_exact(
             py,
             catalog,

@@ -61,14 +61,14 @@ pub(crate) struct WindowContrast {
 #[cfg(test)]
 impl WindowContrast {
     /// Where the policy, the outcome and the history sit in the window.
-    pub(crate) const fn plan(
+    pub(crate) fn plan(
         &self,
     ) -> &antecedent_identify::temporal_admg::AdmittedTemporalAdmgWindowPlan {
         &self.owner.plan
     }
 
     /// The unrolled window the functional is stated on.
-    pub(crate) const fn window(&self) -> &UnrolledTemporalAdmg {
+    pub(crate) fn window(&self) -> &UnrolledTemporalAdmg {
         &self.owner.window
     }
 }

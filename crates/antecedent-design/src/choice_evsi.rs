@@ -481,10 +481,10 @@ mod tests {
         let alpha = [4.0, 5.0, 3.0];
         let values = [1.0, 1.1, 0.9];
         let ctx = antecedent_core::ExecutionContext::for_tests(1);
-        let default = rank_studies(&alpha, &values, &candidates, 7, &ctx).unwrap();
+        let default = rank_studies_with_context(&alpha, &values, &candidates, 7, &ctx).unwrap();
         assert!(matches!(default[0].method, EvsiMethod::Exact { .. }));
         let tight = ctx.with_evsi_exact_compositions(1).with_evsi_monte_carlo_draws(500);
-        let sampled = rank_studies(&alpha, &values, &candidates, 7, &tight).unwrap();
+        let sampled = rank_studies_with_context(&alpha, &values, &candidates, 7, &tight).unwrap();
         assert_eq!(sampled[0].method, EvsiMethod::MonteCarlo { draws: 500 });
     }
 

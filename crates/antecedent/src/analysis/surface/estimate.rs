@@ -218,7 +218,7 @@ pub use antecedent_estimate::{
 /// Propensity-score nearest-neighbor matching.
 pub use antecedent_estimate::{CaliperScale, PropensityMatching};
 pub use antecedent_estimate::{
-    CateProfile, DeclaredInterval, IntervalConstruction, PointwiseCateEstimate,
+    CateProfile, DeclaredInterval, IntervalConstruction, IntervalEstimator, PointwiseCateEstimate,
 };
 /// Factorized-propensity AIPW for bounded discrete joint cells.
 pub use antecedent_estimate::{

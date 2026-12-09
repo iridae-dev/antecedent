@@ -108,7 +108,9 @@ impl NodeVerifier for SequentialFitVerifier {
         })
     }
 }
-pub(super) struct SequentialDrawsVerifier;
+pub(super) struct SequentialDrawsVerifier {
+    pub(super) ctx: ExecutionContext,
+}
 impl NodeVerifier for SequentialDrawsVerifier {
     fn kind(&self) -> NodeKind {
         NodeKind::SequentialDecisionDraws
@@ -222,6 +224,7 @@ impl BundleBuilder {
         &mut self,
         id: &str,
         draws: &DecisionDraws,
+        ctx: &ExecutionContext,
     ) -> Result<(), SequentialReliabilityBundleError> {
         self.ensure_new(id).map_err(ChainBundleRecomputeError::Bundle)?;
         let bytes =
@@ -231,7 +234,7 @@ impl BundleBuilder {
             id,
             NodeKind::SequentialDecisionDraws,
             bytes,
-            &SequentialDrawsVerifier,
+            &SequentialDrawsVerifier { ctx: ctx.clone() },
         )
     }
     /// Embed a diagnostic which is recomputed from its declared draws on replay.
@@ -708,7 +711,7 @@ mod tests {
                 &ctx,
             )
             .unwrap();
-        builder.add_sequential_decision_draws("draws", &result.draws).unwrap();
+        builder.add_sequential_decision_draws("draws", &result.draws, &ctx).unwrap();
         builder
             .add_sequential_reliability_diagnostic(
                 "diagnostic",
@@ -778,7 +781,7 @@ mod tests {
                 &ctx,
             )
             .unwrap();
-        mixed.add_sequential_decision_draws("draws", &changed).unwrap();
+        mixed.add_sequential_decision_draws("draws", &changed, &ctx).unwrap();
         let changed_report =
             assess(&changed, None, &ReliabilityRequest::expected_utility(), &ctx).unwrap();
         mixed

@@ -430,8 +430,6 @@ impl AdmgConditionalTransportStage {
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedAdmgConditionalTransportStage> {
-        let max_operations = crate::bridge::default_operations(max_operations);
-        let max_depth = crate::bridge::default_depth(max_depth);
         antecedent::execution::support_gate::require_supported_unscoped(
             antecedent::reason::reason_details::admg_transport::COUNTED_LAWS_UNSUPPORTED,
             &["admg_conditional.counted_law_plugin_check"],

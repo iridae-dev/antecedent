@@ -380,6 +380,7 @@ fn conditional_study_ranking_follows_the_hand_utilities() {
         SupportStatus::OutsideEmpiricalSupport,
         SupportStatus::Supported,
     ];
+    let ctx = ExecutionContext::for_tests(7);
     let mut got = Vec::new();
     // wait 2.8 > treat 3.5 - 1 = 2.5 > extend 4.0 - 3 = 1.0.
     run_session(&mut session, &request, &mut p1, &mut p2);

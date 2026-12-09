@@ -395,8 +395,6 @@ impl MixedSourceStage {
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedMixedSourceStage> {
-        let max_operations = crate::bridge::default_operations(max_operations);
-        let max_depth = crate::bridge::default_depth(max_depth);
         antecedent::execution::support_gate::require_supported_unscoped(
             "mixed_source.counted_laws_unsupported",
             &["mixed_source.counted_law_plugin_check"],

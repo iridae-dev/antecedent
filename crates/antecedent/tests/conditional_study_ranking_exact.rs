@@ -203,6 +203,7 @@ fn the_selected_action_and_candidate_order_follow_the_hand_derived_utilities() {
     antecedent::evidence_unit!("capability", "planning.conditional_study_ranking");
     let (mut session, mut request, mut p1, mut p2) = fixture();
     request.input_order = vec!["external.0".into(), "external.1".into(), "native".into()];
+    let ctx = ExecutionContext::for_tests(7);
     supported_split(&mut p1, &mut p2);
     run(&mut session, &request, &mut p1, &mut p2);
     // wait 2.8 > treat 2.5 > extend 1.0.
