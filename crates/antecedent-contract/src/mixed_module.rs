@@ -499,7 +499,6 @@ fn widen(range: SummaryRange, value: f64) -> SummaryRange {
 }
 
 #[cfg(test)]
-#[allow(clippy::float_cmp, reason = "These fixtures assert exact identity values.")]
 mod tests {
     use super::{CutFeedback, MixedModulePolicy, MixedModuleRefusal, ReconciliationRecord};
 
@@ -752,7 +751,7 @@ mod tests {
         let agreed = SharedParameterModel { cost_prior: model.margin_prior, ..model };
         let flat = agreed.pooling_envelope(1.0, 0.0, 1.0, 10).unwrap();
         assert!(flat.theta_mean.high - flat.theta_mean.low < 1e-12);
-        assert_eq!(agreed.posterior(1.0).unwrap().prior_conflict, 0.0);
+        assert!(agreed.posterior(1.0).unwrap().prior_conflict == 0.0);
     }
 
     #[test]

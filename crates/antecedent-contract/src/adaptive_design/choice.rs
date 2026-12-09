@@ -282,10 +282,6 @@ fn check_respondents(d: &ChoiceDesignDeclaration, refusals: &mut Vec<ExternalRef
     }
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "Raw integral counts must exactly match the number of retained observations."
-)]
 fn check_sources(d: &ChoiceDesignDeclaration, refusals: &mut Vec<ExternalRefusal>) {
     if d.retained_sources.len() > MAX_CHOICE_SOURCES {
         refusals.push(invalid(
@@ -362,7 +358,8 @@ fn check_sources(d: &ChoiceDesignDeclaration, refusals: &mut Vec<ExternalRefusal
                 .len()
                 != s.observation_ids.len()
             || if s.posterior_proof.is_none() {
-                s.counts.iter().sum::<f64>() != s.observation_ids.len() as f64
+                s.counts.iter().sum::<f64>().partial_cmp(&(s.observation_ids.len() as f64))
+                    != Some(std::cmp::Ordering::Equal)
             } else {
                 s.counts.iter().sum::<f64>() > s.observation_ids.len() as f64 + 1e-7
             }
