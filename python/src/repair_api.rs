@@ -300,6 +300,41 @@ pub(crate) fn parse_candidates(
     decls.into_iter().map(|decl| candidate_from_decl(names, decl)).collect()
 }
 
+/// Declare one durable study candidate under the variable order `names`: its semantic id and
+/// the evidence it offers, as JSON `[id, offers]`.
+///
+/// The id digests variable identities, so the same candidate declared under another variable
+/// order is another id; the caller names the order.
+#[pyfunction]
+fn declare_study_candidate(names: Vec<String>, candidate_json: &str) -> PyResult<(String, String)> {
+    let mut candidates = parse_candidates(&names, &format!("[{candidate_json}]"))?;
+    let candidate = candidates.pop().ok_or_else(|| crate::value_err("no candidate declared"))?;
+    let (id, offers) =
+        antecedent::design::declare_study_candidate(&candidate).map_err(|error| {
+            crate::refusal(error.code, format!("{}: {}", error.detail, error.message))
+        })?;
+    let offers: Vec<serde_json::Value> = offers
+        .iter()
+        .map(|offer| {
+            serde_json::json!({
+                "quantities": offer.quantities.iter().map(|(variable, quantity)| {
+                    (
+                        name_of(&names, *variable),
+                        antecedent::io::quantity_wire::ScientificQuantityWire::from(quantity),
+                    )
+                }).collect::<BTreeMap<_, _>>(),
+                "population": offer.population.as_ref(),
+                "interventions": names_of(&names, &offer.interventions),
+                "conditioned_on": names_of(&names, &offer.conditioned_on),
+                "measured": names_of(&names, &offer.measured),
+                "joint": offer.joint,
+                "additional_samples": offer.additional_samples,
+            })
+        })
+        .collect();
+    Ok((id.to_string(), serde_json::Value::Array(offers).to_string()))
+}
+
 fn declared_labels(candidates: &[DurableStudyCandidate]) -> Vec<(String, String)> {
     candidates.iter().map(|c| (c.semantic_id().to_string(), c.label.to_string())).collect()
 }
@@ -764,5 +799,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(repair_hedge_contract, module)?)?;
     module.add_function(wrap_pyfunction!(repair_sensitivity_contract, module)?)?;
     module.add_function(wrap_pyfunction!(consume_repair_artifact, module)?)?;
+    module.add_function(wrap_pyfunction!(declare_study_candidate, module)?)?;
     Ok(())
 }
