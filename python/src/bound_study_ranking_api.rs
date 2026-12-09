@@ -79,17 +79,19 @@ fn rank_studies_bound(
     identified_under_intervention: Option<Vec<u8>>,
     graph_features: Option<Vec<u32>>,
     max_cost: Option<f64>,
-    max_sample_budget: Option<u64>,
+    max_sample_budget: Option<crate::bridge::Limit<u64>>,
     min_batches: u32,
     max_batches: u32,
     batch_size: u32,
     rank_uncertainty_threshold: f64,
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     decision_target: Option<String>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(DesignRanking, String)> {
+    let max_sample_budget = max_sample_budget.map(crate::bridge::Limit::get);
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let objective = match repair_objective {
         "minimize_cost" => RepairObjective::MinimizeCost,
         "minimize_sample_budget" => RepairObjective::MinimizeSampleBudget,
@@ -118,8 +120,7 @@ fn rank_studies_bound(
     let failure_route = routes[index].clone();
     let limits = RepairLimits {
         search: SearchLimits { operations: max_operations, depth: max_depth },
-        memory_limit_bytes: memory_bytes
-            .unwrap_or_else(|| RepairLimits::default().memory_limit_bytes),
+        memory_limit_bytes: crate::transport_common::search_memory_cap(memory_bytes),
     };
     let study = std::sync::Arc::clone(&prepared.inner);
     let (inputs, ranker, target) = catch_ffi(|| {

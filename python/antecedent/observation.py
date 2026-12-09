@@ -20,6 +20,7 @@ from ._native import (
 )
 from ._native import observation_adjusted_outcome as _observation_adjusted_outcome
 from .errors import CausalValueError
+from .execution import Execution, resolve_execution
 
 
 def _name(field_name: str, value: str) -> None:
@@ -157,8 +158,11 @@ def adjusted_outcome(
     correction: Literal["ipw", "aipw"] = "aipw",
     observation_probability_floor: float | None = None,
     censoring_survival_floor: float = 0.01,
+    execution: Execution | None = None,
 ) -> AdjustedOutcome:
     """Construct selected-outcome or censoring-adjusted pseudo-values.
+
+    ``execution`` carries the memory limit and work limits the computation is charged to.
 
     The response query must have one treatment and one outcome and carry an
     explicit observation mechanism plus exactly one assumption supported by
@@ -175,7 +179,9 @@ def adjusted_outcome(
     names, columns = _ensure_latent_schema_column(names, columns, mechanism)
     kwargs = _mechanism_kwargs(mechanism)
     kwargs.update(_assumption_kwargs(assumption))
-    raw = cast(Any, _observation_adjusted_outcome)(
+    execution = resolve_execution(execution)
+    raw = execution._call(
+        cast(Any, _observation_adjusted_outcome),
         names,
         columns,
         treatment,

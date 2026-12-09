@@ -1417,7 +1417,7 @@ impl SensitivityArtifact {
         expected: Option<&SensitivityIdentity>,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         let limits = SensitivityLimits {
             max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx),
             ..SensitivityLimits::default()

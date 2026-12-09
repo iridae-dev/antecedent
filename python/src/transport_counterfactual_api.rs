@@ -393,9 +393,10 @@ impl PreparedCounterfactualTransportNative {
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<CounterfactualTransportResultNative> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let data = parse_laws(
             laws,
             &self.catalog,
@@ -419,9 +420,10 @@ impl PreparedCounterfactualTransportNative {
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedCounterfactualTransportNative> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let data = parse_laws(
             laws,
             &self.catalog,
@@ -449,9 +451,10 @@ impl PreparedCounterfactualTransportNative {
     fn estimate(
         &self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<CounterfactualTransportResultNative> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let memory = memory_bytes.or(self.memory_bytes);
         let inner = self.inner.clone();
         let result = crate::detach_catch(py, move || {
@@ -538,14 +541,19 @@ fn identify_counterfactual_transport_native(
     target: String,
     sources: Vec<SourceTuple>,
     catalog: &Bound<'_, PyAny>,
-    max_operations: Option<usize>,
-    max_depth: Option<usize>,
-    max_eval_operations: Option<usize>,
-    max_eval_depth: Option<usize>,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    max_eval_operations: Option<crate::bridge::Limit<usize>>,
+    max_eval_depth: Option<crate::bridge::Limit<usize>>,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CounterfactualTransportDecisionNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_operations = max_operations.map(crate::bridge::Limit::get);
+    let max_depth = max_depth.map(crate::bridge::Limit::get);
+    let max_eval_operations = max_eval_operations.map(crate::bridge::Limit::get);
+    let max_eval_depth = max_eval_depth.map(crate::bridge::Limit::get);
     let names = graph.names.clone();
     let named = Admg { admg: graph.admg.clone(), names: names.clone() };
     let shared = graph.aligned_to_names(&names)?;
@@ -745,20 +753,28 @@ fn consume_counterfactual_transport_artifact_native(
     artifact: &[u8],
     expected_premises_digest: Option<String>,
     expected_data_digest: Option<String>,
-    max_search_operations: Option<usize>,
-    max_search_depth: Option<usize>,
-    max_operations: Option<usize>,
-    max_depth: Option<usize>,
-    max_support_rows: Option<usize>,
-    max_laws: Option<usize>,
-    max_law_cells: Option<usize>,
-    memory_bytes: Option<u64>,
+    max_search_operations: Option<crate::bridge::Limit<usize>>,
+    max_search_depth: Option<crate::bridge::Limit<usize>>,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
+    max_laws: Option<crate::bridge::Limit<usize>>,
+    max_law_cells: Option<crate::bridge::Limit<usize>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(
     String,
     Option<CounterfactualTransportResultNative>,
     Option<CounterfactualTransportDecisionNative>,
 )> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_search_operations = max_search_operations.map(crate::bridge::Limit::get);
+    let max_search_depth = max_search_depth.map(crate::bridge::Limit::get);
+    let max_operations = max_operations.map(crate::bridge::Limit::get);
+    let max_depth = max_depth.map(crate::bridge::Limit::get);
+    let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
+    let max_laws = max_laws.map(crate::bridge::Limit::get);
+    let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
     let defaults = CounterfactualTransportConsumeLimits::default();
     let limits = CounterfactualTransportConsumeLimits {
         search_operations: max_search_operations,

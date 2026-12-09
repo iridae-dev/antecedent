@@ -121,7 +121,9 @@ fn replicate_with_protocol(
     let candidate = session.pooled_interval_candidate(result).ok()?;
     // The scored endpoints are the ones `pooled_interval` publishes (owned by
     // `propagation_chain.evidence_ledger_pooled_interval`); the candidate supplies the key they are bound under.
-    let published = session.pooled_interval(result).ok()?;
+    let published = session
+        .pooled_interval_in(result, &antecedent_core::ExecutionContext::for_tests(0))
+        .ok()?;
     assert_eq!(published.method, candidate.method, "published construction changed");
     assert_eq!(published.lower.to_bits(), candidate.lower.to_bits(), "published lower changed");
     assert_eq!(published.upper.to_bits(), candidate.upper.to_bits(), "published upper changed");

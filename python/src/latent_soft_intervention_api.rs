@@ -35,9 +35,10 @@ impl NativePreparedLatentSoftIntervention {
     fn execute(
         &self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<NativeFittedLatentSoftIntervention> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(0, memory_bytes, cancel);
         let inner = detach_catch(py, || self.inner.execute(&ctx).map_err(py_err))?;
         Ok(NativeFittedLatentSoftIntervention { inner })
@@ -60,9 +61,10 @@ impl NativeFittedLatentSoftIntervention {
         &self,
         py: Python<'_>,
         context: Vec<f64>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(0, memory_bytes, cancel);
         let result = detach_catch(py, || self.inner.forecast(&context, &ctx).map_err(py_err))?;
         encode(&result)
@@ -73,9 +75,10 @@ impl NativeFittedLatentSoftIntervention {
         &self,
         py: Python<'py>,
         context: Vec<f64>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<(Bound<'py, PyBytes>, String)> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(0, memory_bytes, cancel);
         let artifact =
             detach_catch(py, || self.inner.export_forecast(&context, &ctx).map_err(py_err))?;
@@ -88,9 +91,10 @@ impl NativeFittedLatentSoftIntervention {
 fn latent_soft_intervention_prepare(
     py: Python<'_>,
     request: &str,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<NativePreparedLatentSoftIntervention> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::bridge::check_declared_len(request.len(), "latent soft-intervention request")?;
     let ctx = execution_context(0, memory_bytes, cancel);
     let inner = detach_catch(py, || {
@@ -107,9 +111,10 @@ fn latent_soft_intervention_replay(
     py: Python<'_>,
     data: &[u8],
     expected: &str,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(0, memory_bytes, cancel);
     let replayed = detach_catch(py, || replay_forecast(data, expected, &ctx).map_err(py_err))?;
     encode(&replayed)

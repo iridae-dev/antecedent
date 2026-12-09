@@ -244,9 +244,10 @@ fn prepare_learned_continuous(
     options: String,
     target_name: String,
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedLearnedContinuousNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     target_name.parse::<antecedent::declared::LearnedContinuousTarget>().map_err(error)?;
     let (diagram, query) = build(graph, &selections, source, target, &treatment, &outcome)?;
     let input = parse_input(data, &graph.names)?;
@@ -308,9 +309,11 @@ fn learned_continuous_estimator_menu(
 fn consume_learned_continuous(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_features: Option<usize>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_features: Option<crate::bridge::Limit<usize>>,
 ) -> PyResult<String> {
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_features = max_features.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(PREFIX, artifact, "learned continuous")?;
     let defaults = LearnedContinuousConsumeLimits::default();
     let limits = LearnedContinuousConsumeLimits {

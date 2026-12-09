@@ -245,8 +245,9 @@ fn external_aipw_crossfit(
     weights: Option<PyReadonlyArray1<'_, f64>>,
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<Vec<String>>, Vec<PythonReceipt>)> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let design = design.as_array();
     let (n, cols) = design.dim();
     if n == 0 || cols == 0 {

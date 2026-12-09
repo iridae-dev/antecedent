@@ -254,9 +254,10 @@ fn compose_claims(
     py: Python<'_>,
     parents: Vec<PyRef<'_, PyPreparedAnalysis>>,
     declaration_json: &str,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyCheckedStudyClaim> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::bridge::check_declared_size(declaration_json, "checked claim composition declaration")?;
     let declaration: Declaration = serde_json::from_str(declaration_json).map_err(invalid)?;
     let operation = operation(&declaration.operation)?;

@@ -423,9 +423,10 @@ impl RepairContractStage {
         objective: &str,
         max_operations: usize,
         max_depth: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<RepairStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let objective = match objective {
             "minimize_cost" => RepairObjective::MinimizeCost,
             "minimize_sample_budget" => RepairObjective::MinimizeSampleBudget,
@@ -438,8 +439,7 @@ impl RepairContractStage {
         let candidates = parse_candidates(&self.names, candidates_json)?;
         let limits = RepairLimits {
             search: SearchLimits { operations: max_operations, depth: max_depth },
-            memory_limit_bytes: memory_bytes
-                .unwrap_or_else(|| RepairLimits::default().memory_limit_bytes),
+            memory_limit_bytes: crate::transport_common::search_memory_cap(memory_bytes),
         };
         let contract = self.contract.clone();
         let declared = declared_labels(&candidates);
@@ -505,9 +505,10 @@ fn repair_transport_contract(
     catalog: &Bound<'_, PyAny>,
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<RepairContractStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let names = graph.names.clone();
     let query = ClassicalTransportQuery {
         outcomes: coordinates(&names, &outcomes)?,
@@ -545,9 +546,10 @@ fn repair_z_transport_contract(
     failure_snapshot: &[u8],
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<RepairContractStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: antecedent::design::ZTransportFailureSnapshotWire =
         serde_json::from_slice(failure_snapshot).map_err(serialization_error)?;
     check_names(&names, wire.graph.node_count)?;
@@ -749,14 +751,19 @@ pub(crate) fn check_schema_names(stored: &RepairReportArtifact, names: &[String]
 fn consume_repair_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_operations: Option<usize>,
-    max_depth: Option<usize>,
-    memory_bytes: Option<u64>,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<RepairStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_operations = max_operations.map(crate::bridge::Limit::get);
+    let max_depth = max_depth.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(REPAIR_PREFIX, artifact, "repair")?;
+    // Built on the calling thread: the Execution's policy (fit work limit, memory, progress) is
+    // thread-local and does not follow the detached call.
+    let ctx = execution_context(0, memory_bytes, cancel);
     crate::detach_catch(py, move || {
-        let ctx = execution_context(0, memory_bytes, cancel);
         let limits = RepairConsumeLimits {
             operations: max_operations,
             depth: max_depth,

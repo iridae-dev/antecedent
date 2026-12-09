@@ -485,9 +485,10 @@ fn sensitivity_artifact_from_z_joint(
     max_operations: usize,
     max_depth: usize,
     max_memory_bytes: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<PySensitivityArtifact>, Option<String>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(effect_json)?;
     check_size(actions_json)?;
     let factors = match parse_factors(factors) {

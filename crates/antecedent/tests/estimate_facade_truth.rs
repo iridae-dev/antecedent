@@ -1826,7 +1826,13 @@ fn categorical_treatment_publishes_the_group_mean_contrasts_and_omnibus() {
             covariance: CovarianceKindWire::ModelBased,
         },
     };
-    let result = CategoricalTreatment::evaluate(&request).expect("categorical").report().result;
+    let result = CategoricalTreatment::evaluate_with(
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .expect("categorical")
+    .report()
+    .result;
     let truth = [(3.0, 5.0 / 3.0), (7.0, 1.5), (4.0, 7.0 / 6.0)];
     let reported: Vec<(f64, f64, f64)> = result
         .level_contrasts

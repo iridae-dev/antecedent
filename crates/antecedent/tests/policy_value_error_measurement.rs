@@ -21,7 +21,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::gcm::{FittedGcm, fit_gcm, policy_value};
+use antecedent::gcm::{FittedGcm, fit_gcm_in, policy_value};
 use antecedent_core::{ExecutionContext, Intervention, Value, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
@@ -48,7 +48,7 @@ fn fitted_model() -> FittedGcm {
             .unwrap();
     let mut graph = Dag::with_variables(2);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    fit_gcm(graph, &data).unwrap()
+    fit_gcm_in(graph, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap()
 }
 
 /// The three published quantities of one run: (estimate, standard error) of the policy mean, the

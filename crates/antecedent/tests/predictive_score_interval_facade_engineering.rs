@@ -138,7 +138,13 @@ fn a_design_no_record_measured_is_reported_not_calibrated() {
     // declaration at the same cases. A supplied record that measured the iid 800-case mean
     // calibrates exactly that design; the status is never read from the shipped records.
     let slot = |prepared: &PreparedPredictiveAssessment, query: &ScoreIntervalQuery| {
-        prepared.expected_score_interval(query).unwrap().calibration
+        prepared
+            .expected_score_interval_with_context(
+                query,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap()
+            .calibration
     };
     let measured = assess(&spec(Design::Iid, 800, FitDeclaration::NotFitted, true));
     let small = assess(&spec(Design::Iid, 100, FitDeclaration::NotFitted, true));
@@ -164,11 +170,21 @@ fn a_design_no_record_measured_is_reported_not_calibrated() {
 #[test]
 fn an_in_sample_predictor_and_an_undeclared_dependence_are_refused() {
     let in_sample = assess(&spec(Design::Iid, 800, FitDeclaration::FittedOn(Vec::new()), true));
-    let refused = in_sample.expected_score_interval(&mean_query(ScoreKind::Crps)).unwrap_err();
+    let refused = in_sample
+        .expected_score_interval_with_context(
+            &mean_query(ScoreKind::Crps),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap_err();
     assert_eq!(refused.code, "evidence_double_counted");
     assert_eq!(refused.detail, antecedent_core::reason_details::predictive_assessment::IN_SAMPLE);
     let undeclared = assess(&spec(Design::Iid, 800, FitDeclaration::NotFitted, false));
-    let refused = undeclared.expected_score_interval(&mean_query(ScoreKind::Crps)).unwrap_err();
+    let refused = undeclared
+        .expected_score_interval_with_context(
+            &mean_query(ScoreKind::Crps),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap_err();
     assert_eq!(refused.code, "sampling_dependence_unknown");
     assert_eq!(
         refused.detail,

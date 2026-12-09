@@ -280,6 +280,7 @@ pub(crate) fn decide_with_context(
 /// (another program, grid or population, missing support labels, no retained joint draws);
 /// every refusal of the adapter (including `BayesOverStructures` without genuine
 /// probabilities).
+#[deprecated(since = "3.1.0", note = "use structure_claims_in; removed in 4.0")]
 pub fn structure_claims(
     mixture: &StructuralResponseMixture,
     per_structure: &[(u64, &CausalResponse)],

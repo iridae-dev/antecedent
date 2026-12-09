@@ -1750,7 +1750,9 @@ class BridgedClaim(ScientificResult):
         raise_refusal(self._handle.require_value_kind(requested), ScientificBridgeRefusal)
 
     @outcome_operation
-    def interval(self, level: float | None = None) -> BridgedClaimInterval:
+    def interval(
+        self, level: float | None = None, *, execution: Execution | None = None
+    ) -> BridgedClaimInterval:
         """The interval of the bridged value at ``level``.
 
         The source claim's declared ``standard_error`` is carried through the mapping together
@@ -1773,7 +1775,12 @@ class BridgedClaim(ScientificResult):
         if level is None or scoped is None:
             raise_refusal(self._handle.interval(), ScientificBridgeRefusal)
             raise AssertionError("an unscoped interval request always refuses")  # pragma: no cover
-        payload = _unwrap(scoped(_number(level, "level")))
+        controls = resolve_execution(execution)
+        payload = _unwrap(
+            controls._call(
+                scoped, _number(level, "level"), seed=controls.seed, cancel=controls.cancel
+            )
+        )
         return BridgedClaimInterval(**json.loads(payload))
 
     @outcome_operation
@@ -1887,7 +1894,9 @@ class PreparedBridge:
     _handle: Any = field(repr=False, compare=False)
 
     @outcome_operation
-    def derive(self, source: SourceClaim) -> BridgedClaim:
+    def derive(
+        self, source: SourceClaim, *, execution: Execution | None = None
+    ) -> BridgedClaim:
         """Derive the claim for ``source``.
 
         A source claim about the same quantity (a refreshed estimate) keeps the contract, its
@@ -1901,7 +1910,15 @@ class PreparedBridge:
         """
         if not isinstance(source, SourceClaim):
             raise CausalTypeError("source must be a SourceClaim")
-        handle = _unwrap(self._handle.derive(_dumps(source.to_wire())))
+        controls = resolve_execution(execution)
+        handle = _unwrap(
+            controls._call(
+                self._handle.derive,
+                _dumps(source.to_wire()),
+                seed=controls.seed,
+                cancel=controls.cancel,
+            )
+        )
         return _claim(json.loads(handle.summary_json()), handle)
 
     def derive_measurement(
@@ -2224,7 +2241,9 @@ class BridgedDistribution(ScientificResult):
         raise_refusal(self._handle.require_value_kind(requested), ScientificBridgeRefusal)
 
     @outcome_operation
-    def interval(self, level: float | None = None) -> BridgedClaimInterval:
+    def interval(
+        self, level: float | None = None, *, execution: Execution | None = None
+    ) -> BridgedClaimInterval:
         """The interval of the bridged value at ``level``, through the measured-coverage gate.
 
         The standard deviation of the source draws is carried through the mapping together with
@@ -2241,7 +2260,15 @@ class BridgedDistribution(ScientificResult):
         if level is None:
             raise_refusal(self._handle.interval(), ScientificBridgeRefusal)
             raise AssertionError("an unscoped interval request always refuses")  # pragma: no cover
-        payload = _unwrap(self._handle.bridged_interval(_number(level, "level")))
+        controls = resolve_execution(execution)
+        payload = _unwrap(
+            controls._call(
+                self._handle.bridged_interval,
+                _number(level, "level"),
+                seed=controls.seed,
+                cancel=controls.cancel,
+            )
+        )
         return BridgedClaimInterval(**json.loads(payload))
 
     def chain_stage(self, stage_id: str = "bridge") -> ChainStageParts:
@@ -2455,17 +2482,32 @@ class PreparedDistributionBridge:
         return CompiledSamplingBridge(handle, execution)
 
     @outcome_operation
-    def shared_trial_bootstrap_source(self, draws: int, *, seed: int) -> JointDistributionArtifact:
+    def shared_trial_bootstrap_source(
+        self, draws: int, *, seed: int, execution: Execution | None = None
+    ) -> JointDistributionArtifact:
         """Resample the mean surrogate effect from the validation trials fitted by this bridge."""
         from .joint_distribution import JointDistributionArtifact
 
+        controls = resolve_execution(execution)
         return JointDistributionArtifact._from_native(
-            _unwrap(self._handle.shared_trial_bootstrap_source(draws, _seed(seed)))
+            _unwrap(
+                controls._call(
+                    self._handle.shared_trial_bootstrap_source,
+                    draws,
+                    _seed(seed),
+                    cancel=controls.cancel,
+                )
+            )
         )
 
     @outcome_operation
     def derive(
-        self, draws: Any, *, seed: int, source_kind: str | None = None
+        self,
+        draws: Any,
+        *,
+        seed: int,
+        source_kind: str | None = None,
+        execution: Execution | None = None,
     ) -> BridgedDistribution:
         """Bridge the draws of ``draws``, a :class:`~antecedent.joint_distribution.JointDistributionArtifact`.
 
@@ -2489,9 +2531,20 @@ class PreparedDistributionBridge:
         if source_kind is not None:
             _choice(source_kind, "source_kind", _CLAIM_KINDS)
         if self.contract.source_value in ("estimator_sampling", "bootstrap"):
-            plan = self.compile_sampling(draws, seed=seed, source_kind=source_kind)
+            plan = self.compile_sampling(
+                draws, seed=seed, source_kind=source_kind, execution=execution
+            )
             return require_success(plan.execute())
-        handle = _unwrap(self._handle.derive(draws._native, _seed(seed), source_kind))
+        controls = resolve_execution(execution)
+        handle = _unwrap(
+            controls._call(
+                self._handle.derive,
+                draws._native,
+                _seed(seed),
+                source_kind,
+                cancel=controls.cancel,
+            )
+        )
         return _distribution(json.loads(handle.summary_json()), handle)
 
     def with_contract(self, contract: BridgeContract) -> PreparedDistributionBridge:

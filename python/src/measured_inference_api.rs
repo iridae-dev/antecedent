@@ -150,7 +150,7 @@ impl NativeMeasuredInference {
                     .map_err(crate::py_msg)
                 }
                 "mnar_fixed_shift_interval" => {
-                    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+                    let ctx = crate::execution_api::context(0);
                     // The source this measured inference already admitted; projecting it admits
                     // nothing new.
                     #[allow(
@@ -257,10 +257,12 @@ fn consume_measured_inference(
     py: Python<'_>,
     artifact: &[u8],
     expected_identity_json: &str,
-    max_bytes: Option<usize>,
-    memory_limit_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<usize>>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<NativeMeasuredInference> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::bridge::check_declared_size(expected_identity_json, "measured inference identity")?;
     // An optional caller bound on the artifact; without one the memory limit admits it.
     if max_bytes.is_some_and(|max| artifact.len() > max) {

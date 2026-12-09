@@ -790,7 +790,7 @@ impl ArrivalArtifact {
             return Err(IoError::TooLarge);
         }
         // The decoded copy and its rebuilt tables are held beside the input bytes.
-        let decode_bytes = u64::try_from(bytes.len()).unwrap_or(u64::MAX).saturating_mul(4);
+        let decode_bytes = antecedent_io_core::artifact_admission::admission_bytes(bytes);
         let _decoded = ctx.acquire_admission(0, decode_bytes).map_err(|error| {
             if ctx.cancellation.is_cancelled() {
                 IoError::Refused {

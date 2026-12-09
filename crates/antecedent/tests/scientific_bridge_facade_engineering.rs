@@ -235,7 +235,12 @@ fn a_surrogate_bridge_is_prepared_derived_exported_and_consumed_independently() 
 
     let source_claim = claim(1, 0.8, "mmol_per_l");
     let before = source_claim.clone();
-    let result = prepared.derive(&source(&source_claim, &contract)).expect("derived");
+    let result = prepared
+        .derive_in(
+            &source(&source_claim, &contract),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("derived");
 
     // Hand value: 0.06 + 0.92 * 0.8 = 0.796.
     assert!(close(result.value(), 0.796, 1e-12), "{}", result.value());
@@ -381,7 +386,12 @@ fn the_unsupported_adjacent_substitutions_are_refused_before_any_number() {
     });
     let prepared = PreparedScientificBridge::prepare(identified.clone()).expect("supported");
     let adjusted = claim(3, 0.30, "probability");
-    let result = prepared.derive(&source(&adjusted, &identified)).expect("derived");
+    let result = prepared
+        .derive_in(
+            &source(&adjusted, &identified),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("derived");
     assert!(close(result.value(), 0.30, 1e-12));
     assert_eq!(result.claim().outcome_units.as_deref(), Some("probability"));
 }
@@ -390,7 +400,12 @@ fn derived_surrogate() -> (BridgeContract, antecedent::ScientificBridgeResult) {
     let contract = surrogate_contract(0.9);
     let prepared = PreparedScientificBridge::prepare(contract.clone()).expect("supported");
     let source_claim = claim(1, 0.8, "mmol_per_l");
-    let result = prepared.derive(&source(&source_claim, &contract)).expect("derived");
+    let result = prepared
+        .derive_in(
+            &source(&source_claim, &contract),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("derived");
     (contract, result)
 }
 
@@ -491,7 +506,12 @@ fn a_transported_bridge_names_its_premise_or_is_refused() {
     let prepared = PreparedScientificBridge::prepare(contract.clone()).expect("supported");
     assert!(prepared.transported());
     let source_claim = claim(1, 0.8, "mmol_per_l");
-    let result = prepared.derive(&source(&source_claim, &contract)).expect("derived");
+    let result = prepared
+        .derive_in(
+            &source(&source_claim, &contract),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("derived");
     assert!(close(result.value(), 0.796, 1e-12));
     let inspection = result.inspect();
     assert!(inspection.transported);
@@ -511,12 +531,22 @@ fn refresh_keeps_the_contract_and_recomputes_and_a_refusal_changes_nothing() {
     let contract = surrogate_contract(0.9);
     let prepared = PreparedScientificBridge::prepare(contract.clone()).expect("supported");
     let first_claim = claim(1, 0.8, "mmol_per_l");
-    let first = prepared.derive(&source(&first_claim, &contract)).expect("first");
+    let first = prepared
+        .derive_in(
+            &source(&first_claim, &contract),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("first");
 
     // A refreshed source claim about the same quantity: same contract and
     // verdict, a recomputed value and claim identity.
     let second_claim = claim(2, 1.0, "mmol_per_l");
-    let second = prepared.derive(&source(&second_claim, &contract)).expect("second");
+    let second = prepared
+        .derive_in(
+            &source(&second_claim, &contract),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("second");
     assert_eq!(first.bridged().contract_identity, second.bridged().contract_identity);
     assert!(close(second.value(), 0.98, 1e-12), "{}", second.value());
     assert_ne!(first.claim().claim_id, second.claim().claim_id);
@@ -524,7 +554,9 @@ fn refresh_keeps_the_contract_and_recomputes_and_a_refusal_changes_nothing() {
     // A claim outside the validated range, and one in other units, are
     // refused; the prepared bridge and the first result are untouched.
     let beyond = claim(3, 2.0, "mmol_per_l");
-    let refusal = prepared.derive(&source(&beyond, &contract)).unwrap_err();
+    let refusal = prepared
+        .derive_in(&source(&beyond, &contract), &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap_err();
     assert_eq!(refusal.code, "bridge_mapping_not_supported");
     assert_eq!(
         refusal.detail,
@@ -532,11 +564,22 @@ fn refresh_keeps_the_contract_and_recomputes_and_a_refusal_changes_nothing() {
     );
     let other_units = claim(4, 0.8, "mg_per_dl");
     assert_eq!(
-        prepared.derive(&source(&other_units, &contract)).unwrap_err().detail,
+        prepared
+            .derive_in(
+                &source(&other_units, &contract),
+                &antecedent_core::ExecutionContext::for_tests(0)
+            )
+            .unwrap_err()
+            .detail,
         antecedent_core::reason_details::scientific_bridge::UNITS_MISMATCH
     );
     assert_eq!(prepared.contract_identity(), contract.identity());
-    let again = prepared.derive(&source(&first_claim, &contract)).expect("again");
+    let again = prepared
+        .derive_in(
+            &source(&first_claim, &contract),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("again");
     assert_eq!(again.claim().claim_id, first.claim().claim_id);
 
     // Replacing the evidence requirement re-runs every preparation check: a
@@ -548,7 +591,14 @@ fn refresh_keeps_the_contract_and_recomputes_and_a_refusal_changes_nothing() {
         antecedent_core::reason_details::scientific_bridge::VALIDATION_R_SQUARED_TOO_LOW
     );
     // The prepared bridge is unchanged by the refused replacement.
-    assert!(prepared.derive(&source(&first_claim, &contract)).is_ok());
+    assert!(
+        prepared
+            .derive_in(
+                &source(&first_claim, &contract),
+                &antecedent_core::ExecutionContext::for_tests(0)
+            )
+            .is_ok()
+    );
 }
 
 #[test]

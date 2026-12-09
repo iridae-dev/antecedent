@@ -83,11 +83,25 @@ pub const MAX_BAYES_TABLE_CELLS: usize = 1 << 22;
 /// workflow).
 fn admit_table(values: usize, what: &'static str) -> Result<(), ObservationQueryError> {
     let values = values as u64;
-    if antecedent_core::numerical_admission::memory_limit_bytes()
-        .is_some_and(|limit| values.saturating_mul(8) > limit)
-        || values > antecedent_core::numerical_admission::fit_work_limit()
+    let bytes = values.saturating_mul(8);
+    if let Some(bound) =
+        antecedent_core::numerical_admission::memory_limit_bytes().filter(|limit| bytes > *limit)
     {
-        return Err(ObservationQueryError::Invalid(what));
+        return Err(ObservationQueryError::ResourceLimit {
+            what,
+            limit: "memory limit in bytes",
+            value: bytes,
+            bound,
+        });
+    }
+    let bound = antecedent_core::numerical_admission::fit_work_limit();
+    if values > bound {
+        return Err(ObservationQueryError::ResourceLimit {
+            what,
+            limit: "fit work limit",
+            value: values,
+            bound,
+        });
     }
     Ok(())
 }
@@ -170,6 +184,18 @@ pub enum ObservationQueryError {
     /// A declaration is malformed.
     #[error("invalid declaration: {0}")]
     Invalid(&'static str),
+    /// A declared table is larger than the execution context admits.
+    #[error("{what}: {value} exceeds the {limit} of {bound}")]
+    ResourceLimit {
+        /// The table that was refused.
+        what: &'static str,
+        /// The limit that refused it (`memory limit bytes` or `fit work limit`).
+        limit: &'static str,
+        /// The amount the table needs (bytes or operations).
+        value: u64,
+        /// The limit's value.
+        bound: u64,
+    },
     /// No admissible evidence reaches the level.
     #[error(
         "level {level} cannot be reached ({direction:?}); the most extreme reachable value is {extremum}"
@@ -804,7 +830,7 @@ impl FiniteBayesModel {
         distinct_names(&observation_levels, "observation levels must be distinct non-blank names")?;
         admit_table(
             hypotheses.len().saturating_mul(observation_levels.len()),
-            "the Bayes model exceeds the memory or work limit",
+            "the Bayes model table",
         )?;
         let h = hypotheses.len();
         let o = observation_levels.len();

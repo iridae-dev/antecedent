@@ -139,6 +139,7 @@ impl Canonical for AdaptedIdentity<'_> {
 /// Enter the decision family `cell` for one evaluation over supplied inputs.
 #[allow(clippy::result_large_err, reason = "the refusal is the public decision refusal")]
 fn decision_family(
+    ctx: &ExecutionContext,
     cell: crate::planner::lowered::ProgramCell,
     evaluator: &'static str,
     inputs: &[(&str, &dyn Canonical)],
@@ -146,7 +147,8 @@ fn decision_family(
     (ExecutionContext, crate::analysis::supplied_terminal::FamilyPublication),
     DecisionFacadeRefusal,
 > {
-    crate::analysis::supplied_terminal::enter_family_ambient(
+    crate::analysis::supplied_terminal::enter_family(
+        ctx,
         cell,
         evaluator,
         decision_question(evaluator, inputs),
@@ -223,11 +225,29 @@ impl BoundDecisionContract {
         clippy::result_large_err,
         reason = "DecisionFacadeRefusal carries the decision layer's structured refusal by value on a cold once-per-declaration path; boxing it would change the public error contract"
     )]
+    #[deprecated(since = "3.1.0", note = "use evaluate_claims_in; removed in 4.0")]
     pub fn evaluate_claims(
         &self,
         adapted: &AdaptedClaims,
     ) -> Result<AdaptedDecision, DecisionFacadeRefusal> {
+        self.evaluate_claims_in(adapted, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::evaluate_claims`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::evaluate_claims`].
+    #[allow(
+        clippy::result_large_err,
+        reason = "DecisionFacadeRefusal carries the decision layer's structured refusal by value on a cold once-per-declaration path; boxing it would change the public error contract"
+    )]
+    pub fn evaluate_claims_in(
+        &self,
+        adapted: &AdaptedClaims,
+        ctx: &ExecutionContext,
+    ) -> Result<AdaptedDecision, DecisionFacadeRefusal> {
         let (scoped, publication) = decision_family(
+            ctx,
             crate::planner::lowered::ProgramCell::SuppliedClaimDecision,
             "BoundDecisionContract::evaluate_claims",
             &[("contract", &self.decision), ("claims", &AdaptedIdentity(adapted))],
@@ -245,11 +265,32 @@ impl BoundDecisionContract {
         clippy::result_large_err,
         reason = "DecisionFacadeRefusal carries the decision layer's structured refusal by value on a cold once-per-declaration path; boxing it would change the public error contract"
     )]
+    #[deprecated(since = "3.1.0", note = "use evaluate_identified_sets_in; removed in 4.0")]
     pub fn evaluate_identified_sets(
         &self,
         utilities: &[IdentifiedUtility],
     ) -> Result<IdentifiedSetDecision, DecisionFacadeRefusal> {
+        self.evaluate_identified_sets_in(
+            utilities,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::evaluate_identified_sets`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::evaluate_identified_sets`].
+    #[allow(
+        clippy::result_large_err,
+        reason = "DecisionFacadeRefusal carries the decision layer's structured refusal by value on a cold once-per-declaration path; boxing it would change the public error contract"
+    )]
+    pub fn evaluate_identified_sets_in(
+        &self,
+        utilities: &[IdentifiedUtility],
+        ctx: &ExecutionContext,
+    ) -> Result<IdentifiedSetDecision, DecisionFacadeRefusal> {
         let (scoped, publication) = decision_family(
+            ctx,
             crate::planner::lowered::ProgramCell::IdentifiedSetDecision,
             "BoundDecisionContract::evaluate_identified_sets",
             &[("contract", &self.decision), ("utilities", &utilities)],

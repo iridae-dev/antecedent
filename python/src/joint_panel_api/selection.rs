@@ -56,9 +56,10 @@ impl PyPreparedRandomizedSelection {
         tie_tolerance: f64,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyRandomizedSelection> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let inner = crate::detach_catch(py, || {
             self.inner.execute(repetitions, tie_tolerance, &ctx).map_err(error)
@@ -73,9 +74,10 @@ impl PyPreparedRandomizedSelection {
         level: f64,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let r = crate::detach_catch(py, || {
             self.inner.simultaneous_intervals(repetitions, level, &ctx).map_err(error)
@@ -121,9 +123,10 @@ impl PyRandomizedSelection {
         bytes: &[u8],
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<()> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         crate::detach_catch(py, || {
             self.prepared.consume_current(bytes, &ctx).map(|_| ()).map_err(error)
@@ -137,9 +140,10 @@ fn prepare_randomized_program_selection(
     declaration_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedRandomizedSelection> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::bridge::check_declared_size(declaration_json, "randomized program selection")?;
     let ctx = context(seed, threads, max_bytes, cancel)?;
     if ctx.cancellation.is_cancelled() {
@@ -163,9 +167,10 @@ fn consume_randomized_program_selection(
     bytes: &[u8],
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     crate::detach_catch(py, || {
         replay_randomized_selection(bytes, &ctx)

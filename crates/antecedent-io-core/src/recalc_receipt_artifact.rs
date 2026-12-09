@@ -1041,7 +1041,7 @@ impl RecalcReceiptArtifact {
         expected_identity: Option<&str>,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, RecalcReceiptArtifactError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::from_bytes_within(
             bytes,
             expected_identity,

@@ -723,8 +723,8 @@ pub(crate) fn charge_bridge_work(planned: u64, limit: u64) -> Result<(), BridgeR
 /// The validation studies are unordered. Give each bootstrap index the same trial across
 /// declaration permutations and reuse one sample buffer throughout the experiment.
 ///
-/// Construction charges `draws x trials` index draws to the fit work limit of the active
-/// workflow (the finite default outside one) and refuses with the typed work-limit refusal.
+/// Construction charges `draws x trials` index draws to the fit work limit of the execution
+/// context the caller runs under and refuses with the typed work-limit refusal.
 /// No fixed draw count applies.
 struct TrialResamples {
     ordered: Vec<antecedent_contract::bridge::TrialEffectPair>,
@@ -736,15 +736,16 @@ impl TrialResamples {
     fn new(
         validation: &antecedent_contract::bridge::TrialLevelValidation,
         draws: usize,
+        fit_work_limit: u64,
     ) -> Result<Self, BridgeRefusal> {
         if draws == 0 {
             return Err(draws_unusable("validation trials", "request at least one trial refit"));
         }
-        // One index draw per trial per replicate, charged to the fit work limit of the active
-        // workflow (the finite default outside one).
+        // One index draw per trial per replicate, charged to the fit work limit of the
+        // execution the caller runs under.
         charge_bridge_work(
             (draws as u64).saturating_mul(validation.trials.len() as u64),
-            antecedent_core::numerical_admission::fit_work_limit(),
+            fit_work_limit,
         )?;
         let mut ordered = validation.trials.clone();
         ordered.sort_by_key(|t| (t.surrogate_effect.to_bits(), t.terminal_effect.to_bits()));
@@ -815,12 +816,50 @@ pub fn shared_trial_bootstrap_source(
     shared_trial_bootstrap_source_cancellable(contract, draws, seed, &CancellationToken::new())
 }
 
+/// [`shared_trial_bootstrap_source`] under the execution context `ctx`: its fit work limit and
+/// cancellation.
+///
+/// # Errors
+/// As [`shared_trial_bootstrap_source`], or a cancellation.
+#[allow(clippy::result_large_err, reason = "bridge APIs share the structured refusal")]
+pub fn shared_trial_bootstrap_source_in(
+    contract: &BridgeContract,
+    draws: usize,
+    seed: u64,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<DistributionArtifact, BridgeRefusal> {
+    shared_trial_bootstrap_source_limited(
+        contract,
+        draws,
+        seed,
+        &ctx.cancellation,
+        ctx.fit_work_limit(),
+    )
+}
+
 #[allow(clippy::result_large_err, reason = "bridge APIs share the structured refusal")]
 pub(crate) fn shared_trial_bootstrap_source_cancellable(
     contract: &BridgeContract,
     draws: usize,
     seed: u64,
     cancel: &CancellationToken,
+) -> Result<DistributionArtifact, BridgeRefusal> {
+    shared_trial_bootstrap_source_limited(
+        contract,
+        draws,
+        seed,
+        cancel,
+        antecedent_core::numerical_admission::fit_work_limit(),
+    )
+}
+
+#[allow(clippy::result_large_err, reason = "bridge APIs share the structured refusal")]
+fn shared_trial_bootstrap_source_limited(
+    contract: &BridgeContract,
+    draws: usize,
+    seed: u64,
+    cancel: &CancellationToken,
+    fit_work_limit: u64,
 ) -> Result<DistributionArtifact, BridgeRefusal> {
     check_cancelled(cancel).map_err(|error| *error)?;
     contract.check_draws_support()?;
@@ -834,7 +873,7 @@ pub(crate) fn shared_trial_bootstrap_source_cancellable(
             "declare the source mean and mapping on the same validation trials",
         ));
     };
-    let mut samples = TrialResamples::new(validation, draws)?;
+    let mut samples = TrialResamples::new(validation, draws, fit_work_limit)?;
     let mut rng = CausalRng::from_seed(derive_stream(seed, BRIDGE_DRAWS_STREAM));
     let mut values = Vec::with_capacity(draws);
     for _ in 0..draws {
@@ -858,9 +897,10 @@ fn map_trial_bootstrap(
     shared_mean: bool,
     rng: &mut CausalRng,
     cancel: &CancellationToken,
+    fit_work_limit: u64,
 ) -> Result<Mapped, BridgeRefusal> {
     use antecedent_contract::bridge::fit_trial_level_linear;
-    let mut samples = TrialResamples::new(validation, source.len())?;
+    let mut samples = TrialResamples::new(validation, source.len(), fit_work_limit)?;
     let mut values = Vec::with_capacity(source.len());
     let mut slopes = Vec::with_capacity(source.len());
     let mut intercepts = Vec::with_capacity(source.len());
@@ -994,6 +1034,28 @@ pub fn bridge_draws(
     bridge_draws_cancellable(contract, source, claim_kind, seed, &CancellationToken::new())
 }
 
+/// [`bridge_draws`] under the execution context `ctx`: its fit work limit and cancellation.
+///
+/// # Errors
+/// As [`bridge_draws_cancellable`].
+#[allow(clippy::result_large_err, reason = "retain the full scientific refusal")]
+pub fn bridge_draws_in(
+    contract: &BridgeContract,
+    source: &DistributionArtifact,
+    claim_kind: Option<ClaimKind>,
+    seed: u64,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<BridgedDistribution, BridgeRefusal> {
+    bridge_draws_limited(
+        contract,
+        source,
+        claim_kind,
+        seed,
+        &ctx.cancellation,
+        ctx.fit_work_limit(),
+    )
+}
+
 /// Map every row under the supplied cancellation token.
 ///
 /// # Errors
@@ -1005,6 +1067,25 @@ pub fn bridge_draws_cancellable(
     claim_kind: Option<ClaimKind>,
     seed: u64,
     cancel: &CancellationToken,
+) -> Result<BridgedDistribution, BridgeRefusal> {
+    bridge_draws_limited(
+        contract,
+        source,
+        claim_kind,
+        seed,
+        cancel,
+        antecedent_core::numerical_admission::fit_work_limit(),
+    )
+}
+
+#[allow(clippy::result_large_err, reason = "retain the full scientific refusal")]
+fn bridge_draws_limited(
+    contract: &BridgeContract,
+    source: &DistributionArtifact,
+    claim_kind: Option<ClaimKind>,
+    seed: u64,
+    cancel: &CancellationToken,
+    fit_work_limit: u64,
 ) -> Result<BridgedDistribution, BridgeRefusal> {
     check_cancelled(cancel).map_err(|error| *error)?;
     let identity = &source.metadata().identity;
@@ -1052,7 +1133,7 @@ pub fn bridge_draws_cancellable(
         }
         DrawMapping::TrialBootstrap(validation) => {
             let shared = shared_trial_source(contract, source, values.len(), seed)?;
-            map_trial_bootstrap(validation, &values, shared, &mut rng, cancel)?
+            map_trial_bootstrap(validation, &values, shared, &mut rng, cancel, fit_work_limit)?
         }
         DrawMapping::Correction(law) => {
             map_correction(law, &values, &mut rng, cancel).map_err(|error| *error)?

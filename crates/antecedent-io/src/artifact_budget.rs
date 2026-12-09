@@ -162,14 +162,15 @@ pub(crate) fn admit_computation(
 /// conversion from [`crate::IoError`].
 pub(crate) fn admit_artifact_read(
     ctx: &ExecutionContext,
-    len: usize,
+    bytes: &[u8],
 ) -> Result<(usize, antecedent_core::execution::AdmissionLease), crate::IoError> {
-    let lease = antecedent_io_core::artifact_admission::admit_artifact_bytes(ctx, len).map_err(
-        |error| crate::IoError::Refused {
-            code: antecedent_core::reason_code!("execution_resource_limit"),
-            message: error.to_string(),
-        },
-    )?;
+    let lease =
+        antecedent_io_core::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| {
+            crate::IoError::Refused {
+                code: antecedent_core::reason_code!("execution_resource_limit"),
+                message: error.to_string(),
+            }
+        })?;
     Ok((antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx), lease))
 }
 
@@ -179,7 +180,7 @@ pub(crate) fn admit_artifact_read(
 pub(crate) fn admit_artifact_read_budget(
     details: BudgetDetails,
     ctx: &ExecutionContext,
-    len: usize,
+    bytes: &[u8],
 ) -> Result<(usize, antecedent_core::execution::AdmissionLease), BudgetRefusal> {
     if ctx.cancellation.is_cancelled() {
         return Err((
@@ -188,8 +189,8 @@ pub(crate) fn admit_artifact_read_budget(
             "cancelled before the work started".to_owned(),
         ));
     }
-    let lease = antecedent_io_core::artifact_admission::admit_artifact_bytes(ctx, len).map_err(
-        |error| {
+    let lease =
+        antecedent_io_core::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| {
             (
                 antecedent_core::reason_code!("route_not_supported"),
                 details.memory,
@@ -197,8 +198,7 @@ pub(crate) fn admit_artifact_read_budget(
                     "the artifact does not fit the memory budget of the execution context: {error}"
                 ),
             )
-        },
-    )?;
+        })?;
     Ok((antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx), lease))
 }
 
@@ -290,9 +290,9 @@ mod admission_tests {
     #[test]
     fn a_small_memory_limit_refuses_the_artifact_bytes() {
         let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
-        assert!(admit_artifact_read(&ctx, 16).is_ok());
+        assert!(admit_artifact_read(&ctx, &[0u8; 16]).is_ok());
         assert!(matches!(
-            admit_artifact_read(&ctx, 4096),
+            admit_artifact_read(&ctx, &[0u8; 4096]),
             Err(crate::IoError::Refused { code, .. })
                 if code == antecedent_core::reason_code!("execution_resource_limit")
         ));

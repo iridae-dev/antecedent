@@ -40,7 +40,7 @@ use std::sync::Arc;
 use antecedent::analysis::model_operation::ModelOperationAnswer;
 use antecedent::gcm::{
     AbductionMissingPolicy, CounterfactualEngine, DoSampleResult, KdeDoSampler, McmcDoSampler,
-    MechanismWorkspace, ModelEvaluator, WeightingDoSampler, arrow_strengths, fit_gcm,
+    MechanismWorkspace, ModelEvaluator, WeightingDoSampler, arrow_strengths, fit_gcm_in,
     nested_counterfactual, nested_counterfactual_with_exo, nested_hard_counterfactual,
     population_do_contrast, sample_interventional, sample_observational,
     simultaneous_hard_counterfactual,
@@ -179,7 +179,9 @@ fn arrow_strengths_equal_the_compiled_arrow_strengths_route() {
     antecedent::evidence_unit!("capability", "structural.fitted_model_attribution");
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let direct = arrow_strengths(&fitted.model).unwrap();
         let ModelOperationAnswer::ArrowStrengths(compiled) =
             operate(&data, &graph, &ModelOperation::ArrowStrengths(ArrowStrengthsTarget), &ctx())
@@ -204,7 +206,9 @@ fn arrow_strengths_equal_the_compiled_arrow_strengths_route() {
 fn population_do_contrast_draws_from_the_target_seed_like_a_context_seeded_with_it() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let target_seed = 41;
         let direct = population_do_contrast(
             &fitted.model,
@@ -242,7 +246,9 @@ fn population_do_contrast_draws_from_the_target_seed_like_a_context_seeded_with_
 fn kde_do_sampler_equals_the_compiled_do_sample_route() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let interventions: Arc<[Intervention]> = Arc::from([hard(0, 0.5)]);
         let mut sampler = KdeDoSampler::new(v(2));
         sampler.bandwidth = Some(0.3);
@@ -269,7 +275,9 @@ fn kde_do_sampler_equals_the_compiled_do_sample_route() {
 fn mcmc_do_sampler_equals_the_compiled_do_sample_route() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let interventions: Arc<[Intervention]> = Arc::from([hard(0, 0.5)]);
         let mut sampler = McmcDoSampler::new(v(2));
         sampler.burn_in = 50;
@@ -301,7 +309,9 @@ fn mcmc_do_sampler_equals_the_compiled_do_sample_route() {
 fn weighting_do_sampler_equals_the_compiled_do_sample_route() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         // `y` has a parent, so the sampler reweights the observed rows toward do(y = 1).
         let direct = WeightingDoSampler::new(v(1), v(2))
             .estimate(&fitted.model, &data, 1.0, &ctx())
@@ -325,7 +335,9 @@ fn weighting_do_sampler_equals_the_compiled_do_sample_route() {
 fn model_evaluator_equals_the_compiled_model_evaluation_route() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let direct = ModelEvaluator { alpha: 0.05, n_permutations: 8, seed: 5 }
             .evaluate(&fitted.model, &data, &ctx())
             .unwrap();
@@ -368,7 +380,9 @@ fn sample_interventional_equals_the_compiled_interventional_sample() {
     antecedent::evidence_unit!("capability", "structural.gcm_simulate_dag");
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let interventions: Arc<[Intervention]> = Arc::from([hard(1, 0.25)]);
         let mut rng = CausalRng::from_seed(13);
         let mut ws = MechanismWorkspace::default();
@@ -383,7 +397,9 @@ fn sample_interventional_equals_the_compiled_interventional_sample() {
 fn sample_observational_equals_the_compiled_sample_with_no_intervention() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let mut rng = CausalRng::from_seed(13);
         let mut ws = MechanismWorkspace::default();
         let direct = sample_observational(&fitted.model, 64, &mut rng, &mut ws, &ctx()).unwrap();
@@ -395,7 +411,9 @@ fn sample_observational_equals_the_compiled_sample_with_no_intervention() {
 fn simultaneous_counterfactual_declaration_equals_the_direct_engine_and_refuses_overlap() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let outer = [hard(0, 1.0)];
         let inner = [hard(1, 0.5)];
         let engine = CounterfactualEngine::new(fitted.model.clone());
@@ -438,7 +456,9 @@ fn simultaneous_counterfactual_declaration_equals_the_direct_engine_and_refuses_
 fn the_nested_counterfactual_entries_equal_the_compiled_nested_operation() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         // Y_{x = 1, M_{x = 0}} with M = y: the mediation contrast of x on z through y.
         let outer = [hard(0, 0.0)];
         let inner = [hard(0, 1.0)];

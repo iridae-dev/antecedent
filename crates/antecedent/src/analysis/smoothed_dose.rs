@@ -555,6 +555,7 @@ impl PreparedSmoothedDose {
     ///
     /// # Errors
     /// Invalid premises or posterior inputs.
+    #[deprecated(since = "3.1.0", note = "use posterior_with_context; removed in 4.0")]
     pub fn posterior(
         &self,
         model: SmoothedDosePosteriorModelWire,

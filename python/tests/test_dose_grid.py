@@ -19,7 +19,11 @@ from antecedent.dose_grid import (
     dose_functional,
     dose_support_table,
 )
-from antecedent.errors import CausalSerializationError, CausalUnsupportedError
+from antecedent.errors import (
+    CausalResourceError,
+    CausalSerializationError,
+    CausalUnsupportedError,
+)
 
 from _refusal import assert_registered_refusal
 
@@ -358,3 +362,11 @@ def test_quadratic_scope_fresh_process_replays_attested_artifact() -> None:
     assert replayed["quadratic_mean"] is True and replayed["bias"] is True
     assert replayed["calibration"] == "not_measured"
     assert replayed["premises"] == produced.premises_digest
+
+
+def test_the_executions_memory_limit_reaches_the_dose_grid_computation() -> None:
+    from antecedent import Execution, ResourceLimits
+
+    run("level", execution=Execution())
+    with pytest.raises((CausalResourceError, DoseGridRefusal)):
+        run("level", execution=Execution(limits=ResourceLimits(memory_bytes=1)))

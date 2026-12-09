@@ -31,9 +31,9 @@
 //! # Example
 //!
 //! ```rust,ignore
-//! use antecedent::gcm::fit_gcm;
+//! use antecedent::gcm::fit_gcm_in;
 //!
-//! let fitted = fit_gcm(dag, &data)?;
+//! let fitted = fit_gcm_in(dag, &data, &ctx)?;
 //! ```
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -942,8 +942,27 @@ pub fn evaluate_graph(
 /// # Errors
 ///
 /// Propagates model fit / assignment failures.
+#[deprecated(since = "3.1.0", note = "use fit_gcm_in; removed in 4.0")]
 pub fn fit_gcm(graph: Dag, data: &TabularData) -> Result<FittedGcm, CausalError> {
     let (scoped, publication) = admit_mechanism_selection(None, "fit_gcm", &graph, data, |_| {})?;
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        fit_gcm_internal(graph, data)
+    }))
+}
+
+/// [`fit_gcm`] under the execution context `ctx`: its seed, budgets and cancellation govern
+/// the fit.
+///
+/// # Errors
+///
+/// As [`fit_gcm`].
+pub fn fit_gcm_in(
+    graph: Dag,
+    data: &TabularData,
+    ctx: &ExecutionContext,
+) -> Result<FittedGcm, CausalError> {
+    let (scoped, publication) =
+        admit_mechanism_selection(Some(ctx), "fit_gcm", &graph, data, |_| {})?;
     publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
         fit_gcm_internal(graph, data)
     }))
@@ -1062,12 +1081,30 @@ fn fit_with_registry(
 ///
 /// The graph is shared, not copied: the fitted model keeps a handle to the same frozen
 /// graph, so refitting one frozen target costs no graph clone.
+#[deprecated(since = "3.1.0", note = "use fit_gcm_counterfactual_in; removed in 4.0")]
 pub fn fit_gcm_counterfactual(
     graph: &Arc<Dag>,
     data: &TabularData,
 ) -> Result<FittedGcm, CausalError> {
     let (scoped, publication) =
         admit_mechanism_selection(None, "fit_gcm_counterfactual", graph, data, |_| {})?;
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        fit_gcm_counterfactual_internal(graph, data)
+    }))
+}
+
+/// [`fit_gcm_counterfactual`] under the execution context `ctx`.
+///
+/// # Errors
+///
+/// As [`fit_gcm_counterfactual`].
+pub fn fit_gcm_counterfactual_in(
+    graph: &Arc<Dag>,
+    data: &TabularData,
+    ctx: &ExecutionContext,
+) -> Result<FittedGcm, CausalError> {
+    let (scoped, publication) =
+        admit_mechanism_selection(Some(ctx), "fit_gcm_counterfactual", graph, data, |_| {})?;
     publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
         fit_gcm_counterfactual_internal(graph, data)
     }))
@@ -1101,6 +1138,7 @@ fn fit_gcm_counterfactual_internal(
 /// Fit failures; a constraint or split declaration the model or data cannot honour
 /// is refused with reason `mechanism_candidates_invalid`, and a required family
 /// that could not be scored with reason `mechanism_family_unavailable`.
+#[deprecated(since = "3.1.0", note = "use fit_gcm_with_in; removed in 4.0")]
 pub fn fit_gcm_with(
     graph: Dag,
     data: &TabularData,
@@ -1109,6 +1147,27 @@ pub fn fit_gcm_with(
 ) -> Result<FittedGcm, CausalError> {
     let (scoped, publication) =
         admit_mechanism_selection(None, "fit_gcm_with", &graph, data, |d| {
+            declare_selection(d, registry, options);
+        })?;
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        fit_gcm_with_internal(graph, data, registry, options)
+    }))
+}
+
+/// [`fit_gcm_with`] under the execution context `ctx`.
+///
+/// # Errors
+///
+/// As [`fit_gcm_with`].
+pub fn fit_gcm_with_in(
+    graph: Dag,
+    data: &TabularData,
+    registry: &MechanismRegistry,
+    options: &SelectionOptions,
+    ctx: &ExecutionContext,
+) -> Result<FittedGcm, CausalError> {
+    let (scoped, publication) =
+        admit_mechanism_selection(Some(ctx), "fit_gcm_with", &graph, data, |d| {
             declare_selection(d, registry, options);
         })?;
     publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {

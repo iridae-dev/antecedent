@@ -330,9 +330,10 @@ fn cpdag_completion_scenarios_stage(
     max_operations: usize,
     max_evaluation_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<CpdagScenarioRun>, Option<Refusal>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let names = cpdag.names.clone();
     let aligned = names.len() == cpdag.cpdag.node_count()
         && cpdag
@@ -421,9 +422,10 @@ fn consume_cpdag_scenarios_artifact(
     max_evaluation_depth: usize,
     max_support_rows: Option<usize>,
     max_laws: Option<usize>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<String>, Option<Refusal>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(CPDAG_PREFIX, artifact, "cpdag scenario")?;
     let limits = CpdagConsumeLimits {
         search_budget: SearchLimits { operations: max_steps, depth: max_depth },
@@ -521,12 +523,16 @@ impl ScenarioCovarianceRun {
 fn consume_scenario_covariance_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_replicates: Option<usize>,
-    max_compositions: Option<u64>,
-    memory_bytes: Option<u64>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_replicates: Option<crate::bridge::Limit<usize>>,
+    max_compositions: Option<crate::bridge::Limit<u64>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<String>, Option<Refusal>)> {
+    let max_compositions = max_compositions.map(crate::bridge::Limit::get);
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_replicates = max_replicates.map(crate::bridge::Limit::get);
     let bytes = artifact
         .strip_prefix(COVARIANCE_PREFIX)
         .ok_or_else(|| serialization_error("invalid scenario covariance artifact format"))?

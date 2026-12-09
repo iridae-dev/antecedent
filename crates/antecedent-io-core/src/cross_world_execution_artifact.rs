@@ -822,7 +822,7 @@ impl CrossWorldExecutionArtifact {
         expected: Option<&CrossWorldExecutionIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, CrossWorldExecutionArtifactError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::from_bytes_within(
             bytes,
             expected,

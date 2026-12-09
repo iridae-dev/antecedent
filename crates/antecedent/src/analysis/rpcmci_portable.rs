@@ -552,8 +552,9 @@ fn replay(
             bytes.len()
         )));
     }
-    let _lease =
-        ctx.acquire_admission(0, (bytes.len() as u64).saturating_mul(4)).map_err(|error| {
+    let _lease = ctx
+        .acquire_admission(0, antecedent_io_core::artifact_admission::admission_bytes(bytes))
+        .map_err(|error| {
             if ctx.cancellation.is_cancelled() {
                 RpcmciReplayError::Cancelled
             } else {

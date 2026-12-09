@@ -257,7 +257,11 @@ fn derive(
     let source = BridgeSource { claim: &envelope, quantity: &contract.source.quantity };
     PreparedScientificBridge::prepare(contract.clone())
         .expect("supported")
-        .derive_with_standard_error(&source, standard_error)
+        .derive_with_standard_error_in(
+            &source,
+            standard_error,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .expect("derived")
 }
 
@@ -293,7 +297,9 @@ fn a_trial_level_prediction_interval_matches_the_hand_computed_variance_and_t_qu
 fn an_affine_map_transforms_the_declared_source_interval_exactly() {
     let contract = affine_contract();
     let result = derive(&contract, 0.5, "probability", Some(0.05));
-    let interval = result.bridged_interval(0.95).expect("an exact transform needs no record");
+    let interval = result
+        .bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
+        .expect("an exact transform needs no record");
     let half = 1.959_964 * 0.6 * 0.05;
     assert!(close(interval.value, 0.4, 1e-12));
     assert!(close(interval.lower, 0.4 - half, 1e-5));
@@ -321,7 +327,8 @@ fn a_correction_propagates_the_source_and_both_rate_variances_by_the_delta_metho
 fn an_interval_without_the_source_standard_error_is_refused_with_its_remedy() {
     let contract = affine_contract();
     let result = derive(&contract, 0.5, "probability", None);
-    let refused = refusal(result.bridged_interval(0.95));
+    let refused =
+        refusal(result.bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0)));
     assert_eq!(refused.code, antecedent_core::reason_code!("required_option_missing"));
     assert_eq!(
         refused.detail,
@@ -341,11 +348,14 @@ fn an_unscoped_request_a_posterior_and_an_not_measured_level_stay_refused() {
     );
     // No record measures the trial-level construction at level 0.8: the interval is reported
     // with a calibration that is not `calibrated`.
-    let reported = result.bridged_interval(0.8).expect("reported at a not_measured level");
+    let reported = result
+        .bridged_interval_in(0.8, &antecedent_core::ExecutionContext::for_tests(0))
+        .expect("reported at a not_measured level");
     assert_ne!(reported.calibration.status, CalibrationStatus::Calibrated);
     // A level outside (0, 1) has no interval at all.
     assert_eq!(
-        refusal(result.bridged_interval(1.5)).detail,
+        refusal(result.bridged_interval_in(1.5, &antecedent_core::ExecutionContext::for_tests(0)))
+            .detail,
         antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED
     );
 }
@@ -358,7 +368,8 @@ fn rates_declared_without_a_validation_sample_are_outside_the_measured_scope() {
         contract.assumptions = vec![BridgeAssumption::for_measurement_model("flag-model", model)];
     }
     let result = derive(&contract, 0.31, "probability", Some(0.02));
-    let refused = refusal(result.bridged_interval(0.95));
+    let refused =
+        refusal(result.bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0)));
     assert_eq!(
         refused.detail,
         antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED

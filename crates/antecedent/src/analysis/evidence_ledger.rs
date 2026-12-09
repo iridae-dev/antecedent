@@ -1319,11 +1319,26 @@ impl EvidenceLedgerSession {
     /// attesting coverage record still reports its interval, annotated
     /// `not_measured` or `outside_measured_scope`. An unknown result is
     /// `invalid_argument`.
+    #[deprecated(since = "3.1.0", note = "use pooled_interval_in; removed in 4.0")]
     pub fn pooled_interval(
         &self,
         result: ResultId,
     ) -> Result<PooledInterval, EvidenceLedgerRefusal> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
+        self.pooled_interval_in(result, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::pooled_interval`] under the execution context `ctx`: its seed, budgets and
+    /// cancellation govern any draw the construction makes.
+    ///
+    /// # Errors
+    /// As [`Self::pooled_interval`].
+    pub fn pooled_interval_in(
+        &self,
+        result: ResultId,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PooledInterval, EvidenceLedgerRefusal> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::EvidenceLedgerPooledInterval,
             "EvidenceLedgerSession::pooled_interval",
             pooled_interval_question(result),

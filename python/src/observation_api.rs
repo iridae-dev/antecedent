@@ -152,6 +152,10 @@ fn observation_adjusted_outcome(
         assumption_variables,
         structural_model,
     };
+    // Built on the calling thread: the Execution's policy (memory limit, work limits) is
+    // thread-local and does not follow the detached call. The crossfit folds are assigned by
+    // row position, so no draw reads the seed.
+    let ctx = crate::execution_api::context(0);
     detach_catch(py, move || {
         let loaded = batch.loaded()?;
         let data = loaded.data;
@@ -167,7 +171,6 @@ fn observation_adjusted_outcome(
             censoring_survival_floor,
             crossfit_folds,
         });
-        let ctx = antecedent::prelude::ExecutionContext::production_default(0);
         let adjusted = antecedent::Study::compile_observation_adjusted_outcome(
             &data,
             &query,

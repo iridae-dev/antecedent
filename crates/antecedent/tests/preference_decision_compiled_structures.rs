@@ -349,12 +349,13 @@ fn decide_body() {
     close(mixture.identified_mass, pooled.identified_mass, 1e-9);
 
     // The result-level functions on the retained structures give the same evaluation.
-    let claims = pd::structure_claims(
+    let claims = pd::structure_claims_in(
         mixture,
         &[],
         data.schema(),
         &compiled.response_context(0, &ctx).unwrap(),
         StructuralPolicy::BayesOverStructures,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let by_hand =

@@ -165,8 +165,12 @@ fn compact_export_keeps_the_source_mean_and_label() {
         mask: vec![],
     })
     .expect("export");
-    let at_three =
-        evaluate_export(&export, &ExportQuery::new().with_number("x", 3.0), None).expect("query");
+    let at_three = evaluate_export(
+        &export,
+        &ExportQuery::new().with_number("x", 3.0),
+        Some(&antecedent_core::ExecutionContext::for_tests(0)),
+    )
+    .expect("query");
     let want_se = 0.13_f64.sqrt();
     let matched = close(at_three.point, 7.0, 1e-12)
         && close(at_three.model_based_se, want_se, 1e-12)
@@ -639,7 +643,13 @@ fn categorical_tests_match_the_group_mean_algebra() {
     // Holm runs over the three declared contrasts.
     let request =
         categorical_request(LevelScaleWire::Unordered, vec![("b".into(), "c".into())], None);
-    let result = CategoricalTreatment::evaluate(&request).expect("categorical").report().result;
+    let result = CategoricalTreatment::evaluate_with(
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .expect("categorical")
+    .report()
+    .result;
     let truth = [(3.0, 5.0 / 3.0), (7.0, 1.5), (4.0, 7.0 / 6.0)];
     let raw: Vec<f64> =
         truth.iter().map(|(value, variance)| two_sided_p(value / f64::sqrt(*variance))).collect();
@@ -698,7 +708,13 @@ fn categorical_monotonicity_matches_the_adjacent_steps() {
         vec![],
         Some(MonotonicityDirectionWire::NonIncreasing),
     );
-    let result = CategoricalTreatment::evaluate(&request).expect("categorical").report().result;
+    let result = CategoricalTreatment::evaluate_with(
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .expect("categorical")
+    .report()
+    .result;
     let monotonicity = result.monotonicity.expect("the declared monotonicity test");
     let steps = [(3.0, 5.0 / 3.0), (4.0, 7.0 / 6.0)];
     let statistic = steps

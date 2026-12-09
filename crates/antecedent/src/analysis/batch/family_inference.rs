@@ -59,9 +59,18 @@ pub(super) fn attach_prepared_batch_joint_inference(
     queries: &[BatchQuery],
     screen: Option<&CandidateScreen>,
     family_contrast: Option<CellFamilyContrast>,
-    posterior: Option<(ScorePosteriorOptions, &ExecutionContext)>,
+    posterior: Option<ScorePosteriorOptions>,
+    ctx: &ExecutionContext,
 ) {
-    attach_batch_family_joint_inference(results, data, queries, screen, family_contrast, posterior);
+    attach_batch_family_joint_inference(
+        results,
+        data,
+        queries,
+        screen,
+        family_contrast,
+        posterior,
+        ctx,
+    );
 }
 
 pub(super) fn attach_batch_joint_inference(
@@ -69,9 +78,10 @@ pub(super) fn attach_batch_joint_inference(
     data: &TabularData,
     queries: &[AverageEffectQuery],
     screen: Option<&CandidateScreen>,
+    ctx: &ExecutionContext,
 ) {
     let family: Vec<BatchQuery> = queries.iter().cloned().map(BatchQuery::Average).collect();
-    attach_batch_family_joint_inference(results, data, &family, screen, None, None);
+    attach_batch_family_joint_inference(results, data, &family, screen, None, None, ctx);
 }
 
 fn batch_claim_alignment(
@@ -142,10 +152,11 @@ fn attach_batch_family_joint_inference(
     queries: &[BatchQuery],
     screen: Option<&CandidateScreen>,
     family_contrast: Option<CellFamilyContrast>,
-    posterior: Option<(ScorePosteriorOptions, &ExecutionContext)>,
+    posterior: Option<ScorePosteriorOptions>,
+    ctx: &ExecutionContext,
 ) {
     let outcome =
-        family_joint_inference(results, data, queries, screen, family_contrast, posterior);
+        family_joint_inference(results, data, queries, screen, family_contrast, posterior, ctx);
     // One epilogue for every withheld path: record why, then record the selection without
     // any ranking statistics.
     let FamilyOutcome::Withheld(reason) = outcome else {
@@ -183,7 +194,8 @@ fn family_joint_inference(
     queries: &[BatchQuery],
     screen: Option<&CandidateScreen>,
     family_contrast: Option<CellFamilyContrast>,
-    posterior: Option<(ScorePosteriorOptions, &ExecutionContext)>,
+    posterior: Option<ScorePosteriorOptions>,
+    ctx: &ExecutionContext,
 ) -> FamilyOutcome {
     if results.len() < 2 {
         return FamilyOutcome::Withheld(FamilyWithheld::SingleClaim);
@@ -193,19 +205,14 @@ fn family_joint_inference(
     let unit = route.unit().unwrap_or(route.as_str());
     let evaluator = antecedent_core::reason_details::batch_joint_family::EVIDENCE_OWED;
     let question = family_joint_question(results.len());
-    let entered = match posterior.map(|(_, ctx)| ctx) {
-        Some(ctx) => {
-            crate::analysis::supplied_terminal::enter_family(ctx, cell, evaluator, question)
-        }
-        None => crate::analysis::supplied_terminal::enter_family_ambient(cell, evaluator, question),
-    };
+    let entered = crate::analysis::supplied_terminal::enter_family(ctx, cell, evaluator, question);
     let (scoped, publication) = match entered {
         Ok(entered) => entered,
         Err(refusal) => {
             return FamilyOutcome::Withheld(FamilyWithheld::Inference(refusal.to_string()));
         }
     };
-    let posterior = posterior.map(|(options, _)| (options, &scoped));
+    let posterior = posterior.map(|options| (options, &scoped));
     let aligned = match align_levels(results, data, queries) {
         Ok(aligned) => aligned,
         Err(reason) => return FamilyOutcome::Withheld(FamilyWithheld::Unavailable(reason.into())),

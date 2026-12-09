@@ -222,9 +222,10 @@ impl PyBayesianSession {
         inference: Bound<'_, PyDict>,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = request(names, &columns, specification, &inference, &ctx)?;
         serde_json::to_string(&plan_to_wire(&self.inner.plan(&request, &ctx)))
@@ -241,9 +242,10 @@ impl PyBayesianSession {
         inference: Bound<'_, PyDict>,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<RunPayload> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = request(names, &columns, specification, &inference, &ctx)?;
         drop(columns);

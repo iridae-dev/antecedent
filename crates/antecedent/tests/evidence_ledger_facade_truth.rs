@@ -324,7 +324,9 @@ fn pooled_interval_publishes_the_wald_z_and_hartung_knapp_t_closed_forms() {
             &ctx(),
         )
         .expect("independent disjoint studies pool");
-    let interval = session.pooled_interval(fixed.result).expect("the interval is reported");
+    let interval = session
+        .pooled_interval_in(fixed.result, &antecedent_core::ExecutionContext::for_tests(0))
+        .expect("the interval is reported");
     assert_eq!(interval.method, "wald_z");
     close(interval.level, 0.95, 1e-12, "level");
     close(interval.estimate, 1.4, 1e-12, "fixed estimate");
@@ -357,7 +359,9 @@ fn pooled_interval_publishes_the_wald_z_and_hartung_knapp_t_closed_forms() {
             &ctx(),
         )
         .expect("independent disjoint studies pool");
-    let interval = session.pooled_interval(random.result).expect("the interval is reported");
+    let interval = session
+        .pooled_interval_in(random.result, &antecedent_core::ExecutionContext::for_tests(0))
+        .expect("the interval is reported");
     assert_eq!(interval.method, "hksj_t");
     close(interval.estimate, mu, 1e-9, "random-effects estimate");
     let half = 4.302_652_729_911_275 * hk_variance.sqrt();

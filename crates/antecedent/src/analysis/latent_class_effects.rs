@@ -66,6 +66,7 @@ impl LatentClassEffects {
     /// `.not_converged`, `.likelihood_not_monotone`, `.treatment_constant`,
     /// `.design_support_too_small` or an input-validation detail, and bounds exceeded; see
     /// [`LatentClassArtifactError::refusal`].
+    #[deprecated(since = "3.1.0", note = "use LatentClassEffects::fit_with; removed in 4.0")]
     pub fn fit(request: &LatentClassRequestWire) -> Result<Self, LatentClassArtifactError> {
         let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             ProgramCell::LatentClassEffects,

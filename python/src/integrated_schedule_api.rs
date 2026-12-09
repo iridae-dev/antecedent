@@ -97,8 +97,9 @@ impl PyIntegratedSchedulePlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<ScheduleResult<ScheduleArtifact<'py>>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         let plan = &self.plan;
         let result = crate::detach_catch(py, move || {
@@ -139,8 +140,9 @@ fn integrated_schedule_decision_compile(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<ScheduleResult<PyIntegratedSchedulePlan>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     use antecedent::design::{
         ScheduleBundleError as B, ScheduleDecisionDeclaration, ScheduleDecisionError as D,
         ScheduleSourceSubject, compile_integrated_schedule_decision,
@@ -191,8 +193,9 @@ fn integrated_schedule_decision_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<ScheduleResult<String>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, cancel, memory_bytes);
     crate::detach_catch(py, || {
         match antecedent::design::consume_schedule_decision_bundle_with_context(

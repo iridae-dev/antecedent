@@ -49,9 +49,10 @@ impl PyCyclicEvidence {
     fn export(
         &self,
         py: Python<'_>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let bytes = py.detach(|| self.inner.export(&ctx)).map_err(|e| operation_error(e, &ctx))?;
         Ok(PyBytes::new(py, &bytes).unbind())
@@ -61,9 +62,10 @@ impl PyCyclicEvidence {
         &self,
         others: Option<Vec<PyRef<'_, PyCyclicEvidence>>>,
         dependence: Option<&str>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::distribution_api::PyJointDistributionArtifact> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         if ctx.cancellation.is_cancelled() {
             return Err(crate::CausalCancelledError::new_err("cancelled"));
@@ -101,9 +103,10 @@ impl PyCyclicEvidence {
     fn decide_enclosures(
         &self,
         contract_json: &str,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _input = input_admission(contract_json, &ctx)?;
         let sample_slots = self
@@ -136,9 +139,10 @@ impl PyCyclicEvidence {
     fn decide_means(
         &self,
         contract_json: &str,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _input = input_admission(contract_json, &ctx)?;
         let sample_slots = self
@@ -174,9 +178,10 @@ fn consume_cyclic_evidence(
     py: Python<'_>,
     bytes: &[u8],
     expected_identity: &str,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyCyclicEvidence> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let inner = py
         .detach(|| {

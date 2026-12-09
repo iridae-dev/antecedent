@@ -725,9 +725,10 @@ impl CompiledTransportDecisionNative {
         &self,
         seed: u64,
         threads: Option<u32>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<TransportDecisionResultNative> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let ctx = context(seed, threads, memory_bytes, cancel);
             Ok(TransportDecisionResultNative { inner: self.inner.execute(&ctx)? })
@@ -745,9 +746,10 @@ impl CompiledTransportDecisionNative {
         artifact_id: &str,
         seed: u64,
         threads: Option<u32>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let ctx = context(seed, threads, memory_bytes, cancel);
             let bytes = self.inner.export(&result.inner, artifact_id, &ctx)?;
@@ -1075,9 +1077,10 @@ fn transport_decision_consume(
     expected_identity: &str,
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<TransportDecisionResultNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let expected = expected_digest(expected_identity)?;
         let ctx = context(seed, threads, memory_bytes, cancel);
@@ -1127,9 +1130,10 @@ fn transport_bundle_add_fit(
     program_identity: &str,
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<()> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let program = expected_digest(program_identity)?;
         let ctx = context(seed, threads, memory_bytes, cancel);
@@ -1249,9 +1253,10 @@ impl CompiledTransportNodeBundleNative {
         &self,
         seed: u64,
         threads: Option<u32>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(String, String)> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let ctx = context(seed, threads, memory_bytes, cancel);
             let run = Some(&ctx);
@@ -1274,9 +1279,10 @@ impl CompiledTransportNodeBundleNative {
         receipt_json: &str,
         seed: u64,
         threads: Option<u32>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             check_declared_size(receipt_json, "bundle receipt")?;
             let ctx = context(seed, threads, memory_bytes, cancel);
@@ -1312,9 +1318,10 @@ fn transport_node_bundle_compile(
     terminal_node: &str,
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CompiledTransportNodeBundleNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let ctx = context(seed, threads, memory_bytes, cancel);
         let compile = Some(&ctx);
@@ -1357,9 +1364,10 @@ fn transport_node_bundle_consume(
     expected_identity: &str,
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(String, String)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let expected = expected_digest(expected_identity)?;
         let ctx = context(seed, threads, memory_bytes, cancel);
@@ -1400,9 +1408,10 @@ fn transport_fit_bundle_consume(
     supplied_json: Option<&str>,
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused<String>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let supplied = crate::composition_bundle_api::supplied_from(supplied_json)?;
         let ctx = context(seed, threads, memory_bytes, cancel);
@@ -1579,9 +1588,10 @@ impl CompiledTemporalPathNative {
         &self,
         seed: u64,
         threads: Option<u32>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<TemporalPathResultNative> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let ctx = context(seed, threads, memory_bytes, cancel);
             let run = Some(&ctx);
@@ -1608,9 +1618,10 @@ impl CompiledTemporalPathNative {
         result: PyRef<'_, TemporalPathResultNative>,
         seed: u64,
         threads: Option<u32>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let ctx = context(seed, threads, memory_bytes, cancel);
             let bind = Some(&ctx);
@@ -1749,16 +1760,21 @@ fn temporal_path_compile(
     min_table_total: Option<u64>,
     max_unseen_fraction: Option<f64>,
     max_envelope_evaluations: Option<u32>,
-    max_operations: Option<usize>,
-    max_depth: Option<usize>,
-    max_search_operations: Option<usize>,
-    max_search_depth: Option<usize>,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    max_search_operations: Option<crate::bridge::Limit<usize>>,
+    max_search_depth: Option<crate::bridge::Limit<usize>>,
     max_support_rows: usize,
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CompiledTemporalPathNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_operations = max_operations.map(crate::bridge::Limit::get);
+    let max_depth = max_depth.map(crate::bridge::Limit::get);
+    let max_search_operations = max_search_operations.map(crate::bridge::Limit::get);
+    let max_search_depth = max_search_depth.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let (problem, sources, catalog) = finite_problem(&graph, levels, &sources, catalog)?;
         let spec = path_spec(&graph.names, path_json)?;
@@ -1843,9 +1859,10 @@ fn continuous_chain_compile(
     request_json: &str,
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CompiledTemporalPathNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         check_declared_size(request_json, "continuous chain")?;
         let request: ContinuousChainTransportRequest =
@@ -1868,9 +1885,10 @@ fn temporal_path_consume(
     expected_identity: &str,
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<TemporalPathResultNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let expected = expected_digest(expected_identity)?;
         let ctx = context(seed, threads, memory_bytes, cancel);

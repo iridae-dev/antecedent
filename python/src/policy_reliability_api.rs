@@ -79,9 +79,10 @@ fn observational_policy_export(
     adjustment_columns: Vec<Vec<f64>>,
     declaration_json: &str,
     report_json: &str,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<(Py<PyBytes>, String)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let request =
         policy_request(outcome, treatment, adjustment_names, adjustment_columns, declaration_json)?;
     check_declared_size(report_json, "observational policy report")?;
@@ -108,9 +109,10 @@ fn observational_policy_consume(
     artifact: &[u8],
     expected_identity: Option<&str>,
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let expected =
         expected_identity.map(|hex| crate::digest::digest(hex, "expected_identity")).transpose()?;
     let ctx = execution_context(seed, memory_bytes, cancel);
@@ -171,9 +173,10 @@ impl PyPolicySubsampling {
     fn export(
         &self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(self.seed, memory_bytes, cancel);
         let bytes = crate::detach_catch(py, || {
             self.plan.export(&self.candidate, &ctx).map_err(|e| policy_err(&ctx, e))
@@ -199,9 +202,10 @@ fn policy_subsampling_compile(
     declaration_json: &str,
     subsample_rows: usize,
     replicates: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<PyPolicySubsampling> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let request =
         policy_request(outcome, treatment, adjustment_names, adjustment_columns, declaration_json)?;
     let seed = request.spec.seed;
@@ -224,9 +228,10 @@ fn policy_subsampling_consume(
     artifact: &[u8],
     expected_identity: &str,
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let expected = crate::digest::digest(expected_identity, "expected_identity")?;
     let ctx = execution_context(seed, memory_bytes, cancel);
     crate::detach_catch(py, move || {

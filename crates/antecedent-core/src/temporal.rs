@@ -82,7 +82,29 @@ pub struct TemporalIndexer {
     horizon: u32,
     /// Cached `variable_count * (history + horizon)`.
     dense_len: usize,
+    /// The node table of the window, held against the workflow's memory limit for as long as
+    /// the indexer (and every clone of it) lives.
+    table: NodeTableLease,
 }
+
+/// The lease of a window's node table. It takes no part in equality: two indexers over the same
+/// window are equal whatever holds their memory.
+#[derive(Clone, Default)]
+struct NodeTableLease(Option<std::sync::Arc<crate::execution::AdmissionLease>>);
+
+impl std::fmt::Debug for NodeTableLease {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "NodeTableLease(held)" } else { "NodeTableLease(none)" })
+    }
+}
+
+impl PartialEq for NodeTableLease {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for NodeTableLease {}
 
 /// Former fixed ceiling on the nodes of an unfolded window. The bound is now the width of the
 /// dense node index (`u32`), and what a window costs is admitted by the memory limit of the
@@ -115,13 +137,15 @@ impl TemporalIndexer {
         let dense_len =
             usize::try_from(dense_u32).map_err(|_| TemporalIndexError::DenseSpaceOverflow)?;
         // Graphs built over the window hold one key per node; admit that table against the
-        // workflow's memory limit instead of a fixed node count. The probe lease is released
-        // at once: the table is held by the graphs that are built over this indexer.
+        // workflow's memory limit instead of a fixed node count, and hold the lease for the
+        // life of the indexer.
         let needed_bytes = (dense_len as u64).saturating_mul(size_of::<TemporalNodeKey>() as u64);
-        if matches!(crate::numerical_admission::acquire(needed_bytes), Some(Err(_))) {
-            return Err(TemporalIndexError::MemoryLimit { needed_bytes });
-        }
-        Ok(Self { variable_count, history, horizon, dense_len })
+        let table = match crate::numerical_admission::acquire(needed_bytes) {
+            Some(Ok(lease)) => NodeTableLease(Some(std::sync::Arc::new(lease))),
+            Some(Err(_)) => return Err(TemporalIndexError::MemoryLimit { needed_bytes }),
+            None => NodeTableLease(None),
+        };
+        Ok(Self { variable_count, history, horizon, dense_len, table })
     }
 
     /// Variable count.
@@ -209,6 +233,26 @@ mod tests {
         let admitted =
             crate::numerical_admission::with_context(&ctx, || TemporalIndexer::new(1, 0, 4));
         assert!(admitted.is_ok());
+    }
+
+    #[test]
+    fn the_node_table_stays_leased_while_the_indexer_lives() {
+        let ctx = crate::ExecutionContext::for_tests(1).with_memory_limit(Some(1024));
+        crate::numerical_admission::with_context(&ctx, || {
+            let first = TemporalIndexer::new(1, 0, 100).expect("800 bytes fit in 1024");
+            // The first table is still held, so a second one of the same size does not fit.
+            assert!(matches!(
+                TemporalIndexer::new(1, 0, 100),
+                Err(TemporalIndexError::MemoryLimit { .. })
+            ));
+            let clone = first.clone();
+            assert_eq!(first, clone);
+            drop(first);
+            // A clone keeps the table leased.
+            assert!(TemporalIndexer::new(1, 0, 100).is_err());
+            drop(clone);
+            assert!(TemporalIndexer::new(1, 0, 100).is_ok());
+        });
     }
 
     #[test]

@@ -40,7 +40,7 @@ use antecedent::gcm::{
     CompiledCausalModel, CompiledMechanismStore, FittedGcm, GraphFalsificationConfig,
     GraphFalsificationOutcome, GraphFalsificationReport, GraphUninformativeReason,
     MechanismAssignment, MechanismFamily, MechanismRegistry, MechanismSlot, SelectionOptions,
-    WeightingDoSampler, fit_gcm_with,
+    WeightingDoSampler, fit_gcm_with_in,
 };
 use antecedent::{
     AttributionOutcome, CompiledExecution, InferenceMode, MechanismProgram, RefuteSuite,
@@ -494,9 +494,14 @@ fn published_mechanism_selection_recovers_the_family_that_suits_each_known_truth
         ("linear", linear_two_parents(1500), MechanismFamily::LinearGaussian),
     ];
     for (name, truth, expected) in cases {
-        let fitted =
-            fit_gcm_with(truth.graph.clone(), &truth.data, &registry, &SelectionOptions::default())
-                .unwrap();
+        let fitted = fit_gcm_with_in(
+            truth.graph.clone(),
+            &truth.data,
+            &registry,
+            &SelectionOptions::default(),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         antecedent::evidence_unit!("capability", "structural.gcm_mechanism_selection");
         let selected = child(&fitted.assignments, truth.y_node);
         assert_eq!(selected.selected, expected, "{name}: {:?}", selected.candidates);
@@ -704,7 +709,12 @@ fn published_prepared_policy_value_equals_the_hand_value_of_a_set_outcome() {
             ("demand", demand.as_slice()),
         ])
         .unwrap();
-        let fitted = antecedent::gcm::fit_gcm(dag(2, &[(0, 1)]), &data).unwrap();
+        let fitted = antecedent::gcm::fit_gcm_in(
+            dag(2, &[(0, 1)]),
+            &data,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         let price = v(0);
         let ctx = ExecutionContext::for_tests(9);
         let set = antecedent::gcm::PreparedPolicy::prepare(

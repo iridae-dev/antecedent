@@ -530,7 +530,7 @@ fn prepare_statistical_transport(
     max_depth: usize,
     max_support_rows: usize,
     max_steps: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
     bootstrap: u32,
     posterior_draws: u32,
@@ -538,6 +538,7 @@ fn prepare_statistical_transport(
     estimator: Option<&Bound<'_, PyAny>>,
     seed: u64,
 ) -> PyResult<PreparedStatisticalStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let proof = stage.identified()?;
     let catalog = parse_catalog(catalog, stage.graph())?;
     let input = parse_statistical_input(payload, &catalog, stage.graph(), max_support_rows)?;
@@ -593,10 +594,11 @@ fn consume_statistical_transport(
     max_operations: usize,
     max_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
     seed: u64,
 ) -> PyResult<PreparedStatisticalStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::detach_catch(py, move || {
         if memory_bytes.is_some_and(|n| bytes.len() as u64 > n) {
             return Err(error("artifact memory budget"));

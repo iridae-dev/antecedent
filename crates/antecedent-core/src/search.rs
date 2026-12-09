@@ -117,7 +117,8 @@ impl SearchReceipt {
 pub struct SearchBudget<'a> {
     limits: SearchLimits,
     ctx: &'a ExecutionContext,
-    memory_limit_bytes: u64,
+    /// The cap on live bytes; `None` when neither the caller nor the context sets one.
+    memory_limit_bytes: Option<u64>,
     operations: usize,
     depth_reached: usize,
     entered: bool,
@@ -136,33 +137,15 @@ impl<'a> SearchBudget<'a> {
         Self::with_memory(limits, DEFAULT_SEARCH_MEMORY_BYTES, ctx)
     }
 
-    /// [`Self::with_memory`] where `None` sets no per-search cap of its own: only the
-    /// context's hard limit, when it has one, bounds the live bytes.
-    ///
-    /// # Errors
-    ///
-    /// Returns the receipt of a pre-search stop.
-    pub fn with_optional_memory(
+    fn start(
         limits: SearchLimits,
         memory_limit_bytes: Option<u64>,
         ctx: &'a ExecutionContext,
     ) -> Result<Self, SearchReceipt> {
-        Self::with_memory(limits, memory_limit_bytes.unwrap_or(u64::MAX), ctx)
-    }
-
-    /// [`Self::new`] under an explicit memory cap. The effective cap is the
-    /// smaller of `memory_limit_bytes` and the context's hard limit.
-    ///
-    /// # Errors
-    ///
-    /// Returns the receipt of a pre-search stop.
-    pub fn with_memory(
-        limits: SearchLimits,
-        memory_limit_bytes: u64,
-        ctx: &'a ExecutionContext,
-    ) -> Result<Self, SearchReceipt> {
-        let memory_limit_bytes =
-            ctx.memory_limit_bytes().map_or(memory_limit_bytes, |h| h.min(memory_limit_bytes));
+        let memory_limit_bytes = match (memory_limit_bytes, ctx.memory_limit_bytes()) {
+            (Some(cap), Some(hard)) => Some(cap.min(hard)),
+            (cap, hard) => cap.or(hard),
+        };
         let budget = Self {
             limits,
             ctx,
@@ -186,6 +169,38 @@ impl<'a> SearchBudget<'a> {
         }
     }
 
+    fn over_memory(&self, bytes: u64) -> bool {
+        self.memory_limit_bytes.is_some_and(|limit| bytes > limit)
+    }
+
+    /// [`Self::with_memory`] where `None` sets no per-search cap of its own: only the
+    /// context's hard limit, when it has one, bounds the live bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns the receipt of a pre-search stop.
+    pub fn with_optional_memory(
+        limits: SearchLimits,
+        memory_limit_bytes: Option<u64>,
+        ctx: &'a ExecutionContext,
+    ) -> Result<Self, SearchReceipt> {
+        Self::start(limits, memory_limit_bytes, ctx)
+    }
+
+    /// [`Self::new`] under an explicit memory cap. The effective cap is the
+    /// smaller of `memory_limit_bytes` and the context's hard limit.
+    ///
+    /// # Errors
+    ///
+    /// Returns the receipt of a pre-search stop.
+    pub fn with_memory(
+        limits: SearchLimits,
+        memory_limit_bytes: u64,
+        ctx: &'a ExecutionContext,
+    ) -> Result<Self, SearchReceipt> {
+        Self::start(limits, Some(memory_limit_bytes), ctx)
+    }
+
     /// Charge one operation at `depth` whose live state needs `bytes`.
     /// Cancellation is checked first, then memory, operations and depth.
     ///
@@ -199,7 +214,7 @@ impl<'a> SearchBudget<'a> {
         if self.ctx.cancellation.is_cancelled() {
             return Err(SearchStop::Cancelled);
         }
-        if bytes > self.memory_limit_bytes {
+        if self.over_memory(bytes) {
             return Err(SearchStop::Memory);
         }
         if self.operations >= self.limits.operations {
@@ -227,7 +242,7 @@ impl<'a> SearchBudget<'a> {
         if self.ctx.cancellation.is_cancelled() {
             return Err(SearchStop::Cancelled);
         }
-        if bytes > self.memory_limit_bytes {
+        if self.over_memory(bytes) {
             return Err(SearchStop::Memory);
         }
         if work > u64::try_from(self.operations_remaining()).unwrap_or(u64::MAX) {
@@ -253,7 +268,7 @@ impl<'a> SearchBudget<'a> {
         if self.ctx.cancellation.is_cancelled() {
             return Err(SearchStop::Cancelled);
         }
-        if bytes > self.memory_limit_bytes {
+        if self.over_memory(bytes) {
             return Err(SearchStop::Memory);
         }
         self.ctx.acquire_admission(0, bytes).map_err(|error| match error {
@@ -286,10 +301,20 @@ impl<'a> SearchBudget<'a> {
         self.depth_reached
     }
 
-    /// Effective memory cap in force.
+    /// Effective memory cap in force, `None` when neither the caller nor the context sets one.
+    #[must_use]
+    pub const fn memory_limit(&self) -> Option<u64> {
+        self.memory_limit_bytes
+    }
+
+    /// Effective memory cap in force, `u64::MAX` when none is set (the form the receipts and the
+    /// decision limits record).
     #[must_use]
     pub const fn memory_limit_bytes(&self) -> u64 {
-        self.memory_limit_bytes
+        match self.memory_limit_bytes {
+            Some(limit) => limit,
+            None => u64::MAX,
+        }
     }
 
     /// Record why and where the search stopped.
@@ -304,7 +329,7 @@ impl<'a> SearchBudget<'a> {
             stop,
             operations_limit: self.limits.operations,
             depth_limit: self.limits.depth,
-            memory_limit_bytes: Some(self.memory_limit_bytes),
+            memory_limit_bytes: Some(self.memory_limit_bytes()),
             operations_consumed: self.entered.then_some(self.operations),
             depth_reached: self.entered.then_some(self.depth_reached),
             explored,
@@ -422,5 +447,18 @@ mod tests {
         // Pre-entry stops report the bound too.
         let zero = SearchBudget::new(SearchLimits { operations: 0, depth: 1 }, &ctx).unwrap_err();
         assert_eq!(zero.memory_limit_bytes, Some(DEFAULT_SEARCH_MEMORY_BYTES));
+    }
+
+    #[test]
+    fn an_unset_memory_cap_is_absent_not_a_sentinel_internally() {
+        let ctx = ExecutionContext::for_tests(1);
+        let open = SearchBudget::with_optional_memory(LIMITS, None, &ctx).unwrap();
+        assert_eq!(open.memory_limit(), None);
+        assert!(open.admits(0, u64::MAX, 0).is_ok());
+        let mut limited = ExecutionContext::for_tests(1);
+        limited.set_memory_limit(Some(64));
+        let bound = SearchBudget::with_optional_memory(LIMITS, None, &limited).unwrap();
+        assert_eq!(bound.memory_limit(), Some(64));
+        assert_eq!(bound.admits(0, 65, 0), Err(SearchStop::Memory));
     }
 }

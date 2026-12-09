@@ -460,9 +460,10 @@ fn cyclic_component_feedback_prepare(
     declaration_json: &str,
     ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedComponentFeedback> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let request = feedback_request(declaration_json)?;
         let ctx = context(seed, max_bytes, cancel);
@@ -772,9 +773,10 @@ impl PyCompiledCyclicDecision {
     fn execute(
         &self,
         py: Python<'_>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyCyclicDecisionResult> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(self.seed, max_bytes, cancel);
         let compiled = &self.compiled;
         let outcome =
@@ -864,9 +866,10 @@ impl PyCyclicDecisionResult {
         &self,
         py: Python<'_>,
         artifact_id: &str,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         if let Some(bytes) = &self.artifact {
             return Ok(PyBytes::new(py, bytes).unbind());
         }
@@ -892,9 +895,10 @@ fn cyclic_action_world_decision_compile(
     outputs_json: &str,
     contract_json: &str,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyCompiledCyclicDecision> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let outputs: Vec<CyclicDecisionOutput> = parse(outputs_json, "decision outputs")?;
         let contract = contract_of(contract_json)?;
@@ -925,9 +929,10 @@ fn cyclic_posterior_decision_compile(
     proposal_scale: f64,
     target_json: Option<&str>,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyCompiledCyclicDecision> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let outputs: Vec<CyclicDecisionOutput> = parse(outputs_json, "decision outputs")?;
         let contract = contract_of(contract_json)?;
@@ -987,9 +992,10 @@ fn cyclic_component_decision_compile(
     outputs_json: &str,
     contract_json: &str,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyCompiledCyclicDecision> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let schedule: ComponentJointPosteriorSchedule = parse(schedule_json, "posterior schedule")?;
         let outputs: Vec<CyclicDecisionOutput> = parse(outputs_json, "decision outputs")?;
@@ -1080,9 +1086,10 @@ fn cyclic_decision_consume(
     data: &[u8],
     expected_identity: &str,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyCyclicDecisionResult> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let expected = crate::digest::digest(expected_identity, "expected_identity")?;
         let ctx = context(seed, max_bytes, cancel);
@@ -1208,9 +1215,10 @@ impl PyCompiledCyclicBundle {
     fn execute(
         &self,
         py: Python<'_>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyCyclicBundleReceipt> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(self.seed, max_bytes, cancel);
         let compiled = &self.compiled;
         let receipt =
@@ -1246,9 +1254,10 @@ impl PyCyclicBundleReceipt {
     fn export(
         &self,
         py: Python<'_>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         if let Some(bytes) = &self.artifact {
             return Ok(PyBytes::new(py, bytes).unbind());
         }
@@ -1275,9 +1284,10 @@ fn cyclic_bundle_add_posterior_fit(
     artifact: &[u8],
     producer_identity: &str,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<()> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let program = crate::digest::digest(producer_identity, "producer_identity")?;
         let ctx = context(seed, max_bytes, cancel);
@@ -1301,9 +1311,10 @@ fn cyclic_bundle_compile(
     producer_identity: Option<&str>,
     producer_node: Option<&str>,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyCompiledCyclicBundle> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let graph = bundle.bundle.clone();
         let ctx = context(seed, max_bytes, cancel);
@@ -1357,9 +1368,10 @@ fn cyclic_bundle_consume(
     expected_bundle: &str,
     expected_identity: &str,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyCyclicBundleReceipt> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let program = crate::digest::digest(expected_identity, "expected_identity")?;
         let ctx = context(seed, max_bytes, cancel);
@@ -1408,9 +1420,10 @@ fn cyclic_bundle_consume_refitting(
     supplied_json: Option<&str>,
     cyclic: bool,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let supplied = crate::composition_bundle_api::supplied_from(supplied_json)?;
         let ctx = context(seed, max_bytes, cancel);

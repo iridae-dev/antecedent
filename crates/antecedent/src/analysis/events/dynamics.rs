@@ -14,8 +14,8 @@ use antecedent_io_core::distribution_artifact::{
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
 use antecedent_model::mechanism_expr::MechanismExpression;
 use antecedent_model::nonlinear_sde::{
-    BASELINE_WORLD, CompiledSde, MAX_SDE_KNOTS, SdeInput, SdeInterpolation, SdeSimulationPolicy,
-    SdeSystem, SdeWorld, solve_event_input_path,
+    BASELINE_WORLD, CompiledSde, SdeInput, SdeInterpolation, SdeSimulationPolicy, SdeSystem,
+    SdeWorld, solve_event_input_path,
 };
 use serde::{Deserialize, Serialize};
 
@@ -255,7 +255,6 @@ impl CompiledWorlds {
             || request.origin != history.origin
             || !p.check_step
             || p.output_every != 1
-            || p.steps.saturating_mul(2).saturating_add(1) > MAX_SDE_KNOTS
             // The SDE compiler retains at most 64 worlds, including the baseline
             // this composer adds. The cell-product check below is the execution budget.
             || request.worlds.len() + 1 > 64

@@ -577,6 +577,13 @@ pub(crate) fn execution_context(
     ctx
 }
 
+/// The memory cap a repair or evidence-plan search runs under: the explicit per-call limit, else
+/// the caller's execution limit, else none (`u64::MAX`, the form the search receipt records).
+/// Built on the calling thread, where the execution policy is in force.
+pub(crate) fn search_memory_cap(memory_bytes: Option<u64>) -> u64 {
+    execution_context(0, memory_bytes, None).memory_limit_bytes().unwrap_or(u64::MAX)
+}
+
 /// Spell every `VariableId(k)` a crate message carries as the variable's name.
 ///
 /// Identification obligations are rendered by the crates in coordinates; the

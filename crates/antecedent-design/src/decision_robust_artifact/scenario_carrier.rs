@@ -26,7 +26,13 @@ const RESULT_MAGIC: &[u8] = b"ANTE-COMPILED-ROBUST-1";
     note = "no longer enforced; the execution context's memory limit bounds the carrier; removed in 4.0"
 )]
 pub const MAX_SCENARIO_CARRIER_BYTES: usize = 64 * 1024 * 1024;
-/// Maximum scenarios, actions or constraints admitted by this compiler terminal.
+/// Former fixed ceiling on the scenarios, actions or constraints of a compiled robust decision.
+/// No longer enforced: the decision's work is charged to the execution context's composition work
+/// limit and its bytes to its memory limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's composition work and memory limits bound the decision; removed in 4.0"
+)]
 pub const MAX_COMPILED_ROBUST_ITEMS: usize = 256;
 const DOMAIN: &str = "antecedent.compiled_robust.scenarios.v1";
 
@@ -34,6 +40,31 @@ const DOMAIN: &str = "antecedent.compiled_robust.scenarios.v1";
 /// default when it sets none.
 fn carrier_ceiling(ctx: &ExecutionContext) -> usize {
     antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)
+}
+
+/// Charge the work of deciding over `atoms` scenarios, `actions` actions and `constraints`
+/// constraints (every action and constraint is evaluated on every scenario) to the context's
+/// composition work limit.
+///
+/// # Errors
+/// A budget refusal naming the work and the limit when the context cannot pay for it.
+pub fn check_robust_work(
+    atoms: usize,
+    actions: usize,
+    constraints: usize,
+    ctx: &ExecutionContext,
+) -> Result<(), IoError> {
+    let items = (actions as u64).saturating_add(constraints as u64).max(1);
+    let work = (atoms as u64).max(1).saturating_mul(items);
+    let limit = ctx.composition_work_limit();
+    if work > limit {
+        return Err(IoError::StreamBudgetRefused {
+            message: format!(
+                "the robust decision needs {work} operations ({atoms} scenarios, {actions} actions, {constraints} constraints); the execution's composition work limit is {limit}"
+            ),
+        });
+    }
+    Ok(())
 }
 
 fn carrier_refused(message: impl Into<String>) -> IoError {
@@ -164,15 +195,15 @@ impl JointScenarioCarrier {
         cancelled(ctx)?;
         if adapted.kind != ClaimKind::FiniteScenarios
             || joint_structure.trim().is_empty()
-            || joint_structure.len() > 4096
             || adapted.atoms.is_empty()
-            || adapted.atoms.len() > MAX_COMPILED_ROBUST_ITEMS
         {
             return Err(carrier_refused(
-                "supply at most 256 explicit finite joint scenarios and a named cross-action dependence declaration",
+                "supply explicit finite joint scenarios and a named cross-action dependence declaration",
             ));
         }
-        let mut quote = 4096u64;
+        // The declaration text and every scenario are paid for by the byte quote below.
+        let mut quote =
+            4096u64.checked_add(joint_structure.len() as u64).ok_or(IoError::TooLarge)?;
         for atom in &adapted.atoms {
             quote = quote.checked_add(atom.id.len() as u64).ok_or(IoError::TooLarge)?;
             if let AtomEvidence::Evaluated(source) = &atom.evidence {
@@ -241,10 +272,8 @@ impl JointScenarioCarrier {
             return Err(IoError::UnsupportedVersion { version: wire.version });
         }
         if wire.atoms.is_empty()
-            || wire.atoms.len() > MAX_COMPILED_ROBUST_ITEMS
             || wire.laws.len() > wire.atoms.len()
             || wire.joint_structure.trim().is_empty()
-            || wire.joint_structure.len() > 4096
             || wire.stop.as_deref().is_some_and(|s| {
                 !matches!(
                     s,
@@ -536,14 +565,17 @@ impl JointScenarioCarrier {
     ) -> Result<ScenarioDecision, IoError> {
         cancelled(ctx)?;
         contract.identity().map_err(|e| refusal_error(&e, &e.to_refusal()))?;
-        if contract.contract.structural_policy == StructuralPolicy::BayesOverStructures
-            || contract.contract.actions.len() > MAX_COMPILED_ROBUST_ITEMS
-            || contract.contract.constraints.len() > MAX_COMPILED_ROBUST_ITEMS
-        {
+        if contract.contract.structural_policy == StructuralPolicy::BayesOverStructures {
             return Err(carrier_refused(
-                "compiled robust decisions require invariant, maximin or report-only policy and at most 256 actions and constraints",
+                "compiled robust decisions require invariant, maximin or report-only policy",
             ));
         }
+        check_robust_work(
+            self.wire.atoms.len(),
+            contract.contract.actions.len(),
+            contract.contract.constraints.len(),
+            ctx,
+        )?;
         let bytes = cbor_len(&*self.wire)?;
         let _import = if self.retention.belongs_to(&ctx.admission()) {
             self.retention.observe_current();
@@ -701,4 +733,23 @@ struct CompiledScenarioResultWire {
     source_identity: String,
     source: Vec<u8>,
     result: ResultWire,
+}
+
+#[cfg(test)]
+mod work_tests {
+    use super::*;
+
+    #[test]
+    fn robust_work_is_charged_to_the_context_and_runs_past_the_old_item_cap() {
+        let ctx = ExecutionContext::for_tests(1);
+        // More scenarios, actions and constraints than the retired fixed cap of 256 each.
+        assert!(check_robust_work(1_000, 1_000, 1_000, &ctx).is_ok());
+        let tight = ctx.with_composition_work_limit(10);
+        assert!(check_robust_work(2, 2, 2, &tight).is_ok());
+        let refused = check_robust_work(10, 10, 10, &tight).unwrap_err();
+        assert!(
+            matches!(&refused, IoError::StreamBudgetRefused { message } if message.contains("composition work limit is 10")),
+            "{refused:?}"
+        );
+    }
 }

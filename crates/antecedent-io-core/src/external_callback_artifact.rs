@@ -123,7 +123,7 @@ impl ExternalCallbackArtifact {
         provider: &[u8; 32],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::consume_within(
             bytes,
             request,
@@ -209,7 +209,7 @@ impl ExternalCallbackArtifact {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::inspect_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 

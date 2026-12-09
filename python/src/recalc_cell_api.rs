@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 
 use antecedent::analysis::recalc_cell::{
     CellRequest, CellSession, CellSpec, ScoreQuantity, ScoreResumeRequest, ScoreResumeSession,
-    execute_cell_with_receipt, execute_resumed_retarget, freeze_crossfit_scores,
+    execute_cell_with_receipt, execute_resumed_retarget_in, freeze_crossfit_scores_in,
 };
 use antecedent::analysis::recalc_receipt::{
     RecalcOutcome, RecalcRequest, RecalcRunError, RecalcSession, StageCounts, TargetWeights,
@@ -490,9 +490,10 @@ impl PyCellSession {
         target_depends_on: Option<Vec<String>>,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = cell_request(
             &names,
@@ -537,9 +538,10 @@ impl PyCellSession {
         target_depends_on: Option<Vec<String>>,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<RunPayload> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = cell_request(
             &names,
@@ -581,7 +583,7 @@ impl PyCellSession {
     /// Export the live cell scores as a portable `frozen_scores_v1` artifact:
     /// `((identity, bytes), refusal json)`.
     fn export_frozen_scores(&self) -> PyResult<ExportPayload> {
-        match self.inner.export_scores() {
+        match self.inner.export_scores_in(&crate::execution_api::context(0)) {
             Ok(table) => export_bytes(&table),
             Err(error) => export_refusal(error),
         }
@@ -635,9 +637,10 @@ impl PyCrossfitSession {
         target_depends_on: Option<Vec<String>>,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<RunPayload> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         crate::recalc_bounds::check_columns(&columns, &ctx)?;
         let frame = Frame::new(&names, &columns)?;
@@ -695,7 +698,8 @@ impl PyCrossfitSession {
                 ));
             }
         };
-        match freeze_crossfit_scores(&self.inner, rows, RetargetSupport::Supported) {
+        let ctx = crate::execution_api::context(0);
+        match freeze_crossfit_scores_in(&self.inner, rows, RetargetSupport::Supported, &ctx) {
             Ok(table) => export_bytes(&table),
             Err(error) => export_refusal(error),
         }
@@ -922,8 +926,9 @@ impl PyScoreResume {
         };
         let previous = self.inner.identities().clone();
         let inner = &mut self.inner;
+        let ctx = crate::execution_api::context(0);
         let ran = detach_catch(py, move || {
-            Ok(classify(execute_resumed_retarget(inner, &request), None))
+            Ok(classify(execute_resumed_retarget_in(inner, &request, &ctx), None))
         })?;
         match ran {
             Ran::Done(outcome) => {

@@ -65,13 +65,7 @@ struct PreparedTransportGridStage {
 }
 impl PreparedTransportGridStage {
     fn ctx(&self, cancel: Option<crate::PyCancellationToken>) -> ExecutionContext {
-        let mut ctx = ExecutionContext::production_default(self.seed);
-        if self.memory.is_some() {
-            ctx.set_memory_limit(self.memory);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
-        ctx
+        crate::transport_common::execution_context(self.seed, self.memory, cancel)
     }
     fn data(&self, data: &Bound<'_, PyAny>) -> PyResult<TransportGridData> {
         let graph = Admg {
@@ -304,9 +298,10 @@ fn prepare_transport_grid(
     max_support_rows: usize,
     max_steps: usize,
     posterior_draws: u32,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedTransportGridStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let proof = stage.identified()?;
     let catalog = parse_catalog(catalog, stage.graph())?;
     if !statistical {
@@ -360,12 +355,7 @@ fn prepare_transport_grid(
     let diagram = stage.diagram();
     let names = stage.graph().names.clone();
     crate::detach_catch(py, move || {
-        let mut ctx = ExecutionContext::production_default(seed);
-        if memory_bytes.is_some() {
-            ctx.set_memory_limit(memory_bytes);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
+        let ctx = crate::transport_common::execution_context(seed, memory_bytes, cancel);
         let functional = crate::transport_exact_api::bind_catalog_compiled(
             &proof,
             &diagram,
@@ -404,9 +394,10 @@ fn consume_transport_grid(
     max_operations: usize,
     max_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedTransportGridStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let bytes = artifact
         .strip_prefix(b"ANTECEDENT-TRANSPORT-GRID\x01")
         .ok_or_else(|| error("invalid grid framing"))?;
@@ -415,12 +406,7 @@ fn consume_transport_grid(
     }
     let (names, bytes): (Vec<String>, Vec<u8>) = antecedent::io::from_cbor(bytes).map_err(error)?;
     crate::detach_catch(py, move || {
-        let mut ctx = ExecutionContext::production_default(0);
-        if memory_bytes.is_some() {
-            ctx.set_memory_limit(memory_bytes);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
+        let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         let (inner, result) = antecedent::PreparedStudy::<TransportGridState>::consume(
             &bytes,
             ExactEvaluationLimits { operations: max_operations, depth: max_depth },

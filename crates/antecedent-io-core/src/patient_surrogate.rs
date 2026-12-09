@@ -581,7 +581,7 @@ impl StoredPatientSurrogate {
     /// # Errors
     /// Invalid or unsupported artifact format, or bytes the context cannot admit.
     pub fn decode_in(bytes: &[u8], ctx: &ExecutionContext) -> Result<Self, PatientSurrogateError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::decode_within_ceiling(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 

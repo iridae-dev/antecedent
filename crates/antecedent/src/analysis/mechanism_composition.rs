@@ -944,13 +944,27 @@ impl PreparedMechanismComposition {
     /// The refusals of [`Self::mean_contrast_uncertainty`] (an unknown or incomplete
     /// parameter dependence is `joint_law_required`, never an independence default) and
     /// `invalid_argument` for a level outside `(0, 1)`.
+    #[deprecated(since = "3.1.0", note = "use interval_in; removed in 4.0")]
     pub fn interval(
         &self,
         contrast: &MeanContrast,
         level: f64,
     ) -> Result<FirstOrderInterval, MechanismCompositionRefusal> {
+        self.interval_in(contrast, level, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::interval`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::interval`].
+    pub fn interval_in(
+        &self,
+        contrast: &MeanContrast,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<FirstOrderInterval, MechanismCompositionRefusal> {
         publish_mechanism(
-            None,
+            Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.interval",
             question(
                 "antecedent.mechanism_composition.PreparedMechanismComposition.interval",
@@ -1004,12 +1018,28 @@ impl PreparedMechanismComposition {
     /// # Errors
     /// A finite-table composition, an unknown or repeated variable, a value
     /// outside the domain a consumer was fitted on.
+    #[deprecated(since = "3.1.0", note = "use intervention_law_in; removed in 4.0")]
     pub fn intervention_law(
         &self,
         interventions: &[(&str, f64)],
     ) -> Result<JointGaussian, MechanismCompositionRefusal> {
+        self.intervention_law_in(
+            interventions,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::intervention_law`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::intervention_law`].
+    pub fn intervention_law_in(
+        &self,
+        interventions: &[(&str, f64)],
+        ctx: &ExecutionContext,
+    ) -> Result<JointGaussian, MechanismCompositionRefusal> {
         publish_mechanism(
-            None,
+            Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.intervention_law",
             question(
                 "antecedent.mechanism_composition.PreparedMechanismComposition.intervention_law",
@@ -1027,12 +1057,25 @@ impl PreparedMechanismComposition {
     ///
     /// # Errors
     /// As [`Self::intervention_law`], or an unknown outcome.
+    #[deprecated(since = "3.1.0", note = "use mean_contrast_in; removed in 4.0")]
     pub fn mean_contrast(
         &self,
         contrast: &MeanContrast,
     ) -> Result<f64, MechanismCompositionRefusal> {
+        self.mean_contrast_in(contrast, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::mean_contrast`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::mean_contrast`].
+    pub fn mean_contrast_in(
+        &self,
+        contrast: &MeanContrast,
+        ctx: &ExecutionContext,
+    ) -> Result<f64, MechanismCompositionRefusal> {
         publish_mechanism(
-            None,
+            Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast",
             question(
                 "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast",
@@ -1054,12 +1097,28 @@ impl PreparedMechanismComposition {
     /// mechanism is unknown or a cross-covariance pair is missing, a marginal
     /// the fit did not report, an assembled law that is not positive
     /// semidefinite, and the errors of [`Self::mean_contrast`].
+    #[deprecated(since = "3.1.0", note = "use mean_contrast_uncertainty_in; removed in 4.0")]
     pub fn mean_contrast_uncertainty(
         &self,
         contrast: &MeanContrast,
     ) -> Result<FunctionalUncertainty, MechanismCompositionRefusal> {
+        self.mean_contrast_uncertainty_in(
+            contrast,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::mean_contrast_uncertainty`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::mean_contrast_uncertainty`].
+    pub fn mean_contrast_uncertainty_in(
+        &self,
+        contrast: &MeanContrast,
+        ctx: &ExecutionContext,
+    ) -> Result<FunctionalUncertainty, MechanismCompositionRefusal> {
         publish_mechanism(
-            None,
+            Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast_uncertainty",
             question(
                 "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast_uncertainty",
@@ -1396,7 +1455,6 @@ pub fn consume_mechanism_composition_artifact(
         result: consumed.result,
     })
 }
-
 
 impl crate::analysis::supplied_identity::Canonical for PreparedMechanismComposition {
     /// The composition: its bound identity and the canonical premises wire of its model, which

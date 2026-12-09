@@ -227,8 +227,9 @@ impl PyChainDecisionPlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Refused<PyChainDecisionRun>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         let plan = &self.plan;
         let (executed, stopped) = crate::detach_catch(py, move || {
@@ -369,8 +370,9 @@ fn chain_decision_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyChainDecisionRun>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let expected = expected_digest(expected_identity)?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     let (consumed, stopped) = crate::detach_catch(py, move || {
@@ -411,8 +413,9 @@ impl PyChainRobustDecisionPlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Refused<PyChainRobustDecisionRun>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         let plan = &self.plan;
         let (executed, stopped) = crate::detach_catch(py, move || {
@@ -516,8 +519,9 @@ fn chain_robust_decision_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyChainRobustDecisionRun>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let expected = expected_digest(expected_identity)?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     let (consumed, stopped) = crate::detach_catch(py, move || {

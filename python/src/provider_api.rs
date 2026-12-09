@@ -180,10 +180,13 @@ fn canonical_json_digest_hex(domain: &str, json: &str) -> PyResult<String> {
             }
             antecedent::io::IoError::Admission(refusal) => {
                 let message = refusal.to_string();
-                if message.contains("was cancelled") {
-                    crate::CausalCancelledError::new_err(message)
-                } else {
-                    crate::CausalResourceError::new_err(message)
+                match antecedent::execution::AdmissionRefusal::from(refusal) {
+                    antecedent::execution::AdmissionRefusal::Cancelled => {
+                        crate::CausalCancelledError::new_err(message)
+                    }
+                    antecedent::execution::AdmissionRefusal::Refused(_) => {
+                        crate::CausalResourceError::new_err(message)
+                    }
                 }
             }
             antecedent::io::IoError::StreamCancelled => {

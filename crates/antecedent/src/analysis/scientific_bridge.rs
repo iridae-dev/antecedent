@@ -368,11 +368,24 @@ impl PreparedScientificBridge {
     /// A source claim about another quantity or in other units, a source that
     /// is not a finite point value, or a value outside the mapping's validated
     /// or attainable range.
+    #[deprecated(since = "3.1.0", note = "use derive_in; removed in 4.0")]
     pub fn derive(
         &self,
         source: &BridgeSource<'_>,
     ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
-        self.derive_with_standard_error(source, None)
+        self.derive_in(source, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::derive`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::derive`].
+    pub fn derive_in(
+        &self,
+        source: &BridgeSource<'_>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
+        self.derive_with_standard_error_in(source, None, ctx)
     }
 
     /// Derive the claim for `source` whose estimate carries `standard_error`.
@@ -388,12 +401,30 @@ impl PreparedScientificBridge {
     /// As [`Self::derive`]; a standard error that is not finite and non-negative; a
     /// declared mapping uncertainty with no declared dependence on the source (or the
     /// reverse), which is never assumed independent.
+    #[deprecated(since = "3.1.0", note = "use derive_with_standard_error_in; removed in 4.0")]
     pub fn derive_with_standard_error(
         &self,
         source: &BridgeSource<'_>,
         standard_error: Option<f64>,
     ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
-        self.derive_propagating(source, standard_error, None)
+        self.derive_with_standard_error_in(
+            source,
+            standard_error,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::derive_with_standard_error`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::derive_with_standard_error`].
+    pub fn derive_with_standard_error_in(
+        &self,
+        source: &BridgeSource<'_>,
+        standard_error: Option<f64>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
+        self.derive_propagating_in(source, standard_error, None, ctx)
     }
 
     /// Derive the claim for `source` with its propagated uncertainty, and the
@@ -407,13 +438,34 @@ impl PreparedScientificBridge {
     ///
     /// # Errors
     /// As [`Self::derive_with_standard_error`].
+    #[deprecated(since = "3.1.0", note = "use derive_propagating_in; removed in 4.0")]
     pub fn derive_propagating(
         &self,
         source: &BridgeSource<'_>,
         standard_error: Option<f64>,
         nonlinear: Option<NonlinearMap>,
     ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
+        self.derive_propagating_in(
+            source,
+            standard_error,
+            nonlinear,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::derive_propagating`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::derive_with_standard_error`].
+    pub fn derive_propagating_in(
+        &self,
+        source: &BridgeSource<'_>,
+        standard_error: Option<f64>,
+        nonlinear: Option<NonlinearMap>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::ScientificBridgeClaim,
             "antecedent.scientific_bridge.derive",
             derive_question(&self.contract_identity, source, standard_error, nonlinear),
@@ -677,11 +729,29 @@ impl ScientificBridgeResult {
         clippy::result_large_err,
         reason = "the closure carries the refusal the route publishes"
     )]
+    #[deprecated(since = "3.1.0", note = "use bridged_interval_in; removed in 4.0")]
     pub fn bridged_interval(
         &self,
         level: f64,
     ) -> Result<BridgedClaimInterval, ScientificBridgeRefusal> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
+        self.bridged_interval_in(level, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::bridged_interval`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::bridged_interval`].
+    #[allow(
+        clippy::result_large_err,
+        reason = "the closure carries the refusal the route publishes"
+    )]
+    pub fn bridged_interval_in(
+        &self,
+        level: f64,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<BridgedClaimInterval, ScientificBridgeRefusal> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::ScientificBridgeInterval,
             "antecedent.scientific_bridge.bridged_interval",
             bridged_interval_question(self.source_standard_error, level),
@@ -832,12 +902,35 @@ impl PreparedScientificBridgeDistribution {
         clippy::result_large_err,
         reason = "the closure carries the refusal the route publishes"
     )]
+    #[deprecated(since = "3.1.0", note = "use shared_trial_bootstrap_source_in; removed in 4.0")]
     pub fn shared_trial_bootstrap_source(
         &self,
         draws: usize,
         seed: u64,
     ) -> Result<DistributionArtifact, ScientificBridgeRefusal> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
+        self.shared_trial_bootstrap_source_in(
+            draws,
+            seed,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::shared_trial_bootstrap_source`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::shared_trial_bootstrap_source`].
+    #[allow(
+        clippy::result_large_err,
+        reason = "the closure carries the refusal the route publishes"
+    )]
+    pub fn shared_trial_bootstrap_source_in(
+        &self,
+        draws: usize,
+        seed: u64,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<DistributionArtifact, ScientificBridgeRefusal> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
             "antecedent.scientific_bridge.shared_trial_bootstrap_source",
             bootstrap_source_question(&self.contract_identity, draws, seed),
@@ -872,13 +965,34 @@ impl PreparedScientificBridgeDistribution {
     /// marginals, a source claim that is not about draws, draws outside the
     /// range the mapping is supported for, a dependence no joint law has, or a
     /// mapped draw that is not finite.
+    #[deprecated(since = "3.1.0", note = "use derive_in; removed in 4.0")]
     pub fn derive(
         &self,
         source: &DistributionArtifact,
         claim_kind: Option<ClaimKind>,
         seed: u64,
     ) -> Result<ScientificBridgeDistributionResult, ScientificBridgeRefusal> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
+        self.derive_in(
+            source,
+            claim_kind,
+            seed,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::derive`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::derive`].
+    pub fn derive_in(
+        &self,
+        source: &DistributionArtifact,
+        claim_kind: Option<ClaimKind>,
+        seed: u64,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ScientificBridgeDistributionResult, ScientificBridgeRefusal> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
             "antecedent.scientific_bridge.derive_distribution",
             derive_distribution_question(&self.contract_identity, source, claim_kind, seed),

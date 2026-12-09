@@ -54,6 +54,7 @@ impl CategoricalTreatment {
     /// `arm_not_populated` for an absent or sparse level, `invalid_argument` for an undeclared
     /// level or reference, `route_not_supported` for a monotonicity test on unordered levels, or
     /// a bound exceeded; see [`CategoricalTreatmentArtifactError::refusal`].
+    #[deprecated(since = "3.1.0", note = "use CategoricalTreatment::evaluate_with; removed in 4.0")]
     pub fn evaluate(
         request: &CategoricalTreatmentRequest,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {

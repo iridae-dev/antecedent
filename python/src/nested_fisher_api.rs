@@ -135,9 +135,10 @@ fn nested_markov_fisher_measured(
     nominal_level: f64,
     max_iterations: usize,
     tolerance: f64,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     crate::measured_inference_api::before_work(0, 256 * 1024, memory_limit_bytes, cancel.as_ref())?;
     let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, cancel);
     let input = declared_input(variables, directed, bidirected, regimes);

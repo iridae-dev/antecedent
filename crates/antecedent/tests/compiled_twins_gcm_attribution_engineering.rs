@@ -21,7 +21,7 @@ use antecedent::gcm::{
     IntrinsicAllocation, IntrinsicInfluenceQuery, IntrinsicInfluenceResult,
     MechanismChangeDetection, MechanismChangeMethod, NoiseIndependence, RobustChangeOptions,
     RootCauseRank, StructureChangeOptions, UnitChangeResult, detect_mechanism_changes,
-    distribution_change, distribution_change_robust, feature_relevance, fit_gcm,
+    distribution_change, distribution_change_robust, feature_relevance, fit_gcm_in,
     intrinsic_influence, path_decompose, root_cause_rank, score_anomalies, score_anomalies_with,
     structure_change, unit_change,
 };
@@ -319,7 +319,9 @@ fn detection_bits(detections: &[MechanismChangeDetection]) -> Vec<DetectionKey> 
 fn distribution_change_equals_the_compiled_sampled_change_route() {
     on_large_stack(|| {
         let (data, graph) = two_period();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let options = DistributionChangeOptions {
             measure: DifferenceMeasure::MeanDiff,
             n_samples: 400,
@@ -347,7 +349,9 @@ fn distribution_change_equals_the_compiled_sampled_change_route() {
 fn distribution_change_robust_equals_the_compiled_robust_change_route() {
     on_large_stack(|| {
         let (data, graph) = two_period();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         #[allow(deprecated)]
         let options = RobustChangeOptions { max_rows: 1000, n_samples: 200, seed: 5 };
         let direct =
@@ -403,7 +407,9 @@ fn a_small_fit_work_limit_refuses_the_compiled_robust_change_route() {
 fn root_cause_rank_equals_the_compiled_root_causes_route() {
     on_large_stack(|| {
         let (data, graph) = two_period();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let options = DistributionChangeOptions {
             measure: DifferenceMeasure::MeanDiff,
             n_samples: 400,
@@ -438,7 +444,9 @@ fn root_cause_rank_equals_the_compiled_root_causes_route() {
 fn path_decompose_equals_the_compiled_paths_route() {
     on_large_stack(|| {
         let (data, graph) = chain();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let direct = path_decompose(&fitted.model, &[v(0)], v(2), 16, 4, &ctx()).unwrap();
         let route = compiled_change(compiled(
             &data,
@@ -460,7 +468,9 @@ fn path_decompose_equals_the_compiled_paths_route() {
 fn feature_relevance_equals_the_compiled_feature_relevance_route() {
     on_large_stack(|| {
         let (data, graph) = chain();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let options = FeatureRelevanceOptions { delta: 1.0, n_samples: 200, max_features: 4 };
         let direct =
             feature_relevance(&fitted.model, &data, v(2), &[v(0), v(1)], &options, &ctx()).unwrap();
@@ -488,7 +498,9 @@ fn feature_relevance_equals_the_compiled_feature_relevance_route() {
 fn score_anomalies_equals_the_compiled_anomaly_route() {
     on_large_stack(|| {
         let (data, graph) = chain();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let query = AnomalyAttributionQuery::new([v(2)], 40)
             .with_unit_rows((0..40).collect::<Vec<usize>>());
         let direct = score_anomalies_with(&fitted.model, &data, &query, &ctx()).unwrap();
@@ -507,7 +519,9 @@ fn score_anomalies_equals_the_compiled_anomaly_route() {
 fn unit_change_equals_the_compiled_unit_change_route() {
     on_large_stack(|| {
         let (data, graph) = two_period();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let query = UnitChangeQuery::new(v(1), 20).with_unit_rows((0..20).collect::<Vec<usize>>());
         let direct = unit_change(&fitted.model, &data, &query, &ctx()).unwrap();
         let outcome = compiled(&data, &graph, AttributeTarget::UnitChange(query));
@@ -523,7 +537,9 @@ fn unit_change_equals_the_compiled_unit_change_route() {
 fn structure_change_equals_the_compiled_structure_change_route() {
     on_large_stack(|| {
         let (data, graph) = two_period();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let comparison: Arc<[(VariableId, VariableId)]> = Arc::from([]);
         let query = change().with_components(AttributionComponents::Structure);
         let options = StructureChangeOptions {
@@ -559,7 +575,9 @@ fn structure_change_equals_the_compiled_structure_change_route() {
 fn intrinsic_influence_equals_the_compiled_intrinsic_influence_route() {
     on_large_stack(|| {
         let (data, graph) = chain();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let query = IntrinsicInfluenceQuery::new(v(2))
             .with_allocation(IntrinsicAllocation::Exact)
             .with_simulation(40, 10, 3)
@@ -605,7 +623,9 @@ fn intrinsic_influence_equals_the_compiled_intrinsic_influence_route() {
 fn detect_mechanism_changes_equals_the_compiled_mechanism_change_route() {
     on_large_stack(|| {
         let (data, graph) = two_period();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let query = MechanismChangeQuery::new(
             [v(0), v(1)],
             PopulationSelector::TimeRange { start: 0, end: HALF },
@@ -639,7 +659,9 @@ fn detect_mechanism_changes_equals_the_compiled_mechanism_change_route() {
 fn change_attribution_run_equals_the_compiled_sampled_change_route() {
     on_large_stack(|| {
         let (data, graph) = two_period();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let direct = ChangeAttribution::new()
             .outcome(v(1))
             .baseline(PopulationSelector::TimeRange { start: 0, end: HALF })
@@ -667,7 +689,9 @@ fn change_attribution_run_equals_the_compiled_sampled_change_route() {
 fn change_attribution_run_structure_equals_the_compiled_structure_change_route() {
     on_large_stack(|| {
         let (data, graph) = two_period();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let comparison: Arc<[(VariableId, VariableId)]> = Arc::from([]);
         let direct = ChangeAttribution::new()
             .outcome(v(1))

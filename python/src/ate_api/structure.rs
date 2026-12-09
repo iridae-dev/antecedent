@@ -25,11 +25,7 @@ fn structure_query(
     window: Option<(i32, i32)>,
     treatments: Option<Vec<String>>,
 ) -> PyResult<CausalQuery> {
-    crate::bridge::check_count(
-        "horizon_steps",
-        u64::from(horizon_steps),
-        crate::bridge::MAX_HORIZON_STEPS,
-    )?;
+    crate::bridge::check_work("horizon_steps", u64::from(horizon_steps), 8)?;
     let t_id = structure_var_id(names, treatment)?;
     let y_id = structure_var_id(names, outcome)?;
     match kind {

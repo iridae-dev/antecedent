@@ -336,7 +336,7 @@ pub fn receipt_from_bytes_in(
     expected_digest: &str,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ProviderVerificationReceipt, IoError> {
-    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+    let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
     receipt_from_bytes_within(
         bytes,
         expected_digest,

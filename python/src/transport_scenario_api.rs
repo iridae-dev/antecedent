@@ -236,9 +236,10 @@ impl PreparedTransportScenariosStage {
     fn estimate(
         &mut self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(0, memory_bytes.or(self.memory_bytes), cancel);
         let inner = self.inner.clone();
         let run = crate::detach_catch(py, move || {
@@ -257,9 +258,10 @@ impl PreparedTransportScenariosStage {
         &mut self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<()> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let provider = parse_provider(laws, &self.catalog, &self.graph, self.max_support_rows)?;
         let ctx = execution_context(0, memory_bytes.or(self.memory_bytes), cancel);
         let inner = self.inner.clone();
@@ -329,9 +331,10 @@ fn prepare_transport_scenarios_stage(
     max_operations: usize,
     max_evaluation_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedTransportScenariosStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let Some(first) = scenarios.first() else {
         return Err(crate::with_reason_code(
             crate::value_err("scenarios.empty: a scenario set needs at least one scenario"),
@@ -453,9 +456,10 @@ fn consume_transport_scenarios_artifact(
     max_evaluation_depth: usize,
     max_support_rows: Option<usize>,
     max_laws: Option<usize>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(SCENARIO_PREFIX, artifact, "transport scenario")?;
     let limits = TransportScenarioConsumeLimits {
         scenario_budget: SearchLimits { operations: max_steps, depth: max_depth },

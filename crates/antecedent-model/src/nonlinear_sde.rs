@@ -52,14 +52,34 @@ pub const MAX_SDE_INPUTS: usize = 8;
 /// Largest number of named parameters.
 pub const MAX_SDE_PARAMETERS: usize = 64;
 /// Largest number of knots of one input or action schedule.
+#[deprecated(
+    since = "3.1.0",
+    note = "schedule knots are charged to the execution context's memory limit; removed in 4.0"
+)]
 pub const MAX_SDE_KNOTS: usize = 4096;
 /// Largest number of Monte Carlo paths.
+#[deprecated(
+    since = "3.1.0",
+    note = "paths are charged to the execution context's fit work and memory limits; removed in 4.0"
+)]
 pub const MAX_SDE_PATHS: usize = 1 << 20;
 /// Largest number of declared steps.
+#[deprecated(
+    since = "3.1.0",
+    note = "steps are charged to the execution context's fit work limit; removed in 4.0"
+)]
 pub const MAX_SDE_STEPS: usize = 1 << 20;
 /// Largest number of retained per-path state cells, summed over worlds and both step levels.
+#[deprecated(
+    since = "3.1.0",
+    note = "retained cells are charged to the execution context's memory limit; removed in 4.0"
+)]
 pub const MAX_SDE_RETAINED_CELLS: usize = 1 << 25;
 /// Largest total number of scheme steps (paths x worlds x step levels).
+#[deprecated(
+    since = "3.1.0",
+    note = "scheme steps are charged to the execution context's fit work limit; removed in 4.0"
+)]
 pub const MAX_SDE_STEP_EVALUATIONS: u64 = 150_000_000;
 const MAX_PATH_SAMPLES: usize = 1 << 16;
 /// Iterations of a long loop between cancellation polls.
@@ -161,7 +181,6 @@ impl SdeInput {
         let n = self.times.len();
         if self.name.trim().is_empty()
             || n == 0
-            || n > MAX_SDE_KNOTS
             || self.values.len() != n
             || self.times.iter().chain(&self.values).any(|v| !v.is_finite())
             || self.times.windows(2).any(|w| w[1] <= w[0])
@@ -713,18 +732,16 @@ impl SdeSimulationPolicy {
             || !self.step.is_finite()
             || self.step <= 0.0
             || self.steps == 0
-            || self.steps > MAX_SDE_STEPS
             || self.output_every == 0
             || self.output_every > self.steps
             || !self.steps.is_multiple_of(self.output_every)
             || self.paths < 2
-            || self.paths > MAX_SDE_PATHS
             || !self.weak_tolerance.is_finite()
             || self.weak_tolerance < 0.0
             || (self.retain_final_samples && self.paths > MAX_PATH_SAMPLES)
         {
             return Err(bad(
-                "SDE simulation policy (step > 0, steps divisible by output_every, 2..=2^20 paths)",
+                "SDE simulation policy (step > 0, steps divisible by output_every, at least 2 paths)",
             ));
         }
         let dt = if self.check_step { self.step / 2.0 } else { self.step };

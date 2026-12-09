@@ -11,7 +11,7 @@
 
 use antecedent::analysis::recalc_cell::{
     CellRequest, CellSession, CellSpec, ScoreQuantity, ScoreResumeRequest, ScoreResumeSession,
-    execute_cell_with_receipt, execute_resumed_retarget, freeze_crossfit_scores,
+    execute_cell_with_receipt, execute_resumed_retarget_in, freeze_crossfit_scores_in,
 };
 use antecedent::analysis::recalc_receipt::{
     RecalcOutcome, RecalcRequest, RecalcRequestCode, RecalcRunError, RecalcSession, TargetWeights,
@@ -395,7 +395,8 @@ fn cell_an_undeclared_retarget_refits_instead_of_reusing_scores() {
     close(second.law.ate, rerun(&changed, SEED).law.ate, "refit vs independent rerun");
 
     // An unsupported route cannot be exported either.
-    let error = session.export_scores().unwrap_err();
+    let error =
+        session.export_scores_in(&antecedent_core::ExecutionContext::for_tests(0)).unwrap_err();
     assert_eq!(
         request_detail(&error),
         antecedent_core::reason_details::recalc::RETARGET_NOT_SUPPORTED
@@ -457,10 +458,11 @@ fn cell_resume_in_a_fresh_session_retargets_the_exported_scores_with_zero_fits()
     let base = request();
     let mut session = CellSession::new();
     let first = go(&mut session, &base, SEED);
-    let artifact = session.export_scores().unwrap();
+    let artifact =
+        session.export_scores_in(&antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let identity = artifact.identity().to_owned();
     assert_eq!(artifact.input_rows(), N as u64);
-    let again = session.export_scores().unwrap();
+    let again = session.export_scores_in(&antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     assert_eq!(again.identity(), identity, "an export is deterministic");
     assert_eq!(again.to_bytes("cell-scores").unwrap(), artifact.to_bytes("cell-scores").unwrap());
     let bytes = artifact.to_bytes("cell-scores").unwrap();
@@ -484,8 +486,13 @@ fn cell_resume_in_a_fresh_session_retargets_the_exported_scores_with_zero_fits()
         quantity: ScoreQuantity::Interaction,
         changed_inputs: Vec::new(),
     };
-    let (result, measured) =
-        count_cell_model_fits(|| execute_resumed_retarget(&mut fresh, &request));
+    let (result, measured) = count_cell_model_fits(|| {
+        execute_resumed_retarget_in(
+            &mut fresh,
+            &request,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+    });
     let resumed = result.unwrap();
 
     assert_eq!(measured, 0, "no cell model was fitted");
@@ -516,8 +523,13 @@ fn cell_resume_in_a_fresh_session_retargets_the_exported_scores_with_zero_fits()
     // The resumed session now holds its law: a utility change recomputes the decision only.
     let mut utility_only = request.clone();
     utility_only.utility = UtilitySpec { benefit_per_unit: 4.0, cost: 0.2 };
-    let (result, measured) =
-        count_cell_model_fits(|| execute_resumed_retarget(&mut fresh, &utility_only));
+    let (result, measured) = count_cell_model_fits(|| {
+        execute_resumed_retarget_in(
+            &mut fresh,
+            &utility_only,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+    });
     let decided = result.unwrap();
     assert_eq!(measured, 0);
     assert_eq!(counts(&decided), [0, 0, 0, 0, 1]);
@@ -530,7 +542,8 @@ fn cell_resume_with_an_unchanged_request_reproduces_the_first_run() {
     let base = request();
     let mut session = CellSession::new();
     let first = go(&mut session, &base, SEED);
-    let artifact = session.export_scores().unwrap();
+    let artifact =
+        session.export_scores_in(&antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let mut fresh = ScoreResumeSession::resume_from_scores(&artifact).unwrap();
     let request = ScoreResumeRequest {
         n_variables: 6,
@@ -543,7 +556,12 @@ fn cell_resume_with_an_unchanged_request_reproduces_the_first_run() {
     };
     let plan = fresh.plan(&request).unwrap();
     assert!(matches!(plan.status(Stage::ScoreArtifact), Some(StageStatus::Reused { .. })));
-    let resumed = execute_resumed_retarget(&mut fresh, &request).unwrap();
+    let resumed = execute_resumed_retarget_in(
+        &mut fresh,
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     // A fresh process never reuses a derived stage but the portable scores.
     let overrides = [
         (Stage::Identification, "recomputed(fresh_process)"),
@@ -562,7 +580,8 @@ fn cell_resumed_contrast_change_reduces_scores_without_reusing_the_old_law() {
     let base = request();
     let mut session = CellSession::new();
     go(&mut session, &base, SEED);
-    let artifact = session.export_scores().unwrap();
+    let artifact =
+        session.export_scores_in(&antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let mut resumed = ScoreResumeSession::resume_from_scores(&artifact).unwrap();
     let mut request = ScoreResumeRequest {
         n_variables: 6,
@@ -573,9 +592,20 @@ fn cell_resumed_contrast_change_reduces_scores_without_reusing_the_old_law() {
         quantity: ScoreQuantity::Interaction,
         changed_inputs: Vec::new(),
     };
-    let first = execute_resumed_retarget(&mut resumed, &request).unwrap();
+    let first = execute_resumed_retarget_in(
+        &mut resumed,
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     request.quantity = ScoreQuantity::CellMinusControl { arm: 3 };
-    let (second, fits) = count_cell_model_fits(|| execute_resumed_retarget(&mut resumed, &request));
+    let (second, fits) = count_cell_model_fits(|| {
+        execute_resumed_retarget_in(
+            &mut resumed,
+            &request,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+    });
     let second = second.unwrap();
     assert_eq!(fits, 0);
     assert_eq!(counts(&second), [0, 0, 0, 1, 1]);
@@ -586,11 +616,21 @@ fn cell_resumed_contrast_change_reduces_scores_without_reusing_the_old_law() {
         (0..n).map(|row| scores.scores[3 * n + row] - scores.scores[row]).sum::<f64>() / n as f64;
     close(second.law.ate, expected, "changed contrast vs plain score sum");
     assert!((second.law.ate - first.law.ate).abs() > 0.1);
-    let unchanged = execute_resumed_retarget(&mut resumed, &request).unwrap();
+    let unchanged = execute_resumed_retarget_in(
+        &mut resumed,
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert_eq!(counts(&unchanged), [0; 5]);
     assert_eq!(unchanged.law.ate.to_bits(), second.law.ate.to_bits());
     request.quantity = ScoreQuantity::Interaction;
-    let restored = execute_resumed_retarget(&mut resumed, &request).unwrap();
+    let restored = execute_resumed_retarget_in(
+        &mut resumed,
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     close(restored.law.ate, first.law.ate, "original contrast restored");
 }
 
@@ -599,8 +639,10 @@ fn cell_resume_rejects_overridden_request_identities_without_changing_live_state
     let base = request();
     let mut session = CellSession::new();
     go(&mut session, &base, SEED);
-    let mut resumed =
-        ScoreResumeSession::resume_from_scores(&session.export_scores().unwrap()).unwrap();
+    let mut resumed = ScoreResumeSession::resume_from_scores(
+        &session.export_scores_in(&antecedent_core::ExecutionContext::for_tests(0)).unwrap(),
+    )
+    .unwrap();
     let mut request = ScoreResumeRequest {
         n_variables: 6,
         edges: base_edges(),
@@ -610,12 +652,21 @@ fn cell_resume_rejects_overridden_request_identities_without_changing_live_state
         quantity: ScoreQuantity::Interaction,
         changed_inputs: Vec::new(),
     };
-    execute_resumed_retarget(&mut resumed, &request).unwrap();
+    execute_resumed_retarget_in(
+        &mut resumed,
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let before = resumed.identities().clone();
     for stage in [Stage::Graph, Stage::TargetPopulation, Stage::Utility] {
         request.changed_inputs = vec![(stage, before.own(stage))];
         assert!(matches!(
-            execute_resumed_retarget(&mut resumed, &request),
+            execute_resumed_retarget_in(
+                &mut resumed,
+                &request,
+                &antecedent_core::ExecutionContext::for_tests(0)
+            ),
             Err(RecalcRunError::Request(RecalcRequestCode::InvalidChangedInput))
         ));
         assert_eq!(resumed.identities(), &before);
@@ -630,7 +681,11 @@ fn cell_resume_rejects_overridden_request_identities_without_changing_live_state
     request.changed_inputs.clear();
     request.utility.cost = f64::NAN;
     assert!(matches!(
-        execute_resumed_retarget(&mut resumed, &request),
+        execute_resumed_retarget_in(
+            &mut resumed,
+            &request,
+            &antecedent_core::ExecutionContext::for_tests(0)
+        ),
         Err(RecalcRunError::Request(RecalcRequestCode::InvalidRequest))
     ));
     assert_eq!(resumed.identities(), &before);
@@ -642,7 +697,8 @@ fn cell_resume_refuses_every_request_that_needs_data_or_a_fit() {
     let base = request();
     let mut session = CellSession::new();
     go(&mut session, &base, SEED);
-    let artifact = session.export_scores().unwrap();
+    let artifact =
+        session.export_scores_in(&antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let mut fresh = ScoreResumeSession::resume_from_scores(&artifact).unwrap();
     let anchor = fresh.identities().clone();
     let ok = ScoreResumeRequest {
@@ -674,8 +730,13 @@ fn cell_resume_refuses_every_request_that_needs_data_or_a_fit() {
         ("changed variable count", more_variables),
     ];
     for (what, request) in refused {
-        let (result, measured) =
-            count_cell_model_fits(|| execute_resumed_retarget(&mut fresh, &request));
+        let (result, measured) = count_cell_model_fits(|| {
+            execute_resumed_retarget_in(
+                &mut fresh,
+                &request,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+        });
         assert_eq!(measured, 0, "{what}: no fit ran");
         let plan = refused_plan(result.unwrap_err());
         let unavailable = RefusalReason::Unavailable { missing: MissingDependency::Data };
@@ -707,16 +768,31 @@ fn cell_resume_refuses_every_request_that_needs_data_or_a_fit() {
     let mut ids: Vec<u64> = fresh.score_table().row_index.iter().map(|id| id.get()).collect();
     ids.swap(0, 1);
     wrong_ids.target_row_ids = Some(ids);
-    let error = execute_resumed_retarget(&mut fresh, &wrong_ids).unwrap_err();
+    let error = execute_resumed_retarget_in(
+        &mut fresh,
+        &wrong_ids,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(request_detail(&error), antecedent_core::reason_details::recalc::ROW_IDS_MISMATCH);
     let mut fewer = ok.clone();
     fewer.target = Some(TargetWeights { weights: vec![1.0; 10], depends_on: weights.depends_on });
-    let error = execute_resumed_retarget(&mut fresh, &fewer).unwrap_err();
+    let error = execute_resumed_retarget_in(
+        &mut fresh,
+        &fewer,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(request_detail(&error), antecedent_core::reason_details::recalc::ROW_COUNT_MISMATCH);
 
     // A derived stage cannot be declared as a changed input.
     let derived = changed(Stage::Law, "cheat");
-    let error = execute_resumed_retarget(&mut fresh, &derived).unwrap_err();
+    let error = execute_resumed_retarget_in(
+        &mut fresh,
+        &derived,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(
         request_detail(&error),
         antecedent_core::reason_details::recalc::INVALID_CHANGED_INPUT
@@ -730,14 +806,24 @@ fn cell_resume_refuses_every_request_that_needs_data_or_a_fit() {
         depends_on: vec![VariableId::from_raw(A)],
     });
     assert!(matches!(
-        execute_resumed_retarget(&mut fresh, &illegal).unwrap_err(),
+        execute_resumed_retarget_in(
+            &mut fresh,
+            &illegal,
+            &antecedent_core::ExecutionContext::for_tests(0)
+        )
+        .unwrap_err(),
         RecalcRunError::Execution(_)
     ));
     assert_eq!(fresh.identities(), &anchor);
     assert!(!fresh.has_run());
 
     // None of that poisoned the session: the supported operation still runs.
-    let good = execute_resumed_retarget(&mut fresh, &ok).unwrap();
+    let good = execute_resumed_retarget_in(
+        &mut fresh,
+        &ok,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert_eq!(counts(&good), [1, 0, 0, 1, 1]);
 }
 
@@ -746,7 +832,8 @@ fn cell_resume_refuses_resealed_or_foreign_artifact_bytes() {
     let base = request();
     let mut session = CellSession::new();
     go(&mut session, &base, SEED);
-    let artifact = session.export_scores().unwrap();
+    let artifact =
+        session.export_scores_in(&antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let identity = artifact.identity().to_owned();
     let bytes = artifact.to_bytes("cell-scores").unwrap();
     assert!(ScoreResumeSession::resume_from_score_bytes(&bytes, Some(&identity)).is_ok());
@@ -756,7 +843,11 @@ fn cell_resume_refuses_resealed_or_foreign_artifact_bytes() {
     other.columns = columns(1.0);
     let mut other_session = CellSession::new();
     go(&mut other_session, &other, SEED);
-    let foreign = other_session.export_scores().unwrap().to_bytes("cell-scores").unwrap();
+    let foreign = other_session
+        .export_scores_in(&antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap()
+        .to_bytes("cell-scores")
+        .unwrap();
     assert!(ScoreResumeSession::resume_from_score_bytes(&foreign, None).is_ok());
     assert!(ScoreResumeSession::resume_from_score_bytes(&foreign, Some(&identity)).is_err());
 
@@ -803,7 +894,13 @@ fn cell_crossfit_scores_resume_the_same_way() {
     let mut session = RecalcSession::new();
     let first = execute_with_receipt(&mut session, &base, &ctx(61)).unwrap();
     assert_eq!(first.receipt.totals().fold_fits, 10);
-    let artifact = freeze_crossfit_scores(&session, 600, RetargetSupport::Supported).unwrap();
+    let artifact = freeze_crossfit_scores_in(
+        &session,
+        600,
+        RetargetSupport::Supported,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let bytes = artifact.to_bytes("crossfit-scores").unwrap();
 
     let mut changed = base.clone();
@@ -826,7 +923,12 @@ fn cell_crossfit_scores_resume_the_same_way() {
         quantity: ScoreQuantity::AverageEffect,
         changed_inputs: Vec::new(),
     };
-    let resumed = execute_resumed_retarget(&mut fresh, &request).unwrap();
+    let resumed = execute_resumed_retarget_in(
+        &mut fresh,
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert_eq!(counts(&resumed), [1, 0, 0, 1, 1]);
     assert!(matches!(
         resumed.receipt.entry(Stage::ScoreArtifact).unwrap().status,
@@ -840,7 +942,13 @@ fn cell_crossfit_scores_resume_the_same_way() {
         "resumed cross-fit decision",
     );
     // An unsupported export is refused.
-    let error = freeze_crossfit_scores(&session, 600, RetargetSupport::NotDeclared).unwrap_err();
+    let error = freeze_crossfit_scores_in(
+        &session,
+        600,
+        RetargetSupport::NotDeclared,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(
         request_detail(&error),
         antecedent_core::reason_details::recalc::RETARGET_NOT_SUPPORTED

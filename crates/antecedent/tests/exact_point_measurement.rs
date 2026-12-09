@@ -25,7 +25,7 @@ use antecedent::analysis::events::{
 };
 use antecedent::analysis::transport_response_grid::TransportResponseGridRequest;
 use antecedent::analysis::transport_supplied_nuisance::TransportResponseGridColumns;
-use antecedent::gcm::{PreparedPolicy, fit_gcm};
+use antecedent::gcm::{PreparedPolicy, fit_gcm_in};
 use antecedent::{
     ContinuousErrorInput, EstimatorId, MeasurementAnalysisBinding, MeasurementInput, RefuteSuite,
     Study, StudyBuilder, TransportTrialSpec, tier_diagnostics,
@@ -112,7 +112,8 @@ fn set_outcome_matches_the_hand_value() {
             .unwrap();
             let mut graph = Dag::with_variables(2);
             graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-            let fitted = fit_gcm(graph, &data).unwrap();
+            let fitted =
+                fit_gcm_in(graph, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
             let price = VariableId::from_raw(0);
             let prepared = PreparedPolicy::prepare(
                 &fitted.model,

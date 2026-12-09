@@ -8,8 +8,8 @@ mod candidate;
 #[path = "common/measurement.rs"]
 mod measurement;
 use antecedent::analysis::recalc_cell::{
-    ScoreQuantity, ScoreResumeRequest, ScoreResumeSession, execute_resumed_retarget,
-    freeze_crossfit_scores,
+    ScoreQuantity, ScoreResumeRequest, ScoreResumeSession, execute_resumed_retarget_in,
+    freeze_crossfit_scores_in,
 };
 use antecedent::analysis::recalc_receipt::{
     LawValue, RecalcRequest, RecalcSession, TargetWeights, UtilitySpec, execute_with_receipt,
@@ -52,7 +52,13 @@ struct Sample {
     kernel_solves: u64,
 }
 fn portable(session: &RecalcSession, r: &RecalcRequest, n: usize, law: LawValue) -> Option<()> {
-    let artifact = freeze_crossfit_scores(session, n as u64, RetargetSupport::Supported).ok()?;
+    let artifact = freeze_crossfit_scores_in(
+        session,
+        n as u64,
+        RetargetSupport::Supported,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .ok()?;
     let bytes = artifact.to_bytes("generic-aipw-known-target-se").ok()?;
     let checked = FrozenScoreTable::from_bytes(&bytes, Some(artifact.identity())).ok()?;
     let row_ids = ScoreTable::from_frozen(&checked).ok()?.row_index.to_vec();
@@ -66,8 +72,13 @@ fn portable(session: &RecalcSession, r: &RecalcRequest, n: usize, law: LawValue)
         quantity: ScoreQuantity::AverageEffect,
         changed_inputs: vec![],
     };
-    let (result, solves) =
-        count_least_squares_solves(|| execute_resumed_retarget(&mut fresh, &resume));
+    let (result, solves) = count_least_squares_solves(|| {
+        execute_resumed_retarget_in(
+            &mut fresh,
+            &resume,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+    });
     let out = result.map_err(|error| eprintln!("generic portable: {error}")).ok()?;
     if solves != 0
         || out.receipt.totals().fold_fits != 0

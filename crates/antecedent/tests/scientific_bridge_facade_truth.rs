@@ -185,7 +185,12 @@ fn a_derived_bridge_of_draws_is_a_chain_stage_whose_utility_is_the_mean_utility_
     let source = normal_grid(4_001, 1.0, 0.3);
     let result = PreparedScientificBridgeDistribution::prepare(uncertain_affine(0.02))
         .expect("an uncertain affine bridge of posterior draws is prepared")
-        .derive(&posterior_table(&source), None, 21)
+        .derive_in(
+            &posterior_table(&source),
+            None,
+            21,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .expect("bridge");
     let parts = result.chain_stage("terminal").expect("an affine bridge is a stage");
     assert_eq!(parts.sources.len(), 3);
@@ -256,7 +261,12 @@ fn a_derived_bridge_of_draws_matches_the_closed_form_law_of_the_affine_map() {
     let derive = |contract: BridgeContract| {
         let result = PreparedScientificBridgeDistribution::prepare(contract)
             .expect("prepared")
-            .derive(&posterior_table(&source), None, 21)
+            .derive_in(
+                &posterior_table(&source),
+                None,
+                21,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
             .expect("bridge");
         antecedent::evidence_unit!("capability", "propagation_chain.sampling_distribution_bridge");
         result
@@ -428,9 +438,15 @@ fn check_interval(
     let source = BridgeSource { claim: &envelope, quantity: &contract.source.quantity };
     let result = PreparedScientificBridge::prepare(contract.clone())
         .expect("a measurement correction is supported")
-        .derive_with_standard_error(&source, Some(se))
+        .derive_with_standard_error_in(
+            &source,
+            Some(se),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .expect("derived");
-    let interval = result.bridged_interval(0.95).expect("the interval is published");
+    let interval = result
+        .bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
+        .expect("the interval is published");
     close(interval.value, value, 1e-12, &format!("{what} value"));
     close(
         interval.standard_error * interval.standard_error,

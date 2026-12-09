@@ -879,7 +879,10 @@ fn every_stage_is_point_only_and_no_interval_or_posterior_decision_ships() {
 
     // The ledger: a pooled interval is reported, never calibrated here. It pools two studies,
     // a study count no coverage record measured.
-    let interval = world.session.pooled_interval(world.pooled.result).unwrap();
+    let interval = world
+        .session
+        .pooled_interval_in(world.pooled.result, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert!(interval.lower < interval.estimate && interval.estimate < interval.upper);
     assert_eq!(interval.report.calibration, "not_measured");
     assert_eq!(interval.report.scalars[0].calibration.status, "not_measured");

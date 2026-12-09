@@ -58,6 +58,19 @@ pub(crate) fn context(seed: u64) -> ExecutionContext {
     ctx
 }
 
+/// A production context for `seed` under the caller's explicit execution policy, where an
+/// explicit per-call `threads` keeps its parallelism over the policy's. Build it on the calling
+/// thread, before detaching: the policy is thread-local.
+pub(crate) fn context_with_threads(seed: u64, threads: Option<u32>) -> ExecutionContext {
+    let mut ctx = ExecutionContext::production(seed, crate::resolve_user_threads(threads));
+    let explicit = ctx.parallelism;
+    apply(&mut ctx);
+    if threads.is_some() {
+        ctx.parallelism = explicit;
+    }
+    ctx
+}
+
 /// Apply the exact caller policy captured at this explicit operation's boundary.
 /// The scientific request's RNG and lowered-dispatch identity remain on ctx.
 pub(crate) fn apply(ctx: &mut ExecutionContext) {
@@ -103,7 +116,7 @@ impl PythonExecution {
     fn new(
         seed: u64,
         threads: Option<u32>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cache: &str,
         cache_bytes: Option<u64>,
         kernel: &str,
@@ -111,15 +124,25 @@ impl PythonExecution {
         on_progress: Option<Bound<'_, PyAny>>,
         callback_failure_capacity: usize,
         pulse_extrapolation_ranges: Option<f64>,
-        exposure_probability_work_limit: Option<u64>,
-        hmc_work_limit: Option<u64>,
-        composition_work_limit: Option<u64>,
-        fit_work_limit: Option<u64>,
-        exact_fit_work_limit: Option<u64>,
+        exposure_probability_work_limit: Option<crate::bridge::Limit<u64>>,
+        hmc_work_limit: Option<crate::bridge::Limit<u64>>,
+        composition_work_limit: Option<crate::bridge::Limit<u64>>,
+        fit_work_limit: Option<crate::bridge::Limit<u64>>,
+        exact_fit_work_limit: Option<crate::bridge::Limit<u64>>,
         temporal_materialization_limits: Option<(u64, u64, u64, u64, u64)>,
-        randomization_test_max_row_visits: Option<u64>,
-        id_work_limit: Option<u64>,
+        randomization_test_max_row_visits: Option<crate::bridge::Limit<u64>>,
+        id_work_limit: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Self> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        let exposure_probability_work_limit =
+            exposure_probability_work_limit.map(crate::bridge::Limit::get);
+        let hmc_work_limit = hmc_work_limit.map(crate::bridge::Limit::get);
+        let composition_work_limit = composition_work_limit.map(crate::bridge::Limit::get);
+        let fit_work_limit = fit_work_limit.map(crate::bridge::Limit::get);
+        let exact_fit_work_limit = exact_fit_work_limit.map(crate::bridge::Limit::get);
+        let randomization_test_max_row_visits =
+            randomization_test_max_row_visits.map(crate::bridge::Limit::get);
+        let id_work_limit = id_work_limit.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             if let Some(ranges) = pulse_extrapolation_ranges
                 && !(ranges.is_finite() && ranges >= 0.0)
@@ -263,6 +286,25 @@ mod tests {
         assert_eq!(kept.memory_limit_bytes(), Some(128));
         let explicit = crate::transport_common::execution_context(1, Some(4096), None);
         assert_eq!(explicit.memory_limit_bytes(), Some(4096));
+    }
+
+    #[test]
+    fn caller_sized_work_is_charged_to_the_execution_work_and_memory_limits() {
+        use crate::bridge::{check_mcmc_schedule, check_paths, check_work};
+        let mut scoped = policy(1024);
+        let inner = Arc::get_mut(&mut scoped).unwrap();
+        inner.context = inner.context.with_fit_work_limit(1_000);
+        let _scope = enter(Some(scoped));
+        pyo3::Python::initialize();
+        assert!(check_work("replicates", 100, 8).is_ok());
+        // 200 replicates of 8 bytes exceed the 1024-byte memory limit.
+        assert!(check_work("replicates", 200, 8).is_err());
+        // 2000 operations exceed the 1000-operation fit limit.
+        assert!(check_work("replicates", 2_000, 0).is_err());
+        assert!(check_paths(100, 4).is_ok());
+        assert!(check_paths(2_000, 4).is_err());
+        assert!(check_mcmc_schedule(1, 100, 50, 1).is_ok());
+        assert!(check_mcmc_schedule(100, 100, 100, 1).is_err());
     }
 
     #[test]

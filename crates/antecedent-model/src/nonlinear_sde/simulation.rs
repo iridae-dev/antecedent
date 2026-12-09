@@ -6,10 +6,10 @@ use antecedent_core::ExecutionContext;
 use antecedent_core::execution::AdmissionLease;
 
 use super::{
-    BASELINE_WORLD, CANCEL_STRIDE, CompiledSde, MAX_SDE_RETAINED_CELLS, MAX_SDE_STEP_EVALUATIONS,
-    SdeContrast, SdeContrastEnsemble, SdeEnsembleReport, SdeError, SdeNumericalError, SdePaths,
-    SdeRetention, SdeScheme, SdeSimulationPolicy, SdeSystem, SdeWorld, SdeWorldEnsemble, WorldPlan,
-    action_cell, bad, check_cancel, counter_normal, unsupported,
+    BASELINE_WORLD, CANCEL_STRIDE, CompiledSde, SdeContrast, SdeContrastEnsemble,
+    SdeEnsembleReport, SdeError, SdeNumericalError, SdePaths, SdeRetention, SdeScheme,
+    SdeSimulationPolicy, SdeSystem, SdeWorld, SdeWorldEnsemble, WorldPlan, action_cell, bad,
+    check_cancel, counter_normal, unsupported,
 };
 
 struct Levels {
@@ -257,17 +257,14 @@ pub(super) fn admit(
             add(mul(worlds, world_ops)?, mul(contrasts, contrast_ops)?)?,
         )?;
     }
-    if bytes > MAX_SDE_RETAINED_CELLS.saturating_mul(8) {
-        return Err(SdeError::Resource(format!(
-            "SDE paths and reports need {bytes} bytes, above the retained-cell limit"
-        )));
-    }
+    // The retained bytes are held by the leases below, against the execution's memory limit.
     let path_work =
         mul(mul(mul(worlds, policy.paths)?, policy.steps)?, if policy.check_step { 3 } else { 1 })?;
     let work = add(path_work, report_work)?;
-    if work as u128 > u128::from(MAX_SDE_STEP_EVALUATIONS) {
+    let work_limit = ctx.fit_work_limit();
+    if work as u128 > u128::from(work_limit) {
         return Err(SdeError::Resource(format!(
-            "SDE simulation and report need {work} work units, above the limit {MAX_SDE_STEP_EVALUATIONS}"
+            "SDE simulation and report need {work} work units, above the execution's fit work limit of {work_limit}"
         )));
     }
     let lease = |bytes: usize| {

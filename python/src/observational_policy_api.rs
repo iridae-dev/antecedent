@@ -28,9 +28,10 @@ fn evaluate_observational_policy(
     adjustment_names: Vec<String>,
     adjustment_columns: Vec<Vec<f64>>,
     declaration_json: &str,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let request =
         policy_request(outcome, treatment, adjustment_names, adjustment_columns, declaration_json)?;
     detach_catch(py, move || {

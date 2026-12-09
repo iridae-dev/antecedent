@@ -97,15 +97,20 @@ fn learned_rpcmci_run(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Returned<PyLearnedRpcmci>> {
-    if request.len() > crate::bridge::artifact_ceiling() {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let ctx = context(seed, threads, cancel, memory_bytes);
+    let ceiling = antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx);
+    if request.len() > ceiling {
         return Ok((
             None,
-            Some(refused(&RpcmciReplayError::Invalid("source declaration exceeds its byte bound"))),
+            Some(refused(&RpcmciReplayError::Resource(format!(
+                "source declaration is {} bytes; the execution admits at most {ceiling} bytes",
+                request.len()
+            )))),
         ));
     }
-    let ctx = context(seed, threads, cancel, memory_bytes);
     crate::detach_catch(py, || {
         let _decode = match ctx.acquire_admission(0, request.len() as u64) {
             Ok(lease) => lease,
@@ -137,8 +142,9 @@ fn learned_rpcmci_consume(
     expected_identity: &str,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Returned<PyLearnedRpcmci>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = context(0, threads, cancel, memory_bytes);
     crate::detach_catch(py, || {
         Ok(match consume_learned_rpcmci(data, expected_identity, &ctx) {

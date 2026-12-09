@@ -14,9 +14,7 @@ mod enabled {
         PriorProvenanceWire,
     };
     use antecedent::io::learned_joint_transport_artifact::LearnedJointArtifactWire;
-    use antecedent::io::learned_joint_transport_artifact::{
-        LearnedJointExpectation,
-    };
+    use antecedent::io::learned_joint_transport_artifact::LearnedJointExpectation;
     use antecedent::reason::reason_code;
     use pyo3::prelude::*;
     use serde::Deserialize;
@@ -307,9 +305,10 @@ mod enabled {
         request_json: &str,
         learned: bool,
         level: f64,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         check_declared_size(request_json, "joint transport request")?;
         crate::measured_inference_api::before_work(
             request_json.len(),
@@ -367,14 +366,21 @@ mod enabled {
         data: &[u8],
         expectation_json: &str,
         learned: bool,
-        max_sources: Option<usize>,
-        max_source_rows: Option<usize>,
-        max_target_rows: Option<usize>,
-        max_features: Option<usize>,
-        max_draws: Option<usize>,
-        max_draw_cells: Option<usize>,
-        max_datum_ids: Option<usize>,
+        max_sources: Option<crate::bridge::Limit<usize>>,
+        max_source_rows: Option<crate::bridge::Limit<usize>>,
+        max_target_rows: Option<crate::bridge::Limit<usize>>,
+        max_features: Option<crate::bridge::Limit<usize>>,
+        max_draws: Option<crate::bridge::Limit<usize>>,
+        max_draw_cells: Option<crate::bridge::Limit<usize>>,
+        max_datum_ids: Option<crate::bridge::Limit<usize>>,
     ) -> PyResult<String> {
+        let max_sources = max_sources.map(crate::bridge::Limit::get);
+        let max_source_rows = max_source_rows.map(crate::bridge::Limit::get);
+        let max_target_rows = max_target_rows.map(crate::bridge::Limit::get);
+        let max_features = max_features.map(crate::bridge::Limit::get);
+        let max_draws = max_draws.map(crate::bridge::Limit::get);
+        let max_draw_cells = max_draw_cells.map(crate::bridge::Limit::get);
+        let max_datum_ids = max_datum_ids.map(crate::bridge::Limit::get);
         // A limit the caller leaves unset is governed by the execution context.
         let limits = JointBayesianConsumeLimits {
             max_sources,

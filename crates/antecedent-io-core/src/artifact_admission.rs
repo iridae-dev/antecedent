@@ -49,11 +49,53 @@ pub fn artifact_byte_ceiling_ambient() -> usize {
 /// Admit `len` artifact bytes (and their decoded form, estimated at four times the encoded
 /// size) against the context's memory limit, returning the lease that holds them.
 ///
+/// For bytes in hand, [`admit_artifact`] reads the declared uncompressed size instead of
+/// estimating it.
+///
 /// # Errors
 /// [`IoError::Admission`] when the context cannot admit the bytes or is cancelled.
 pub fn admit_artifact_bytes(ctx: &ExecutionContext, len: usize) -> Result<AdmissionLease, IoError> {
     let bytes = u64::try_from(len).unwrap_or(u64::MAX).saturating_mul(4);
     ctx.acquire_admission(0, bytes).map_err(IoError::from)
+}
+
+/// The bytes a reader of the artifact `bytes` holds while it decodes: the encoded bytes plus the
+/// uncompressed size the container's manifest declares, never less than four times the encoded
+/// size (the estimate for the parsed form).
+///
+/// A compressed section declares its decoded size in the manifest, so a small input that
+/// declares a large payload is charged for the payload before any of it is decoded. Bytes that
+/// are not a readable container fall back to the four-times estimate; the reader refuses them
+/// itself.
+#[must_use]
+pub fn admission_bytes(bytes: &[u8]) -> u64 {
+    let len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
+    let estimate = len.saturating_mul(4);
+    let mut cursor = std::io::Cursor::new(bytes);
+    let declared = crate::container::read_header_and_manifest_with(
+        &mut cursor,
+        &crate::container::ContainerLimits::default(),
+    )
+    .ok()
+    .and_then(|(manifest, _)| {
+        manifest
+            .sections
+            .iter()
+            .try_fold(0u64, |total, desc| total.checked_add(desc.uncompressed_size))
+    });
+    match declared {
+        Some(declared) => estimate.max(len.saturating_add(declared)),
+        None => estimate,
+    }
+}
+
+/// Admit the artifact `bytes` against the context's memory limit, returning the lease that
+/// holds the encoded bytes and the uncompressed size they declare (see [`admission_bytes`]).
+///
+/// # Errors
+/// [`IoError::Admission`] when the context cannot admit the bytes or is cancelled.
+pub fn admit_artifact(ctx: &ExecutionContext, bytes: &[u8]) -> Result<AdmissionLease, IoError> {
+    ctx.acquire_admission(0, admission_bytes(bytes)).map_err(IoError::from)
 }
 
 #[cfg(test)]
@@ -83,5 +125,38 @@ mod tests {
         let ctx = ExecutionContext::production_default(0);
         assert_eq!(artifact_byte_ceiling(&ctx), DEFAULT_UNTRUSTED_ARTIFACT_BYTES);
         assert_eq!(artifact_byte_ceiling_for(None), DEFAULT_UNTRUSTED_ARTIFACT_BYTES);
+    }
+
+    #[test]
+    fn a_small_input_that_declares_a_large_payload_is_charged_for_the_payload() {
+        use crate::container::{ArtifactManifest, CompressPolicy, EncodedArtifact, pack_section};
+        use crate::wire::{ArtifactKind, FormatVersion, ProvenanceWire, SemanticVersion};
+        // A highly compressible payload: tiny on the wire, a megabyte once decoded.
+        let payload = vec![7u8; 1 << 20];
+        let (descriptor, section) =
+            pack_section("payload", "application/octet-stream", payload, CompressPolicy::Always);
+        assert!(descriptor.compressed_size < 4096);
+        let encoded = EncodedArtifact {
+            manifest: ArtifactManifest {
+                format_version: FormatVersion { major: 1, minor: 0 },
+                minimum_reader_version: FormatVersion { major: 1, minor: 0 },
+                artifact_kind: ArtifactKind::Other("admission-test".into()),
+                library_version: SemanticVersion::from_crate_version(env!("CARGO_PKG_VERSION"))
+                    .unwrap(),
+                artifact_id: "admission-test".into(),
+                sections: vec![descriptor],
+                provenance: ProvenanceWire { note: "admission test".into() },
+            },
+            sections: vec![section],
+        };
+        let mut bytes = Vec::new();
+        encoded.write_to(&mut bytes).unwrap();
+        assert!(bytes.len() < 8192);
+        // The four-times estimate would lease under 32 KiB; the declared payload is a megabyte.
+        assert!(admission_bytes(&bytes) >= (1 << 20));
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(64 * 1024));
+        assert!(matches!(admit_artifact(&ctx, &bytes), Err(IoError::Admission(_))));
+        // Bytes that are no container fall back to the four-times estimate.
+        assert_eq!(admission_bytes(&[0u8; 10]), 40);
     }
 }

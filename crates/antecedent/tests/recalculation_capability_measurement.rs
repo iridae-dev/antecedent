@@ -32,7 +32,7 @@ use antecedent::analysis::recalc_bayesian::{
 };
 use antecedent::analysis::recalc_cell::{
     CellRequest, CellSession, CellSpec, ScoreQuantity, ScoreResumeRequest, ScoreResumeSession,
-    execute_cell_with_receipt, execute_resumed_retarget,
+    execute_cell_with_receipt, execute_resumed_retarget_in,
 };
 use antecedent::analysis::recalc_design::{
     DesignModel, DesignRequest, DesignRunError, DesignSession, execute_design_with_receipt,
@@ -1180,7 +1180,7 @@ fn frozen_score_artifact_resumes_the_constant_interaction() {
             {
                 return (Vec::new(), false);
             }
-            let Ok(artifact) = session.export_scores() else { return (Vec::new(), false) };
+            let Ok(artifact) = session.export_scores_in(&ctx) else { return (Vec::new(), false) };
             let identity = artifact.identity().to_owned();
             let Ok(bytes) = artifact.to_bytes("cell-scores") else { return (Vec::new(), false) };
             let Ok(mut fresh) =
@@ -1200,7 +1200,11 @@ fn frozen_score_artifact_resumes_the_constant_interaction() {
                 quantity: ScoreQuantity::Interaction,
                 changed_inputs: Vec::new(),
             };
-            let Ok(resumed) = execute_resumed_retarget(&mut fresh, &request) else {
+            let Ok(resumed) = execute_resumed_retarget_in(
+                &mut fresh,
+                &request,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            ) else {
                 return (Vec::new(), false);
             };
             let values = vec![resumed.law.ate, resumed.law.std_error];

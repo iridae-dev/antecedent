@@ -301,7 +301,12 @@ mod tests {
         on_large_stack(|| {
             let (data, graph) = chain(40);
             let ctx = ExecutionContext::for_tests(1);
-            let fitted = crate::gcm::fit_gcm(graph.clone(), &data).unwrap();
+            let fitted = crate::gcm::fit_gcm_in(
+                graph.clone(),
+                &data,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
             let wrap = |slope, calls| {
                 let mut fitted = fitted.clone();
                 let mechanisms = fitted

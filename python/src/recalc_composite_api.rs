@@ -233,9 +233,10 @@ impl PyCompositeSession {
     fn plan(
         &self,
         payload: &Bound<'_, PyDict>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<String>, Option<String>)> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let ctx = bounded_context(1, None, memory_limit_bytes, cancel);
             let request = request(payload, &ctx)?;
@@ -262,9 +263,10 @@ impl PyCompositeSession {
         providers: &Bound<'_, PyDict>,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::recalc_api::RunPayload> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
             let request = request(payload, &ctx)?;

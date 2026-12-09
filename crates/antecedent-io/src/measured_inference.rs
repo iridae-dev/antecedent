@@ -198,7 +198,7 @@ impl MeasuredInference {
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
         // The envelope is admitted against the context's memory limit before any route reads it.
-        let (_ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        let (_ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
         match expected.route.as_str() {
             "joint_bayesian" => crate::joint_bayesian_transport_artifact::JointBayesianArtifactWire::consume_measured(bytes, expected, crate::joint_bayesian_transport_artifact::JointBayesianConsumeLimits::default(), ctx).map(|(_, _, measured)| measured),
             "learned_joint" => crate::learned_joint_transport_artifact::LearnedJointArtifactWire::consume_measured(bytes, expected, crate::learned_joint_transport_artifact::LearnedJointConsumeLimits::default(), ctx).map(|(_, _, measured)| measured),
@@ -572,7 +572,7 @@ pub fn decode_within(
     expected: &MeasuredExpectation,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<MeasuredEnvelopeWire, IoError> {
-    let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+    let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
     decode_ceiling(bytes, expected, ceiling)
 }
 

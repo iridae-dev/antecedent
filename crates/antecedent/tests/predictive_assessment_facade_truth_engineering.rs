@@ -113,12 +113,15 @@ fn the_facade_expected_score_interval_is_the_student_t_interval_of_the_mean_crps
     spec.dependence = Some(DependenceDeclaration::Iid);
     let prepared = PreparedPredictiveAssessment::assess(&spec, &ctx()).unwrap();
     let interval = prepared
-        .expected_score_interval(&ScoreIntervalQuery {
-            predictor: "a".to_owned(),
-            reference: None,
-            score: ScoreKind::Crps,
-            level: 0.95,
-        })
+        .expected_score_interval_with_context(
+            &ScoreIntervalQuery {
+                predictor: "a".to_owned(),
+                reference: None,
+                score: ScoreKind::Crps,
+                level: 0.95,
+            },
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .unwrap();
     let scores: Vec<f64> = ys.iter().map(|y| crps_standard_normal(*y)).collect();
     let count = n as f64;

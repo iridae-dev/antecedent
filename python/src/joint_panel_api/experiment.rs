@@ -73,9 +73,10 @@ impl PyJointPanelResult {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyPanelExperiment> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let update = parse_update(declaration_json)?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let ledger = ledger.ledger().clone();
@@ -95,9 +96,10 @@ impl PyJointPanelResult {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyPanelExperiment> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(excursion_json, "compiled excursion evidence")?;
         let update = parse_update(declaration_json)?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
@@ -242,9 +244,10 @@ impl PyPanelExperiment {
         replicates: usize,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let (problem, candidates) = future_problem(declaration_json)?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let ledger = ledger.ledger().clone();
@@ -291,9 +294,10 @@ impl PyPanelExperiment {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let ledger = ledger.ledger().clone();
         let bytes = crate::detach_catch(py, || {
@@ -309,9 +313,10 @@ impl PyPanelExperiment {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<()> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let ledger = ledger.ledger().clone();
         crate::detach_catch(py, || {
@@ -374,9 +379,10 @@ impl PyPanelExperiment {
         replicates: usize,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
         let d: FutureStudiesDeclaration =
             serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
@@ -448,9 +454,10 @@ impl super::designs::PyJointDesignResult {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyDesignExperiment> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let update = parse_update(declaration_json)?;
         if !matches!(update.functional, facade::JointPanelResponseFunctional::TerminalMean) {
             return Err(crate::value_err(
@@ -501,9 +508,10 @@ impl PyDesignExperiment {
         replicates: usize,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
         let d: FutureDeclaration =
             serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
@@ -584,9 +592,10 @@ impl PyDesignExperiment {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let ledger = ledger.ledger().clone();
         let bytes =
@@ -601,9 +610,10 @@ impl PyDesignExperiment {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<()> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let ledger = ledger.ledger().clone();
         crate::detach_catch(py, || {
@@ -632,9 +642,10 @@ impl super::designs::PyNativeJointDesignResult {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyNativeExperiment> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(binding_json, "native target projection")?;
         let binding: facade::NativeExperimentBinding =
             serde_json::from_str(binding_json).map_err(|e| crate::value_err(e.to_string()))?;
@@ -690,9 +701,10 @@ impl PyNativeExperiment {
         replicates: usize,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
         let d: FutureDeclaration =
             serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
@@ -773,9 +785,10 @@ impl PyNativeExperiment {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let ledger = ledger.ledger().clone();
         let bytes =
@@ -790,9 +803,10 @@ impl PyNativeExperiment {
         ledger: PyRef<'_, EvidenceLedgerHandle>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<()> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let ledger = ledger.ledger().clone();
         crate::detach_catch(py, || {

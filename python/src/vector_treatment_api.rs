@@ -109,7 +109,9 @@ fn evaluate_vector_treatment(
         contrasts: declared.contrasts,
     };
     let artifact_id = artifact_id.to_owned();
-    detach_catch(py, move || match VectorTreatment::evaluate(&request) {
+    // Built on the calling thread: the Execution's policy is thread-local.
+    let ctx = crate::execution_api::context(0);
+    detach_catch(py, move || match VectorTreatment::evaluate_with(&request, &ctx) {
         Ok(done) => {
             let report = serde_json::to_string(&done.report())
                 .map_err(|e| crate::serialization_err(e.to_string()))?;
@@ -141,8 +143,9 @@ fn consume_vector_treatment_artifact(
     py: Python<'_>,
     artifact: &[u8],
     expected_identity_json: Option<String>,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<ConsumePayload> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let expected: Option<VectorTreatmentIdentity> = match expected_identity_json {
         Some(text) => {
             check_size(&text)?;

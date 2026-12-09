@@ -178,7 +178,11 @@ impl PreparedSmoothedDoseNative {
         let model: antecedent::io::smoothed_dose_posterior_artifact::SmoothedDosePosteriorModelWire =
             serde_json::from_str(model).map_err(value_error)?;
         let inner = self.inner.clone();
-        let result = crate::detach_catch(py, move || inner.posterior(model).map_err(error))?;
+        // Built on the calling thread: the Execution's policy is thread-local.
+        let ctx = execution_context(self.seed, self.memory_bytes, None);
+        let result = crate::detach_catch(py, move || {
+            inner.posterior_with_context(model, &ctx).map_err(error)
+        })?;
         let payload = posterior_json(&result, &self.names)?;
         let framed =
             frame_named_artifact(POSTERIOR_PREFIX, &self.names, result.export().map_err(error)?)?;
@@ -269,9 +273,10 @@ fn prepare_smoothed_dose(
     options: &str,
     target_name: &str,
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedSmoothedDoseNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     target_name.parse::<antecedent::declared::SmoothedDoseTarget>().map_err(error)?;
     let (diagram, query) = build(graph, &selections, query)?;
     let input = parse_input(data, &graph.names)?;
@@ -321,11 +326,14 @@ fn smoothed_dose_estimator_menu(
 fn consume_smoothed_dose(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_features: Option<usize>,
-    max_memory_bytes: Option<u64>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_features: Option<crate::bridge::Limit<usize>>,
+    max_memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_memory_bytes = max_memory_bytes.map(crate::bridge::Limit::get);
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_features = max_features.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(PREFIX, artifact, "smoothed dose")?;
     let defaults = SmoothedDoseConsumeLimits::default();
     let limits = SmoothedDoseConsumeLimits {
@@ -351,11 +359,14 @@ fn consume_smoothed_dose(
 fn consume_smoothed_dose_posterior(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_points: Option<usize>,
-    max_memory_bytes: Option<u64>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_points: Option<crate::bridge::Limit<usize>>,
+    max_memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_memory_bytes = max_memory_bytes.map(crate::bridge::Limit::get);
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_points = max_points.map(crate::bridge::Limit::get);
     let (names, bytes) =
         unframe_named_artifact(POSTERIOR_PREFIX, artifact, "smoothed dose posterior")?;
     let limits = antecedent::analysis::bayesian_posterior_row::PosteriorRowConsumeLimits {

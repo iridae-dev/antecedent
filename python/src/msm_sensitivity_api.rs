@@ -146,9 +146,10 @@ fn msm_sensitivity_run(
     decision_threshold: Option<f64>,
     tolerance: Option<f64>,
     sampling_composition: Option<String>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let spec =
         spec_of(lambda_max, grid_points, decision_threshold, tolerance, sampling_composition);
     let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
@@ -193,9 +194,10 @@ fn msm_sensitivity_artifact_run<'py>(
     actions_json: &str,
     causal_contract_id: &str,
     artifact_id: &str,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let effect = match serde_json::from_str::<ScientificQuantityWire>(effect_json)
         .map_err(|e| e.to_string())
         .and_then(quantity_of)
@@ -253,9 +255,10 @@ fn msm_empirical_strata(
     columns: Vec<numpy::PyReadonlyArray1<'_, f64>>,
     control: f64,
     active: f64,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Vec<StratumTuple>> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let mut ctx = crate::py_execution_context_cancel(0, 1, cancel);
     if memory_limit_bytes.is_some() && ctx.memory_limit_bytes().is_none() {
         ctx = ctx.with_memory_limit(memory_limit_bytes);

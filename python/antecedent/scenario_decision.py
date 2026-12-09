@@ -60,6 +60,7 @@ from .decision_robust import (
     admissible_contract,
 )
 from .errors import CausalTypeError, CausalValueError
+from .execution import Execution, resolve_execution
 from .joint_distribution import ScientificQuantity
 
 _POLICIES = ("require_invariant_best_action", "maximin", "bayes_over_structures", "report_only")
@@ -379,10 +380,13 @@ def _decision(
     weights: Mapping[str, float] | None,
     binding: str,
     expected_causal: str | None,
+    execution: Execution | None = None,
 ) -> ScenarioDecision:
     if policy not in _POLICIES:
         raise CausalValueError(f"policy is one of {', '.join(_POLICIES)}; got {policy!r}")
-    result, refusal = _decide(
+    controls = resolve_execution(execution)
+    result, refusal = controls._call(
+        _decide,
         _contract(contract)._declaration(),
         kind,
         native,
@@ -390,6 +394,8 @@ def _decision(
         policy,
         None if weights is None else json.dumps({str(k): float(v) for k, v in weights.items()}),
         expected_causal,
+        seed=controls.seed,
+        cancel=controls.cancel,
     )
     raise_refusal(refusal, ScenarioDecisionRefusal)
     assert result is not None
@@ -412,6 +418,7 @@ def decide_from_scenarios(
     calibration: Calibration = "exact",
     support: Mapping[str, Support] | None = None,
     default_support: Support | None = None,
+    execution: Execution | None = None,
 ) -> ScenarioDecision:
     """Decide over the claims of a prepared, estimated transport scenario set.
 
@@ -459,6 +466,7 @@ def decide_from_scenarios(
         weights,
         binding,
         expected_causal_contract_id,
+        execution,
     )
 
 
@@ -520,7 +528,9 @@ def decide_from_cpdag_completions(
         support=support,
         default_support=default_support,
     )
-    return _decision("cpdag", contract, run, policy, weights, binding, expected_causal_contract_id)
+    return _decision(
+        "cpdag", contract, run, policy, weights, binding, expected_causal_contract_id, execution
+    )
 
 
 _ROUTES = ("report", "envelope", "weighted")

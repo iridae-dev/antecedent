@@ -130,9 +130,10 @@ impl PyJointScenarioCarrier {
     fn export<'py>(
         &self,
         py: Python<'py>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Bound<'py, PyBytes>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let source = self.inner.clone();
         let bytes = crate::detach_catch(py, move || {
             source.export(&context(memory_bytes, cancel)).map_err(io_error)
@@ -197,9 +198,10 @@ impl PyCompiledRobustDecision {
     fn evaluate(
         &self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyCompiledRobustReadout> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let plan = Arc::clone(&self.inner);
         crate::detach_catch(py, move || {
             let result = plan.execute(&context(memory_bytes, cancel)).map_err(causal_error)?;
@@ -210,9 +212,10 @@ impl PyCompiledRobustDecision {
     fn export<'py>(
         &self,
         py: Python<'py>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Bound<'py, PyBytes>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let plan = Arc::clone(&self.inner);
         let bytes = crate::detach_catch(py, move || {
             plan.export(&context(memory_bytes, cancel)).map_err(causal_error)
@@ -224,9 +227,10 @@ impl PyCompiledRobustDecision {
         &self,
         py: Python<'_>,
         artifact: &[u8],
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyCompiledRobustReadout> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let plan = Arc::clone(&self.inner);
         let ctx = context(memory_bytes, cancel);
         let admission = ctx
@@ -253,9 +257,10 @@ fn joint_scenario_carrier_for_study(
     joint_structure: &str,
     exhaustive: bool,
     search_stop: Option<&str>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<PyJointScenarioCarrier>, Option<String>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(declaration_json)?;
     check_size(claims_json)?;
     let ctx = context(memory_bytes, cancel);
@@ -301,9 +306,10 @@ fn consume_joint_scenario_carrier(
     py: Python<'_>,
     artifact: &[u8],
     expected_identity: &str,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyJointScenarioCarrier> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = context(memory_bytes, cancel);
     let admission = ctx
         .acquire_admission_product(0, artifact.len() as u64, 2)
@@ -324,9 +330,10 @@ fn compile_robust_for_study(
     study: PyRef<'_, PyPreparedAnalysis>,
     declaration_json: &str,
     source: PyRef<'_, PyJointScenarioCarrier>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<PyCompiledRobustDecision>, Option<String>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(declaration_json)?;
     let ctx = context(memory_bytes, cancel);
     let admission = ctx

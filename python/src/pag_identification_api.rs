@@ -78,13 +78,15 @@ impl PyDirectPagPlan {
     fn execute(
         &self,
         py: Python<'_>,
-        steps: Option<u64>,
+        steps: Option<crate::bridge::Limit<u64>>,
         retain_resource_stop: bool,
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Refused<PyDirectPagResult>> {
+        let steps = steps.map(crate::bridge::Limit::get);
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = with_steps(context(seed, threads, cancel, memory_bytes), steps);
         let plan = &self.plan;
         let run = crate::detach_catch(py, move || {
@@ -139,8 +141,9 @@ impl PyDirectPagResult {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Refused<String>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let problem = self.artifact.problem();
         if levels.len() != problem.names.len() {
             return Err(crate::value_err("exact PAG evaluation needs levels for every variable"));
@@ -239,8 +242,9 @@ fn direct_pag_compile(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyDirectPagPlan>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     // PagWire carries endpoint marks only. Check the source before encoding it.
     for index in 0..pag.pag.node_count() {
         let node = DenseNodeId::from_raw(u32::try_from(index).map_err(crate::value_err_display)?);
@@ -290,12 +294,14 @@ fn direct_pag_consume(
     data: &[u8],
     expected_result: &str,
     expected_program: &str,
-    steps: Option<u64>,
+    steps: Option<crate::bridge::Limit<u64>>,
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyDirectPagResult>> {
+    let steps = steps.map(crate::bridge::Limit::get);
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = with_steps(context(seed, threads, cancel, memory_bytes), steps);
     let result = crate::detach_catch(py, move || {

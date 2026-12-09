@@ -1324,7 +1324,7 @@ impl PredictiveAssessmentArtifact {
         max_replay_operations: usize,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
-        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
         let (meta, number_bytes, keys) = decode_container(bytes, ceiling)?;
         check_claims(&meta)?;
         if meta.version == 1

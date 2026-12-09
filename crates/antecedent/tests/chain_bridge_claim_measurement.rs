@@ -338,7 +338,12 @@ fn scientific_bridge_claim_is_the_rogan_gladen_inversion() {
         [(2, 0.31, 11.0 / 70.0), (3, 0.2, 0.0), (4, 0.9, 1.0), (5, 0.55, 0.5)]
     {
         let source_claim = claim(byte, observed, "probability");
-        let result = prepared.derive(&source(&source_claim, &contract)).unwrap();
+        let result = prepared
+            .derive_in(
+                &source(&source_claim, &contract),
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
         let hand = (observed - 0.2) / 0.7;
         assert!(close(hand, want, 1e-12), "the hand inversion of {observed}");
         assert!(close(result.value(), hand, 1e-12), "{observed}: {}", result.value());
@@ -366,7 +371,12 @@ fn sampling_distribution_bridge_matches_the_closed_form_law() {
     let derive = |contract: BridgeContract| {
         PreparedScientificBridgeDistribution::prepare(contract)
             .unwrap()
-            .derive(&posterior_table(&source), None, 21)
+            .derive_in(
+                &posterior_table(&source),
+                None,
+                21,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
             .unwrap()
     };
     let mut values = Vec::new();

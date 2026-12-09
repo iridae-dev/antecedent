@@ -996,7 +996,7 @@ impl NonlinearMediationArtifact {
         ctx: &ExecutionContext,
     ) -> Result<Self, NonlinearMediationArtifactError> {
         let (ceiling, _lease) =
-            crate::artifact_budget::admit_artifact_read_budget(BUDGET, ctx, bytes.len())
+            crate::artifact_budget::admit_artifact_read_budget(BUDGET, ctx, bytes)
                 .map_err(budget_refusal)?;
         Self::consume(bytes, expected, data, ctx, ceiling)
     }

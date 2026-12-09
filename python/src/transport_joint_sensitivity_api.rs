@@ -155,9 +155,10 @@ fn z_transport_joint_sensitivity(
     max_operations: usize,
     max_depth: usize,
     max_memory_bytes: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let spec = build_spec(
         factors,
         decision_threshold,
@@ -194,9 +195,10 @@ fn export_z_transport_joint_sensitivity(
     max_operations: usize,
     max_depth: usize,
     max_memory_bytes: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<pyo3::types::PyBytes>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let spec = build_spec(
         factors,
         decision_threshold,
@@ -229,15 +231,19 @@ fn consume_z_transport_joint_sensitivity_artifact(
     artifact: &[u8],
     max_operations: usize,
     max_depth: usize,
-    max_support_rows: Option<usize>,
-    max_laws: Option<usize>,
-    max_law_cells: Option<usize>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
+    max_laws: Option<crate::bridge::Limit<usize>>,
+    max_law_cells: Option<crate::bridge::Limit<usize>>,
     max_search_operations: usize,
     max_search_depth: usize,
     max_memory_bytes: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
+    let max_laws = max_laws.map(crate::bridge::Limit::get);
+    let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
     let bytes = artifact.to_vec();
     let limits = JointSensitivityConsumeLimits {
         baseline: ZTransportConsumeLimits {
@@ -284,9 +290,10 @@ fn z_transport_joint_sensitivity_interval(
     replicates: u32,
     level: f64,
     decision_threshold: Option<f64>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(f64, f64, String, String, u32, u32)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let mut spec = JointDeviationSpec::new(parse_factors(factors)?);
     spec.decision_threshold = decision_threshold;
     let ctx = stage.ctx(memory_bytes, cancel);

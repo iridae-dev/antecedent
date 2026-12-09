@@ -474,9 +474,10 @@ impl ObservationRecoveryStage {
         replicates: usize,
         seed: u64,
         interval_method: &str,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         use antecedent::io::sampled_recovery_artifact::{
             SampledRecoveryArtifactWire, SampledRecoveryConsumeLimits, SampledRecoveryExpectation,
         };
@@ -655,9 +656,10 @@ impl PreparedObservationRecoveryStage {
     fn estimate(
         &mut self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(self.seed, memory_bytes.or(self.memory_bytes), cancel);
         let inner = self.inner.clone();
         let result = crate::detach_catch(py, move || inner.estimate(&ctx).map_err(|e| io_err(&e)))?;
@@ -678,9 +680,10 @@ impl PreparedObservationRecoveryStage {
         &mut self,
         py: Python<'_>,
         law: &Bound<'_, PyAny>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<()> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let observed = parse_observed(law, &self.graph.names, &self.catalog)?;
         let ctx = execution_context(self.seed, memory_bytes.or(self.memory_bytes), cancel);
         let inner = self.inner.clone();
@@ -787,9 +790,10 @@ fn identify_observation_recovery_stage(
     effect_graph: Option<PyRef<'_, Admg>>,
     max_operations: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservationRecoveryStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let named = Admg { admg: graph.admg.clone(), names: graph.names.clone() };
     let catalog = parse_catalog(catalog, &named)?;
     let shared = graph.aligned_to_names(&graph.names)?;
@@ -877,9 +881,10 @@ fn consume_observation_recovery_artifact(
     max_operations: usize,
     max_depth: usize,
     max_requests: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(RECOVERY_PREFIX, artifact, "observation-recovery")?;
     let limits = RecoveryConsumeLimits {
         decision: RecoveryLimits {
@@ -963,11 +968,14 @@ fn consume_sampled_recovery_candidate(
     artifact: &[u8],
     premises_digest: String,
     data_digest: String,
-    max_rows: Option<usize>,
-    max_replicates: Option<usize>,
-    memory_bytes: Option<u64>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_replicates: Option<crate::bridge::Limit<usize>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_replicates = max_replicates.map(crate::bridge::Limit::get);
     use antecedent::io::sampled_recovery_artifact::{
         SampledRecoveryArtifactWire, SampledRecoveryConsumeLimits, SampledRecoveryExpectation,
     };

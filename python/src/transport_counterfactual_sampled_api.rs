@@ -181,9 +181,10 @@ impl SampledCounterfactualTransportResultNative {
     fn measure_interval(
         &self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let bytes = self.wire.export().map_err(|e| {
             let (code, message) = e.refusal();
             io_refusal(code, message)
@@ -374,11 +375,14 @@ fn estimate_sampled_counterfactual_transport_native(
     min_table_total: Option<u64>,
     max_unseen_fraction: Option<f64>,
     max_envelope_evaluations: Option<u32>,
-    max_operations: Option<usize>,
-    max_depth: Option<usize>,
-    memory_bytes: Option<u64>,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<SampledCounterfactualTransportResultNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_operations = max_operations.map(crate::bridge::Limit::get);
+    let max_depth = max_depth.map(crate::bridge::Limit::get);
     let mut parsed = Vec::new();
     for table in tables.try_iter()? {
         parsed.push(parse_count_table(&table?, &prepared.catalog, &prepared.graph)?);
@@ -436,16 +440,23 @@ fn consume_sampled_counterfactual_transport_artifact_native(
     artifact: &[u8],
     expected_premises_digest: Option<String>,
     expected_data_digest: Option<String>,
-    max_search_operations: Option<usize>,
-    max_search_depth: Option<usize>,
-    max_operations: Option<usize>,
-    max_depth: Option<usize>,
-    max_tables: Option<usize>,
-    max_table_cells: Option<usize>,
-    memory_bytes: Option<u64>,
+    max_search_operations: Option<crate::bridge::Limit<usize>>,
+    max_search_depth: Option<crate::bridge::Limit<usize>>,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    max_tables: Option<crate::bridge::Limit<usize>>,
+    max_table_cells: Option<crate::bridge::Limit<usize>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
     retained_identity: Option<&str>,
 ) -> PyResult<SampledCounterfactualTransportResultNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_search_operations = max_search_operations.map(crate::bridge::Limit::get);
+    let max_search_depth = max_search_depth.map(crate::bridge::Limit::get);
+    let max_operations = max_operations.map(crate::bridge::Limit::get);
+    let max_depth = max_depth.map(crate::bridge::Limit::get);
+    let max_tables = max_tables.map(crate::bridge::Limit::get);
+    let max_table_cells = max_table_cells.map(crate::bridge::Limit::get);
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     let defaults = SampledCounterfactualTransportConsumeLimits::default();
     let limits = SampledCounterfactualTransportConsumeLimits {

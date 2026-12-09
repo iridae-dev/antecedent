@@ -431,10 +431,11 @@ impl PreparedMixedSourceStage {
     fn estimate(
         &mut self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
         seed: Option<u64>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let next_seed = seed.unwrap_or(self.seed);
         let ctx = execution_context(next_seed, memory_bytes.or(self.memory_bytes), cancel);
         let inner = self.inner.clone();
@@ -456,9 +457,10 @@ impl PreparedMixedSourceStage {
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let data = parse_laws(
             laws,
             &self.catalog,
@@ -557,9 +559,10 @@ fn identify_mixed_source_transport_stage(
     max_operations: usize,
     max_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<MixedSourceStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let coordinates = |variables: &[String]| -> PyResult<Arc<[VariableId]>> {
         variables
             .iter()
@@ -616,12 +619,16 @@ fn consume_mixed_source_artifact(
     max_search_depth: usize,
     max_operations: usize,
     max_depth: usize,
-    max_support_rows: Option<usize>,
-    max_laws: Option<usize>,
-    max_law_cells: Option<usize>,
-    memory_bytes: Option<u64>,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
+    max_laws: Option<crate::bridge::Limit<usize>>,
+    max_law_cells: Option<crate::bridge::Limit<usize>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
+    let max_laws = max_laws.map(crate::bridge::Limit::get);
+    let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(MIXED_SOURCE_PREFIX, artifact, "mixed-source")?;
     let defaults = MixedSourceConsumeLimits::default();
     let limits = MixedSourceConsumeLimits {

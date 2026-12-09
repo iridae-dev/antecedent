@@ -218,10 +218,7 @@ impl NativeCompiledPooledDifferentialTransport {
         if threads == Some(0) {
             return Err(crate::value_err("threads must be positive"));
         }
-        let ctx = antecedent::prelude::ExecutionContext::production(
-            seed,
-            threads.unwrap_or_else(antecedent::execution::default_user_threads),
-        );
+        let ctx = crate::execution_api::context_with_threads(seed, threads);
         let inner = Arc::clone(&self.inner);
         crate::detach_catch(py, move || {
             let fit = inner.execute(&ctx).map_err(crate::py_err)?.correction;

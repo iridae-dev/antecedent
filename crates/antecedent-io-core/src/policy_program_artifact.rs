@@ -296,7 +296,7 @@ pub fn decode_policy_program_with_within(
     supply: &dyn Fn(&RecoveryRecord) -> Option<Arc<dyn BatchCallback>>,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<Vec<Intervention>, IoError> {
-    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+    let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
     decode_with_ceiling(bytes, supply, crate::artifact_admission::artifact_byte_ceiling(ctx))
 }
 
@@ -365,7 +365,7 @@ pub fn policy_program_callback_records_within(
     bytes: &[u8],
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<Vec<RecoveryRecord>, IoError> {
-    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+    let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
     callback_records_with_ceiling(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
 }
 

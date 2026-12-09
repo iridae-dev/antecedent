@@ -82,8 +82,9 @@ impl PyLongitudinalJointSensitivityPlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Refused<PyLongitudinalJointSensitivityResult>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         let plan = &self.plan;
         let result = crate::detach_catch(py, move || Ok(plan.execute(&ctx)))?;
@@ -165,8 +166,9 @@ fn longitudinal_joint_sensitivity_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyLongitudinalJointSensitivityResult>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let expected = crate::digest::digest(expected, "longitudinal sensitivity result")?;
     let expected_program =
         crate::digest::digest(expected_program, "longitudinal sensitivity program")?;

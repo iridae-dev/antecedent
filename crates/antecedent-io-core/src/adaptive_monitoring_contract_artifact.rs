@@ -1543,7 +1543,7 @@ impl AdaptiveMonitoringContractArtifact {
         expected_identity: Option<&str>,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, Error> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         let meta =
             decode_meta_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))?;
         check(&meta, expected_identity, None)
@@ -1571,7 +1571,7 @@ impl AdaptiveMonitoringContractArtifact {
         expected_source: &str,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, Error> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         let meta =
             decode_meta_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))?;
         check(&meta, Some(expected_identity), Some(expected_source))

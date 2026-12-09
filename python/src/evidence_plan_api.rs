@@ -331,10 +331,11 @@ impl FailureStage {
         objective: &str,
         max_operations: usize,
         max_depth: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         value_json: Option<&str>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<EvidencePlanStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let objective = match objective {
             "minimize_cost" => RepairObjective::MinimizeCost,
             "minimize_sample_budget" => RepairObjective::MinimizeSampleBudget,
@@ -356,8 +357,7 @@ impl FailureStage {
             objective,
             limits: RepairLimits {
                 search: SearchLimits { operations: max_operations, depth: max_depth },
-                memory_limit_bytes: memory_bytes
-                    .unwrap_or_else(|| RepairLimits::default().memory_limit_bytes),
+                memory_limit_bytes: crate::transport_common::search_memory_cap(memory_bytes),
             },
             sensitivity: None,
             value,
@@ -574,11 +574,14 @@ impl EvidencePlanStage {
 fn consume_evidence_plan(
     py: Python<'_>,
     artifact: &[u8],
-    max_operations: Option<usize>,
-    max_depth: Option<usize>,
-    memory_bytes: Option<u64>,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvidencePlanStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let max_operations = max_operations.map(crate::bridge::Limit::get);
+    let max_depth = max_depth.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(EVIDENCE_PLAN_PREFIX, artifact, "evidence plan")?;
     crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);

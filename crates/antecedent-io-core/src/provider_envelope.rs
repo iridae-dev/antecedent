@@ -284,7 +284,7 @@ pub fn open_provider_envelope_in(
     bytes: &[u8],
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ProviderEnvelope, String> {
-    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())
+    let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)
         .map_err(|error| error.to_string())?;
     open_provider_envelope_within(bytes, &ProviderEnvelopeLimits::within(ctx))
 }
@@ -295,7 +295,7 @@ pub fn inspect_provider_envelope_in(
     bytes: &[u8],
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ProviderEnvelope, String> {
-    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())
+    let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)
         .map_err(|error| error.to_string())?;
     inspect_provider_envelope_within(bytes, &ProviderEnvelopeLimits::within(ctx))
 }

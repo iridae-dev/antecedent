@@ -26,9 +26,10 @@ fn evaluate_multi_level_treatment(
     adjustment_names: Vec<String>,
     adjustment_columns: Vec<Vec<f64>>,
     declaration_json: &str,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_declared_size(declaration_json, "multi-level treatment")?;
     let spec: MultiLevelSpecWire = serde_json::from_str(declaration_json).map_err(|e| {
         with_reason_code(

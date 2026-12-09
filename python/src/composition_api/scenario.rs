@@ -9,7 +9,7 @@ use super::{
     ScenarioSetReport, ScientificQuantity, ScientificQuantityWire, StructuralDecisionResult,
     StructuralPolicy, StructuralVerdict, SupportStatus, Value, VariableId,
     admissible_contract_from_json_refusal_within, check_size, detach_catch,
-    envelope_identified_utilities, evaluate_cpdag_decision, evaluate_scenario_decision,
+    envelope_identified_utilities, evaluate_cpdag_decision_in, evaluate_scenario_decision_in,
     external_refusal_json, interval_identified_utilities, invalid_json, json, pyfunction,
     report_identified_utilities, weighted_identified_utilities, wrap_pyfunction,
 };
@@ -295,7 +295,7 @@ fn robust_verdict_json(verdict: &RobustVerdict) -> Value {
 /// declared; it is checked against the report and never applied to it.
 /// Returns the atom table, masses, leaders and verdicts as JSON, or a refusal.
 #[pyfunction]
-#[pyo3(signature = (declaration_json, kind, result, binding_json, policy, weights_json=None, expected_causal=None))]
+#[pyo3(signature = (declaration_json, kind, result, binding_json, policy, weights_json=None, expected_causal=None, *, seed=0, cancel=None))]
 #[allow(clippy::too_many_lines)]
 fn decide_scenario_claims(
     py: Python<'_>,
@@ -306,18 +306,19 @@ fn decide_scenario_claims(
     policy: &str,
     weights_json: Option<&str>,
     expected_causal: Option<&str>,
+    seed: u64,
+    cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Pair> {
+    // Built on the calling thread: the Execution's policy is thread-local.
+    let ctx = crate::transport_common::execution_context(seed, None, cancel);
     check_size(declaration_json)?;
     check_size(binding_json)?;
     if let Some(text) = weights_json {
         check_size(text)?;
     }
     let run = || -> Result<String, DecisionStop> {
-        let contract = admissible_contract_from_json_refusal_within(
-            declaration_json,
-            &crate::transport_common::execution_context(0, None, None),
-        )
-        .map_err(|refusal| external_refusal_json(&refusal))?;
+        let contract = admissible_contract_from_json_refusal_within(declaration_json, &ctx)
+            .map_err(|refusal| external_refusal_json(&refusal))?;
         let policy = policy_from(policy)?;
         let weights: Option<BTreeMap<String, f64>> = weights_json
             .map(serde_json::from_str)
@@ -339,8 +340,8 @@ fn decide_scenario_claims(
                 let binding = binding_from(binding_json, names)?;
                 let expected = expected_causal.unwrap_or(&binding.causal_contract_id);
                 detach_catch(py, || {
-                    Ok(evaluate_scenario_decision(
-                        &contract, expected, report, &binding, policy, None,
+                    Ok(evaluate_scenario_decision_in(
+                        &contract, expected, report, &binding, policy, None, &ctx,
                     )
                     .map_err(|e| external_refusal_json(&e)))
                 })
@@ -354,8 +355,10 @@ fn decide_scenario_claims(
                 let binding = binding_from(binding_json, names)?;
                 let expected = expected_causal.unwrap_or(&binding.causal_contract_id);
                 detach_catch(py, || {
-                    Ok(evaluate_cpdag_decision(&contract, expected, report, &binding, policy, None)
-                        .map_err(|e| external_refusal_json(&e)))
+                    Ok(evaluate_cpdag_decision_in(
+                        &contract, expected, report, &binding, policy, None, &ctx,
+                    )
+                    .map_err(|e| external_refusal_json(&e)))
                 })
                 .map_err(DecisionStop::Python)??
             }

@@ -98,7 +98,11 @@ fn derive(
     let source = BridgeSource { claim: &envelope, quantity: &contract.source.quantity };
     PreparedScientificBridge::prepare(contract.clone())
         .expect("supported")
-        .derive_with_standard_error(&source, standard_error)
+        .derive_with_standard_error_in(
+            &source,
+            standard_error,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .expect("derived")
 }
 
@@ -338,7 +342,9 @@ fn affine_intervals_are_the_exact_transform_of_the_source_interval() {
         let result = derive(&affine(a, b), x0, "probability", Some(se));
         let built = construct_bridged_claim_interval(result.bridged(), Some(se), level).unwrap();
         compare(name, &built.interval, [num(&f, 7), num(&f, 8), num(&f, 9), num(&f, 10)]);
-        let published = result.bridged_interval(level).expect("an exact transform needs no record");
+        let published = result
+            .bridged_interval_in(level, &antecedent_core::ExecutionContext::for_tests(0))
+            .expect("an exact transform needs no record");
         assert_eq!(published.supported_by, "exact_transform_of_declared_source_interval");
     }
 }

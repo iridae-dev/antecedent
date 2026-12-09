@@ -73,9 +73,10 @@ fn eval_refusal(error: &DecisionEvalError) -> String {
     external_refusal_json(&error.to_refusal())
 }
 
-/// The context a compiled decision program runs under.
+/// The context a compiled decision program runs under: the caller's execution (work limits,
+/// memory, cancellation, progress) applied on the calling thread.
 fn decision_context() -> ExecutionContext {
-    ExecutionContext::production_default(0)
+    crate::execution_api::context(0)
 }
 
 /// Evaluate `contract` on `source` through its compiled program. The outer error is the

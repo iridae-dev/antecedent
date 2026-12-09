@@ -277,9 +277,14 @@ fn score_published_contract(
     let source = BridgeSource { claim: &envelope, quantity: &contract.source.quantity };
     let result = PreparedScientificBridge::prepare(contract.clone())
         .ok()?
-        .derive_with_standard_error(&source, Some(standard_error))
+        .derive_with_standard_error_in(
+            &source,
+            Some(standard_error),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .ok()?;
-    let published = result.bridged_interval(LEVEL).ok()?;
+    let published =
+        result.bridged_interval_in(LEVEL, &antecedent_core::ExecutionContext::for_tests(0)).ok()?;
     let built =
         construct_bridged_claim_interval(result.bridged(), Some(standard_error), LEVEL).ok()?;
     assert!(

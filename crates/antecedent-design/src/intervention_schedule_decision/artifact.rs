@@ -528,7 +528,9 @@ pub fn consume_program_schedule_bundle(
     ctx: &ExecutionContext,
 ) -> Result<IntegratedScheduleDecision, ScheduleBundleError> {
     let _lease = ctx
-        .acquire_serial_numerical_admission((bytes.len() as u64).saturating_mul(4))
+        .acquire_serial_numerical_admission(
+            antecedent_io_core::artifact_admission::admission_bytes(bytes),
+        )
         .map_err(|error| ScheduleBundleError::Resource(error.to_string()))?;
     let limits = BundleLimits::within(ctx);
     let bundle = CompositionBundle::from_bytes(bytes, expected_identity, &limits)?;

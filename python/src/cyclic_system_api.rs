@@ -52,9 +52,10 @@ fn parse_request(json: &str) -> PyResult<CyclicExecutionRequest> {
 fn execute_cyclic_system(
     py: Python<'_>,
     request_json: &str,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CyclicExecution> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let attempt = antecedent::execution::observe(&ctx, || {
         let _input = input_admission(request_json, &ctx)?;
@@ -77,9 +78,10 @@ fn consume_cyclic_system(
     py: Python<'_>,
     bytes: &[u8],
     expected_identity: &str,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(PyCyclicExecution, NativeFacts)> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let attempt = py.detach(|| {
         antecedent::execution::observe(&ctx, || {
@@ -119,9 +121,10 @@ fn cyclic_parameter_posterior(
     draws: usize,
     proposal_scale: f64,
     seed: u64,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let mut ctx = execution_context(max_bytes, cancel);
     ctx.rng = antecedent::execution::RngFactory::from_seed(seed);
     let _input = input_admission(request_json, &ctx)?;
@@ -265,9 +268,10 @@ fn consume_cyclic_family(
     py: Python<'_>,
     bytes: &[u8],
     expected_identity: &str,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(PyCyclicExecution, NativeFacts)> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let attempt = py.detach(|| {
         antecedent::execution::observe(&ctx, || {
@@ -707,9 +711,10 @@ impl PyCyclicExecution {
         py: Python<'_>,
         worlds_json: &str,
         outcome: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyPreparedCyclicFamily> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _input = input_admission(worlds_json, &ctx)?;
         let worlds =
@@ -944,9 +949,10 @@ impl PyCyclicExecution {
     fn export(
         &self,
         py: Python<'_>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         if ctx.cancellation.is_cancelled() {
             return Err(crate::CausalCancelledError::new_err("cancelled"));
@@ -985,9 +991,10 @@ impl PyCyclicExecution {
         py: Python<'_>,
         schema_json: &str,
         selectors_json: &str,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyCyclicEvidence> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _schema = input_admission(schema_json, &ctx)?;
         let _selectors = input_admission(selectors_json, &ctx)?;
@@ -1188,9 +1195,10 @@ impl PyPreparedCyclicSystem {
     fn execute(
         &self,
         py: Python<'_>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(PyCyclicExecution, NativeFacts)> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let attempt = py
             .detach(|| antecedent::execution::observe(&ctx, || self.inner.execute_retained(&ctx)));
@@ -1234,9 +1242,10 @@ impl PyPreparedCyclicSystem {
         py: Python<'_>,
         rows_json: &str,
         observations: PyReadonlyArray2<'_, f64>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _metadata = input_admission(rows_json, &ctx)?;
         let mut rows: Vec<antecedent::gcm::nonlinear_equilibrium::RegimeRow> =
@@ -1286,9 +1295,10 @@ impl PyPreparedCyclicSystem {
         &self,
         py: Python<'_>,
         request_json: &str,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _input = input_admission(request_json, &ctx)?;
         let request = parse_request(request_json)?;
@@ -1307,9 +1317,10 @@ impl PyPreparedCyclicSystem {
     fn to_family(
         &self,
         py: Python<'_>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyPreparedCyclicFamily> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let attempt =
             py.detach(|| antecedent::execution::observe(&ctx, || self.inner.to_family(&ctx)));
@@ -1372,9 +1383,10 @@ impl PyPreparedCyclicSystem {
 fn prepare_cyclic_system(
     py: Python<'_>,
     request_json: &str,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedCyclicSystem> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let attempt = antecedent::execution::observe(&ctx, || {
         let _input = input_admission(request_json, &ctx)?;
@@ -1395,9 +1407,10 @@ fn prepare_cyclic_system_buffers(
     metadata: &str,
     noise: PyReadonlyArray2<'_, f64>,
     observations: PyReadonlyArray2<'_, f64>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedCyclicSystem> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let attempt = antecedent::execution::observe(&ctx, || {
         let _metadata = input_admission(metadata, &ctx)?;
@@ -1456,9 +1469,10 @@ impl PyPreparedCyclicFamily {
         &self,
         py: Python<'_>,
         request_json: &str,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _input = input_admission(request_json, &ctx)?;
         let request = serde_json::from_str(request_json).map_err(|e| operation_error(e, &ctx))?;
@@ -1471,9 +1485,10 @@ impl PyPreparedCyclicFamily {
     fn execute(
         &self,
         py: Python<'_>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(PyCyclicExecution, NativeFacts)> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let attempt = py
             .detach(|| antecedent::execution::observe(&ctx, || self.inner.execute_retained(&ctx)));
@@ -1498,9 +1513,10 @@ impl PyPreparedCyclicFamily {
         py: Python<'_>,
         schema_json: &str,
         selectors_json: &str,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyCyclicEvidence> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _schema_input = input_admission(schema_json, &ctx)?;
         let _selectors_input = input_admission(selectors_json, &ctx)?;
@@ -1524,9 +1540,10 @@ impl PyPreparedCyclicFamily {
     fn interventions(
         &self,
         py: Python<'_>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(String, NativeFacts)> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let attempt =
             py.detach(|| antecedent::execution::observe(&ctx, || self.inner.interventions(&ctx)));
@@ -1564,9 +1581,10 @@ impl PyPreparedCyclicFamily {
 fn prepare_cyclic_experimental_recovery(
     py: Python<'_>,
     request_json: &str,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedCyclicFamily> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let attempt = antecedent::execution::observe(&ctx, || {
         let _input = input_admission(request_json, &ctx)?;
@@ -1584,9 +1602,10 @@ fn prepare_cyclic_experimental_recovery(
 fn prepare_cyclic_family(
     py: Python<'_>,
     request_json: &str,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedCyclicFamily> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let attempt = antecedent::execution::observe(&ctx, || {
         let _input = input_admission(request_json, &ctx)?;

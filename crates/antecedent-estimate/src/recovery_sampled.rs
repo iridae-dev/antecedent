@@ -844,18 +844,26 @@ fn check_input(
     layout: &Layout,
     config: &SampledRecoveryConfig,
     ctx: &ExecutionContext,
-) -> Result<(), SampledRecoveryError> {
+) -> Result<antecedent_core::execution::AdmissionLease, SampledRecoveryError> {
     let invalid = |message: String| Err(refusal(SampledRecoveryDetail::InvalidInput, message));
     if input.rows.is_empty() {
         return invalid("no observation rows".to_string());
     }
     // Rows are held in memory (their cell index and a sorted id copy) and each replicate
-    // resamples every row once, so the row count is charged to the context.
+    // resamples every row once, so the row count is charged to the context: the work against
+    // its fit work limit, the bytes as a lease the caller holds for the whole run.
     let rows = input.rows.len() as u128;
     let bytes = rows.saturating_mul(ROW_BYTES);
     let work = rows.saturating_mul(config.replicates as u128 + 1);
-    let over_memory = ctx.memory_limit_bytes().is_some_and(|hard| bytes > u128::from(hard));
-    if work > u128::from(ctx.fit_work_limit()) || over_memory {
+    let over_work = work > u128::from(ctx.fit_work_limit());
+    let lease = match u64::try_from(bytes).map(|bytes| ctx.acquire_admission(0, bytes)) {
+        Ok(Err(antecedent_core::execution::AdmissionError::Cancelled)) => {
+            return Err(cancelled());
+        }
+        Ok(Ok(lease)) => Some(lease),
+        Ok(Err(_)) | Err(_) => None,
+    };
+    let Some(lease) = lease.filter(|_| !over_work) else {
         return Err(refusal(
             SampledRecoveryDetail::BoundsExceeded,
             format!(
@@ -864,7 +872,7 @@ fn check_input(
                 config.replicates
             ),
         ));
-    }
+    };
     if input.snapshot_id.is_empty() {
         return invalid("the snapshot id is empty".to_string());
     }
@@ -885,7 +893,7 @@ fn check_input(
     if ids.windows(2).any(|pair| pair[0] == pair[1]) {
         return invalid("row ids are not unique".to_string());
     }
-    Ok(())
+    Ok(lease)
 }
 
 fn input_digest(input: &SampledObservationInput) -> String {
@@ -1239,7 +1247,7 @@ pub fn estimate_sampled_recovery(
     validate_config(config)?;
     let (treatment, outcome) = effect_variables(derivation)?;
     let layout = Layout::new(derivation.query(), ctx)?;
-    check_input(derivation, input, &layout, config, ctx)?;
+    let _rows = check_input(derivation, input, &layout, config, ctx)?;
     let cells_of_row = input.rows.iter().map(|row| layout.cell(row.pattern)).collect();
     let run = Run { derivation, input, layout, cells_of_row, treatment, outcome, config, ctx };
     let counts = run.tabulate();

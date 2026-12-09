@@ -26,10 +26,11 @@ impl NativePreparedMnarFixedShift {
     fn measured_interval(
         &self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<crate::measured_inference_api::NativeMeasuredInference>, Option<String>)>
     {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         let reading = detach_catch(py, || Ok(self.inner.measured_interval(&ctx)))?;
         match reading {
@@ -68,9 +69,10 @@ fn mnar_fixed_shift_prepare(
     outcome: Vec<Option<f64>>,
     population: String,
     treated_shift: f64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<NativePreparedMnarFixedShift>, Option<String>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     use antecedent::schema::mnar_fixed_shift::{
         FixedShiftSource, SamplingPremise, SourceError, SourceRow,
     };

@@ -371,13 +371,33 @@ pub(crate) fn freeze(
 ///
 /// [`RecalcRunError::NoLiveState`] without a live score table; `Request` for an unsupported
 /// route or scores the artifact format rejects.
+#[deprecated(since = "3.1.0", note = "use freeze_crossfit_scores_in; removed in 4.0")]
 pub fn freeze_crossfit_scores(
     session: &RecalcSession,
     input_rows: u64,
     retarget: RetargetSupport,
 ) -> Result<FrozenScoreTable, RecalcRunError> {
+    freeze_crossfit_scores_in(
+        session,
+        input_rows,
+        retarget,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`freeze_crossfit_scores`] under the execution context `ctx`.
+///
+/// # Errors
+///
+/// As [`freeze_crossfit_scores`].
+pub fn freeze_crossfit_scores_in(
+    session: &RecalcSession,
+    input_rows: u64,
+    retarget: RetargetSupport,
+    ctx: &ExecutionContext,
+) -> Result<FrozenScoreTable, RecalcRunError> {
     let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
-        None,
+        Some(ctx),
         crate::planner::lowered::ProgramCell::RecalculationFrozenScoresArtifact,
         "antecedent.recalc_cell.freeze_crossfit_scores",
     )?;
@@ -462,9 +482,22 @@ impl CellSession {
     ///
     /// [`RecalcRunError::NoLiveState`] without live scores; `Request` for an unsupported route
     /// or scores the artifact format rejects.
+    #[deprecated(since = "3.1.0", note = "use export_scores_in; removed in 4.0")]
     pub fn export_scores(&self) -> Result<FrozenScoreTable, RecalcRunError> {
+        self.export_scores_in(&crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::export_scores`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::export_scores`].
+    pub fn export_scores_in(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<FrozenScoreTable, RecalcRunError> {
         let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
-            None,
+            Some(ctx),
             crate::planner::lowered::ProgramCell::RecalculationFrozenScoresArtifact,
             "antecedent.recalc_cell.CellSession.export_frozen_scores",
         )?;
@@ -853,13 +886,31 @@ impl ScoreResumeSession {
 /// [`RecalcRunError::Refused`], `Request`, `Execution` (illegal `depends_on`, weight shape)
 /// or `Receipt`. After a failure that occurred while running, the session returns to the
 /// artifact's state.
+#[deprecated(since = "3.1.0", note = "use execute_resumed_retarget_in; removed in 4.0")]
 pub fn execute_resumed_retarget(
     session: &mut ScoreResumeSession,
     request: &ScoreResumeRequest,
 ) -> Result<RecalcOutcome, RecalcRunError> {
+    execute_resumed_retarget_in(
+        session,
+        request,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`execute_resumed_retarget`] under the execution context `ctx`.
+///
+/// # Errors
+///
+/// As [`execute_resumed_retarget`].
+pub fn execute_resumed_retarget_in(
+    session: &mut ScoreResumeSession,
+    request: &ScoreResumeRequest,
+    ctx: &ExecutionContext,
+) -> Result<RecalcOutcome, RecalcRunError> {
     request.utility.validate()?;
     let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
-        None,
+        Some(ctx),
         crate::planner::lowered::ProgramCell::RecalculationFrozenScores,
         "antecedent.recalc_cell.execute_resumed_retarget",
     )?;

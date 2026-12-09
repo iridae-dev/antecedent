@@ -19,11 +19,7 @@ fn discover_pc(
     cancel: Option<crate::PyCancellationToken>,
     background_knowledge: Option<String>,
 ) -> PyResult<PcmciDiscoveryResult> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
     let batch = numeric_columns_to_batch(&names, &columns)?;
@@ -88,14 +84,11 @@ fn discover_ges(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
     screen_pc: bool,
-    max_subset: Option<usize>,
+    max_subset: Option<crate::bridge::Limit<usize>>,
     background_knowledge: Option<String>,
 ) -> PyResult<PcmciDiscoveryResult> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    let max_subset = max_subset.map(crate::bridge::Limit::get);
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
     let batch = numeric_columns_to_batch(&names, &columns)?;
@@ -159,11 +152,7 @@ fn discover_lingam(
     cancel: Option<crate::PyCancellationToken>,
     background_knowledge: Option<String>,
 ) -> PyResult<PcmciDiscoveryResult> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
     let batch = numeric_columns_to_batch(&names, &columns)?;
@@ -236,11 +225,7 @@ fn discover_notears(
     missing: Option<String>,
     background_knowledge: Option<String>,
 ) -> PyResult<PcmciDiscoveryResult> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
     let missing = missing.as_deref().map(crate::missing_report::parse_policy).transpose()?;
@@ -313,11 +298,7 @@ fn discover_fci(
     cancel: Option<crate::PyCancellationToken>,
     background_knowledge: Option<String>,
 ) -> PyResult<PcmciDiscoveryResult> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
     let batch = numeric_columns_to_batch(&names, &columns)?;
@@ -393,11 +374,7 @@ fn discover_rfci(
     cancel: Option<crate::PyCancellationToken>,
     background_knowledge: Option<String>,
 ) -> PyResult<PcmciDiscoveryResult> {
-    crate::bridge::check_count(
-        "max_cond_size",
-        max_cond_size as u64,
-        crate::bridge::MAX_CONDITIONING,
-    )?;
+    crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
     let batch = numeric_columns_to_batch(&names, &columns)?;

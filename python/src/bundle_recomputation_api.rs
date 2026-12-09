@@ -362,8 +362,9 @@ impl PyBundleRecomputationPlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Refused<PyBundleRecomputationRun>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         let plan = &self.plan;
         let (executed, stopped) = crate::detach_catch(py, move || {
@@ -388,8 +389,9 @@ impl PyBundleRecomputationPlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Refused<Py<PyBytes>>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         let plan = &self.plan;
         let receipt = run.receipt.clone();
@@ -645,8 +647,9 @@ fn composition_select_ledger_pool(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<Py<PyBytes>>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let result = ResultId::from_hex(result)
         .ok_or_else(|| crate::value_err("invalid ledger result identity"))?;
     check_declared_size(quantity_json, "pooled quantity")?;
@@ -760,8 +763,9 @@ fn predictive_fit_decision_bundle_compile(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyBundleRecomputationPlan>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let kind =
             bundle.bundle.nodes().iter().find(|node| node.id == producer).map(|node| node.kind);
@@ -836,8 +840,9 @@ fn chain_bundle_recomputation_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyBundleRecomputationRun>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     consume_run(py, CHAIN_ROUTE, ctx, move |ctx| {
@@ -864,8 +869,9 @@ fn decision_bundle_recomputation_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyBundleRecomputationRun>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     let route = if posterior { POSTERIOR_DECISION_ROUTE } else { PREDICTIVE_DECISION_ROUTE };
@@ -896,8 +902,9 @@ fn cohort_decision_bundle_recomputation_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyBundleRecomputationRun>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     consume_run(py, COHORT_DECISION_ROUTE, ctx, move |ctx| {
@@ -919,8 +926,9 @@ fn counterfactual_transport_decision_bundle_recomputation_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyBundleRecomputationRun>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     consume_run(py, COUNTERFACTUAL_TRANSPORT_DECISION_ROUTE, ctx, move |ctx| {
@@ -947,8 +955,9 @@ fn ledger_pooled_decision_bundle_recomputation_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyBundleRecomputationRun>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     consume_run(py, LEDGER_POOLED_DECISION_ROUTE, ctx, move |ctx| {
@@ -976,8 +985,9 @@ fn predictive_fit_decision_bundle_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PyBundleRecomputationRun>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     consume_run(py, PREDICTIVE_FIT_ROUTE, ctx, move |ctx| {
@@ -1005,8 +1015,9 @@ impl PyBundleBuilder {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Option<String>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let program = crate::digest::digest(program, "program")?;
         let add: AddPredictive = match NodeKind::from_name(kind) {
             Some(NodeKind::JointTransportPredictiveFit) => {
@@ -1053,8 +1064,9 @@ impl PyBundleBuilder {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Option<String>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         let builder = &mut self.inner;
         let (added, stopped) = crate::detach_catch(py, move || {

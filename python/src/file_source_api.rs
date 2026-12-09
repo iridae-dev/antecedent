@@ -402,11 +402,12 @@ impl PyTableFile {
         py: Python<'_>,
         columns: Option<Vec<String>>,
         chunk_rows: Option<usize>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
         for_ingest: bool,
         numeric_columns: Option<HashSet<String>>,
     ) -> PyResult<Py<PyDict>> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let plan = plan(&self.inner, columns, chunk_rows).map_err(|error| source_err(&error))?;
         let ctx = execution_context(0, memory_limit_bytes, cancel);
         let table = &self.inner;
@@ -489,9 +490,10 @@ impl PyTableFile {
         py: Python<'_>,
         columns: Vec<String>,
         chunk_rows: Option<usize>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::cohort_pushdown_api::FileObservationFrame> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let plan =
             plan(&self.inner, Some(columns), chunk_rows).map_err(|error| source_err(&error))?;
         let ctx = execution_context(0, memory_limit_bytes, cancel);
@@ -512,9 +514,10 @@ impl PyTableFile {
         py: Python<'_>,
         columns: Option<Vec<String>>,
         chunk_rows: Option<usize>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(String, u64, u64)> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let plan = plan(&self.inner, columns, chunk_rows).map_err(|error| source_err(&error))?;
         let ctx = execution_context(0, memory_limit_bytes, cancel);
         let table = &self.inner;
@@ -553,9 +556,10 @@ impl PyTableFile {
         batch_rows: usize,
         ceiling_bytes: Option<u64>,
         control: &str,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyDict>> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let missing = SummaryMissing::from_name(missing).ok_or_else(|| {
             crate::value_err_code(
                 "invalid_argument",

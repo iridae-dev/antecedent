@@ -521,7 +521,7 @@ impl PyPreparedAnalysis {
         seed: u64,
         threads: Option<u32>,
     ) -> PyResult<String> {
-        crate::bridge::check_count("replicates", replicates as u64, crate::bridge::MAX_RESAMPLES)?;
+        crate::bridge::check_work("replicates", replicates as u64, 8)?;
         let (source, retained) = self.target_refutation_source();
         let mut spec = MsmSensitivitySpec::new(lambda_max);
         spec.grid_points = grid_points;

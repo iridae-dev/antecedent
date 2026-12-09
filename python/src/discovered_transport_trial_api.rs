@@ -285,9 +285,10 @@ fn verify_trial_compatible_transport_estimate_artifact(
     artifact: &[u8],
     seed: u64,
     threads: Option<u32>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let mut ctx =
         crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
     if memory_bytes.is_some() {

@@ -67,6 +67,7 @@ impl NonlinearMediation {
     /// `.cross_world_independence_not_declared`, `.interventional_effects_closed`, `.overlap`,
     /// `.integration_error`, `.rank_deficient` or an input-validation detail, and bounds
     /// exceeded; see [`NonlinearMediationArtifactError::refusal`].
+    #[deprecated(since = "3.1.0", note = "use NonlinearMediation::estimate_with; removed in 4.0")]
     pub fn estimate(
         request: &NonlinearMediationRequestWire,
     ) -> Result<Self, NonlinearMediationArtifactError> {

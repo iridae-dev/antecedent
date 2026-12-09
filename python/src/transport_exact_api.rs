@@ -270,9 +270,10 @@ impl ClassicalTransportStage {
         catalog: &Bound<'_, PyAny>,
         max_steps: usize,
         max_depth: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ClassicalTransportResult::Identified(proof) = &self.result else {
             return Err(error("catalog search requires an identified theorem query"));
         };
@@ -280,12 +281,7 @@ impl ClassicalTransportStage {
         let diagram = self.diagram.clone();
         let catalog = parse_catalog(catalog, &self.graph)?;
         crate::detach_catch(py, move || {
-            let mut ctx = ExecutionContext::production_default(0);
-            if memory_bytes.is_some() {
-                ctx.set_memory_limit(memory_bytes);
-            }
-            crate::apply_cancel(&mut ctx, cancel);
-            crate::execution_api::apply(&mut ctx);
+            let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
             let result = search_catalog_compiled(
                 &proof,
                 &diagram,
@@ -336,8 +332,9 @@ impl ClassicalTransportStage {
         max_depth: usize,
         max_support_rows: usize,
         max_steps: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<ExactStagePayload> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let mut prepared = self.prepare_exact(
             py,
             catalog,
@@ -363,9 +360,10 @@ impl ClassicalTransportStage {
         max_depth: usize,
         max_support_rows: usize,
         max_steps: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedExactStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ClassicalTransportResult::Identified(proof) = &self.result else {
             return Err(error("exact evaluation requires a native checked derivation"));
         };
@@ -381,12 +379,7 @@ impl ClassicalTransportStage {
         let diagram = self.diagram.clone();
         let graph = Admg { admg: self.graph.admg.clone(), names: self.graph.names.clone() };
         crate::detach_catch(py, move || {
-            let mut ctx = ExecutionContext::production_default(0);
-            if memory_bytes.is_some() {
-                ctx.set_memory_limit(memory_bytes);
-            }
-            crate::apply_cancel(&mut ctx, cancel);
-            crate::execution_api::apply(&mut ctx);
+            let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
             let functional = bind_catalog_compiled(
                 &proof,
                 &diagram,
@@ -433,9 +426,10 @@ fn identify_classical_transport_stage(
     treatments: Vec<String>,
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ClassicalTransportStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let coordinates = |variables: Vec<String>| {
         variables.iter().map(|v| resolve(&graph.names, v)).collect::<PyResult<Arc<[VariableId]>>>()
     };
@@ -450,12 +444,7 @@ fn identify_classical_transport_stage(
             .map_err(error)?;
     let named = Admg { admg: graph.admg.clone(), names: graph.names.clone() };
     crate::detach_catch(py, move || {
-        let mut ctx = ExecutionContext::production_default(0);
-        if memory_bytes.is_some() {
-            ctx.set_memory_limit(memory_bytes);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
+        let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         let result = identify_classical_transport(
             &diagram,
             &query,
@@ -493,9 +482,10 @@ fn identify_meta_transport_stage(
     treatments: Vec<String>,
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ClassicalTransportStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let catalog = parse_catalog(catalog, &graph)?;
     let coordinates = |names: Vec<String>| {
         names
@@ -523,12 +513,7 @@ fn identify_meta_transport_stage(
     .map_err(error)?;
     let named = Admg { admg: graph.admg.clone(), names: graph.names.clone() };
     crate::detach_catch(py, move || {
-        let mut ctx = ExecutionContext::production_default(0);
-        if memory_bytes.is_some() {
-            ctx.set_memory_limit(memory_bytes);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
+        let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         let result = antecedent::identify::identify_meta_transport(
             &aligned,
             &query,
@@ -569,9 +554,10 @@ fn consume_transport_certificate(
     artifact: &[u8],
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ClassicalTransportStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let bytes = artifact
         .strip_prefix(b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01")
         .ok_or_else(|| error("invalid certificate framing"))?;
@@ -580,12 +566,7 @@ fn consume_transport_certificate(
     }
     let (names, bytes): (Vec<String>, Vec<u8>) = antecedent::io::from_cbor(bytes).map_err(error)?;
     crate::detach_catch(py, move || {
-        let mut ctx = ExecutionContext::production_default(0);
-        if memory_bytes.is_some() {
-            ctx.set_memory_limit(memory_bytes);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
+        let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         let limits = SidLimits { steps: max_steps, depth: max_depth };
         let certificate = antecedent::io::transport_certificate::TransportCertificateWire::consume(
             &bytes, limits, &ctx,
@@ -663,13 +644,7 @@ struct PreparedExactStage {
 }
 impl PreparedExactStage {
     fn ctx(&self, cancel: Option<crate::PyCancellationToken>) -> ExecutionContext {
-        let mut ctx = ExecutionContext::production_default(0);
-        if self.memory_bytes.is_some() {
-            ctx.set_memory_limit(self.memory_bytes);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
-        ctx
+        crate::transport_common::execution_context(0, self.memory_bytes, cancel)
     }
 
     fn run_mechanism_sensitivity(
@@ -1029,9 +1004,10 @@ fn consume_exact_transport(
     max_operations: usize,
     max_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedExactStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::detach_catch(py, move || {
         if memory_bytes.is_some_and(|n| bytes.len() as u64 > n) {
             return Err(error("artifact memory budget"));
@@ -1041,12 +1017,7 @@ fn consume_exact_transport(
             .ok_or_else(|| error("invalid exact transport artifact format"))?;
         let (names, artifact): (Vec<String>, Vec<u8>) =
             antecedent::io::from_cbor(payload).map_err(error)?;
-        let mut ctx = ExecutionContext::production_default(0);
-        if memory_bytes.is_some() {
-            ctx.set_memory_limit(memory_bytes);
-        }
-        crate::apply_cancel(&mut ctx, cancel);
-        crate::execution_api::apply(&mut ctx);
+        let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         let (inner, result, bound) =
             antecedent::PreparedStudy::<antecedent::ExactPreparedState>::consume_named(
                 &artifact,

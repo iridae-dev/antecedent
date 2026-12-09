@@ -218,9 +218,10 @@ fn recover_recovery_chain(
     second: Roles,
     law_json: Option<String>,
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<DecidePayload> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let graph = build_graph(&nodes, &directed, &bidirected)?;
     let query = build_query(&nodes, &first, &second)?;
     let law: Option<ChainLawWire> = law_json
@@ -284,9 +285,10 @@ fn consume_recovery_chain_artifact(
     py: Python<'_>,
     artifact: &[u8],
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ConsumePayload> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     detach_catch(py, move || {
         let ctx = execution_context(seed, memory_bytes, cancel);
         match RecoveryChainArtifactWire::consume_typed(artifact, &ctx) {

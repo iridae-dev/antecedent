@@ -409,7 +409,12 @@ fn discovered_provenance_reaches_the_downstream_contract_and_program() {
 fn attribution_and_simulation_equal_their_engines() {
     on_large_stack(|| {
         let data = chain_table(300, 9);
-        let fitted = antecedent::gcm::fit_gcm(chain_dag(), &data).unwrap();
+        let fitted = antecedent::gcm::fit_gcm_in(
+            chain_dag(),
+            &data,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         let run = |query: CausalQuery, route: &str| {
             let study =
                 Study::tabular(data.clone()).graph(chain_dag()).query(query).build().unwrap();
@@ -514,7 +519,12 @@ fn attribution_and_simulation_equal_their_engines() {
 fn mechanism_and_unit_change_run_on_the_retained_path() {
     on_large_stack(|| {
         let data = two_period_table();
-        let fitted = antecedent::gcm::fit_gcm(two_node_dag(), &data).unwrap();
+        let fitted = antecedent::gcm::fit_gcm_in(
+            two_node_dag(),
+            &data,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         let detection = MechanismChangeQuery::new(
             [v(0), v(1)],
             PopulationSelector::TimeRange { start: 0, end: 40 },
@@ -714,7 +724,12 @@ fn an_accepted_structure_posterior_carries_its_provenance_downstream() {
 fn noise_replay_counterfactual_and_rollout_equal_their_engines() {
     on_large_stack(|| {
         let data = chain_table(200, 12);
-        let fitted = antecedent::gcm::fit_gcm(chain_dag(), &data).unwrap();
+        let fitted = antecedent::gcm::fit_gcm_in(
+            chain_dag(),
+            &data,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         let run = |target: SimulationTarget| {
             let study = Study::tabular(data.clone())
                 .graph(chain_dag())
@@ -811,7 +826,14 @@ fn noise_replay_counterfactual_and_rollout_equal_their_engines() {
 fn wrapped_mechanisms_name_themselves_in_the_program() {
     on_large_stack(|| {
         let data = chain_table(120, 13);
-        let fitted = Arc::new(antecedent::gcm::fit_gcm(chain_dag(), &data).unwrap());
+        let fitted = Arc::new(
+            antecedent::gcm::fit_gcm_in(
+                chain_dag(),
+                &data,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap(),
+        );
         let standard = antecedent::MechanismProgram::standard();
         let wrapped = antecedent::MechanismProgram::standard().with_wrapped_prefit(
             Arc::clone(&fitted),

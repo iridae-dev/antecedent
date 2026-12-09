@@ -43,14 +43,11 @@ fn dose_context(
     if threads == Some(0) {
         return Err(value_err("threads must be positive"));
     }
-    let mut ctx = antecedent::prelude::ExecutionContext::production(
-        0,
-        threads.unwrap_or_else(antecedent::execution::default_user_threads),
-    );
+    let mut ctx = crate::execution_api::context_with_threads(0, threads);
+    crate::apply_cancel(&mut ctx, cancel);
     if max_bytes.is_some() {
         ctx.set_memory_limit(max_bytes);
     }
-    crate::apply_cancel(&mut ctx, cancel);
     Ok(ctx)
 }
 
@@ -126,9 +123,10 @@ fn evaluate_dose_grid_functional(
     cluster: Option<Vec<u32>>,
     serial_lag: Option<u64>,
     threads: Option<u32>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvaluatePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     check_declared_size(request_json, "dose grid")?;
     let mut request: DoseGridRequestWire = serde_json::from_str(request_json)
         .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
@@ -159,12 +157,15 @@ fn evaluate_dose_grid_functional(
 fn consume_dose_grid_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_grid: Option<usize>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_grid: Option<crate::bridge::Limit<usize>>,
     threads: Option<u32>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ConsumePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_grid = max_grid.map(crate::bridge::Limit::get);
     let limits = DoseGridConsumeLimits { max_rows, max_grid };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     detach_catch(py, move || {
@@ -265,9 +266,10 @@ fn evaluate_dose_grid_posterior(
     dose: Vec<f64>,
     outcome: Vec<f64>,
     threads: Option<u32>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservedEvaluatePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     check_declared_size(request_json, "dose grid posterior")?;
     let mut request: PosteriorRowRequestWire = serde_json::from_str(request_json)
         .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
@@ -303,12 +305,15 @@ fn evaluate_dose_grid_posterior(
 fn consume_dose_grid_posterior_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: Option<usize>,
-    max_grid: Option<usize>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    max_grid: Option<crate::bridge::Limit<usize>>,
     threads: Option<u32>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservedConsumePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let max_grid = max_grid.map(crate::bridge::Limit::get);
     let limits = PosteriorRowConsumeLimits { max_rows, max_points: max_grid };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     let (payload, facts) = detach_catch(py, move || {

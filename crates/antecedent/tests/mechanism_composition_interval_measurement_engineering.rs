@@ -247,7 +247,9 @@ fn composed_interval(n: usize, seed: u64) -> Option<(f64, f64)> {
     let mechanisms = source_mechanisms(n, seed)?;
     let dependence = zero_cross_covariance(&mechanisms);
     let source = prepare(mechanisms, dependence)?;
-    let band = source.interval(&at_x(2.0), REPORTED_LEVEL).ok()?;
+    let band = source
+        .interval_in(&at_x(2.0), REPORTED_LEVEL, &antecedent_core::ExecutionContext::for_tests(0))
+        .ok()?;
     Some((band.lower, band.upper))
 }
 

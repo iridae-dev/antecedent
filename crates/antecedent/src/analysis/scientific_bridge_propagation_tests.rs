@@ -247,10 +247,11 @@ fn derive(
 ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
     let envelope = claim(value);
     let source = BridgeSource { claim: &envelope, quantity: &contract.source.quantity };
-    PreparedScientificBridge::prepare(contract.clone()).expect("supported").derive_propagating(
+    PreparedScientificBridge::prepare(contract.clone()).expect("supported").derive_propagating_in(
         &source,
         standard_error,
         nonlinear,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
 }
 
@@ -283,7 +284,9 @@ fn an_affine_map_publishes_the_hand_delta_variance_beside_the_plug_in_value() {
         antecedent_core::reason_details::scientific_bridge::INTERVAL_NOT_SUPPORTED
     );
     // An affine map with declared uncertainty is no exact transform of the source interval.
-    let scoped = result.bridged_interval(0.95).unwrap_err();
+    let scoped = result
+        .bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap_err();
     assert_eq!(scoped.code, "route_not_supported");
     assert_eq!(
         scoped.detail,
@@ -297,7 +300,9 @@ fn a_declared_dependence_on_the_mapping_is_refused_an_interval_on_every_route() 
         SourceMappingDependence::SlopeCovariance { covariance: 0.0004, evidence: "rows".into() };
     let contract = affine_contract(Some(dependence));
     let result = derive(&contract, 0.5, Some(0.05), None).unwrap();
-    let refused = result.bridged_interval(0.95).unwrap_err();
+    let refused = result
+        .bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap_err();
     assert_eq!(refused.code, "route_not_supported");
     assert_eq!(
         refused.detail,

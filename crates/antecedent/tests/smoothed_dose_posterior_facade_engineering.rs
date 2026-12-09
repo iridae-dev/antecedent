@@ -76,7 +76,9 @@ fn consume(bytes: &[u8]) -> Result<SmoothedDosePosteriorArtifactWire, PosteriorR
 #[test]
 fn posterior_artifact_context_controls_replay_and_preserves_results() {
     let (prepared, _) = prepare(Design::IndependentSamples, 17);
-    let legacy = prepared.posterior(model(200)).unwrap();
+    let legacy = prepared
+        .posterior_with_context(model(200), &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let bytes = legacy.export().unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let produced = prepared.posterior_with_context(model(200), &ctx).unwrap();
@@ -134,7 +136,9 @@ fn retained_posterior_artifact_stays_charged_to_the_pool_until_dropped() {
 #[test]
 fn artifact_round_trips_through_an_independent_loader_and_refuses_forgeries() {
     let (prepared, _) = prepare(Design::IndependentSamples, 5);
-    let posterior = prepared.posterior(model(2_000)).unwrap();
+    let posterior = prepared
+        .posterior_with_context(model(2_000), &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let bytes = posterior.export().unwrap();
 
     let loaded =
@@ -205,7 +209,9 @@ fn artifact_round_trips_through_an_independent_loader_and_refuses_forgeries() {
 #[test]
 fn invalid_models_and_thin_windows_refuse_with_their_reason() {
     let (prepared, _) = prepare(Design::IndependentSamples, 3);
-    let refused = |model: SmoothedDosePosteriorModelWire| match prepared.posterior(model) {
+    let refused = |model: SmoothedDosePosteriorModelWire| match prepared
+        .posterior_with_context(model, &antecedent_core::ExecutionContext::for_tests(0))
+    {
         Err(IoError::Refused { code, message }) => (code, message),
         other => panic!("expected a coded refusal, got {:?}", other.map(|r| r.result().draws)),
     };

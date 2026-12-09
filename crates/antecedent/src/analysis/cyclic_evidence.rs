@@ -1365,7 +1365,7 @@ impl CyclicEvidence {
         })
         .map_err(invalid)?;
         let _lease = ctx
-            .acquire_admission(0, (bytes.len() as u64).saturating_mul(4))
+            .acquire_admission(0, antecedent_io_core::artifact_admission::admission_bytes(&bytes))
             .map_err(CyclicArtifactError::Admission)?;
         antecedent_io::encode_container(
             &antecedent_io::ArtifactContainer {

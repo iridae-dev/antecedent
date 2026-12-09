@@ -565,9 +565,10 @@ fn decision_evidence_excursion_quantity(
     component: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let ctx = crate::joint_panel_api::context(seed, threads, max_bytes, cancel)?;
         let source = compiled_excursion_from_json(payload_json, &ctx)?;
@@ -900,9 +901,10 @@ fn decision_evidence_compiled_cluster(
     payload_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let ctx = crate::joint_panel_api::context(seed, threads, max_bytes, cancel)?;
         let v = parse_decision(payload_json, "compiled cluster evidence")?;
@@ -948,9 +950,10 @@ fn decision_evidence_adaptive(
     payload_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let ctx = crate::joint_panel_api::context(seed, threads, max_bytes, cancel)?;
         let v = parse_decision(payload_json, "adaptive regime evidence")?;
@@ -1098,9 +1101,10 @@ fn decision_evidence_experimental(
     fit: bool,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let ctx = crate::joint_panel_api::context(seed, threads, max_bytes, cancel)?;
         let payload = parse_decision(payload_json, "experimental evidence")?;
@@ -1357,9 +1361,10 @@ fn decision_evidence_proxy(
     payload_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let ctx = crate::joint_panel_api::context(seed, threads, max_bytes, cancel)?;
         let value = parse_decision(payload_json, "proxy evidence")?;
@@ -1439,9 +1444,10 @@ fn decision_evidence_temporal_bridge(
     payload_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let ctx = crate::joint_panel_api::context(seed, threads, max_bytes, cancel)?;
         let v = parse_decision(payload_json, "temporal bridge")?;
@@ -1484,9 +1490,10 @@ fn decision_evidence_evaluate(
     payload_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let ctx = crate::joint_panel_api::context(seed, threads, max_bytes, cancel)?;
         let value = parse_decision(payload_json, "decision evidence")?;
