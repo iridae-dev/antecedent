@@ -289,11 +289,14 @@ impl MechanismRevisionSession {
             || {
                 let proposal_role =
                     [EvidenceMembership::new(EvidenceRole::Proposal, sources.iter().copied())];
-                antecedent_contract::mechanism_revision::check_memberships(
-                    ledger.ledger(),
-                    &proposal_role,
-                )
-                .map_err(|r| from_contract(&r))?;
+                // No sources is the proposal's own refusal, named below.
+                if !sources.is_empty() {
+                    antecedent_contract::mechanism_revision::check_memberships(
+                        ledger.ledger(),
+                        &proposal_role,
+                    )
+                    .map_err(|r| from_contract(&r))?;
+                }
                 let mut live = Vec::with_capacity(self.current.len());
                 for (variable, version) in &self.current {
                     let input = self.inputs.get(version).ok_or_else(|| super::unbound(variable))?;

@@ -249,24 +249,19 @@ fn a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentifica
     near(session.composition().unwrap().mean_contrast(&slope()).unwrap(), 1.5);
     assert_eq!(session.lineage().len(), 3);
 
-    // Another population: the derivation is not reused, and asking to reuse it is refused
-    // with the obligation named; the session is unchanged by the refusal.
+    // Another population: the specialization does not stand for the variable, so the
+    // composition and its derivation are as they were and asking to reuse the derivation is
+    // admitted; the outcome still reports that the specialization itself needs
+    // re-identification.
     let pop_b =
         RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() };
     let specialized = linear("Y", "pop_b", 0.0, 1.0, &[("X", 0.5)], "fit:Y:pop_b", fx.fit1, None);
-    let before = session.lineage().identity();
     let strict = RevisionOptions { require_derivation_reuse: true, ..RevisionOptions::default() };
-    let refusal = session
-        .specialize("Y", pop_b.clone(), specialized.clone(), &strict)
-        .expect_err("reuse across populations is refused");
-    assert!(details(&refusal).contains(
-        &antecedent_core::reason_details::mechanism_revision::REUSE_MECHANISM_CONTEXT_CHANGED
-    ));
-    assert_eq!(session.lineage().identity(), before);
-
+    let composed = session.composition().unwrap().mean_contrast(&slope()).unwrap();
     let report = session
-        .specialize("Y", pop_b, specialized, &RevisionOptions::default())
+        .specialize("Y", pop_b, specialized, &strict)
         .expect("the specialization is recorded with its open identification");
+    near(session.composition().unwrap().mean_contrast(&slope()).unwrap(), composed);
     let outcome = &report.outcomes()[0];
     assert!(outcome.classification.has(RevisionClass::Population));
     assert!(!outcome.reuse.is_reusable());
@@ -1967,14 +1962,16 @@ mod discovery_proposals {
         let mut ledger = StudyBuilder::evidence_ledger();
         let discovery = add(&mut ledger, "discovery rows", 0..100);
         let fit = add(&mut ledger, "fit rows", 100..200);
-        let overlapping = add(&mut ledger, "rows shared with discovery", 50..150);
+        let overlapping = add(&mut ledger, "rows shared with discovery", 50..100);
+        let fit_x = add(&mut ledger, "fit rows of X", 200..300);
+        let fit_z = add(&mut ledger, "fit rows of Z", 300..400);
         let request = MechanismCompositionRequest {
             target_population_id: "pop".into(),
             target_regime_id: "observational".into(),
             edges: vec![("X".into(), "M".into())],
             mechanisms: vec![
-                mechanism("X", &[], fit),
-                mechanism("Z", &[], fit),
+                mechanism("X", &[], fit_x),
+                mechanism("Z", &[], fit_z),
                 mechanism("M", &[("X", 0.5)], fit),
             ],
             admissions: Vec::new(),
@@ -2198,12 +2195,14 @@ mod interventional_stacking {
         let fit_a = add(&mut ledger, "fit rows of A", 0..100);
         let fit_b = add(&mut ledger, "fit rows of B", 100..200);
         let valid = add(&mut ledger, "validation rows", 200..300);
+        let fit_a_y = add(&mut ledger, "fit rows of A for Y", 300..400);
+        let fit_b_y = add(&mut ledger, "fit rows of B for Y", 400..500);
         let request = MechanismCompositionRequest {
             target_population_id: "pop".into(),
             target_regime_id: "observational".into(),
             mechanisms: vec![
                 linear("X", None, 1.0, fit_a, "A:X"),
-                linear("Y", Some(("X", 1.0)), 1.0, fit_a, "A:Y"),
+                linear("Y", Some(("X", 1.0)), 1.0, fit_a_y, "A:Y"),
             ],
             edges: vec![("X".into(), "Y".into())],
             admissions: Vec::new(),
@@ -2227,7 +2226,7 @@ mod interventional_stacking {
             .unwrap()
             .versions()[0];
         let vy = session
-            .add_alternative("Y", linear("Y", None, 2.0_f64.sqrt(), fit_b, "B:Y"), &options)
+            .add_alternative("Y", linear("Y", None, 2.0_f64.sqrt(), fit_b_y, "B:Y"), &options)
             .unwrap()
             .versions()[0];
         let candidates = vec![
@@ -2243,7 +2242,7 @@ mod interventional_stacking {
             },
         ];
         let memberships = vec![
-            EvidenceMembership::new(EvidenceRole::Fit, [fit_a, fit_b]),
+            EvidenceMembership::new(EvidenceRole::Fit, [fit_a, fit_b, fit_a_y, fit_b_y]),
             EvidenceMembership::new(EvidenceRole::Validation, [valid]),
         ];
         World { ledger, memberships, session, candidates }
@@ -2258,6 +2257,7 @@ mod interventional_stacking {
 
     fn weights_of(w: &World, ys: &[f64], regimes: Vec<Vec<(String, f64)>>) -> Vec<f64> {
         w.session
+            .clone()
             .stack(
                 w.candidates.clone(),
                 StackValidation::GaussianInterventional { table: rows(ys), regimes },
