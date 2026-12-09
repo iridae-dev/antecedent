@@ -746,14 +746,17 @@ def validate_manifest(
     gate = read_source(root, GATE_PATH, sha)
     acceptance = read_source(root, ACCEPTANCE_PATH, sha)
     declarations = source_groups(root, sha)
+    # A frozen family is read under the protocol it names: an earlier family keeps its own
+    # look table, and its records keep validating against it.
+    protocol = manifest.get("decision_protocol")
     expected = {
         "schema": SCHEMA,
-        "decision_protocol": decision.ID,
+        "decision_protocol": protocol,
         "validation_domain": source_validation_domain(root, sha),
         "family_alpha": decision.ALPHA,
         "family_grid_points": decision.GRID_POINTS,
         "cell_cap_per_group": decision.CELL_CAP,
-        "looks": [dict(x) for x in decision.LOOKS],
+        "looks": [dict(x) for x in decision.looks_of(protocol)],
         "gate_sha256": _sha(gate),
         "acceptance_sha256": _sha(acceptance),
         "label_audit_sha256": decision.digest(audit),

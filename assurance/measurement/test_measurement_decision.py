@@ -108,7 +108,9 @@ class DecisionTest(unittest.TestCase):
     def test_frozen_757_group_boundaries_match_independent_decimal_oracle(self):
         # Reviewed 100-digit Decimal integer-mass oracle; fixed historical family
         # size keeps this a regression fixture when the live source roster grows.
-        config = decision.config_for_manifest({"groups": [{"index": i} for i in range(757)]})
+        config = decision.config_for_manifest(
+            {"decision_protocol": decision.RETAINED_ID, "groups": [{"index": i} for i in range(757)]}
+        )
         cases = (
             (0.95, False, 400, 352, 399),
             (0.95, False, 2000, 1841, 1950),
@@ -136,6 +138,97 @@ class DecisionTest(unittest.TestCase):
                     self.assertFalse(
                         decision.evaluate(config, n, n, high + 1, nominal, lower_only)["compatible"]
                     )
+
+    def retained_config(self):
+        return decision.config_for_manifest(
+            {"decision_protocol": decision.RETAINED_ID,
+             "groups": [{"index": i, "label": f"case{i}"} for i in range(1, 755)]}
+        )
+
+    def test_each_protocol_spends_total_weight_one_and_the_new_one_adds_only_the_1000_look(self):
+        for protocol, looks in decision.PROTOCOLS.items():
+            self.assertEqual(sum(Fraction(look["weight"]) for look in looks), 1, protocol)
+        retained = {look["planned_replicates"]: look["weight"] for look in decision.RETAINED_LOOKS}
+        current = {look["planned_replicates"]: look["weight"] for look in decision.LOOKS}
+        self.assertEqual(sorted(retained), [400, 2000, 20000])
+        self.assertEqual(sorted(current), [400, 1000, 2000, 20000])
+        # The 400 and 2000 cutoffs are unchanged; the 1000 look is paid from the 20000 reserve.
+        self.assertEqual((current[400], current[2000]), (retained[400], retained[2000]))
+        self.assertEqual(current[1000], 0.125)
+        self.assertEqual(current[1000] + current[20000], retained[20000])
+        self.assertNotEqual(decision.ID, decision.RETAINED_ID)
+        self.assertEqual(decision.RETAINED_ID, "suite_coverage_fwer.v1")
+        self.assertEqual(decision.config_for_manifest({"groups": [{"index": 1}]})["id"], decision.ID)
+        self.assertEqual(decision.config_for_manifest({"groups": [{"index": 1}]})["looks"], list(decision.LOOKS))
+
+    def test_the_1000_look_decides_with_its_own_cutoff_and_only_under_the_new_protocol(self):
+        config = self.config()
+        cells = config["family_cells"]
+        cutoff = decision.ALPHA * 0.125 / cells
+        for nominal, lower_only in ((0.95, False), (0.95, True), (0.90, False)):
+            a, b = round(nominal * 20), 20
+            for k in range(900, 1001, 7):
+                lower = float(oracle_lower(1000, k, a, b))
+                upper = 1.0 if k == 0 else float(oracle_lower(1000, 1000 - k, b - a, b))
+                p = lower if lower_only else min(1.0, 2 * min(lower, upper))
+                value = decision.evaluate(config, 1000, 1000, k, nominal, lower_only)
+                self.assertEqual(value["look_weight"], 0.125)
+                self.assertEqual(value["compatible"], p > cutoff, (nominal, lower_only, k))
+        with self.assertRaises(ValueError):
+            decision.evaluate(self.retained_config(), 1000, 1000, 950, 0.95, False)
+        # A shortfall that the 20000 look no longer reserves for itself still has the old 400 cutoff.
+        old = decision.evaluate(self.retained_config(), 400, 400, 360, 0.95, False)
+        new = decision.evaluate(config, 400, 400, 360, 0.95, False)
+        self.assertEqual((old["look_weight"], new["look_weight"]), (0.5, 0.5))
+
+    def test_records_of_the_retained_protocol_still_validate_and_do_not_mix_protocols(self):
+        retained = self.retained_config()
+        value = decision.evaluate(retained, 2000, 2000, 1890, 0.95, False)
+        self.assertEqual(value["id"], decision.RETAINED_ID)
+        decision.validate_decision(
+            value, 0.95, observed=0.945, replicates=2000, expected_config=retained, role="gated"
+        )
+        decision.validate_decision(value, 0.95)
+        late = decision.evaluate(retained, 20000, 20000, 19000, 0.95, False)
+        self.assertEqual(late["look_weight"], 0.25)
+        decision.validate_decision(late, 0.95, expected_config=retained)
+        # The same counts under the new protocol are a different family and cannot stand in for it.
+        with self.assertRaises(ValueError):
+            decision.validate_decision(value, 0.95, expected_config=self.config())
+        # A config cannot name one protocol and carry the other's look table.
+        for config, other in ((retained, decision.LOOKS), (self.config(), decision.RETAINED_LOOKS)):
+            with self.assertRaises(ValueError):
+                decision.validate_config({**config, "looks": [dict(look) for look in other]})
+        with self.assertRaises(ValueError):
+            decision.validate_config({**retained, "id": "suite_coverage_fwer.v3"})
+        with self.assertRaises(ValueError):
+            decision.validate_config({**retained, "id": ["suite_coverage_fwer.v1"]})
+        # The looks between a first pass and its recheck are the protocol's, not a constant.
+        self.assertEqual(decision.interim_looks(retained, 400, 2000), [])
+        self.assertEqual(decision.interim_looks(self.config(), 400, 2000), [1000])
+        self.assertEqual(decision.interim_looks(self.config(), 2000, 20000), [])
+        self.assertEqual(decision.interim_looks(self.config(), 400, 20000), [1000, 2000])
+
+    def test_the_rust_harness_registers_the_same_protocols_and_looks(self):
+        import re
+
+        from _repo import REPO_ROOT
+
+        source = (REPO_ROOT / "crates/antecedent/tests/common/measurement_decision.rs").read_text(
+            encoding="utf-8")
+
+        def table(name):
+            body = re.search(rf"pub const {name}: \[\(u32, f64\); \d+\] = \[(.*?)\];", source, re.S)[1]
+            return [{"planned_replicates": int(n), "weight": float(w)}
+                    for n, w in re.findall(r"\((\d+),\s*([0-9.]+)\)", body)]
+
+        def constant(name):
+            return re.search(rf'pub const {name}: &str = "([^"]+)";', source)[1]
+
+        self.assertEqual(constant("ID"), decision.ID)
+        self.assertEqual(constant("RETAINED_ID"), decision.RETAINED_ID)
+        self.assertEqual(table("LOOKS"), list(decision.LOOKS))
+        self.assertEqual(table("RETAINED_LOOKS"), list(decision.RETAINED_LOOKS))
 
     def test_exact_counts_use_planned_look_not_random_reported_denominator(self):
         value = decision.evaluate(self.config(), 2000, 1953, 1829, 0.95, False)

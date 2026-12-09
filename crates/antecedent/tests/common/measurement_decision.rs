@@ -1,8 +1,8 @@
 //! Versioned family-wise Monte Carlo coverage decisions.
 //!
 //! A source-fixed family allocates one Bonferroni budget per level/label/grid
-//! cell, then spends that budget over three predetermined attempted-replicate
-//! looks. Exact binomial tails test compatibility with nominal coverage;
+//! cell, then spends that budget over the predetermined attempted-replicate
+//! looks of its protocol. Exact binomial tails test compatibility with nominal coverage;
 //! non-rejection does not positively certify equality or a practical margin.
 //! Reporting floors, skip caps, width checks and named boundaries are separate.
 //!
@@ -11,7 +11,16 @@
 use serde::{Deserialize, Serialize};
 
 pub const ENV: &str = "ANTECEDENT_MEASUREMENT_DECISION_CONFIG";
-pub const ID: &str = "suite_coverage_fwer.v1";
+/// The protocol a new frozen family is built under.
+pub const ID: &str = "suite_coverage_fwer.v2";
+/// The retained protocol that earlier families, records and ledgers still name.
+pub const RETAINED_ID: &str = "suite_coverage_fwer.v1";
+/// `(planned replicates, weight)` of each look of the retained protocol; the weights sum to 1.
+pub const RETAINED_LOOKS: [(u32, f64); 3] = [(400, 0.5), (2000, 0.25), (20000, 0.25)];
+/// `(planned replicates, weight)` of each look of the current protocol; the weights sum to 1.
+/// The 400 and 2000 cutoffs equal the retained protocol's; the 1000 look is paid from the
+/// 20000 reserve.
+pub const LOOKS: [(u32, f64); 4] = [(400, 0.5), (1000, 0.125), (2000, 0.25), (20000, 0.125)];
 pub const VALIDATION_DOMAIN: &str = "release_2_4_1_validation_v1";
 /// SHA256 of the UTF-8 validation domain, first eight bytes interpreted little-endian.
 pub const VALIDATION_SALT: u64 = 0xE1FC_1261_2A1E_C540;
@@ -32,6 +41,15 @@ pub const PAG_CONFIDENCE_SET_VALIDATION_SALT: u64 = 0x6921_1267_88F4_5DC5;
 pub const COVERAGE_MEASUREMENT_DOMAIN: &str = "coverage_measurement";
 /// SHA256 of the coverage-measurement domain, first eight bytes interpreted little-endian.
 pub const COVERAGE_MEASUREMENT_SALT: u64 = 0x65CE_4784_8881_E65B;
+
+/// The look table a protocol id registers.
+fn registered_looks(id: &str) -> Option<&'static [(u32, f64)]> {
+    match id {
+        RETAINED_ID => Some(&RETAINED_LOOKS),
+        ID => Some(&LOOKS),
+        _ => None,
+    }
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -82,10 +100,10 @@ impl Config {
     }
 
     pub fn validate(&self) -> Result<(), &'static str> {
-        if self.id != ID
-            || self.validation_salt().is_none()
-            || self.family_alpha.to_bits() != 0.05_f64.to_bits()
-        {
+        let Some(expected) = registered_looks(&self.id) else {
+            return Err("unknown coverage decision protocol or family risk");
+        };
+        if self.validation_salt().is_none() || self.family_alpha.to_bits() != 0.05_f64.to_bits() {
             return Err("unknown coverage decision protocol or family risk");
         }
         if self.family_digest.len() != 64
@@ -100,9 +118,8 @@ impl Config {
         {
             return Err("invalid complete-family cell budget");
         }
-        let expected = [(400, 0.5_f64), (2000, 0.25), (20000, 0.25)];
         if self.looks.len() != expected.len()
-            || self.looks.iter().zip(expected).any(|(look, (n, w))| {
+            || self.looks.iter().zip(expected).any(|(look, &(n, w))| {
                 look.planned_replicates != n || look.weight.to_bits() != w.to_bits()
             })
         {

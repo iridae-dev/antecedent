@@ -96,9 +96,12 @@ def pack(lane: Path, ledger: Path, output: Path) -> int:
             ".coverage.json",
             ".publication.json",
             ".tallies.jsonl",
+            ".interim.log",
+            ".interim.tallies.jsonl",
             ".recheck.log",
             ".recheck.tallies.jsonl",
             ".first-pass.json",
+            ".interim-pass.json",
         ):
             path = logs / (stem + suffix)
             if path.is_file():

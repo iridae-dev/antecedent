@@ -351,8 +351,9 @@ base `n`, with unsalted generators; points 0 and 2 salt
 every generator in the harness, so each point measures independent data and
 stays deterministic. A test name's `nNNN` names the base point.
 
-Each point is gated on its own: the band, the 2000-replicate recheck (logged as
-`<group>.p<k>.recheck.log`) and the precision floor apply per point.
+Each point is gated on its own: the band, the recheck (logged as
+`<group>.p<k>.recheck.log`; 1000 replicates when a point is back within two points of its
+level there, else 2000) and the precision floor apply per point.
 `scripts/collect_coverage_records.py` merges the lines of one record id into one
 row: `grid` holds the coverage measured at each point, `n_min..n_max` spans the
 points, and the row is a boundary when any point is. It refuses a record that
@@ -482,8 +483,8 @@ commit. It then works in four steps:
    then runs each group's test binary (`assurance/measurement/measurement_groups.toml` names it) through
    the shared evidence runner (`assurance/measurement/measurement_runner.py`), several at a time; a
    record-emitting group runs as one job per sample-size grid point, so the points of a
-   long group run side by side. The run includes the gate's inline 2000-replicate rechecks, per
-   point. It prints each job's start and its result with elapsed time. The gate's logs go to
+   long group run side by side. The run includes the gate's inline rechecks (1000 replicates, then 2000 for a
+   point still outside tolerance), per point. It prints each job's start and its result with elapsed time. The gate's logs go to
    `target/measurement-records/`, where the collector reads them, and earlier
    logs move to durable, SHA-scoped run directories under
    `target/calibration-archives/`. Beside each log the runner stores the code regions
@@ -534,12 +535,16 @@ The checker compares the reviewed tree with the working tree on subsequent
 runs, including the listed fixtures and measurement protocol inputs. The gate
 ledger retains the measurement revision, counts and decisions.
 
-Formal runner measurements use `suite_coverage_fwer.v1` after the complete source
+Formal runner measurements use `suite_coverage_fwer.v2` after the complete source
 family and hypothesis audit are frozen in `assurance/measurement/measurement_family_manifest.json`
 and `assurance/measurement/measurement_family_labels.json`. Its exact binomial coverage decisions
 allocate total risk 0.05 across every source gate group, three grid slots, 256
-source-possible coverage cells per group/grid, and predetermined 400/2,000/20,000
-attempt looks with weights 1/2, 1/4, 1/4. Selection and sharding never shrink this
+source-possible coverage cells per group/grid, and predetermined 400/1,000/2,000/20,000
+attempt looks with weights 1/2, 1/8, 1/4, 1/8 (summing to 1, so each cell spends at most its
+share of 0.05 and the family at most 0.05 by Boole's inequality). A point asking for a recheck at
+400 replicates extends to 1,000 and is decided there when it is back within two points of its
+level, else extends to 2,000. Evidence earned under `suite_coverage_fwer.v1` (looks 400/2,000/20,000,
+weights 1/2, 1/4, 1/4) keeps validating under that protocol. Selection and sharding never shrink this
 family. The initial `release_2_4_1_validation_v1` seed domain supplies fresh validation
 data; each registered domain's SHA256 first eight bytes, interpreted little-endian,
 are XORed into the existing seed salt. Source SHA, family, grid and domain must agree when extending
@@ -589,9 +594,9 @@ existing record those groups emit. Filtered runs preserve unrelated evidence; th
 collector rejects unlisted collisions and any replacement ID lacking both old and
 fresh evidence. For a fixed higher-precision protocol, add `--replicates 20000` before measuring;
 the chosen budget applies only to the selected groups. The default remains 400
-(with the existing 2,000-replicate precision recheck). Runs starting at 2,000 or
+(with its 1,000- and 2,000-replicate precision rechecks). Runs starting at 2,000 or
 more replicates apply their registered final-look decision directly, without an extra extension.
-The formal family protocol accepts only these three registered replicate budgets.
+The formal family protocol accepts only its registered replicate budgets.
 Decide the budget before examining results, retain the outcomes, and do not search
 seeds or repeat until a pass. These options do not
 make a record current: only new evidence or a passing probe does. Passing collected records whose numerical outputs changed must be
@@ -614,7 +619,7 @@ and grid point on the current clean commit with eight replicates. It stores
 logs separately in `target/calibration-pilot-records/` and timings in
 `target/calibration-pilot-timings.tsv`. Those logs cannot enter the coverage
 collector. The next `--dry-run` projects the 400-replicate pass and expected
-2,000-replicate extensions from these timings and the previous recheck rates.
+1,000- and 2,000-replicate extensions from these timings and the previous recheck rates.
 Only the test runner's simulation time scales with replicate count; Cargo and
 gate startup are charged once per job. The projection is approximate: convergence
 does not scale perfectly with replicates, and a changed coverage rate changes the recheck

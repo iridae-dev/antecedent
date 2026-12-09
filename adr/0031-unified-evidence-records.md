@@ -167,6 +167,43 @@ judgment, `input_scope` and `covers`. There is never a chain of carries:
   standing continue to use their own ledgers and currency checks.
 - A widening of a claim is never a carry: it needs new evidence.
 
+## Coverage decisions of a measurement
+
+A coverage measurement scores a published interval by Monte Carlo and decides compatibility
+with its nominal level by an exact binomial tail. The family of hypotheses is the source roster:
+every gate group, three grid points, and at most 256 source-possible cells per group and point.
+A protocol (`suite_coverage_fwer.v2`) fixes the looks, the replicate counts at which a cell is
+tested, and each look's weight before any outcome. Each look tests a cell at
+`alpha * weight / cells` with `alpha = 0.05`.
+
+| Look (replicates) | Weight | Cutoff |
+| ---: | ---: | --- |
+| 400 | 0.5 | `alpha * 0.5 / cells` |
+| 1000 | 0.125 | `alpha * 0.125 / cells` |
+| 2000 | 0.25 | `alpha * 0.25 / cells` |
+| 20000 | 0.125 | `alpha * 0.125 / cells` |
+
+The weights sum to 1. A cell tested at every look spends at most `alpha * (sum of its weights) /
+cells = alpha / cells` and the whole family at most `alpha` by Boole's inequality. An exact binomial
+test is conservative under discreteness, so a cell's spend is bounded above by its cutoff at
+each look. The retained protocol `suite_coverage_fwer.v1` has looks 400, 2000 and 20000 with
+weights 0.5, 0.25 and 0.25; the 1000 look takes its weight from the 20000 reserve and the 400
+and 2000 cutoffs are the same in both. A family manifest names its protocol. A record, a ledger
+row and a family digest are validated under the protocol they name, so evidence earned under the
+retained protocol stays valid and new evidence is earned under the current one.
+
+A job runs its group at 400 replicates. A cell more than two points from its nominal level (below it
+only, for a one-sided role) asks for a recheck instead of a verdict. The recheck extends the same
+job to the next registered look, computing only the replicates the previous look did not, and
+repeats the rule there: a job no longer asking is decided at that look (a pass at 1000
+replicates is a pass with the precision of 1000 replicates), and a job still asking extends to
+2000 and is decided there. The raw decision of every look stays in the evidence. A group that
+pools across its replicates cannot be extended, and a record that states its own attempt
+requirement (2000 attempted panels) cannot be decided earlier, so both recheck directly at 2000.
+The coverage band and the precision floor and ceiling of the harness are unchanged: at 1000
+replicates and above a run without a family decision applies the floor and ceiling at that count,
+and a run under a family decision applies the exact decision of that look.
+
 ## Nix sandbox
 
 Earning requires a Nix daemon with `sandbox = true` or `sandbox = relaxed`. Under `relaxed`,
