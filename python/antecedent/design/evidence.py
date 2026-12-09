@@ -700,7 +700,9 @@ def consume_plan(
         execution,
         _native.consume_evidence_plan,
         artifact,
-        max_operations=None if max_operations is None else _count(max_operations, "max_operations"),
+        max_operations=(
+            None if max_operations is None else _count(max_operations, "max_operations")
+        ),
         max_depth=None if max_depth is None else _count(max_depth, "max_depth"),
         **native_controls(execution, memory="memory_bytes", cancel="cancel"),
     )

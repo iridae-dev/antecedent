@@ -1924,7 +1924,9 @@ def consume(
     stage = _call(
         _native.consume_repair_artifact,
         artifact,
-        max_operations=None if max_operations is None else _count(max_operations, "max_operations"),
+        max_operations=(
+            None if max_operations is None else _count(max_operations, "max_operations")
+        ),
         max_depth=None if max_depth is None else _count(max_depth, "max_depth"),
         memory_bytes=execution.limits.memory_bytes,
         cancel=execution.cancel,
