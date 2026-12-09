@@ -91,7 +91,12 @@ pub const MAX_VECTOR_TREATMENT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// artifact byte budget bounds the rows), and the constant is kept only so existing importers
 /// still resolve it.
 pub const VECTOR_TREATMENT_HC_ROW_CAP: usize = 4096;
-/// Most shared adjustment columns an artifact may declare.
+/// Historical ceiling on the shared adjustment columns and on the contrasts an artifact may
+/// declare.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the declared columns and contrasts are charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const VECTOR_TREATMENT_MAX_ADJUSTMENT: usize = 1024;
 /// Standing caveat: inference is asymptotic and its calibration is `not_measured`.
 pub const VECTOR_TREATMENT_INFERENCE_CAVEAT: &str = "every p-value is an asymptotic Wald, Holm or chi-square value whose calibration is not_measured; no coverage claim is made and no interval is produced";
@@ -684,11 +689,22 @@ fn check_decl(decl: &Decl) -> Result<(), VectorTreatmentArtifactError> {
     if decl.treatments.len() > VECTOR_TREATMENT_MAX_TREATMENTS {
         return Err(VectorTreatmentArtifactError::LimitsExceeded("treatments"));
     }
-    if decl.adjustment.len() > VECTOR_TREATMENT_MAX_ADJUSTMENT {
-        return Err(VectorTreatmentArtifactError::LimitsExceeded("adjustment columns"));
-    }
-    if decl.contrasts.len() > VECTOR_TREATMENT_MAX_ADJUSTMENT {
-        return Err(VectorTreatmentArtifactError::LimitsExceeded("contrasts"));
+    Ok(())
+}
+
+/// Charge the dense work of a declaration to the fit work limit of `ctx`: the joint regression
+/// factors a `p x p` matrix (`p^3`), and each contrast reads the `p x p` covariance (`p^2`).
+fn admit_decl_work(
+    decl: &Decl,
+    ctx: &ExecutionContext,
+) -> Result<(), VectorTreatmentArtifactError> {
+    let p = decl.columns() as u128;
+    let work = p
+        .saturating_mul(p)
+        .saturating_mul(p)
+        .saturating_add((decl.contrasts.len() as u128).saturating_mul(p.saturating_mul(p)));
+    if work > u128::from(ctx.fit_work_limit()) {
+        return Err(VectorTreatmentArtifactError::LimitsExceeded("fit work"));
     }
     Ok(())
 }
@@ -942,6 +958,7 @@ impl VectorTreatmentArtifact {
             contrasts: request.contrasts.clone(),
         };
         check_decl(&decl)?;
+        admit_decl_work(&decl, ctx)?;
         admit_regression(BUDGET, decl.n_rows, decl.columns(), ctx).map_err(budget_refusal)?;
         let input = VectorTreatmentInput {
             outcome: Cow::Borrowed(&request.outcome),
@@ -1158,6 +1175,7 @@ impl VectorTreatmentArtifact {
         ])?;
         let decl = Decl::from_meta(&meta)?;
         check_decl(&decl)?;
+        admit_decl_work(&decl, ctx)?;
         if raw.len() % 8 != 0 {
             return Err(VectorTreatmentArtifactError::Malformed("numbers section length".into()));
         }
