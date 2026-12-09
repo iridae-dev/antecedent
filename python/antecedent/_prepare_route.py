@@ -17,6 +17,7 @@ import numpy as np
 from . import _reason_details as reason_details
 from ._columns import resolved, resolved_opt, resolved_scalar, scalar_or_values
 from ._native import PreparedAnalysis as _NativePreparedAnalysis
+from ._native import descending_score_bins as _descending_score_bins
 from ._temporal_design import TEMPORAL_DESIGN_QUERIES, temporal_design_keywords
 from .descriptive import Association
 from .discovery import DbnPosterior, ExactDagPosterior, GraphPosterior
@@ -1421,15 +1422,9 @@ class _PrepareRoute:
         reference_costs = scalar_or_values(reference.costs)
         uplift_bin_ids: list[int] = []
         if query.uplift_scores is not None:
-            uplift_bin_ids = [0] * len(query.policy.actions)
-            ranked_rows = np.argsort(
-                -np.asarray(query.uplift_scores, dtype=np.float64), kind="stable"
+            uplift_bin_ids = _descending_score_bins(
+                np.asarray(query.uplift_scores, dtype=np.float64), query.uplift_bin_count
             )
-            for rank, row in enumerate(ranked_rows):
-                uplift_bin_ids[int(row)] = min(
-                    query.uplift_bin_count - 1,
-                    rank * query.uplift_bin_count // len(query.policy.actions),
-                )
         native = _NativePreparedAnalysis.prepare_policy_value(
             self.names,
             self.columns,
@@ -1609,6 +1604,7 @@ class _PrepareRoute:
         treated_per_row: list[int] = []
         treated_units: int | None = None
         treated_clusters: int | None = None
+        probabilities: Any
         if isinstance(assignment, BernoulliAssignment):
             design_kind = "bernoulli"
             probabilities = assignment.probabilities
@@ -1621,7 +1617,7 @@ class _PrepareRoute:
         elif isinstance(assignment, CompleteRandomization):
             design_kind = "complete"
             treated_units = assignment.treated
-            probabilities = [treated_units / n] * n
+            probabilities = None
             if query.design.blocks is not None:
                 raise CausalUnsupportedError(
                     "complete design does not use block metadata; choose StratifiedRandomization",
@@ -1630,8 +1626,7 @@ class _PrepareRoute:
         elif isinstance(assignment, ClusterRandomization):
             design_kind = "cluster"
             treated_clusters = assignment.treated_clusters
-            cluster_count = len(set(query.design.assignment_units))
-            probabilities = [treated_clusters / cluster_count] * n
+            probabilities = None
             if query.design.blocks is not None:
                 raise CausalUnsupportedError(
                     "cluster randomization does not combine with block metadata on this route",
@@ -1639,22 +1634,19 @@ class _PrepareRoute:
                 )
         elif isinstance(assignment, FactorialRandomization):
             design_kind = "factorial_2x2"
-            probabilities = [(assignment.cell_counts[1] + assignment.cell_counts[3]) / n] * n
+            probabilities = None
         else:
             design_kind = "stratified"
             assert isinstance(assignment, StratifiedRandomization)
             blocks = list(query.design.blocks or ())
             treated_per_row = [assignment.treated_per_block[block] for block in blocks]
-            block_sizes = {block: blocks.count(block) for block in set(blocks)}
-            probabilities = [
-                assignment.treated_per_block[block] / block_sizes[block] for block in blocks
-            ]
+            probabilities = None
         native = _NativePreparedAnalysis.prepare_randomized_effect(
             self.names,
             self.columns,
             query.outcome,
             list(resolved(query.design.realized_assignment)),
-            [float(value) for value in probabilities],
+            None if probabilities is None else [float(value) for value in probabilities],
             list(query.design.assignment_units),
             list(query.design.outcome_units),
             query.design.treatment_arms,

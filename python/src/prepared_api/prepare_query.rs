@@ -614,7 +614,7 @@ impl PyPreparedAnalysis {
         columns: Vec<Bound<'_, PyAny>>,
         outcome: String,
         realized_assignment: Vec<bool>,
-        assignment_probabilities: Vec<f64>,
+        assignment_probabilities: Option<Vec<f64>>,
         assignment_units: Vec<String>,
         outcome_units: Vec<String>,
         treatment_arms: (String, String),
@@ -674,6 +674,21 @@ impl PyPreparedAnalysis {
                     ("multi_arm_probabilities", multi_arm_probabilities.is_some(), "multi_arm"),
                 ],
             )?;
+            // The design fixes the assignment probabilities of every design except Bernoulli
+            // (caller-declared) and the switchback and multi-arm routes, which carry their own.
+            let assignment_probabilities = match assignment_probabilities {
+                Some(probabilities) => probabilities,
+                None => design_assignment_probabilities(
+                    &design_kind,
+                    realized_assignment.len(),
+                    treated_units,
+                    blocks.as_deref(),
+                    treated_per_row.as_deref(),
+                    treated_clusters,
+                    &assignment_units,
+                    factorial_cell_counts,
+                )?,
+            };
             let design = match design_kind.as_str() {
                 "bernoulli" => antecedent::query::RandomizationDesign::Bernoulli,
                 "complete" => antecedent::query::RandomizationDesign::Complete {
@@ -816,6 +831,68 @@ impl PyPreparedAnalysis {
 /// Refuse a design argument that the chosen randomization design does not read.
 ///
 /// Each entry is the argument name, whether it was supplied, and the one design that reads it.
+/// Per-row assignment probabilities implied by a fixed-count randomization design.
+#[allow(clippy::too_many_arguments)]
+fn design_assignment_probabilities(
+    design_kind: &str,
+    rows: usize,
+    treated_units: Option<usize>,
+    blocks: Option<&[String]>,
+    treated_per_row: Option<&[usize]>,
+    treated_clusters: Option<usize>,
+    assignment_units: &[String],
+    cell_counts: Option<[usize; 4]>,
+) -> PyResult<Vec<f64>> {
+    if rows == 0 {
+        return Err(py_msg("a randomized design requires at least one row"));
+    }
+    let n = rows as f64;
+    match design_kind {
+        "complete" => {
+            let treated = treated_units
+                .ok_or_else(|| py_msg("complete randomization requires treated_units"))?;
+            Ok(vec![treated as f64 / n; rows])
+        }
+        "cluster" => {
+            let treated = treated_clusters
+                .ok_or_else(|| py_msg("cluster randomization requires treated_clusters"))?;
+            let clusters = assignment_units.iter().collect::<std::collections::BTreeSet<_>>().len();
+            if clusters == 0 {
+                return Err(py_msg("cluster randomization requires assignment units"));
+            }
+            Ok(vec![treated as f64 / clusters as f64; rows])
+        }
+        "factorial_2x2" => {
+            let counts =
+                cell_counts.ok_or_else(|| py_msg("factorial four-cell counts are required"))?;
+            Ok(vec![(counts[1] + counts[3]) as f64 / n; rows])
+        }
+        "stratified" => {
+            let blocks =
+                blocks.ok_or_else(|| py_msg("stratified randomization requires blocks"))?;
+            let treated = treated_per_row
+                .ok_or_else(|| py_msg("stratified randomization requires treated_per_row"))?;
+            if blocks.len() != rows || treated.len() != rows {
+                return Err(py_msg(
+                    "stratified blocks and treated counts must align with the rows",
+                ));
+            }
+            let mut sizes = std::collections::BTreeMap::<&str, usize>::new();
+            for block in blocks {
+                *sizes.entry(block.as_str()).or_default() += 1;
+            }
+            Ok(blocks
+                .iter()
+                .zip(treated)
+                .map(|(block, treated)| *treated as f64 / sizes[block.as_str()] as f64)
+                .collect())
+        }
+        other => {
+            Err(py_msg(format!("assignment probabilities are required for the {other} design")))
+        }
+    }
+}
+
 fn refuse_foreign_design_arguments(
     design_kind: &str,
     supplied: &[(&str, bool, &str)],

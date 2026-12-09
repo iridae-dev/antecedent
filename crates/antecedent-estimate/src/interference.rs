@@ -28,6 +28,64 @@ pub(crate) fn exposure_levels_approx_eq(a: ExposureLevel, b: ExposureLevel) -> b
         && (a.neighbors - b.neighbors).abs() <= EXPOSURE_LEVEL_TOLERANCE
 }
 
+/// Rows observed at each requested exposure level of an exposure contrast, and the
+/// clusters those rows fall in when cluster labels are supplied.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ObservedExposureSupport {
+    /// Rows observed at the baseline level.
+    pub from_rows: usize,
+    /// Rows observed at the active level.
+    pub to_rows: usize,
+    /// Distinct clusters among the baseline rows, when cluster labels are supplied.
+    pub from_clusters: Option<usize>,
+    /// Distinct clusters among the active rows, when cluster labels are supplied.
+    pub to_clusters: Option<usize>,
+}
+
+/// Count the rows (and clusters) whose observed exposure matches each level of the query's
+/// contrast, under the query's exposure mapping and the closed [`EXPOSURE_LEVEL_TOLERANCE`]
+/// match.
+///
+/// # Errors
+///
+/// A row-count mismatch between the assignment, the network and the cluster labels, or the
+/// exposure mapping's own refusal.
+pub fn observed_exposure_support(
+    query: &InterferenceQuery,
+    data: &NetworkData,
+    assignment: &[bool],
+    clusters: Option<&[i64]>,
+) -> Result<ObservedExposureSupport, EstimationError> {
+    if assignment.len() != data.units().row_count()
+        || clusters.is_some_and(|labels| labels.len() != assignment.len())
+    {
+        return Err(EstimationError::data_msg("assignment/network row count mismatch"));
+    }
+    let incoming = incoming_edges(data, assignment.len())?;
+    let observed = exposures(assignment, &incoming, &query.exposure)?;
+    let InterferenceFunctional::ExposureContrast { from, to, .. } = query.functional;
+    let rows_at = |level: ExposureLevel| {
+        observed
+            .iter()
+            .enumerate()
+            .filter(|(_, seen)| exposure_levels_approx_eq(**seen, level))
+            .map(|(row, _)| row)
+            .collect::<Vec<_>>()
+    };
+    let (from_rows, to_rows) = (rows_at(from), rows_at(to));
+    let cluster_count = |rows: &[usize]| {
+        clusters.map(|labels| {
+            rows.iter().map(|&row| labels[row]).collect::<std::collections::BTreeSet<_>>().len()
+        })
+    };
+    Ok(ObservedExposureSupport {
+        from_rows: from_rows.len(),
+        to_rows: to_rows.len(),
+        from_clusters: cluster_count(&from_rows),
+        to_clusters: cluster_count(&to_rows),
+    })
+}
+
 /// Complete design-based estimate for an exposure contrast.
 #[derive(Clone, Debug, PartialEq)]
 pub struct InterferenceEstimate {

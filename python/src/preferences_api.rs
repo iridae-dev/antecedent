@@ -961,6 +961,109 @@ fn table_content_identity(names: Vec<String>, columns: Vec<Bound<'_, PyAny>>) ->
     })
 }
 
+/// The shape-rule relations of a piecewise-linear curve over the given slope parameter
+/// indices, as `(id, [(parameter index, coefficient)], sense, bound)`. `rule` is one of
+/// `increasing`, `decreasing`, `diminishing` or `accelerating`; the semantics (which slopes
+/// each relation restricts, and that a pair sharing one parameter gives none) are the
+/// curve's own.
+#[pyfunction]
+fn preference_curve_shape_relations(
+    slopes: Vec<usize>,
+    rule: &str,
+    id_prefix: &str,
+) -> PyResult<Vec<(String, Vec<(usize, f64)>, String, f64)>> {
+    let breakpoints = (0..=slopes.len()).map(|i| i as f64).collect::<Vec<_>>();
+    let curve =
+        antecedent::analysis::preference_decision::Curve { attribute: 0, breakpoints, slopes };
+    let relations = match rule {
+        "increasing" => curve.increasing(id_prefix),
+        "decreasing" => curve.decreasing(id_prefix),
+        "diminishing" => curve.diminishing(id_prefix),
+        "accelerating" => curve.accelerating(id_prefix),
+        other => {
+            return Err(crate::value_err(format!(
+                "unknown curve shape rule {other:?}; expected increasing, decreasing, \
+                 diminishing or accelerating"
+            )));
+        }
+    };
+    Ok(relations
+        .into_iter()
+        .map(|relation| {
+            let sense = match relation.sense {
+                RelationSense::AtLeast => "at_least",
+                RelationSense::AtMost => "at_most",
+                RelationSense::Equal => "equal",
+            };
+            (relation.id, relation.terms, sense.to_owned(), relation.bound)
+        })
+        .collect())
+}
+
+/// An expression affine in the trade-off parameters, as `(coefficient by parameter in first-seen
+/// order, constant)`.
+fn affine_in_parameters(expr: &PreferenceExpr) -> Result<(Vec<(usize, f64)>, f64), String> {
+    fn scale(terms: Vec<(usize, f64)>, factor: f64) -> Vec<(usize, f64)> {
+        terms.into_iter().map(|(index, value)| (index, factor * value)).collect()
+    }
+    match expr {
+        PreferenceExpr::Const(value) => Ok((Vec::new(), *value)),
+        PreferenceExpr::Parameter(index) => Ok((vec![(*index, 1.0)], 0.0)),
+        PreferenceExpr::Attribute(_) => {
+            Err("a relation reads only trade-off parameters, not an attribute".to_owned())
+        }
+        PreferenceExpr::Neg(inner) => {
+            let (terms, constant) = affine_in_parameters(inner)?;
+            Ok((scale(terms, -1.0), -constant))
+        }
+        PreferenceExpr::Add(left, right) | PreferenceExpr::Sub(left, right) => {
+            let sign = if matches!(expr, PreferenceExpr::Add(..)) { 1.0 } else { -1.0 };
+            let (mut merged, left_constant) = affine_in_parameters(left)?;
+            let (right_terms, right_constant) = affine_in_parameters(right)?;
+            for (index, value) in right_terms {
+                match merged.iter_mut().find(|(known, _)| *known == index) {
+                    Some((_, total)) => *total += sign * value,
+                    None => merged.push((index, sign * value)),
+                }
+            }
+            Ok((merged, left_constant + sign * right_constant))
+        }
+        PreferenceExpr::Mul(left, right) => {
+            let (left_terms, left_constant) = affine_in_parameters(left)?;
+            let (right_terms, right_constant) = affine_in_parameters(right)?;
+            if !left_terms.is_empty() && !right_terms.is_empty() {
+                return Err("a relation is linear: a parameter never multiplies another".to_owned());
+            }
+            if left_terms.is_empty() {
+                Ok((scale(right_terms, left_constant), left_constant * right_constant))
+            } else {
+                Ok((scale(left_terms, right_constant), left_constant * right_constant))
+            }
+        }
+        PreferenceExpr::Min(..) | PreferenceExpr::Max(..) => {
+            Err("a relation is linear in the parameters; min and max are not".to_owned())
+        }
+        PreferenceExpr::Exp(_) | PreferenceExpr::Ln(_) => {
+            Err("a relation is linear in the parameters; exp and ln are not".to_owned())
+        }
+    }
+}
+
+/// The linear form of a relation's left-minus-right expression over the trade-off parameters:
+/// `(non-zero (parameter index, coefficient) pairs, bound)` for `sum(c * p) sense bound`.
+#[pyfunction]
+fn preference_relation_terms(expression_json: &str) -> PyResult<(Vec<(usize, f64)>, f64)> {
+    let wire: ExprWire = serde_json::from_str(expression_json)
+        .map_err(|error| crate::value_err(format!("malformed relation expression: {error}")))?;
+    let expr = PreferenceExpr::from(wire);
+    let (terms, constant) = affine_in_parameters(&expr).map_err(crate::value_err)?;
+    let terms = terms.into_iter().filter(|(_, value)| *value != 0.0).collect::<Vec<_>>();
+    if terms.is_empty() {
+        return Err(crate::value_err("a relation reads at least one trade-off parameter"));
+    }
+    Ok((terms, 0.0 - constant))
+}
+
 #[pyfunction]
 fn preference_model_describe(model_json: &str) -> PyResult<Reply> {
     crate::catch_ffi(|| {
@@ -2105,6 +2208,8 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     learning::register(m)?;
     m.add_class::<PyCompiledPreferenceDecision>()?;
     m.add_function(wrap_pyfunction!(preference_compile_for_study, m)?)?;
+    m.add_function(wrap_pyfunction!(preference_curve_shape_relations, m)?)?;
+    m.add_function(wrap_pyfunction!(preference_relation_terms, m)?)?;
     m.add_function(wrap_pyfunction!(preference_compile_across_studies, m)?)?;
     m.add_function(wrap_pyfunction!(preference_experiment_source, m)?)?;
     m.add_function(wrap_pyfunction!(preference_experiment_quantity, m)?)?;

@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import json
 import math
+from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import reduce
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias, get_args
 
+from ._native import preference_curve_shape_relations as _shape_relations
 from ._native import preference_model_describe as _describe_model
+from ._native import preference_relation_terms as _relation_terms
 from ._refusal import raise_refusal
 from ._validate import real, text
 from .errors import CausalTypeError, CausalValueError
@@ -343,48 +346,19 @@ class Relation:
         }
 
 
-def _linear(node: Any) -> tuple[dict[str, float], float]:
-    """``(coefficients, constant)`` of an expression affine in the parameters."""
-    ((op, arg),) = node.items()
-    if op == "const":
-        return {}, float(arg)
-    if op == "parameter":
-        return {arg: 1.0}, 0.0
-    if op == "attribute":
-        raise CausalValueError(
-            f"a relation reads only trade-off parameters, not the attribute {arg!r}"
-        )
-    if op == "neg":
-        terms, constant = _linear(arg)
-        return {k: -v for k, v in terms.items()}, -constant
-    if op in ("add", "sub"):
-        (lt, lc), (rt, rc) = _linear(arg[0]), _linear(arg[1])
-        sign = 1.0 if op == "add" else -1.0
-        merged = dict(lt)
-        for name, value in rt.items():
-            merged[name] = merged.get(name, 0.0) + sign * value
-        return merged, lc + sign * rc
-    if op == "mul":
-        (lt, lc), (rt, rc) = _linear(arg[0]), _linear(arg[1])
-        if lt and rt:
-            raise CausalValueError("a relation is linear: a parameter never multiplies another")
-        if not lt:
-            return {k: lc * v for k, v in rt.items()}, lc * rc
-        return {k: rc * v for k, v in lt.items()}, lc * rc
-    raise CausalValueError(f"a relation is linear in the parameters; {op} is not")
-
-
 def _relation_of(left: Any, right: Any, sense: Sense, id: str | None = None) -> Relation:
     difference = _binary("sub", left, right)
-    terms, constant = _linear(difference._node)
-    pairs = tuple((name, value) for name, value in terms.items() if value != 0.0)
-    if not pairs:
-        raise CausalValueError("a relation reads at least one trade-off parameter")
-    bound = 0.0 - constant
+    parameters = tuple(p for p in difference._leaves if isinstance(p, Tradeoff))
+    names = list(dict.fromkeys(p.id for p in parameters))
+    index = {name: i for i, name in enumerate(names)}
+    # The linear form (and its refusals: an attribute, a parameter product, a non-affine
+    # operator, no parameter at all) is Rust's; an attribute is refused there, not here.
+    wire = _resolve(difference._node, defaultdict(int), index)
+    indexed, bound = _relation_terms(json.dumps(wire))
+    pairs = tuple((names[i], value) for i, value in indexed)
     if id is None:
         lhs = "".join(f"{value:+g}*{name}" for name, value in pairs)
         id = f"{lhs}{_SYMBOLS[sense]}{bound:g}"
-    parameters = tuple(p for p in difference._leaves if isinstance(p, Tradeoff))
     return Relation(id, pairs, sense, bound, "declared", parameters)
 
 
@@ -453,41 +427,41 @@ class Curve(_Algebra):
         ]
         return reduce(lambda x, y: x + y, parts)
 
-    def _single(self, rule: str, sense: Sense) -> tuple[Relation, ...]:
-        return tuple(
-            Relation(f"{self._prefix}.{rule}.{i}", ((s.id, 1.0),), sense, 0.0, "shape_rule", (s,))
-            for i, s in enumerate(self.slopes)
-        )
-
-    def _adjacent(self, rule: str, sign: float) -> tuple[Relation, ...]:
+    def _shape(self, rule: str) -> tuple[Relation, ...]:
+        # The curve's own shape-rule semantics (which slopes each rule restricts, and that a
+        # pair sharing one parameter gives no relation) are Rust's; slopes are named by index.
+        order: dict[str, int] = {}
+        for slope in self.slopes:
+            order.setdefault(slope.id, len(order))
+        by_index = {order[slope.id]: slope for slope in self.slopes}
+        rows = _shape_relations([order[s.id] for s in self.slopes], rule, self._prefix)
         return tuple(
             Relation(
-                f"{self._prefix}.{rule}.{i}",
-                ((a.id, sign), (b.id, -sign)),
-                "at_least",
-                0.0,
+                relation_id,
+                tuple((by_index[index].id, coefficient) for index, coefficient in terms),
+                sense,  # type: ignore[arg-type]
+                bound,
                 "shape_rule",
-                (a, b),
+                tuple(by_index[index] for index, _ in terms),
             )
-            for i, (a, b) in enumerate(zip(self.slopes, self.slopes[1:], strict=False))
-            if a.id != b.id
+            for relation_id, terms, sense, bound in rows
         )
 
     def increasing(self) -> tuple[Relation, ...]:
         """Every slope is at least zero."""
-        return self._single("increasing", "at_least")
+        return self._shape("increasing")
 
     def decreasing(self) -> tuple[Relation, ...]:
         """Every slope is at most zero."""
-        return self._single("decreasing", "at_most")
+        return self._shape("decreasing")
 
     def diminishing(self) -> tuple[Relation, ...]:
         """Each slope is at least the next one (each further unit is worth no more)."""
-        return self._adjacent("diminishing", 1.0)
+        return self._shape("diminishing")
 
     def accelerating(self) -> tuple[Relation, ...]:
         """Each slope is at most the next one."""
-        return self._adjacent("accelerating", -1.0)
+        return self._shape("accelerating")
 
 
 # --------------------------------------------------------------------------- value model
