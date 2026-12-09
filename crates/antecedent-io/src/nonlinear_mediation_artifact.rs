@@ -34,9 +34,9 @@
 //!   or [`NonlinearMediationArtifact::from_bytes_with`] bounds the planned working set (its hard
 //!   memory limit) and stops a cancelled run (`nonlinear_mediation.memory_budget_exceeded`).
 //! * **Export:** [`NonlinearMediationArtifact::to_bytes_within`] embeds the dataset only when the
-//!   whole artifact fits the export budget, which is at most
-//!   [`MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES`]
-//!   (`nonlinear_mediation.export_budget_exceeded`); the estimate stays available in memory.
+//!   whole artifact fits the export budget (`nonlinear_mediation.export_budget_exceeded`); the
+//!   estimate stays available in memory. [`NonlinearMediationArtifact::to_bytes`] applies no
+//!   fixed ceiling.
 //! * **Replay:** a re-estimation needs the rows.
 //!   [`NonlinearMediationArtifact::to_bytes_digest_bound`] exports the record without them,
 //!   bound to the dataset by its digest (`identity.data_id`);
@@ -65,7 +65,10 @@ pub const NONLINEAR_MEDIATION_ARTIFACT_VERSION: u16 = 1;
 pub const NONLINEAR_MEDIATION_ARTIFACT_FEATURE: &str = "nonlinear_mediation_v1";
 /// Most bootstrap replicates a producer may request and a consumer will replay.
 pub const NONLINEAR_MEDIATION_ARTIFACT_MAX_BOOTSTRAP: u32 = 2_000;
-/// Most bytes an artifact may occupy: the largest export budget, enforced on consumption.
+/// The default ceiling on the bytes of an artifact read without an execution context
+/// ([`NonlinearMediationArtifact::from_bytes`]). [`NonlinearMediationArtifact::from_bytes_with`]
+/// admits the bytes against the context's memory limit instead, so the caller raises the ceiling
+/// there; a writer applies no fixed ceiling.
 pub const MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Inference claim of the artifact: point estimates and diagnostics, no interval.
 pub const NONLINEAR_MEDIATION_ARTIFACT_CLAIM: &str = "point_with_diagnostics";
@@ -730,7 +733,7 @@ pub fn encode_parts(
     data: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, NonlinearMediationArtifactError> {
-    encode_parts_impl(meta, data, artifact_id, MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES)
+    encode_parts_impl(meta, data, artifact_id, usize::MAX)
 }
 
 fn encode_parts_impl(
@@ -739,26 +742,21 @@ fn encode_parts_impl(
     artifact_id: &str,
     export_budget: usize,
 ) -> Result<Vec<u8>, NonlinearMediationArtifactError> {
-    // A consumer reads at most the byte cap of uncompressed sections, whatever the container
-    // compresses to; the caller's budget bounds the container itself.
-    let bytes = crate::artifact_codec::encode_sectioned_admitting(
+    // No fixed ceiling applies to the uncompressed sections: a reader's context decides what it
+    // admits, and the caller's budget bounds the container itself.
+    let bytes = crate::artifact_codec::encode_sectioned(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "nonlinear_mediation_point_with_diagnostics_not_measured",
-            max_bytes: MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
         META_SECTION,
         meta,
         &[crate::OutSection { id: DATA_SECTION, content_type: crate::CONTENT_BYTES, bytes: data }],
-        |uncompressed| {
-            admit_export(BUDGET, uncompressed, MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES)
-                .map_err(budget_refusal)
-        },
     )?;
-    admit_export(BUDGET, bytes.len(), export_budget.min(MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES))
-        .map_err(budget_refusal)?;
+    admit_export(BUDGET, bytes.len(), export_budget).map_err(budget_refusal)?;
     Ok(bytes)
 }
 
@@ -774,18 +772,19 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(NonlinearMediationMeta, Vec<u8>), NonlinearMediationArtifactError> {
-    decode_parts_impl(bytes)
+    decode_parts_impl(bytes, MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES)
 }
 
 fn decode_parts_impl(
     bytes: &[u8],
+    ceiling: usize,
 ) -> Result<(NonlinearMediationMeta, Vec<u8>), NonlinearMediationArtifactError> {
     let (meta, parts) = crate::artifact_codec::decode_sectioned::<
         NonlinearMediationArtifactError,
         NonlinearMediationMeta,
     >(
         ARTIFACT_KIND,
-        MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES,
+        ceiling,
         META_SECTION,
         &[DATA_SECTION],
         NONLINEAR_MEDIATION_ARTIFACT_VERSION,
@@ -887,15 +886,15 @@ impl NonlinearMediationArtifact {
 
     /// Serialize through the checksummed sectioned container, embedding the dataset.
     ///
+    /// No fixed ceiling applies; see [`Self::to_bytes_within`] for an export budget.
+    ///
     /// # Errors
-    /// An empty id, an encoding failure or `nonlinear_mediation.export_budget_exceeded` when the
-    /// artifact would exceed [`MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES`].
+    /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, NonlinearMediationArtifactError> {
-        self.to_bytes_within(artifact_id, MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES)
+        self.to_bytes_within(artifact_id, usize::MAX)
     }
 
-    /// Serialize, embedding the dataset, when the whole artifact fits `export_budget` bytes (at
-    /// most [`MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES`]).
+    /// Serialize, embedding the dataset, when the whole artifact fits `export_budget` bytes.
     ///
     /// # Errors
     /// An empty id, an encoding failure or `nonlinear_mediation.export_budget_exceeded`, which
@@ -920,11 +919,12 @@ impl NonlinearMediationArtifact {
     ) -> Result<Vec<u8>, NonlinearMediationArtifactError> {
         let mut meta = self.meta.clone();
         meta.data_binding = Some(DATA_BOUND_BY_DIGEST.to_owned());
-        encode_parts_impl(&meta, &[], artifact_id, MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES)
+        encode_parts_impl(&meta, &[], artifact_id, usize::MAX)
     }
 
-    /// Consume an artifact that embeds its dataset by re-estimation, with no memory limit; see
-    /// [`Self::from_bytes_with`].
+    /// Consume an artifact that embeds its dataset by re-estimation, with no memory limit and the
+    /// format's default byte ceiling [`MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES`]; see
+    /// [`Self::from_bytes_with`], which takes its ceiling from the context.
     ///
     /// `expected` is an identity the consumer retained independently; when given, every
     /// identity field must match it, so a resealed change of premises, configuration, dataset
@@ -938,7 +938,13 @@ impl NonlinearMediationArtifact {
         bytes: &[u8],
         expected: Option<&NonlinearMediationIdentity>,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        Self::from_bytes_with(bytes, expected, None, &unbounded_context())
+        Self::consume(
+            bytes,
+            expected,
+            None,
+            &unbounded_context(),
+            MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES,
+        )
     }
 
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind to
@@ -958,7 +964,9 @@ impl NonlinearMediationArtifact {
         })
     }
 
-    /// Consume an artifact by re-estimation within the replay budget of `ctx`.
+    /// Consume an artifact by re-estimation within the replay budget of `ctx`. The bytes are
+    /// admitted against the memory limit of `ctx`, which sets the largest artifact this call
+    /// reads.
     ///
     /// An artifact that embeds its dataset takes `data = None`. A digest-bound artifact
     /// ([`Self::to_bytes_digest_bound`]) takes the dataset to re-estimate on, and refuses one
@@ -975,7 +983,18 @@ impl NonlinearMediationArtifact {
         data: Option<&MediationDataWire>,
         ctx: &ExecutionContext,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        let (meta, payload) = decode_parts_impl(bytes)?;
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        Self::consume(bytes, expected, data, ctx, ceiling)
+    }
+
+    fn consume(
+        bytes: &[u8],
+        expected: Option<&NonlinearMediationIdentity>,
+        data: Option<&MediationDataWire>,
+        ctx: &ExecutionContext,
+        ceiling: usize,
+    ) -> Result<Self, NonlinearMediationArtifactError> {
+        let (meta, payload) = decode_parts_impl(bytes, ceiling)?;
         let unsupported = NonlinearMediationArtifactError::UnsupportedSemantics;
         crate::artifact_codec::require_markers::<NonlinearMediationArtifactError>(&[
             (meta.feature == NONLINEAR_MEDIATION_ARTIFACT_FEATURE, "feature marker"),
@@ -1164,6 +1183,19 @@ mod retained_tests {
                 &ctx,
                 &support::other(),
             ),
+        );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(
+            NonlinearMediationArtifact::from_bytes_with(&[0u8; 4096], None, None, &ctx).is_err()
         );
     }
 }

@@ -14,7 +14,9 @@ use antecedent_core::{CalibrationBasis, IdentityDomain};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-/// Fixed outer format bound; caller limits can only narrow it.
+/// The default ceiling on the bytes of an envelope decoded without an execution context
+/// ([`decode`]). [`decode_within`] and [`MeasuredInference::consume`] admit the bytes against the
+/// context's memory limit instead; a writer applies no fixed ceiling.
 pub const MAX_MEASURED_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 const MAX_SCALARS: usize = 32;
 const FEATURE: &str = "measured_inference_v1";
@@ -195,6 +197,8 @@ impl MeasuredInference {
         expected: &MeasuredExpectation,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
+        // The envelope is admitted against the context's memory limit before any route reads it.
+        let (_ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
         match expected.route.as_str() {
             "joint_bayesian" => crate::joint_bayesian_transport_artifact::JointBayesianArtifactWire::consume_measured(bytes, expected, crate::joint_bayesian_transport_artifact::JointBayesianConsumeLimits::default(), ctx).map(|(_, _, measured)| measured),
             "learned_joint" => crate::learned_joint_transport_artifact::LearnedJointArtifactWire::consume_measured(bytes, expected, crate::learned_joint_transport_artifact::LearnedJointConsumeLimits::default(), ctx).map(|(_, _, measured)| measured),
@@ -341,13 +345,10 @@ pub fn build_report_for(
     scope: serde_json::Value,
     executions: Vec<ScalarExecution>,
 ) -> Result<MeasuredInferenceReport, IoError> {
-    if executions.is_empty()
-        || executions.len() > MAX_SCALARS
-        || source.len() > MAX_MEASURED_ARTIFACT_BYTES
-    {
+    if executions.is_empty() || executions.len() > MAX_SCALARS {
         return Err(refusal(
             "measured_inference.bounds_exceeded",
-            "source/scalar count exceeds native measured bounds",
+            "scalar count exceeds native measured bounds",
         ));
     }
     let level = executions[0].basis.level;
@@ -400,10 +401,10 @@ pub fn build_report_for(
 
 /// Encode readable DTOs without constructing any native inference authority.
 /// # Errors
-/// Invalid identities, canonical serialization failure or the fixed byte bound.
+/// Invalid identities or canonical serialization failure. No fixed byte ceiling applies: the
+/// reader's context decides what it admits.
 pub fn encode_report(source: &[u8], report: &MeasuredInferenceReport) -> Result<Vec<u8>, IoError> {
-    if source.len() > MAX_MEASURED_ARTIFACT_BYTES
-        || report.identity.seal != report_seal(report)?
+    if report.identity.seal != report_seal(report)?
         || report.identity.candidate_digest
             != crate::identity::digest_canonical(IdentityDomain::Claim, source).to_hex()
     {
@@ -412,15 +413,7 @@ pub fn encode_report(source: &[u8], report: &MeasuredInferenceReport) -> Result<
             "readable source/report identity is invalid",
         ));
     }
-    let bytes =
-        crate::to_cbor(&EnvelopeView { version: 1, required_features: [FEATURE], source, report })?;
-    if bytes.len() > MAX_MEASURED_ARTIFACT_BYTES {
-        return Err(refusal(
-            "measured_inference.bounds_exceeded",
-            "measured envelope exceeds 64 MiB",
-        ));
-    }
-    Ok(bytes)
+    crate::to_cbor(&EnvelopeView { version: 1, required_features: [FEATURE], source, report })
 }
 
 #[cfg(test)]
@@ -554,17 +547,40 @@ fn authorize_for(
     Ok(MeasuredInference { report, source: Arc::from(source), bytes: Arc::from(bytes) })
 }
 
-/// Decode an untrusted envelope only. This never grants measured authority.
+/// Decode an untrusted envelope only. This never grants measured authority. The bytes are held
+/// to the format's default ceiling [`MAX_MEASURED_ARTIFACT_BYTES`]; [`decode_within`] raises it
+/// to the memory limit of an execution context.
 /// # Errors
 /// Byte bound, canonical wire, checksum or caller expected-identity mismatch.
 pub fn decode(
     bytes: &[u8],
     expected: &MeasuredExpectation,
 ) -> Result<MeasuredEnvelopeWire, IoError> {
-    if bytes.len() > MAX_MEASURED_ARTIFACT_BYTES {
+    decode_ceiling(bytes, expected, MAX_MEASURED_ARTIFACT_BYTES)
+}
+
+/// [`decode`] under the execution context `ctx`: the bytes are admitted against its memory
+/// limit, which sets the largest envelope this call reads in place of the default ceiling.
+/// # Errors
+/// As [`decode`], and `execution_resource_limit` when the context does not admit the bytes.
+pub fn decode_within(
+    bytes: &[u8],
+    expected: &MeasuredExpectation,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<MeasuredEnvelopeWire, IoError> {
+    let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+    decode_ceiling(bytes, expected, ceiling)
+}
+
+fn decode_ceiling(
+    bytes: &[u8],
+    expected: &MeasuredExpectation,
+    ceiling: usize,
+) -> Result<MeasuredEnvelopeWire, IoError> {
+    if bytes.len() > ceiling {
         return Err(refusal(
             "measured_inference.bounds_exceeded",
-            "measured envelope exceeds 64 MiB",
+            "measured envelope exceeds the byte ceiling",
         ));
     }
     let wire: MeasuredEnvelopeWire = crate::from_cbor(bytes)?;
@@ -836,5 +852,27 @@ mod retained_tests {
                 &support::other(),
             ),
         );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let expected = MeasuredExpectation {
+            route: "adaptive_interval".into(),
+            candidate_digest: String::new(),
+            premises_digest: String::new(),
+            data_digest: String::new(),
+            level: 0.95,
+            scalars: Vec::new(),
+            seal: String::new(),
+        };
+        assert!(decode_within(&[0u8; 4096], &expected, &ctx).is_err());
+        assert!(MeasuredInference::consume(&[0u8; 4096], &expected, &ctx).is_err());
     }
 }

@@ -67,7 +67,9 @@ pub fn adaptive_inference_calibration(spec: &AdaptiveResultSpec) -> &'static str
         }
     })
 }
-/// Most bytes an artifact may occupy.
+/// The default ceiling on the bytes of an artifact read without an execution context
+/// ([`AdaptiveInferenceResultArtifact::decode_unchecked`]). A reader that has a context admits
+/// the bytes against the context's memory limit instead, so the caller raises the ceiling there.
 pub const MAX_ADAPTIVE_INFERENCE_RESULT_BYTES: usize = 256 * 1024 * 1024;
 /// Relative tolerance when comparing a stored value with its recomputation
 /// (`exp`, `ln` and `erfc` may differ in the last bits across platforms).
@@ -871,7 +873,8 @@ fn encode_meta(meta: &AdaptiveResultMeta, artifact_id: &str) -> Result<Vec<u8>, 
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "adaptive_inference_result",
-            max_bytes: MAX_ADAPTIVE_INFERENCE_RESULT_BYTES,
+            // A writer applies no fixed ceiling: the reader's context decides what it admits.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -881,10 +884,10 @@ fn encode_meta(meta: &AdaptiveResultMeta, artifact_id: &str) -> Result<Vec<u8>, 
     )
 }
 
-fn decode_meta(bytes: &[u8]) -> Result<AdaptiveResultMeta, Error> {
+fn decode_meta(bytes: &[u8], ceiling: usize) -> Result<AdaptiveResultMeta, Error> {
     crate::artifact_codec::decode_sectioned(
         ARTIFACT_KIND,
-        MAX_ADAPTIVE_INFERENCE_RESULT_BYTES,
+        ceiling,
         META_SECTION,
         &[],
         ADAPTIVE_INFERENCE_RESULT_ARTIFACT_VERSION,
@@ -1028,17 +1031,20 @@ impl AdaptiveInferenceResultArtifact {
         artifact.measure_checked_interval(bytes)
     }
 
-    /// Consume an artifact by replay and recomputation.
+    /// Consume an artifact by replay and recomputation. The bytes are admitted against the
+    /// memory limit of `ctx`, which sets the largest artifact this call reads.
     ///
     /// # Errors
     /// Corruption, another major version, a contract refusal, a result that
-    /// does not replay, or an identity that does not match the retained one.
+    /// does not replay, an identity that does not match the retained one, or bytes the
+    /// context does not admit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
-        check(&decode_meta(bytes)?, expected_identity, ctx)
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        check(&decode_meta(bytes, ceiling)?, expected_identity, ctx)
     }
 
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind to
@@ -1084,7 +1090,7 @@ impl AdaptiveInferenceResultArtifact {
     /// Corruption, an unsupported layout or version.
     #[doc(hidden)]
     pub fn decode_unchecked(bytes: &[u8]) -> Result<AdaptiveResultMeta, Error> {
-        decode_meta(bytes)
+        decode_meta(bytes, MAX_ADAPTIVE_INFERENCE_RESULT_BYTES)
     }
 }
 

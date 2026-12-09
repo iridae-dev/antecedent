@@ -16,7 +16,9 @@ use thiserror::Error;
 
 const KIND: &str = "cyclic_equilibrium";
 const SECTION: &str = "cyclic_equilibrium_v1";
-/// Maximum logical/container bytes accepted by this family.
+/// The default ceiling on the logical or container bytes a caller that holds no execution context
+/// admits (an input gate before a request reaches a reader). Every reader that takes a context
+/// admits the bytes against the context's memory limit instead; a writer applies no fixed ceiling.
 pub const MAX_CYCLIC_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 
 /// Optional model-fitting stage; all rows are independent equilibrium replicates
@@ -170,9 +172,6 @@ impl CyclicExecutionRequest {
     pub fn identity(&self) -> Result<String, CyclicArtifactError> {
         self.check_limits()?;
         let bytes = serde_json::to_vec(self).map_err(invalid)?;
-        if bytes.len() > MAX_CYCLIC_ARTIFACT_BYTES {
-            return Err(invalid("request byte limit"));
-        }
         Ok(CanonicalWriter::digest_bytes_hex("antecedent.cyclic_equilibrium.request.v1", &bytes))
     }
 
@@ -346,14 +345,13 @@ fn encode_report(
     let _encoding =
         ctx.acquire_admission(0, bytes_quote).map_err(CyclicArtifactError::Admission)?;
     let bytes = serde_json::to_vec(&record).map_err(invalid)?;
-    if bytes.len() > MAX_CYCLIC_ARTIFACT_BYTES {
-        return Err(invalid("logical section byte limit"));
-    }
     let container = crate::encode_container(
         &crate::ArtifactContainer {
             kind: KIND,
             note: "model_conditional_calibration_not_measured",
-            max_bytes: MAX_CYCLIC_ARTIFACT_BYTES,
+            // A writer applies no fixed ceiling: the encoding admission above holds the bytes
+            // against the context's memory limit, and the reader's context decides what it admits.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -597,21 +595,22 @@ impl PreparedCyclicExecution {
     }
 }
 
-/// Count a bounded logical payload without allocating its serialized representation.
+/// Count a bounded logical payload without allocating its serialized representation. The bound is
+/// the memory limit of `ctx`.
 /// # Errors
-/// Cancellation, serialization failure, or the cyclic logical byte limit.
+/// Cancellation, serialization failure, or the context's byte ceiling.
 pub fn cyclic_serialized_size<T: Serialize>(
     value: &T,
     ctx: &ExecutionContext,
 ) -> Result<usize, CyclicArtifactError> {
-    struct Counter<'a>(usize, &'a ExecutionContext);
+    struct Counter<'a>(usize, &'a ExecutionContext, usize);
     impl std::io::Write for Counter<'_> {
         fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
             if self.1.cancellation.is_cancelled() {
                 return Err(std::io::Error::other("cancelled"));
             }
             self.0 = self.0.saturating_add(bytes.len());
-            if self.0 > MAX_CYCLIC_ARTIFACT_BYTES {
+            if self.0 > self.2 {
                 return Err(std::io::Error::other("cyclic logical byte limit"));
             }
             Ok(bytes.len())
@@ -620,7 +619,8 @@ pub fn cyclic_serialized_size<T: Serialize>(
             Ok(())
         }
     }
-    let mut counter = Counter(0, ctx);
+    let mut counter =
+        Counter(0, ctx, antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx));
     serde_json::to_writer(&mut counter, value).map_err(invalid)?;
     Ok(counter.0)
 }
@@ -633,7 +633,8 @@ pub fn cyclic_decode_admission(
     bytes: &[u8],
     ctx: &ExecutionContext,
 ) -> Result<antecedent_core::execution::AdmissionLease, CyclicArtifactError> {
-    if bytes.len() < 16 || bytes.len() > MAX_CYCLIC_ARTIFACT_BYTES {
+    let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+    if bytes.len() < 16 || bytes.len() > ceiling {
         return Err(invalid("cyclic container byte limit or framing"));
     }
     let manifest_len = u32::from_le_bytes(bytes[12..16].try_into().map_err(invalid)?) as usize;
@@ -647,7 +648,7 @@ pub fn cyclic_decode_admission(
     let logical = reader.manifest().sections.iter().try_fold(0u64, |sum, section| {
         sum.checked_add(section.uncompressed_size).ok_or_else(|| invalid("logical size overflow"))
     })?;
-    if logical > MAX_CYCLIC_ARTIFACT_BYTES as u64 {
+    if logical > ceiling as u64 {
         return Err(invalid("cyclic logical byte limit"));
     }
     drop(reader);
@@ -704,11 +705,12 @@ pub fn consume_cyclic_artifact_with_request(
     expected_identity: &str,
     ctx: &ExecutionContext,
 ) -> Result<(CyclicExecutionRequest, CyclicExecutionReport), CyclicArtifactError> {
-    if bytes.len() > MAX_CYCLIC_ARTIFACT_BYTES || expected_identity.len() != 64 {
+    let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+    if bytes.len() > ceiling || expected_identity.len() != 64 {
         return Err(invalid("byte limit or expected identity"));
     }
     let _retention = cyclic_decode_admission(bytes, ctx)?;
-    let parts = crate::decode_container(KIND, MAX_CYCLIC_ARTIFACT_BYTES, &[SECTION], bytes)
+    let parts = crate::decode_container(KIND, ceiling, &[SECTION], bytes)
         .map_err(|e| invalid(e.into_io("cyclic artifact layout")))?;
     let payload = parts.first().ok_or_else(|| invalid("missing section"))?;
     let mut record: Record = serde_json::from_slice(payload).map_err(invalid)?;
@@ -830,7 +832,7 @@ mod tests {
             &crate::ArtifactContainer {
                 kind: KIND,
                 note: "compression-budget",
-                max_bytes: MAX_CYCLIC_ARTIFACT_BYTES,
+                max_bytes: usize::MAX,
                 artifact_id: "budget",
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -922,7 +924,7 @@ mod tests {
             &crate::ArtifactContainer {
                 kind: KIND,
                 note: "tampered",
-                max_bytes: MAX_CYCLIC_ARTIFACT_BYTES,
+                max_bytes: usize::MAX,
                 artifact_id: "fit",
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -993,5 +995,16 @@ mod retained_tests {
                 &support::other(),
             ),
         );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(consume_cyclic_artifact(&[0u8; 4096], &"0".repeat(64), &ctx).is_err());
     }
 }

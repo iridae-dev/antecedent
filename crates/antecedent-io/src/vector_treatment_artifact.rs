@@ -77,7 +77,10 @@ pub const VECTOR_TREATMENT_ARTIFACT_FEATURE: &str = "vector_treatment_v1";
 pub fn vector_treatment_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("design_based.vector_treatment_fit")
 }
-/// Most bytes an artifact may occupy: the largest export budget, enforced on consumption.
+/// The default ceiling on the bytes of an artifact read without an execution context
+/// ([`VectorTreatmentArtifact::from_bytes`]). [`VectorTreatmentArtifact::from_bytes_with`] admits
+/// the bytes against the context's memory limit instead, so the caller raises the ceiling there;
+/// a writer applies no fixed ceiling.
 pub const MAX_VECTOR_TREATMENT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Row count the legacy robust-covariance `rows` replay format was originally written for. It
 /// is no longer applied: a declared row count must match the stored numbers exactly (so the
@@ -758,7 +761,7 @@ pub fn encode_parts(
     numbers: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
-    encode_parts_impl(meta, numbers, artifact_id, MAX_VECTOR_TREATMENT_ARTIFACT_BYTES)
+    encode_parts_impl(meta, numbers, artifact_id, usize::MAX)
 }
 
 fn encode_parts_impl(
@@ -767,13 +770,13 @@ fn encode_parts_impl(
     artifact_id: &str,
     export_budget: usize,
 ) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
-    // A consumer reads at most the byte cap of uncompressed sections, whatever the container
-    // compresses to; the caller's budget bounds the container itself.
-    let bytes = crate::artifact_codec::encode_sectioned_admitting(
+    // No fixed ceiling applies to the uncompressed sections: a reader's context decides what it
+    // admits, and the caller's budget bounds the container itself.
+    let bytes = crate::artifact_codec::encode_sectioned(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "vector_treatment_wald_not_measured",
-            max_bytes: MAX_VECTOR_TREATMENT_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -784,13 +787,8 @@ fn encode_parts_impl(
             content_type: crate::CONTENT_BYTES,
             bytes: numbers,
         }],
-        |uncompressed| {
-            admit_export(BUDGET, uncompressed, MAX_VECTOR_TREATMENT_ARTIFACT_BYTES)
-                .map_err(budget_refusal)
-        },
     )?;
-    admit_export(BUDGET, bytes.len(), export_budget.min(MAX_VECTOR_TREATMENT_ARTIFACT_BYTES))
-        .map_err(budget_refusal)?;
+    admit_export(BUDGET, bytes.len(), export_budget).map_err(budget_refusal)?;
     Ok(bytes)
 }
 
@@ -806,18 +804,19 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(VectorTreatmentMeta, Vec<u8>), VectorTreatmentArtifactError> {
-    decode_parts_impl(bytes)
+    decode_parts_impl(bytes, MAX_VECTOR_TREATMENT_ARTIFACT_BYTES)
 }
 
 fn decode_parts_impl(
     bytes: &[u8],
+    ceiling: usize,
 ) -> Result<(VectorTreatmentMeta, Vec<u8>), VectorTreatmentArtifactError> {
     let (meta, parts) = crate::artifact_codec::decode_sectioned::<
         VectorTreatmentArtifactError,
         VectorTreatmentMeta,
     >(
         ARTIFACT_KIND,
-        MAX_VECTOR_TREATMENT_ARTIFACT_BYTES,
+        ceiling,
         META_SECTION,
         &[NUMBERS_SECTION],
         VECTOR_TREATMENT_ARTIFACT_VERSION,
@@ -890,6 +889,15 @@ impl BudgetedTreatmentArtifact for VectorTreatmentArtifact {
         ctx: &ExecutionContext,
     ) -> Result<Self, VectorTreatmentArtifactError> {
         Self::from_bytes_with(bytes, expected, ctx)
+    }
+
+    fn from_bytes_ceiling(
+        bytes: &[u8],
+        expected: Option<&VectorTreatmentIdentity>,
+        ctx: &ExecutionContext,
+        ceiling: usize,
+    ) -> Result<Self, VectorTreatmentArtifactError> {
+        Self::consume(bytes, expected, ctx, ceiling)
     }
 }
 
@@ -1044,15 +1052,15 @@ impl VectorTreatmentArtifact {
 
     /// Serialize through the checksummed sectioned container.
     ///
+    /// No fixed ceiling applies; see [`Self::to_bytes_within`] for an export budget.
+    ///
     /// # Errors
-    /// An empty id, an encoding failure or `vector_treatment.export_budget_exceeded` when the
-    /// artifact would exceed [`MAX_VECTOR_TREATMENT_ARTIFACT_BYTES`].
+    /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
         <Self as BudgetedTreatmentArtifact>::to_bytes(self, artifact_id)
     }
 
-    /// Serialize when the whole artifact fits `export_budget` bytes (at most
-    /// [`MAX_VECTOR_TREATMENT_ARTIFACT_BYTES`]).
+    /// Serialize when the whole artifact fits `export_budget` bytes.
     ///
     /// # Errors
     /// An empty id, an encoding failure or `vector_treatment.export_budget_exceeded`, which names
@@ -1065,7 +1073,8 @@ impl VectorTreatmentArtifact {
         encode_parts_impl(&self.meta, &reals_to_bytes(&self.numbers), artifact_id, export_budget)
     }
 
-    /// Consume an artifact by recomputation, with no memory limit; see [`Self::from_bytes_with`].
+    /// Consume an artifact by recomputation, with no memory limit and the format's default byte
+    /// ceiling [`MAX_VECTOR_TREATMENT_ARTIFACT_BYTES`]; see [`Self::from_bytes_with`], which takes its ceiling from the context.
     ///
     /// `expected` is an identity the consumer retained independently (for example from the
     /// producer's result); when given, every identity field must match it, so a resealed change
@@ -1100,7 +1109,9 @@ impl VectorTreatmentArtifact {
         })
     }
 
-    /// Consume an artifact by recomputation within the replay budget of `ctx`.
+    /// Consume an artifact by recomputation within the replay budget of `ctx`. The bytes are
+    /// admitted against the memory limit of `ctx`, which sets the largest artifact this call
+    /// reads.
     ///
     /// # Errors
     /// The refusals of [`Self::from_bytes`], `vector_treatment.memory_budget_exceeded` and
@@ -1110,7 +1121,17 @@ impl VectorTreatmentArtifact {
         expected: Option<&VectorTreatmentIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        let (meta, raw) = decode_parts_impl(bytes)?;
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        Self::consume(bytes, expected, ctx, ceiling)
+    }
+
+    fn consume(
+        bytes: &[u8],
+        expected: Option<&VectorTreatmentIdentity>,
+        ctx: &ExecutionContext,
+        ceiling: usize,
+    ) -> Result<Self, VectorTreatmentArtifactError> {
+        let (meta, raw) = decode_parts_impl(bytes, ceiling)?;
         crate::artifact_codec::require_semantics::<VectorTreatmentArtifactError>(
             meta.feature == VECTOR_TREATMENT_ARTIFACT_FEATURE,
             "feature marker",
@@ -1333,5 +1354,16 @@ mod retained_tests {
                 &support::other(),
             ),
         );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(VectorTreatmentArtifact::from_bytes_with(&[0u8; 4096], None, &ctx).is_err());
     }
 }

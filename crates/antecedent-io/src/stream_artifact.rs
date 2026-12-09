@@ -75,12 +75,29 @@ pub struct StreamBounds {
 }
 
 impl StreamBounds {
-    /// Default section cap: 16 MiB.
+    /// Default section cap: 16 MiB, for a reader with no context; [`Self::within`] takes the cap
+    /// from an execution context.
     pub const DEFAULT_MAX_SECTION_BYTES: u64 = 16 * 1024 * 1024;
-    /// Default retained-payload cap: 16 MiB.
+    /// Default retained-payload cap: 16 MiB, for a reader with no context; [`Self::within`]
+    /// takes the cap from an execution context.
     pub const DEFAULT_MAX_RETAINED_BYTES: u64 = 16 * 1024 * 1024;
     /// Default section count cap.
     pub const DEFAULT_MAX_SECTIONS: u32 = 8;
+
+    /// Bounds whose section and retained-payload ceilings are the memory limit of `ctx` instead
+    /// of the defaults, which are the format's ceilings for a reader with no context. The
+    /// section count keeps its default.
+    #[must_use]
+    pub fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
+        let ceiling =
+            u64::try_from(antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx))
+                .unwrap_or(u64::MAX);
+        Self {
+            max_section_bytes: ceiling,
+            max_retained_bytes: ceiling,
+            max_sections: Self::DEFAULT_MAX_SECTIONS,
+        }
+    }
 }
 
 impl Default for StreamBounds {

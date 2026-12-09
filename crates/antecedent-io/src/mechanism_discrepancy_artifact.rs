@@ -52,7 +52,9 @@ pub fn mechanism_discrepancy_calibration() -> &'static str {
         "propagation_chain.mechanism_discrepancy_diagnostic",
     )
 }
-/// Most bytes an artifact may occupy, enforced on export and on consumption.
+/// The default ceiling on the bytes of an artifact read without an execution context
+/// ([`MechanismDiscrepancyArtifact::from_bytes`]). [`MechanismDiscrepancyArtifact::from_bytes_within`] raises it to the
+/// context's memory limit; a writer applies no fixed ceiling.
 pub const MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::MECHANISM_DISCREPANCY;
@@ -618,7 +620,8 @@ fn encode_parts_impl(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "mechanism_discrepancy_wald_not_measured_never_certifies_invariance",
-            max_bytes: MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES,
+            // A writer applies no fixed ceiling: the reader decides what it admits.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -644,18 +647,19 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(MechanismDiscrepancyMeta, Vec<u8>), MechanismDiscrepancyArtifactError> {
-    decode_parts_impl(bytes)
+    decode_parts_impl(bytes, MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES)
 }
 
 fn decode_parts_impl(
     bytes: &[u8],
+    ceiling: usize,
 ) -> Result<(MechanismDiscrepancyMeta, Vec<u8>), MechanismDiscrepancyArtifactError> {
     let (meta, parts) = crate::artifact_codec::decode_sectioned::<
         MechanismDiscrepancyArtifactError,
         MechanismDiscrepancyMeta,
     >(
         ARTIFACT_KIND,
-        MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES,
+        ceiling,
         META_SECTION,
         &[NUMBERS_SECTION],
         MECHANISM_DISCREPANCY_ARTIFACT_VERSION,
@@ -816,7 +820,31 @@ impl MechanismDiscrepancyArtifact {
         bytes: &[u8],
         expected: Option<&MechanismDiscrepancyIdentity>,
     ) -> Result<Self, MechanismDiscrepancyArtifactError> {
-        let (meta, numbers) = decode_parts_impl(bytes)?;
+        Self::consume(bytes, expected, MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] under the execution context `ctx`: the bytes are admitted against its
+    /// memory limit, which sets the largest artifact this call reads in place of the format's
+    /// default ceiling.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and `execution_resource_limit` when the context does not admit
+    /// the bytes.
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        expected: Option<&MechanismDiscrepancyIdentity>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, MechanismDiscrepancyArtifactError> {
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        Self::consume(bytes, expected, ceiling)
+    }
+
+    fn consume(
+        bytes: &[u8],
+        expected: Option<&MechanismDiscrepancyIdentity>,
+        ceiling: usize,
+    ) -> Result<Self, MechanismDiscrepancyArtifactError> {
+        let (meta, numbers) = decode_parts_impl(bytes, ceiling)?;
         check_semantics(&meta)?;
         let request = request_of(&meta, &numbers)?;
         let computed = compute(&request)?;
@@ -874,5 +902,17 @@ mod retained_tests {
                 &support::other(),
             ),
         );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(MechanismDiscrepancyArtifact::from_bytes_within(&[0u8; 4096], None, &ctx).is_err());
     }
 }

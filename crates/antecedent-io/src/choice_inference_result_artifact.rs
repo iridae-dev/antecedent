@@ -52,7 +52,9 @@ pub const CHOICE_INFERENCE_RESULT_ARTIFACT_FEATURE: &str = "choice_inference_res
 pub fn choice_inference_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("design_based.choice_result_interval")
 }
-/// Most bytes an artifact may occupy.
+/// The default ceiling on the bytes of an artifact read without an execution context
+/// ([`ChoiceInferenceResultArtifact::decode_unchecked`]). A reader that has a context admits the
+/// bytes against the context's memory limit instead, so the caller raises the ceiling there.
 pub const MAX_CHOICE_INFERENCE_RESULT_BYTES: usize = 256 * 1024 * 1024;
 /// Relative tolerance when comparing a stored value with its recomputation.
 pub const CHOICE_RESULT_REPLAY_TOLERANCE: f64 = 1e-9;
@@ -852,7 +854,8 @@ pub fn retained_choice_source_from_artifact(
         .ok_or_else(|| malformed("retained posterior admission size overflow"))?;
     let _lease =
         ctx.acquire_admission(0, quote).map_err(|error| source_admission_error(ctx, error))?;
-    let meta = decode_meta(bytes)?;
+    let meta =
+        decode_meta(bytes, antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx))?;
     let source = check(&meta, Some(expected_identity), ctx)?;
     let ChoiceResultSpec::Posterior { look } = source.spec() else {
         return Err(malformed("a retained choice source requires a pooled posterior result"));
@@ -958,7 +961,10 @@ pub fn verify_retained_choice_sources(
             .ok_or_else(|| malformed("retained posterior admission size overflow"))?;
         let _lease =
             ctx.acquire_admission(0, quote).map_err(|error| source_admission_error(ctx, error))?;
-        let meta = decode_meta(&proof.artifact)?;
+        let meta = decode_meta(
+            &proof.artifact,
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx),
+        )?;
         if reals(&meta.declaration.initial_prior_bits) != target.initial_prior {
             return Err(malformed("retained posterior and target must have the same base prior"));
         }
@@ -983,7 +989,8 @@ fn encode_meta(meta: &ChoiceResultMeta, artifact_id: &str) -> Result<Vec<u8>, Er
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "choice_inference_result",
-            max_bytes: MAX_CHOICE_INFERENCE_RESULT_BYTES,
+            // A writer applies no fixed ceiling: the reader's context decides what it admits.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -993,10 +1000,10 @@ fn encode_meta(meta: &ChoiceResultMeta, artifact_id: &str) -> Result<Vec<u8>, Er
     )
 }
 
-fn decode_meta(bytes: &[u8]) -> Result<ChoiceResultMeta, Error> {
+fn decode_meta(bytes: &[u8], ceiling: usize) -> Result<ChoiceResultMeta, Error> {
     crate::artifact_codec::decode_sectioned(
         ARTIFACT_KIND,
-        MAX_CHOICE_INFERENCE_RESULT_BYTES,
+        ceiling,
         META_SECTION,
         &[],
         CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION,
@@ -1137,17 +1144,19 @@ impl ChoiceInferenceResultArtifact {
         artifact.measure_checked_interval(bytes, ctx)
     }
 
-    /// Consume an artifact by replay and recomputation.
+    /// Consume an artifact by replay and recomputation. The bytes are admitted against the
+    /// memory limit of `ctx`, which sets the largest artifact this call reads.
     ///
     /// # Errors
-    /// Corruption, another major version, a contract refusal, a result that does not replay, or
-    /// an identity that does not match the retained one.
+    /// Corruption, another major version, a contract refusal, a result that does not replay, an
+    /// identity that does not match the retained one, or bytes the context does not admit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
-        check(&decode_meta(bytes)?, expected_identity, ctx)
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        check(&decode_meta(bytes, ceiling)?, expected_identity, ctx)
     }
 
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind to
@@ -1193,7 +1202,7 @@ impl ChoiceInferenceResultArtifact {
     /// Corruption, an unsupported layout or version.
     #[doc(hidden)]
     pub fn decode_unchecked(bytes: &[u8]) -> Result<ChoiceResultMeta, Error> {
-        decode_meta(bytes)
+        decode_meta(bytes, MAX_CHOICE_INFERENCE_RESULT_BYTES)
     }
 }
 

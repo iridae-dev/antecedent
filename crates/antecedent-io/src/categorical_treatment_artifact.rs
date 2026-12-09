@@ -115,7 +115,10 @@ pub const CATEGORICAL_TREATMENT_ARTIFACT_FEATURE: &str = "categorical_treatment_
 pub fn categorical_treatment_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("design_based.categorical_treatment_declared")
 }
-/// Most bytes an artifact may occupy: the largest export budget, enforced on consumption.
+/// The default ceiling on the bytes of an artifact read without an execution context
+/// ([`CategoricalTreatmentArtifact::from_bytes`]). [`CategoricalTreatmentArtifact::from_bytes_with`]
+/// admits the bytes against the context's memory limit instead, so the caller raises the ceiling
+/// there; a writer applies no fixed ceiling.
 pub const MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Most rows a legacy robust-covariance `rows` replay artifact may carry. Sealing no longer
 /// embeds rows, so this bounds only the consumption of artifacts that already do.
@@ -1036,7 +1039,7 @@ pub fn encode_parts(
     numbers: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, CategoricalTreatmentArtifactError> {
-    encode_parts_impl(meta, numbers, artifact_id, MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES)
+    encode_parts_impl(meta, numbers, artifact_id, usize::MAX)
 }
 
 fn encode_parts_impl(
@@ -1045,13 +1048,13 @@ fn encode_parts_impl(
     artifact_id: &str,
     export_budget: usize,
 ) -> Result<Vec<u8>, CategoricalTreatmentArtifactError> {
-    // A consumer reads at most the byte cap of uncompressed sections, whatever the container
-    // compresses to; the caller's budget bounds the container itself.
-    let bytes = crate::artifact_codec::encode_sectioned_admitting(
+    // No fixed ceiling applies to the uncompressed sections: a reader's context decides what it
+    // admits, and the caller's budget bounds the container itself.
+    let bytes = crate::artifact_codec::encode_sectioned(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "categorical_treatment_wald_not_measured",
-            max_bytes: MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -1062,13 +1065,8 @@ fn encode_parts_impl(
             content_type: crate::CONTENT_BYTES,
             bytes: numbers,
         }],
-        |uncompressed| {
-            admit_export(BUDGET, uncompressed, MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES)
-                .map_err(budget_refusal)
-        },
     )?;
-    admit_export(BUDGET, bytes.len(), export_budget.min(MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES))
-        .map_err(budget_refusal)?;
+    admit_export(BUDGET, bytes.len(), export_budget).map_err(budget_refusal)?;
     Ok(bytes)
 }
 
@@ -1084,18 +1082,19 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(CategoricalTreatmentMeta, Vec<u8>), CategoricalTreatmentArtifactError> {
-    decode_parts_impl(bytes)
+    decode_parts_impl(bytes, MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES)
 }
 
 fn decode_parts_impl(
     bytes: &[u8],
+    ceiling: usize,
 ) -> Result<(CategoricalTreatmentMeta, Vec<u8>), CategoricalTreatmentArtifactError> {
     let (meta, parts) = crate::artifact_codec::decode_sectioned::<
         CategoricalTreatmentArtifactError,
         CategoricalTreatmentMeta,
     >(
         ARTIFACT_KIND,
-        MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES,
+        ceiling,
         META_SECTION,
         &[NUMBERS_SECTION],
         CATEGORICAL_TREATMENT_ARTIFACT_VERSION,
@@ -1179,6 +1178,21 @@ impl BudgetedTreatmentArtifact for CategoricalTreatmentArtifact {
         ctx: &ExecutionContext,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
         Self::from_bytes_with(bytes, expected, ctx)
+    }
+
+    fn from_bytes_ceiling(
+        bytes: &[u8],
+        expected: Option<&CategoricalTreatmentIdentity>,
+        ctx: &ExecutionContext,
+        ceiling: usize,
+    ) -> Result<Self, CategoricalTreatmentArtifactError> {
+        Self::consume(
+            bytes,
+            expected,
+            ctx,
+            antecedent_io_core::distribution_replay::MAX_REPLAY_OPERATIONS,
+            ceiling,
+        )
     }
 }
 
@@ -1427,9 +1441,10 @@ impl CategoricalTreatmentArtifact {
 
     /// Serialize through the checksummed sectioned container.
     ///
+    /// No fixed ceiling applies; see [`Self::to_bytes_within`] for an export budget.
+    ///
     /// # Errors
-    /// An empty id, an encoding failure or `categorical_treatment.export_budget_exceeded` when
-    /// the artifact would exceed [`MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES`].
+    /// An empty id or an encoding failure.
     pub fn to_bytes(
         &self,
         artifact_id: &str,
@@ -1437,8 +1452,7 @@ impl CategoricalTreatmentArtifact {
         <Self as BudgetedTreatmentArtifact>::to_bytes(self, artifact_id)
     }
 
-    /// Serialize when the whole artifact fits `export_budget` bytes (at most
-    /// [`MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES`]).
+    /// Serialize when the whole artifact fits `export_budget` bytes.
     ///
     /// # Errors
     /// An empty id, an encoding failure or `categorical_treatment.export_budget_exceeded`, which
@@ -1451,8 +1465,8 @@ impl CategoricalTreatmentArtifact {
         encode_parts_impl(&self.meta, &reals_to_bytes(&self.numbers), artifact_id, export_budget)
     }
 
-    /// Consume an artifact by recomputation, with no memory limit; see
-    /// [`Self::from_bytes_with`].
+    /// Consume an artifact by recomputation, with no memory limit and the format's default byte
+    /// ceiling [`MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES`]; see [`Self::from_bytes_with`], which takes its ceiling from the context.
     ///
     /// `expected` is an identity the consumer retained independently; when given, every identity
     /// field must match it, so a resealed change of level order, reference, scale, family,
@@ -1486,7 +1500,9 @@ impl CategoricalTreatmentArtifact {
         })
     }
 
-    /// Consume an artifact by recomputation within the replay budget of `ctx`.
+    /// Consume an artifact by recomputation within the replay budget of `ctx`. The bytes are
+    /// admitted against the memory limit of `ctx`, which sets the largest artifact this call
+    /// reads.
     ///
     /// # Errors
     /// The refusals of [`Self::from_bytes`], `categorical_treatment.memory_budget_exceeded` and
@@ -1534,7 +1550,18 @@ impl CategoricalTreatmentArtifact {
         ctx: &ExecutionContext,
         max_replay_operations: usize,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        let (meta, raw) = decode_parts_impl(bytes)?;
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        Self::consume(bytes, expected, ctx, max_replay_operations, ceiling)
+    }
+
+    fn consume(
+        bytes: &[u8],
+        expected: Option<&CategoricalTreatmentIdentity>,
+        ctx: &ExecutionContext,
+        max_replay_operations: usize,
+        ceiling: usize,
+    ) -> Result<Self, CategoricalTreatmentArtifactError> {
+        let (meta, raw) = decode_parts_impl(bytes, ceiling)?;
         crate::artifact_codec::require_semantics::<CategoricalTreatmentArtifactError>(
             meta.feature == CATEGORICAL_TREATMENT_ARTIFACT_FEATURE,
             "feature marker",
@@ -1964,5 +1991,16 @@ mod retained_tests {
                 &support::other(),
             ),
         );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(CategoricalTreatmentArtifact::from_bytes_with(&[0u8; 4096], None, &ctx).is_err());
     }
 }
