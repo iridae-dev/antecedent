@@ -11,11 +11,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "test scaffolding compares closed-form constants and keeps one scenario per body"
-)]
+#![allow(clippy::too_many_lines, reason = "test scaffolding keeps one scenario per body")]
 
 use std::sync::Arc;
 
@@ -387,7 +383,7 @@ fn heterogeneous_data(confounded: bool, z1_scale: usize) -> (TabularData, f64) {
     let (mut t, mut y, mut z) = (Vec::new(), Vec::new(), Vec::new());
     for _ in 0..20 {
         for (zi, ti, count) in counts {
-            let copies = if zi == 1.0 { z1_scale } else { 1 };
+            let copies = if zi.to_bits() == 1.0_f64.to_bits() { z1_scale } else { 1 };
             for row in 0..(count * copies) {
                 let epsilon = if row % 2 == 0 { -0.2 } else { 0.2 };
                 t.push(ti);

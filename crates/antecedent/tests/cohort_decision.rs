@@ -466,7 +466,10 @@ fn a_compact_linear_model_carries_the_uncalibrated_variance_diagnostic_only() {
     assert!(!source.is_native());
     let refused = cohort_decision_input("c", &source, TrustRequirement::Native).err().unwrap();
     assert!(
-        format!("{refused:?}").contains("NativeRequired"),
+        matches!(
+            refused,
+            antecedent_design::composition_boundary::BoundaryError::NativeRequired { .. }
+        ),
         "a declared model is refused as non-native: {refused:?}"
     );
     assert_eq!(

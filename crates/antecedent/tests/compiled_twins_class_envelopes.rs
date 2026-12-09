@@ -32,8 +32,7 @@
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
-    reason = "test fixtures: small exact indices, levels and enumerated probabilities; weights are compared by their bits"
+    reason = "test fixtures: small exact indices, levels and enumerated probabilities"
 )]
 
 #[path = "fixtures_common/mod.rs"]

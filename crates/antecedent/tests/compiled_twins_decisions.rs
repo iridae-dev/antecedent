@@ -13,8 +13,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use antecedent::{BoundDecisionContract, JointScenarioCarrier, PreparedStudy, RefuteSuite, Study};
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, SearchStop, VariableId};
@@ -285,8 +283,14 @@ fn an_incomplete_scenario_set_keeps_the_direct_numbers_and_withholds_the_verdict
             d.range.map(|(lo, hi)| (lo.to_bits(), hi.to_bits()))
         );
     }
-    assert_eq!(compiled.decision().robust.unidentified_mass, direct.robust.unidentified_mass);
-    assert_eq!(compiled.decision().robust.evaluated_mass, direct.robust.evaluated_mass);
+    assert_eq!(
+        compiled.decision().robust.unidentified_mass.to_bits(),
+        direct.robust.unidentified_mass.to_bits()
+    );
+    assert_eq!(
+        compiled.decision().robust.evaluated_mass.to_bits(),
+        direct.robust.evaluated_mass.to_bits()
+    );
 }
 
 #[test]

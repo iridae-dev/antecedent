@@ -12,8 +12,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use antecedent::analysis::Study;
 use antecedent::inference::metropolis::MetropolisOptions;
 use antecedent_core::{ExecutionContext, RngFactory};

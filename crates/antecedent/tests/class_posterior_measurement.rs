@@ -120,7 +120,10 @@ fn run(seed: u64) -> (Study, StudyResult) {
 fn assert_shape(result: &StudyResult) {
     assert!(result.diagnostics.iter().any(|d| {
         d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-            && d.message.contains(StructuralAggregationPolicy::SameEstimandWeightedMean.as_str())
+            && d.fields.iter().any(|(k, v)| {
+                k.as_ref() == "policy"
+                    && v.as_ref() == StructuralAggregationPolicy::SameEstimandWeightedMean.as_str()
+            })
     }));
     assert!(
         result

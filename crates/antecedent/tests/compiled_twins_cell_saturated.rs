@@ -12,11 +12,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "the bits are compared exactly and the fixtures build columns from small counts"
-)]
+#![allow(clippy::cast_precision_loss, reason = "the fixtures build columns from small counts")]
 
 use std::sync::Arc;
 

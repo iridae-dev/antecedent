@@ -2,7 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{BayesianConfig, ClassPrior, InferenceMode, RefuteSuite, Study};
+use antecedent::{BayesianConfig, CausalError, ClassPrior, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{ExecutionContext, Lag, TemporalEffectQuery, VariableId};
 use antecedent_data::TimeSeriesData;
 use antecedent_discovery::{GraphPosterior, SamplingSummary};
@@ -39,9 +39,7 @@ fn class_prior_refuses_frequentist() {
         .bootstrap_replicates(0)
         .build()
         .unwrap_err();
-    let message = err.to_string();
-    assert!(message.contains("class_prior"), "{message}");
-    assert!(message.contains("enumeration"), "{message}");
+    assert!(matches!(err.peeled(), CausalError::Unsupported { .. }), "{err}");
 }
 
 #[test]
@@ -68,9 +66,7 @@ fn class_prior_conflicts_with_graph_posterior() {
         .bootstrap_replicates(0)
         .build()
         .unwrap_err();
-    let message = err.to_string();
-    assert!(message.contains("conflicting configuration for class_prior"), "{message}");
-    assert!(message.contains("distinct structural-mass contracts"), "{message}");
+    assert!(matches!(err.peeled(), CausalError::Conflict { what: "class_prior", .. }), "{err}");
 }
 
 #[test]
@@ -101,8 +97,8 @@ fn temporal_cpdag_graph_posterior_stays_refused() {
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build();
-    let conflict = both.err().expect("graph and graph_posterior must stay exclusive").to_string();
-    assert!(conflict.contains("both .graph(..) and .graph_posterior(..) were set"), "{conflict}");
+    let conflict = both.err().expect("graph and graph_posterior must stay exclusive");
+    assert!(matches!(conflict.peeled(), CausalError::Conflict { what: "graph", .. }), "{conflict}");
     let err = Study::series(series())
         .graph_posterior(posterior)
         .query(pulse())
@@ -114,8 +110,8 @@ fn temporal_cpdag_graph_posterior_stays_refused() {
         .run(&ExecutionContext::for_tests(1));
     // A stub posterior without lag masks still refuses; completions are not
     // posterior atoms.
-    let refusal = err.expect_err("a stub posterior without lag masks must refuse").to_string();
-    assert!(refusal.contains("DBN posterior missing per-atom lag masks"), "{refusal}");
+    let refusal = err.expect_err("a stub posterior without lag masks must refuse");
+    assert!(matches!(refusal.peeled(), CausalError::Compile { .. }), "{refusal}");
 }
 
 #[test]

@@ -11,8 +11,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 #[path = "../../antecedent-estimate/tests/common/mod.rs"]
 mod common;
 
