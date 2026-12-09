@@ -56,8 +56,6 @@ The table between the markers below is generated from the records. Prose outside
 | discovery.binary_nested_markov_pilot | max_observed | 6 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
 | structural.nested_markov_posterior | max_iterations | 1000000 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
 | discovery.binary_nested_markov_pilot | max_iterations | 1000000 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
-| temporal.temporal_dependent_interval | max_replicates | 2000 | `crates/antecedent-estimate/src/temporal_dependent_interval.rs` |
-| temporal.temporal_dependent_interval | max_units | 100000 | `crates/antecedent-estimate/src/temporal_dependent_interval.rs` |
 | temporal.temporal_uncertain_initial_state | max_initial_states | 64 | `crates/antecedent-estimate/src/temporal_initial_state.rs` |
 | temporal.temporal_uncertain_initial_state | max_horizon | 2 | `crates/antecedent-io/src/temporal_initial_state_artifact.rs` |
 | temporal.new_period_refresh | max_horizon | 2 | `crates/antecedent-estimate/src/temporal_refresh.rs` |
@@ -317,9 +315,6 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.scientific_bridge_claim | max_propagation_work | 17179869184 | `crates/antecedent-contract/src/bridge/propagation/joint.rs` |
 | propagation_chain.identified_set_bridge | max_joint_event_variables | 64 | `crates/antecedent-contract/src/joint_event_quantity.rs` |
 | propagation_chain.scientific_bridge_claim | max_joint_event_variables | 64 | `crates/antecedent-contract/src/joint_event_quantity.rs` |
-| propagation_chain.recalculation_doubly_robust | max_gbt_trees | 10000 | `crates/antecedent-learn/src/spec.rs` |
-| propagation_chain.recalculation_doubly_robust | max_gbt_depth | 20 | `crates/antecedent-learn/src/spec.rs` |
-| propagation_chain.recalculation_doubly_robust | max_gbt_design_cells | 2147483648 | `crates/antecedent-learn/src/gbt.rs` |
 | propagation_chain.sensitivity_decision | max_scenario_node_evaluations | 268435456 | `crates/antecedent-io-core/src/sensitivity_artifact.rs` |
 | propagation_chain.composition_verifiers | max_family_covariance_dim | 1024 | `crates/antecedent-io-core/src/analysis_result_artifact/validate.rs` |
 | propagation_chain.composition_verifiers | max_response_grid_points | 100000 | `crates/antecedent-io-core/src/contract_section/replay/functional.rs` |

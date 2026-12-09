@@ -2991,7 +2991,7 @@ identity_inputs = ["temporal graph and proof", "sequence and horizon", "populati
 wire_changes = ["Studentized response artifacts bind original unit-score variance and aligned per-replicate standard errors/pivots, full unit panel, estimator, resampling design and all replicate identities. The direct consumer accepts studentized only; failed response percentile/basic runtime paths are retired. The separate checked paired-effect source retains its valid percentile/basic receipt semantics. Original source candidates keep not_measured standing; measured scalar envelopes never rewrite them."]
 compatibility = "The existing point-only sequence result and its estimator_inference_mismatch refusal remain unchanged."
 search = false
-bounds = { cancellation = true, max_replicates = 2000, max_units = 100000 }
+bounds = { cancellation = true }
 refusals = [
   { detail = "temporal_interval.unknown_units" },
   { detail = "temporal_interval.too_few_units" },
@@ -8926,7 +8926,7 @@ identity_inputs = ["graph/query/checked adjustment and causal roles", "complete 
 wire_changes = ["No new receipt version: additive model_fits records final-stage CATE work beside actual nuisance folds and score builds. Existing zero-model receipts retain wire identities. Scores and parent-bound predictors use their existing independently verified codecs."]
 compatibility = "Existing direct DML/DR-Learner and AIPW/cell/adjusted routes preserve their own contracts. Receipt-only state recreates no estimator; explicit supplied raw data refits. PLR, trimming, arbitrary callbacks and unsupported target operations remain unavailable in this adapter. The minimum adapter accepts Linear/Ridge outcome and final-stage learners and Linear/Ridge/Logistic treatment learners; Auto, tree, neural, elastic-net and arbitrary factories remain unsupported."
 search = false
-bounds = { cancellation = true, input_bytes_per_value = 8, max_json_bytes = 1048576, max_gbt_trees = 10000, max_gbt_depth = 20, max_gbt_design_cells = 2147483648 }
+bounds = { cancellation = true, input_bytes_per_value = 8, max_json_bytes = 1048576 }
 surface_rust = ["crates/antecedent/src/analysis/recalc_dr.rs"]
 surface_values = ["CatePrediction", "DrRequest", "DrSession", "DrEstimator", "DrSessionHandle"]
 surface_pyo3 = ["python/src/recalc_dr_api.rs"]
