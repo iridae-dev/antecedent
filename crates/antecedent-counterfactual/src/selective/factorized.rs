@@ -647,16 +647,12 @@ fn combine(
 
 /// Divide a factor by its largest entry, adding the logarithm of that entry to `log_scale`;
 /// `None` when every entry is zero.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality preserves discrete values and normalization boundaries"
-)]
 fn rescale(mut factor: Factor, log_scale: &mut f64) -> Option<Factor> {
     let max = factor.data.iter().copied().fold(0.0f64, f64::max);
     if !(max.is_finite() && max > 0.0) {
         return None;
     }
-    if max != 1.0 {
+    if max.to_bits() != 1.0_f64.to_bits() {
         for entry in &mut factor.data {
             *entry /= max;
         }

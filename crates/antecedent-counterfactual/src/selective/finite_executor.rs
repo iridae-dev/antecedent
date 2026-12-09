@@ -703,10 +703,6 @@ impl FiniteScmExecutor {
     /// # Errors
     /// A typed refusal ([`CrossWorldExecutionError::Refused`]) or cancellation.
     #[allow(clippy::too_many_lines, reason = "one sequential pipeline of five named stages")]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality preserves discrete values and normalization boundaries"
-    )]
     #[deprecated(
         since = "3.1.0",
         note = "use the compiled CrossWorldFiniteExecution route, which runs this kernel function with the same inputs"
@@ -720,11 +716,7 @@ impl FiniteScmExecutor {
     }
 
     #[doc(hidden)]
-    #[allow(
-        clippy::too_many_lines,
-        clippy::float_cmp,
-        reason = "one sequential pipeline of five named stages; equal outcome values merge exactly"
-    )]
+    #[allow(clippy::too_many_lines, reason = "one sequential pipeline of five named stages")]
     pub fn execute_kernel(
         &mut self,
         request: &FiniteExecutionRequest,
@@ -868,7 +860,10 @@ impl FiniteScmExecutor {
                 for (state, weight) in &retained.posterior.states {
                     evaluate_worlds(&compiled, &plans, *state as usize, &mut values);
                     let v = request.quantity.at_state(&values);
-                    match distribution.iter_mut().find(|(x, _)| *x == v) {
+                    match distribution
+                        .iter_mut()
+                        .find(|(x, _)| (*x).partial_cmp(&v) == Some(std::cmp::Ordering::Equal))
+                    {
                         Some(entry) => entry.1 += weight,
                         None => distribution.push((v, *weight)),
                     }

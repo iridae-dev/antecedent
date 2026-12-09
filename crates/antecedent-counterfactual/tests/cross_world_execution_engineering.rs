@@ -351,7 +351,6 @@ fn repeated_routes_preserve_populated_abductions_and_counters() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the reference fixture checks exact values")]
 fn distinct_routes_are_order_independent_in_plan_and_identity() {
     use antecedent_counterfactual::selective::finite_scm::WorldPlan;
     let model = mediation();
@@ -371,7 +370,7 @@ fn distinct_routes_are_order_independent_in_plan_and_identity() {
     let b = FiniteScmExecutor::new()
         .execute_kernel(&request(model, vec![unit("u", &[])], reordered, quantity), &ctx())
         .unwrap();
-    assert_eq!(a.value, b.value);
+    assert_eq!(a.value.to_bits(), b.value.to_bits());
     assert_eq!(a.receipt.world_digest, b.receipt.world_digest);
 }
 

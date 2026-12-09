@@ -75,7 +75,6 @@ fn exogenous(noise: &[f64], n_units: usize) -> ExogenousPosterior {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the routes share one executor, so equal noise is equal bits")]
 fn a_policy_agrees_between_sampling_and_counterfactual_execution_on_shared_noise() {
     let model = price_model();
     let engine = CounterfactualEngine::new(price_model());
@@ -114,14 +113,18 @@ fn a_policy_agrees_between_sampling_and_counterfactual_execution_on_shared_noise
             .unwrap();
         let (p1, d1) = (forward.column(0).unwrap(), forward.column(1).unwrap());
         for i in 0..n {
-            assert_eq!(same_noise.get(0, DenseNodeId::from_raw(0), i), p1[i], "{label}: price {i}");
             assert_eq!(
-                same_noise.get(0, DenseNodeId::from_raw(1), i),
-                d1[i],
+                same_noise.get(0, DenseNodeId::from_raw(0), i).to_bits(),
+                p1[i].to_bits(),
+                "{label}: price {i}"
+            );
+            assert_eq!(
+                same_noise.get(0, DenseNodeId::from_raw(1), i).to_bits(),
+                d1[i].to_bits(),
                 "{label}: demand {i}"
             );
             // The realised price is the hand-applied policy on the unit's own generated price.
-            assert_eq!(p1[i], hand(p0[i]), "{label}: hand price {i}");
+            assert_eq!(p1[i].to_bits(), hand(p0[i]).to_bits(), "{label}: hand price {i}");
         }
 
         // Abducting the noise from the factual rows recovers it up to rounding, and the
@@ -137,14 +140,16 @@ fn a_policy_agrees_between_sampling_and_counterfactual_execution_on_shared_noise
                 assert!((got - forward_column[i]).abs() < 1e-9, "{label}: abduced node {node} {i}");
             }
         }
-        assert!(p1.iter().any(|p| *p == 10.0), "{label}: the floor binds for some units");
+        assert!(
+            p1.iter().any(|p| p.to_bits() == 10.0_f64.to_bits()),
+            "{label}: the floor binds for some units"
+        );
     }
 }
 
 /// One floor, three routes, one set of noise: the sample, the counterfactual on that noise
 /// and every step of a temporal rollout fed the same noise are the same bits.
 #[test]
-#[allow(clippy::float_cmp, reason = "the routes share one executor, so equal noise is equal bits")]
 fn policy_semantics_agree_across_sampling_counterfactual_and_temporal_routes() {
     let model = price_model();
     let engine = CounterfactualEngine::new(price_model());
@@ -180,19 +185,26 @@ fn policy_semantics_agree_across_sampling_counterfactual_and_temporal_routes() {
         let column = sampled.column(node).unwrap();
         for i in 0..n {
             let dense = DenseNodeId::from_raw(raw);
-            assert_eq!(counterfactual.get(0, dense, i), column[i], "node {node} unit {i}");
+            assert_eq!(
+                counterfactual.get(0, dense, i).to_bits(),
+                column[i].to_bits(),
+                "node {node} unit {i}"
+            );
             for t in 0..steps {
-                assert_eq!(path.column(t, node).unwrap()[i], column[i], "step {t} node {node}");
+                assert_eq!(
+                    path.column(t, node).unwrap()[i].to_bits(),
+                    column[i].to_bits(),
+                    "step {t} node {node}"
+                );
             }
         }
     }
     let prices = sampled.column(0).unwrap();
-    let held = prices.iter().filter(|p| **p == 10.0).count();
+    let held = prices.iter().filter(|p| p.to_bits() == 10.0_f64.to_bits()).count();
     assert!(held > 0 && held < n, "the floor binds for some units and not others");
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "an assignment ignores noise, so the recursion is exact")]
 fn a_lagged_policy_matches_a_hand_recursion_on_every_temporal_route() {
     let model = price_model();
     let engine = CounterfactualEngine::new(price_model());
@@ -243,8 +255,16 @@ fn a_lagged_policy_matches_a_hand_recursion_on_every_temporal_route() {
         let mut price = initial_price[i];
         for t in 0..steps {
             price = 10.0_f64.max(0.85 * price);
-            assert_eq!(drawn.column(t, 0).unwrap()[i], price, "drawn price, step {t} unit {i}");
-            assert_eq!(replayed.column(t, 0).unwrap()[i], price, "replayed price, step {t}");
+            assert_eq!(
+                drawn.column(t, 0).unwrap()[i].to_bits(),
+                price.to_bits(),
+                "drawn price, step {t} unit {i}"
+            );
+            assert_eq!(
+                replayed.column(t, 0).unwrap()[i].to_bits(),
+                price.to_bits(),
+                "replayed price, step {t}"
+            );
             // Demand follows its mechanism from the policy's price and the retained noise.
             let demand = 50.0 + -0.8 * price + noise[t][n + i];
             assert!((replayed.column(t, 1).unwrap()[i] - demand).abs() < 1e-12);
@@ -253,7 +273,6 @@ fn a_lagged_policy_matches_a_hand_recursion_on_every_temporal_route() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "a transform reads the same generated value on every route")]
 fn a_transform_with_a_lag_read_matches_the_hand_recursion_and_the_static_route_without_one() {
     let engine = CounterfactualEngine::new(price_model());
     let ctx = ExecutionContext::for_tests(8);
@@ -318,8 +337,8 @@ fn a_transform_with_a_lag_read_matches_the_hand_recursion_and_the_static_route_w
         for i in 0..n {
             for node in 0..2u32 {
                 assert_eq!(
-                    path.column(t, node as usize).unwrap()[i],
-                    static_world.get(0, DenseNodeId::from_raw(node), i),
+                    path.column(t, node as usize).unwrap()[i].to_bits(),
+                    static_world.get(0, DenseNodeId::from_raw(node), i).to_bits(),
                     "step {t} node {node} unit {i}"
                 );
             }

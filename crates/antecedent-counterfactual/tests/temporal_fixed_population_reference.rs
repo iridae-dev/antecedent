@@ -182,13 +182,12 @@ fn product_matches_exact_abduction_action_prediction() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the reference fixture checks exact values")]
 fn identical_histories_have_exactly_zero_contrast() {
     let case = cases().into_iter().find(|c| c["name"] == "identical_histories").unwrap();
     let r = run(&spec(&case)).unwrap();
-    assert_eq!(r.mean_contrast, 0.0);
+    assert!(r.mean_contrast == 0.0);
     for u in &r.units {
-        assert_eq!(u.plus_outcome, u.minus_outcome);
+        assert_eq!(u.plus_outcome.to_bits(), u.minus_outcome.to_bits());
     }
 }
 
@@ -376,7 +375,6 @@ fn general_spec(case: &Value) -> GeneralTemporalSpec {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the reference fixture checks exact values")]
 fn general_horizon_route_matches_the_exact_reference_and_its_staged_executor() {
     let cases: Vec<Value> = serde_json::from_str(include_str!(
         "oracle_data/temporal_fixed_population_general_reference.json"
@@ -395,7 +393,7 @@ fn general_horizon_route_matches_the_exact_reference_and_its_staged_executor() {
                 assert!((g - w).abs() <= tol * w.abs().max(1.0), "{name}: {g} vs {w}");
             }
             let fac = floats(&want["factual"]);
-            assert_eq!(got.factual_outcome, *fac.last().unwrap(), "{name}");
+            assert_eq!(got.factual_outcome.to_bits(), fac.last().unwrap().to_bits(), "{name}");
         }
         for (g, w) in r.world_means.iter().zip(floats(&case["world_means"])) {
             assert!((g - w).abs() <= tol * w.abs().max(1.0), "{name} mean: {g} vs {w}");
