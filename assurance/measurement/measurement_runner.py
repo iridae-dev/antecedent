@@ -84,13 +84,12 @@ FIXED_BUDGET_TARGETS = frozenset(
 )
 
 
-# Tests whose records the collector accepts only from 2000 attempted replicates
-# (`panel_prediction_problem` in scripts/collect_coverage_records.py): a look between the first
-# pass and the final recheck could not decide them, so they recheck directly at the final look.
-FINAL_LOOK_ONLY_TESTS = frozenset({
-    "bayesian_synthetic_control_posterior_interval_forty_donors",
-    "bayesian_synthetic_control_predictive_path_average_interval_forty_donors",
-})
+def _final_look_only(group: "GroupSpec") -> bool:
+    """A group measuring a functional whose records the collector accepts only from the final
+    attempt count (`panel_prediction_problem`), so no earlier look could decide it."""
+    from measurement_decision import PANEL_NOMINAL_FUNCTIONALS
+
+    return any(functional in PANEL_NOMINAL_FUNCTIONALS for _, functional, _ in group.assays)
 
 
 @dataclass(frozen=True)
@@ -449,7 +448,7 @@ def _interim_look(spec: dict, group: GroupSpec) -> int:
     A `whole` group pools across its replicates, so each of its looks is a whole run that the
     next cannot extend; it rechecks directly at the final look."""
     interim = int(spec.get("interim_nsim") or 0)
-    if (group.whole or group.label.partition(": ")[2] in FINAL_LOOK_ONLY_TESTS
+    if (group.whole or _final_look_only(group)
             or not spec["first_nsim"] < interim < spec["recheck_nsim"]):
         return 0
     return interim

@@ -6,9 +6,11 @@ checks need no compiler.
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import evidence_items as ei
 import evidence_manifests as em
@@ -403,6 +405,44 @@ class StoredDigestTests(unittest.TestCase):
             self.assertIsNone(ei._stored_digest(root, changed))
             ei._DIGESTS.clear()
             ei._DIGESTS_USED.clear()
+
+    def test_the_digest_store_is_written_under_a_unique_name_and_replaced_atomically(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            try:
+                ei._store_digest(root, "k", "v")
+                names = []
+                original = Path.replace
+
+                def spy(source, target):
+                    names.append(source.name)
+                    return original(source, target)
+
+                for _ in range(2):
+                    ei._DIGESTS[str(root)]["k"] = f"v{len(names)}"
+                    ei._DIGESTS_USED[str(root)].add("k")
+                    with patch.object(Path, "replace", spy):
+                        ei.save_digests(root)
+                self.assertEqual(len(set(names)), 2)
+                self.assertTrue(all(str(os.getpid()) in name for name in names))
+                self.assertEqual(list(ei._digest_path(root).parent.glob("*.tmp")), [])
+                self.assertEqual(json.loads(ei._digest_path(root).read_text()), {"k": "v1"})
+            finally:
+                ei._DIGESTS.clear()
+                ei._DIGESTS_USED.clear()
+
+    def test_the_digest_version_covers_every_module_that_shapes_a_digest(self):
+        for name in ("evidence_items.py", "rust_items.py", "_rust_source.py",
+                     "derived_outputs.py", "evidence_manifests.py"):
+            self.assertIn(name, ei._DIGEST_SOURCES)
+        self.assertTrue(all((Path(ei.__file__).parent / name).is_file() for name in ei._DIGEST_SOURCES))
+
+    def test_the_closure_gate_saves_the_digests_it_earned(self):
+        import gate_evidence_closure as gate
+
+        with patch.object(gate, "_run", return_value=0), patch.object(ei, "save_digests") as save:
+            self.assertEqual(gate.main(["--claims"]), 0)
+        save.assert_called_once_with(gate.ROOT)
 
     def test_the_fingerprint_of_the_selection_follows_its_content(self):
         one = ei._SelectedFull({"a.rs": [("t1", ["x"], [0])]})

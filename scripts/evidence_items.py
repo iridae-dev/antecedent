@@ -34,8 +34,10 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import os
 import posixpath
 import re
+import secrets
 import struct
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -645,7 +647,16 @@ def guard_tree(checker, dirs: list[str]) -> str:
     return cache[key]
 
 
-_DIGEST_SOURCES = ("evidence_items.py", "rust_items.py", "_rust_source.py")
+# Every module whose code reaches a stored digest: the item digests themselves, the Rust item
+# reader, the derived-output rule that excludes run outputs from inputs, and the manifest code
+# whose pin key and receipts the digest keys are built from.
+_DIGEST_SOURCES = (
+    "evidence_items.py",
+    "rust_items.py",
+    "_rust_source.py",
+    "derived_outputs.py",
+    "evidence_manifests.py",
+)
 _DIGESTS: dict[str, dict] = {}
 _DIGESTS_USED: dict[str, set[str]] = {}
 
@@ -689,6 +700,16 @@ def _store_digest(root: Path, key: str, value: str) -> None:
     _DIGESTS_USED[str(root)].add(key)
 
 
+def _write_atomically(path: Path, text: str) -> None:
+    """Write `text` to `path` through a temporary name no concurrent run shares, then replace."""
+    temporary = path.with_name(f"{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
+    try:
+        temporary.write_text(text, encoding="utf-8")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def save_digests(root: Path) -> None:
     """Write the digests this run read or earned; those it did not touch are dropped."""
     base = str(root)
@@ -700,9 +721,7 @@ def save_digests(root: Path) -> None:
     try:
         if kept and kept != _read_json(path):
             path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = path.with_suffix(".tmp")
-            temporary.write_text(json.dumps(kept, sort_keys=True), encoding="utf-8")
-            temporary.replace(path)
+            _write_atomically(path, json.dumps(kept, sort_keys=True))
         for old in path.parent.glob("digests-*.json"):
             if old != path:
                 old.unlink(missing_ok=True)
@@ -745,9 +764,7 @@ def save_facts(root: Path) -> None:
     path = _facts_cache_path(root)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(_DISK_FACTS, sort_keys=True), encoding="utf-8")
-        temporary.replace(path)
+        _write_atomically(path, json.dumps(_DISK_FACTS, sort_keys=True))
         _DISK_DIRTY[0] = False
     except OSError:
         pass

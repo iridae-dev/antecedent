@@ -110,7 +110,8 @@ RECHECK_NSIM = int(os.environ.get("ANTECEDENT_MEASUREMENT_RECHECK_NSIM", "2000")
 
 def interim_nsim(context: str | None = None) -> int:
     """The registered look between the first pass and the final recheck under the frozen
-    family's protocol, or 0 when it registers none (or no family is frozen yet).
+    family's protocol, or 0 when it registers none or no family is frozen yet (no manifest on
+    disk). An unreadable or invalid context or manifest refuses: it never reads as "no look".
 
     `context` is the decision context JSON a run carries; without it the tree's frozen
     manifest decides. A protocol registers at most one such look: the runner extends a job
@@ -127,8 +128,10 @@ def interim_nsim(context: str | None = None) -> int:
 
             config = family.current_config(ROOT)
         between = decision.interim_looks(config, FIRST_NSIM, RECHECK_NSIM)
-    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+    except FileNotFoundError:
         return 0
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
+        raise SystemExit(f"cannot read the registered looks of the decision protocol: {error}") from error
     if len(between) > 1:
         raise SystemExit("a protocol may register at most one look between a first pass and its recheck")
     return between[0] if between else 0
@@ -1420,7 +1423,7 @@ def formal_decision_environment(groups: list[Group] | None = None) -> dict[str, 
 
     if os.environ.get("ANTECEDENT_MEASUREMENT_CONFIRMATION"):
         raise SystemExit(
-            "fresh-seed confirmation has no allocated risk in suite coverage protocol v1"
+            "fresh-seed confirmation has no allocated risk in the suite coverage protocol"
         )
     config = family.current_config(ROOT)
     if FIRST_NSIM not in {look["planned_replicates"] for look in decision.looks_of(config["id"])}:

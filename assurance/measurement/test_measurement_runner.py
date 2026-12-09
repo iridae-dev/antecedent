@@ -338,7 +338,11 @@ class InterimLookTests(MeasureFixture):
     def test_a_test_whose_records_need_the_final_look_rechecks_directly_at_it(self):
         name = "bayesian_synthetic_control_posterior_interval_forty_donors"
         g = group(tests=(name,), label=f"graphless_wider_range_measurement: {name}")
-        result, calls = self.run_measure([ASK.format(test=name) + PASSED, PASSED], g=g)
+        panel = ("owner", "synthetic_control/posterior_average+donors=40+post_periods=5", "cov.one")
+        self.assertTrue(cr._final_look_only(replace(g, assays=(panel,))))
+        self.assertFalse(cr._final_look_only(replace(g, assays=(("owner", "other", "cov.two"),))))
+        with patch.object(cr, "_final_look_only", return_value=True):
+            result, calls = self.run_measure([ASK.format(test=name) + PASSED, PASSED], g=g)
         self.assertEqual(result["decided_nsim"], 2000)
         self.assertEqual([c[1]["ANTECEDENT_MEASUREMENT_NSIM"] for c in calls], ["400", "2000"])
         self.assertEqual(calls[1][1]["ANTECEDENT_MEASUREMENT_REPLICATE_START"], "400")

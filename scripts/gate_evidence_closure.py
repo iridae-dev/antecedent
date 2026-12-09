@@ -580,7 +580,13 @@ def main(argv: list[str]) -> int:
 
     # Every check only reads the tree: one stat snapshot serves every cached reader.
     with frozen_sources():
-        return _run(argv)
+        try:
+            return _run(argv)
+        finally:
+            # Digests the run earned persist for the next one; a no-op when it computed none.
+            from evidence_items import save_digests
+
+            save_digests(ROOT)
 
 
 def _run(argv: list[str]) -> int:

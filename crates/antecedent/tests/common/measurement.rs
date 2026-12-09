@@ -20,9 +20,9 @@
 //!   [`CoverageTally::emit`] for `reported_level` (0.95) records.
 //!   `assurance/measurement.sh` re-runs such a group at the next registered
 //!   look and takes that run's verdict: a run at [`DEFAULT_N_SIM`] replicates
-//!   extends to [`INTERIM_N_SIM`], and a run at [`INTERIM_N_SIM`] that still
+//!   extends to the registered look between them, and a run at that look that still
 //!   prints a recheck extends to [`RECHECK_N_SIM`]. The deferral applies at
-//!   [`INTERIM_N_SIM`] before the precision floor and ceiling below do.
+//!   the registered look before the precision floor and ceiling below do.
 //! * **Precision floor and ceiling.** At [`PRECISION_N_SIM`] replicates or
 //!   more, coverage must lie in `[level − 2·MCSE, level + 2·MCSE]`: at 2000
 //!   replicates and a 95% level that is about `[0.940, 0.960]`, and at 1000
@@ -30,7 +30,7 @@
 //!   replicates therefore fails once it is measured precisely; a cell whose
 //!   true coverage is the level fails a one-sided bound about 2% of the time.
 //!   The bounds are unchanged by the intermediate look: a rate within
-//!   [`RECHECK_SHORTFALL`] of the level at [`INTERIM_N_SIM`] replicates is judged
+//!   [`RECHECK_SHORTFALL`] of the level at the registered look's replicates is judged
 //!   against the floor and ceiling of 1000 replicates (or, under a family
 //!   decision, the exact decision of that look), and a rate further away is not
 //!   judged there but extended.
@@ -98,7 +98,7 @@
 //! worker count, so the cap changes no printed line.
 //!
 //! **Recheck by extension.** Replicate `k`'s outcome is a deterministic
-//! function of `k`, so a recheck at [`INTERIM_N_SIM`] or [`RECHECK_N_SIM`] need not
+//! function of `k`, so a recheck at the registered look or [`RECHECK_N_SIM`] need not
 //! recompute the previous look's replicates. Three variables make the gate's
 //! recheck extend the previous look instead of restarting it:
 //!
@@ -169,14 +169,10 @@ pub const Z95: f64 = 1.959_963_984_540_054;
 pub const REPORTED_LEVEL: f64 = 0.95;
 
 /// Default replicate count for coverage tests.
-pub const DEFAULT_N_SIM: u32 = 400;
+pub const DEFAULT_N_SIM: u32 = decision::LOOKS[0].0;
 
 /// Replicate count the gate script re-runs a `measurement-recheck` group at last.
-pub const RECHECK_N_SIM: u32 = 2000;
-
-/// Replicate count of the registered look between [`DEFAULT_N_SIM`] and [`RECHECK_N_SIM`]: a
-/// first run's recheck extends to it, and is decided there unless it asks again.
-pub const INTERIM_N_SIM: u32 = 1000;
+pub const RECHECK_N_SIM: u32 = decision::LOOKS[2].0;
 
 /// Replicate count from which the precision floor and ceiling apply.
 pub const PRECISION_N_SIM: u32 = 1000;
@@ -812,7 +808,7 @@ fn skips_within_cap(count: u32, total: u32) -> bool {
 
 /// Whether a rate at `n_sim` replicates asks for a recheck: more than
 /// [`RECHECK_SHORTFALL`] from the level in either direction at fewer than
-/// [`RECHECK_N_SIM`] replicates (the first run and the [`INTERIM_N_SIM`] look).
+/// [`RECHECK_N_SIM`] replicates (the first run and the registered look between them).
 #[must_use]
 pub fn needs_recheck(n_sim: u32, level: f64, rate: f64) -> bool {
     n_sim < RECHECK_N_SIM && (rate < level - RECHECK_SHORTFALL || rate > level + RECHECK_SHORTFALL)

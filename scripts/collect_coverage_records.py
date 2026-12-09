@@ -709,15 +709,13 @@ def panel_prediction_problem(record: dict, point: dict) -> str | None:
     """Verify nominal coverage for the four prespecified short-history panel cells."""
     if record.get("query") != "SyntheticControl" or str(record.get("dgp", "")).rpartition("::")[-1] != "convex_donor_panel_iid_noise":
         return None
-    averages = {"synthetic_control/posterior_average+donors=40+post_periods=5",
-                "synthetic_control/predictive_path_average+donors=40+post_periods=5"}
-    if record.get("functional") not in averages or point.get("n_min") not in (30, 40):
+    if record.get("functional") not in coverage_decision.PANEL_NOMINAL_FUNCTIONALS or point.get("n_min") not in (30, 40):
         return None
     if point.get("n_min") != point.get("n_max") or point.get("role") != "gated" or point.get("boundary") is not False:
         return "nominal panel coverage requires a gated observation at the exact measured design"
     counts = point.get("interval_counts")
-    if not valid_interval_counts(counts, point) or counts["attempted"] != 2000:
-        return "nominal panel coverage requires 2000 independent attempts"
+    if not valid_interval_counts(counts, point) or counts["attempted"] != coverage_decision.PANEL_NOMINAL_ATTEMPTS:
+        return f"nominal panel coverage requires {coverage_decision.PANEL_NOMINAL_ATTEMPTS} independent attempts"
     observed, n = counts["covered"], counts["returned"]
     attempted = counts["attempted"]
     if (attempted - n) / attempted > 0.01 + 2 * (0.01 * 0.99 / attempted) ** 0.5:
