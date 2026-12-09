@@ -718,7 +718,7 @@ class UnitIndexRouteTests(unittest.TestCase):
         out = io.StringIO()
         with (
             patch.object(status, "read_text", return_value=""),
-            patch.object(status.tomllib, "loads", return_value={"record": capability}),
+            patch.object(status, "parse_toml", return_value={"record": capability}),
             patch.object(status, "load_records", return_value=[]),
             patch.object(status, "load_unit_index", return_value=None),
             patch.object(status, "lowered_units", return_value={"c"}),
