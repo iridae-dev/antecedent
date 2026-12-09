@@ -297,3 +297,22 @@ def test_ordinal_codings_recover_a_three_level_facet():
     rows = pattern_rows(30000, [0.5, 0.3, 0.2], [law, law, law], 3)
     fit = mx.repeat_codings_latent_class(rows, levels=3, categories=3)
     np.testing.assert_allclose(fit.prevalence, [0.5, 0.3, 0.2], atol=1.5e-2)
+
+
+def test_measurement_routes_run_under_the_supplied_execution(monkeypatch):
+    from antecedent import _native
+
+    calls = []
+    original = Execution._call
+
+    def spy(self, operation, /, *args, **kwargs):
+        calls.append(operation)
+        return original(self, operation, *args, **kwargs)
+
+    monkeypatch.setattr(Execution, "_call", spy)
+    mx.correct_exposure_misclassification(
+        **CASES,
+        error=mx.ExposureError.by_outcome(cases=rates(0.9, 0.8), controls=rates(0.7, 0.95)),
+        execution=Execution(seed=4),
+    )
+    assert _native.measurement_exposure_misclassification in calls
