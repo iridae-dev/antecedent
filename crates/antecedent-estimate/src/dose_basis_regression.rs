@@ -24,7 +24,10 @@ use crate::error::EstimationError;
 pub const MIN_BASIS_DRAWS: usize = 200;
 /// Former ceiling on the posterior draws of one request. No longer enforced: the draw buffers
 /// are admitted against the execution context's memory limit.
-#[deprecated(note = "draw buffers are bounded by the execution context's memory limit")]
+#[deprecated(
+    since = "3.1.0",
+    note = "draw buffers are bounded by the execution context's memory limit"
+)]
 pub const MAX_BASIS_DRAWS: usize = 100_000;
 
 /// Prior of the residual variance `sigma^2`.

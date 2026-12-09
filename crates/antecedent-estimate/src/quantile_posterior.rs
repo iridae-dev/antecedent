@@ -31,7 +31,10 @@ use crate::quantile::invert_cdf_quantile;
 pub const MIN_QUANTILE_POSTERIOR_DRAWS: usize = 200;
 /// Former ceiling on the posterior draws of one request. No longer enforced: the draw buffers
 /// are admitted against the execution context's memory limit.
-#[deprecated(note = "draw buffers are bounded by the execution context's memory limit")]
+#[deprecated(
+    since = "3.1.0",
+    note = "draw buffers are bounded by the execution context's memory limit"
+)]
 pub const MAX_QUANTILE_POSTERIOR_DRAWS: usize = 200_000;
 /// Largest share of unresolved draws a posterior may carry before it is refused.
 pub const MAX_UNRESOLVED_QUANTILE_SHARE: f64 = 0.01;

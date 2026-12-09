@@ -43,7 +43,10 @@ use crate::shapley::{CoalitionPayoff, estimate_shapley};
 pub struct RobustChangeOptions {
     /// Retired row cap, no longer read: the rows a fit reads are admitted against the
     /// execution's memory limit instead. Slated for removal in 4.0.
-    #[deprecated(note = "no longer read: the rows a fit reads are bounded by the memory limit")]
+    #[deprecated(
+        since = "3.1.0",
+        note = "no longer read: the rows a fit reads are bounded by the memory limit"
+    )]
     pub max_rows: usize,
     /// Monte Carlo draws used by the nonlinear path to integrate `E[f(X)]` per
     /// coalition. Ignored when every player's mechanism is linear-family (that

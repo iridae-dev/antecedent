@@ -69,12 +69,18 @@ impl Default for ElasticNetSpec {
 
 /// Retired tree-count cap, no longer read: a boosted fit's working set is admitted against the
 /// context's memory limit and its work is charged against the fit work limit.
-#[deprecated(note = "no longer enforced: a boosted fit is bounded by the execution budget")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: a boosted fit is bounded by the execution budget"
+)]
 pub const MAX_GBT_TREES: u32 = 10_000;
 
 /// Retired depth cap, no longer read: a tree's node count is bounded by the rows it can split
 /// and admitted against the context's memory limit.
-#[deprecated(note = "no longer enforced: a boosted fit is bounded by the execution budget")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: a boosted fit is bounded by the execution budget"
+)]
 pub const MAX_GBT_DEPTH: u32 = 20;
 
 /// Gradient-boosted trees (Forust in F). Public name is not the provider.

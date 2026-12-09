@@ -38,18 +38,27 @@ pub const INTERVAL_METHOD: &str = "posterior_quantile";
 pub const FUNCTIONAL_ID: &str = "conditional_probability";
 /// Former ceiling on the joint assignments one exact enumeration may visit. No longer
 /// enforced: the enumeration is charged against the execution context's work limit.
-#[deprecated(note = "enumeration is bounded by the execution context's work limit")]
+#[deprecated(
+    since = "3.1.0",
+    note = "enumeration is bounded by the execution context's work limit"
+)]
 pub const MAX_ASSIGNMENTS: usize = 1 << 20;
 /// Former ceiling on the posterior draws. No longer enforced: the draw buffer is admitted
 /// against the execution context's memory limit.
-#[deprecated(note = "draw buffers are bounded by the execution context's memory limit")]
+#[deprecated(
+    since = "3.1.0",
+    note = "draw buffers are bounded by the execution context's memory limit"
+)]
 pub const MAX_DRAWS: usize = 100_000;
 /// Former fixed ceiling on the logical conditional-lookup work of a point or posterior
 /// request. No longer enforced: each request is charged against the execution context's
 /// composition work limit. Each assignment charges one lookup plus every parent-index
 /// operation per node, and every evidence comparison; the posterior charge includes its
 /// point evaluation. This is a resource bound, not a measured timing guarantee.
-#[deprecated(note = "work is bounded by the execution context's composition work limit")]
+#[deprecated(
+    since = "3.1.0",
+    note = "work is bounded by the execution context's composition work limit"
+)]
 pub const MAX_ENUMERATION_WORK: usize = 100_000_000;
 /// Posterior-draw counts the calibration measured, ascending. An execution is
 /// governed by the largest class its draw count reaches ([`draw_class`]); the

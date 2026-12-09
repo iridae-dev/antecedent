@@ -61,7 +61,7 @@ pub const DEFAULT_SIMEX_LAMBDAS: [f64; 4] = [0.5, 1.0, 1.5, 2.0];
 pub const DEFAULT_SIMEX_REPLICATES: u32 = 50;
 /// Former ceiling on the `lambda` values in one SIMEX grid. No longer enforced: the cost is
 /// linear in the grid and the caller owns it, like the replicate count.
-#[deprecated(note = "the SIMEX grid size is the caller's, not a constant")]
+#[deprecated(since = "3.1.0", note = "the SIMEX grid size is the caller's, not a constant")]
 pub const MAX_SIMEX_LAMBDAS: usize = 32;
 
 /// Outcome model fitted on the (calibrated or remeasured) design.
