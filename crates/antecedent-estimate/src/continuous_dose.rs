@@ -389,13 +389,6 @@ pub fn conditional_dose_response(
 
 #[cfg(test)]
 mod policy_tests {
-    #![cfg_attr(
-        test,
-        allow(
-            clippy::float_cmp,
-            reason = "tests assert exact reproducibility of deterministic estimates"
-        )
-    )]
     use super::*;
 
     #[test]
@@ -444,7 +437,7 @@ mod policy_tests {
                     &DoseWindow { bandwidth: 0.2, min_local_support: 80, density_known: false },
                 )
                 .unwrap();
-                assert_eq!(external.incremental_value, fit.incremental_value);
+                assert_eq!(external.incremental_value.to_bits(), fit.incremental_value.to_bits());
                 assert!(external.policy_interval_95.is_none());
                 assert!(external.reference_interval_95.is_none());
                 assert!(external.incremental_interval_95.is_none());

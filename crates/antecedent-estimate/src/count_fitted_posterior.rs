@@ -575,7 +575,6 @@ fn basis_with_structure(structure: &str, rows: u64, level: f64, draws: u32) -> C
 #[cfg(test)]
 #[allow(
     clippy::cast_possible_wrap,
-    clippy::float_cmp,
     reason = "small closed-form oracle arithmetic over exponents below twelve"
 )]
 mod tests {

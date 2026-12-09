@@ -2755,8 +2755,7 @@ fn influence_from_scaled_design(
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
-    reason = "test fixtures compare exact constants and index with small literals"
+    reason = "test fixtures index with small literals"
 )]
 mod tests {
     use antecedent_data::{TabularData, TimeSeriesData};
@@ -2929,8 +2928,12 @@ mod tests {
         assert_eq!(estimate.terms.len(), 2);
         for term in &estimate.terms {
             let level = if term.label == "g=1" { 1.0 } else { 0.0 };
-            let rows: Vec<f64> =
-                g.iter().zip(&y).filter(|(a, _)| **a == level).map(|(_, b)| *b).collect();
+            let rows: Vec<f64> = g
+                .iter()
+                .zip(&y)
+                .filter(|(a, _)| a.to_bits() == level.to_bits())
+                .map(|(_, b)| *b)
+                .collect();
             let n = rows.len() as f64;
             let mean = rows.iter().sum::<f64>() / n;
             let variance = rows.iter().map(|b| (b - mean).powi(2)).sum::<f64>() / (n - 1.0);

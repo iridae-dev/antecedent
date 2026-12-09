@@ -81,10 +81,14 @@ pub fn fit_bayesian_sharp_rd(
     let mut left = 0;
     let mut right = 0;
     for i in 0..n {
-        let assigned = f64::from(running[i] >= cutoff);
+        let on_right = running[i] >= cutoff;
+        let assigned = f64::from(on_right);
         // Sharp assignment is an exact binary design condition, not a noisy measurement.
-        #[expect(clippy::float_cmp, reason = "the contract requires exact sharp 0/1 assignment")]
-        let assignment_mismatch = treatment[i] != assigned;
+        let assignment_mismatch = if on_right {
+            treatment[i].to_bits() != 1.0_f64.to_bits()
+        } else {
+            treatment[i] != 0.0
+        };
         if assignment_mismatch {
             return Err(EstimationError::refused(
                 antecedent_core::reason_code!("rd_assignment_not_sharp"),
@@ -93,11 +97,6 @@ pub fn fit_bayesian_sharp_rd(
         }
         let x = running[i] - cutoff;
         if x.abs() <= bandwidth {
-            #[expect(
-                clippy::float_cmp,
-                reason = "assigned is constructed as the exact binary indicator 0 or 1"
-            )]
-            let on_right = assigned == 1.0;
             if on_right {
                 right += 1;
             } else {

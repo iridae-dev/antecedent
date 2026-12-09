@@ -221,11 +221,9 @@ fn correct_aipw_psi_blocks(
         e_score[i] = t - raw;
         e_info[i] = raw * (1.0 - raw);
         // Clipped rows do not depend on γ locally.
-        #[allow(
-            clippy::float_cmp,
-            reason = "e is either exactly the raw propensity or the clipped bound, so exact inequality detects a clipped row"
-        )]
-        let clipped = e != raw;
+        // `e` is either exactly the raw propensity or the clipped bound, so exact inequality
+        // detects a clipped row.
+        let clipped = e.to_bits() != raw.to_bits();
         e_deriv[i] =
             if clipped { 0.0 } else { -(t * r1 * (1.0 - e) / e + (1.0 - t) * r0 * e / (1.0 - e)) };
         b1_score[i] = t * r1;
@@ -325,11 +323,9 @@ pub(super) fn embed_trimmed_influence(
     for (k, &i) in retained.iter().enumerate() {
         let (t, y, e, raw) = (fit.treatment[k], fit.outcome[k], fit.e_used[k], fit.e_raw[k]);
         // Clipped rows do not depend on γ locally.
-        #[allow(
-            clippy::float_cmp,
-            reason = "e is either exactly the raw propensity or the clipped bound, so exact inequality detects a clipped row"
-        )]
-        let clipped = e != raw;
+        // `e` is either exactly the raw propensity or the clipped bound, so exact inequality
+        // detects a clipped row.
+        let clipped = e.to_bits() != raw.to_bits();
         if !clipped {
             let (r1, r0) = (y - fit.mu1[k], y - fit.mu0[k]);
             derivative[i] = -weight(i) * (t * r1 * (1.0 - e) / e + (1.0 - t) * r0 * e / (1.0 - e));

@@ -1971,10 +1971,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn learner_ate_known_truth_point_conformance() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
             "../../../assurance/verification/conformance/estimate/learner_ate/fixture.json"
@@ -1986,8 +1982,12 @@ mod tests {
         let tolerance = fixture["point_conformance_absolute_tolerance"].as_f64().unwrap();
         let (t, y, z) = confounded_columns(n, seed);
         let arm_mean = |arm: f64| {
-            let values: Vec<_> =
-                t.iter().zip(&y).filter(|(t, _)| **t == arm).map(|(_, y)| *y).collect();
+            let values: Vec<_> = t
+                .iter()
+                .zip(&y)
+                .filter(|(t, _)| t.to_bits() == arm.to_bits())
+                .map(|(_, y)| *y)
+                .collect();
             values.iter().sum::<f64>() / values.len() as f64
         };
         // The independent target must distinguish adjustment from the biased

@@ -760,7 +760,6 @@ fn rollout_point_estimates_match_the_hand_computed_contrasts() {
 /// The two-point multiplier has mean, variance and third central moment one, and the
 /// degrees-of-freedom scale is `sqrt(K / (K - p - 1))` at the Kish count of the cluster totals.
 #[test]
-#[allow(clippy::float_cmp, reason = "the multipliers and the covariate levels are exact constants")]
 fn multiplier_law_and_degrees_of_freedom_scale_match_their_closed_forms() {
     let (high, low, p) =
         (super::MULTIPLIER_HIGH, super::MULTIPLIER_LOW, super::MULTIPLIER_HIGH_PROBABILITY);
@@ -769,7 +768,11 @@ fn multiplier_law_and_degrees_of_freedom_scale_match_their_closed_forms() {
     assert!((moment(2) - 1.0).abs() < 1e-12 && (moment(3) - 1.0).abs() < 1e-12);
     let mut rng = antecedent_core::CausalRng::from_seed(3);
     let drawn = super::moment_matched_multipliers(40_000, &mut rng);
-    assert!(drawn.iter().all(|weight| *weight == high || *weight == low));
+    assert!(
+        drawn
+            .iter()
+            .all(|weight| weight.to_bits() == high.to_bits() || weight.to_bits() == low.to_bits())
+    );
     assert!((drawn.iter().sum::<f64>() / 40_000.0 - 1.0).abs() < 0.02);
 
     let singletons: Vec<usize> = (0..10).collect();
@@ -793,7 +796,6 @@ fn multiplier_law_and_degrees_of_freedom_scale_match_their_closed_forms() {
 /// change standardized to the treated covariate shares, and the largest fitted comparison
 /// propensity is the largest treated share of a covariate cell.
 #[test]
-#[allow(clippy::float_cmp, reason = "the multipliers and the covariate levels are exact constants")]
 fn covariate_adjusted_contrasts_match_the_closed_form_on_a_binary_covariate() {
     // Covariate 0: three treated, four comparison; covariate 1: three treated, two comparison.
     let cohorts = [2_i64, 2, 2, 0, 0, 0, 0, 2, 2, 2, 0, 0];
@@ -807,8 +809,9 @@ fn covariate_adjusted_contrasts_match_the_closed_form_on_a_binary_covariate() {
         unit as f64 * 0.2 + if period == 2 { change(unit) } else { 0.0 }
     };
     let cell_mean = |cohort: i64, level: f64| -> f64 {
-        let units: Vec<usize> =
-            (0..cohorts.len()).filter(|u| cohorts[*u] == cohort && x[*u] == level).collect();
+        let units: Vec<usize> = (0..cohorts.len())
+            .filter(|u| cohorts[*u] == cohort && x[*u].to_bits() == level.to_bits())
+            .collect();
         units.iter().map(|u| change(*u)).sum::<f64>() / units.len() as f64
     };
     let treated = mean_change(&cohorts, &[2], change);

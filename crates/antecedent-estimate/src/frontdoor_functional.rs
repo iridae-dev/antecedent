@@ -736,10 +736,9 @@ impl OutcomeFit {
 #[cfg(test)]
 #[allow(
     clippy::many_single_char_names,
-    clippy::float_cmp,
     clippy::cast_sign_loss,
     clippy::needless_range_loop,
-    reason = "the tests compare floats copied without rounding and cast small non-negative indices"
+    reason = "the tests cast small non-negative indices"
 )]
 mod tests {
     use antecedent_core::StreamDomain;

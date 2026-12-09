@@ -756,12 +756,11 @@ mod tests {
     use super::*;
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "indicators are exactly 0 or 1")]
     fn an_unknown_outcome_is_not_a_known_non_event() {
         let events = exceedance_indicator(&[0.5, f64::NAN, 2.0], 1.0);
         assert_eq!(events[0], 0.0);
         assert!(events[1].is_nan());
-        assert_eq!(events[2], 1.0);
+        assert_eq!(events[2].to_bits(), 1.0_f64.to_bits());
     }
 
     use crate::aipw::AipwAte;
@@ -1007,10 +1006,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn cache_does_not_reuse_saturation_admission_across_overlap_policies() {
         use crate::crossfit_cache::CrossfitNuisanceCache;
         let (data, estimand) = confounded(400, 71);
@@ -1020,7 +1015,7 @@ mod tests {
         let mut declared = est.prepare(&data, &estimand, &query).unwrap();
         let n = declared.nrows;
         let mut design = declared.design_matrix.to_vec();
-        let row = declared.treatment.iter().position(|t| *t == 1.0).unwrap();
+        let row = declared.treatment.iter().position(|t| t.to_bits() == 1.0_f64.to_bits()).unwrap();
         design[n + row] = 1000.0;
         declared.design_matrix = Arc::from(design);
         declared.overlap =

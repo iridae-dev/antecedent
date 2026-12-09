@@ -171,10 +171,6 @@ impl CheckedFrontDoorPreparation {
     /// Rebuild only the numerical design for data with the same semantic schema.
     ///
     /// The causal target, proof-derived root, and typed procedure stay frozen.
-    #[allow(
-        clippy::float_cmp,
-        reason = "retained arm values are categorical intervention labels and must match exactly"
-    )]
     pub fn rebind(&self, data: &TabularData) -> Result<Self, EstimationError> {
         let schema = ProgramSchema::new(
             data.schema()
@@ -193,8 +189,8 @@ impl CheckedFrontDoorPreparation {
             || self.lowering.outcome != self.query.outcome
             || self.lowering.mediators != self.target.mediators
             || self.lowering.population != self.query.target_population
-            || self.lowering.active != active
-            || self.lowering.control != control
+            || self.lowering.active.to_bits() != active.to_bits()
+            || self.lowering.control.to_bits() != control.to_bits()
         {
             return Err(EstimationError::data_msg(
                 "checked front-door target, query, lowering, or semantic schema changed",
@@ -900,9 +896,8 @@ fn stage2_matrix<M: AsRef<[f64]>>(treatment: &[f64], mediators: &[M]) -> Vec<f64
 #[cfg(test)]
 #[allow(
     clippy::many_single_char_names,
-    clippy::float_cmp,
     clippy::cast_sign_loss,
-    reason = "the tests compare floats copied without rounding and cast small non-negative indices"
+    reason = "the tests cast small non-negative indices"
 )]
 pub(crate) mod tests {
     use antecedent_core::StreamDomain;

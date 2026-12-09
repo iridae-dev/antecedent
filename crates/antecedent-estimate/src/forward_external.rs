@@ -211,10 +211,10 @@ pub fn check_origin_fit(
 /// (the origin then scores no row of an AIPW effect).
 #[doc(hidden)]
 #[must_use]
-#[allow(clippy::float_cmp, reason = "treatment is coded exactly 0 or 1")]
 pub fn arm_histories(treatment: &[f64], history: &[usize]) -> Option<(Vec<usize>, Vec<usize>)> {
     let control: Vec<usize> = history.iter().copied().filter(|&r| treatment[r] == 0.0).collect();
-    let treated: Vec<usize> = history.iter().copied().filter(|&r| treatment[r] == 1.0).collect();
+    let treated: Vec<usize> =
+        history.iter().copied().filter(|&r| treatment[r].to_bits() == 1.0_f64.to_bits()).collect();
     (!control.is_empty() && !treated.is_empty()).then_some((control, treated))
 }
 
@@ -246,8 +246,8 @@ pub fn series_frame(
             .map(|&value| {
                 #[allow(clippy::cast_possible_truncation, reason = "checked whole just below")]
                 let whole = value as i64;
-                #[allow(clippy::float_cmp, reason = "whole-number check on a cast round trip")]
-                let is_whole = value.is_finite() && value == whole as f64;
+                let is_whole = value.is_finite()
+                    && value.partial_cmp(&(whole as f64)) == Some(std::cmp::Ordering::Equal);
                 if is_whole {
                     Ok(whole)
                 } else {

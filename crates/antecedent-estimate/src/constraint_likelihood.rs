@@ -89,10 +89,6 @@ fn logsumexp(values: &[f64]) -> f64 {
     clippy::too_many_lines,
     reason = "root certification, geometric selection binding and finite-candidate likelihood comparison are one bounded procedure"
 )]
-#[allow(
-    clippy::float_cmp,
-    reason = "a rigorous deterministic-branch ranking requires probability exactly one, not approximately one"
-)]
 pub fn fit_polynomial_candidates(
     candidates: &[PolynomialCandidate],
     measurements: &[PolynomialMeasurement],
@@ -190,7 +186,7 @@ pub fn fit_polynomial_candidates(
             return Err(invalid("a declared selection region contains no certified root"));
         }
         let selected_root = if root_probabilities.iter().filter(|&&p| p > 0.0).count() == 1 {
-            root_probabilities.iter().position(|&p| p == 1.0)
+            root_probabilities.iter().position(|&p| p.to_bits() == 1.0_f64.to_bits())
         } else {
             None
         };

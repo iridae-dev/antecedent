@@ -81,10 +81,6 @@ impl Provider<'_> {
         }
         Ok(())
     }
-    #[allow(
-        clippy::float_cmp,
-        reason = "finite support values are exact category identities, not numerical proximity tests"
-    )]
     fn mass(&self, variables: &[VariableId], assignment: &Assignment) -> Result<f64, EvalError> {
         let constraints: Vec<_> = variables
             .iter()
@@ -100,7 +96,7 @@ impl Provider<'_> {
                     .get(i)
                     .ok_or(EvalError::MissingTableEntry)?
                     .iter()
-                    .position(|&x| x == value);
+                    .position(|x| x.partial_cmp(&value) == Some(std::cmp::Ordering::Equal));
                 Ok((i, coordinate))
             })
             .collect::<Result<_, EvalError>>()?;

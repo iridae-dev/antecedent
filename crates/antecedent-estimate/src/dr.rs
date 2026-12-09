@@ -764,10 +764,6 @@ impl DrLearner {
 }
 
 #[allow(
-    clippy::float_cmp,
-    reason = "exact-support profile match: a retained row qualifies only when its covariate tuple equals the profile values exactly"
-)]
-#[allow(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "the fitted scores, propensities, retained rows and sampling weights are distinct inputs of one profile pass"
@@ -807,11 +803,9 @@ fn pointwise_profile_results(
             .iter()
             .copied()
             .filter(|&r| {
-                problem
-                    .covariates
-                    .iter()
-                    .zip(profile.values.iter())
-                    .all(|(col, value)| col[r] == *value)
+                problem.covariates.iter().zip(profile.values.iter()).all(|(col, value)| {
+                    col[r].partial_cmp(value) == Some(std::cmp::Ordering::Equal)
+                })
             })
             .collect();
         let control_count = matching

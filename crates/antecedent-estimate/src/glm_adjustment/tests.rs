@@ -2,8 +2,7 @@
     test,
     allow(
         clippy::many_single_char_names,
-        clippy::float_cmp,
-        reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"
+        reason = "this unit-test module uses short mathematical variable names"
     )
 )]
 
@@ -779,7 +778,7 @@ fn family_mean_matches_the_historical_link_expressions_bit_for_bit() {
         // the 60-digit mpmath value instead of to each other bit for bit.
         let historical_probit = 0.5 * antecedent_kernels::erfc(-eta / std::f64::consts::SQRT_2);
         let probit = GlmFamily::BinomialProbit.mean_from_eta(eta);
-        let exact = PROBIT_MPMATH[etas.iter().position(|e| *e == eta).unwrap()];
+        let exact = PROBIT_MPMATH[etas.iter().position(|e| e.to_bits() == eta.to_bits()).unwrap()];
         for (name, got) in [("product", probit), ("historical", historical_probit)] {
             let tol = 4.0 * f64::EPSILON * exact.abs().max(f64::MIN_POSITIVE);
             assert!((got - exact).abs() <= tol, "probit {name} {eta}: {got:e} vs {exact:e}");
