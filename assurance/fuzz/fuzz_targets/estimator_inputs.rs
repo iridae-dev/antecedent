@@ -125,7 +125,11 @@ fuzz_target!(|data: &[u8]| {
         reference_costs: None,
         available: None,
     };
-    let _ = evaluate_binary_ipw_policy(&outcome, &design, &BinaryPolicyLimits::default());
+    invariants::checked(evaluate_binary_ipw_policy(
+        &outcome,
+        &design,
+        &BinaryPolicyLimits::default(),
+    ));
 
     // Longitudinal histories and the sequential doubly robust value.
     let periods = usize::from(selector % 3) + 1;
@@ -146,7 +150,7 @@ fuzz_target!(|data: &[u8]| {
         observation_history: &observed,
         q_predictions: &probabilities,
     };
-    let _ = evaluate_sequential_dr_value(&outcome, &histories, &regime);
+    invariants::checked(evaluate_sequential_dr_value(&outcome, &histories, &regime));
 
     // Known censoring survival.
     let censoring = KnownCensoring {
@@ -179,14 +183,14 @@ fuzz_target!(|data: &[u8]| {
         .chunks(3)
         .map(|c| MatchedSet { outcomes: c.to_vec(), treated: usize::from(selector) % 4 })
         .collect();
-    let _ = matched_sets_upper_p(
+    invariants::checked(matched_sets_upper_p(
         &sets,
         pick::<MatchedSetScore>(
             &[MatchedSetScore::Outcomes, MatchedSetScore::AlignedRanks],
             selector,
         ),
         at(9),
-    );
+    ));
 
     // Nested-Markov counts.
     let input = NestedMarkovInput {

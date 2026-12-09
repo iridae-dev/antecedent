@@ -12,6 +12,9 @@
 //! panics and undefined behaviour only.
 #![no_main]
 
+#[path = "../common/invariants.rs"]
+mod invariants;
+
 use std::sync::Arc;
 
 use antecedent_core::{
@@ -208,30 +211,38 @@ fuzz_target!(|data: &[u8]| {
         0 => {
             let (n, graph) = dag(&mut r);
             let cpdag = Cpdag::from_dag(&graph);
-            let _ = id.identify_cpdag_envelope(&cpdag, &average(&mut r, n));
-            let _ = id.identify_cpdag_derivative_pairs(&cpdag, &response(&mut r, n));
-            let _ = id.identify_cpdag_response_envelope(&cpdag, &response(&mut r, n));
-            let _ = id.identify_cpdag_response_general(&cpdag, &response(&mut r, n));
+            invariants::checked(id.identify_cpdag_envelope(&cpdag, &average(&mut r, n)));
+            invariants::checked(id.identify_cpdag_derivative_pairs(&cpdag, &response(&mut r, n)));
+            invariants::checked(id.identify_cpdag_response_envelope(&cpdag, &response(&mut r, n)));
+            invariants::checked(id.identify_cpdag_response_general(&cpdag, &response(&mut r, n)));
         }
         1 => {
             let (n, graph) = dag(&mut r);
             let cpdag = Cpdag::from_dag(&graph);
-            let _ = id.identify_cpdag_path_specific_envelope(&cpdag, &class_query(&mut r, n));
-            let _ = id.identify_cpdag_distribution_envelope(&cpdag, &class_query(&mut r, n));
+            invariants::checked(
+                id.identify_cpdag_path_specific_envelope(&cpdag, &class_query(&mut r, n)),
+            );
+            invariants::checked(
+                id.identify_cpdag_distribution_envelope(&cpdag, &class_query(&mut r, n)),
+            );
             let (targets, query) = transport(&mut r, n);
             let _ = id.identify_cpdag_transport_envelope(&cpdag, &targets, &query);
         }
         2 => {
             let (n, graph) = pag(&mut r);
-            let _ = id.identify_pag_envelope(&graph, &average(&mut r, n));
-            let _ = id.identify_pag_derivative_pairs(&graph, &response(&mut r, n));
-            let _ = id.identify_pag_response_envelope(&graph, &response(&mut r, n));
-            let _ = id.identify_pag_response_general(&graph, &response(&mut r, n));
+            invariants::checked(id.identify_pag_envelope(&graph, &average(&mut r, n)));
+            invariants::checked(id.identify_pag_derivative_pairs(&graph, &response(&mut r, n)));
+            invariants::checked(id.identify_pag_response_envelope(&graph, &response(&mut r, n)));
+            invariants::checked(id.identify_pag_response_general(&graph, &response(&mut r, n)));
         }
         3 => {
             let (n, graph) = pag(&mut r);
-            let _ = id.identify_pag_path_specific_envelope(&graph, &class_query(&mut r, n));
-            let _ = id.identify_pag_distribution_envelope(&graph, &class_query(&mut r, n));
+            invariants::checked(
+                id.identify_pag_path_specific_envelope(&graph, &class_query(&mut r, n)),
+            );
+            invariants::checked(
+                id.identify_pag_distribution_envelope(&graph, &class_query(&mut r, n)),
+            );
             let (targets, query) = transport(&mut r, n);
             let _ = id.identify_pag_transport_envelope(&graph, &targets, &query);
         }

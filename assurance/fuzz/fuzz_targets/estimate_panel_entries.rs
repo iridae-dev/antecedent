@@ -609,22 +609,22 @@ fn mapped_posterior_transfer(r: &mut Reader) {
 
 fn measured_sampled_recovery(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
-    let _ = SampledRecoveryArtifactWire::measure(
+    invariants::checked(SampledRecoveryArtifactWire::measure(
         r.rest(),
         &SampledRecoveryExpectation::default(),
         SampledRecoveryConsumeLimits::default(),
         &ctx,
-    );
+    ));
 }
 
 fn sampled_counterfactual_transport(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
-    let _ = SampledCounterfactualTransportArtifactWire::measure(
+    invariants::checked(SampledCounterfactualTransportArtifactWire::measure(
         r.rest(),
         &SampledCounterfactualTransportExpectedIdentity::default(),
         SampledCounterfactualTransportConsumeLimits::default(),
         &ctx,
-    );
+    ));
 }
 
 // ---------------------------------------------------------------------------------------------

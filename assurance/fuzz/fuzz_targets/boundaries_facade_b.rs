@@ -99,13 +99,15 @@ impl<'a> Reader<'a> {
 fn sampling_union(r: &mut Reader, ctx: &ExecutionContext) {
     let program = r.digest();
     let body = r.rest();
-    let _ = consume_sampling_assumption_union(body, program, ctx);
-    let _ = consume_iid_sampling_assumption_union(body, program, ctx);
-    let _ = consume_cluster_sampling_assumption_union(body, program, ctx);
-    let _ = consume_stratified_cluster_sampling_assumption_union(body, program, ctx);
-    let _ = consume_moving_block_sampling_assumption_union(body, program, ctx);
-    let _ = consume_stratified_moving_block_sampling_assumption_union(body, program, ctx);
-    let _ = consume_panel_block_sampling_assumption_union(body, program, ctx);
+    invariants::checked(consume_sampling_assumption_union(body, program, ctx));
+    invariants::checked(consume_iid_sampling_assumption_union(body, program, ctx));
+    invariants::checked(consume_cluster_sampling_assumption_union(body, program, ctx));
+    invariants::checked(consume_stratified_cluster_sampling_assumption_union(body, program, ctx));
+    invariants::checked(consume_moving_block_sampling_assumption_union(body, program, ctx));
+    invariants::checked(consume_stratified_moving_block_sampling_assumption_union(
+        body, program, ctx,
+    ));
+    invariants::checked(consume_panel_block_sampling_assumption_union(body, program, ctx));
     match r.byte() % 7 {
         0 => drop(serde_json::from_slice::<SamplingAssumptionUnionRequest>(body)),
         1 => drop(serde_json::from_slice::<IidSamplingAssumptionUnionRequest>(body)),

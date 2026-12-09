@@ -11,6 +11,9 @@
 #[path = "../../../examples/rust/joint_panel_fixture.rs"]
 mod panel_fixture;
 
+#[path = "../common/invariants.rs"]
+mod invariants;
+
 use std::sync::Arc;
 
 use antecedent::analysis::PropagationChain;
@@ -716,7 +719,7 @@ fn nested_markov(r: &mut Reader) {
         Study::compile_nested_markov_fisher(input.clone(), FitOptions::default(), level, &ctx)
     {
         let _ = CompiledNestedMarkovFisher::fit(&handle, &ctx);
-        let _ = CompiledNestedMarkovFisher::measure(&handle, &ctx);
+        invariants::checked(CompiledNestedMarkovFisher::measure(&handle, &ctx).map(|t| t.1));
     }
     let sampler = SamplerOptions {
         chains: 4,

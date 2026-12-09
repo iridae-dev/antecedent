@@ -412,7 +412,7 @@ fn mechanism_composition(r: &mut Reader) {
     if let Ok(prepared) = StudyBuilder::mechanism_composition(request, &ctx) {
         let _ = PreparedMechanismComposition::family(&prepared);
         let _ = PreparedMechanismComposition::variables(&prepared);
-        let _ = PreparedMechanismComposition::plan_identity_hex(&prepared);
+        invariants::checked_hex(&PreparedMechanismComposition::plan_identity_hex(&prepared));
     }
 }
 
@@ -427,7 +427,7 @@ fn split_effect(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
     if let Ok(compiled) = Study::compile_split_effect_source(r.rest(), &ctx) {
         let _ = CompiledSplitEffect::source_artifact(&compiled);
-        let _ = CompiledSplitEffect::measure(&compiled, &ctx);
+        invariants::checked(CompiledSplitEffect::measure(&compiled, &ctx));
     }
 }
 

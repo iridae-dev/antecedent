@@ -282,7 +282,7 @@ fn parent_set_effect(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
     if let Ok(compiled) = Study::compile_split_parent_set_effect_source(r.rest(), &ctx) {
         let _ = CompiledParentSetEffect::source_artifact(&compiled);
-        let _ = CompiledParentSetEffect::measure(&compiled, &ctx);
+        invariants::checked(CompiledParentSetEffect::measure(&compiled, &ctx));
     }
 }
 

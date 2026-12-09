@@ -1205,7 +1205,7 @@ fn sequential_policy_evaluation(r: &mut Reader) {
     let policy = ContingentPolicy::new("fuzz").decide(HistoryKey::root(), 0);
     let _ = evaluate_policy(&model, &policy, EvaluationLimits::default(), &ctx);
     let config = RolloutConfig { seed: r.seed(), rollouts: 1 + u64::from(r.byte() % 8) };
-    let _ = rollout_policy(&model, &policy, config, &ctx);
+    invariants::checked(rollout_policy(&model, &policy, config, &ctx));
 }
 
 fn structure_identification(r: &mut Reader) {

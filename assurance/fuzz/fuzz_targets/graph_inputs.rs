@@ -5,6 +5,9 @@
 //! panics and undefined behaviour only.
 #![no_main]
 
+#[path = "../common/invariants.rs"]
+mod invariants;
+
 use antecedent_core::{Lag, NodeRef, VariableId};
 use antecedent_design::transported_policy::{self, MechanismStatus, ModelMechanism};
 use antecedent_graph::{Admg, Dag, DenseNodeId, SelectionDiagram, TemporalDag};
@@ -89,5 +92,5 @@ fuzz_target!(|data: &[u8]| {
         target_population: "target".to_owned(),
         mechanisms,
     };
-    let _ = design_diagram.identity_hex();
+    invariants::checked_hex(&design_diagram.identity_hex());
 });

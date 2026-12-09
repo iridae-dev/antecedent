@@ -124,22 +124,22 @@ fuzz_target!(|data: &[u8]| {
     let mut r = Reader::new(rest);
     match which % 38 {
         0 => {
-            let _ = sample_split_effect::measure_source(rest, &ctx);
+            invariants::checked(sample_split_effect::measure_source(rest, &ctx));
         }
         1 => {
-            let _ = sample_split_parent_set_effect::measure_source(rest, &ctx);
+            invariants::checked(sample_split_parent_set_effect::measure_source(rest, &ctx));
         }
         2 => {
-            let _ = AdaptiveInferenceResultArtifact::measure_interval(rest, &ctx);
+            invariants::checked(AdaptiveInferenceResultArtifact::measure_interval(rest, &ctx));
         }
         3 => {
-            let _ = ChoiceInferenceResultArtifact::measure_interval(rest, &ctx);
+            invariants::checked(ChoiceInferenceResultArtifact::measure_interval(rest, &ctx));
         }
         4 => {
-            let _ = CohortIntervalArtifactWire::measure(rest, &ctx);
+            invariants::checked(CohortIntervalArtifactWire::measure(rest, &ctx));
         }
         5 => {
-            let _ = CountFittedIntervalArtifactWire::measure(rest);
+            invariants::checked(CountFittedIntervalArtifactWire::measure(rest));
         }
         6 => {
             if let Ok(draft) = serde_json::from_slice::<PropagationChainRecordWire>(rest) {
@@ -248,14 +248,14 @@ fuzz_target!(|data: &[u8]| {
             let count = r.len(4);
             let columns = r.columns(n, count);
             let views: Vec<&[f64]> = columns.iter().map(Vec::as_slice).collect();
-            let _ = ancova::fit_ancova(&outcome, &assignment, &views);
+            invariants::checked(ancova::fit_ancova(&outcome, &assignment, &views));
         }
         16 => {
             let n = r.len(48);
             let stratum = r.labels(n, 6);
             let case = r.flags(n);
             let exposed = r.flags(n);
-            let _ = conditional_odds_ratio(&stratum, &case, &exposed, &ctx);
+            invariants::checked(conditional_odds_ratio(&stratum, &case, &exposed, &ctx));
         }
         17 => {
             let n = r.len(48);
@@ -264,13 +264,13 @@ fuzz_target!(|data: &[u8]| {
             let factor_b = r.bools(n);
             let probability_a = r.units(n);
             let probability_b = r.units(n);
-            let _ = factorial_bernoulli::estimate_factorial_2x2(
+            invariants::checked(factorial_bernoulli::estimate_factorial_2x2(
                 &outcome,
                 &factor_a,
                 &factor_b,
                 &probability_a,
                 &probability_b,
-            );
+            ));
         }
         18 => {
             let subjects = r.len(8);
@@ -281,7 +281,7 @@ fuzz_target!(|data: &[u8]| {
             let treatment_probability = r.units(n);
             let censoring_probability = r.units(n);
             let minimum_probability = r.unit();
-            let _ = longitudinal_regime::evaluate_g_formula_value(
+            invariants::checked(longitudinal_regime::evaluate_g_formula_value(
                 &predictions,
                 &actions,
                 &treatment_probability,
@@ -289,14 +289,14 @@ fuzz_target!(|data: &[u8]| {
                 subjects,
                 periods,
                 minimum_probability,
-            );
+            ));
         }
         19 => {
             let n = r.len(32);
             let points = r.f64s(n);
             let variances = r.f64s(n);
             let naive = if r.bool() { Some(r.f64()) } else { None };
-            let _ = measurement::pool_measured_effect(&points, &variances, naive);
+            invariants::checked(measurement::pool_measured_effect(&points, &variances, naive));
         }
         20 => {
             let n = r.len(48);
@@ -305,31 +305,35 @@ fuzz_target!(|data: &[u8]| {
             let assignment = r.bools(n);
             let score_bin = r.indices(n, bin_count + 1);
             let propensity = r.units(n);
-            let _ = policy_value::uplift_by_score_bin(
+            invariants::checked(policy_value::uplift_by_score_bin(
                 &outcome,
                 &assignment,
                 &score_bin,
                 &propensity,
                 bin_count,
-            );
+            ));
         }
         21 => {
             let n = r.len(48);
             let outcome = r.f64s(n);
             let assignment = r.bools(n);
             let blocks = r.labels(n, 5);
-            let _ = randomized_neyman::stratified_neyman_effect(&outcome, &assignment, &blocks);
+            invariants::checked(randomized_neyman::stratified_neyman_effect(
+                &outcome,
+                &assignment,
+                &blocks,
+            ));
         }
         22 => {
             let n = r.len(14);
             let outcome = r.f64s(n);
             let assignment = r.bools(n);
             let propensity = r.units(n);
-            let _ = randomized_scores::bernoulli_exact_randomization_test(
+            invariants::checked(randomized_scores::bernoulli_exact_randomization_test(
                 &outcome,
                 &assignment,
                 &propensity,
-            );
+            ));
         }
         23 => {
             let n = r.len(48);

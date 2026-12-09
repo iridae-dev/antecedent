@@ -1528,12 +1528,12 @@ fn typed_mechanisms(r: &mut Reader) {
     };
     let draws = 16 + r.count(48);
     let _ = TypedTransportedComposition::mean_contrast(&composition, &contrast, draws, &ctx);
-    let _ = TypedTransportedComposition::mean_contrast_uncertainty(
+    invariants::checked(TypedTransportedComposition::mean_contrast_uncertainty(
         &composition,
         &contrast,
         draws,
         &ctx,
-    );
+    ));
     invariants::checked(TypedTransportedComposition::interval(
         &composition,
         &contrast,
@@ -1720,7 +1720,7 @@ fn bridge_images(r: &mut Reader) {
     let experiment = bridge_experiment(r);
     bridge_derivation(r, &experiment.contract);
     let _ = TrialBridgeExperiment::construct(&experiment, &ctx);
-    let _ = TrialBridgeExperiment::interval(&experiment, &ctx);
+    invariants::checked(TrialBridgeExperiment::interval(&experiment, &ctx));
     let request = BridgeImageRequest::TrialConfidence(Box::new(experiment));
     let _ = BridgeImageRequest::evaluate(&request, &ctx);
     let _ = BridgeImageRequest::replay_image(&request, &ctx);

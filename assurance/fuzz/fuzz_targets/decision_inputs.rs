@@ -7,6 +7,9 @@
 //! panics and undefined behaviour only.
 #![no_main]
 
+#[path = "../common/invariants.rs"]
+mod invariants;
+
 use std::sync::Arc;
 
 use antecedent_contract::{QuantityRole, ScientificQuantity};
@@ -211,7 +214,7 @@ fuzz_target!(|data: &[u8]| {
     // Sequential model.
     let model = sequential_model(rest);
     let _ = FiniteSequentialModel::validate(&model);
-    let _ = FiniteSequentialModel::identity_hex(&model);
+    invariants::checked_hex(&FiniteSequentialModel::identity_hex(&model));
 
     // Adaptive and choice result requests.
     result_specs(rest);

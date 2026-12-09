@@ -1357,7 +1357,7 @@ fn matched_design(r: &mut Reader) {
     let score = if r.flag() { MatchedSetScore::Outcomes } else { MatchedSetScore::AlignedRanks };
     let gamma = 1.0 + 3.0 * r.unit();
     let alpha = 0.01 + 0.2 * r.unit();
-    let _ = antecedent::validate::matched_sets_upper_p(&sets, score, gamma);
+    invariants::checked(antecedent::validate::matched_sets_upper_p(&sets, score, gamma));
     let _ = antecedent::validate::matched_sets_break_even(&sets, score, alpha);
 
     let pair_count = r.count(8);

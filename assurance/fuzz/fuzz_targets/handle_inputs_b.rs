@@ -8,6 +8,9 @@
 #![no_main]
 #![allow(deprecated)]
 
+#[path = "../common/invariants.rs"]
+mod invariants;
+
 use std::sync::Arc;
 
 use antecedent::analysis::categorical_posterior_candidate::{
@@ -415,7 +418,9 @@ fuzz_target!(|data: &[u8]| {
                 max_replicates: r.len(256),
                 max_units: r.len(64),
             };
-            let _ = TemporalIntervalArtifactWire::consume(rest, &limits, &ctx);
+            invariants::checked(
+                TemporalIntervalArtifactWire::consume(rest, &limits, &ctx).map(|t| t.1),
+            );
         }
         12 => {
             let rows = r.len(8);

@@ -12,6 +12,9 @@
 #[path = "../../../examples/rust/joint_panel_fixture.rs"]
 mod panel_fixture;
 
+#[path = "../common/invariants.rs"]
+mod invariants;
+
 use std::sync::Arc;
 
 use antecedent::analysis::cohort_decision::{
@@ -855,21 +858,29 @@ fn measured_inference(r: &mut Reader) {
 
     let _ = MeasuredInference::consume(body, &expected, &ctx);
     let _ = MeasuredInference::consume_expecting(body, &expected, &ctx, &retained);
-    let _ = AdaptiveInferenceResultArtifact::consume_measured_interval(body, &expected, &ctx);
-    let _ = ChoiceInferenceResultArtifact::consume_measured_interval(body, &expected, &ctx);
+    invariants::checked(AdaptiveInferenceResultArtifact::consume_measured_interval(
+        body, &expected, &ctx,
+    ));
+    invariants::checked(ChoiceInferenceResultArtifact::consume_measured_interval(
+        body, &expected, &ctx,
+    ));
     if r.flag() {
-        let _ = AdaptiveInferenceResultArtifact::consume_measured_interval_expecting(
+        invariants::checked(AdaptiveInferenceResultArtifact::consume_measured_interval_expecting(
             body, &expected, &ctx, &retained,
-        );
-        let _ = ChoiceInferenceResultArtifact::consume_measured_interval_expecting(
+        ));
+        invariants::checked(ChoiceInferenceResultArtifact::consume_measured_interval_expecting(
             body, &expected, &ctx, &retained,
-        );
+        ));
     }
     // An expectation decoded from the bytes themselves.
     if let Ok(decoded) = serde_json::from_slice::<MeasuredExpectation>(body) {
         let _ = MeasuredInference::consume(body, &decoded, &ctx);
-        let _ = AdaptiveInferenceResultArtifact::consume_measured_interval(body, &decoded, &ctx);
-        let _ = ChoiceInferenceResultArtifact::consume_measured_interval(body, &decoded, &ctx);
+        invariants::checked(AdaptiveInferenceResultArtifact::consume_measured_interval(
+            body, &decoded, &ctx,
+        ));
+        invariants::checked(ChoiceInferenceResultArtifact::consume_measured_interval(
+            body, &decoded, &ctx,
+        ));
     }
 }
 

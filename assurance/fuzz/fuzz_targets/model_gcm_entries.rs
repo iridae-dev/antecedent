@@ -257,7 +257,7 @@ fn counterfactual_id(r: &mut Reader) {
     ) else {
         return;
     };
-    let _ = PreparedCounterfactualId::evaluate(&prepared, &law, &ctx);
+    invariants::checked(PreparedCounterfactualId::evaluate(&prepared, &law, &ctx));
 }
 
 fn cross_world(r: &mut Reader) {
@@ -775,7 +775,7 @@ fn graph_imputation(r: &mut Reader) {
         return;
     };
     if let Ok(point) = CompiledGraphImputation::execute(&compiled, &ctx) {
-        let _ = GraphImputationPoint::measured(&point);
+        invariants::checked(GraphImputationPoint::measured(&point));
     }
 }
 
