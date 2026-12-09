@@ -383,9 +383,12 @@ fn refuse_short_panel_units(panel: &PanelData, span: usize) -> Result<(), Causal
         if rows < PANEL_MIN_UNIT_ROWS {
             return Err(CausalError::Compile {
                 message: format!(
-                    "panel unit {} has {rows} lag-aligned rows, below the {PANEL_MIN_UNIT_ROWS} \
-                     a per-unit panel fit requires: every unit carries weight 1/N in the \
-                     equal-weight average whatever its length",
+                    "{}{}: {}: panel unit {} has {rows} lag-aligned rows, below the \
+                     {PANEL_MIN_UNIT_ROWS} a per-unit panel fit requires: every unit carries \
+                     weight 1/N in the equal-weight average whatever its length",
+                    crate::error::REASON_PREFIX,
+                    antecedent_core::reason_code!("invalid_argument"),
+                    antecedent_core::reason_details::panel_route::UNIT_TOO_SHORT,
                     unit.unit_id
                 ),
             });

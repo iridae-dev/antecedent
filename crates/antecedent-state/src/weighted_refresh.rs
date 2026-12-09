@@ -434,7 +434,9 @@ impl WeightedOlsRefresh {
     fn require(&self, operation: RetainedOperation) -> Result<(), StateError> {
         self.retention.require(operation).map_err(|_| {
             StateError::InvalidEvent(format!(
-                "{} cannot serve {operation}; reload the rows of this source and rebuild from them",
+                "{}{} cannot serve {operation}; reload the rows of this source and rebuild \
+                 from them",
+                crate::retention::refusal_head(self.retention),
                 self.retention
             ))
         })

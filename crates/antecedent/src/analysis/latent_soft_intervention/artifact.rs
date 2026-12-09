@@ -139,7 +139,11 @@ pub fn replay_forecast(
         })?;
     let wire: LoadWire = serde_json::from_slice(body).map_err(invalid)?;
     if context_digest(&wire.context) != context {
-        return Err(invalid("artifact forecast context differs from the expectation"));
+        return Err(crate::compile_reason!(
+            "invalid_argument",
+            "{}: artifact forecast context differs from the expectation",
+            antecedent_core::reason_details::latent_soft_intervention::ARTIFACT_CONTEXT_DIFFERS
+        ));
     }
     let prepared = Study::prepare_latent_soft_intervention(wire.request, ctx)?;
     if prepared.source.to_hex() != source || prepared.program_identity().to_hex() != program {

@@ -30,9 +30,11 @@ impl super::super::Study {
                 message: "cell.aipw requires binary numeric Set levels",
             })?;
             if level != 0.0 && level != 1.0 {
-                return Err(CausalError::Unsupported {
-                    message: "cell.aipw requires binary 0/1 Set levels",
-                });
+                return Err(crate::unsupported_reason!(
+                    "joint_cell_unsupported",
+                    detail = antecedent_core::reason_details::cell_aipw::NON_BINARY_LEVEL,
+                    "cell.aipw requires binary 0/1 Set levels"
+                ));
             }
             if j >= antecedent_estimate::cell_aipw::MAX_JOINT_BINARY
                 || treatments.contains(variable)

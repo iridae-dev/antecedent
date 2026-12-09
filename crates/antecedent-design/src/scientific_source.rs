@@ -350,9 +350,10 @@ impl ScientificDecisionSource {
         if scope == ScientificConsumptionScope::IdentifiedCausal
             && !self.identification.is_identified_claim()
         {
-            return Err(refused(
-                "the compiled design does not identify this target; explicitly conditional consumption grants no causal permission",
-            ));
+            return Err(ScientificSourceError::Authorization(format!(
+                "{}: the compiled design does not identify this target; explicitly conditional consumption grants no causal permission",
+                antecedent_core::reason_details::scientific_source::DESIGN_NOT_IDENTIFIED
+            )));
         }
         Ok(())
     }

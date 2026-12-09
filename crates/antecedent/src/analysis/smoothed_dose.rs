@@ -384,7 +384,7 @@ impl PreparedSmoothedDose {
         antecedent_estimate::refuse_cancelled(ctx, "smoothed dose refresh")
             .map_err(estimate_err)?;
         if input.features != self.input.features || input.sampling != self.input.sampling {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         let (input, zero_weight_rows) = input.without_zero_weight_rows().map_err(estimate_err)?;
         antecedent_estimate::validate_smoothed_dose(

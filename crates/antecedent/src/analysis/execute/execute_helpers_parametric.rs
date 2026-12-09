@@ -164,10 +164,11 @@ pub(super) fn class_envelope_diagnostic<G>(
         let _ = write!(message, ", {key}={value}");
     }
     Diagnostic::new(code, DiagnosticKind::Scientific, DiagnosticSeverity::Info, message)
-        .with_fields(mass_fields(
-            Some(envelope.identified_weight.0),
-            envelope.unidentified_weight.0,
-        ))
+        .with_fields(
+            mass_fields(Some(envelope.identified_weight.0), envelope.unidentified_weight.0)
+                .into_iter()
+                .chain([(Arc::from("cases"), Arc::from(envelope.cases.len().to_string()))]),
+        )
 }
 
 /// Per-completion outcome of a graph-class (CPDAG/PAG, static or temporal)
@@ -381,16 +382,17 @@ pub(super) fn envelope_to_identification_result_for<G>(
         ));
     }
     if let Some(inv) = &envelope.invariant
-        && estimands.is_empty() {
-            // `IdentificationEnvelope::from_cases` sets `invariant` to a clone of
-            // the first identified case's first estimand, so its functional
-            // belongs to that same case's arena.
-            let mut inv = inv.clone();
-            if let Some(source_arena) = first_identified_case_arena {
-                inv.functional = arena.import(source_arena, inv.functional);
-            }
-            estimands.push(inv);
+        && estimands.is_empty()
+    {
+        // `IdentificationEnvelope::from_cases` sets `invariant` to a clone of
+        // the first identified case's first estimand, so its functional
+        // belongs to that same case's arena.
+        let mut inv = inv.clone();
+        if let Some(source_arena) = first_identified_case_arena {
+            inv.functional = arena.import(source_arena, inv.functional);
         }
+        estimands.push(inv);
+    }
     IdentificationResult::from_parts(antecedent_identify::IdentificationResultParts {
         status: envelope.status,
         query,
@@ -899,10 +901,10 @@ fn identified_result_diagnostics(
     if matches!(
         args.estimator_id,
         EstimatorId::FunctionalEffect | EstimatorId::FunctionalDistribution
-    )
-        && let Some(diagnostic) = free_variables_averaged(&args.identification, &args.estimand) {
-            push_unique_diagnostic(&mut diagnostics, &mut seen, diagnostic);
-        }
+    ) && let Some(diagnostic) = free_variables_averaged(&args.identification, &args.estimand)
+    {
+        push_unique_diagnostic(&mut diagnostics, &mut seen, diagnostic);
+    }
     let structural_posteriors = args
         .extras
         .structural_response
@@ -1073,7 +1075,7 @@ pub(super) const PERCENTILE_95_BAND_MIN_SUCCESSES: usize =
 
 #[cfg(test)]
 mod bootstrap_success_floor_tests {
-    use super::{bootstrap_has_enough_successes, PERCENTILE_95_BAND_MIN_SUCCESSES};
+    use super::{PERCENTILE_95_BAND_MIN_SUCCESSES, bootstrap_has_enough_successes};
 
     #[test]
     fn cancelled_two_success_bootstrap_cannot_support_nominal_band() {

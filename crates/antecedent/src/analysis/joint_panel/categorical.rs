@@ -60,12 +60,16 @@ fn validate_categorical_channels(
     for declared in categorical {
         if !columns.channels.contains(&declared.variable) {
             return Err(JointPanelError::compile(format!(
-                "categorical channel {:?} is not one of the declared channels",
+                "{}: categorical channel {:?} is not one of the declared channels",
+                antecedent_core::reason_details::categorical_panel::NOT_A_DECLARED_CHANNEL,
                 declared.variable
             )));
         }
         if categorical.iter().filter(|other| other.variable == declared.variable).count() != 1 {
-            return Err(JointPanelError::compile("a categorical channel is declared twice"));
+            return Err(JointPanelError::compile(format!(
+                "{}: a categorical channel is declared twice",
+                antecedent_core::reason_details::categorical_panel::DECLARED_TWICE
+            )));
         }
         let mut unique = declared.levels.clone();
         unique.sort();
@@ -74,9 +78,10 @@ fn validate_categorical_channels(
             || unique.len() != declared.levels.len()
             || !declared.levels.contains(&declared.reference)
         {
-            return Err(JointPanelError::compile(
-                "a categorical channel needs at least two distinct declared levels, one of them the reference",
-            ));
+            return Err(JointPanelError::compile(format!(
+                "{}: a categorical channel needs at least two distinct declared levels, one of them the reference",
+                antecedent_core::reason_details::categorical_panel::LEVELS_INVALID
+            )));
         }
     }
     // Per channel and level: the number of cells assigned, over every unit.
@@ -88,7 +93,8 @@ fn validate_categorical_channels(
                 unit.series.column(declared.variable).map_err(JointPanelError::compile)?
             else {
                 return Err(JointPanelError::compile(format!(
-                    "channel {:?} is declared categorical but its column is not",
+                    "{}: channel {:?} is declared categorical but its column is not",
+                    antecedent_core::reason_details::categorical_panel::COLUMN_NOT_CATEGORICAL,
                     declared.variable
                 )));
             };
@@ -100,7 +106,8 @@ fn validate_categorical_channels(
             declared_sorted.sort_unstable();
             if domain != declared_sorted {
                 return Err(JointPanelError::compile(format!(
-                    "the declared level set {declared_sorted:?} differs from the domain {domain:?} of channel {:?}",
+                    "{}: the declared level set {declared_sorted:?} differs from the domain {domain:?} of channel {:?}",
+                    antecedent_core::reason_details::categorical_panel::LEVEL_SET_DIFFERS,
                     declared.variable
                 )));
             }
@@ -122,7 +129,8 @@ fn validate_categorical_channels(
         for (level, &count) in declared.levels.iter().zip(counts) {
             if count == 0 {
                 return Err(JointPanelError::compile(format!(
-                    "declared level {level:?} of channel {:?} is assigned in no unit; its effect is not identified",
+                    "{}: declared level {level:?} of channel {:?} is assigned in no unit; its effect is not identified",
+                    antecedent_core::reason_details::categorical_panel::LEVEL_UNASSIGNED,
                     declared.variable
                 )));
             }

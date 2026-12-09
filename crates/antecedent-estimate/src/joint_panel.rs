@@ -577,7 +577,14 @@ impl PanelData {
                 &axis,
                 &interaction.expression.to_domain(),
             )
-            .map_err(|error| invalid(&format!("invalid programmable feature: {error:?}")))?;
+            .map_err(|error| {
+                let detail = if error.detail == "intervention_program.variable_not_in_model" {
+                    antecedent_core::reason_details::joint_panel::FEATURE_VARIABLE_NOT_IN_MODEL
+                } else {
+                    antecedent_core::reason_details::joint_panel::FEATURE_INVALID
+                };
+                invalid(&format!("{detail}: invalid programmable feature: {error:?}"))
+            })?;
         }
         let mut ids = std::collections::BTreeSet::new();
         for group in &self.groups {
@@ -603,7 +610,10 @@ impl PanelData {
                 || group.confounder.iter().any(|value| !value.is_finite())
                 || group.season.iter().any(|&value| value >= self.seasons)
             {
-                return Err(invalid("group IDs, finite values, cadence or vector dimensions"));
+                return Err(invalid(&format!(
+                    "{}: group IDs, finite values, cadence or vector dimensions",
+                    antecedent_core::reason_details::joint_panel::CELL_VALUES_INVALID
+                )));
             }
         }
         self.validate_channel_design()?;
@@ -635,7 +645,8 @@ impl PanelData {
             let first = column[0];
             if column.iter().all(|&value| value == first) {
                 return Err(invalid(&format!(
-                    "channel {} is constant across every group and period; its effect is not identified",
+                    "{}: channel {} is constant across every group and period; its effect is not identified",
+                    antecedent_core::reason_details::joint_panel::CHANNEL_CONSTANT,
                     channel.id
                 )));
             }
@@ -651,7 +662,8 @@ impl PanelData {
             let residual = centred.iter().map(|value| value * value).sum::<f64>().sqrt();
             if residual <= 1e-9 * norm {
                 return Err(invalid(&format!(
-                    "channel {} is exactly collinear with the earlier channels; separate effects are not identified",
+                    "{}: channel {} is exactly collinear with the earlier channels; separate effects are not identified",
+                    antecedent_core::reason_details::joint_panel::CHANNEL_COLLINEAR,
                     channel.id
                 )));
             }
@@ -800,9 +812,10 @@ impl PanelData {
             match &options.inference {
                 PanelInference::Frequentist { .. } => {}
                 PanelInference::FrequentistBootstrap { .. } | PanelInference::Bayesian { .. } => {
-                    return Err(invalid(
-                        "sampling weights define a weighted pseudo-likelihood whose uncertainty is the weighted group-cluster sandwich; a parametric bootstrap or a posterior would treat it as a model likelihood and misstate its precision",
-                    ));
+                    return Err(invalid(&format!(
+                        "{}: sampling weights define a weighted pseudo-likelihood whose uncertainty is the weighted group-cluster sandwich; a parametric bootstrap or a posterior would treat it as a model likelihood and misstate its precision",
+                        antecedent_core::reason_details::joint_panel::WEIGHTED_INFERENCE_UNSUPPORTED
+                    )));
                 }
             }
             if self.family.spatial.is_some() {

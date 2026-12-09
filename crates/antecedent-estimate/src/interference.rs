@@ -683,7 +683,9 @@ pub fn estimate_cluster_interference_total_with_inference(
         || k.saturating_sub(*treated_clusters) < 2
         || observed_treated != *treated_clusters
     {
-        return Err(EstimationError::unsupported(
+        return Err(EstimationError::refused_detail(
+            antecedent_core::reason_code!("route_not_supported"),
+            antecedent_core::reason_details::interference::CLUSTER_ARM_TOO_THIN,
             "cluster randomization requires at least two observed clusters in each arm and the declared treated-cluster count",
         ));
     }

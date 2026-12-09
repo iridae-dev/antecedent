@@ -792,9 +792,11 @@ impl super::super::Study {
         }
         let bayes = if let InferenceMode::Bayesian(cfg) = &self.settings.inference {
             if cfg.has_transfer() {
-                return Err(CausalError::Unsupported {
-                    message: "multi-step Sequence inference requires isotropic per-mechanism priors",
-                });
+                return Err(crate::unsupported_reason!(
+                    "prior_transfer_not_hydrated",
+                    detail = antecedent_core::reason_details::bayesian_prior_transfer::MULTI_STEP_REQUIRES_ISOTROPIC,
+                    "multi-step Sequence inference requires isotropic per-mechanism priors"
+                ));
             }
             Some(bayesian_gcomp(cfg, ctx))
         } else {

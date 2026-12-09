@@ -371,7 +371,9 @@ fn state_error(error: StateError) -> RecalcRunError {
             UpdateRefusal::Cancelled => RecalcRequestCode::Cancelled,
             _ => RecalcRequestCode::UpdateInvalidObservations,
         }),
-        StateError::InvalidEvent(_) => {
+        StateError::InvalidEvent(_)
+        | StateError::StaleCommit { .. }
+        | StateError::RepublishedBeforeDataEvent { .. } => {
             RecalcRunError::Request(RecalcRequestCode::UpdateInvalidModel)
         }
         other => RecalcRunError::Execution(CausalError::State(other)),

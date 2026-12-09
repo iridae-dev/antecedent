@@ -82,7 +82,9 @@ pub fn bayesian_complier_effect(
         return Err(EstimationError::stats_msg("complier posterior lost a score column"));
     };
     if first_stage.draws.iter().any(|draw| !draw.is_finite() || *draw <= f64::EPSILON) {
-        return Err(EstimationError::unsupported(
+        return Err(EstimationError::refused_detail(
+            antecedent_core::reason_code!("invalid_argument"),
+            antecedent_core::reason_details::complier_posterior::WEAK_FIRST_STAGE,
             "weak first stage: a retained empirical score-law receipt draw is nonpositive; \
              the ratio procedure refuses this unstable realization. This is a finite-draw \
              guard, not proof of posterior support or nonexistence of a proper ratio law. \

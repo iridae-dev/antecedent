@@ -51,8 +51,17 @@ pub fn refuse_matching_posterior(request: MatchingPosteriorRequest) -> Estimatio
              treated as that different estimand"
         }
     };
-    EstimationError::refused(
+    let detail = match request {
+        MatchingPosteriorRequest::Static => {
+            antecedent_core::reason_details::matching_posterior::STATIC_SETTING
+        }
+        MatchingPosteriorRequest::WithinPeriodHistory => {
+            antecedent_core::reason_details::matching_posterior::HISTORY_SETTING
+        }
+    };
+    EstimationError::refused_detail(
         reason_code!("route_not_supported"),
+        detail,
         format!(
             "no posterior for {setting}: a matching rule has no likelihood for the outcomes or \
              the assignment, so a prior has nothing to update and a prior is not a sampling \
@@ -71,6 +80,7 @@ mod tests {
         match refuse_matching_posterior(request) {
             EstimationError::Refused { code, message } => {
                 assert_eq!(code, "route_not_supported");
+                assert!(message.detail().is_some());
                 message.into_string()
             }
             other => panic!("expected a registered refusal, got {other}"),

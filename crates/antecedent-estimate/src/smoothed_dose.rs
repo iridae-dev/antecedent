@@ -1806,8 +1806,8 @@ pub fn estimate_smoothed_dose_with_factories(
     membership: &dyn antecedent_learn::LearnerFactory,
 ) -> Result<SmoothedDoseEstimate, EstimationError> {
     if input.serial_lag.is_some() || options.bootstrap != 0 {
-        return Err(EstimationError::unsupported_coded(
-            antecedent_core::reason_code!("route_not_supported"),
+        return Err(unsupported(
+            antecedent_core::reason_details::dose_response::FACTORIES_STATIC_FOLDS,
             "caller factories require non-temporal folds and bootstrap=0",
         ));
     }

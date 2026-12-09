@@ -945,8 +945,11 @@ impl PreparedStudy {
         }
         Err(CausalError::Compile {
             message: format!(
-                "prepared {prepared} analysis requires {prepared} data; use {entry} \
-                 (re-prepare to analyse {requested} data)",
+                "{prefix}{code}: {detail}: prepared {prepared} analysis requires {prepared} data; \
+                 use {entry} (re-prepare to analyse {requested} data)",
+                prefix = crate::error::REASON_PREFIX,
+                code = antecedent_core::reason_code!("invalid_argument"),
+                detail = antecedent_core::reason_details::prepared_refresh::MODALITY_MISMATCH,
                 prepared = self.modality.label(),
                 entry = self.modality.estimate_entry(),
                 requested = requested.label(),
@@ -964,8 +967,11 @@ impl PreparedStudy {
         }
         Err(CausalError::Compile {
             message: format!(
-                "prepared {} analysis requires the same time-index regularity as \
+                "{}{}: {}: prepared {} analysis requires the same time-index regularity as \
                  prepare-time data; re-prepare after a time-index change",
+                crate::error::REASON_PREFIX,
+                antecedent_core::reason_code!("invalid_argument"),
+                antecedent_core::reason_details::prepared_refresh::REGULARITY_MISMATCH,
                 self.modality.label()
             ),
         })
@@ -1011,13 +1017,14 @@ impl PreparedStudy {
         self.ensure_modality(PreparedModality::Tabular)?;
         self.ensure_participants_fit(data.row_count(), data.unit_key())?;
         if data.schema() != &self.schema {
-            return Err(CausalError::Compile {
-                message: "prepared analysis refresh requires the same schema \
+            return Err(crate::compile_reason!(
+                "schema_mismatch",
+                "{}: prepared analysis refresh requires the same schema \
                     (variable names, types, and order) as prepare-time data; next attempt: \
                     supply data with the prepare-time schema, or prepare the study again on \
-                    the new schema"
-                    .into(),
-            });
+                    the new schema",
+                antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED
+            ));
         }
         Ok(())
     }
@@ -1026,13 +1033,14 @@ impl PreparedStudy {
         self.ensure_modality(PreparedModality::Series)?;
         self.ensure_participants_fit(data.row_count(), None)?;
         if data.schema() != &self.schema {
-            return Err(CausalError::Compile {
-                message: "prepared temporal analysis requires the same schema \
+            return Err(crate::compile_reason!(
+                "schema_mismatch",
+                "{}: prepared temporal analysis requires the same schema \
                     (variable names, types, and order) as prepare-time data; next attempt: \
                     supply a series with the prepare-time schema, or prepare the study again \
-                    on the new schema"
-                    .into(),
-            });
+                    on the new schema",
+                antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED
+            ));
         }
         self.ensure_regularity(&data.time_index().regularity)?;
         if let Some(split) = &self.analysis.declared.split
@@ -1040,9 +1048,12 @@ impl PreparedStudy {
         {
             return Err(CausalError::Compile {
                 message: format!(
-                    "prepared temporal analysis discovery-estimation split is bound to {} \
-                         rows, but the new series has {} rows; next attempt: prepare the study \
+                    "{}{}: {}: prepared temporal analysis discovery-estimation split is bound to \
+                         {} rows, but the new series has {} rows; next attempt: prepare the study \
                          again with a split declared for the new series length",
+                    crate::error::REASON_PREFIX,
+                    antecedent_core::reason_code!("invalid_argument"),
+                    antecedent_core::reason_details::prepared_refresh::SPLIT_LENGTH_MISMATCH,
                     split.series_len,
                     data.row_count(),
                 ),
@@ -1356,11 +1367,12 @@ impl PreparedStudy {
     ) -> Result<(), CausalError> {
         self.ensure_modality(PreparedModality::MultiEnv)?;
         if data.schema() != &self.schema {
-            return Err(CausalError::Compile {
-                message: "prepared multi-env analysis requires the same schema \
-                    (variable names, types, and order) as prepare-time data"
-                    .into(),
-            });
+            return Err(crate::compile_reason!(
+                "schema_mismatch",
+                "{}: prepared multi-env analysis requires the same schema \
+                    (variable names, types, and order) as prepare-time data",
+                antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED
+            ));
         }
         for env in data.environments() {
             self.ensure_regularity(&env.time_index().regularity)?;
@@ -1371,11 +1383,12 @@ impl PreparedStudy {
     fn ensure_panel_compatible(&self, data: &PanelData) -> Result<(), CausalError> {
         self.ensure_modality(PreparedModality::Panel)?;
         if data.schema() != &self.schema {
-            return Err(CausalError::Compile {
-                message: "prepared panel analysis requires the same schema \
-                    (variable names, types, and order) as prepare-time data"
-                    .into(),
-            });
+            return Err(crate::compile_reason!(
+                "schema_mismatch",
+                "{}: prepared panel analysis requires the same schema \
+                    (variable names, types, and order) as prepare-time data",
+                antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED
+            ));
         }
         if data.unit_count() == 0 {
             return Err(CausalError::Compile {

@@ -199,10 +199,10 @@ fn validate_result_body(
             graphless_supported,
             status_admission,
         ) {
-            return Err(IoError::Convert(
-                "interference graphless support does not match the published interval support"
-                    .into(),
-            ));
+            return Err(IoError::Convert(format!(
+                "{}: interference graphless support does not match the published interval support",
+                antecedent_core::reason_details::analysis_result::INTERFERENCE_SUPPORT_MISMATCH
+            )));
         }
     }
     if matches!(&result.query, crate::CausalQueryWire::RandomizedEffect(query)
@@ -222,8 +222,9 @@ fn validate_result_body(
             && (result.posterior_artifact.is_none()
                 || !crate::graphless_support::design_posterior_row_stated(&diagnostic.fields))
     }) {
-        return Err(IoError::Convert(
-            "a design posterior states a graphless support row that does not admit it".into(),
+        return Err(super::refusal::refuse(
+            antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_UNADMITTED,
+            "a design posterior states a graphless support row that does not admit it",
         ));
     }
     // A design section states its support row in a coded diagnostic too; the row is
@@ -319,9 +320,10 @@ fn validate_result_body(
             _ => false,
         };
         if !attached || result.posterior_artifact.is_none() {
-            return Err(IoError::Convert(
-                "a posterior row is attached to a query without its Bayesian counterpart, beside a frequentist section or without its posterior artifact".into(),
-            ));
+            return Err(IoError::Convert(format!(
+                "{}: a posterior row is attached to a query without its Bayesian counterpart, beside a frequentist section or without its posterior artifact",
+                antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_UNATTACHED
+            )));
         }
         row.validate()?;
     }
@@ -399,9 +401,10 @@ fn validate_result_body(
     if (dose_query && !dose_section && result.posterior_row.is_none())
         || (!dose_query && dose_section)
     {
-        return Err(IoError::Convert(
-            "continuous-dose query and result section must appear together".into(),
-        ));
+        return Err(IoError::Convert(format!(
+            "{}: continuous-dose query and result section must appear together",
+            antecedent_core::reason_details::analysis_result::DOSE_SECTION_MISMATCH
+        )));
     }
     validate_continuous_dose_graphless(result, status_admission)?;
     validate_policy_graphless(result)?;
@@ -632,9 +635,10 @@ fn validate_result_body(
         ));
     }
     if result.standard_error.is_some() && result.estimate.is_none() {
-        return Err(IoError::Convert(
-            "analysis standard error requires the estimate it describes".into(),
-        ));
+        return Err(IoError::Convert(format!(
+            "{}: analysis standard error requires the estimate it describes",
+            antecedent_core::reason_details::analysis_result::STANDARD_ERROR_REQUIRES_ESTIMATE
+        )));
     }
     if let Some(response) = &result.response {
         validate_response_result(response, variable_names.len())?;

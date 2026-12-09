@@ -31,6 +31,13 @@ pub struct ObservationalExposureSpec<'a> {
     pub propensity_provenance: ExposurePropensityProvenance,
 }
 
+/// The reason the pointwise interval is withheld when the exposure probabilities are not known
+/// and fixed.
+// doc(hidden): assertion seam for tests; not part of the public refusal surface.
+#[doc(hidden)]
+pub const PROPENSITY_NOT_KNOWN_REASON: &str =
+    "pointwise observational inference requires known, fixed exposure probabilities";
+
 /// Point result, descriptive cluster variance, and observed support.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ObservationalExposureEstimate {
@@ -223,7 +230,7 @@ pub fn estimate_observational_exposure(
     let interval_unavailable_reason = if spec.propensity_provenance
         != ExposurePropensityProvenance::Known
     {
-        Some("pointwise observational inference requires known, fixed exposure probabilities")
+        Some(PROPENSITY_NOT_KNOWN_REASON)
     } else if cluster_count < 30 || from_clusters.len() < 8 || to_clusters.len() < 8 {
         Some(
             "pointwise observational inference requires 30 independent clusters and eight exposed clusters at each level",

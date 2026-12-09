@@ -186,6 +186,28 @@ impl JointPanelError {
     fn compile(error: impl std::fmt::Display) -> Self {
         Self::Compile(error.to_string())
     }
+
+    /// The registered detail id a refusal's message opens with, when it names one.
+    // doc(hidden): assertion seam for tests; not part of the public refusal surface.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn detail(&self) -> Option<&str> {
+        match self {
+            Self::Compile(message) | Self::Unsupported(message) => leading_detail(message),
+            Self::Engine(engine::PanelError::Invalid(message)) => leading_detail(message),
+            Self::Compiler(error) => error.detail(),
+            _ => None,
+        }
+    }
+}
+
+/// The registered detail id `message` opens with, when it opens with one.
+pub(crate) fn leading_detail(message: &str) -> Option<&str> {
+    let end = message
+        .find(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.'))
+        .unwrap_or(message.len());
+    let head = &message[..end];
+    antecedent_core::reason_details::codes_of(head).map(|_| head)
 }
 
 /// The refusal of an admitted single-worker map, with cancellation and admission failures
@@ -411,9 +433,10 @@ impl PreparedStudy<JointPanelState> {
         engine::validate_panel_programs(&data, &programs)?;
         if let Some(spec) = &request.temporal {
             if data.is_weighted() || data.has_excluded_periods() {
-                return Err(engine::PanelError::Invalid(
-                    "a time-varying mechanism is selected and bootstrapped on complete, equally weighted series; sampling weights and excluded periods are not carried through its selection procedure, so they are refused rather than ignored".into(),
-                )
+                return Err(engine::PanelError::Invalid(format!(
+                    "{}: a time-varying mechanism is selected and bootstrapped on complete, equally weighted series; sampling weights and excluded periods are not carried through its selection procedure, so they are refused rather than ignored",
+                    antecedent_core::reason_details::joint_panel::WEIGHTED_TEMPORAL_UNSUPPORTED
+                ))
                 .into());
             }
             engine::time_varying::validate_temporal_spec(&data, spec)?;
@@ -859,9 +882,10 @@ impl JointPanelResult {
         if self.identification().identifies_within_model() {
             Ok(())
         } else {
-            Err(JointPanelError::Unsupported(
-                "the model fit does not discharge the retained world/design obligations".into(),
-            ))
+            Err(JointPanelError::Unsupported(format!(
+                "{}: the model fit does not discharge the retained world/design obligations",
+                antecedent_core::reason_details::joint_panel::OBLIGATIONS_NOT_DISCHARGED
+            )))
         }
     }
 }

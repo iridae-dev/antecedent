@@ -6,7 +6,8 @@ use super::{CausalQueryWire, IoError, causal_query_from_wire};
 pub(super) fn validate_id(raw: u32, variable_count: usize) -> Result<(), IoError> {
     if usize::try_from(raw).map_or(true, |id| id >= variable_count) {
         return Err(IoError::Convert(format!(
-            "variable id {raw} is outside causal payload header bounds (len={variable_count})"
+            "{}: variable id {raw} is outside causal payload header bounds (len={variable_count})",
+            antecedent_core::reason_details::causal_artifact::VARIABLE_ID_OUT_OF_BOUNDS
         )));
     }
     Ok(())

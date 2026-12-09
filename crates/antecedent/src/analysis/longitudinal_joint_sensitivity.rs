@@ -403,7 +403,10 @@ impl CompiledLongitudinalJointSensitivity {
 fn assemble(wire: Portable) -> Result<LongitudinalSensitivityArtifact, JointSensitivityError> {
     let body = antecedent_io::to_cbor(&wire)?;
     if body.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
-        return Err(JointSensitivityError::Resource("portable artifact exceeds byte bound".into()));
+        return Err(JointSensitivityError::Resource(format!(
+            "{}: portable artifact exceeds byte bound",
+            antecedent_core::reason_details::longitudinal_joint_sensitivity::ARTIFACT_EXCEEDS_BYTE_BOUND
+        )));
     }
     let mut hash = CanonicalWriter::new("antecedent.longitudinal.joint_sensitivity.artifact.v1");
     hash.bytes(&body);
@@ -556,7 +559,10 @@ pub(crate) fn consume_artifact(
     ctx: &ExecutionContext,
 ) -> Result<LongitudinalSensitivityArtifact, JointSensitivityError> {
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
-        return Err(JointSensitivityError::Resource("portable artifact exceeds byte bound".into()));
+        return Err(JointSensitivityError::Resource(format!(
+            "{}: portable artifact exceeds byte bound",
+            antecedent_core::reason_details::longitudinal_joint_sensitivity::ARTIFACT_EXCEEDS_BYTE_BOUND
+        )));
     }
     // A different context may choose other numerical controls, but never a new bootstrap seed.
     let lease = ctx.acquire_admission(0, bytes.len() as u64 * 2).map_err(|error| {

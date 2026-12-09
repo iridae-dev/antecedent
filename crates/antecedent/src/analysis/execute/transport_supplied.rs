@@ -53,6 +53,8 @@ impl super::Study {
         if self.settings.inference.is_bayesian() {
             return Err(crate::unsupported_reason!(
                 "option_not_applicable",
+                detail =
+                    antecedent_core::reason_details::transport_outcome_regressions::BAYESIAN_ROUTE,
                 "supplied outcome regressions are read by the frequentist trial-to-target \
                  route; the Bayesian route draws an empirical-support row law and evaluates no \
                  augmented contrast. Next attempt: drop the regressions or run the study \
@@ -62,6 +64,8 @@ impl super::Study {
         if weighted_rows {
             return Err(crate::unsupported_reason!(
                 "option_not_applicable",
+                detail =
+                    antecedent_core::reason_details::transport_outcome_regressions::WEIGHTED_ROWS,
                 "supplied outcome regressions enter the unweighted augmented contrast; the \
                  table's observation weights would be ignored by it rather than refused. Next \
                  attempt: drop the observation weights or the regressions"
@@ -83,6 +87,7 @@ impl super::Study {
         if self.declared.transport_outcome_regressions.is_some() {
             return Err(crate::unsupported_reason!(
                 "option_not_applicable",
+                detail = antecedent_core::reason_details::transport_outcome_regressions::NO_SINGLE_DIAGRAM,
                 "supplied outcome regressions apply to a trial-to-target transport on one \
                  selection diagram under frequentist inference; a graph class or a graph \
                  posterior does not carry them"

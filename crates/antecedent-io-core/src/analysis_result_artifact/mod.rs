@@ -997,9 +997,10 @@ impl PosteriorRowWire {
             || !self.all_finite()
             || self.lower.iter().zip(&self.upper).any(|(lower, upper)| lower > upper)
         {
-            return Err(crate::IoError::Convert(
-                "a posterior row must have supported support semantics, not_measured calibration and aligned finite arrays".into(),
-            ));
+            return Err(crate::IoError::Convert(format!(
+                "{}: a posterior row must have supported support semantics, not_measured calibration and aligned finite arrays",
+                antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_INVALID
+            )));
         }
         Ok(())
     }
@@ -1615,7 +1616,8 @@ fn check_encoding_inputs(
         );
         if !unresolved.is_empty() {
             return Err(IoError::Convert(format!(
-                "contract does not verify against analysis_result body: {}",
+                "{}: contract does not verify against analysis_result body: {}",
+                antecedent_core::reason_details::contract_section::BODY_DOES_NOT_VERIFY,
                 unresolved.join(",")
             )));
         }
@@ -1851,6 +1853,7 @@ mod graphless;
 mod iv_bounds;
 mod quasi_rollout;
 mod recomputed_support;
+mod refusal;
 pub mod rollout_support;
 pub mod stated_section_rows;
 mod temporal_design;

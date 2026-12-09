@@ -154,7 +154,13 @@ pub(super) fn execute_contrast_set_plan(
                 level_list(data, &target.levels, |level| level.active),
                 target.outcomes.len(),
             ),
-        ),
+        )
+        .with_fields([
+            ("noise_inference", noise_inference_label(set.noise_inference).to_owned()),
+            ("control", level_list(data, &target.levels, |level| level.control)),
+            ("active", level_list(data, &target.levels, |level| level.active)),
+            ("outcomes", target.outcomes.len().to_string()),
+        ]),
     ];
     diagnostics.extend(support_diagnostics);
     diagnostics.push(counterfactual_uncertainty_diagnostic(estimates.posterior.is_some()));

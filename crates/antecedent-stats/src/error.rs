@@ -66,6 +66,16 @@ pub enum StatsError {
         /// Polynomial order of the local fit.
         order: usize,
     },
+    /// A local-polynomial fit whose kernel weights at the evaluation point sum to no more than
+    /// the polynomial has coefficients, so the residual scale is not estimable and any interval
+    /// would be invented rather than fitted.
+    #[error(
+        "local response window has too little effective weight for a local polynomial of order {order}"
+    )]
+    InsufficientLocalWeight {
+        /// Polynomial order of the local fit.
+        order: usize,
+    },
     /// Backend failure.
     #[error("backend error: {0}")]
     Backend(String),

@@ -183,7 +183,10 @@ impl PreparedStudy<LearnedTrialState> {
         Ok(super::exact::handle_preview(
             intent,
             vec![IdentityRef::new(IdentityDomain::Execution, identity)],
-            "transport.reprepare_required: structural or evidence contract changed".to_owned(),
+            format!(
+                "{}: structural or evidence contract changed",
+                antecedent_core::reason_details::transport::REPREPARE_REQUIRED
+            ),
         ))
     }
     /// Reconfigure the physical policy and stream without fitting or copying rows.
@@ -311,7 +314,7 @@ impl PreparedStudy<LearnedTrialState> {
         if input.features != self.state.input.features
             || input.sampling != self.state.input.sampling
         {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         antecedent_estimate::validate_trial_aipw(
             &self.state.identification,

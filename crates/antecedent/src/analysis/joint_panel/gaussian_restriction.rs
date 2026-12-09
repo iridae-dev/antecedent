@@ -91,19 +91,22 @@ impl PreparedStudy<JointPanelState> {
         }
         if spec.carryover_reach != lag_order {
             return Err(JointPanelError::Unsupported(format!(
-                "the declared unrolled graph reaches {} periods of carryover but the fitted mechanism has lag order {lag_order}; the restriction is stated for the fitted lag structure",
+                "{}: the declared unrolled graph reaches {} periods of carryover but the fitted mechanism has lag order {lag_order}; the restriction is stated for the fitted lag structure",
+                antecedent_core::reason_details::joint_panel::RESTRICTION_CARRYOVER_MISMATCH,
                 spec.carryover_reach
             )));
         }
         if spec.history_feedback {
-            return Err(JointPanelError::Unsupported(
-                "the fitted mechanism treats the program as independent of the outcome history and errors; time-varying confounding by past outcomes is not realized by it, so the restriction cannot identify this graph".into(),
-            ));
+            return Err(JointPanelError::Unsupported(format!(
+                "{}: the fitted mechanism treats the program as independent of the outcome history and errors; time-varying confounding by past outcomes is not realized by it, so the restriction cannot identify this graph",
+                antecedent_core::reason_details::joint_panel::RESTRICTION_HISTORY_FEEDBACK
+            )));
         }
         if spec.outcome_persistence != (lag_order > 0) {
-            return Err(JointPanelError::Unsupported(
-                "serial outcome dependence in the unrolled graph must match the fitted AR(1) errors (present only with carryover)".into(),
-            ));
+            return Err(JointPanelError::Unsupported(format!(
+                "{}: serial outcome dependence in the unrolled graph must match the fitted AR(1) errors (present only with carryover)",
+                antecedent_core::reason_details::joint_panel::RESTRICTION_SERIAL_MISMATCH
+            )));
         }
         Ok(())
     }
@@ -162,7 +165,8 @@ impl PreparedStudy<JointPanelState> {
             id: RESTRICTION_ATTEMPT.into(),
             outcome: JointPanelDesignOutcome::Identified,
             detail: format!(
-                "identified under the declared Gaussian restriction ({GAUSSIAN_RESTRICTION}), not nonparametrically: general ID identifies the joint intervention on the declared unrolled graph ({} channel nodes over {} periods, outcome periods {outcome_periods:?}), and the fitted mechanism (lag order {}) realizes that functional only if the observed conditional laws are linear-Gaussian in the saturated lag-weighted channels with Gaussian group effects and AR(1) errors independent of the program; residual normality and linearity checks at family-wise level {CHECK_LEVEL} run on the fitted mechanism and withdraw the claim if they flag it",
+                "{}: identified under the declared Gaussian restriction ({GAUSSIAN_RESTRICTION}), not nonparametrically: general ID identifies the joint intervention on the declared unrolled graph ({} channel nodes over {} periods, outcome periods {outcome_periods:?}), and the fitted mechanism (lag order {}) realizes that functional only if the observed conditional laws are linear-Gaussian in the saturated lag-weighted channels with Gaussian group effects and AR(1) errors independent of the program; residual normality and linearity checks at family-wise level {CHECK_LEVEL} run on the fitted mechanism and withdraw the claim if they flag it",
+                antecedent_core::reason_details::joint_panel::RESTRICTION_IDENTIFIED_WITHIN_MODEL,
                 spec.channels * spec.periods,
                 spec.periods,
                 self.request().lag_order,
@@ -205,6 +209,7 @@ impl PreparedStudy<JointPanelState> {
         let JointPanelFit::Invariant(invariant) = fit else {
             return self.withdrawn(
                 position,
+                antecedent_core::reason_details::joint_panel::RESTRICTION_MECHANISM_TIME_VARYING,
                 "the fitted mechanism is time-varying and has no residual check".into(),
             );
         };
@@ -242,7 +247,12 @@ impl PreparedStudy<JointPanelState> {
                     "the mean is not represented by the fitted mechanism in {feature}"
                 ));
             }
-            return self.withdrawn(position, format!("{}; {summary}", reasons.join("; ")));
+            let detail = if !diagnostics.linearity_flags().is_empty() {
+                antecedent_core::reason_details::joint_panel::RESTRICTION_MEAN_NOT_REPRESENTED
+            } else {
+                antecedent_core::reason_details::joint_panel::RESTRICTION_INNOVATIONS_NOT_GAUSSIAN
+            };
+            return self.withdrawn(position, detail, format!("{}; {summary}", reasons.join("; ")));
         }
         let mut next = self.clone();
         let mut attempts = self.state.attempts.to_vec();
@@ -258,7 +268,12 @@ impl PreparedStudy<JointPanelState> {
         clippy::needless_pass_by_value,
         reason = "the caller constructs the owned refusal detail"
     )]
-    fn withdrawn(&self, position: usize, reason: String) -> Result<Self, JointPanelError> {
+    fn withdrawn(
+        &self,
+        position: usize,
+        detail: &str,
+        reason: String,
+    ) -> Result<Self, JointPanelError> {
         let target = self.request().target.clone();
         let outcome = IdentificationOutcome::Unsupported;
         let class = IdentificationClaimClass::ModelConditional;
@@ -301,7 +316,7 @@ impl PreparedStudy<JointPanelState> {
         let mut attempts = self.state.attempts.to_vec();
         attempts[position].outcome = JointPanelDesignOutcome::Rejected;
         attempts[position].detail = format!(
-            "the declared Gaussian restriction is contradicted by the fitted panel: {reason}"
+            "{detail}: the declared Gaussian restriction is contradicted by the fitted panel: {reason}"
         );
         attempts[position].next_attempt = Some(
             "a mechanism family or declared products that represent the observed mean, or a whole-program randomized assignment".into(),

@@ -182,17 +182,14 @@ impl super::Study {
                     mixed.mixture.unidentified_mass
                 ),
             )
-            .with_fields({
-                let mut fields = mass_fields(
-                    Some(mixed.mixture.identified_mass),
-                    mixed.mixture.unidentified_mass,
-                );
-                fields.push((
-                    std::sync::Arc::<str>::from("policy"),
-                    std::sync::Arc::from(mixed.policy.as_str()),
-                ));
-                fields
-            }),
+            .with_fields(
+                mass_fields(Some(mixed.mixture.identified_mass), mixed.mixture.unidentified_mass)
+                    .into_iter()
+                    .chain([(
+                        std::sync::Arc::<str>::from("policy"),
+                        std::sync::Arc::<str>::from(mixed.policy.as_str()),
+                    )]),
+            ),
         );
         diagnostics.push(overlap_diagnostic(mixed.estimate.provenance.overlap));
         diagnostics
@@ -633,7 +630,15 @@ fn refute_class_graph_posterior(
                     )
                 },
             )
-            .with_fields([("outer_mix", if mix_scalar { "mixed" } else { "skipped" })])
+            .with_fields([
+                ("outer_mix", (if mix_scalar { "mixed" } else { "skipped" }).to_string()),
+                ("inner_weight_basis", "completion_enumeration".to_string()),
+                (
+                    "outer_weight_basis",
+                    (if mix_scalar { "posterior_probability" } else { "none" }).to_string(),
+                ),
+                ("inner_atoms", inner_keys.to_string()),
+            ])
         },
     )
 }

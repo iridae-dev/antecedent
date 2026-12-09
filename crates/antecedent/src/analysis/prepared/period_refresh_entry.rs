@@ -28,11 +28,12 @@ impl PreparedStudy {
             });
         }
         if data.schema() != &self.schema {
-            return Err(CausalError::Compile {
-                message: "a period refresh requires the same schema (variable names, types, and \
-                          order) as prepare-time data"
-                    .into(),
-            });
+            return Err(crate::compile_reason!(
+                "schema_mismatch",
+                "{}: a period refresh requires the same schema (variable names, types, and \
+                          order) as prepare-time data",
+                antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED
+            ));
         }
         if self.time_regularity.as_ref() != Some(&data.time_index().regularity) {
             return Err(CausalError::Compile {

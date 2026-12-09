@@ -186,7 +186,8 @@ impl PreparedStudy<JointPanelState> {
             ),
             UnrolledPanelIdentification::NotIdentified { hedge, .. } => (
                 format!(
-                    "not identified through general ID on the declared unrolled graph: a hedge of {} and {} nodes (the larger and smaller C-forests) exists for the joint intervention on outcome periods {outcome_periods:?}{}",
+                    "{}: not identified through general ID on the declared unrolled graph: a hedge of {} and {} nodes (the larger and smaller C-forests) exists for the joint intervention on outcome periods {outcome_periods:?}{}",
+                    antecedent_core::reason_details::joint_panel::OBSERVATIONAL_HEDGE,
                     hedge.f.len(),
                     hedge.f_prime.len(),
                     if restricted {

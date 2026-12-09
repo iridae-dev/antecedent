@@ -48,7 +48,7 @@ pub(super) fn check_bayesian_quantile_scope(
     {
         return Err(refuse(
             antecedent_core::reason_code!("route_not_supported"),
-            "quantile_posterior.scope",
+            antecedent_core::reason_details::quantile_posterior::SCOPE,
             "the randomized quantile posterior answers the AllObserved quantile treatment effect \
              of a binary 0/1 treatment without effect modifiers. Next attempt: a quantile \
              outcome functional on an unmodified binary AverageEffect, or the frequentist AIPW \
@@ -58,7 +58,7 @@ pub(super) fn check_bayesian_quantile_scope(
     if !estimand.adjustment_set.is_empty() {
         return Err(refuse(
             antecedent_core::reason_code!("route_not_supported"),
-            "quantile_posterior.adjustment_not_supported",
+            antecedent_core::reason_details::quantile_posterior::ADJUSTMENT_NOT_SUPPORTED,
             "the Dirichlet-multinomial arm law carries no covariates, so it is the posterior of \
              the potential-outcome quantiles only when the treatment is unconfounded (an empty \
              adjustment set). Next attempt: a graph in which the treatment has no confounding \
@@ -70,7 +70,7 @@ pub(super) fn check_bayesian_quantile_scope(
     {
         return Err(refuse(
             antecedent_core::reason_code!("option_not_applicable"),
-            "quantile_posterior.backend_not_applicable",
+            antecedent_core::reason_details::quantile_posterior::BACKEND_NOT_APPLICABLE,
             "the quantile posterior is its own conjugate Dirichlet model, so a backend choice, a \
              transferred prior or a custom prior set does not apply. Next attempt: Bayesian \
              inference with the conjugate backend and n_draws only",
@@ -79,7 +79,7 @@ pub(super) fn check_bayesian_quantile_scope(
     if !matches!(config.design_model, Some(DesignPosteriorModel::QuantileGrid { .. })) {
         return Err(refuse(
             antecedent_core::reason_code!("option_not_applicable"),
-            "quantile_posterior.model_not_declared",
+            antecedent_core::reason_details::quantile_posterior::MODEL_NOT_DECLARED,
             "the quantile posterior needs its threshold grid and Dirichlet concentration \
              declared. Next attempt: BayesianConfig::design_model with \
              DesignPosteriorModel::QuantileGrid; the grid is part of the model and is never \
@@ -223,7 +223,7 @@ impl Study {
         .map_err(|error| match error {
             unresolved @ EstimationError::QuantileGridUnresolved => refuse(
                 antecedent_core::reason_code!("route_not_supported"),
-                "quantile_posterior.unresolved_draws",
+                antecedent_core::reason_details::quantile_posterior::UNRESOLVED_DRAWS,
                 &format!(
                     "{unresolved}. Next attempt: a threshold grid that brackets the quantile \
                      of both arms, or a level inside the grid's range"

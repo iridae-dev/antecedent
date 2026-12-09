@@ -114,13 +114,19 @@ impl TrialToTargetRows<'_> {
             let (s, e) = (self.selection_probability[i], self.treatment_probability[i]);
             let treatment_out_of_range = self.trial[i] && (!e.is_finite() || e <= 0.0 || e >= 1.0);
             if !s.is_finite() || s <= 0.0 || s >= 1.0 || treatment_out_of_range {
-                return Err(EstimationError::data_msg(
+                return Err(EstimationError::refused_detail(
+                    "invalid_argument",
+                    antecedent_core::reason_details::transport_design::PROBABILITY_OUTSIDE_UNIT,
                     "selection and treatment probabilities must lie strictly inside (0,1)",
                 ));
             }
             if self.trial[i] {
                 if !self.outcome[i].is_finite() {
-                    return Err(EstimationError::data_msg("trial outcomes must be finite"));
+                    return Err(EstimationError::refused_detail(
+                        "invalid_argument",
+                        antecedent_core::reason_details::transport_design::OUTCOME_NOT_FINITE,
+                        "trial outcomes must be finite",
+                    ));
                 }
                 trial_weight += w;
             } else {
@@ -128,7 +134,9 @@ impl TrialToTargetRows<'_> {
             }
         }
         if trial_weight <= 0.0 || target_weight <= 0.0 {
-            return Err(EstimationError::data_msg(
+            return Err(EstimationError::refused_detail(
+                "invalid_argument",
+                antecedent_core::reason_details::transport_design::NO_SOURCE_OR_TARGET_ROWS,
                 "transport requires source-trial and target-population rows",
             ));
         }
@@ -142,7 +150,9 @@ impl TrialToTargetRows<'_> {
                 }
             }
             if clusters.len() < 2 || trial_clusters.len() < 2 {
-                return Err(EstimationError::data_msg(
+                return Err(EstimationError::refused_detail(
+                    "invalid_argument",
+                    antecedent_core::reason_details::transport_design::TOO_FEW_CLUSTERS,
                     "a cluster-robust transport error needs at least two clusters, and the trial \
                      rows in at least two of them: one cluster carries no between-cluster variation",
                 ));

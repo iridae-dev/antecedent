@@ -782,6 +782,7 @@ impl BatchStudy {
         if !queries.iter().all(is_discrete_joint_cell) {
             return Err(crate::unsupported_reason!(
                 "route_not_supported",
+                detail = antecedent_core::reason_details::batch_cells::QUERY_OUTSIDE_JOINT_CELLS,
                 "batch prepare_cells covers static discrete joint InterventionResponse cells \
                  (two or more Set interventions) only; estimate any other query one at a time \
                  with analyze (Study::run)"
@@ -1153,9 +1154,11 @@ impl PreparedBatch {
         sinks: Vec<Arc<dyn crate::analysis::stage::StageResultSink>>,
     ) -> Result<Self, CausalError> {
         if sinks.len() != self.plans.len() {
-            return Err(CausalError::Compile {
-                message: "batch stage observers require one sink per query".into(),
-            });
+            return Err(crate::compile_reason!(
+                "invalid_argument",
+                "{}: batch stage observers require one sink per query",
+                antecedent_core::reason_details::batch_stage_sinks::COUNT_MISMATCH
+            ));
         }
         if self.plans.iter().any(|plan| !plan.streams_stages()) {
             return Err(crate::unsupported_reason!(

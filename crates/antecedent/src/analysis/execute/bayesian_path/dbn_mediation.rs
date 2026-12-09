@@ -640,7 +640,8 @@ fn unidentified_mediation_horizon_slice(
             DiagnosticKind::Scientific,
             DiagnosticSeverity::Info,
             identify_demotion.summary(0, 0, 0),
-        ),
+        )
+        .with_fields(identify_demotion.fields(0, 0, 0)),
     ];
     let slice = antecedent_estimate::TemporalMediationSlice {
         horizon,
@@ -802,12 +803,23 @@ fn dbn_mediation_diagnostics(
     if let Some(error) = first_estimation_error.as_ref() {
         let _ = write!(demotion_summary, "; first_estimation_error={error:?}");
     }
-    diagnostics.push(Diagnostic::new(
-        "estimate.dbn_posterior.atom_demotion",
-        DiagnosticKind::Scientific,
-        if estimate_demoted > 0 { DiagnosticSeverity::Warning } else { DiagnosticSeverity::Info },
-        demotion_summary,
-    ));
+    diagnostics.push(
+        Diagnostic::new(
+            "estimate.dbn_posterior.atom_demotion",
+            DiagnosticKind::Scientific,
+            if estimate_demoted > 0 {
+                DiagnosticSeverity::Warning
+            } else {
+                DiagnosticSeverity::Info
+            },
+            demotion_summary,
+        )
+        .with_fields(identified.identify_demotion.fields(
+            prepare_demoted,
+            fit_demoted,
+            draws_demoted,
+        )),
+    );
     let contributing: Vec<&IdentifiedEstimand> =
         refute_atoms.iter().map(|atom| &atom.estimand).collect();
     let any_partial = refute_atoms

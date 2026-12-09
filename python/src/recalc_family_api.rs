@@ -145,6 +145,14 @@ pub(crate) fn run_error(error: &RecalcRunError, fallback: &'static str) -> Strin
                 CausalError::Estimate(
                     EstimationError::Refused { code, .. }
                     | EstimationError::RefusedWithFields { code, .. },
+                ) if *code == "invalid_argument" => (
+                    antecedent::reason::reason_code!("invalid_argument"),
+                    antecedent::reason::reason_details::recalc::FAMILY_MODEL_DATA_INVALID,
+                    "data_snapshot",
+                ),
+                CausalError::Estimate(
+                    EstimationError::Refused { code, .. }
+                    | EstimationError::RefusedWithFields { code, .. },
                 ) if *code == "cancelled_no_claim" => (
                     antecedent::reason::reason_code!("cancelled_no_claim"),
                     antecedent::reason::reason_details::recalc::CANCELLED,

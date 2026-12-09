@@ -707,7 +707,10 @@ fn evsi_program<A, O>(
         EvsiProgram::quote_tasks(candidates.len() as u64, draws).ok_or_else(|| {
             CausalError::Resource {
                 message: format!(
-                    "evsi Monte Carlo store of {} candidates x {draws} draws overflows u64",
+                    "{}execution_resource_limit: {}: evsi Monte Carlo store of {} candidates x \
+                     {draws} draws overflows u64",
+                    antecedent_core::reason_code::PREFIX,
+                    antecedent_core::reason_details::evsi::STORE_OVERFLOW,
                     candidates.len()
                 ),
             }
@@ -716,9 +719,12 @@ fn evsi_program<A, O>(
     if monte_carlo.total_bytes() > available {
         return Err(CausalError::Resource {
             message: format!(
-                "evsi Monte Carlo store of {} candidates x {} draws needs {} bytes ({} score, {} \
-                 seed) and the admission pool holds {available}; next attempt: lower max_batches \
-                 or batch_size, or bound max_candidates",
+                "{}execution_resource_limit: {}: evsi Monte Carlo store of {} candidates x {} \
+                 draws needs {} bytes ({} score, {} seed) and the admission pool holds \
+                 {available}; next attempt: lower max_batches or batch_size, or bound \
+                 max_candidates",
+                antecedent_core::reason_code::PREFIX,
+                antecedent_core::reason_details::evsi::STORE_EXCEEDS_POOL,
                 monte_carlo.candidates(),
                 monte_carlo.draws(),
                 monte_carlo.total_bytes(),

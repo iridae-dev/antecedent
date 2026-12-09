@@ -493,11 +493,9 @@ impl CausalState {
                 && previous.data_version != self.data_catalog.version
                 && published == previous.data_snapshot
             {
-                return Err(StateError::InvalidEvent(format!(
-                    "query {} republishes the data snapshot recorded before the latest data \
-                         event; recompute on the current data before publishing",
-                    update.query.raw()
-                )));
+                return Err(StateError::RepublishedBeforeDataEvent {
+                    query: u64::from(update.query.raw()),
+                });
             }
             // Every stage input that changed since the previous publication must be
             // reflected in the identity layer that reads it: an identical lineage after a
@@ -611,11 +609,10 @@ impl CausalState {
 
     fn require_version(&self, expected: StateVersion) -> Result<(), StateError> {
         if self.version != expected {
-            return Err(StateError::InvalidEvent(format!(
-                "stale commit: expected version {} but state is {}",
-                expected.raw(),
-                self.version.raw()
-            )));
+            return Err(StateError::StaleCommit {
+                expected: expected.raw(),
+                actual: self.version.raw(),
+            });
         }
         Ok(())
     }
@@ -806,7 +803,7 @@ mod tests {
             }))
             .expect("append");
         let err = state.refresh_results_at(expected, &[(q, 1, 16)]).expect_err("stale");
-        assert!(matches!(err, StateError::InvalidEvent(_)));
+        assert!(matches!(err, StateError::StaleCommit { .. }));
         assert!(state.is_stale(q));
         assert!(state.cached_results.results.is_empty());
         state.refresh_results_at(state.version, &[(q, 1, 16)]).expect("current version");
@@ -918,11 +915,17 @@ mod tests {
         state.refresh_results_at(current, &[(other, 17, 8)]).unwrap();
         let before = format!("{:?}", (&state.cached_results, &state.cache_budget, &state.queries));
         let changed = publication(q, &identities(11, 20));
-        assert!(matches!(state.publish_results(&[changed]), Err(StateError::InvalidEvent(_))));
-        assert!(matches!(state.refresh_results(&[(q, 3, 8)]), Err(StateError::InvalidEvent(_))));
+        assert!(matches!(
+            state.publish_results(&[changed]),
+            Err(StateError::InvalidEvent(_) | StateError::RepublishedBeforeDataEvent { .. })
+        ));
+        assert!(matches!(
+            state.refresh_results(&[(q, 3, 8)]),
+            Err(StateError::InvalidEvent(_) | StateError::RepublishedBeforeDataEvent { .. })
+        ));
         assert!(matches!(
             state.publish_results_at(old_version, &[changed]),
-            Err(StateError::InvalidEvent(_))
+            Err(StateError::StaleCommit { .. })
         ));
         assert_eq!(
             before,

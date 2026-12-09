@@ -930,11 +930,12 @@ pub(super) fn push_graph_posterior_structural_aggregation_diagnostic(
                 identified_mass,
             ),
         )
-        .with_fields({
-            let mut fields = mass_fields(Some(identified_mass), unidentified_mass);
-            fields.push((Arc::from("policy"), Arc::from(policy.as_str())));
-            fields
-        }),
+        .with_fields(
+            mass_fields(Some(identified_mass), unidentified_mass).into_iter().chain([(
+                std::sync::Arc::<str>::from("policy"),
+                std::sync::Arc::<str>::from(policy.as_str()),
+            )]),
+        ),
     );
 }
 

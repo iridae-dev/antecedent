@@ -212,7 +212,12 @@ pub struct AssociationWire {
 pub(in crate::analysis_result_artifact) fn validate_association(
     result: &AnalysisResultWire,
 ) -> Result<(), IoError> {
-    let fail = |message: &str| Err(IoError::Convert(format!("association section: {message}")));
+    let fail = |message: &str| {
+        Err(IoError::Convert(format!(
+            "{}: association section: {message}",
+            antecedent_core::reason_details::association_artifact::SECTION_INCONSISTENT
+        )))
+    };
     let is_query = matches!(result.query, CausalQueryWire::Association(_));
     let section = match (is_query, &result.association) {
         (false, None) => return Ok(()),
@@ -229,10 +234,12 @@ pub(in crate::analysis_result_artifact) fn validate_association(
         || result.interval_lower.is_some()
         || result.interval_upper.is_some()
     {
-        return fail(
-            "an association describes the observed law: it claims no support, no calibration, \
-             no intervention effect, no ranking of actions, and no scalar estimate or interval",
-        );
+        return Err(IoError::Convert(format!(
+            "{}: association section: an association describes the observed law: it claims no \
+             support, no calibration, no intervention effect, no ranking of actions, and no \
+             scalar estimate or interval",
+            antecedent_core::reason_details::association_artifact::SECTION_CLAIMS_SUPPORT
+        )));
     }
     if !ASSOCIATION_ANALYSES.contains(&section.analysis.as_str()) {
         return fail("the analysis is not one the declared selection rule names");
@@ -293,7 +300,12 @@ pub(in crate::analysis_result_artifact) fn validate_association(
 
 /// Check numerical term summaries and their links to section-level uncertainty.
 fn validate_terms(section: &AssociationWire) -> Result<(), IoError> {
-    let fail = |message: &str| Err(IoError::Convert(format!("association section: {message}")));
+    let fail = |message: &str| {
+        Err(IoError::Convert(format!(
+            "{}: association section: {message}",
+            antecedent_core::reason_details::association_artifact::SECTION_INCONSISTENT
+        )))
+    };
     let finite = |value: Option<f64>| value.is_none_or(f64::is_finite);
     for term in &section.terms {
         if !term.estimate.is_finite()

@@ -57,6 +57,11 @@ fn state_refusal(error: &StateError, detail: &str) -> String {
         | StateError::Shape(m)
         | StateError::Numerical(m)
         | StateError::UnknownId(m) => m.clone(),
+        refusal @ (StateError::RetentionRefused(_)
+        | StateError::StaleCommit { .. }
+        | StateError::RepublishedBeforeDataEvent { .. }) => {
+            refusal.to_string().trim_start_matches("invalid state event: ").to_owned()
+        }
         other => other.to_string(),
     };
     let message = if message.starts_with("period_refresh.") {

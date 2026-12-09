@@ -164,6 +164,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "adaptive_transport.target_stratum_law_missing",
     "adaptive_transport.unit_strata",
     "adaptive_transport.value_mismatch",
+    "admg_conditional.post_treatment_modifier",
     "admg_conditional_posterior.band_not_constructed",
     "admg_conditional_posterior.empty_law",
     "admg_conditional_posterior.external_power_prior",
@@ -194,7 +195,19 @@ pub const REASON_DETAILS: &[&str] = &[
     "aligned_joint_draws.legacy_source",
     "aligned_joint_draws.marginals_not_joint",
     "aligned_joint_draws.outcome_coordinate",
+    "analysis_result.dose_section_mismatch",
+    "analysis_result.interference_support_mismatch",
+    "analysis_result.local_ratio_support_invalid",
+    "analysis_result.posterior_row_invalid",
+    "analysis_result.posterior_row_unadmitted",
+    "analysis_result.posterior_row_unattached",
+    "analysis_result.standard_error_requires_estimate",
+    "analysis_result.support_row_unmet",
+    "analysis_result.support_unadmitted",
+    "association_artifact.section_claims_support",
+    "association_artifact.section_inconsistent",
     "attribute_refit.noise_blocks_unsupported",
+    "batch_cells.query_outside_joint_cells",
     "batch_joint_family.evidence_owed",
     "batch_retarget.cancelled",
     "batch_retarget.contrast_member_failed",
@@ -219,6 +232,26 @@ pub const REASON_DETAILS: &[&str] = &[
     "batch_retarget_posterior.external_power_prior",
     "batch_retarget_posterior.mapped_prior",
     "batch_retarget_posterior.non_positive_scale",
+    "batch_stage_sinks.count_mismatch",
+    "bayesian_derivative.backend_not_read",
+    "bayesian_derivative.prior_not_read",
+    "bayesian_draws.below_two",
+    "bayesian_panel_did.arm_support",
+    "bayesian_panel_did.cell_support",
+    "bayesian_panel_did.columns",
+    "bayesian_panel_did.dependent_units",
+    "bayesian_panel_did.prior",
+    "bayesian_panel_did.sample_size",
+    "bayesian_panel_did.shape",
+    "bayesian_prior_transfer.counterfactual_mapping_required",
+    "bayesian_prior_transfer.mediation_mapping_required",
+    "bayesian_prior_transfer.multi_step_requires_isotropic",
+    "bayesian_prior_transfer.response_mapping_required",
+    "bayesian_randomized_arms.design_model_missing",
+    "bayesian_randomized_arms.design_not_read",
+    "bayesian_randomized_arms.receipt_adjustment_not_read",
+    "bayesian_randomized_arms.weighted_beta_arms",
+    "bayesian_randomized_arms.weighted_finite_population",
     "bayesian_transport.admission_refused",
     "bayesian_transport.cancelled",
     "bayesian_transport.feature_mismatch",
@@ -286,6 +319,12 @@ pub const REASON_DETAILS: &[&str] = &[
     "callback_protocol.trust_incomplete",
     "callback_protocol.update_declaration_mismatch",
     "callback_protocol.wall_limit_exceeded",
+    "categorical_panel.column_not_categorical",
+    "categorical_panel.declared_twice",
+    "categorical_panel.level_set_differs",
+    "categorical_panel.level_unassigned",
+    "categorical_panel.levels_invalid",
+    "categorical_panel.not_a_declared_channel",
     "categorical_posterior.band_not_constructed",
     "categorical_posterior.external_power_prior",
     "categorical_posterior.mapped_prior",
@@ -311,6 +350,9 @@ pub const REASON_DETAILS: &[&str] = &[
     "categorical_treatment.unknown_level",
     "categorical_treatment.unknown_reference",
     "categorical_treatment.wrong_contract",
+    "causal_artifact.variable_id_out_of_bounds",
+    "cell_aipw.empty_cell",
+    "cell_aipw.non_binary_level",
     "chain_recovery_posterior.band_not_constructed",
     "chain_recovery_posterior.empty_law",
     "chain_recovery_posterior.external_power_prior",
@@ -358,6 +400,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "choice_record.weight_not_finite",
     "choice_record.weights_length_mismatch",
     "choice_record.weights_sum_invalid",
+    "class_prior.requires_bayesian",
+    "class_prior.requires_incomplete_class",
     "cluster_dml.cancelled",
     "cluster_dml.cluster_ids_missing",
     "cluster_dml.dyadic_giant_component",
@@ -473,6 +517,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "compiled_categorical_posterior.execution_refused",
     "compiled_categorical_posterior.resource_limit",
     "compiled_categorical_posterior.source_invalid",
+    "complier_posterior.weak_first_stage",
     "composite_recalc.invalid_request",
     "composite_recalc.native_state_mismatch",
     "composite_recalc.receipt_invalid",
@@ -551,6 +596,11 @@ pub const REASON_DETAILS: &[&str] = &[
     "constancy_posterior.external_power_prior",
     "constancy_posterior.mapped_prior",
     "constancy_posterior.non_positive_scale",
+    "continuous_dose_policy.grid_not_read",
+    "continuous_dose_policy.model_not_declared",
+    "continuous_dose_policy.policy_required",
+    "contract_section.body_does_not_verify",
+    "contract_section.payloads_do_not_rehash",
     "coordinate_support.functional_not_described",
     "coordinate_support.invalid_grid",
     "coordinate_support.missing_evidence_relabeled",
@@ -620,6 +670,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "cpdag_scenarios.report_replay_mismatch",
     "cpdag_scenarios.selection_or_latent",
     "cpdag_scenarios.unsupported_semantics",
+    "cross_fit.arm_missing_in_fold",
     "cross_world.graph_outside_contract",
     "cross_world.interval_requested",
     "cross_world.invalid_query",
@@ -666,6 +717,12 @@ pub const REASON_DETAILS: &[&str] = &[
     "cyclic_component.not_supported",
     "cyclic_decision.invalid_request",
     "cyclic_decision.not_supported",
+    "cyclic_family.contract_absent",
+    "cyclic_family.experimental_recovery_only",
+    "cyclic_family.no_intervention_worlds",
+    "cyclic_family.recovered_linear_only",
+    "cyclic_family.version_unsupported",
+    "dbn_posterior.lag_masks_missing",
     "decision_adapters.bayes_over_identified_set",
     "decision_adapters.claim_draws_too_large",
     "decision_adapters.claims_sources_mismatch",
@@ -764,6 +821,10 @@ pub const REASON_DETAILS: &[&str] = &[
     "decision_structural.invalid_atoms",
     "decision_structural.invalid_probabilities",
     "decision_structural.probabilities_required",
+    "dependence_design.front_door_functional",
+    "dependence_design.matching_or_instrument",
+    "dependence_design.serial_cross_fit",
+    "dependence_design.undeclared_cross_fit_units",
     "dependent_policy.edge_crosses_clusters",
     "dependent_policy.exposure_outside_support",
     "dependent_policy.invalid_declaration",
@@ -787,6 +848,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "descriptive_comparison.scale_not_supported",
     "descriptive_comparison.transform_domain",
     "descriptive_programs.reentry",
+    "design_based_query.graph_declared",
     "design_ranking.bounds_exceeded",
     "design_ranking.contract_mismatch",
     "design_ranking.cost_units_mismatch",
@@ -795,10 +857,13 @@ pub const REASON_DETAILS: &[&str] = &[
     "design_ranking.duplicate_candidate",
     "design_ranking.empty",
     "design_ranking.identity_mismatch",
+    "design_ranking.incomparable_targets",
     "design_ranking.invalid_artifact",
     "design_ranking.invalid_request",
     "design_ranking.rank_mismatch",
+    "design_ranking.renormalized_mass",
     "design_ranking.replay_mismatch",
+    "design_ranking.signal_belief_mismatch",
     "design_ranking.signal_inconsistent",
     "design_ranking.signal_mismatch",
     "design_ranking.source_digest_mismatch",
@@ -885,6 +950,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "dose_response.dose_density_invalid",
     "dose_response.dose_too_discrete",
     "dose_response.estimated_dose_density",
+    "dose_response.factories_static_folds",
     "dose_response.grid_outside_dose_support",
     "dose_response.invalid_declared_rows",
     "dose_response.kernel_not_supported",
@@ -895,6 +961,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "dose_response.posterior_declared_rows",
     "dose_response.quadrature_tolerance",
     "dose_response.target_not_smoothed",
+    "draw_controls.below_hmc_minimum",
+    "draw_controls.below_minimum",
     "effect_constancy.estimand_missing",
     "effect_constancy.incompatible_partitions",
     "effect_constancy.invalid_alpha",
@@ -918,6 +986,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "effect_constancy_consumer.partition_missing",
     "effect_constancy_consumer.quantity_mismatch",
     "effect_constancy_consumer.support_unsupported",
+    "estimand_selection.ambiguous",
     "events.bridge_contract_refused",
     "events.budget",
     "events.descendant_not_carried",
@@ -1005,6 +1074,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "evsi.sample_size_mismatch",
     "evsi.source_overlap",
     "evsi.source_overlap_unknown",
+    "evsi.store_exceeds_pool",
+    "evsi.store_overflow",
     "evsi.unscored_candidate",
     "external_mechanism.declaration_invalid",
     "external_mechanism.implementation_changed",
@@ -1136,6 +1207,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "graph_imputation.unscorable",
     "graph_imputation.unsupported",
     "graph_imputation.wrong_dispatch",
+    "graph_posterior_derivative.one_horizon_required",
     "graph_selection_imputation.columns",
     "graph_selection_imputation.data",
     "graph_selection_imputation.domain",
@@ -1143,6 +1215,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "graph_selection_imputation.model",
     "graph_selection_imputation.result",
     "graph_selection_imputation.variables",
+    "history_outcome_model.unequal_sampling_weights",
     "identification_repair.bounds_exceeded",
     "identification_repair.budget",
     "identification_repair.cost_units_mismatch",
@@ -1207,6 +1280,13 @@ pub const REASON_DETAILS: &[&str] = &[
     "interface_contract.unknown_port",
     "interface_contract.unknown_provenance_stage",
     "interface_contract.variable_mismatch",
+    "interference.cluster_arm_too_thin",
+    "interference_design.row_counts_mismatch",
+    "interference_design.units_changed",
+    "interference_exposure.exposure_absent",
+    "interference_exposure.non_finite_input",
+    "interference_exposure.zero_exposure_probability",
+    "interference_posterior.unit_schema_mismatch",
     "intrinsic_influence.correlated_noise",
     "intrinsic_influence.draw_budget_exceeded",
     "intrinsic_influence.invalid_settings",
@@ -1247,6 +1327,10 @@ pub const REASON_DETAILS: &[&str] = &[
     "inverse_observational_scenarios.non_finite_draw",
     "inverse_observational_scenarios.result_mismatch",
     "inverse_observational_scenarios.unknown_scenario",
+    "iv_bounds.instrumental_inequality_violated",
+    "iv_bounds_artifact.section_claims_support",
+    "iv_bounds_artifact.section_inconsistent",
+    "iv_wald.instrument_arm_absent",
     "joint_cells.cancelled",
     "joint_cells.cell_empty",
     "joint_cells.cell_ess_below_minimum",
@@ -1312,6 +1396,36 @@ pub const REASON_DETAILS: &[&str] = &[
     "joint_law_propagation.structure_not_verified",
     "joint_law_propagation.transport_pieces_incomplete",
     "joint_law_propagation.transported_dependence_required",
+    "joint_panel.callback_feature_refused",
+    "joint_panel.cell_values_invalid",
+    "joint_panel.channel_collinear",
+    "joint_panel.channel_constant",
+    "joint_panel.column_not_numeric",
+    "joint_panel.experiment_prior_not_bayesian",
+    "joint_panel.feature_invalid",
+    "joint_panel.feature_variable_not_in_model",
+    "joint_panel.missing_cell_without_policy",
+    "joint_panel.obligations_not_discharged",
+    "joint_panel.observational_hedge",
+    "joint_panel.observational_not_identified",
+    "joint_panel.point_fit_not_converged",
+    "joint_panel.randomization_units_not_covering",
+    "joint_panel.restriction_carryover_mismatch",
+    "joint_panel.restriction_history_feedback",
+    "joint_panel.restriction_identified_within_model",
+    "joint_panel.restriction_innovations_not_gaussian",
+    "joint_panel.restriction_mean_not_represented",
+    "joint_panel.restriction_mechanism_time_varying",
+    "joint_panel.restriction_serial_mismatch",
+    "joint_panel.season_level_invalid",
+    "joint_panel.weight_varies_in_unit",
+    "joint_panel.weighted_inference_unsupported",
+    "joint_panel.weighted_temporal_unsupported",
+    "joint_panel.weights_partial",
+    "joint_panel_imputation.assignment_missing",
+    "joint_panel_imputation.mask_present",
+    "joint_panel_imputation.no_uncertainty_draws",
+    "joint_panel_imputation.season_missing",
     "joint_participant.bounds_exceeded",
     "joint_participant.cancelled",
     "joint_participant.duplicate_participant",
@@ -1377,6 +1491,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "latent_class_posterior.external_power_prior",
     "latent_class_posterior.mapped_prior",
     "latent_class_posterior.non_positive_scale",
+    "latent_soft_intervention.artifact_context_differs",
     "latent_soft_intervention.forecast_inadequate",
     "latent_soft_intervention.invalid_request",
     "learned_continuous_posterior.band_not_constructed",
@@ -1410,6 +1525,9 @@ pub const REASON_DETAILS: &[&str] = &[
     "learned_transport.membership_overlap",
     "learned_transport.non_iid_design",
     "learned_transport.treatment_overlap",
+    "local_polynomial_ratio.treatment_discontinuity_too_small",
+    "local_polynomial_ratio.weak_first_stage",
+    "longitudinal_joint_sensitivity.artifact_exceeds_byte_bound",
     "longitudinal_joint_sensitivity.cancelled",
     "longitudinal_joint_sensitivity.identity",
     "longitudinal_joint_sensitivity.incoherent_box",
@@ -1429,6 +1547,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "matched_case_control.no_informative_sets",
     "matched_case_control.sampling_design",
     "matched_design_sensitivity.reentry",
+    "matching_posterior.history_setting",
+    "matching_posterior.static_setting",
     "measured_inference.artifact_mismatch",
     "measured_inference.bounds_exceeded",
     "measured_inference.consumer_bounds_exceeded",
@@ -1507,6 +1627,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "measurement_model.youden_too_small",
     "mechanism_change.parent_covariate_shift",
     "mechanism_change.population_too_small",
+    "mechanism_change.test_has_no_posterior",
     "mechanism_composition.artifact_invalid",
     "mechanism_composition.artifact_kind_mismatch",
     "mechanism_composition.cancelled",
@@ -1957,6 +2078,10 @@ pub const REASON_DETAILS: &[&str] = &[
     "pag_identification.invalid_declaration",
     "pag_identification.not_supported",
     "pag_identification.resource_exhausted",
+    "panel_route.class_sequential_prior",
+    "panel_route.class_sequential_split",
+    "panel_route.regularity_mixed",
+    "panel_route.unit_too_short",
     "paradigm_parity.paradigm_not_supported",
     "parent_set_effect.conflict_resolution_budget",
     "parent_set_effect.discovery_failed",
@@ -2255,7 +2380,13 @@ pub const REASON_DETAILS: &[&str] = &[
     "preference_set_learning.relation_id_collision",
     "preference_set_learning.tolerance_negative",
     "preference_set_learning.tolerance_non_finite",
+    "prepared_refresh.modality_mismatch",
+    "prepared_refresh.preview_not_bound",
+    "prepared_refresh.regularity_mismatch",
+    "prepared_refresh.schema_changed",
+    "prepared_refresh.split_length_mismatch",
     "prepared_score_retarget.evidence_owed",
+    "prepared_score_retarget.score_table_required",
     "prior_composition.unit_not_supported",
     "prior_signal.adapted_prior_not_draws",
     "prior_signal.artifact_not_in_catalog",
@@ -2440,6 +2571,11 @@ pub const REASON_DETAILS: &[&str] = &[
     "quadratic_posterior.insufficient_weight",
     "quadratic_posterior.mapped_prior",
     "quadratic_posterior.non_positive_scale",
+    "quantile_posterior.adjustment_not_supported",
+    "quantile_posterior.backend_not_applicable",
+    "quantile_posterior.model_not_declared",
+    "quantile_posterior.scope",
+    "quantile_posterior.unresolved_draws",
     "randomized_quantile_effect.adjustment_not_supported",
     "randomized_quantile_effect.arm_too_small",
     "randomized_quantile_effect.scope",
@@ -2643,12 +2779,17 @@ pub const REASON_DETAILS: &[&str] = &[
     "refresh_posterior.external_power_prior",
     "refresh_posterior.mapped_prior",
     "refresh_posterior.non_positive_scale",
+    "refutation.no_refuter_ran",
     "repair_artifact.bounds_exceeded",
     "repair_artifact.budget",
     "repair_artifact.invalid_artifact",
     "repair_artifact.replay_mismatch",
     "repair_artifact.unsupported_version",
+    "rerandomization.replicates_below_two",
     "response_gam_derivative.shared_complete_case_rows",
+    "retained_refresh.disk_backed",
+    "retained_refresh.not_on_disk",
+    "retained_refresh.summary_only",
     "rollout.artifact_id_missing",
     "rollout.artifact_kind_mismatch",
     "rollout.expected_binding_mismatch",
@@ -2797,6 +2938,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "scientific_bridge.value_kind_not_carried",
     "scientific_bridge.value_kind_substitution",
     "scientific_bridge.youden_too_small",
+    "scientific_source.design_not_identified",
+    "score_dependence.labels_short",
     "sde.action_time_off_grid",
     "sde.input_outside_certified_envelope",
     "sde.milstein_noncommutative",
@@ -3032,6 +3175,9 @@ pub const REASON_DETAILS: &[&str] = &[
     "split_effect.structure_class",
     "split_effect.structure_unresolved",
     "split_effect.too_few_rows",
+    "static_mediation_prior.identical_subspace",
+    "static_mediation_prior.mapping_ambiguous",
+    "static_mediation_prior.target_unbound",
     "structure_posterior.class_prior_not_read",
     "structure_posterior.edge_prior_probability",
     "structured_refusals.malformed_detail",
@@ -3050,6 +3196,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "study_plan.no_failure_to_repair",
     "study_plan.none_certified",
     "study_plan.theorem_limited",
+    "study_settings.stability_replicates_too_few",
     "supplied_estimate_evalue.reentry",
     "support_recipe.change_attribution_refuters",
     "support_recipe.codetermined_tier_query",
@@ -3085,6 +3232,13 @@ pub const REASON_DETAILS: &[&str] = &[
     "survival_effect.training_fold_without_events",
     "survival_effect.treatment_positivity",
     "survival_effect.undeclared_level",
+    "survival_posterior.bootstrap_not_applicable",
+    "survival_posterior.competing_causes_unsupported",
+    "survival_posterior.horizon_mismatch",
+    "survival_posterior.known_censoring_unsupported",
+    "survival_posterior.model_not_declared",
+    "switchback_posterior.carryover_unrestricted",
+    "switchback_posterior.dependence_undeclared",
     "synthetic_control_panel.observed_window_option",
     "temporal_counterfactual.artifact_changed",
     "temporal_counterfactual.fit_mismatch",
@@ -3171,7 +3325,15 @@ pub const REASON_DETAILS: &[&str] = &[
     "tier_diagnostics.overlap_not_carried",
     "tier_diagnostics.unknown_scenarios_no_evalue",
     "tier_diagnostics.unknown_scenarios_no_overlap",
+    "transport.reprepare_required",
+    "transport_design.no_source_or_target_rows",
+    "transport_design.outcome_not_finite",
+    "transport_design.probability_outside_unit",
+    "transport_design.too_few_clusters",
     "transport_identification.reentry",
+    "transport_outcome_regressions.bayesian_route",
+    "transport_outcome_regressions.no_single_diagram",
+    "transport_outcome_regressions.weighted_rows",
     "transport_response_grid.grid_columns_mismatch",
     "transport_revalidation.claim_target_mismatch",
     "transport_revalidation.duplicate_claim",
@@ -3195,6 +3357,13 @@ pub const REASON_DETAILS: &[&str] = &[
     "transport_sensitivity.quantity_not_in_target",
     "transport_sensitivity.route_undeclared",
     "transport_sensitivity.surface_refused",
+    "transport_trial_declaration.cluster_labels_length",
+    "transport_trial_declaration.clustered_panel_without_labels",
+    "transport_trial_declaration.dependence_design_mismatch",
+    "transport_trial_declaration.estimator_not_run",
+    "transport_trial_declaration.overlap_policy_ignored",
+    "transport_trial_declaration.population_registry_ignored",
+    "transport_trial_declaration.weights_with_validation_suite",
     "transported_counterfactual.artifact_changed",
     "transported_counterfactual.cross_world_independence_missing",
     "transported_counterfactual.factor_missing",
@@ -3324,6 +3493,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "typed_mechanism_transport.transport_identity_mismatch",
     "typed_mechanism_transport.unknown_variable",
     "unit_change.outcome_without_parents",
+    "unit_change.row_without_history",
     "unit_checkpoint.binding_mismatch",
     "unit_checkpoint.cancelled",
     "unit_checkpoint.conflicting_delivery",
@@ -3539,6 +3709,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("adaptive_transport.target_stratum_law_missing", &["transport_missing_evidence"]),
     ("adaptive_transport.unit_strata", &["invalid_argument"]),
     ("adaptive_transport.value_mismatch", &["invalid_argument"]),
+    ("admg_conditional.post_treatment_modifier", &["invalid_argument"]),
     ("admg_conditional_posterior.band_not_constructed", &["route_not_supported"]),
     ("admg_conditional_posterior.empty_law", &["invalid_argument"]),
     ("admg_conditional_posterior.external_power_prior", &["route_not_supported"]),
@@ -3569,7 +3740,19 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("aligned_joint_draws.legacy_source", &["quantity_semantics_mismatch"]),
     ("aligned_joint_draws.marginals_not_joint", &["joint_law_required"]),
     ("aligned_joint_draws.outcome_coordinate", &["quantity_semantics_mismatch"]),
+    ("analysis_result.dose_section_mismatch", &["schema_mismatch"]),
+    ("analysis_result.interference_support_mismatch", &["schema_mismatch"]),
+    ("analysis_result.local_ratio_support_invalid", &["schema_mismatch"]),
+    ("analysis_result.posterior_row_invalid", &["schema_mismatch"]),
+    ("analysis_result.posterior_row_unadmitted", &["invalid_argument"]),
+    ("analysis_result.posterior_row_unattached", &["schema_mismatch"]),
+    ("analysis_result.standard_error_requires_estimate", &["schema_mismatch"]),
+    ("analysis_result.support_row_unmet", &["invalid_argument"]),
+    ("analysis_result.support_unadmitted", &["invalid_argument"]),
+    ("association_artifact.section_claims_support", &["invalid_argument"]),
+    ("association_artifact.section_inconsistent", &["invalid_argument"]),
     ("attribute_refit.noise_blocks_unsupported", &["route_not_supported"]),
+    ("batch_cells.query_outside_joint_cells", &["route_not_supported"]),
     ("batch_joint_family.evidence_owed", &["not_supported"]),
     ("batch_retarget.cancelled", &["cancelled_no_claim"]),
     ("batch_retarget.contrast_member_failed", &["route_not_supported"]),
@@ -3594,6 +3777,26 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("batch_retarget_posterior.external_power_prior", &["route_not_supported"]),
     ("batch_retarget_posterior.mapped_prior", &["route_not_supported"]),
     ("batch_retarget_posterior.non_positive_scale", &["invalid_argument"]),
+    ("batch_stage_sinks.count_mismatch", &["invalid_argument"]),
+    ("bayesian_derivative.backend_not_read", &["option_not_applicable"]),
+    ("bayesian_derivative.prior_not_read", &["option_not_applicable"]),
+    ("bayesian_draws.below_two", &["invalid_argument"]),
+    ("bayesian_panel_did.arm_support", &["arm_not_populated"]),
+    ("bayesian_panel_did.cell_support", &["arm_not_populated"]),
+    ("bayesian_panel_did.columns", &["invalid_argument"]),
+    ("bayesian_panel_did.dependent_units", &["sampling_dependence_unknown"]),
+    ("bayesian_panel_did.prior", &["invalid_argument"]),
+    ("bayesian_panel_did.sample_size", &["invalid_argument"]),
+    ("bayesian_panel_did.shape", &["invalid_argument"]),
+    ("bayesian_prior_transfer.counterfactual_mapping_required", &["prior_transfer_not_hydrated"]),
+    ("bayesian_prior_transfer.mediation_mapping_required", &["prior_transfer_not_hydrated"]),
+    ("bayesian_prior_transfer.multi_step_requires_isotropic", &["prior_transfer_not_hydrated"]),
+    ("bayesian_prior_transfer.response_mapping_required", &["prior_transfer_not_hydrated"]),
+    ("bayesian_randomized_arms.design_model_missing", &["required_option_missing"]),
+    ("bayesian_randomized_arms.design_not_read", &["route_not_supported"]),
+    ("bayesian_randomized_arms.receipt_adjustment_not_read", &["route_not_supported"]),
+    ("bayesian_randomized_arms.weighted_beta_arms", &["route_not_supported"]),
+    ("bayesian_randomized_arms.weighted_finite_population", &["route_not_supported"]),
     ("bayesian_transport.admission_refused", &["transport_budget_cancel"]),
     ("bayesian_transport.cancelled", &["transport_budget_cancel"]),
     ("bayesian_transport.feature_mismatch", &["invalid_argument"]),
@@ -3661,6 +3864,12 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("callback_protocol.trust_incomplete", &["callback_protocol_invalid"]),
     ("callback_protocol.update_declaration_mismatch", &["callback_protocol_invalid"]),
     ("callback_protocol.wall_limit_exceeded", &["callback_limit_exceeded"]),
+    ("categorical_panel.column_not_categorical", &["invalid_argument"]),
+    ("categorical_panel.declared_twice", &["invalid_argument"]),
+    ("categorical_panel.level_set_differs", &["invalid_argument"]),
+    ("categorical_panel.level_unassigned", &["invalid_argument"]),
+    ("categorical_panel.levels_invalid", &["invalid_argument"]),
+    ("categorical_panel.not_a_declared_channel", &["invalid_argument"]),
     ("categorical_posterior.band_not_constructed", &["route_not_supported"]),
     ("categorical_posterior.external_power_prior", &["route_not_supported"]),
     ("categorical_posterior.mapped_prior", &["route_not_supported"]),
@@ -3686,6 +3895,9 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("categorical_treatment.unknown_level", &["invalid_argument"]),
     ("categorical_treatment.unknown_reference", &["invalid_argument"]),
     ("categorical_treatment.wrong_contract", &["route_not_supported"]),
+    ("causal_artifact.variable_id_out_of_bounds", &["schema_mismatch"]),
+    ("cell_aipw.empty_cell", &["joint_cell_unsupported"]),
+    ("cell_aipw.non_binary_level", &["joint_cell_unsupported"]),
     ("chain_recovery_posterior.band_not_constructed", &["route_not_supported"]),
     ("chain_recovery_posterior.empty_law", &["invalid_argument"]),
     ("chain_recovery_posterior.external_power_prior", &["route_not_supported"]),
@@ -3733,6 +3945,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("choice_record.weight_not_finite", &["invalid_argument"]),
     ("choice_record.weights_length_mismatch", &["invalid_argument"]),
     ("choice_record.weights_sum_invalid", &["invalid_argument"]),
+    ("class_prior.requires_bayesian", &["invalid_argument"]),
+    ("class_prior.requires_incomplete_class", &["invalid_argument"]),
     ("cluster_dml.cancelled", &["cancelled_no_claim"]),
     ("cluster_dml.cluster_ids_missing", &["required_option_missing"]),
     ("cluster_dml.dyadic_giant_component", &["dyadic_dependence_not_supported"]),
@@ -3848,6 +4062,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("compiled_categorical_posterior.execution_refused", &["invalid_argument"]),
     ("compiled_categorical_posterior.resource_limit", &["execution_resource_limit"]),
     ("compiled_categorical_posterior.source_invalid", &["invalid_argument"]),
+    ("complier_posterior.weak_first_stage", &["invalid_argument"]),
     ("composite_recalc.invalid_request", &["invalid_argument"]),
     ("composite_recalc.native_state_mismatch", &["invalid_argument"]),
     ("composite_recalc.receipt_invalid", &["invalid_argument"]),
@@ -3926,6 +4141,11 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("constancy_posterior.external_power_prior", &["route_not_supported"]),
     ("constancy_posterior.mapped_prior", &["route_not_supported"]),
     ("constancy_posterior.non_positive_scale", &["invalid_argument"]),
+    ("continuous_dose_policy.grid_not_read", &["route_not_supported"]),
+    ("continuous_dose_policy.model_not_declared", &["option_not_applicable"]),
+    ("continuous_dose_policy.policy_required", &["route_not_supported"]),
+    ("contract_section.body_does_not_verify", &["schema_mismatch"]),
+    ("contract_section.payloads_do_not_rehash", &["schema_mismatch"]),
     ("coordinate_support.functional_not_described", &["route_not_supported"]),
     ("coordinate_support.invalid_grid", &["invalid_argument"]),
     ("coordinate_support.missing_evidence_relabeled", &["quantity_semantics_mismatch"]),
@@ -3995,6 +4215,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("cpdag_scenarios.report_replay_mismatch", &["invalid_argument"]),
     ("cpdag_scenarios.selection_or_latent", &["route_not_supported"]),
     ("cpdag_scenarios.unsupported_semantics", &["route_not_supported"]),
+    ("cross_fit.arm_missing_in_fold", &["invalid_argument"]),
     ("cross_world.graph_outside_contract", &["route_not_supported"]),
     ("cross_world.interval_requested", &["estimator_inference_mismatch"]),
     ("cross_world.invalid_query", &["invalid_argument"]),
@@ -4041,6 +4262,12 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("cyclic_component.not_supported", &["not_supported"]),
     ("cyclic_decision.invalid_request", &["invalid_argument"]),
     ("cyclic_decision.not_supported", &["not_supported"]),
+    ("cyclic_family.contract_absent", &["invalid_argument"]),
+    ("cyclic_family.experimental_recovery_only", &["invalid_argument"]),
+    ("cyclic_family.no_intervention_worlds", &["invalid_argument"]),
+    ("cyclic_family.recovered_linear_only", &["invalid_argument"]),
+    ("cyclic_family.version_unsupported", &["invalid_argument"]),
+    ("dbn_posterior.lag_masks_missing", &["invalid_argument"]),
     ("decision_adapters.bayes_over_identified_set", &["decision_contract_unsatisfied"]),
     ("decision_adapters.claim_draws_too_large", &["invalid_argument"]),
     ("decision_adapters.claims_sources_mismatch", &["invalid_argument"]),
@@ -4139,6 +4366,10 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("decision_structural.invalid_atoms", &["invalid_argument"]),
     ("decision_structural.invalid_probabilities", &["decision_contract_unsatisfied"]),
     ("decision_structural.probabilities_required", &["decision_contract_unsatisfied"]),
+    ("dependence_design.front_door_functional", &["option_not_applicable"]),
+    ("dependence_design.matching_or_instrument", &["option_not_applicable"]),
+    ("dependence_design.serial_cross_fit", &["option_not_applicable"]),
+    ("dependence_design.undeclared_cross_fit_units", &["option_not_applicable"]),
     ("dependent_policy.edge_crosses_clusters", &["route_not_supported"]),
     ("dependent_policy.exposure_outside_support", &["route_not_supported"]),
     ("dependent_policy.invalid_declaration", &["route_not_supported"]),
@@ -4162,6 +4393,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("descriptive_comparison.scale_not_supported", &["route_not_supported"]),
     ("descriptive_comparison.transform_domain", &["invalid_argument"]),
     ("descriptive_programs.reentry", &["public_builder_reentry"]),
+    ("design_based_query.graph_declared", &["option_not_applicable"]),
     ("design_ranking.bounds_exceeded", &["route_not_supported"]),
     ("design_ranking.contract_mismatch", &["design_signal_invalid"]),
     ("design_ranking.cost_units_mismatch", &["design_cost_units_mismatch"]),
@@ -4170,10 +4402,13 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("design_ranking.duplicate_candidate", &["design_signal_invalid"]),
     ("design_ranking.empty", &["invalid_argument"]),
     ("design_ranking.identity_mismatch", &["design_signal_invalid"]),
+    ("design_ranking.incomparable_targets", &["route_not_supported"]),
     ("design_ranking.invalid_artifact", &["invalid_argument"]),
     ("design_ranking.invalid_request", &["invalid_argument"]),
     ("design_ranking.rank_mismatch", &["design_signal_invalid"]),
+    ("design_ranking.renormalized_mass", &["route_not_supported"]),
     ("design_ranking.replay_mismatch", &["design_signal_invalid"]),
+    ("design_ranking.signal_belief_mismatch", &["invalid_argument"]),
     ("design_ranking.signal_inconsistent", &["design_signal_invalid"]),
     ("design_ranking.signal_mismatch", &["design_signal_invalid"]),
     ("design_ranking.source_digest_mismatch", &["design_signal_invalid"]),
@@ -4260,6 +4495,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("dose_response.dose_density_invalid", &["transport_support_failure"]),
     ("dose_response.dose_too_discrete", &["treatment_support_too_discrete"]),
     ("dose_response.estimated_dose_density", &["route_not_supported"]),
+    ("dose_response.factories_static_folds", &["route_not_supported"]),
     ("dose_response.grid_outside_dose_support", &["transport_support_failure"]),
     ("dose_response.invalid_declared_rows", &["invalid_argument"]),
     ("dose_response.kernel_not_supported", &["route_not_supported"]),
@@ -4270,6 +4506,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("dose_response.posterior_declared_rows", &["route_not_supported"]),
     ("dose_response.quadrature_tolerance", &["transport_numerical_failure"]),
     ("dose_response.target_not_smoothed", &["route_not_supported"]),
+    ("draw_controls.below_hmc_minimum", &["posterior_draws_below_supported"]),
+    ("draw_controls.below_minimum", &["posterior_draws_below_supported"]),
     ("effect_constancy.estimand_missing", &["invalid_argument"]),
     ("effect_constancy.incompatible_partitions", &["route_not_supported"]),
     ("effect_constancy.invalid_alpha", &["invalid_argument"]),
@@ -4293,6 +4531,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("effect_constancy_consumer.partition_missing", &["invalid_argument"]),
     ("effect_constancy_consumer.quantity_mismatch", &["invalid_argument"]),
     ("effect_constancy_consumer.support_unsupported", &["route_not_supported"]),
+    ("estimand_selection.ambiguous", &["invalid_argument"]),
     ("events.bridge_contract_refused", &["scientific_bridge_invalid"]),
     ("events.budget", &["execution_resource_limit"]),
     ("events.descendant_not_carried", &["bridge_mapping_not_supported"]),
@@ -4380,6 +4619,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("evsi.sample_size_mismatch", &["design_signal_invalid"]),
     ("evsi.source_overlap", &["design_signal_invalid"]),
     ("evsi.source_overlap_unknown", &["evidence_overlap_unknown"]),
+    ("evsi.store_exceeds_pool", &["execution_resource_limit"]),
+    ("evsi.store_overflow", &["execution_resource_limit"]),
     ("evsi.unscored_candidate", &["design_signal_invalid"]),
     ("external_mechanism.declaration_invalid", &["mechanism_declaration_invalid"]),
     ("external_mechanism.implementation_changed", &["mechanism_implementation_changed"]),
@@ -4511,6 +4752,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("graph_imputation.unscorable", &["invalid_argument"]),
     ("graph_imputation.unsupported", &["route_not_supported"]),
     ("graph_imputation.wrong_dispatch", &[]),
+    ("graph_posterior_derivative.one_horizon_required", &["route_not_supported"]),
     ("graph_selection_imputation.columns", &["invalid_argument"]),
     ("graph_selection_imputation.data", &["invalid_argument"]),
     ("graph_selection_imputation.domain", &["invalid_argument"]),
@@ -4518,6 +4760,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("graph_selection_imputation.model", &["invalid_argument"]),
     ("graph_selection_imputation.result", &["invalid_argument"]),
     ("graph_selection_imputation.variables", &["invalid_argument"]),
+    ("history_outcome_model.unequal_sampling_weights", &["route_not_supported"]),
     ("identification_repair.bounds_exceeded", &["invalid_argument"]),
     ("identification_repair.budget", &["transport_budget_cancel"]),
     ("identification_repair.cost_units_mismatch", &["design_cost_units_mismatch"]),
@@ -4582,6 +4825,13 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("interface_contract.unknown_port", &["interface_contract_invalid"]),
     ("interface_contract.unknown_provenance_stage", &["interface_contract_invalid"]),
     ("interface_contract.variable_mismatch", &["interface_contract_quantity_mismatch"]),
+    ("interference.cluster_arm_too_thin", &["route_not_supported"]),
+    ("interference_design.row_counts_mismatch", &["invalid_argument"]),
+    ("interference_design.units_changed", &["invalid_argument"]),
+    ("interference_exposure.exposure_absent", &["invalid_argument"]),
+    ("interference_exposure.non_finite_input", &["invalid_argument"]),
+    ("interference_exposure.zero_exposure_probability", &["positivity_violated"]),
+    ("interference_posterior.unit_schema_mismatch", &["route_not_supported"]),
     ("intrinsic_influence.correlated_noise", &["route_not_supported"]),
     ("intrinsic_influence.draw_budget_exceeded", &["route_not_supported"]),
     ("intrinsic_influence.invalid_settings", &["invalid_argument"]),
@@ -4622,6 +4872,10 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("inverse_observational_scenarios.non_finite_draw", &["invalid_argument"]),
     ("inverse_observational_scenarios.result_mismatch", &["invalid_argument"]),
     ("inverse_observational_scenarios.unknown_scenario", &["invalid_argument"]),
+    ("iv_bounds.instrumental_inequality_violated", &["route_not_supported"]),
+    ("iv_bounds_artifact.section_claims_support", &["invalid_argument"]),
+    ("iv_bounds_artifact.section_inconsistent", &["invalid_argument"]),
+    ("iv_wald.instrument_arm_absent", &["invalid_argument"]),
     ("joint_cells.cancelled", &["cancelled_no_claim"]),
     ("joint_cells.cell_empty", &["arm_not_populated"]),
     ("joint_cells.cell_ess_below_minimum", &["joint_cell_unsupported"]),
@@ -4687,6 +4941,36 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("joint_law_propagation.structure_not_verified", &["route_not_supported"]),
     ("joint_law_propagation.transport_pieces_incomplete", &["joint_law_required"]),
     ("joint_law_propagation.transported_dependence_required", &["joint_law_required"]),
+    ("joint_panel.callback_feature_refused", &["invalid_argument"]),
+    ("joint_panel.cell_values_invalid", &["invalid_argument"]),
+    ("joint_panel.channel_collinear", &["invalid_argument"]),
+    ("joint_panel.channel_constant", &["invalid_argument"]),
+    ("joint_panel.column_not_numeric", &["invalid_argument"]),
+    ("joint_panel.experiment_prior_not_bayesian", &["not_supported"]),
+    ("joint_panel.feature_invalid", &["invalid_argument"]),
+    ("joint_panel.feature_variable_not_in_model", &["invalid_argument"]),
+    ("joint_panel.missing_cell_without_policy", &["invalid_argument"]),
+    ("joint_panel.obligations_not_discharged", &["invalid_argument"]),
+    ("joint_panel.observational_hedge", &["effect_not_identified"]),
+    ("joint_panel.observational_not_identified", &["effect_not_identified"]),
+    ("joint_panel.point_fit_not_converged", &["mechanism_fit_not_converged"]),
+    ("joint_panel.randomization_units_not_covering", &["invalid_argument"]),
+    ("joint_panel.restriction_carryover_mismatch", &["not_supported"]),
+    ("joint_panel.restriction_history_feedback", &["not_supported"]),
+    ("joint_panel.restriction_identified_within_model", &["not_supported"]),
+    ("joint_panel.restriction_innovations_not_gaussian", &["not_supported"]),
+    ("joint_panel.restriction_mean_not_represented", &["not_supported"]),
+    ("joint_panel.restriction_mechanism_time_varying", &["not_supported"]),
+    ("joint_panel.restriction_serial_mismatch", &["not_supported"]),
+    ("joint_panel.season_level_invalid", &["invalid_argument"]),
+    ("joint_panel.weight_varies_in_unit", &["invalid_argument"]),
+    ("joint_panel.weighted_inference_unsupported", &["invalid_argument"]),
+    ("joint_panel.weighted_temporal_unsupported", &["invalid_argument"]),
+    ("joint_panel.weights_partial", &["invalid_argument"]),
+    ("joint_panel_imputation.assignment_missing", &["invalid_argument"]),
+    ("joint_panel_imputation.mask_present", &["invalid_argument"]),
+    ("joint_panel_imputation.no_uncertainty_draws", &["invalid_argument"]),
+    ("joint_panel_imputation.season_missing", &["invalid_argument"]),
     ("joint_participant.bounds_exceeded", &["route_not_supported"]),
     ("joint_participant.cancelled", &["cancelled_no_claim"]),
     ("joint_participant.duplicate_participant", &["invalid_argument"]),
@@ -4752,6 +5036,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("latent_class_posterior.external_power_prior", &["route_not_supported"]),
     ("latent_class_posterior.mapped_prior", &["route_not_supported"]),
     ("latent_class_posterior.non_positive_scale", &["invalid_argument"]),
+    ("latent_soft_intervention.artifact_context_differs", &["invalid_argument"]),
     ("latent_soft_intervention.forecast_inadequate", &["not_supported"]),
     ("latent_soft_intervention.invalid_request", &["invalid_argument"]),
     ("learned_continuous_posterior.band_not_constructed", &["route_not_supported"]),
@@ -4785,6 +5070,9 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("learned_transport.membership_overlap", &["transport_support_failure"]),
     ("learned_transport.non_iid_design", &["sampling_dependence_unknown"]),
     ("learned_transport.treatment_overlap", &["transport_support_failure"]),
+    ("local_polynomial_ratio.treatment_discontinuity_too_small", &["invalid_argument"]),
+    ("local_polynomial_ratio.weak_first_stage", &["invalid_argument"]),
+    ("longitudinal_joint_sensitivity.artifact_exceeds_byte_bound", &["execution_resource_limit"]),
     ("longitudinal_joint_sensitivity.cancelled", &["cancelled_no_claim"]),
     ("longitudinal_joint_sensitivity.identity", &["invalid_argument"]),
     ("longitudinal_joint_sensitivity.incoherent_box", &["invalid_argument"]),
@@ -4804,6 +5092,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("matched_case_control.no_informative_sets", &["effect_not_identified"]),
     ("matched_case_control.sampling_design", &["invalid_argument"]),
     ("matched_design_sensitivity.reentry", &["public_builder_reentry"]),
+    ("matching_posterior.history_setting", &["route_not_supported"]),
+    ("matching_posterior.static_setting", &["route_not_supported"]),
     ("measured_inference.artifact_mismatch", &["invalid_argument"]),
     ("measured_inference.bounds_exceeded", &["route_not_supported"]),
     ("measured_inference.consumer_bounds_exceeded", &[]),
@@ -4882,6 +5172,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("measurement_model.youden_too_small", &["measurement_not_identified"]),
     ("mechanism_change.parent_covariate_shift", &["invalid_argument"]),
     ("mechanism_change.population_too_small", &["invalid_argument"]),
+    ("mechanism_change.test_has_no_posterior", &["option_not_applicable"]),
     ("mechanism_composition.artifact_invalid", &["invalid_argument"]),
     ("mechanism_composition.artifact_kind_mismatch", &["invalid_argument"]),
     ("mechanism_composition.cancelled", &["cancelled_no_claim"]),
@@ -5332,6 +5623,10 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("pag_identification.invalid_declaration", &["invalid_argument"]),
     ("pag_identification.not_supported", &["not_supported"]),
     ("pag_identification.resource_exhausted", &["route_not_supported"]),
+    ("panel_route.class_sequential_prior", &["route_not_supported"]),
+    ("panel_route.class_sequential_split", &["route_not_supported"]),
+    ("panel_route.regularity_mixed", &["invalid_argument"]),
+    ("panel_route.unit_too_short", &["invalid_argument"]),
     ("paradigm_parity.paradigm_not_supported", &["route_not_supported"]),
     ("parent_set_effect.conflict_resolution_budget", &["discovered_structure_unresolved"]),
     ("parent_set_effect.discovery_failed", &["invalid_argument"]),
@@ -5630,7 +5925,13 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("preference_set_learning.relation_id_collision", &["invalid_argument"]),
     ("preference_set_learning.tolerance_negative", &["invalid_argument"]),
     ("preference_set_learning.tolerance_non_finite", &["invalid_argument"]),
+    ("prepared_refresh.modality_mismatch", &["invalid_argument"]),
+    ("prepared_refresh.preview_not_bound", &["invalid_argument"]),
+    ("prepared_refresh.regularity_mismatch", &["invalid_argument"]),
+    ("prepared_refresh.schema_changed", &["schema_mismatch"]),
+    ("prepared_refresh.split_length_mismatch", &["invalid_argument"]),
     ("prepared_score_retarget.evidence_owed", &["not_supported"]),
+    ("prepared_score_retarget.score_table_required", &["route_not_supported"]),
     ("prior_composition.unit_not_supported", &["not_supported"]),
     ("prior_signal.adapted_prior_not_draws", &["invalid_argument"]),
     ("prior_signal.artifact_not_in_catalog", &["design_signal_invalid"]),
@@ -5815,6 +6116,11 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("quadratic_posterior.insufficient_weight", &["positivity_violated"]),
     ("quadratic_posterior.mapped_prior", &["route_not_supported"]),
     ("quadratic_posterior.non_positive_scale", &["invalid_argument"]),
+    ("quantile_posterior.adjustment_not_supported", &["route_not_supported"]),
+    ("quantile_posterior.backend_not_applicable", &["option_not_applicable"]),
+    ("quantile_posterior.model_not_declared", &["option_not_applicable"]),
+    ("quantile_posterior.scope", &["route_not_supported"]),
+    ("quantile_posterior.unresolved_draws", &["route_not_supported"]),
     ("randomized_quantile_effect.adjustment_not_supported", &["route_not_supported"]),
     ("randomized_quantile_effect.arm_too_small", &["positivity_violated"]),
     ("randomized_quantile_effect.scope", &["route_not_supported"]),
@@ -6018,12 +6324,17 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("refresh_posterior.external_power_prior", &["route_not_supported"]),
     ("refresh_posterior.mapped_prior", &["route_not_supported"]),
     ("refresh_posterior.non_positive_scale", &["invalid_argument"]),
+    ("refutation.no_refuter_ran", &["refutation_not_applicable"]),
     ("repair_artifact.bounds_exceeded", &["route_not_supported"]),
     ("repair_artifact.budget", &["transport_budget_cancel"]),
     ("repair_artifact.invalid_artifact", &["transport_not_certified"]),
     ("repair_artifact.replay_mismatch", &["transport_not_certified"]),
     ("repair_artifact.unsupported_version", &["transport_not_certified"]),
+    ("rerandomization.replicates_below_two", &["invalid_argument"]),
     ("response_gam_derivative.shared_complete_case_rows", &["route_not_supported"]),
+    ("retained_refresh.disk_backed", &["invalid_argument"]),
+    ("retained_refresh.not_on_disk", &["invalid_argument"]),
+    ("retained_refresh.summary_only", &["invalid_argument"]),
     ("rollout.artifact_id_missing", &["invalid_argument"]),
     ("rollout.artifact_kind_mismatch", &["invalid_argument"]),
     ("rollout.expected_binding_mismatch", &["invalid_argument"]),
@@ -6172,6 +6483,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("scientific_bridge.value_kind_not_carried", &["bridge_mapping_not_supported"]),
     ("scientific_bridge.value_kind_substitution", &["bridge_substitution_refused"]),
     ("scientific_bridge.youden_too_small", &["measurement_not_identified"]),
+    ("scientific_source.design_not_identified", &["effect_not_identified"]),
+    ("score_dependence.labels_short", &["invalid_argument"]),
     ("sde.action_time_off_grid", &["route_not_supported"]),
     ("sde.input_outside_certified_envelope", &["route_not_supported"]),
     ("sde.milstein_noncommutative", &["route_not_supported"]),
@@ -6407,6 +6720,9 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("split_effect.structure_class", &["invalid_argument"]),
     ("split_effect.structure_unresolved", &["discovered_structure_unresolved"]),
     ("split_effect.too_few_rows", &["invalid_argument"]),
+    ("static_mediation_prior.identical_subspace", &["invalid_argument"]),
+    ("static_mediation_prior.mapping_ambiguous", &["invalid_argument"]),
+    ("static_mediation_prior.target_unbound", &["invalid_argument"]),
     ("structure_posterior.class_prior_not_read", &["option_not_applicable"]),
     ("structure_posterior.edge_prior_probability", &["invalid_argument"]),
     ("structured_refusals.malformed_detail", &["invalid_argument"]),
@@ -6425,6 +6741,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("study_plan.no_failure_to_repair", &["invalid_argument"]),
     ("study_plan.none_certified", &["transport_not_certified"]),
     ("study_plan.theorem_limited", &["transport_proven_non_transportable"]),
+    ("study_settings.stability_replicates_too_few", &["invalid_argument"]),
     ("supplied_estimate_evalue.reentry", &["public_builder_reentry"]),
     ("support_recipe.change_attribution_refuters", &["not_supported"]),
     ("support_recipe.codetermined_tier_query", &["cell_not_applicable"]),
@@ -6460,6 +6777,13 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("survival_effect.training_fold_without_events", &["arm_not_populated"]),
     ("survival_effect.treatment_positivity", &["positivity_violated"]),
     ("survival_effect.undeclared_level", &["treatment_level_undeclared"]),
+    ("survival_posterior.bootstrap_not_applicable", &["option_not_applicable"]),
+    ("survival_posterior.competing_causes_unsupported", &["route_not_supported"]),
+    ("survival_posterior.horizon_mismatch", &["option_not_applicable"]),
+    ("survival_posterior.known_censoring_unsupported", &["route_not_supported"]),
+    ("survival_posterior.model_not_declared", &["option_not_applicable"]),
+    ("switchback_posterior.carryover_unrestricted", &["not_supported", "effect_not_identified"]),
+    ("switchback_posterior.dependence_undeclared", &["not_supported", "sampling_dependence_unknown"]),
     ("synthetic_control_panel.observed_window_option", &["option_not_applicable"]),
     ("temporal_counterfactual.artifact_changed", &["route_not_supported"]),
     ("temporal_counterfactual.fit_mismatch", &["invalid_argument"]),
@@ -6546,7 +6870,15 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("tier_diagnostics.overlap_not_carried", &["diagnostic_not_available"]),
     ("tier_diagnostics.unknown_scenarios_no_evalue", &["diagnostic_not_available"]),
     ("tier_diagnostics.unknown_scenarios_no_overlap", &["diagnostic_not_available"]),
+    ("transport.reprepare_required", &["invalid_argument"]),
+    ("transport_design.no_source_or_target_rows", &["invalid_argument"]),
+    ("transport_design.outcome_not_finite", &["invalid_argument"]),
+    ("transport_design.probability_outside_unit", &["invalid_argument"]),
+    ("transport_design.too_few_clusters", &["invalid_argument"]),
     ("transport_identification.reentry", &["public_builder_reentry"]),
+    ("transport_outcome_regressions.bayesian_route", &["option_not_applicable"]),
+    ("transport_outcome_regressions.no_single_diagram", &["option_not_applicable"]),
+    ("transport_outcome_regressions.weighted_rows", &["option_not_applicable"]),
     ("transport_response_grid.grid_columns_mismatch", &["invalid_argument"]),
     ("transport_revalidation.claim_target_mismatch", &["quantity_semantics_mismatch"]),
     ("transport_revalidation.duplicate_claim", &["invalid_argument"]),
@@ -6570,6 +6902,13 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("transport_sensitivity.quantity_not_in_target", &["quantity_semantics_mismatch"]),
     ("transport_sensitivity.route_undeclared", &["route_not_supported"]),
     ("transport_sensitivity.surface_refused", &["invalid_argument"]),
+    ("transport_trial_declaration.cluster_labels_length", &["option_not_applicable"]),
+    ("transport_trial_declaration.clustered_panel_without_labels", &["option_not_applicable"]),
+    ("transport_trial_declaration.dependence_design_mismatch", &["option_not_applicable"]),
+    ("transport_trial_declaration.estimator_not_run", &["option_not_applicable"]),
+    ("transport_trial_declaration.overlap_policy_ignored", &["option_not_applicable"]),
+    ("transport_trial_declaration.population_registry_ignored", &["option_not_applicable"]),
+    ("transport_trial_declaration.weights_with_validation_suite", &["option_not_applicable"]),
     ("transported_counterfactual.artifact_changed", &["route_not_supported"]),
     ("transported_counterfactual.cross_world_independence_missing", &["route_not_supported"]),
     ("transported_counterfactual.factor_missing", &["transport_missing_evidence"]),
@@ -6699,6 +7038,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("typed_mechanism_transport.transport_identity_mismatch", &["quantity_semantics_mismatch"]),
     ("typed_mechanism_transport.unknown_variable", &["mechanism_composition_incoherent"]),
     ("unit_change.outcome_without_parents", &["route_not_supported"]),
+    ("unit_change.row_without_history", &["invalid_argument"]),
     ("unit_checkpoint.binding_mismatch", &["invalid_argument"]),
     ("unit_checkpoint.cancelled", &["cancelled_no_claim"]),
     ("unit_checkpoint.conflicting_delivery", &["invalid_argument"]),
@@ -7103,6 +7443,12 @@ pub mod adaptive_transport {
     pub const VALUE_MISMATCH: &str = "adaptive_transport.value_mismatch";
 }
 
+/// Details in the `admg_conditional` family.
+pub mod admg_conditional {
+    /// Detail `admg_conditional.post_treatment_modifier`.
+    pub const POST_TREATMENT_MODIFIER: &str = "admg_conditional.post_treatment_modifier";
+}
+
 /// Details in the `admg_conditional_posterior` family.
 pub mod admg_conditional_posterior {
     /// Detail `admg_conditional_posterior.band_not_constructed`.
@@ -7179,10 +7525,46 @@ pub mod aligned_joint_draws {
     pub const OUTCOME_COORDINATE: &str = "aligned_joint_draws.outcome_coordinate";
 }
 
+/// Details in the `analysis_result` family.
+pub mod analysis_result {
+    /// Detail `analysis_result.dose_section_mismatch`.
+    pub const DOSE_SECTION_MISMATCH: &str = "analysis_result.dose_section_mismatch";
+    /// Detail `analysis_result.interference_support_mismatch`.
+    pub const INTERFERENCE_SUPPORT_MISMATCH: &str = "analysis_result.interference_support_mismatch";
+    /// Detail `analysis_result.local_ratio_support_invalid`.
+    pub const LOCAL_RATIO_SUPPORT_INVALID: &str = "analysis_result.local_ratio_support_invalid";
+    /// Detail `analysis_result.posterior_row_invalid`.
+    pub const POSTERIOR_ROW_INVALID: &str = "analysis_result.posterior_row_invalid";
+    /// Detail `analysis_result.posterior_row_unadmitted`.
+    pub const POSTERIOR_ROW_UNADMITTED: &str = "analysis_result.posterior_row_unadmitted";
+    /// Detail `analysis_result.posterior_row_unattached`.
+    pub const POSTERIOR_ROW_UNATTACHED: &str = "analysis_result.posterior_row_unattached";
+    /// Detail `analysis_result.standard_error_requires_estimate`.
+    pub const STANDARD_ERROR_REQUIRES_ESTIMATE: &str = "analysis_result.standard_error_requires_estimate";
+    /// Detail `analysis_result.support_row_unmet`.
+    pub const SUPPORT_ROW_UNMET: &str = "analysis_result.support_row_unmet";
+    /// Detail `analysis_result.support_unadmitted`.
+    pub const SUPPORT_UNADMITTED: &str = "analysis_result.support_unadmitted";
+}
+
+/// Details in the `association_artifact` family.
+pub mod association_artifact {
+    /// Detail `association_artifact.section_claims_support`.
+    pub const SECTION_CLAIMS_SUPPORT: &str = "association_artifact.section_claims_support";
+    /// Detail `association_artifact.section_inconsistent`.
+    pub const SECTION_INCONSISTENT: &str = "association_artifact.section_inconsistent";
+}
+
 /// Details in the `attribute_refit` family.
 pub mod attribute_refit {
     /// Detail `attribute_refit.noise_blocks_unsupported`.
     pub const NOISE_BLOCKS_UNSUPPORTED: &str = "attribute_refit.noise_blocks_unsupported";
+}
+
+/// Details in the `batch_cells` family.
+pub mod batch_cells {
+    /// Detail `batch_cells.query_outside_joint_cells`.
+    pub const QUERY_OUTSIDE_JOINT_CELLS: &str = "batch_cells.query_outside_joint_cells";
 }
 
 /// Details in the `batch_joint_family` family.
@@ -7243,6 +7625,70 @@ pub mod batch_retarget_posterior {
     pub const MAPPED_PRIOR: &str = "batch_retarget_posterior.mapped_prior";
     /// Detail `batch_retarget_posterior.non_positive_scale`.
     pub const NON_POSITIVE_SCALE: &str = "batch_retarget_posterior.non_positive_scale";
+}
+
+/// Details in the `batch_stage_sinks` family.
+pub mod batch_stage_sinks {
+    /// Detail `batch_stage_sinks.count_mismatch`.
+    pub const COUNT_MISMATCH: &str = "batch_stage_sinks.count_mismatch";
+}
+
+/// Details in the `bayesian_derivative` family.
+pub mod bayesian_derivative {
+    /// Detail `bayesian_derivative.backend_not_read`.
+    pub const BACKEND_NOT_READ: &str = "bayesian_derivative.backend_not_read";
+    /// Detail `bayesian_derivative.prior_not_read`.
+    pub const PRIOR_NOT_READ: &str = "bayesian_derivative.prior_not_read";
+}
+
+/// Details in the `bayesian_draws` family.
+pub mod bayesian_draws {
+    /// Detail `bayesian_draws.below_two`.
+    pub const BELOW_TWO: &str = "bayesian_draws.below_two";
+}
+
+/// Details in the `bayesian_panel_did` family.
+pub mod bayesian_panel_did {
+    /// Detail `bayesian_panel_did.arm_support`.
+    pub const ARM_SUPPORT: &str = "bayesian_panel_did.arm_support";
+    /// Detail `bayesian_panel_did.cell_support`.
+    pub const CELL_SUPPORT: &str = "bayesian_panel_did.cell_support";
+    /// Detail `bayesian_panel_did.columns`.
+    pub const COLUMNS: &str = "bayesian_panel_did.columns";
+    /// Detail `bayesian_panel_did.dependent_units`.
+    pub const DEPENDENT_UNITS: &str = "bayesian_panel_did.dependent_units";
+    /// Detail `bayesian_panel_did.prior`.
+    pub const PRIOR: &str = "bayesian_panel_did.prior";
+    /// Detail `bayesian_panel_did.sample_size`.
+    pub const SAMPLE_SIZE: &str = "bayesian_panel_did.sample_size";
+    /// Detail `bayesian_panel_did.shape`.
+    pub const SHAPE: &str = "bayesian_panel_did.shape";
+}
+
+/// Details in the `bayesian_prior_transfer` family.
+pub mod bayesian_prior_transfer {
+    /// Detail `bayesian_prior_transfer.counterfactual_mapping_required`.
+    pub const COUNTERFACTUAL_MAPPING_REQUIRED: &str = "bayesian_prior_transfer.counterfactual_mapping_required";
+    /// Detail `bayesian_prior_transfer.mediation_mapping_required`.
+    pub const MEDIATION_MAPPING_REQUIRED: &str = "bayesian_prior_transfer.mediation_mapping_required";
+    /// Detail `bayesian_prior_transfer.multi_step_requires_isotropic`.
+    pub const MULTI_STEP_REQUIRES_ISOTROPIC: &str = "bayesian_prior_transfer.multi_step_requires_isotropic";
+    /// Detail `bayesian_prior_transfer.response_mapping_required`.
+    pub const RESPONSE_MAPPING_REQUIRED: &str = "bayesian_prior_transfer.response_mapping_required";
+}
+
+/// Details in the `bayesian_randomized_arms` family.
+pub mod bayesian_randomized_arms {
+    /// Detail `bayesian_randomized_arms.design_model_missing`.
+    pub const DESIGN_MODEL_MISSING: &str = "bayesian_randomized_arms.design_model_missing";
+    /// Detail `bayesian_randomized_arms.design_not_read`.
+    pub const DESIGN_NOT_READ: &str = "bayesian_randomized_arms.design_not_read";
+    /// Detail `bayesian_randomized_arms.receipt_adjustment_not_read`.
+    pub const RECEIPT_ADJUSTMENT_NOT_READ: &str = "bayesian_randomized_arms.receipt_adjustment_not_read";
+    /// Detail `bayesian_randomized_arms.weighted_beta_arms`.
+    pub const WEIGHTED_BETA_ARMS: &str = "bayesian_randomized_arms.weighted_beta_arms";
+    /// Detail `bayesian_randomized_arms.weighted_finite_population`.
+    pub const WEIGHTED_FINITE_POPULATION: &str = "bayesian_randomized_arms.weighted_finite_population";
 }
 
 /// Details in the `bayesian_transport` family.
@@ -7391,6 +7837,22 @@ pub mod callback_protocol {
     pub const WALL_LIMIT_EXCEEDED: &str = "callback_protocol.wall_limit_exceeded";
 }
 
+/// Details in the `categorical_panel` family.
+pub mod categorical_panel {
+    /// Detail `categorical_panel.column_not_categorical`.
+    pub const COLUMN_NOT_CATEGORICAL: &str = "categorical_panel.column_not_categorical";
+    /// Detail `categorical_panel.declared_twice`.
+    pub const DECLARED_TWICE: &str = "categorical_panel.declared_twice";
+    /// Detail `categorical_panel.level_set_differs`.
+    pub const LEVEL_SET_DIFFERS: &str = "categorical_panel.level_set_differs";
+    /// Detail `categorical_panel.level_unassigned`.
+    pub const LEVEL_UNASSIGNED: &str = "categorical_panel.level_unassigned";
+    /// Detail `categorical_panel.levels_invalid`.
+    pub const LEVELS_INVALID: &str = "categorical_panel.levels_invalid";
+    /// Detail `categorical_panel.not_a_declared_channel`.
+    pub const NOT_A_DECLARED_CHANNEL: &str = "categorical_panel.not_a_declared_channel";
+}
+
 /// Details in the `categorical_posterior` family.
 pub mod categorical_posterior {
     /// Detail `categorical_posterior.band_not_constructed`.
@@ -7447,6 +7909,20 @@ pub mod categorical_treatment {
     pub const UNKNOWN_REFERENCE: &str = "categorical_treatment.unknown_reference";
     /// Detail `categorical_treatment.wrong_contract`.
     pub const WRONG_CONTRACT: &str = "categorical_treatment.wrong_contract";
+}
+
+/// Details in the `causal_artifact` family.
+pub mod causal_artifact {
+    /// Detail `causal_artifact.variable_id_out_of_bounds`.
+    pub const VARIABLE_ID_OUT_OF_BOUNDS: &str = "causal_artifact.variable_id_out_of_bounds";
+}
+
+/// Details in the `cell_aipw` family.
+pub mod cell_aipw {
+    /// Detail `cell_aipw.empty_cell`.
+    pub const EMPTY_CELL: &str = "cell_aipw.empty_cell";
+    /// Detail `cell_aipw.non_binary_level`.
+    pub const NON_BINARY_LEVEL: &str = "cell_aipw.non_binary_level";
 }
 
 /// Details in the `chain_recovery_posterior` family.
@@ -7553,6 +8029,14 @@ pub mod choice_record {
     pub const WEIGHTS_LENGTH_MISMATCH: &str = "choice_record.weights_length_mismatch";
     /// Detail `choice_record.weights_sum_invalid`.
     pub const WEIGHTS_SUM_INVALID: &str = "choice_record.weights_sum_invalid";
+}
+
+/// Details in the `class_prior` family.
+pub mod class_prior {
+    /// Detail `class_prior.requires_bayesian`.
+    pub const REQUIRES_BAYESIAN: &str = "class_prior.requires_bayesian";
+    /// Detail `class_prior.requires_incomplete_class`.
+    pub const REQUIRES_INCOMPLETE_CLASS: &str = "class_prior.requires_incomplete_class";
 }
 
 /// Details in the `cluster_dml` family.
@@ -7805,6 +8289,12 @@ pub mod compiled_categorical_posterior {
     pub const SOURCE_INVALID: &str = "compiled_categorical_posterior.source_invalid";
 }
 
+/// Details in the `complier_posterior` family.
+pub mod complier_posterior {
+    /// Detail `complier_posterior.weak_first_stage`.
+    pub const WEAK_FIRST_STAGE: &str = "complier_posterior.weak_first_stage";
+}
+
 /// Details in the `composite_recalc` family.
 pub mod composite_recalc {
     /// Detail `composite_recalc.invalid_request`.
@@ -7989,6 +8479,24 @@ pub mod constancy_posterior {
     pub const NON_POSITIVE_SCALE: &str = "constancy_posterior.non_positive_scale";
 }
 
+/// Details in the `continuous_dose_policy` family.
+pub mod continuous_dose_policy {
+    /// Detail `continuous_dose_policy.grid_not_read`.
+    pub const GRID_NOT_READ: &str = "continuous_dose_policy.grid_not_read";
+    /// Detail `continuous_dose_policy.model_not_declared`.
+    pub const MODEL_NOT_DECLARED: &str = "continuous_dose_policy.model_not_declared";
+    /// Detail `continuous_dose_policy.policy_required`.
+    pub const POLICY_REQUIRED: &str = "continuous_dose_policy.policy_required";
+}
+
+/// Details in the `contract_section` family.
+pub mod contract_section {
+    /// Detail `contract_section.body_does_not_verify`.
+    pub const BODY_DOES_NOT_VERIFY: &str = "contract_section.body_does_not_verify";
+    /// Detail `contract_section.payloads_do_not_rehash`.
+    pub const PAYLOADS_DO_NOT_REHASH: &str = "contract_section.payloads_do_not_rehash";
+}
+
 /// Details in the `coordinate_support` family.
 pub mod coordinate_support {
     /// Detail `coordinate_support.functional_not_described`.
@@ -8147,6 +8655,12 @@ pub mod cpdag_scenarios {
     pub const UNSUPPORTED_SEMANTICS: &str = "cpdag_scenarios.unsupported_semantics";
 }
 
+/// Details in the `cross_fit` family.
+pub mod cross_fit {
+    /// Detail `cross_fit.arm_missing_in_fold`.
+    pub const ARM_MISSING_IN_FOLD: &str = "cross_fit.arm_missing_in_fold";
+}
+
 /// Details in the `cross_world` family.
 pub mod cross_world {
     /// Detail `cross_world.graph_outside_contract`.
@@ -8257,6 +8771,26 @@ pub mod cyclic_decision {
     pub const INVALID_REQUEST: &str = "cyclic_decision.invalid_request";
     /// Detail `cyclic_decision.not_supported`.
     pub const NOT_SUPPORTED: &str = "cyclic_decision.not_supported";
+}
+
+/// Details in the `cyclic_family` family.
+pub mod cyclic_family {
+    /// Detail `cyclic_family.contract_absent`.
+    pub const CONTRACT_ABSENT: &str = "cyclic_family.contract_absent";
+    /// Detail `cyclic_family.experimental_recovery_only`.
+    pub const EXPERIMENTAL_RECOVERY_ONLY: &str = "cyclic_family.experimental_recovery_only";
+    /// Detail `cyclic_family.no_intervention_worlds`.
+    pub const NO_INTERVENTION_WORLDS: &str = "cyclic_family.no_intervention_worlds";
+    /// Detail `cyclic_family.recovered_linear_only`.
+    pub const RECOVERED_LINEAR_ONLY: &str = "cyclic_family.recovered_linear_only";
+    /// Detail `cyclic_family.version_unsupported`.
+    pub const VERSION_UNSUPPORTED: &str = "cyclic_family.version_unsupported";
+}
+
+/// Details in the `dbn_posterior` family.
+pub mod dbn_posterior {
+    /// Detail `dbn_posterior.lag_masks_missing`.
+    pub const LAG_MASKS_MISSING: &str = "dbn_posterior.lag_masks_missing";
 }
 
 /// Details in the `decision_adapters` family.
@@ -8499,6 +9033,18 @@ pub mod decision_structural {
     pub const PROBABILITIES_REQUIRED: &str = "decision_structural.probabilities_required";
 }
 
+/// Details in the `dependence_design` family.
+pub mod dependence_design {
+    /// Detail `dependence_design.front_door_functional`.
+    pub const FRONT_DOOR_FUNCTIONAL: &str = "dependence_design.front_door_functional";
+    /// Detail `dependence_design.matching_or_instrument`.
+    pub const MATCHING_OR_INSTRUMENT: &str = "dependence_design.matching_or_instrument";
+    /// Detail `dependence_design.serial_cross_fit`.
+    pub const SERIAL_CROSS_FIT: &str = "dependence_design.serial_cross_fit";
+    /// Detail `dependence_design.undeclared_cross_fit_units`.
+    pub const UNDECLARED_CROSS_FIT_UNITS: &str = "dependence_design.undeclared_cross_fit_units";
+}
+
 /// Details in the `dependent_policy` family.
 pub mod dependent_policy {
     /// Detail `dependent_policy.edge_crosses_clusters`.
@@ -8557,6 +9103,12 @@ pub mod descriptive_programs {
     pub const REENTRY: &str = "descriptive_programs.reentry";
 }
 
+/// Details in the `design_based_query` family.
+pub mod design_based_query {
+    /// Detail `design_based_query.graph_declared`.
+    pub const GRAPH_DECLARED: &str = "design_based_query.graph_declared";
+}
+
 /// Details in the `design_ranking` family.
 pub mod design_ranking {
     /// Detail `design_ranking.bounds_exceeded`.
@@ -8575,14 +9127,20 @@ pub mod design_ranking {
     pub const EMPTY: &str = "design_ranking.empty";
     /// Detail `design_ranking.identity_mismatch`.
     pub const IDENTITY_MISMATCH: &str = "design_ranking.identity_mismatch";
+    /// Detail `design_ranking.incomparable_targets`.
+    pub const INCOMPARABLE_TARGETS: &str = "design_ranking.incomparable_targets";
     /// Detail `design_ranking.invalid_artifact`.
     pub const INVALID_ARTIFACT: &str = "design_ranking.invalid_artifact";
     /// Detail `design_ranking.invalid_request`.
     pub const INVALID_REQUEST: &str = "design_ranking.invalid_request";
     /// Detail `design_ranking.rank_mismatch`.
     pub const RANK_MISMATCH: &str = "design_ranking.rank_mismatch";
+    /// Detail `design_ranking.renormalized_mass`.
+    pub const RENORMALIZED_MASS: &str = "design_ranking.renormalized_mass";
     /// Detail `design_ranking.replay_mismatch`.
     pub const REPLAY_MISMATCH: &str = "design_ranking.replay_mismatch";
+    /// Detail `design_ranking.signal_belief_mismatch`.
+    pub const SIGNAL_BELIEF_MISMATCH: &str = "design_ranking.signal_belief_mismatch";
     /// Detail `design_ranking.signal_inconsistent`.
     pub const SIGNAL_INCONSISTENT: &str = "design_ranking.signal_inconsistent";
     /// Detail `design_ranking.signal_mismatch`.
@@ -8791,6 +9349,8 @@ pub mod dose_response {
     pub const DOSE_TOO_DISCRETE: &str = "dose_response.dose_too_discrete";
     /// Detail `dose_response.estimated_dose_density`.
     pub const ESTIMATED_DOSE_DENSITY: &str = "dose_response.estimated_dose_density";
+    /// Detail `dose_response.factories_static_folds`.
+    pub const FACTORIES_STATIC_FOLDS: &str = "dose_response.factories_static_folds";
     /// Detail `dose_response.grid_outside_dose_support`.
     pub const GRID_OUTSIDE_DOSE_SUPPORT: &str = "dose_response.grid_outside_dose_support";
     /// Detail `dose_response.invalid_declared_rows`.
@@ -8811,6 +9371,14 @@ pub mod dose_response {
     pub const QUADRATURE_TOLERANCE: &str = "dose_response.quadrature_tolerance";
     /// Detail `dose_response.target_not_smoothed`.
     pub const TARGET_NOT_SMOOTHED: &str = "dose_response.target_not_smoothed";
+}
+
+/// Details in the `draw_controls` family.
+pub mod draw_controls {
+    /// Detail `draw_controls.below_hmc_minimum`.
+    pub const BELOW_HMC_MINIMUM: &str = "draw_controls.below_hmc_minimum";
+    /// Detail `draw_controls.below_minimum`.
+    pub const BELOW_MINIMUM: &str = "draw_controls.below_minimum";
 }
 
 /// Details in the `effect_constancy` family.
@@ -8865,6 +9433,12 @@ pub mod effect_constancy_consumer {
     pub const QUANTITY_MISMATCH: &str = "effect_constancy_consumer.quantity_mismatch";
     /// Detail `effect_constancy_consumer.support_unsupported`.
     pub const SUPPORT_UNSUPPORTED: &str = "effect_constancy_consumer.support_unsupported";
+}
+
+/// Details in the `estimand_selection` family.
+pub mod estimand_selection {
+    /// Detail `estimand_selection.ambiguous`.
+    pub const AMBIGUOUS: &str = "estimand_selection.ambiguous";
 }
 
 /// Details in the `events` family.
@@ -9059,6 +9633,10 @@ pub mod evsi {
     pub const SOURCE_OVERLAP: &str = "evsi.source_overlap";
     /// Detail `evsi.source_overlap_unknown`.
     pub const SOURCE_OVERLAP_UNKNOWN: &str = "evsi.source_overlap_unknown";
+    /// Detail `evsi.store_exceeds_pool`.
+    pub const STORE_EXCEEDS_POOL: &str = "evsi.store_exceeds_pool";
+    /// Detail `evsi.store_overflow`.
+    pub const STORE_OVERFLOW: &str = "evsi.store_overflow";
     /// Detail `evsi.unscored_candidate`.
     pub const UNSCORED_CANDIDATE: &str = "evsi.unscored_candidate";
 }
@@ -9383,6 +9961,12 @@ pub mod graph_imputation {
     pub const WRONG_DISPATCH: &str = "graph_imputation.wrong_dispatch";
 }
 
+/// Details in the `graph_posterior_derivative` family.
+pub mod graph_posterior_derivative {
+    /// Detail `graph_posterior_derivative.one_horizon_required`.
+    pub const ONE_HORIZON_REQUIRED: &str = "graph_posterior_derivative.one_horizon_required";
+}
+
 /// Details in the `graph_selection_imputation` family.
 pub mod graph_selection_imputation {
     /// Detail `graph_selection_imputation.columns`.
@@ -9399,6 +9983,12 @@ pub mod graph_selection_imputation {
     pub const RESULT: &str = "graph_selection_imputation.result";
     /// Detail `graph_selection_imputation.variables`.
     pub const VARIABLES: &str = "graph_selection_imputation.variables";
+}
+
+/// Details in the `history_outcome_model` family.
+pub mod history_outcome_model {
+    /// Detail `history_outcome_model.unequal_sampling_weights`.
+    pub const UNEQUAL_SAMPLING_WEIGHTS: &str = "history_outcome_model.unequal_sampling_weights";
 }
 
 /// Details in the `identification_repair` family.
@@ -9553,6 +10143,36 @@ pub mod interface_contract {
     pub const VARIABLE_MISMATCH: &str = "interface_contract.variable_mismatch";
 }
 
+/// Details in the `interference` family.
+pub mod interference {
+    /// Detail `interference.cluster_arm_too_thin`.
+    pub const CLUSTER_ARM_TOO_THIN: &str = "interference.cluster_arm_too_thin";
+}
+
+/// Details in the `interference_design` family.
+pub mod interference_design {
+    /// Detail `interference_design.row_counts_mismatch`.
+    pub const ROW_COUNTS_MISMATCH: &str = "interference_design.row_counts_mismatch";
+    /// Detail `interference_design.units_changed`.
+    pub const UNITS_CHANGED: &str = "interference_design.units_changed";
+}
+
+/// Details in the `interference_exposure` family.
+pub mod interference_exposure {
+    /// Detail `interference_exposure.exposure_absent`.
+    pub const EXPOSURE_ABSENT: &str = "interference_exposure.exposure_absent";
+    /// Detail `interference_exposure.non_finite_input`.
+    pub const NON_FINITE_INPUT: &str = "interference_exposure.non_finite_input";
+    /// Detail `interference_exposure.zero_exposure_probability`.
+    pub const ZERO_EXPOSURE_PROBABILITY: &str = "interference_exposure.zero_exposure_probability";
+}
+
+/// Details in the `interference_posterior` family.
+pub mod interference_posterior {
+    /// Detail `interference_posterior.unit_schema_mismatch`.
+    pub const UNIT_SCHEMA_MISMATCH: &str = "interference_posterior.unit_schema_mismatch";
+}
+
 /// Details in the `intrinsic_influence` family.
 pub mod intrinsic_influence {
     /// Detail `intrinsic_influence.correlated_noise`.
@@ -9647,6 +10267,26 @@ pub mod inverse_observational_scenarios {
     pub const RESULT_MISMATCH: &str = "inverse_observational_scenarios.result_mismatch";
     /// Detail `inverse_observational_scenarios.unknown_scenario`.
     pub const UNKNOWN_SCENARIO: &str = "inverse_observational_scenarios.unknown_scenario";
+}
+
+/// Details in the `iv_bounds` family.
+pub mod iv_bounds {
+    /// Detail `iv_bounds.instrumental_inequality_violated`.
+    pub const INSTRUMENTAL_INEQUALITY_VIOLATED: &str = "iv_bounds.instrumental_inequality_violated";
+}
+
+/// Details in the `iv_bounds_artifact` family.
+pub mod iv_bounds_artifact {
+    /// Detail `iv_bounds_artifact.section_claims_support`.
+    pub const SECTION_CLAIMS_SUPPORT: &str = "iv_bounds_artifact.section_claims_support";
+    /// Detail `iv_bounds_artifact.section_inconsistent`.
+    pub const SECTION_INCONSISTENT: &str = "iv_bounds_artifact.section_inconsistent";
+}
+
+/// Details in the `iv_wald` family.
+pub mod iv_wald {
+    /// Detail `iv_wald.instrument_arm_absent`.
+    pub const INSTRUMENT_ARM_ABSENT: &str = "iv_wald.instrument_arm_absent";
 }
 
 /// Details in the `joint_cells` family.
@@ -9789,6 +10429,74 @@ pub mod joint_law_propagation {
     pub const TRANSPORT_PIECES_INCOMPLETE: &str = "joint_law_propagation.transport_pieces_incomplete";
     /// Detail `joint_law_propagation.transported_dependence_required`.
     pub const TRANSPORTED_DEPENDENCE_REQUIRED: &str = "joint_law_propagation.transported_dependence_required";
+}
+
+/// Details in the `joint_panel` family.
+pub mod joint_panel {
+    /// Detail `joint_panel.callback_feature_refused`.
+    pub const CALLBACK_FEATURE_REFUSED: &str = "joint_panel.callback_feature_refused";
+    /// Detail `joint_panel.cell_values_invalid`.
+    pub const CELL_VALUES_INVALID: &str = "joint_panel.cell_values_invalid";
+    /// Detail `joint_panel.channel_collinear`.
+    pub const CHANNEL_COLLINEAR: &str = "joint_panel.channel_collinear";
+    /// Detail `joint_panel.channel_constant`.
+    pub const CHANNEL_CONSTANT: &str = "joint_panel.channel_constant";
+    /// Detail `joint_panel.column_not_numeric`.
+    pub const COLUMN_NOT_NUMERIC: &str = "joint_panel.column_not_numeric";
+    /// Detail `joint_panel.experiment_prior_not_bayesian`.
+    pub const EXPERIMENT_PRIOR_NOT_BAYESIAN: &str = "joint_panel.experiment_prior_not_bayesian";
+    /// Detail `joint_panel.feature_invalid`.
+    pub const FEATURE_INVALID: &str = "joint_panel.feature_invalid";
+    /// Detail `joint_panel.feature_variable_not_in_model`.
+    pub const FEATURE_VARIABLE_NOT_IN_MODEL: &str = "joint_panel.feature_variable_not_in_model";
+    /// Detail `joint_panel.missing_cell_without_policy`.
+    pub const MISSING_CELL_WITHOUT_POLICY: &str = "joint_panel.missing_cell_without_policy";
+    /// Detail `joint_panel.obligations_not_discharged`.
+    pub const OBLIGATIONS_NOT_DISCHARGED: &str = "joint_panel.obligations_not_discharged";
+    /// Detail `joint_panel.observational_hedge`.
+    pub const OBSERVATIONAL_HEDGE: &str = "joint_panel.observational_hedge";
+    /// Detail `joint_panel.observational_not_identified`.
+    pub const OBSERVATIONAL_NOT_IDENTIFIED: &str = "joint_panel.observational_not_identified";
+    /// Detail `joint_panel.point_fit_not_converged`.
+    pub const POINT_FIT_NOT_CONVERGED: &str = "joint_panel.point_fit_not_converged";
+    /// Detail `joint_panel.randomization_units_not_covering`.
+    pub const RANDOMIZATION_UNITS_NOT_COVERING: &str = "joint_panel.randomization_units_not_covering";
+    /// Detail `joint_panel.restriction_carryover_mismatch`.
+    pub const RESTRICTION_CARRYOVER_MISMATCH: &str = "joint_panel.restriction_carryover_mismatch";
+    /// Detail `joint_panel.restriction_history_feedback`.
+    pub const RESTRICTION_HISTORY_FEEDBACK: &str = "joint_panel.restriction_history_feedback";
+    /// Detail `joint_panel.restriction_identified_within_model`.
+    pub const RESTRICTION_IDENTIFIED_WITHIN_MODEL: &str = "joint_panel.restriction_identified_within_model";
+    /// Detail `joint_panel.restriction_innovations_not_gaussian`.
+    pub const RESTRICTION_INNOVATIONS_NOT_GAUSSIAN: &str = "joint_panel.restriction_innovations_not_gaussian";
+    /// Detail `joint_panel.restriction_mean_not_represented`.
+    pub const RESTRICTION_MEAN_NOT_REPRESENTED: &str = "joint_panel.restriction_mean_not_represented";
+    /// Detail `joint_panel.restriction_mechanism_time_varying`.
+    pub const RESTRICTION_MECHANISM_TIME_VARYING: &str = "joint_panel.restriction_mechanism_time_varying";
+    /// Detail `joint_panel.restriction_serial_mismatch`.
+    pub const RESTRICTION_SERIAL_MISMATCH: &str = "joint_panel.restriction_serial_mismatch";
+    /// Detail `joint_panel.season_level_invalid`.
+    pub const SEASON_LEVEL_INVALID: &str = "joint_panel.season_level_invalid";
+    /// Detail `joint_panel.weight_varies_in_unit`.
+    pub const WEIGHT_VARIES_IN_UNIT: &str = "joint_panel.weight_varies_in_unit";
+    /// Detail `joint_panel.weighted_inference_unsupported`.
+    pub const WEIGHTED_INFERENCE_UNSUPPORTED: &str = "joint_panel.weighted_inference_unsupported";
+    /// Detail `joint_panel.weighted_temporal_unsupported`.
+    pub const WEIGHTED_TEMPORAL_UNSUPPORTED: &str = "joint_panel.weighted_temporal_unsupported";
+    /// Detail `joint_panel.weights_partial`.
+    pub const WEIGHTS_PARTIAL: &str = "joint_panel.weights_partial";
+}
+
+/// Details in the `joint_panel_imputation` family.
+pub mod joint_panel_imputation {
+    /// Detail `joint_panel_imputation.assignment_missing`.
+    pub const ASSIGNMENT_MISSING: &str = "joint_panel_imputation.assignment_missing";
+    /// Detail `joint_panel_imputation.mask_present`.
+    pub const MASK_PRESENT: &str = "joint_panel_imputation.mask_present";
+    /// Detail `joint_panel_imputation.no_uncertainty_draws`.
+    pub const NO_UNCERTAINTY_DRAWS: &str = "joint_panel_imputation.no_uncertainty_draws";
+    /// Detail `joint_panel_imputation.season_missing`.
+    pub const SEASON_MISSING: &str = "joint_panel_imputation.season_missing";
 }
 
 /// Details in the `joint_participant` family.
@@ -9943,6 +10651,8 @@ pub mod latent_class_posterior {
 
 /// Details in the `latent_soft_intervention` family.
 pub mod latent_soft_intervention {
+    /// Detail `latent_soft_intervention.artifact_context_differs`.
+    pub const ARTIFACT_CONTEXT_DIFFERS: &str = "latent_soft_intervention.artifact_context_differs";
     /// Detail `latent_soft_intervention.forecast_inadequate`.
     pub const FORECAST_INADEQUATE: &str = "latent_soft_intervention.forecast_inadequate";
     /// Detail `latent_soft_intervention.invalid_request`.
@@ -10023,8 +10733,18 @@ pub mod learned_transport {
     pub const TREATMENT_OVERLAP: &str = "learned_transport.treatment_overlap";
 }
 
+/// Details in the `local_polynomial_ratio` family.
+pub mod local_polynomial_ratio {
+    /// Detail `local_polynomial_ratio.treatment_discontinuity_too_small`.
+    pub const TREATMENT_DISCONTINUITY_TOO_SMALL: &str = "local_polynomial_ratio.treatment_discontinuity_too_small";
+    /// Detail `local_polynomial_ratio.weak_first_stage`.
+    pub const WEAK_FIRST_STAGE: &str = "local_polynomial_ratio.weak_first_stage";
+}
+
 /// Details in the `longitudinal_joint_sensitivity` family.
 pub mod longitudinal_joint_sensitivity {
+    /// Detail `longitudinal_joint_sensitivity.artifact_exceeds_byte_bound`.
+    pub const ARTIFACT_EXCEEDS_BYTE_BOUND: &str = "longitudinal_joint_sensitivity.artifact_exceeds_byte_bound";
     /// Detail `longitudinal_joint_sensitivity.cancelled`.
     pub const CANCELLED: &str = "longitudinal_joint_sensitivity.cancelled";
     /// Detail `longitudinal_joint_sensitivity.identity`.
@@ -10075,6 +10795,14 @@ pub mod matched_case_control {
 pub mod matched_design_sensitivity {
     /// Detail `matched_design_sensitivity.reentry`.
     pub const REENTRY: &str = "matched_design_sensitivity.reentry";
+}
+
+/// Details in the `matching_posterior` family.
+pub mod matching_posterior {
+    /// Detail `matching_posterior.history_setting`.
+    pub const HISTORY_SETTING: &str = "matching_posterior.history_setting";
+    /// Detail `matching_posterior.static_setting`.
+    pub const STATIC_SETTING: &str = "matching_posterior.static_setting";
 }
 
 /// Details in the `measured_inference` family.
@@ -10251,6 +10979,8 @@ pub mod mechanism_change {
     pub const PARENT_COVARIATE_SHIFT: &str = "mechanism_change.parent_covariate_shift";
     /// Detail `mechanism_change.population_too_small`.
     pub const POPULATION_TOO_SMALL: &str = "mechanism_change.population_too_small";
+    /// Detail `mechanism_change.test_has_no_posterior`.
+    pub const TEST_HAS_NO_POSTERIOR: &str = "mechanism_change.test_has_no_posterior";
 }
 
 /// Details in the `mechanism_composition` family.
@@ -11245,6 +11975,18 @@ pub mod pag_identification {
     pub const RESOURCE_EXHAUSTED: &str = "pag_identification.resource_exhausted";
 }
 
+/// Details in the `panel_route` family.
+pub mod panel_route {
+    /// Detail `panel_route.class_sequential_prior`.
+    pub const CLASS_SEQUENTIAL_PRIOR: &str = "panel_route.class_sequential_prior";
+    /// Detail `panel_route.class_sequential_split`.
+    pub const CLASS_SEQUENTIAL_SPLIT: &str = "panel_route.class_sequential_split";
+    /// Detail `panel_route.regularity_mixed`.
+    pub const REGULARITY_MIXED: &str = "panel_route.regularity_mixed";
+    /// Detail `panel_route.unit_too_short`.
+    pub const UNIT_TOO_SHORT: &str = "panel_route.unit_too_short";
+}
+
 /// Details in the `paradigm_parity` family.
 pub mod paradigm_parity {
     /// Detail `paradigm_parity.paradigm_not_supported`.
@@ -11909,10 +12651,26 @@ pub mod preference_set_learning {
     pub const TOLERANCE_NON_FINITE: &str = "preference_set_learning.tolerance_non_finite";
 }
 
+/// Details in the `prepared_refresh` family.
+pub mod prepared_refresh {
+    /// Detail `prepared_refresh.modality_mismatch`.
+    pub const MODALITY_MISMATCH: &str = "prepared_refresh.modality_mismatch";
+    /// Detail `prepared_refresh.preview_not_bound`.
+    pub const PREVIEW_NOT_BOUND: &str = "prepared_refresh.preview_not_bound";
+    /// Detail `prepared_refresh.regularity_mismatch`.
+    pub const REGULARITY_MISMATCH: &str = "prepared_refresh.regularity_mismatch";
+    /// Detail `prepared_refresh.schema_changed`.
+    pub const SCHEMA_CHANGED: &str = "prepared_refresh.schema_changed";
+    /// Detail `prepared_refresh.split_length_mismatch`.
+    pub const SPLIT_LENGTH_MISMATCH: &str = "prepared_refresh.split_length_mismatch";
+}
+
 /// Details in the `prepared_score_retarget` family.
 pub mod prepared_score_retarget {
     /// Detail `prepared_score_retarget.evidence_owed`.
     pub const EVIDENCE_OWED: &str = "prepared_score_retarget.evidence_owed";
+    /// Detail `prepared_score_retarget.score_table_required`.
+    pub const SCORE_TABLE_REQUIRED: &str = "prepared_score_retarget.score_table_required";
 }
 
 /// Details in the `prior_composition` family.
@@ -12317,6 +13075,20 @@ pub mod quadratic_posterior {
     pub const MAPPED_PRIOR: &str = "quadratic_posterior.mapped_prior";
     /// Detail `quadratic_posterior.non_positive_scale`.
     pub const NON_POSITIVE_SCALE: &str = "quadratic_posterior.non_positive_scale";
+}
+
+/// Details in the `quantile_posterior` family.
+pub mod quantile_posterior {
+    /// Detail `quantile_posterior.adjustment_not_supported`.
+    pub const ADJUSTMENT_NOT_SUPPORTED: &str = "quantile_posterior.adjustment_not_supported";
+    /// Detail `quantile_posterior.backend_not_applicable`.
+    pub const BACKEND_NOT_APPLICABLE: &str = "quantile_posterior.backend_not_applicable";
+    /// Detail `quantile_posterior.model_not_declared`.
+    pub const MODEL_NOT_DECLARED: &str = "quantile_posterior.model_not_declared";
+    /// Detail `quantile_posterior.scope`.
+    pub const SCOPE: &str = "quantile_posterior.scope";
+    /// Detail `quantile_posterior.unresolved_draws`.
+    pub const UNRESOLVED_DRAWS: &str = "quantile_posterior.unresolved_draws";
 }
 
 /// Details in the `randomized_quantile_effect` family.
@@ -12753,6 +13525,12 @@ pub mod refresh_posterior {
     pub const NON_POSITIVE_SCALE: &str = "refresh_posterior.non_positive_scale";
 }
 
+/// Details in the `refutation` family.
+pub mod refutation {
+    /// Detail `refutation.no_refuter_ran`.
+    pub const NO_REFUTER_RAN: &str = "refutation.no_refuter_ran";
+}
+
 /// Details in the `repair_artifact` family.
 pub mod repair_artifact {
     /// Detail `repair_artifact.bounds_exceeded`.
@@ -12767,10 +13545,26 @@ pub mod repair_artifact {
     pub const UNSUPPORTED_VERSION: &str = "repair_artifact.unsupported_version";
 }
 
+/// Details in the `rerandomization` family.
+pub mod rerandomization {
+    /// Detail `rerandomization.replicates_below_two`.
+    pub const REPLICATES_BELOW_TWO: &str = "rerandomization.replicates_below_two";
+}
+
 /// Details in the `response_gam_derivative` family.
 pub mod response_gam_derivative {
     /// Detail `response_gam_derivative.shared_complete_case_rows`.
     pub const SHARED_COMPLETE_CASE_ROWS: &str = "response_gam_derivative.shared_complete_case_rows";
+}
+
+/// Details in the `retained_refresh` family.
+pub mod retained_refresh {
+    /// Detail `retained_refresh.disk_backed`.
+    pub const DISK_BACKED: &str = "retained_refresh.disk_backed";
+    /// Detail `retained_refresh.not_on_disk`.
+    pub const NOT_ON_DISK: &str = "retained_refresh.not_on_disk";
+    /// Detail `retained_refresh.summary_only`.
+    pub const SUMMARY_ONLY: &str = "retained_refresh.summary_only";
 }
 
 /// Details in the `rollout` family.
@@ -13107,6 +13901,18 @@ pub mod scientific_bridge {
     pub const VALUE_KIND_SUBSTITUTION: &str = "scientific_bridge.value_kind_substitution";
     /// Detail `scientific_bridge.youden_too_small`.
     pub const YOUDEN_TOO_SMALL: &str = "scientific_bridge.youden_too_small";
+}
+
+/// Details in the `scientific_source` family.
+pub mod scientific_source {
+    /// Detail `scientific_source.design_not_identified`.
+    pub const DESIGN_NOT_IDENTIFIED: &str = "scientific_source.design_not_identified";
+}
+
+/// Details in the `score_dependence` family.
+pub mod score_dependence {
+    /// Detail `score_dependence.labels_short`.
+    pub const LABELS_SHORT: &str = "score_dependence.labels_short";
 }
 
 /// Details in the `sde` family.
@@ -13623,6 +14429,16 @@ pub mod split_effect {
     pub const TOO_FEW_ROWS: &str = "split_effect.too_few_rows";
 }
 
+/// Details in the `static_mediation_prior` family.
+pub mod static_mediation_prior {
+    /// Detail `static_mediation_prior.identical_subspace`.
+    pub const IDENTICAL_SUBSPACE: &str = "static_mediation_prior.identical_subspace";
+    /// Detail `static_mediation_prior.mapping_ambiguous`.
+    pub const MAPPING_AMBIGUOUS: &str = "static_mediation_prior.mapping_ambiguous";
+    /// Detail `static_mediation_prior.target_unbound`.
+    pub const TARGET_UNBOUND: &str = "static_mediation_prior.target_unbound";
+}
+
 /// Details in the `structure_posterior` family.
 pub mod structure_posterior {
     /// Detail `structure_posterior.class_prior_not_read`.
@@ -13673,6 +14489,12 @@ pub mod study_plan {
     pub const NONE_CERTIFIED: &str = "study_plan.none_certified";
     /// Detail `study_plan.theorem_limited`.
     pub const THEOREM_LIMITED: &str = "study_plan.theorem_limited";
+}
+
+/// Details in the `study_settings` family.
+pub mod study_settings {
+    /// Detail `study_settings.stability_replicates_too_few`.
+    pub const STABILITY_REPLICATES_TOO_FEW: &str = "study_settings.stability_replicates_too_few";
 }
 
 /// Details in the `supplied_estimate_evalue` family.
@@ -13759,6 +14581,28 @@ pub mod survival_effect {
     pub const TREATMENT_POSITIVITY: &str = "survival_effect.treatment_positivity";
     /// Detail `survival_effect.undeclared_level`.
     pub const UNDECLARED_LEVEL: &str = "survival_effect.undeclared_level";
+}
+
+/// Details in the `survival_posterior` family.
+pub mod survival_posterior {
+    /// Detail `survival_posterior.bootstrap_not_applicable`.
+    pub const BOOTSTRAP_NOT_APPLICABLE: &str = "survival_posterior.bootstrap_not_applicable";
+    /// Detail `survival_posterior.competing_causes_unsupported`.
+    pub const COMPETING_CAUSES_UNSUPPORTED: &str = "survival_posterior.competing_causes_unsupported";
+    /// Detail `survival_posterior.horizon_mismatch`.
+    pub const HORIZON_MISMATCH: &str = "survival_posterior.horizon_mismatch";
+    /// Detail `survival_posterior.known_censoring_unsupported`.
+    pub const KNOWN_CENSORING_UNSUPPORTED: &str = "survival_posterior.known_censoring_unsupported";
+    /// Detail `survival_posterior.model_not_declared`.
+    pub const MODEL_NOT_DECLARED: &str = "survival_posterior.model_not_declared";
+}
+
+/// Details in the `switchback_posterior` family.
+pub mod switchback_posterior {
+    /// Detail `switchback_posterior.carryover_unrestricted`.
+    pub const CARRYOVER_UNRESTRICTED: &str = "switchback_posterior.carryover_unrestricted";
+    /// Detail `switchback_posterior.dependence_undeclared`.
+    pub const DEPENDENCE_UNDECLARED: &str = "switchback_posterior.dependence_undeclared";
 }
 
 /// Details in the `synthetic_control_panel` family.
@@ -13969,10 +14813,38 @@ pub mod tier_diagnostics {
     pub const UNKNOWN_SCENARIOS_NO_OVERLAP: &str = "tier_diagnostics.unknown_scenarios_no_overlap";
 }
 
+/// Details in the `transport` family.
+pub mod transport {
+    /// Detail `transport.reprepare_required`.
+    pub const REPREPARE_REQUIRED: &str = "transport.reprepare_required";
+}
+
+/// Details in the `transport_design` family.
+pub mod transport_design {
+    /// Detail `transport_design.no_source_or_target_rows`.
+    pub const NO_SOURCE_OR_TARGET_ROWS: &str = "transport_design.no_source_or_target_rows";
+    /// Detail `transport_design.outcome_not_finite`.
+    pub const OUTCOME_NOT_FINITE: &str = "transport_design.outcome_not_finite";
+    /// Detail `transport_design.probability_outside_unit`.
+    pub const PROBABILITY_OUTSIDE_UNIT: &str = "transport_design.probability_outside_unit";
+    /// Detail `transport_design.too_few_clusters`.
+    pub const TOO_FEW_CLUSTERS: &str = "transport_design.too_few_clusters";
+}
+
 /// Details in the `transport_identification` family.
 pub mod transport_identification {
     /// Detail `transport_identification.reentry`.
     pub const REENTRY: &str = "transport_identification.reentry";
+}
+
+/// Details in the `transport_outcome_regressions` family.
+pub mod transport_outcome_regressions {
+    /// Detail `transport_outcome_regressions.bayesian_route`.
+    pub const BAYESIAN_ROUTE: &str = "transport_outcome_regressions.bayesian_route";
+    /// Detail `transport_outcome_regressions.no_single_diagram`.
+    pub const NO_SINGLE_DIAGRAM: &str = "transport_outcome_regressions.no_single_diagram";
+    /// Detail `transport_outcome_regressions.weighted_rows`.
+    pub const WEIGHTED_ROWS: &str = "transport_outcome_regressions.weighted_rows";
 }
 
 /// Details in the `transport_response_grid` family.
@@ -14031,6 +14903,24 @@ pub mod transport_sensitivity {
     pub const ROUTE_UNDECLARED: &str = "transport_sensitivity.route_undeclared";
     /// Detail `transport_sensitivity.surface_refused`.
     pub const SURFACE_REFUSED: &str = "transport_sensitivity.surface_refused";
+}
+
+/// Details in the `transport_trial_declaration` family.
+pub mod transport_trial_declaration {
+    /// Detail `transport_trial_declaration.cluster_labels_length`.
+    pub const CLUSTER_LABELS_LENGTH: &str = "transport_trial_declaration.cluster_labels_length";
+    /// Detail `transport_trial_declaration.clustered_panel_without_labels`.
+    pub const CLUSTERED_PANEL_WITHOUT_LABELS: &str = "transport_trial_declaration.clustered_panel_without_labels";
+    /// Detail `transport_trial_declaration.dependence_design_mismatch`.
+    pub const DEPENDENCE_DESIGN_MISMATCH: &str = "transport_trial_declaration.dependence_design_mismatch";
+    /// Detail `transport_trial_declaration.estimator_not_run`.
+    pub const ESTIMATOR_NOT_RUN: &str = "transport_trial_declaration.estimator_not_run";
+    /// Detail `transport_trial_declaration.overlap_policy_ignored`.
+    pub const OVERLAP_POLICY_IGNORED: &str = "transport_trial_declaration.overlap_policy_ignored";
+    /// Detail `transport_trial_declaration.population_registry_ignored`.
+    pub const POPULATION_REGISTRY_IGNORED: &str = "transport_trial_declaration.population_registry_ignored";
+    /// Detail `transport_trial_declaration.weights_with_validation_suite`.
+    pub const WEIGHTS_WITH_VALIDATION_SUITE: &str = "transport_trial_declaration.weights_with_validation_suite";
 }
 
 /// Details in the `transported_counterfactual` family.
@@ -14333,6 +15223,8 @@ pub mod typed_mechanism_transport {
 pub mod unit_change {
     /// Detail `unit_change.outcome_without_parents`.
     pub const OUTCOME_WITHOUT_PARENTS: &str = "unit_change.outcome_without_parents";
+    /// Detail `unit_change.row_without_history`.
+    pub const ROW_WITHOUT_HISTORY: &str = "unit_change.row_without_history";
 }
 
 /// Details in the `unit_checkpoint` family.

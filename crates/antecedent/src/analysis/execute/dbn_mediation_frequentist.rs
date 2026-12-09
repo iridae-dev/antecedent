@@ -618,12 +618,15 @@ fn dbn_mediation_diagnostics(
         )
         .with_fields(super::mass_fields(Some(masses.identified), masses.unidentified)),
     );
-    diagnostics.push(Diagnostic::new(
-        "estimate.dbn_posterior.atom_demotion",
-        DiagnosticKind::Scientific,
-        DiagnosticSeverity::Info,
-        identified.identify_demotion.summary(0, 0, 0),
-    ));
+    diagnostics.push(
+        Diagnostic::new(
+            "estimate.dbn_posterior.atom_demotion",
+            DiagnosticKind::Scientific,
+            DiagnosticSeverity::Info,
+            identified.identify_demotion.summary(0, 0, 0),
+        )
+        .with_fields(identified.identify_demotion.fields(0, 0, 0)),
+    );
     push_graph_posterior_structural_aggregation_diagnostic(
         &mut diagnostics,
         aggregation_policy,

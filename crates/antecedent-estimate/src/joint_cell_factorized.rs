@@ -1219,7 +1219,9 @@ pub fn fit_factorized_joint_cells_with_factories(
 ) -> Result<FactorizedJointFit, EstimationError> {
     config.validate()?;
     if config.learner.is_some() {
-        return Err(EstimationError::unsupported(
+        return Err(EstimationError::refused_detail(
+            antecedent_core::reason_code!("option_not_applicable"),
+            antecedent_core::reason_details::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED,
             "caller factories cannot be combined with a built-in learner specification",
         ));
     }

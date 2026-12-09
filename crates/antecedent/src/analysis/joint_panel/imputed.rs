@@ -134,9 +134,10 @@ impl Study {
                 if *draws >= 2 => {}
             PanelInference::Bayesian { .. } => {}
             _ => {
-                return Err(JointPanelError::compile(
-                    "pooling imputations needs each fit's uncertainty draws: declare at least two frequentist draws or a Bayesian sampler",
-                ));
+                return Err(JointPanelError::compile(format!(
+                    "{}: pooling imputations needs each fit's uncertainty draws: declare at least two frequentist draws or a Bayesian sampler",
+                    antecedent_core::reason_details::joint_panel_imputation::NO_UNCERTAINTY_DRAWS
+                )));
             }
         }
         if request.temporal.is_some() {
@@ -145,9 +146,10 @@ impl Study {
             ));
         }
         if data.units().iter().any(|unit| unit.series.storage().analysis_mask().is_some()) {
-            return Err(JointPanelError::Unsupported(
-                "an analysis mask hides rows from the imputation model and the fit alike; declare the missing-data policy instead of imputing a masked panel".into(),
-            ));
+            return Err(JointPanelError::Unsupported(format!(
+                "{}: an analysis mask hides rows from the imputation model and the fit alike; declare the missing-data policy instead of imputing a masked panel",
+                antecedent_core::reason_details::joint_panel_imputation::MASK_PRESENT
+            )));
         }
         let mut names: Vec<Arc<str>> = Vec::new();
         let mut table: Vec<Vec<f64>> = Vec::new();
@@ -176,17 +178,19 @@ impl Study {
                         .extend((prefix..rows).map(|row| values[row - lag]));
                 }
                 if values[..].iter().any(|value| !value.is_finite()) {
-                    return Err(JointPanelError::compile(
-                        "a missing assignment is the intervention itself and is not imputed",
-                    ));
+                    return Err(JointPanelError::compile(format!(
+                        "{}: a missing assignment is the intervention itself and is not imputed",
+                        antecedent_core::reason_details::joint_panel_imputation::ASSIGNMENT_MISSING
+                    )));
                 }
             }
             let season =
                 unit.series.float64_cow(columns.season).map_err(JointPanelError::compile)?;
             if season[prefix..].iter().any(|value| !value.is_finite()) {
-                return Err(JointPanelError::compile(
-                    "a missing season level is a design label and is not imputed",
-                ));
+                return Err(JointPanelError::compile(format!(
+                    "{}: a missing season level is a design label and is not imputed",
+                    antecedent_core::reason_details::joint_panel_imputation::SEASON_MISSING
+                )));
             }
             for (level, column) in season_columns.iter_mut().enumerate() {
                 column.extend(

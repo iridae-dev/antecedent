@@ -381,11 +381,13 @@ impl super::super::Study {
         }
         let (response, scores) = if let InferenceMode::Bayesian(cfg) = &self.settings.inference {
             if cfg.has_transferred_source() && cfg.prior_mapping.is_none() && cfg.prior.is_none() {
-                return Err(CausalError::Unsupported {
-                    message: "Bayesian class-aware response prior transfer requires a \
+                return Err(crate::unsupported_reason!(
+"prior_transfer_not_hydrated",
+detail = antecedent_core::reason_details::bayesian_prior_transfer::RESPONSE_MAPPING_REQUIRED,
+"Bayesian class-aware response prior transfer requires a \
                               response-specific mapping; mappings are not a class prior \
-                              and must not fall back to isotropic coefficients",
-                });
+                              and must not fall back to isotropic coefficients"
+));
             }
             let mut bayes = bayesian_gcomp(cfg, inputs.ctx);
             if cfg.has_transferred_source() {

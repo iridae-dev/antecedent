@@ -408,7 +408,11 @@ fn prepare_cells(
         .and_then(|k| 1usize.checked_shl(k))
         .filter(|cells| *cells <= n)
         .ok_or_else(|| {
-            EstimationError::unsupported("unsupported cell: empty joint treatment combination")
+            EstimationError::refused_detail(
+                "joint_cell_unsupported",
+                antecedent_core::reason_details::cell_aipw::EMPTY_CELL,
+                "unsupported cell: empty joint treatment combination",
+            )
         })?;
     let mut extra: Option<Vec<usize>> = None;
     if let Some(spec) = continuous {
@@ -454,7 +458,9 @@ fn prepare_cells(
         }
     }
     if populated.iter().any(|seen| !seen) {
-        return Err(EstimationError::unsupported(
+        return Err(EstimationError::refused_detail(
+            "joint_cell_unsupported",
+            antecedent_core::reason_details::cell_aipw::EMPTY_CELL,
             "unsupported cell: empty joint treatment combination",
         ));
     }

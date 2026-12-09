@@ -90,6 +90,19 @@ pub(super) fn unread_option(route: &str, option: &str, next: &str) -> CausalErro
     )
 }
 
+/// [`unread_option`] that leads with the registered `detail` id of the refusal.
+pub(super) fn unread_option_detail(
+    detail: &str,
+    route: &str,
+    option: &str,
+    next: &str,
+) -> CausalError {
+    crate::compile_reason!(
+        "route_not_supported",
+        "{detail}: {route} does not read {option}. Next attempt: {next}"
+    )
+}
+
 /// Assemble a posterior from equal-length named columns.
 pub(super) fn assemble_posterior(
     columns: &[(PosteriorQuantityKind, Vec<f64>)],

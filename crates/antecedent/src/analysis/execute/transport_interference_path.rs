@@ -959,9 +959,10 @@ impl super::Study {
                 if labels.len() != n {
                     return Err(crate::compile_reason!(
                         "option_not_applicable",
-                        "the declared cluster labels name {} rows and the table has {n}; a \
+                        "{}: the declared cluster labels name {} rows and the table has {n}; a \
                          cluster label is needed for every row. Next attempt: declare one \
                          label per table row",
+                        antecedent_core::reason_details::transport_trial_declaration::CLUSTER_LABELS_LENGTH,
                         labels.len()
                     ));
                 }
@@ -969,11 +970,12 @@ impl super::Study {
             }
             (Some(Design::ClusteredPanel), _) => Err(crate::compile_reason!(
                 "option_not_applicable",
-                "the declared `clustered_panel` design makes the rows dependent within \
+                "{}: the declared `clustered_panel` design makes the rows dependent within \
                  clusters, but the table carries no cluster labels, so no whole cluster can be \
                  summed or drawn for the transport error. Next attempt: declare one cluster \
                  label per row with score_dependence(ScoreDependence::clusters(..)), or declare \
-                 independent subject trajectories if the rows are independent"
+                 independent subject trajectories if the rows are independent",
+                antecedent_core::reason_details::transport_trial_declaration::CLUSTERED_PANEL_WITHOUT_LABELS
             )),
             (Some(Design::DependentTimeSeries), Some(ScoreDependence::NeweyWest { lag })) => {
                 Ok(TrialDependence::Series(*lag))
@@ -985,10 +987,11 @@ impl super::Study {
             }
             (_, Some(_)) => Err(crate::compile_reason!(
                 "option_not_applicable",
-                "the declared score dependence pairs cluster labels with a clustered-panel \
+                "{}: the declared score dependence pairs cluster labels with a clustered-panel \
                  design and a Newey-West lag with a dependent-time-series design; the declared \
                  sampling design does not match it, so the transport error would read the wrong \
-                 dependence. Next attempt: declare the matching sampling_design"
+                 dependence. Next attempt: declare the matching sampling_design",
+                antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH
             )),
         }
     }
@@ -1023,10 +1026,11 @@ impl super::Study {
         if let Some(declared) = self.declared.estimator.filter(|declared| *declared != own) {
             return Err(crate::compile_reason!(
                 "option_not_applicable",
-                "the estimator `{}` was declared, but a trial-to-target TransportQuery runs \
+                "{}: the estimator `{}` was declared, but a trial-to-target TransportQuery runs \
                  inverse-probability weighting (`{}`) and would answer with a different \
                  estimate than the one asked for. Next attempt: drop the estimator declaration, \
                  or ask for the estimand on a route that runs it",
+                antecedent_core::reason_details::transport_trial_declaration::ESTIMATOR_NOT_RUN,
                 declared.as_str(),
                 own.as_str()
             ));
@@ -1034,31 +1038,34 @@ impl super::Study {
         if self.declared.overlap_policy.is_some() {
             return Err(crate::compile_reason!(
                 "option_not_applicable",
-                "an overlap policy (clip or trim) was declared, but the trial-to-target \
+                "{}: an overlap policy (clip or trim) was declared, but the trial-to-target \
                  contrast takes the supplied selection and treatment probabilities as the \
                  design and never clips or trims them, so the declaration would change nothing. \
                  Next attempt: clip or trim the probability columns before the study, or drop \
-                 the overlap policy"
+                 the overlap policy",
+                antecedent_core::reason_details::transport_trial_declaration::OVERLAP_POLICY_IGNORED
             ));
         }
         if self.declared.population_registry.is_some() {
             return Err(crate::compile_reason!(
                 "option_not_applicable",
-                "a population registry was declared, but the trial-to-target contrast is the \
+                "{}: a population registry was declared, but the trial-to-target contrast is the \
                  effect in the target rows of the table and reads no named or custom \
                  population, so the declaration would change nothing. Next attempt: put the \
                  target population in the table (its target rows and, if they are a sample, \
-                 their observation weights), or drop the registry"
+                 their observation weights), or drop the registry",
+                antecedent_core::reason_details::transport_trial_declaration::POPULATION_REGISTRY_IGNORED
             ));
         }
         if columns.weights.is_some() && self.settings.refute != super::RefuteSuite::None {
             return Err(crate::compile_reason!(
                 "option_not_applicable",
-                "the transport-native validation suite counts and resamples the unweighted \
+                "{}: the transport-native validation suite counts and resamples the unweighted \
                  rows, and the table carries observation weights it would not read, so its \
                  verdicts would describe a different population than the weighted estimate. \
                  Next attempt: run the weighted contrast with RefuteSuite::None, or drop the \
-                 weights to validate the unweighted rows"
+                 weights to validate the unweighted rows",
+                antecedent_core::reason_details::transport_trial_declaration::WEIGHTS_WITH_VALIDATION_SUITE
             ));
         }
         Ok(())

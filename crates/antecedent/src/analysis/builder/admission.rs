@@ -48,12 +48,14 @@ pub(in crate::analysis) fn refuse_unsupported_draw_controls(
     Err(if cfg.backend == antecedent_estimate::BayesianBackendKind::Hmc {
         crate::unsupported_reason!(
             "posterior_draws_below_supported",
+            detail = antecedent_core::reason_details::draw_controls::BELOW_HMC_MINIMUM,
             "the supported minimum is 3000 posterior draws for the hmc backend, the floor its \
              chain diagnostics need; request at least 3000 draws"
         )
     } else {
         crate::unsupported_reason!(
             "posterior_draws_below_supported",
+            detail = antecedent_core::reason_details::draw_controls::BELOW_MINIMUM,
             "the supported minimum is 2000 posterior draws; request at least 2000 draws"
         )
     })

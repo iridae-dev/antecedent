@@ -113,8 +113,9 @@ pub fn prepare_history_outcome_model(
         ));
     }
     if units.iter().any(|unit| unit.weight().to_bits() != first.weight().to_bits()) {
-        return Err(EstimationError::refused(
+        return Err(EstimationError::refused_detail(
             reason_code!("route_not_supported"),
+            antecedent_core::reason_details::history_outcome_model::UNEQUAL_SAMPLING_WEIGHTS,
             "the Bayesian history outcome model reads equal sampling weights only: a weighted \
              Gaussian fit would treat sampling weights as precisions and misstate the posterior. \
              Next attempt: resample or replicate the units to the sampling weights, or use the \

@@ -283,7 +283,7 @@ impl IoError {
     #[doc(hidden)]
     #[must_use]
     pub fn reason_detail(&self) -> Option<&str> {
-        let Self::Refused { message, .. } = self else { return None };
+        let (Self::Refused { message, .. } | Self::Convert(message)) = self else { return None };
         let end = message
             .find(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.'))
             .unwrap_or(message.len());

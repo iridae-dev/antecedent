@@ -148,9 +148,10 @@ impl JointPanelResult {
             let diagnostics = &fit.diagnostics;
             if !(diagnostics.optimizer_converged && diagnostics.curvature_available) {
                 return Err(JointPanelError::Unsupported(format!(
-                    "point-mean search needs a converged optimizer with positive-definite \
+                    "{}: point-mean search needs a converged optimizer with positive-definite \
                      curvature at the fitted mechanism (converged: {}, curvature available: {}, \
                      score norm {:.3e}); the point is not a fitted mechanism",
+                    antecedent_core::reason_details::joint_panel::POINT_FIT_NOT_CONVERGED,
                     diagnostics.optimizer_converged,
                     diagnostics.curvature_available,
                     diagnostics.score_norm,

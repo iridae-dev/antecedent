@@ -335,9 +335,11 @@ fn validate_mediation_prior_bindings(
         bridge
         && let Some((_, target)) = pairs.iter().find(|(_, target)| !bound_targets.contains(target))
     {
-        return Err(EstimationError::stats_msg(format!(
-            "mapped prior target `{target}` did not bind any mediation mechanism"
-        )));
+        return Err(EstimationError::refused_detail(
+            antecedent_core::reason_code!("invalid_argument"),
+            antecedent_core::reason_details::static_mediation_prior::TARGET_UNBOUND,
+            format!("mapped prior target `{target}` did not bind any mediation mechanism"),
+        ));
     }
     if bridge.is_some() && hydrated.is_empty() {
         return Err(EstimationError::unsupported(

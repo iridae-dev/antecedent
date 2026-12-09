@@ -70,19 +70,21 @@ pub(super) fn admit(
     if model.carryover == CarryoverDeclaration::Unrestricted {
         return Err(crate::compile_reason!(
             "not_supported",
-            "switchback_posterior.carryover_unrestricted: unrestricted treatment carryover has \
+            "{}: unrestricted treatment carryover has \
              no likelihood in which the direct effect is identified. Next attempt: declare \
              first-order carryover, or randomize with washout periods that make the no-carryover \
-             declaration true"
+             declaration true",
+            antecedent_core::reason_details::switchback_posterior::CARRYOVER_UNRESTRICTED
         ));
     }
     if model.dependence == SequenceDependence::Unspecified {
         return Err(crate::compile_reason!(
             "not_supported",
-            "switchback_posterior.dependence_undeclared: a posterior over switchback effects \
+            "{}: a posterior over switchback effects \
              needs a stated within-sequence dependence model; the design-based sandwich has no \
              likelihood. Next attempt: declare independent, compound-symmetric or autoregressive \
-             periods and read the sensitivity over a grid of correlations"
+             periods and read the sensitivity over a grid of correlations",
+            antecedent_core::reason_details::switchback_posterior::DEPENDENCE_UNDECLARED
         ));
     }
     Ok(*model)

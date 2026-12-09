@@ -222,7 +222,7 @@ fn correlation(
         SequenceDependence::Unspecified => {
             return Err(refuse(
                 reason_code!("sampling_dependence_unknown"),
-                "switchback_posterior.dependence_undeclared",
+                antecedent_core::reason_details::switchback_posterior::DEPENDENCE_UNDECLARED,
                 "a posterior over switchback effects needs a stated within-sequence dependence \
                  model; the design-based sandwich of the frequentist route has no likelihood. \
                  Next attempt: declare independent, compound-symmetric or autoregressive \
@@ -345,7 +345,7 @@ fn group_sequences<'a>(
     if model.carryover == CarryoverDeclaration::Unrestricted {
         return Err(refuse(
             reason_code!("effect_not_identified"),
-            "switchback_posterior.carryover_unrestricted",
+            antecedent_core::reason_details::switchback_posterior::CARRYOVER_UNRESTRICTED,
             "unrestricted treatment carryover has no likelihood in which the direct effect is \
              identified. Next attempt: declare first-order carryover, or randomize with washout \
              periods that make the no-carryover declaration true",

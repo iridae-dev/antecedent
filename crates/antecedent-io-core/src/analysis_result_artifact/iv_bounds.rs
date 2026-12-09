@@ -108,7 +108,12 @@ pub struct IvBoundsWire {
 pub(in crate::analysis_result_artifact) fn validate_iv_bounds(
     result: &AnalysisResultWire,
 ) -> Result<(), IoError> {
-    let fail = |message: &str| Err(IoError::Convert(format!("iv bounds section: {message}")));
+    let fail = |message: &str| {
+        Err(IoError::Convert(format!(
+            "{}: iv bounds section: {message}",
+            antecedent_core::reason_details::iv_bounds_artifact::SECTION_INCONSISTENT
+        )))
+    };
     let is_query = matches!(result.query, CausalQueryWire::IvBounds(_));
     let section = match (is_query, &result.iv_bounds) {
         (false, None) => return Ok(()),
@@ -123,10 +128,11 @@ pub(in crate::analysis_result_artifact) fn validate_iv_bounds(
         || result.interval_lower.is_some()
         || result.interval_upper.is_some()
     {
-        return fail(
-            "a bounds result is an identified set: it claims no support, no calibration, and no \
-             scalar estimate or interval",
-        );
+        return Err(IoError::Convert(format!(
+            "{}: iv bounds section: a bounds result is an identified set: it claims no support, \
+             no calibration, and no scalar estimate or interval",
+            antecedent_core::reason_details::iv_bounds_artifact::SECTION_CLAIMS_SUPPORT
+        )));
     }
     if section.cells.len() != 8 || section.arm_weights.len() != 2 {
         return fail("the observed law is not two arms of four cells");

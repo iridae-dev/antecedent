@@ -561,11 +561,15 @@ impl AipwInputs<'_> {
                 || arm_totals[0] == fold_counts[0]
                 || arm_totals[1] == fold_counts[1]
             {
-                return Err(EstimationError::data_msg(if fold_counts[0] + fold_counts[1] == 0 {
-                    "AIPW cross-fit fold is empty"
+                return Err(if fold_counts[0] + fold_counts[1] == 0 {
+                    EstimationError::data_msg("AIPW cross-fit fold is empty")
                 } else {
-                    "AIPW cross-fit fold is missing a treatment arm"
-                }));
+                    EstimationError::refused_detail(
+                        "invalid_argument",
+                        antecedent_core::reason_details::cross_fit::ARM_MISSING_IN_FOLD,
+                        "AIPW cross-fit fold is missing a treatment arm",
+                    )
+                });
             }
         }
         Ok(())

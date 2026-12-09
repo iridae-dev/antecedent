@@ -469,7 +469,8 @@ pub fn validate_contract_section(contract: &AnalysisResultContractWire) -> Resul
         verify::producer_encoding_unresolved(contract, verify::verify_stored_payloads(contract));
     if !unresolved.is_empty() {
         return Err(IoError::Convert(format!(
-            "contract payloads do not rehash: {}",
+            "{}: contract payloads do not rehash: {}",
+            antecedent_core::reason_details::contract_section::PAYLOADS_DO_NOT_REHASH,
             unresolved.iter().map(|reason| reason.as_str()).collect::<Vec<_>>().join(",")
         )));
     }

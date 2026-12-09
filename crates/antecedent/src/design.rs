@@ -290,14 +290,18 @@ pub fn preview_design_rank<A, O>(
 ) -> Result<DesignRankPreview, CausalError> {
     require_rankable_contract(contract)?;
     if width_targets_incomparable(objective, contract, decision_target) {
-        return Err(CausalError::Unsupported {
-            message: crate::error::RANK_DESIGNS_INCOMPARABLE_TARGETS,
-        });
+        return Err(crate::unsupported_reason!(
+            "route_not_supported",
+            detail = antecedent_core::reason_details::design_ranking::INCOMPARABLE_TARGETS,
+            "width ranking refuses incomparable estimands; declare a common decision utility"
+        ));
     }
     if id_mass_renormalized(objective, contract, eval) {
-        return Err(CausalError::Unsupported {
-            message: crate::error::RANK_DESIGNS_RENORMALIZED_MASS,
-        });
+        return Err(crate::unsupported_reason!(
+            "route_not_supported",
+            detail = antecedent_core::reason_details::design_ranking::RENORMALIZED_MASS,
+            "design ranking must not renormalize unidentified mass onto favorable atoms"
+        ));
     }
     Ok(inspect_rank_binding(contract, objective, candidates, eval))
 }
