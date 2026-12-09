@@ -233,7 +233,7 @@ mod tests {
             vec![0, 1],
         )
         .unwrap();
-        assert_eq!(small.identified_mass(), 1e-20);
+        assert_eq!(small.identified_mass().to_bits(), 1e-20_f64.to_bits());
     }
 
     #[test]

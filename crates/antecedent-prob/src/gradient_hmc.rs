@@ -680,8 +680,7 @@ pub fn sample_tempered_nuts_dispersed_parallel(
     ctx: &ExecutionContext,
     target: &GradientTarget<'_>,
 ) -> Result<MetropolisDraws, MetropolisError> {
-    #[allow(clippy::float_cmp, reason = "the untempered rung is exactly one")]
-    let untempered = ladder.first().is_some_and(|&beta| beta == 1.0);
+    let untempered = ladder.first().is_some_and(|&beta| beta.to_bits() == 1.0_f64.to_bits());
     if ladder.is_empty()
         || ladder.len() > 16
         || !untempered

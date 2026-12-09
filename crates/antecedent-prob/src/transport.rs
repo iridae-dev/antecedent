@@ -656,10 +656,10 @@ mod tests {
             assert!(outcomes[0].alpha_override.is_none());
             assert!(outcomes[0].zero_reason.is_none());
             assert!(out[0].prior.restrictions.is_empty());
-            assert_eq!(out[0].weight.alpha, 1.0);
+            assert_eq!(out[0].weight.alpha.to_bits(), 1.0_f64.to_bits());
             let coef = out[0].prior.gaussian_coefficients().unwrap();
-            assert_eq!(coef.mean[0], 1.0);
-            assert_eq!(coef.variance[0], 1.0);
+            assert_eq!(coef.mean[0].to_bits(), 1.0_f64.to_bits());
+            assert_eq!(coef.variance[0].to_bits(), 1.0_f64.to_bits());
         }
     }
 

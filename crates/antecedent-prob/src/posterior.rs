@@ -320,7 +320,7 @@ mod tests {
         ]);
         let draws = PosteriorDraws::from_column_major(schema, 3, values).unwrap();
         assert_eq!(draws.column(0).unwrap(), &[1.0, 2.0, 3.0]);
-        assert_eq!(draws.get(1, 1).unwrap(), 5.0);
+        assert_eq!(draws.get(1, 1).unwrap().to_bits(), 5.0_f64.to_bits());
         let batch = draws.batch(1, 2).unwrap();
         assert_eq!(batch.column(0).unwrap(), &[2.0, 3.0]);
         // Storage is a single Arc<[f64]>, not Vec of draw objects.
@@ -343,8 +343,8 @@ mod tests {
                 .unwrap();
         assert!(draws.probability_below(0, f64::NAN).is_err());
         assert_eq!(draws.probability_below(0, f64::NEG_INFINITY).unwrap(), 0.0);
-        assert_eq!(draws.probability_below(0, f64::INFINITY).unwrap(), 1.0);
-        assert_eq!(draws.probability_below(0, 0.0).unwrap(), 0.5);
+        assert_eq!(draws.probability_below(0, f64::INFINITY).unwrap().to_bits(), 1.0_f64.to_bits());
+        assert_eq!(draws.probability_below(0, 0.0).unwrap().to_bits(), 0.5_f64.to_bits());
     }
 
     #[test]
@@ -402,9 +402,9 @@ mod tests {
             )
             .unwrap()
             .summarize();
-            assert_eq!(one.mean[0], 3.0);
+            assert_eq!(one.mean[0].to_bits(), 3.0_f64.to_bits());
             assert!(one.sd[0].is_nan());
-            assert_eq!(one.q025[0], 3.0);
+            assert_eq!(one.q025[0].to_bits(), 3.0_f64.to_bits());
         }
 
         // NaN draws propagate to the summary.
