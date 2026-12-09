@@ -526,6 +526,7 @@ impl CohortDecisionSource {
     ///
     /// # Errors
     /// As [`Self::build`].
+    #[doc(hidden)]
     pub fn build_within(
         model: &RetainedEffectModel,
         cohort: &CohortBinding,

@@ -1282,6 +1282,7 @@ impl PropagationChainRecordWire {
     ///
     /// # Errors
     /// As [`Self::seal`]; a bound of `limits` exceeded is `LimitsExceeded`.
+    #[doc(hidden)]
     pub fn seal_within(
         mut draft: Self,
         ctx: &ExecutionContext,
@@ -1325,6 +1326,7 @@ impl PropagationChainRecordWire {
     ///
     /// # Errors
     /// As [`Self::with_change`]; more changes than `limits.max_changes` is `LimitsExceeded`.
+    #[doc(hidden)]
     pub fn with_change_within(
         &self,
         change: ChainChangeWire,

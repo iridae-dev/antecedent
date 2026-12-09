@@ -69,6 +69,7 @@ impl PartialCorrelation {
     /// # Errors
     ///
     /// Shape / numerical failures.
+    #[doc(hidden)]
     pub fn test_one(
         &self,
         columns: &[&[f64]],

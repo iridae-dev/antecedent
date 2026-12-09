@@ -170,6 +170,7 @@ impl SamplingWeights {
     ///
     /// `sampling_weights_invalid` when the mask is not the declared length or retains a
     /// zero-weight row or no row.
+    #[doc(hidden)]
     pub fn retained(
         &self,
         row_mask: &[bool],

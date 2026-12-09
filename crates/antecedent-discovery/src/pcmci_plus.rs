@@ -160,6 +160,7 @@ impl PcmciPlus {
         clippy::too_many_lines,
         reason = "one linear pass whose steps share local state; splitting it would thread the same locals through helpers"
     )]
+    #[doc(hidden)]
     pub fn run_on_frame(
         &self,
         frame: &LaggedFrame,

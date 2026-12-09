@@ -512,6 +512,7 @@ impl StaticSelectiveDiscovery {
     /// # Errors
     ///
     /// As [`Self::resume`], with `limits.max_portable_receipts` as the receipt bound.
+    #[doc(hidden)]
     pub fn resume_with_limits(
         contract: &StaticDiscoveryContract,
         data: Option<&TabularData>,
@@ -672,6 +673,7 @@ impl TemporalSelectiveDiscovery {
     /// # Errors
     ///
     /// As [`Self::resume`], with `limits.max_portable_receipts` as the receipt bound.
+    #[doc(hidden)]
     pub fn resume_with_limits(
         contract: &TemporalDiscoveryContract,
         data: Option<&TimeSeriesData>,

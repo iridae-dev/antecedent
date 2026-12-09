@@ -615,6 +615,7 @@ impl MechanismRegistry {
     /// # Errors
     ///
     /// As [`Self::assign_and_fit_with`], and [`ModelError::Cancelled`].
+    #[doc(hidden)]
     pub fn assign_and_fit_with_polled(
         &self,
         model: &CompiledCausalModel,
