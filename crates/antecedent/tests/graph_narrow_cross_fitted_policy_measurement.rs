@@ -48,7 +48,7 @@ fn fold_policy_average_value(
         while end < rows.len() && rows[end] > rows[end - 1] {
             end += 1;
         }
-        let mut stratum = [None; 2];
+        let mut stratum: [Option<f64>; 2] = [None; 2];
         for (&row, &action) in rows[start..end].iter().zip(&actions[start..end]) {
             let i = usize::try_from(row).expect("row index fits usize");
             let slot = &mut stratum[usize::from(x[i] > 0.0)];

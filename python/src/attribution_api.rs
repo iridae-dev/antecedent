@@ -5,8 +5,8 @@ use std::sync::Arc;
 use crate::NumericColumn;
 use crate::compiled_route_api::{ModelSource, RouteRecord, outcome_mismatch};
 use crate::{
-    GcmIteResult, GcmSampleResult, PosteriorArtifact, catch_ffi, dag_from_named_edges,
-    detach_catch, py_err, py_execution_context, series_from_tabular, tabular_from_numpy_receipt,
+    GcmIteResult, GcmSampleResult, PosteriorArtifact, callbacks, catch_ffi, dag_from_named_edges,
+    detach_catch, gcm_api, py_err, py_execution_context, series_from_tabular, tabular_from_numpy_receipt,
     temporal_dag_from_schema_edges,
 };
 use antecedent::analysis::structure_route::RolloutQuantity;

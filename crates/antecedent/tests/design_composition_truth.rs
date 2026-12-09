@@ -60,7 +60,7 @@ fn a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row()
     assert_eq!(refusal.code, "invalid_argument");
     assert_eq!(
         refusal.detail,
-        antecedent_core::reason_details::design_ranking::SIGNAL_PRIOR_MISMATCH
+        antecedent_core::reason_details::design_ranking::SIGNAL_BELIEF_MISMATCH
     );
 }
 
@@ -114,7 +114,7 @@ fn a_finite_signal_over_weighted_rows_keeps_the_terminal_constraint_on_each_post
     assert_eq!(refusal.code, "invalid_argument");
     assert_eq!(
         refusal.detail,
-        antecedent_core::reason_details::design_ranking::SIGNAL_PRIOR_MISMATCH
+        antecedent_core::reason_details::design_ranking::SIGNAL_BELIEF_MISMATCH
     );
 }
 

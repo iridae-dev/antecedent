@@ -127,7 +127,7 @@ fn napkin_population() -> (TabularData, [f64; 2]) {
     }
     // do(X = x) cuts X's mechanism: E[Y | do(x)] = sum_u2 P(u2) P(Y=1 | x, u2).
     for (x, slot) in do_mean.iter_mut().enumerate() {
-        for u2 in [0.0, 1.0] {
+        for u2 in [0.0_f64, 1.0] {
             let pu2 = if u2.to_bits() == 1.0_f64.to_bits() { 0.25 } else { 0.75 };
             *slot += pu2 * (1.0 + x as f64 + x as f64 * u2) / 4.0;
         }

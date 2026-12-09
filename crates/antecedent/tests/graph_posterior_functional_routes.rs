@@ -115,7 +115,7 @@ fn stratified_difference() -> f64 {
     let cells = conditional_cells();
     let total: usize = cells.iter().map(|c| c.1).sum();
     let mut value = 0.0;
-    for z in [0.0, 1.0] {
+    for z in [0.0_f64, 1.0] {
         let stratum: usize =
             cells.iter().filter(|c| c.0[0].to_bits() == z.to_bits()).map(|c| c.1).sum();
         let mean = |x: f64| {

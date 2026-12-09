@@ -2124,7 +2124,7 @@ fn retarget_depends_on_without_dag_refuses_on_prepared_table() {
     let err =
         antecedent_estimate::check_depends_on(&[VariableId::from_raw(2)], table, None).unwrap_err();
     assert_eq!(
-        refusal_reason(&err).as_deref(),
+        err.refusal_fields().and_then(|fields| fields.reason.as_deref().map(str::to_owned)).as_deref(),
         Some("descendant_closure_unavailable"),
         "nonempty depends_on without a directed graph must refuse, not skip: {err}"
     );

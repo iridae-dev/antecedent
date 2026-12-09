@@ -216,7 +216,7 @@ fn wald_ratio_components_are_unbiased_and_the_variance_is_the_delta_method() {
     // noncompliance: the control group never receives treatment).
     let y0 = [1.0, 0.0, 2.0, 3.0, 1.5, 0.5, 2.5, 4.0];
     let y1 = [3.0, 0.0, 2.5, 6.0, 1.5, 2.5, 2.0, 7.0];
-    let d1 = [1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0];
+    let d1: [f64; 8] = [1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0];
     let p = [0.5, 0.4, 0.6, 0.5, 0.3, 0.5, 0.45, 0.55];
     let n = 8;
     let nf = n as f64;

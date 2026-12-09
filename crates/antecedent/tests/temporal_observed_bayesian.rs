@@ -25,7 +25,7 @@ fn data(case: usize) -> (TimeSeriesData, TemporalDag, ObservationSpec, Observati
     let mut x = vec![0.0; n];
     let mut y = vec![0.0; n];
     let mut c = vec![0.0; n];
-    let mut event = vec![1.0; n];
+    let mut event: Vec<f64> = vec![1.0; n];
     let sign = if case == 2 || case == 4 { -1.0 } else { 1.0 };
     for i in 0..n {
         x[i] = antecedent_kernels::standard_normal(&mut rng);

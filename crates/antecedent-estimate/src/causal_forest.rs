@@ -876,7 +876,7 @@ fn candidate_thresholds(sorted: &[f64], max_cuts: usize) -> Vec<f64> {
         return Vec::new();
     }
     let mut vals: Vec<f64> = sorted.to_vec();
-    vals.dedup_by(|a, b| a.partial_cmp(b) == Some(std::cmp::Ordering::Equal));
+    vals.dedup_by(|a, b| (*a).partial_cmp(&*b) == Some(std::cmp::Ordering::Equal));
     if vals.len() < 2 {
         return Vec::new();
     }

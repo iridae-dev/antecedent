@@ -226,7 +226,7 @@ fn scores_with_a_binary_covariate_equal_the_stratified_closed_form() {
         let got = table.column(j).unwrap();
         for fold in 0..FOLDS as u32 {
             let train: Vec<usize> = (0..N).filter(|&i| folds[i] != fold).collect();
-            for stratum in [0.0, 1.0] {
+            for stratum in [0.0_f64, 1.0] {
                 let in_stratum: Vec<usize> = train
                     .iter()
                     .copied()

@@ -225,7 +225,7 @@ impl super::super::Study {
         let n_thresholds = {
             let mut t: Vec<f64> = table.columns.iter().filter_map(|c| c.threshold).collect();
             t.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-            t.dedup_by(|a, b| a.partial_cmp(b) == Some(std::cmp::Ordering::Equal));
+            t.dedup_by(|a, b| (*a).partial_cmp(&*b) == Some(std::cmp::Ordering::Equal));
             t.len()
         };
         let column = table

@@ -82,8 +82,8 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasisWi
     let candidate = plan.held_out_value_candidate(&ctx).ok()?;
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
     assert_eq!(candidate.basis.key.interval_method, INTERVAL);
-    let mut action_negative = None;
-    let mut action_positive = None;
+    let mut action_negative: Option<f64> = None;
+    let mut action_positive: Option<f64> = None;
     for (&row, &action) in candidate.report.row_index.iter().zip(&candidate.report.policy_actions) {
         let i = usize::try_from(row).expect("row index fits usize");
         let slot = if x[i] < 0.0 { &mut action_negative } else { &mut action_positive };

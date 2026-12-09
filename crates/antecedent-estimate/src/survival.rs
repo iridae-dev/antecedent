@@ -920,7 +920,7 @@ mod tests {
         let duration = (0..160).map(|i| if i % 5 == 0 { 1.0 } else { 3.0 }).collect::<Vec<_>>();
         let event = duration
             .iter()
-            .map(|time| i64::from(time.to_bits() == 1.0_f64.to_bits()))
+            .map(|time: &f64| i64::from(time.to_bits() == 1.0_f64.to_bits()))
             .collect::<Vec<_>>();
         let treated = (0..160).map(|i| i >= 80).collect::<Vec<_>>();
         let first = randomized_survival_bootstrap_difference_band(

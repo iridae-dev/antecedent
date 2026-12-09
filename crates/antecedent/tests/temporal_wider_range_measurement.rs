@@ -780,7 +780,7 @@ fn oracle_sequential_scores(data: &TabularData) -> Vec<f64> {
         .map(|row| {
             let first = expit(1.5 * l0[row]);
             let second = expit(1.2 * (l1[row] - 0.4));
-            let score = |action, first_probability, second_probability| {
+            let score = |action: f64, first_probability, second_probability| {
                 let q0 = 1.0 + 0.7 * l0[row] + CONTRAST_TRUTH * action;
                 let q1 = 1.0 + 0.5 * l0[row] + 2.5 * action + 0.4 * l1[row];
                 let first_match = (a0[row] - action).abs() < 0.5;

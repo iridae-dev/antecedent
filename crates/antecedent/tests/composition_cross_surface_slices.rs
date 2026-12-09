@@ -1035,7 +1035,7 @@ fn a_tampered_reduced_summary_never_reads_as_a_different_summary() {
     assert_eq!(downgrade.reason_code(), Some("invalid_argument"), "{downgrade}");
     assert_eq!(
         downgrade.reason_detail(),
-        Some(antecedent_core::reason_details::period_refresh::SUMMARY_ONLY),
+        Some(antecedent_core::reason_details::retained_refresh::SUMMARY_ONLY),
         "{downgrade}"
     );
 }

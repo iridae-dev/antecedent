@@ -1276,7 +1276,7 @@ mod tests {
     #[test]
     fn stochastic_sampler_handles_valid_degenerate_and_extreme_categorical_weights() {
         for (policy, expected) in [
-            (StochasticPolicy::bernoulli(0.0), 0.0),
+            (StochasticPolicy::bernoulli(0.0), 0.0_f64),
             (StochasticPolicy::bernoulli(1.0), 1.0),
             (StochasticPolicy::categorical(vec![1e-300, 0.0]), 0.0),
             (StochasticPolicy::categorical(vec![0.0, f64::from_bits(1)]), 1.0),

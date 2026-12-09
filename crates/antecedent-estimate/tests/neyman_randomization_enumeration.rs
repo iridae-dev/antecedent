@@ -195,7 +195,7 @@ fn factorial_main_effects_and_interaction_match_the_four_cell_randomization_law(
     let secondary_truth = 0.5 * (mean(&col(2)) - mean(&col(0)) + mean(&col(3)) - mean(&col(1)));
     let interaction_truth = mean(&col(3)) - mean(&col(2)) - mean(&col(1)) + mean(&col(0));
     let mut stats = [(0.0_f64, 0.0_f64); 3];
-    let (mut main_bound, mut inter_bound, mut count) = (0.0, 0.0, 0.0);
+    let (mut main_bound, mut inter_bound, mut count) = (0.0, 0.0, 0.0_f64);
     for c00 in combinations(8, 2) {
         let rest0: Vec<usize> = (0..8).filter(|i| !c00.contains(i)).collect();
         for p10 in combinations(6, 2) {

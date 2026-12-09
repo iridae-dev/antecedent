@@ -579,7 +579,7 @@ fn class_curve_prior_is_used_and_atom_uncertainty_survives() {
 
 #[test]
 fn bayesian_class_selection_matches_directed_observation_likelihood() {
-    let n = 400;
+    let n: usize = 400;
     let t: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.31).sin()).collect();
     let r: Vec<f64> = (0..n).map(|i| if i % 3 == 0 { 0.0 } else { 1.0 }).collect();
     let y: Vec<f64> = (0..n)

@@ -284,12 +284,12 @@ fn an_incomplete_scenario_set_keeps_the_direct_numbers_and_withholds_the_verdict
         );
     }
     assert_eq!(
-        compiled.decision().robust.unidentified_mass.to_bits(),
-        direct.robust.unidentified_mass.to_bits()
+        compiled.decision().robust.unidentified_mass.map(f64::to_bits),
+        direct.robust.unidentified_mass.map(f64::to_bits)
     );
     assert_eq!(
-        compiled.decision().robust.evaluated_mass.to_bits(),
-        direct.robust.evaluated_mass.to_bits()
+        compiled.decision().robust.evaluated_mass.map(f64::to_bits),
+        direct.robust.evaluated_mass.map(f64::to_bits)
     );
 }
 

@@ -127,6 +127,13 @@ fn assert_executed_binary_ate(query: &CausalQueryWire, names: &[String]) {
     );
 }
 
+/// Whether a temporal observation refusal declined the request rather than treating the
+/// bounds as missing at random.
+fn refuses_without_identification(err: &antecedent::CausalError) -> bool {
+    err.reason_code().is_some()
+        || matches!(err.peeled(), antecedent::CausalError::Unsupported { .. })
+}
+
 #[test]
 fn inspect_does_not_identify() {
     let (data, dag, query) = confounded_scm(64, 7);

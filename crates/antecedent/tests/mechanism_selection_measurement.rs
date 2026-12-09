@@ -107,7 +107,7 @@ fn constant_tie_matches_the_fixture() {
             flag(assignment.candidates[1].family, MechanismFamily::Constant),
         ]
     }) {
-        let expected = [1.0, 0.0, 0.0, 1.0, 1.0];
+        let expected = [1.0_f64, 0.0, 0.0, 1.0, 1.0];
         let matched = returned.len() == expected.len()
             && returned.iter().zip(expected).all(|(got, want)| got.to_bits() == want.to_bits());
         assert!(matched, "exact tie: {returned:?}");

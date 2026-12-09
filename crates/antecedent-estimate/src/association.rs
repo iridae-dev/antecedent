@@ -2927,7 +2927,7 @@ mod tests {
         let estimate = estimator.estimate(&prepared, &ctx(2)).unwrap();
         assert_eq!(estimate.terms.len(), 2);
         for term in &estimate.terms {
-            let level = if term.label == "g=1" { 1.0 } else { 0.0 };
+            let level: f64 = if term.label == "g=1" { 1.0 } else { 0.0 };
             let rows: Vec<f64> = g
                 .iter()
                 .zip(&y)

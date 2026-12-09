@@ -639,7 +639,7 @@ fn design_ranking_values_a_weighted_draws_belief_by_the_enumerated_evsi() {
     assert_eq!(typed.code, "invalid_argument");
     assert_eq!(
         typed.detail,
-        antecedent_core::reason_details::design_ranking::SIGNAL_PRIOR_MISMATCH
+        antecedent_core::reason_details::design_ranking::SIGNAL_BELIEF_MISMATCH
     );
 }
 
