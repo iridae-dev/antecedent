@@ -541,11 +541,15 @@ impl TransportHandoffArtifact {
     /// bound exceeded, a declaration the library refuses, a policy that needs
     /// native target data, or a stored identity that does not match.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
     /// context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected_identity: Option<&str>) -> Result<Self, Failure> {
-        Self::from_bytes_within(bytes, expected_identity, MAX_TRANSPORT_HANDOFF_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
@@ -585,7 +589,7 @@ impl TransportHandoffArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of [`MAX_TRANSPORT_HANDOFF_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the ambient memory limit.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `LimitsExceeded`.
@@ -622,7 +626,7 @@ impl TransportHandoffArtifact {
     /// # Errors
     /// Corruption, another major version or a malformed container.
     pub fn inspect(bytes: &[u8]) -> Result<TransportHandoffMeta, Failure> {
-        decode_meta(bytes, MAX_TRANSPORT_HANDOFF_ARTIFACT_BYTES)
+        decode_meta(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
     }
 
     /// Check the handoff against a callback declaration the consumer holds:

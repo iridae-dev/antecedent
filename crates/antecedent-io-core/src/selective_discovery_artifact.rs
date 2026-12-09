@@ -45,12 +45,16 @@ pub const SELECTIVE_DISCOVERY_INFERENCE: &str = "algorithmic_match_only";
 /// The default most bytes a selective-discovery artifact may occupy when it is read without an
 /// execution context; a caller with a context reads through
 /// [`SelectiveDiscoveryArtifact::from_bytes_in`], which takes the ceiling from the context.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 /// Most nodes and most edges a stored structure may declare.
 pub const MAX_STRUCTURE_ITEMS: usize = 1 << 16;
 
 /// Intake bounds for a selective-discovery artifact. The defaults are
-/// [`MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES`], [`MAX_STRUCTURE_ITEMS`] and
+/// the ambient memory limit, [`MAX_STRUCTURE_ITEMS`] and
 /// [`MAX_PORTABLE_RECEIPTS`]; a consumer with a larger budget passes its own to
 /// [`SelectiveDiscoveryArtifact::from_bytes_with_limits`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,7 +70,7 @@ pub struct SelectiveDiscoveryIntakeLimits {
 impl Default for SelectiveDiscoveryIntakeLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_structure_items: MAX_STRUCTURE_ITEMS,
             max_receipts: MAX_PORTABLE_RECEIPTS,
         }
@@ -626,14 +630,18 @@ impl SelectiveDiscoveryArtifact {
     /// Corruption, another major version, an unknown feature or inference label, a bound
     /// exceeded, a state the library refuses, or a stored identity that does not match.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
     /// context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, SelectiveDiscoveryArtifactError> {
-        Self::from_bytes_within(bytes, expected_identity, MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
@@ -673,7 +681,7 @@ impl SelectiveDiscoveryArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of [`MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the ambient memory limit.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `LimitsExceeded`.
@@ -712,8 +720,7 @@ impl SelectiveDiscoveryArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's intake bounds instead of
-    /// [`MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES`], [`MAX_STRUCTURE_ITEMS`] and
+    /// [`Self::from_bytes`] under the caller's intake bounds instead of the ambient memory limit, [`MAX_STRUCTURE_ITEMS`] and
     /// [`MAX_PORTABLE_RECEIPTS`].
     ///
     /// # Errors
@@ -755,7 +762,7 @@ impl SelectiveDiscoveryArtifact {
     pub fn inspect(
         bytes: &[u8],
     ) -> Result<SelectiveDiscoveryMeta, SelectiveDiscoveryArtifactError> {
-        decode_meta(bytes, MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES)
+        decode_meta(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
     }
 
     /// [`Self::inspect`] under the execution context's memory limit; see [`Self::from_bytes_in`].

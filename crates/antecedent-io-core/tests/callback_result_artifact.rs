@@ -17,8 +17,7 @@ use antecedent_contract::{
 };
 use antecedent_io_core::callback_result_artifact::{
     CALLBACK_RESULT_ARTIFACT_FEATURE, CallbackOutcome, CallbackResultArtifact,
-    CallbackResultArtifactError, CallbackResultMeta, CallbackResultRecord,
-    MAX_CALLBACK_RESULT_ARTIFACT_BYTES, output_values_digest,
+    CallbackResultArtifactError, CallbackResultMeta, CallbackResultRecord, output_values_digest,
 };
 
 fn quantity() -> ScientificQuantity {
@@ -326,9 +325,12 @@ fn collections_and_versions_are_bounded_and_checked_before_use() {
         .expect_err("required feature");
     assert!(matches!(error, CallbackResultArtifactError::UnsupportedSemantics(_)));
     // Bytes beyond the artifact bound are not decoded; arbitrary bytes are not an artifact.
-    let oversized = vec![0_u8; MAX_CALLBACK_RESULT_ARTIFACT_BYTES + 1];
+    let oversized = vec![0_u8; 4096];
     assert_eq!(
-        CallbackResultArtifact::from_bytes(&oversized, None).err().unwrap().to_string(),
+        CallbackResultArtifact::from_bytes_within(&oversized, None, 1024)
+            .err()
+            .unwrap()
+            .to_string(),
         "callback result consumer limit exceeded: artifact bytes"
     );
     assert_eq!(

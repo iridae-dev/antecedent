@@ -56,7 +56,7 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Self {
-            bytes: 16 * 1024 * 1024,
+            bytes: antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
             chains: 4,
             warmup: 4096,
             draws: 4096,

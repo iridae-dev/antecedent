@@ -1202,7 +1202,7 @@ impl ChoiceInferenceResultArtifact {
     /// Corruption, an unsupported layout or version.
     #[doc(hidden)]
     pub fn decode_unchecked(bytes: &[u8]) -> Result<ChoiceResultMeta, Error> {
-        decode_meta(bytes, MAX_CHOICE_INFERENCE_RESULT_BYTES)
+        decode_meta(bytes, antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient())
     }
 }
 

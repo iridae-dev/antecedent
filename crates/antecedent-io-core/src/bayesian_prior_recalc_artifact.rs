@@ -9,6 +9,10 @@ pub const BOUND_PRIOR_MAGIC: &[u8] = b"ANTBOUNDPRIOR1";
 /// Default ceiling on source envelope bytes read without an execution context; a caller with a
 /// context reads through [`BoundBayesianPriorWire::decode_in`], where the context's memory limit
 /// is the ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const BOUND_PRIOR_MAX_BYTES: usize = 16_000_000;
 /// Bounded source Gaussian prior declaration.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -72,14 +76,14 @@ impl BoundBayesianPriorWire {
         ciborium::into_writer(self, &mut bytes).map_err(|e| IoError::Convert(e.to_string()))?;
         Ok(bytes)
     }
-    /// Decode under [`BOUND_PRIOR_MAX_BYTES`], the format's default ceiling for bytes read without
+    /// Decode under the ambient memory limit (the active workflow's, or none outside one), the default ceiling for bytes read without
     /// a context; no scientific authority is granted by decoding. A caller with an execution
     /// context reads through [`Self::decode_in`], which raises the ceiling to the context's memory
     /// limit.
     /// # Errors
     /// Missing marker, corrupt body, or oversize input.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
-        Self::decode_within(bytes, BOUND_PRIOR_MAX_BYTES)
+        Self::decode_within(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
     }
 
     /// [`Self::decode`] under the execution context: the context's memory limit is the byte

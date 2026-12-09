@@ -36,6 +36,10 @@ use crate::error::IoError;
 /// Default maximum artifact bytes accepted before decode allocation when the artifact is read
 /// without an execution context; a caller with a context reads through
 /// [`MeasurementModelArtifact::from_bytes_in`], which takes the ceiling from the context.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES: usize = 8 * 1024 * 1024;
 /// Metadata format version.
 pub const MEASUREMENT_MODEL_ARTIFACT_VERSION: u16 = 1;
@@ -1525,14 +1529,14 @@ impl MeasurementModelArtifact {
     /// artifacts, an identity that is not the expected one, and a result that
     /// does not recompute refuse.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
     /// context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected_model_identity: &str) -> Result<Self, IoError> {
         Self::from_bytes_within(
             bytes,
             expected_model_identity,
-            MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
         )
     }
 
@@ -1574,7 +1578,7 @@ impl MeasurementModelArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of [`MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the ambient memory limit.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `TooLarge`.
@@ -1592,8 +1596,12 @@ impl MeasurementModelArtifact {
     /// # Errors
     /// Malformed, oversized or inconsistent artifacts refuse.
     pub fn validate_model_identity(bytes: &[u8]) -> Result<String, IoError> {
-        Self::validate_bytes_within(bytes, None, MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES)
-            .map(|artifact| artifact.metadata.identities.model)
+        Self::validate_bytes_within(
+            bytes,
+            None,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
+        .map(|artifact| artifact.metadata.identities.model)
     }
 
     /// [`Self::validate_model_identity`] under the execution context's memory limit.

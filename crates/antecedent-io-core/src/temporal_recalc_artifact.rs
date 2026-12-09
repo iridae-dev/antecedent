@@ -442,7 +442,7 @@ impl TemporalRecalcArtifactWire {
     /// # Errors
     /// Malformed/unsupported bytes or stale data/premise identity.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
-        if bytes.len() > 32 * 1024 * 1024 {
+        if bytes.len() > crate::artifact_admission::artifact_byte_ceiling_ambient() {
             return Err(IoError::Convert("temporal_recalc.artifact_limit".into()));
         }
         let wire: Self = crate::from_cbor(bytes)?;

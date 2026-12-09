@@ -47,6 +47,10 @@ pub fn effect_constancy_calibration() -> &'static str {
 /// The default ceiling on the bytes of an artifact read without an execution context
 /// ([`EffectConstancyArtifact::from_bytes`]). [`EffectConstancyArtifact::from_bytes_within`] raises it to the
 /// context's memory limit; a writer applies no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::EFFECT_CONSTANCY;
@@ -641,7 +645,10 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(EffectConstancyMeta, Vec<u8>), EffectConstancyArtifactError> {
-    decode_parts_impl(bytes, MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES)
+    decode_parts_impl(
+        bytes,
+        antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 fn decode_parts_impl(
@@ -790,7 +797,11 @@ impl EffectConstancyArtifact {
         bytes: &[u8],
         expected: Option<&EffectConstancyIdentity>,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        Self::consume(bytes, expected, MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES)
+        Self::consume(
+            bytes,
+            expected,
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context `ctx`: the bytes are admitted against its

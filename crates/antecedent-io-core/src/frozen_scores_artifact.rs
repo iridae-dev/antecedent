@@ -38,6 +38,10 @@ pub const FROZEN_SCORES_ARTIFACT_FEATURE: &str = "frozen_scores_v1";
 /// Default ceiling on the bytes of a frozen score artifact read without an execution context. A
 /// caller with a context reads through [`FrozenScoreTable::from_bytes_in`], where the context's
 /// memory limit is the ceiling. Export has no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_FROZEN_SCORES_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 /// Most complete-case rows a frozen score table may carry.
 pub const MAX_FROZEN_SCORE_ROWS: usize = 1 << 21;
@@ -47,7 +51,7 @@ pub const MAX_FROZEN_SCORE_VALUES: usize = 1 << 22;
 pub const MAX_FROZEN_SCORE_STAGES: usize = 64;
 
 /// Intake bounds for a stored frozen score table. The defaults are the `MAX_FROZEN_SCORE_*`
-/// constants and [`MAX_FROZEN_SCORES_ARTIFACT_BYTES`]; there is no separate column cap, as
+/// constants and the ambient memory limit; there is no separate column cap, as
 /// rows times columns is bounded by `max_values`. A consumer with a larger budget passes its
 /// own to [`FrozenScoreTable::from_bytes_within`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,7 +78,7 @@ impl FrozenScoresIntakeLimits {
 impl Default for FrozenScoresIntakeLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_FROZEN_SCORES_ARTIFACT_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_rows: MAX_FROZEN_SCORE_ROWS,
             max_values: MAX_FROZEN_SCORE_VALUES,
             max_stages: MAX_FROZEN_SCORE_STAGES,
@@ -392,7 +396,7 @@ fn encode_parts_impl(
 #[cfg(feature = "test-util")]
 #[doc(hidden)]
 pub fn decode_parts(bytes: &[u8]) -> Result<FrozenScoresMeta, FrozenScoresArtifactError> {
-    decode_parts_impl(bytes, MAX_FROZEN_SCORES_ARTIFACT_BYTES)
+    decode_parts_impl(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
 }
 
 fn decode_parts_impl(
@@ -528,7 +532,7 @@ impl FrozenScoreTable {
     /// Corruption, another major version, a bound exceeded, a malformed table or declaration,
     /// or an identity that does not match the recomputed one.
     ///
-    /// The byte ceiling is [`MAX_FROZEN_SCORES_ARTIFACT_BYTES`], the format's default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(

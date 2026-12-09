@@ -55,6 +55,10 @@ pub const TRANSPORTED_COUNTERFACTUAL_INFERENCE_CLAIM: &str = "point_only";
 /// context; a caller with a context consumes through
 /// [`TransportedCounterfactualArtifact::from_bytes_in`], which takes the ceiling from the
 /// context. Export applies no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_TRANSPORTED_COUNTERFACTUAL_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 /// Most mechanism nodes a model may declare.
 pub const MAX_MECHANISMS: usize = 256;
@@ -64,7 +68,7 @@ pub const MAX_SUPPORT_POINTS: usize = 65_536;
 pub const MAX_DECLARATIONS: usize = 256;
 
 /// Intake bounds for a transported counterfactual artifact. The defaults are
-/// [`MAX_TRANSPORTED_COUNTERFACTUAL_ARTIFACT_BYTES`], [`MAX_MECHANISMS`],
+/// the ambient memory limit, [`MAX_MECHANISMS`],
 /// [`MAX_SUPPORT_POINTS`] and [`MAX_DECLARATIONS`]; there is no covariate-count cap, as the
 /// number of covariates is bounded by the byte bound and the support points. A consumer with
 /// a larger budget passes its own to [`TransportedCounterfactualArtifact::seal_within`] and
@@ -84,7 +88,7 @@ pub struct TransportedCounterfactualLimits {
 impl Default for TransportedCounterfactualLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_TRANSPORTED_COUNTERFACTUAL_ARTIFACT_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_mechanisms: MAX_MECHANISMS,
             max_support_points: MAX_SUPPORT_POINTS,
             max_declarations: MAX_DECLARATIONS,
@@ -970,7 +974,7 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<TransportedCounterfactualMeta, TransportedCounterfactualArtifactError> {
-    decode_parts_impl(bytes, MAX_TRANSPORTED_COUNTERFACTUAL_ARTIFACT_BYTES)
+    decode_parts_impl(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
 }
 
 fn decode_parts_impl(
@@ -1108,14 +1112,18 @@ impl TransportedCounterfactualArtifact {
     /// artifact whose declared premises are false-labelled), a changed identity, or a stored
     /// contrast, per-unit contrast or derivation that does not replay.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
     /// context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected: Option<&TransportedCounterfactualIdentity>,
     ) -> Result<Self, TransportedCounterfactualArtifactError> {
-        Self::from_bytes_within(bytes, expected, MAX_TRANSPORTED_COUNTERFACTUAL_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
@@ -1155,8 +1163,7 @@ impl TransportedCounterfactualArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of
-    /// [`MAX_TRANSPORTED_COUNTERFACTUAL_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the ambient memory limit.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `LimitsExceeded`.

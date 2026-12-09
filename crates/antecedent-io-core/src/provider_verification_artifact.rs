@@ -312,14 +312,18 @@ pub fn receipt_to_bytes(
 /// Oversized, corrupt or changed bytes, an internally inconsistent receipt, or
 /// a digest other than `expected_digest` refuse before any field is exposed.
 ///
-/// The byte ceiling is the format's default for bytes read without an execution context; a
+/// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context; a
 /// caller with a context reads through [`receipt_from_bytes_in`], which raises it to the
 /// context's memory limit.
 pub fn receipt_from_bytes(
     bytes: &[u8],
     expected_digest: &str,
 ) -> Result<ProviderVerificationReceipt, IoError> {
-    receipt_from_bytes_within(bytes, expected_digest, MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES)
+    receipt_from_bytes_within(
+        bytes,
+        expected_digest,
+        crate::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 /// [`receipt_from_bytes`] under the execution context: the byte ceiling is the context's
@@ -359,8 +363,7 @@ pub fn receipt_from_bytes_expecting(
     })
 }
 
-/// [`receipt_from_bytes`] under the caller's byte bound instead of
-/// [`MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES`].
+/// [`receipt_from_bytes`] under the caller's byte bound instead of the ambient memory limit.
 ///
 /// # Errors
 /// As [`receipt_from_bytes`]; a file over `max_bytes` is `TooLarge`.

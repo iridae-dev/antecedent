@@ -119,6 +119,10 @@ pub fn categorical_treatment_calibration() -> &'static str {
 /// ([`CategoricalTreatmentArtifact::from_bytes`]). [`CategoricalTreatmentArtifact::from_bytes_with`]
 /// admits the bytes against the context's memory limit instead, so the caller raises the ceiling
 /// there; a writer applies no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Most rows a legacy robust-covariance `rows` replay artifact may carry. Sealing no longer
 /// embeds rows, so this bounds only the consumption of artifacts that already do.
@@ -1082,7 +1086,10 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(CategoricalTreatmentMeta, Vec<u8>), CategoricalTreatmentArtifactError> {
-    decode_parts_impl(bytes, MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES)
+    decode_parts_impl(
+        bytes,
+        antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 fn decode_parts_impl(
@@ -1155,7 +1162,7 @@ impl BudgetedTreatmentArtifact for CategoricalTreatmentArtifact {
     type Request = CategoricalTreatmentRequest;
     type Identity = CategoricalTreatmentIdentity;
     type Error = CategoricalTreatmentArtifactError;
-    const MAX_BYTES: usize = MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES;
+    const MAX_BYTES: usize = usize::MAX;
 
     fn seal_with(
         request: &CategoricalTreatmentRequest,
@@ -1465,8 +1472,7 @@ impl CategoricalTreatmentArtifact {
         encode_parts_impl(&self.meta, &reals_to_bytes(&self.numbers), artifact_id, export_budget)
     }
 
-    /// Consume an artifact by recomputation, with no memory limit and the format's default byte
-    /// ceiling [`MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES`]; see [`Self::from_bytes_with`], which takes its ceiling from the context.
+    /// Consume an artifact by recomputation, with no memory limit and the ambient memory ceiling; see [`Self::from_bytes_with`], which takes its ceiling from the context.
     ///
     /// `expected` is an identity the consumer retained independently; when given, every identity
     /// field must match it, so a resealed change of level order, reference, scale, family,
@@ -1658,8 +1664,8 @@ mod number_section_tests {
         AdjustmentColumnRequest, CATEGORICAL_HC_ROW_CAP, CategoricalResultWire,
         CategoricalSpecWire, CategoricalTreatmentArtifact, CategoricalTreatmentArtifactError,
         CategoricalTreatmentIdentity, CategoricalTreatmentMeta, CategoricalTreatmentRequest,
-        CovarianceKindWire, Decl, LevelScaleWire, MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES,
-        REPLAY_ROWS, Replay, compute, encode_parts_impl, reals_to_bytes,
+        CovarianceKindWire, Decl, LevelScaleWire, REPLAY_ROWS, Replay, compute, encode_parts_impl,
+        reals_to_bytes,
     };
     use crate::vector_treatment_artifact::WaldWire;
 
@@ -1817,13 +1823,9 @@ mod number_section_tests {
             meta.counts = rows.counts();
             meta.row_levels = rows.row_levels();
             meta.identity = computed.identity;
-            let bytes = encode_parts_impl(
-                &meta,
-                &reals_to_bytes(&computed.numbers),
-                "legacy",
-                MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES,
-            )
-            .unwrap();
+            let bytes =
+                encode_parts_impl(&meta, &reals_to_bytes(&computed.numbers), "legacy", usize::MAX)
+                    .unwrap();
             let legacy =
                 CategoricalTreatmentArtifact::from_bytes(&bytes, Some(&meta.identity)).unwrap();
             assert_eq!(legacy.meta().replay, REPLAY_ROWS);
@@ -1910,13 +1912,8 @@ mod number_section_tests {
             numbers[j * p + j] = 4.0;
         }
         numbers[p * p + p] = 512.0;
-        let forged_bytes = encode_parts_impl(
-            &forged,
-            &reals_to_bytes(&numbers),
-            "amplified",
-            MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES,
-        )
-        .unwrap();
+        let forged_bytes =
+            encode_parts_impl(&forged, &reals_to_bytes(&numbers), "amplified", usize::MAX).unwrap();
         assert_eq!(
             CategoricalTreatmentArtifact::from_bytes(&forged_bytes, None).unwrap_err(),
             CategoricalTreatmentArtifactError::LimitsExceeded("replay operations")

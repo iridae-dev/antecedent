@@ -17,7 +17,8 @@ use crate::{ArtifactContainer, IoError, RetainedArtifactIdentity, load_expecting
 /// Portable artifact feature for principal-stratum identification and sample bounds.
 pub const PATIENT_SURROGATE_ARTIFACT_KIND: &str = "patient_surrogate_identification_v1";
 const METADATA: &str = "surrogate.identification";
-/// The format's default byte ceiling for an artifact read without an execution context.
+/// A fixed size the tests use for artifacts they build.
+#[cfg(test)]
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 const MAX_PATIENTS: usize = 100_000;
 const MAX_LABEL: usize = 128;
@@ -547,16 +548,19 @@ pub struct StoredPatientSurrogate {
 }
 
 impl StoredPatientSurrogate {
-    /// Decode the versioned artifact within the format's default byte ceiling.
+    /// Decode the versioned artifact within the ambient memory ceiling.
     ///
-    /// The ceiling is the format's default for bytes read without an execution context; a
+    /// The ceiling is the ambient memory limit (the active workflow's, or none outside one); a
     /// caller with a context decodes through [`Self::decode_in`], which raises it to the
     /// context's memory limit.
     ///
     /// # Errors
     /// Invalid or unsupported artifact format.
     pub fn decode(bytes: &[u8]) -> Result<Self, PatientSurrogateError> {
-        Self::decode_within_ceiling(bytes, MAX_BYTES)
+        Self::decode_within_ceiling(
+            bytes,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::decode`] under the execution context: the byte ceiling is the context's memory

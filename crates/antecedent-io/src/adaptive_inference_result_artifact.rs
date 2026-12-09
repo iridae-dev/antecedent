@@ -70,6 +70,10 @@ pub fn adaptive_inference_calibration(spec: &AdaptiveResultSpec) -> &'static str
 /// The default ceiling on the bytes of an artifact read without an execution context
 /// ([`AdaptiveInferenceResultArtifact::decode_unchecked`]). A reader that has a context admits
 /// the bytes against the context's memory limit instead, so the caller raises the ceiling there.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_ADAPTIVE_INFERENCE_RESULT_BYTES: usize = 256 * 1024 * 1024;
 /// Relative tolerance when comparing a stored value with its recomputation
 /// (`exp`, `ln` and `erfc` may differ in the last bits across platforms).
@@ -1090,7 +1094,7 @@ impl AdaptiveInferenceResultArtifact {
     /// Corruption, an unsupported layout or version.
     #[doc(hidden)]
     pub fn decode_unchecked(bytes: &[u8]) -> Result<AdaptiveResultMeta, Error> {
-        decode_meta(bytes, MAX_ADAPTIVE_INFERENCE_RESULT_BYTES)
+        decode_meta(bytes, antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient())
     }
 }
 

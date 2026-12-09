@@ -93,12 +93,16 @@ pub const COHORT_DECISION_SECTION: &str = "cohort_decision_source_body";
 /// Default ceiling on the artifact, and on the declared uncompressed payload, in bytes, for bytes
 /// consumed without a context-derived bound. A caller with an execution context consumes through
 /// [`CohortDecisionSource::consume_in`], where the context's memory limit is the ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_COHORT_DECISION_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 /// Most cohort rows one source binds.
 pub const MAX_COHORT_ROWS: usize = 200_000;
 
 /// Intake bounds for a cohort decision source. The defaults are
-/// [`MAX_COHORT_DECISION_ARTIFACT_BYTES`] and [`MAX_COHORT_ROWS`]; a consumer with a larger
+/// the ambient memory limit and [`MAX_COHORT_ROWS`]; a consumer with a larger
 /// budget passes its own to [`CohortBinding::new_within`],
 /// [`CohortDecisionSource::build_within`] and [`CohortDecisionSource::consume_within`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,7 +124,10 @@ impl CohortIntakeLimits {
 
 impl Default for CohortIntakeLimits {
     fn default() -> Self {
-        Self { max_bytes: MAX_COHORT_DECISION_ARTIFACT_BYTES, max_rows: MAX_COHORT_ROWS }
+        Self {
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
+            max_rows: MAX_COHORT_ROWS,
+        }
     }
 }
 

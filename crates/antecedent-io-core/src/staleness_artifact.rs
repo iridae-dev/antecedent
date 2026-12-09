@@ -27,6 +27,10 @@ pub const STALENESS_BASELINE_MAGIC: &[u8] = b"ANTSTALEBASE1";
 /// execution context; a caller with a context reads through
 /// [`StalenessBaselineWire::consume_in`] or [`StalenessBaselineWire::consume_admitted`], which
 /// take the ceiling from the context's memory limit. Export applies no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const STALENESS_BASELINE_MAX_BYTES: usize = 64_000_000;
 /// Wire format version of a baseline whose missingness patterns fit one 64-bit word.
 pub const STALENESS_BASELINE_VERSION: u32 = 1;
@@ -400,11 +404,14 @@ impl StalenessBaselineWire {
     /// # Errors
     /// Oversize input, a missing marker, a corrupt body, or a field that does not verify.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::consume_in`], which raises it to the
     /// context's memory limit.
     pub fn consume(bytes: &[u8]) -> Result<Self, IoError> {
-        Self::consume_within_ceiling(bytes, STALENESS_BASELINE_MAX_BYTES)
+        Self::consume_within_ceiling(
+            bytes,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::consume`] under the execution context: the byte ceiling is the context's memory

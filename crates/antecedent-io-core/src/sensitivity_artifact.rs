@@ -120,7 +120,7 @@ pub struct SensitivityLimits {
 impl Default for SensitivityLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_SENSITIVITY_ARTIFACT_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_grid_points: MAX_SENSITIVITY_GRID_POINTS,
             max_quantities: MAX_SENSITIVITY_QUANTITIES,
             max_actions: MAX_SENSITIVITY_ACTIONS,
@@ -789,7 +789,7 @@ fn encode_parts_impl(
 #[cfg(feature = "test-util")]
 #[doc(hidden)]
 pub fn decode_parts(bytes: &[u8]) -> Result<(SensitivityMeta, Vec<u8>), IoError> {
-    decode_parts_impl(bytes, MAX_SENSITIVITY_ARTIFACT_BYTES)
+    decode_parts_impl(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
 }
 
 fn decode_parts_impl(
@@ -1397,7 +1397,7 @@ impl SensitivityArtifact {
     /// [`Self::new`], a changed identity or a stored outcome that does not replay
     /// (`wrong_contract`).
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
     /// context's memory limit.
     pub fn from_bytes(

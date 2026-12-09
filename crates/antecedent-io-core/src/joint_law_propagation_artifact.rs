@@ -122,7 +122,7 @@ pub struct JointLawPropagationLimits {
 impl Default for JointLawPropagationLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_JOINT_LAW_PROPAGATION_ARTIFACT_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_inputs: JOINT_LAW_PROPAGATION_MAX_INPUTS,
             max_draws: MAX_DISTRIBUTION_DRAWS,
             max_text_bytes: MAX_JOINT_LAW_PROPAGATION_TEXT_BYTES,
@@ -995,7 +995,7 @@ impl JointLawPropagationArtifactWire {
     /// Decode, refusing any other version or feature before the payload is
     /// interpreted.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context decodes through [`Self::decode_in`], which raises it to the
     /// context's memory limit.
     ///

@@ -78,6 +78,10 @@ pub const ADAPTIVE_MONITORING_CONTRACT_FEATURE: &str = "adaptive_monitoring_cont
 /// context. A caller with a context reads through
 /// [`AdaptiveMonitoringContractArtifact::from_bytes_in`], where the context's memory limit is the
 /// ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES: usize = 256 * 1024 * 1024;
 /// Absolute tolerance when comparing a stored boundary with its recomputation
 /// (transcendental functions may differ in the last bits across platforms).
@@ -1303,7 +1307,7 @@ fn encode_meta_within(
 }
 
 fn decode_meta(bytes: &[u8]) -> Result<MonitoringContractMeta, Error> {
-    decode_meta_within(bytes, MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES)
+    decode_meta_within(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
 }
 
 fn decode_meta_within(bytes: &[u8], max_bytes: usize) -> Result<MonitoringContractMeta, Error> {
@@ -1518,7 +1522,7 @@ impl AdaptiveMonitoringContractArtifact {
     /// element, a paradigm the cell is not supported for, a stored derived value
     /// that does not replay, or an identity that does not match.
     ///
-    /// The size ceiling is [`MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES`], the format's default for
+    /// The size ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for
     /// bytes read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected_identity: Option<&str>) -> Result<Self, Error> {

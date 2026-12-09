@@ -75,6 +75,10 @@ pub const LATENT_CLASS_ARTIFACT_TRACE_HEAD: usize = 16;
 /// ([`LatentClassArtifact::from_bytes`]). [`LatentClassArtifact::from_bytes_with`] admits the
 /// bytes against the context's memory limit instead, so the caller raises the ceiling there; a
 /// writer applies no fixed ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_LATENT_CLASS_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::LATENT_CLASS_EFFECTS;
@@ -676,7 +680,10 @@ fn encode_parts_impl(
 #[cfg(feature = "test-util")]
 #[doc(hidden)]
 pub fn decode_parts(bytes: &[u8]) -> Result<(LatentClassMeta, Vec<u8>), LatentClassArtifactError> {
-    decode_parts_impl(bytes, MAX_LATENT_CLASS_ARTIFACT_BYTES)
+    decode_parts_impl(
+        bytes,
+        antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 fn decode_parts_impl(
@@ -813,7 +820,7 @@ impl LatentClassArtifact {
     }
 
     /// Consume an artifact that embeds its dataset by refitting under the stored seed and
-    /// configuration, with no memory limit and the format's default byte ceiling [`MAX_LATENT_CLASS_ARTIFACT_BYTES`]; see
+    /// configuration, with no memory limit and the ambient memory ceiling; see
     /// [`Self::from_bytes_with`], which takes its ceiling from the context.
     ///
     /// `expected` is an identity the consumer retained independently; when given, every
@@ -828,7 +835,13 @@ impl LatentClassArtifact {
         bytes: &[u8],
         expected: Option<&LatentClassIdentity>,
     ) -> Result<Self, LatentClassArtifactError> {
-        Self::consume(bytes, expected, None, &unbounded_context(), MAX_LATENT_CLASS_ARTIFACT_BYTES)
+        Self::consume(
+            bytes,
+            expected,
+            None,
+            &unbounded_context(),
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind to

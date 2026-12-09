@@ -227,7 +227,7 @@ fn decode_interventions(
 /// expression's); or `policy_callback_unrecoverable` for a program that carries callback
 /// records, which need [`decode_policy_program_with`].
 ///
-/// The byte ceiling is the format's default for bytes read without an execution context; a
+/// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context; a
 /// caller with a context reads through [`decode_policy_program_within`], which raises it to the
 /// context's memory limit.
 pub fn decode_policy_program(bytes: &[u8]) -> Result<Vec<Intervention>, IoError> {
@@ -276,13 +276,13 @@ pub fn decode_policy_program_expecting(
 /// As [`decode_policy_program`], and `policy_callback_unrecoverable` naming the callback and
 /// the first differing field.
 ///
-/// The byte ceiling is the format's default for bytes read without an execution context; a
+/// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context; a
 /// caller with a context reads through [`decode_policy_program_with_within`].
 pub fn decode_policy_program_with(
     bytes: &[u8],
     supply: &dyn Fn(&RecoveryRecord) -> Option<Arc<dyn BatchCallback>>,
 ) -> Result<Vec<Intervention>, IoError> {
-    decode_with_ceiling(bytes, supply, POLICY_PROGRAM_MAX_BYTES)
+    decode_with_ceiling(bytes, supply, crate::artifact_admission::artifact_byte_ceiling_ambient())
 }
 
 /// [`decode_policy_program_with`] under the execution context's memory limit; see
@@ -351,7 +351,7 @@ pub fn decode_policy_program_with_expecting(
 ///
 /// As [`decode_policy_program`], without the implementation requirement.
 pub fn policy_program_callback_records(bytes: &[u8]) -> Result<Vec<RecoveryRecord>, IoError> {
-    callback_records_with_ceiling(bytes, POLICY_PROGRAM_MAX_BYTES)
+    callback_records_with_ceiling(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
 }
 
 /// [`policy_program_callback_records`] under the execution context's memory limit; see

@@ -25,7 +25,7 @@ pub const MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES: usize = 1024 * 1024;
 pub const MAX_EXTERNAL_COLUMN_ROWS: u64 = 16 * 1024 * 1024;
 
 /// Intake bounds for a column claim. The defaults are
-/// [`MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES`] and [`MAX_EXTERNAL_COLUMN_ROWS`]; a consumer
+/// the ambient memory limit and [`MAX_EXTERNAL_COLUMN_ROWS`]; a consumer
 /// with a larger budget passes its own to [`ExternalColumnClaimArtifact::from_bytes_with_limits`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExternalColumnIntakeLimits {
@@ -47,7 +47,7 @@ impl ExternalColumnIntakeLimits {
 impl Default for ExternalColumnIntakeLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_rows: MAX_EXTERNAL_COLUMN_ROWS,
         }
     }
@@ -300,11 +300,15 @@ impl ExternalColumnClaimArtifact {
     /// Oversized, truncated, corrupt, incompatible or semantically changed
     /// artifacts refuse.
     ///
-    /// The byte ceiling is [`MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES`], the format's default for
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for
     /// bytes read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected: &ExternalColumnIdentity) -> Result<Self, IoError> {
-        Self::from_bytes_within(bytes, expected, MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte

@@ -548,7 +548,7 @@ fn authorize_for(
 }
 
 /// Decode an untrusted envelope only. This never grants measured authority. The bytes are held
-/// to the format's default ceiling [`MAX_MEASURED_ARTIFACT_BYTES`]; [`decode_within`] raises it
+/// to the ambient memory ceiling; [`decode_within`] raises it
 /// to the memory limit of an execution context.
 /// # Errors
 /// Byte bound, canonical wire, checksum or caller expected-identity mismatch.
@@ -556,7 +556,11 @@ pub fn decode(
     bytes: &[u8],
     expected: &MeasuredExpectation,
 ) -> Result<MeasuredEnvelopeWire, IoError> {
-    decode_ceiling(bytes, expected, MAX_MEASURED_ARTIFACT_BYTES)
+    decode_ceiling(
+        bytes,
+        expected,
+        antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 /// [`decode`] under the execution context `ctx`: the bytes are admitted against its memory

@@ -584,11 +584,15 @@ impl ExternalClaimArtifact {
     /// Oversized, truncated, corrupt, incompatible or semantically changed
     /// artifacts refuse before any value is exposed.
     ///
-    /// The byte ceiling is [`MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES`], the format's default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected: &ExternalClaimIdentity) -> Result<Self, IoError> {
-        Self::from_bytes_within(bytes, expected, MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte

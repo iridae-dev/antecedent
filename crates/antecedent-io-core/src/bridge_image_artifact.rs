@@ -24,7 +24,6 @@ use crate::bridge_trial_interval::{
 };
 use crate::distribution_artifact::{
     DistributionArtifact, DistributionIdentity, DistributionIntakeLimits,
-    MAX_DISTRIBUTION_ARTIFACT_BYTES,
 };
 use crate::quantity_wire::ScientificQuantityWire;
 use crate::{
@@ -36,8 +35,6 @@ use crate::{
 pub const BRIDGE_IMAGE_ARTIFACT: &str = "scientific_bridge_exact_image_v1";
 const META: &str = "image.declaration";
 const INPUT: &str = "image.source";
-/// Default ceiling on image bytes read without an execution context.
-const LIMIT: usize = 2 * MAX_DISTRIBUTION_ARTIFACT_BYTES;
 
 /// The scientific inputs to one deterministic mapping.
 #[derive(Clone, Debug)]
@@ -592,10 +589,11 @@ impl StoredBridgeImage {
         ctx: &ExecutionContext,
         ceiling: Option<usize>,
     ) -> Result<Self, BridgeImageError> {
-        // The default ceilings apply to bytes read without a context; a context's ceiling
-        // replaces both the image and the embedded distribution default.
-        let limit = ceiling.unwrap_or(LIMIT);
-        let source_limit = ceiling.unwrap_or(MAX_DISTRIBUTION_ARTIFACT_BYTES);
+        // Bytes read without a context are held to the ambient memory ceiling; a context's
+        // ceiling replaces it for both the image and the embedded distribution.
+        let limit =
+            ceiling.unwrap_or_else(crate::artifact_admission::artifact_byte_ceiling_ambient);
+        let source_limit = limit;
         let source_limits = DistributionIntakeLimits {
             max_bytes: source_limit,
             ..DistributionIntakeLimits::default()

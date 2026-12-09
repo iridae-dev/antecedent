@@ -63,6 +63,10 @@ pub const RECALC_RECEIPT_ARTIFACT_FEATURE: &str = "recalc_receipt_v1";
 /// The default most bytes a receipt artifact may occupy when it is consumed without an
 /// execution context; a caller with a context consumes through
 /// [`RecalcReceiptArtifact::from_bytes_in`], which takes the ceiling from the context.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_RECALC_RECEIPT_ARTIFACT_BYTES: usize = 256 * 1024;
 /// Most stage declarations or entries a receipt may carry.
 pub const MAX_RECALC_RECEIPT_STAGES: usize = 64;
@@ -860,7 +864,7 @@ fn encode_parts_impl(
 // doc(hidden): the facade reads the historical receipt metadata.
 #[doc(hidden)]
 pub fn decode_parts(bytes: &[u8]) -> Result<RecalcReceiptMeta, RecalcReceiptArtifactError> {
-    decode_parts_within(bytes, MAX_RECALC_RECEIPT_ARTIFACT_BYTES)
+    decode_parts_within(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
 }
 
 fn decode_parts_within(
@@ -1013,14 +1017,18 @@ impl RecalcReceiptArtifact {
     /// counts, totals or identity that do not match the recomputed plan, or malformed
     /// declarations.
     ///
-    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
     /// context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, RecalcReceiptArtifactError> {
-        Self::from_bytes_within(bytes, expected_identity, MAX_RECALC_RECEIPT_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
@@ -1060,8 +1068,7 @@ impl RecalcReceiptArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of
-    /// [`MAX_RECALC_RECEIPT_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the ambient memory limit.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `LimitsExceeded`.

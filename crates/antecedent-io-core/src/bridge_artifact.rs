@@ -96,6 +96,10 @@ pub const SCIENTIFIC_BRIDGE_EXTENDED_FEATURE: &str = "scientific_bridge_extended
 /// Default ceiling on the bytes of a scientific bridge artifact read without an execution
 /// context. A caller with a context reads through the `from_bytes_in` of the artifact types,
 /// where the context's memory limit is the ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
+)]
 pub const MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 /// Most evidence strings a stored source claim may carry.
 pub const MAX_SOURCE_EVIDENCE_ITEMS: usize = 1024;
@@ -1131,14 +1135,18 @@ impl ScientificBridgeArtifact {
     /// [`ScientificBridgeDrawsArtifact`] or [`ScientificBridgeAny`]), or an
     /// identity that does not match.
     ///
-    /// The byte ceiling is [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`], the format's default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, ScientificBridgeArtifactError> {
-        Self::from_bytes_within(bytes, expected_identity, MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES)
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
     }
 
     /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
@@ -1178,8 +1186,7 @@ impl ScientificBridgeArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of
-    /// [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the ambient memory limit.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `LimitsExceeded`.
@@ -1426,7 +1433,7 @@ impl ScientificBridgeDrawsArtifact {
     /// replay bit for bit, or an identity that does not match the one the
     /// consumer retained.
     ///
-    /// The byte ceiling is [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`], the format's default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
@@ -1436,7 +1443,7 @@ impl ScientificBridgeDrawsArtifact {
         Self::from_bytes_within(
             bytes,
             expected_identity,
-            MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
             &DistributionIntakeLimits::default(),
         )
     }
@@ -1480,8 +1487,7 @@ impl ScientificBridgeDrawsArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of
-    /// [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`], with the embedded source draw table
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the ambient memory limit, with the embedded source draw table
     /// held to `draws_limits` instead of the `MAX_DISTRIBUTION_*` defaults.
     ///
     /// # Errors
@@ -1579,7 +1585,7 @@ impl ScientificBridgeAny {
     /// As [`ScientificBridgeArtifact::from_bytes`] and
     /// [`ScientificBridgeDrawsArtifact::from_bytes`].
     ///
-    /// The byte ceiling is [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`], the format's default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
@@ -1589,7 +1595,7 @@ impl ScientificBridgeAny {
         Self::from_bytes_within(
             bytes,
             expected_identity,
-            MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES,
+            crate::artifact_admission::artifact_byte_ceiling_ambient(),
             &DistributionIntakeLimits::default(),
         )
     }
@@ -1679,7 +1685,7 @@ impl ScientificBridgeAny {
     /// # Errors
     /// Corruption, another major version or a layout that is not a bridge.
     pub fn shape(bytes: &[u8]) -> Result<&'static str, ScientificBridgeArtifactError> {
-        Self::shape_within(bytes, MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES)
+        Self::shape_within(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
     }
 
     /// [`Self::shape`] under the execution context: the context's memory limit is the byte

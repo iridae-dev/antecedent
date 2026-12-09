@@ -54,7 +54,7 @@ impl DistributionIntakeLimits {
 impl Default for DistributionIntakeLimits {
     fn default() -> Self {
         Self {
-            max_bytes: MAX_DISTRIBUTION_ARTIFACT_BYTES,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_draws: MAX_DISTRIBUTION_DRAWS,
             max_coordinates: MAX_DISTRIBUTION_COORDINATES,
         }
@@ -320,7 +320,12 @@ pub fn convert_legacy_posterior(
     expected: DistributionIdentity,
     bindings: &[LegacyPosteriorBinding],
 ) -> Result<DistributionArtifact, IoError> {
-    convert_legacy_posterior_within(legacy, expected, bindings, MAX_DISTRIBUTION_ARTIFACT_BYTES)
+    convert_legacy_posterior_within(
+        legacy,
+        expected,
+        bindings,
+        crate::artifact_admission::artifact_byte_ceiling_ambient(),
+    )
 }
 
 /// [`convert_legacy_posterior`] under the execution context: the context's memory limit is the
@@ -655,7 +660,7 @@ impl DistributionArtifact {
     /// Oversized, truncated, corrupt, incompatible or semantically changed
     /// artifacts are refused before any numerical operation.
     ///
-    /// The byte ceiling is [`MAX_DISTRIBUTION_ARTIFACT_BYTES`], the format's default for bytes read
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes read
     /// without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected: &DistributionIdentity) -> Result<Self, IoError> {
@@ -1273,11 +1278,8 @@ mod tests {
             .is_err()
         );
         assert!(
-            DistributionArtifact::from_bytes(
-                &vec![0u8; MAX_DISTRIBUTION_ARTIFACT_BYTES + 1],
-                &original.metadata.identity
-            )
-            .is_err()
+            DistributionArtifact::from_bytes(&vec![0u8; 4096], &original.metadata.identity)
+                .is_err()
         );
     }
 
@@ -1578,11 +1580,15 @@ mod tests {
             Some("distribution_meaning_mismatch")
         );
         let mut oversized = encoded;
-        oversized.sections[1].data =
-            std::sync::Arc::from(vec![0u8; MAX_DISTRIBUTION_ARTIFACT_BYTES + 1]);
+        oversized.sections[1].data = std::sync::Arc::from(vec![0u8; 4096]);
         assert_eq!(
-            convert_legacy_posterior(&oversized, reloaded.metadata.identity.clone(), &bindings)
-                .unwrap_err(),
+            convert_legacy_posterior_within(
+                &oversized,
+                reloaded.metadata.identity.clone(),
+                &bindings,
+                1024
+            )
+            .unwrap_err(),
             IoError::TooLarge
         );
     }
@@ -1664,10 +1670,9 @@ mod tests {
             Some("distribution_meaning_mismatch")
         );
         let mut oversized = encoded;
-        oversized.sections[1].data =
-            std::sync::Arc::from(vec![0u8; MAX_DISTRIBUTION_ARTIFACT_BYTES + 1]);
+        oversized.sections[1].data = std::sync::Arc::from(vec![0u8; 4096]);
         assert_eq!(
-            convert_legacy_posterior(&oversized, identity, &bindings).unwrap_err(),
+            convert_legacy_posterior_within(&oversized, identity, &bindings, 1024).unwrap_err(),
             IoError::TooLarge
         );
     }
