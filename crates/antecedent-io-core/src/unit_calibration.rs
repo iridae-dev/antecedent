@@ -46,25 +46,28 @@ impl PerformanceEvidence {
     }
 }
 
-#[derive(Default, serde::Deserialize)]
+#[derive(serde::Deserialize)]
 struct PerformanceSnapshot {
-    #[serde(default)]
     performance_evidence: HashMap<String, PerformanceEvidence>,
-    #[serde(default)]
     performance_assays: HashMap<String, BTreeMap<String, PerformanceEvidence>>,
 }
 
 fn performance_snapshot() -> &'static PerformanceSnapshot {
     static SNAPSHOT: OnceLock<PerformanceSnapshot> = OnceLock::new();
     SNAPSHOT.get_or_init(|| {
-        serde_json::from_str(include_str!("../data/unit_support_status.json")).unwrap_or_default()
+        serde_json::from_str(include_str!("../data/unit_support_status.json"))
+            .expect("the embedded unit support status must decode: regenerate it with the support generator")
     })
 }
 
 impl PerformanceSnapshot {
     fn unqualified(&self, kind: &str, id: &str) -> PerformanceEvidence {
         let key = format!("{kind}:{id}");
-        let summary = self.performance_evidence.get(&key).copied().unwrap_or_default();
+        let summary = self
+            .performance_evidence
+            .get(&key)
+            .copied()
+            .unwrap_or(PerformanceEvidence::NotApplicable);
         if self.performance_assays.get(&key).is_some_and(|assays| {
             assays.values().any(|state| *state == PerformanceEvidence::Current)
         }) {
@@ -131,7 +134,7 @@ pub fn performance_evidence(kind: &str, id: &str) -> PerformanceEvidence {
         .performance_evidence
         .get(&format!("{kind}:{id}"))
         .copied()
-        .unwrap_or_default()
+        .unwrap_or(PerformanceEvidence::NotApplicable)
 }
 
 /// Fixed marker for an existing artifact format that carries no calibration evidence.
@@ -162,17 +165,16 @@ struct Snapshot {
     calibration: HashMap<String, String>,
 }
 
-/// `<kind>:<record id>` -> state, or an empty table when the snapshot does not decode, so that
-/// no unit reads as measured on a misread snapshot.
+/// `<kind>:<record id>` -> state. The embedded snapshot must decode; a snapshot that carries
+/// no `calibration` table leaves every unit at [`NOT_MEASURED`].
 fn states() -> &'static HashMap<String, &'static str> {
     static STATES: OnceLock<HashMap<String, &'static str>> = OnceLock::new();
     STATES.get_or_init(|| {
-        let snapshot: Option<Snapshot> =
-            serde_json::from_str(crate::graphless_support::UNIT_STATUS).ok();
+        let snapshot: Snapshot = serde_json::from_str(crate::graphless_support::UNIT_STATUS)
+            .expect("the embedded unit support status must decode: regenerate it with the support generator");
         let mut interned: HashMap<String, &'static str> = HashMap::new();
         snapshot
-            .map(|snapshot| snapshot.calibration)
-            .unwrap_or_default()
+            .calibration
             .into_iter()
             .map(|(unit, state)| {
                 let state = *interned

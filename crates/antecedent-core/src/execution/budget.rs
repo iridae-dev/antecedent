@@ -79,22 +79,20 @@ impl KernelPolicy {
         Self { allow_portable_optimized: true, allow_arch_simd: true, force_scalar: false }
     }
 
-    /// Environment variable that makes a production context run the scalar reference kernels.
-    ///
-    /// The performance lanes set it to `1` to measure the current tree's scalar baseline in
-    /// the same process shape as the optimized run. Any other value, or no value, leaves the
-    /// default policy. The policy in force is recorded with the run as always.
+    /// Environment variable that once made a production context run the scalar reference
+    /// kernels. It is no longer read: choose the kernels through the context, with
+    /// `ctx.kernel_policy = KernelPolicy::scalar_only()` (Python: `kernel="scalar"`).
+    #[deprecated(
+        since = "3.1.0",
+        note = "the environment is not read; set `ExecutionContext::kernel_policy`; removed in 4.0"
+    )]
     pub const SCALAR_BASELINE_ENV: &'static str = "ANTECEDENT_BASELINE_SCALAR_KERNELS";
 
-    /// The policy a production context starts with: [`Self::default_policy`], or
-    /// [`Self::scalar_only`] when [`Self::SCALAR_BASELINE_ENV`] is `1`.
+    /// The policy a production context starts with: [`Self::default_policy`]. A run that needs
+    /// the scalar reference kernels sets [`Self::scalar_only`] on its context.
     #[must_use]
-    pub fn production_policy() -> Self {
-        if std::env::var(Self::SCALAR_BASELINE_ENV).is_ok_and(|value| value == "1") {
-            Self::scalar_only()
-        } else {
-            Self::default_policy()
-        }
+    pub const fn production_policy() -> Self {
+        Self::default_policy()
     }
 
     /// Force scalar kernels only.
@@ -107,6 +105,29 @@ impl KernelPolicy {
     #[must_use]
     pub const fn arch_simd_effective(&self) -> bool {
         self.allow_arch_simd && ARCH_SIMD_COMPILED && !self.force_scalar
+    }
+}
+
+/// Whether a run may use an accelerator device.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash)]
+#[non_exhaustive]
+pub enum DeviceAccess {
+    /// Use a device when the learner's own device policy and the host allow it.
+    #[default]
+    Auto,
+    /// Keep every fit on the host CPU, as if the host had no device: a learner that asks
+    /// for a device is refused with `no_device`, and one that may fall back does.
+    CpuOnly,
+}
+
+impl DeviceAccess {
+    /// Stable lowercase name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::CpuOnly => "cpu",
+        }
     }
 }
 

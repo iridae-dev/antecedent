@@ -187,13 +187,6 @@ enum BinderKind {
 }
 
 impl BinderKind {
-    fn empty_tag(self) -> &'static str {
-        match self {
-            BinderKind::Sum => "simplify.empty_sum_out",
-            BinderKind::Integral => "simplify.empty_integral_out",
-        }
-    }
-
     fn merge_tag(self) -> &'static str {
         match self {
             BinderKind::Sum => "simplify.merge_sum_out",
@@ -236,7 +229,8 @@ fn rewrite_binder(
     kind: BinderKind,
 ) -> Result<ExprId, SimplifyError> {
     if arena.var_set(variables).is_empty() {
-        return Ok(tag_if_new(arena, expr, id, kind.empty_tag()));
+        // An empty binder is the identity: its body is already an interned child.
+        return Ok(expr);
     }
     let free = free_vars(arena, expr, free_memo);
     let dead = difference(arena.var_set(variables), &free);
@@ -285,7 +279,7 @@ fn rewrite_integral_out(
 fn rewrite_product(arena: &mut CausalExprArena, id: ExprId, list: crate::ExprListId) -> ExprId {
     let children = arena.list(list).to_vec();
     if children.len() == 1 {
-        return tag_if_new(arena, children[0], id, "simplify.singleton_product");
+        return children[0];
     }
     let mut flat: Vec<ExprId> = Vec::with_capacity(children.len());
     let mut flattened = false;
@@ -301,7 +295,7 @@ fn rewrite_product(arena: &mut CausalExprArena, id: ExprId, list: crate::ExprLis
     let sorted_changed = flat.as_slice() != children.as_slice();
     if flattened || sorted_changed {
         if flat.len() == 1 {
-            return tag_if_new(arena, flat[0], id, "simplify.singleton_product");
+            return flat[0];
         }
         let list_id = arena.intern_list(flat);
         let rule =
@@ -335,12 +329,6 @@ fn rewrite_ratio(
     // though the original expression has a zero denominator. Positivity is
     // not guaranteed by the expression arena or every provider.
     id
-}
-
-fn tag_if_new(arena: &mut CausalExprArena, result: ExprId, _from: ExprId, _rule: &str) -> ExprId {
-    // Identity rewrite to an existing child — no new node; leave child's derivation alone.
-    let _ = arena;
-    result
 }
 
 fn intern_derived(arena: &mut CausalExprArena, node: ExprNode, rule: &str) -> ExprId {

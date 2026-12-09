@@ -25,8 +25,7 @@ use antecedent_expr::{CausalExprArena, ExprId, ExprNode, IdentifiedEstimand};
 use antecedent_graph::{TemporalAdmg, UnrolledTemporalAdmg};
 use antecedent_identify::IdentificationResult;
 use antecedent_identify::temporal_admg::{
-    AdmittedTemporalAdmgWindowPlan, TemporalAdmgWindowPlan,
-    identify_temporal_admg_contrast_over_within,
+    TemporalAdmgWindowPlan, identify_temporal_admg_contrast_over_within,
 };
 
 use crate::analysis::prepared::{
@@ -52,29 +51,26 @@ pub(crate) struct WindowContrast {
     pub(crate) identification: IdentificationResult,
     /// The functional estimand the plug-in evaluates.
     pub(crate) estimand: IdentifiedEstimand,
-    /// Where the policy, the outcome and the history sit in the window.
-    #[cfg_attr(
-        not(test),
-        allow(
-            dead_code,
-            reason = "the tests read the plan; the run recomputes it from the template"
-        )
-    )]
-    pub(crate) plan: AdmittedTemporalAdmgWindowPlan,
     /// Retain the identification owner's admitted schedule and supporting window.
     pub(crate) owner: antecedent_identify::temporal_admg::AdmittedTemporalAdmgIdentification,
-    /// The unrolled window the functional is stated on.
-    #[cfg_attr(
-        not(test),
-        allow(
-            dead_code,
-            reason = "the tests read the window; the run recomputes it from the template"
-        )
-    )]
-    pub(crate) window: UnrolledTemporalAdmg,
     /// The window's variable namespace as the unfolding indexer of the schema it is numbered
     /// over: coordinate `period * variables + variable` is the node at offset `period - origin`.
     pub(crate) indexer: TemporalIndexer,
+}
+
+#[cfg(test)]
+impl WindowContrast {
+    /// Where the policy, the outcome and the history sit in the window.
+    pub(crate) const fn plan(
+        &self,
+    ) -> &antecedent_identify::temporal_admg::AdmittedTemporalAdmgWindowPlan {
+        &self.owner.plan
+    }
+
+    /// The unrolled window the functional is stated on.
+    pub(crate) const fn window(&self) -> &UnrolledTemporalAdmg {
+        &self.owner.window
+    }
 }
 
 /// Admit the temporary template built from one posterior atom before its
@@ -433,14 +429,7 @@ pub(crate) fn identify_window_contrast_within(
         found.plan.origin,
         found.plan.periods - found.plan.origin,
     )?;
-    Ok(WindowContrast {
-        identification: found.result.clone(),
-        estimand,
-        plan: found.plan.clone(),
-        window: found.window.clone(),
-        indexer,
-        owner: found,
-    })
+    Ok(WindowContrast { identification: found.result.clone(), estimand, indexer, owner: found })
 }
 
 /// How the window plug-in conditions the factors of the identified functional.
@@ -979,7 +968,7 @@ mod tests {
         let ctx = ExecutionContext::for_tests(10);
         let mut budget =
             antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
-        window_table(data, &contrast.window, &used, &mut budget, &ctx).unwrap()
+        window_table(data, contrast.window(), &used, &mut budget, &ctx).unwrap()
     }
 
     #[test]
@@ -1015,7 +1004,7 @@ mod tests {
         let series_data = data(&x, &y);
         let query = next_period();
         let contrast = identify_window_contrast(&lagged_cause(), &query, 2).unwrap();
-        let periods = contrast.window.periods() as usize;
+        let periods = contrast.window().periods() as usize;
         let table = table_of(&series_data, &lagged_cause(), &query, &contrast);
         assert_eq!(table.row_count(), x.len() - periods + 1);
         assert_eq!(table.schema().len(), 2 * periods);
@@ -1033,9 +1022,9 @@ mod tests {
             }
         }
         // The treated and outcome coordinates are the table's own column ids.
-        let treated = contrast.window.coordinate(v(0), contrast.plan.treated[0]).unwrap();
+        let treated = contrast.window().coordinate(v(0), contrast.plan().treated[0]).unwrap();
         assert_eq!(table.schema().get(treated).unwrap().name.as_ref(), "x@1");
-        let outcome = contrast.window.coordinate(v(1), contrast.plan.outcome_period).unwrap();
+        let outcome = contrast.window().coordinate(v(1), contrast.plan().outcome_period).unwrap();
         assert_eq!(table.schema().get(outcome).unwrap().name.as_ref(), "y@2");
     }
 
@@ -1043,8 +1032,8 @@ mod tests {
     fn the_retained_indexer_names_every_window_coordinate_by_variable_and_offset() {
         let query = next_period();
         let contrast = identify_window_contrast(&lagged_cause(), &query, 2).unwrap();
-        let treated = contrast.window.coordinate(v(0), contrast.plan.treated[0]).unwrap();
-        let outcome = contrast.window.coordinate(v(1), contrast.plan.outcome_period).unwrap();
+        let treated = contrast.window().coordinate(v(0), contrast.plan().treated[0]).unwrap();
+        let outcome = contrast.window().coordinate(v(1), contrast.plan().outcome_period).unwrap();
         assert_eq!(
             contrast.indexer.key_of(treated.raw()).unwrap(),
             TemporalNodeKey { variable: v(0), offset: 0 }
@@ -1053,7 +1042,7 @@ mod tests {
             contrast.indexer.key_of(outcome.raw()).unwrap(),
             TemporalNodeKey { variable: v(1), offset: 1 }
         );
-        assert_eq!(contrast.indexer.dense_len(), contrast.window.admg().node_count());
+        assert_eq!(contrast.indexer.dense_len(), contrast.window().admg().node_count());
         let retained = retained_identification(contrast, &query);
         assert!(retained.get(query.horizon_steps).is_some());
     }
@@ -1079,7 +1068,7 @@ mod tests {
                 &contrast.estimand,
                 &contrast.identification.arena,
                 contrast.identification.required_assumptions.clone(),
-                &window_coordinates(&contrast.window, &contrast.plan, &query),
+                &window_coordinates(contrast.window(), contrast.plan(), &query),
             )
             .unwrap();
         let mut workspace = FunctionalDistributionWorkspace::default();
@@ -1114,7 +1103,7 @@ mod tests {
         let query = next_period();
         let contrast = identify_window_contrast(&lagged_cause(), &query, 2).unwrap();
         let table = table_of(&series_data, &lagged_cause(), &query, &contrast);
-        let span = contrast.window.periods();
+        let span = contrast.window().periods();
         let ctx = ExecutionContext::for_tests(12);
         let fitter = FunctionalEffect { bootstrap_replicates: 40, ..FunctionalEffect::new() }
             .with_row_resampling(
@@ -1127,7 +1116,7 @@ mod tests {
                 &contrast.estimand,
                 &contrast.identification.arena,
                 contrast.identification.required_assumptions.clone(),
-                &window_coordinates(&contrast.window, &contrast.plan, &query),
+                &window_coordinates(contrast.window(), contrast.plan(), &query),
             )
             .unwrap();
         let mut workspace = FunctionalDistributionWorkspace::default();
@@ -1165,7 +1154,8 @@ mod tests {
         let mut budget =
             antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
         let before = pool.available().bytes();
-        let table = window_table(&series_data, &contrast.window, &used, &mut budget, &ctx).unwrap();
+        let table =
+            window_table(&series_data, contrast.window(), &used, &mut budget, &ctx).unwrap();
         let held = pool.available().bytes();
         assert!(held < before);
         let copy = table.clone();
@@ -1177,7 +1167,7 @@ mod tests {
         limits.max_bytes = 1;
         let mut budget = antecedent_core::TemporalBudget::new(limits);
         assert!(matches!(
-            window_table(&series_data, &contrast.window, &used, &mut budget, &ctx),
+            window_table(&series_data, contrast.window(), &used, &mut budget, &ctx),
             Err(CausalError::Resource { .. })
         ));
     }
@@ -1199,14 +1189,15 @@ mod tests {
             1,
         )
         .unwrap();
-        let table = window_table(&three, &contrast.window, &used, &mut budget, &ctx).unwrap();
-        assert_eq!(table.schema().len(), 3 * contrast.window.periods() as usize);
+        let table = window_table(&three, contrast.window(), &used, &mut budget, &ctx).unwrap();
+        assert_eq!(table.schema().len(), 3 * contrast.window().periods() as usize);
         let mut gappy = y.clone();
         gappy[20] = f64::NAN;
         let refused =
             TimeSeriesData::from_f64_columns([("x", &x[..]), ("y", &gappy[..])], 1).unwrap();
         let contrast = identify_window_contrast(&graph, &query, 2).unwrap();
-        let error = window_table(&refused, &contrast.window, &used, &mut budget, &ctx).unwrap_err();
+        let error =
+            window_table(&refused, contrast.window(), &used, &mut budget, &ctx).unwrap_err();
         assert!(error.to_string().contains("missing"), "{error}");
     }
 
@@ -1221,7 +1212,7 @@ mod tests {
         let mut budget =
             antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
         let error =
-            window_table(&data(&x, &y), &contrast.window, &used, &mut budget, &ctx).unwrap_err();
+            window_table(&data(&x, &y), contrast.window(), &used, &mut budget, &ctx).unwrap_err();
         assert!(error.to_string().contains("next attempt"), "{error}");
     }
 
@@ -1290,10 +1281,10 @@ mod tests {
             conditioning: WindowConditioning::History(String::new()),
         };
         let parents =
-            window_plug_in(&contrast.window, &contrast.identification, &contrast.estimand);
+            window_plug_in(contrast.window(), &contrast.identification, &contrast.estimand);
         assert_eq!(parents.conditioning, WindowConditioning::Parents);
         // Every factor conditions on window parents of its variables, derived from the graph.
-        let graph = contrast.window.admg();
+        let graph = contrast.window().admg();
         let full_leaves = leaves(&full.identification.arena, full.estimand.functional);
         assert!(full_leaves.iter().any(|(_, cond)| cond.len() == 8), "{full_leaves:?}");
         for (vars, cond) in leaves(&parents.identification.arena, parents.estimand.functional) {
@@ -1308,12 +1299,12 @@ mod tests {
             }
             assert!(cond.len() <= 3, "{vars:?} | {cond:?}");
         }
-        let roles = window_coordinates(&contrast.window, &contrast.plan, &query);
+        let roles = window_coordinates(contrast.window(), contrast.plan(), &query);
 
         // The population: every window configuration repeated in proportion to its exact
         // stationary probability, which is a multiple of 1/8192.
         let coordinate = |variable: u32, period: u32| {
-            contrast.window.coordinate(v(variable), period).unwrap().raw() as usize
+            contrast.window().coordinate(v(variable), period).unwrap().raw() as usize
         };
         let mut columns = vec![Vec::new(); 9];
         let mut total = 0u32;
@@ -1383,7 +1374,7 @@ mod tests {
         let query = TemporalEffectQuery::pulse(v(0), v(1), 1.0).with_horizon_steps(2);
         let contrast = identify_window_contrast(&markov_template(true), &query, 3).unwrap();
         let plug_in =
-            window_plug_in(&contrast.window, &contrast.identification, &contrast.estimand);
+            window_plug_in(contrast.window(), &contrast.identification, &contrast.estimand);
         let WindowConditioning::History(reason) = &plug_in.conditioning else {
             panic!("a latent cause of w(t-1) and y(t) refuses the parent-only reading")
         };

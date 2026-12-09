@@ -10,7 +10,9 @@
 //! The memo is exact (keys compare the graph, query and settings structurally, so a miss is
 //! the only way a difference shows), bounded in entry count and in completions per entry,
 //! and holds successes only. A hit returns a clone of the stored envelope, identical to a
-//! recomputation.
+//! recomputation. It is a pure speed memo: no result depends on whether an entry is present,
+//! the eviction order or the thread that filled it, and no caller needs a prior call to have
+//! populated it.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

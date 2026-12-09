@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import base64
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -19,6 +18,9 @@ import numpy as np
 from antecedent.estimators import DML, DRLearner
 from antecedent.learners import Logistic, NeuralNet
 from antecedent.prediction import FittedEffectModel
+
+# Set by ``--hide-device``: every fit runs under an execution that keeps work on the CPU.
+HIDE_DEVICE = False
 
 PREDICT_AT = {"z": [-1.0, 0.0, 1.0]}
 
@@ -31,7 +33,19 @@ def data(n: int, seed: int = 19) -> dict[str, np.ndarray]:
     return {"z": z, "t": t, "y": y}
 
 
+def under_policy(operation):
+    if HIDE_DEVICE:
+        return ac.Execution(device="cpu")._call(operation)
+    return operation()
+
+
 def analyze(device: str, *, n: int = 160, hidden: int = 4, epochs: int = 3):
+    return under_policy(
+        lambda: _analyze(device, n=n, hidden=hidden, epochs=epochs)
+    )
+
+
+def _analyze(device: str, *, n: int, hidden: int, epochs: int):
     return ac.analyze(
         data(n),
         graph=[("z", "t"), ("z", "y"), ("t", "y")],
@@ -121,7 +135,7 @@ def cpu_wheel_checks(report: Report) -> None:
 
 
 def accelerator_checks(report: Report) -> None:
-    disabled = os.environ.get("ANTECEDENT_DISABLE_DEVICE", "") not in ("", "0")
+    disabled = HIDE_DEVICE
     error = refusal("gpu")
     if disabled:
         report.check(
@@ -198,9 +212,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--expect", choices=("cpu", "accelerator"), required=True)
     parser.add_argument("--version", required=True)
+    parser.add_argument("--hide-device", action="store_true")
     parser.add_argument("--artifact-out", type=Path)
     parser.add_argument("--artifact-in", type=Path)
     args = parser.parse_args()
+    global HIDE_DEVICE
+    HIDE_DEVICE = args.hide_device
     report = Report()
     common_checks(report, args.expect, args.version)
     (cpu_wheel_checks if args.expect == "cpu" else accelerator_checks)(report)

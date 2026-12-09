@@ -8,8 +8,7 @@ selection diagrams. It contains no numerical or impossibility claim.
 Regenerate intentionally with:
 
 ```sh
-ANTECEDENT_WRITE_NOTCERT_FIXTURE="$PWD/python/tests/fixtures/transport/not_certified_v2.cbor" \
-  cargo test -p antecedent-io-core --lib negative_meta_certificate_rejects_altered_scope_and_witness
+cargo test -p antecedent-io-core --lib -- --ignored write_not_certified_fixture
 ```
 
 Python independently consumes, re-exports and consumes it again in

@@ -5,46 +5,28 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#[cfg(test)]
 use std::sync::Arc;
 
-#[cfg(test)]
 use antecedent_core::KernelPolicy;
-#[cfg(test)]
 use antecedent_core::VariableId;
-#[cfg(test)]
 use antecedent_data::CategoryDomain;
-#[cfg(test)]
 use antecedent_data::Contrast;
-#[cfg(test)]
 use antecedent_data::ContrastMatrix;
-#[cfg(test)]
 use antecedent_data::compile_contrast_matrix;
-#[cfg(test)]
 use antecedent_stats::CompiledDesign;
-#[cfg(test)]
 use antecedent_stats::ContrastCodingKind;
-#[cfg(test)]
 use antecedent_stats::DesignColumn;
-#[cfg(test)]
 use antecedent_stats::DesignColumnMap;
-#[cfg(test)]
 use antecedent_stats::DesignColumnRole;
-#[cfg(test)]
 use antecedent_stats::RecordedContrast;
-#[cfg(test)]
 use antecedent_stats::StandardizationRecord;
-#[cfg(test)]
 use antecedent_stats::StatsError;
-#[cfg(test)]
 use antecedent_stats::standardize_columns;
 
-#[cfg(test)]
 use crate::error::EstimationError;
 
 /// One covariate input for [`compile_adjustment_design`].
 #[derive(Clone, Debug)]
-#[cfg(test)]
 pub(crate) enum CovariateSpec<'a> {
     /// Continuous float column (already masked to analysis rows).
     Float {
@@ -71,7 +53,6 @@ pub(crate) enum CovariateSpec<'a> {
 /// # Errors
 ///
 /// Shape mismatches, contrast compilation failure, or empty design.
-#[cfg(test)]
 pub(crate) fn compile_adjustment_design(
     treatment: &[f64],
     covariates: &[CovariateSpec<'_>],
@@ -187,7 +168,6 @@ pub(crate) fn compile_adjustment_design(
     })
 }
 
-#[cfg(test)]
 fn coding_kind(contrast: &Contrast) -> ContrastCodingKind {
     match contrast {
         Contrast::Treatment { reference } => {
@@ -201,7 +181,6 @@ fn coding_kind(contrast: &Contrast) -> ContrastCodingKind {
     }
 }
 
-#[cfg(test)]
 fn expand_contrast_columns(
     matrix_cols: &mut Vec<Vec<f64>>,
     columns: &mut Vec<DesignColumn>,
@@ -233,7 +212,6 @@ fn expand_contrast_columns(
     Ok(())
 }
 
-#[cfg(test)]
 #[allow(
     clippy::float_cmp,
     reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"

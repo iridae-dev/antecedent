@@ -144,8 +144,14 @@ impl NeuralNetLearner {
         };
         let request = FitRequest::neural(policy, &mlp, nrows, ncols);
         let stop = || ctx.cancellation.is_cancelled();
+        let probe: &dyn antecedent_learn_burn::policy::DeviceProbe =
+            if ctx.device_access() == antecedent_core::DeviceAccess::CpuOnly {
+                &antecedent_learn_burn::policy::DisabledProbe
+            } else {
+                &SystemProbe
+            };
         let context = PolicyContext {
-            probe: &SystemProbe,
+            probe,
             device_pool: system_device_pool(),
             auto: AutoPolicy::default(),
             stop: &stop,
@@ -164,7 +170,6 @@ impl NeuralNetLearner {
             })?;
         Ok(Box::new(NeuralNetPredictor {
             model: fit.model,
-            task: self.task,
             implementation: fit.provenance.implementation_label(),
         }))
     }
@@ -172,7 +177,6 @@ impl NeuralNetLearner {
 
 struct NeuralNetPredictor {
     model: TrainedMlp,
-    task: PredictionTask,
     /// Library, device, dtype, and any fallback of the route that fit this model.
     implementation: String,
 }
@@ -194,7 +198,6 @@ impl FittedPredictor for NeuralNetPredictor {
     }
 
     fn provenance(&self) -> LearnerProvenance {
-        let _ = self.task;
         LearnerProvenance {
             spec: "neural_net".into(),
             implementation: self.implementation.clone(),

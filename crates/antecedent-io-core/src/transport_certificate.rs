@@ -567,11 +567,6 @@ mod tests {
             CertificateOutcome::NotCertified { reason: "identification_budget".into() };
         incomplete.reasoning = structural_reasoning(&incomplete.outcome);
         incomplete.variable_names = vec!["x".into(), "y".into()];
-        if let Ok(path) = std::env::var("ANTECEDENT_WRITE_NOTCERT_FIXTURE") {
-            let mut framed = b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01".to_vec();
-            framed.extend(crate::to_cbor(&(vec!["x", "y"], incomplete.export().unwrap())).unwrap());
-            std::fs::write(path, framed).unwrap();
-        }
         let stored =
             TransportCertificateWire::consume(&incomplete.export().unwrap(), limits, &ctx).unwrap();
         assert!(matches!(
@@ -580,8 +575,24 @@ mod tests {
         ));
     }
 
-    /// Also the generator of the frozen Python fixture when `ANTECEDENT_WRITE_NOTCERT_FIXTURE`
-    /// names a path.
+    /// Rewrites the frozen Python fixture from the current wire format. Run it on purpose:
+    /// `cargo test -p antecedent-io-core --lib -- --ignored write_not_certified_fixture`.
+    #[test]
+    #[ignore = "generator: rewrites python/tests/fixtures/transport/not_certified_v2.cbor"]
+    fn write_not_certified_fixture() {
+        let (wire, _limits, _ctx) = negative_meta_certificate();
+        let mut incomplete = wire;
+        incomplete.outcome =
+            CertificateOutcome::NotCertified { reason: "identification_budget".into() };
+        incomplete.reasoning = structural_reasoning(&incomplete.outcome);
+        incomplete.variable_names = vec!["x".into(), "y".into()];
+        let mut framed = b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01".to_vec();
+        framed.extend(crate::to_cbor(&(vec!["x", "y"], incomplete.export().unwrap())).unwrap());
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../python/tests/fixtures/transport/not_certified_v2.cbor");
+        std::fs::write(path, framed).unwrap();
+    }
+
     #[test]
     fn an_inconclusive_meta_certificate_is_consumed_and_never_a_negative_proof() {
         let (wire, limits, ctx) = negative_meta_certificate();
@@ -590,11 +601,6 @@ mod tests {
             CertificateOutcome::NotCertified { reason: "identification_budget".into() };
         incomplete.reasoning = structural_reasoning(&incomplete.outcome);
         incomplete.variable_names = vec!["x".into(), "y".into()];
-        if let Ok(path) = std::env::var("ANTECEDENT_WRITE_NOTCERT_FIXTURE") {
-            let mut framed = b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01".to_vec();
-            framed.extend(crate::to_cbor(&(vec!["x", "y"], incomplete.export().unwrap())).unwrap());
-            std::fs::write(path, framed).unwrap();
-        }
         let stored =
             TransportCertificateWire::consume(&incomplete.export().unwrap(), limits, &ctx).unwrap();
         assert!(matches!(

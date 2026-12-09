@@ -2277,6 +2277,8 @@ pub struct SmoothedDoseIntervalRun {
     pub replicates: Vec<(u32, Vec<f64>)>,
     /// Failed replicate count; failures withhold every interval.
     pub failures: u32,
+    /// The refusal of every failed replicate, as `(replicate, reason)` in replicate order.
+    pub failure_reasons: Vec<(u32, String)>,
 }
 
 /// The internal estimator the calibration harness measures: the pointwise joint outer
@@ -2338,24 +2340,25 @@ pub fn smoothed_dose_interval_internal(
             match run {
                 Ok((_, evaluation)) => Ok((
                     replicate,
-                    Some(evaluation.grid.iter().map(|p| p.estimate).collect::<Vec<_>>()),
+                    Ok(evaluation.grid.iter().map(|p| p.estimate).collect::<Vec<_>>()),
                 )),
                 Err(err) => {
-                    if std::env::var_os("ANTECEDENT_MEASUREMENT_DIAGNOSTIC").is_some() {
-                        eprintln!("smoothed dose bootstrap replicate {replicate}: {err}");
-                    }
                     cancelled(inner)?;
-                    Ok((replicate, None))
+                    Ok((replicate, Err(err.to_string())))
                 }
             }
         },
     )?;
     let mut replicates = Vec::new();
     let mut failures = 0u32;
-    for (replicate, values) in outcomes {
-        match values {
-            Some(values) => replicates.push((replicate, values)),
-            None => failures += 1,
+    let mut failure_reasons = Vec::new();
+    for (replicate, outcome) in outcomes {
+        match outcome {
+            Ok(values) => replicates.push((replicate, values)),
+            Err(reason) => {
+                failures += 1;
+                failure_reasons.push((replicate, reason));
+            }
         }
     }
     let mut intervals = Vec::with_capacity(query.grid.len());
@@ -2377,6 +2380,7 @@ pub fn smoothed_dose_interval_internal(
         uncertainty_reason: reason,
         replicates,
         failures,
+        failure_reasons,
     })
 }
 

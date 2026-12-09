@@ -324,7 +324,7 @@ impl DmlAte {
                     interval.level,
                 ))
             }
-            other => Err(crate::interval_construction::not_formed_by(other, "dml")),
+            _ => Err(crate::interval_construction::not_formed_by()),
         }
     }
 

@@ -74,23 +74,28 @@ macro_rules! internal_engine {
 
 mod attribution_routes;
 pub use attribution_routes::rank_root_causes;
+
+/// Re-exports the model-level attribution engines once, under the visibility a build gives
+/// them: public under `measurement-internal`, crate-private otherwise.
+macro_rules! attribution_engines {
+    ($(#[$meta:meta])* $vis:vis) => {
+        $(#[$meta])*
+        $vis use attribution_routes::{
+            anomaly_attribution, anomaly_attribution_query_with, attribute_distribution_change,
+            attribute_distribution_change_robust, attribute_feature_relevance,
+            attribute_feature_relevance_with, attribute_intrinsic_influence,
+            attribute_path_specific, attribute_paths, attribute_structure_change,
+            attribute_unit_change, mechanism_change_detection, sample_interventional_distribution,
+        };
+    };
+}
 #[cfg(feature = "measurement-internal")]
-pub use attribution_routes::{
-    anomaly_attribution, anomaly_attribution_query_with, attribute_distribution_change,
-    attribute_distribution_change_robust, attribute_feature_relevance,
-    attribute_feature_relevance_with, attribute_intrinsic_influence, attribute_path_specific,
-    attribute_paths, attribute_structure_change, attribute_unit_change, mechanism_change_detection,
-    sample_interventional_distribution,
-};
+attribution_engines!(pub);
 #[cfg(not(feature = "measurement-internal"))]
-#[allow(unused_imports, reason = "some engines are used only by calibration suites")]
-pub(crate) use attribution_routes::{
-    anomaly_attribution, anomaly_attribution_query_with, attribute_distribution_change,
-    attribute_distribution_change_robust, attribute_feature_relevance,
-    attribute_feature_relevance_with, attribute_intrinsic_influence, attribute_path_specific,
-    attribute_paths, attribute_structure_change, attribute_unit_change, mechanism_change_detection,
-    sample_interventional_distribution,
-};
+attribution_engines!(
+    #[allow(unused_imports, reason = "some engines are used only by calibration suites")]
+    pub(crate)
+);
 
 mod policy_value;
 #[cfg(feature = "measurement-internal")]

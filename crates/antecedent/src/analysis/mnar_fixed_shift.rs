@@ -34,10 +34,7 @@ fn source_error(error: antecedent_io::IoError) -> CausalError {
 #[derive(Clone)]
 pub struct PreparedMnarFixedShift {
     source: Arc<FixedShiftSource>,
-    #[cfg_attr(
-        not(any(test, feature = "measurement-internal")),
-        allow(dead_code, reason = "only native replay and the calibration harness read it")
-    )]
+    #[cfg(any(test, feature = "measurement-internal"))]
     program: FixedShiftProgram,
     lowered: Arc<LoweredProgram>,
     _lease: Arc<antecedent_core::execution::AdmissionLease>,
@@ -66,7 +63,13 @@ impl Study {
             }
             other => CausalError::Resource { message: other.to_string() },
         })?;
+        // The compiled program is retained only where native replay and the calibration
+        // harness read it; every build still refuses a source that does not compile.
+        #[cfg(any(test, feature = "measurement-internal"))]
         let program = FixedShiftProgram::compile(&source)
+            .map_err(|e| CausalError::Compile { message: e.to_string() })?;
+        #[cfg(not(any(test, feature = "measurement-internal")))]
+        FixedShiftProgram::compile(&source)
             .map_err(|e| CausalError::Compile { message: e.to_string() })?;
         let lowered = crate::analysis::lowering::mnar_fixed_shift::lower(&source)?;
         let expected = source
@@ -79,6 +82,7 @@ impl Study {
         }
         let prepared = PreparedMnarFixedShift {
             source: Arc::new(source),
+            #[cfg(any(test, feature = "measurement-internal"))]
             program,
             lowered: Arc::new(lowered),
             _lease: Arc::new(lease),

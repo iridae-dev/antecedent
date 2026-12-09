@@ -152,3 +152,38 @@ def test_a_declared_size_is_admitted_against_the_execution_memory_limit():
     with pytest.raises(ValueError, match="not the stored ranking") as parsed:
         Execution()._call(_native.project_winning_design, rows)
     assert "too large" not in str(parsed.value)
+
+
+def test_device_selects_cpu_only_and_is_validated():
+    from antecedent.errors import CausalValueError
+    from antecedent.estimators import DML
+    from antecedent.learners import Logistic, NeuralNet
+
+    assert Execution().device is None
+    assert Execution(device="auto") != Execution(device="cpu")
+    with pytest.raises(CausalValueError, match="device"):
+        Execution(device="gpu")  # type: ignore[arg-type]
+
+    rng = np.random.default_rng(19)
+    z = rng.normal(size=160)
+    t = rng.binomial(1, 0.5, size=160).astype(float)
+    data = {"z": z, "t": t, "y": 2.0 * t + z + rng.normal(size=160) * 0.3}
+
+    def run():
+        return ant.analyze(
+            data,
+            graph=[("z", "t"), ("z", "y"), ("t", "y")],
+            query=ant.AverageEffect(treatment="t", outcome="y"),
+            estimator=DML(
+                outcome=NeuralNet(hidden=4, epochs=3, learning_rate=0.01, device="auto"),
+                treatment=Logistic(),
+                folds=2,
+            ),
+            bootstrap=0,
+            refute=False,
+            seed=3,
+        )
+
+    result = Execution(device="cpu")._call(run)
+    labels = {i for spec, i, _ in result.estimate.learner_provenance if spec == "neural_net"}
+    assert labels and all("wgpu" not in label for label in labels)

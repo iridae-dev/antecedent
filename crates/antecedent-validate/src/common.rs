@@ -125,10 +125,9 @@ pub trait EffectRefit: std::fmt::Debug {
     /// this refitter has no aligned-row evaluation.
     fn prepare_aligned(
         &self,
-        data: &TabularData,
-        ctx: &ExecutionContext,
+        _data: &TabularData,
+        _ctx: &ExecutionContext,
     ) -> Option<Result<AlignedRefit, ValidationError>> {
-        let _ = (data, ctx);
         None
     }
 

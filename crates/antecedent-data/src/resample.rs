@@ -22,7 +22,6 @@ use antecedent_kernels::{fill_bayesian_bootstrap_weights, unbiased_index};
 use crate::dataset::TimeSeriesData;
 use crate::error::DataError;
 use crate::global_index::GlobalId;
-use crate::split::TemporalRandomPolicy;
 use crate::storage::OwnedColumnarStorage;
 use crate::table::TableView;
 

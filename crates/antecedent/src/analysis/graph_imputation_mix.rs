@@ -10,7 +10,7 @@ use antecedent_estimate::bayesian::CausalPosterior;
 use antecedent_estimate::{EnvelopeOptions, GraphEffectDraws, aggregate_effect_envelope};
 use antecedent_prob::{GraphIdentFlag, InferenceDiagnostics, WeightedGraphSamples};
 
-/// Why a graph was not included. Failed and skipped are deliberately not identification flags.
+/// Why a graph was not included. A failure is deliberately not an identification flag.
 #[derive(Clone, Debug)]
 pub(crate) enum AtomOutcome {
     Identified {
@@ -23,10 +23,6 @@ pub(crate) enum AtomOutcome {
     Failed {
         reason: String,
     },
-    #[allow(dead_code, reason = "the candidate refuses skipped mass and tests that boundary")]
-    Skipped {
-        reason: String,
-    },
 }
 
 /// One exact graph mask and its execution outcome, under the completed-table BIC weights.
@@ -37,15 +33,32 @@ pub(crate) struct AtomOutcomeRecord {
     pub(crate) outcome: AtomOutcome,
 }
 
-/// A bounded refusal retains both numerical-failure and skipped masses, with original reasons.
+/// A bounded refusal retains the numerical-failure mass, with the original reasons.
 #[derive(Debug)]
-#[allow(dead_code, reason = "reasons are asserted through Debug by the mixing oracle tests")]
 pub(crate) enum MixError {
     Invalid(&'static str),
-    Unavailable { failed_mass: f64, skipped_mass: f64, reasons: Vec<(u64, String)> },
+    Unavailable { failed_mass: f64, reasons: Vec<(u64, String)> },
     Cancelled,
     Resource(String),
     Estimation(String),
+}
+
+impl std::fmt::Display for MixError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Invalid(message) => write!(f, "invalid mixture: {message}"),
+            Self::Unavailable { failed_mass, reasons } => {
+                write!(f, "mixture unavailable: failed mass {failed_mass}")?;
+                for (mask, reason) in reasons {
+                    write!(f, "; graph {mask}: {reason}")?;
+                }
+                Ok(())
+            }
+            Self::Cancelled => f.write_str("mixture cancelled"),
+            Self::Resource(message) => write!(f, "mixture resource: {message}"),
+            Self::Estimation(message) => write!(f, "mixture estimation: {message}"),
+        }
+    }
 }
 
 /// The output holds its memory admission lease for as long as its posterior is retained.
@@ -55,7 +68,7 @@ pub(crate) struct MixedGraphTable {
 }
 
 /// Reuse the native envelope's exact moment-matched graph-mixture algorithm. The bounded first
-/// cell refuses failed or skipped graphs rather than misclassifying them as unidentified.
+/// cell refuses failed graphs rather than misclassifying them as unidentified.
 /// True non-identification is carried as its own mass by the envelope. The supplied atoms must
 /// be native child executions, not caller-constructed distribution claims.
 #[allow(
@@ -75,7 +88,6 @@ pub(crate) fn mix_completed_table(
     let mut keys = BTreeSet::new();
     let mut total = 0.0;
     let mut failed_mass = 0.0;
-    let mut skipped_mass = 0.0;
     let mut reasons = Vec::new();
     let mut value_count: u64 = 0;
     let mut draw_count = None;
@@ -108,20 +120,13 @@ pub(crate) fn mix_completed_table(
                 failed_mass += atom.weight;
                 reasons.push((atom.graph_mask, reason.clone()));
             }
-            AtomOutcome::Skipped { reason } => {
-                if reason.len() > 512 {
-                    return Err(MixError::Invalid("skip reason exceeds bound"));
-                }
-                skipped_mass += atom.weight;
-                reasons.push((atom.graph_mask, reason.clone()));
-            }
         }
     }
     if (total - 1.0).abs() > 1e-12 {
         return Err(MixError::Invalid("weights are not normalized"));
     }
-    if failed_mass > 0.0 || skipped_mass > 0.0 {
-        return Err(MixError::Unavailable { failed_mass, skipped_mass, reasons });
+    if failed_mass > 0.0 {
+        return Err(MixError::Unavailable { failed_mass, reasons });
     }
     // Account for child draw copies, mixture/sample workspaces, per-atom metadata and output.
     let bytes = value_count
@@ -160,8 +165,8 @@ pub(crate) fn mix_completed_table(
             AtomOutcome::Unidentified => flags.push(GraphIdentFlag::Unidentified),
             // Zero-weight failures are still refused below: no missing native execution is
             // silently made into an identification verdict.
-            AtomOutcome::Failed { .. } | AtomOutcome::Skipped { .. } => {
-                return Err(MixError::Unavailable { failed_mass, skipped_mass, reasons });
+            AtomOutcome::Failed { .. } => {
+                return Err(MixError::Unavailable { failed_mass, reasons });
             }
         }
     }
@@ -232,15 +237,12 @@ mod tests {
             },
         ];
         match mix_completed_table(&atoms, &ctx) {
-            Err(MixError::Unavailable { failed_mass, skipped_mass, reasons }) => {
+            Err(MixError::Unavailable { failed_mass, reasons }) => {
                 assert!((failed_mass - 0.2).abs() < 1e-12);
-                assert!(skipped_mass.abs() < f64::EPSILON);
                 assert_eq!(reasons, vec![(3, "fit failed".into())]);
             }
             _ => panic!("failed atom must refuse as failed"),
         }
-        atoms[2].outcome = AtomOutcome::Skipped { reason: "budget".into() };
-        assert!(matches!(mix_completed_table(&atoms, &ctx), Err(MixError::Unavailable { .. })));
         atoms[2].outcome = AtomOutcome::Unidentified;
         atoms[2].graph_mask = 2;
         assert!(matches!(mix_completed_table(&atoms, &ctx), Err(MixError::Invalid(_))));

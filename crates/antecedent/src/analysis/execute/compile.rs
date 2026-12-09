@@ -40,8 +40,7 @@ use super::{
     validate_static_pair,
 };
 use crate::analysis::conditional_admg::{
-    FrequentistAdmgConditional, compile_temporal_admg_conditional_bayesian,
-    compile_temporal_admg_conditional_frequentist,
+    CONDITIONAL_ESTIMATOR, CONDITIONAL_IDENTIFIER, check_temporal_admg_conditional,
 };
 
 #[cfg(test)]

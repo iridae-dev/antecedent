@@ -65,6 +65,7 @@ pub mod cyclic_gaussian_functional;
 pub mod cyclic_gradient;
 pub mod cyclic_likelihood;
 mod cyclic_optim;
+#[cfg(test)]
 mod design_compile;
 pub mod design_width;
 pub mod dml;
@@ -297,9 +298,9 @@ pub use bayesian::{
 };
 pub use causal_forest::CausalForest;
 pub use cell_aipw::{
-    CellSaturatedAipw, CellScoreSpec, ContinuousCellSpec, MAX_JOINT_BINARY, POINT_CDE_UNSUPPORTED,
-    SharedCellInputs, cell_minus_control_contrast, contrast_named, family_cell_contrast,
-    interaction_contrast,
+    CellContrastSpec, CellSaturatedAipw, CellScoreSpec, ContinuousCellSpec, MAX_JOINT_BINARY,
+    POINT_CDE_UNSUPPORTED, SharedCellInputs, cell_minus_control_contrast, contrast_named,
+    family_cell_contrast, interaction_contrast,
 };
 pub use cluster_dml_aipw::{
     ClusterDml, ClusterDmlReceipt, DEFAULT_MIN_CLUSTERS, DEFAULT_MIN_COMPONENTS_PER_FOLD,
@@ -381,7 +382,9 @@ pub use interference_saturation::{
 pub use interference_small_arm::{
     CLUSTER_DIRICHLET_MIN_ARM_CLUSTERS, estimate_cluster_interference_small_arm_posterior,
 };
-pub use interval_construction::{DECLARED_INTERVAL_LEVEL, DeclaredInterval, IntervalConstruction};
+pub use interval_construction::{
+    DECLARED_INTERVAL_LEVEL, DeclaredInterval, IntervalConstruction, IntervalEstimator,
+};
 pub use iv::{
     CheckedIvLowering, CheckedIvPreparation, CheckedIvProcedure, PreparedIvProblem,
     TwoStageLeastSquares, TwoStageLeastSquaresWorkspace, WaldIv,

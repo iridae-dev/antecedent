@@ -14,8 +14,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use antecedent_contract::{
     ExternalCapability, ExternalRefusal, ExternalScientificObject, ExternalTrustState,
@@ -331,75 +331,6 @@ impl std::fmt::Debug for PreparedSignal {
             .field("bound_states", &self.bound_states)
             .finish()
     }
-}
-
-/// How many prepared laws to keep for a later seal. A ranking seals the laws it
-/// just evaluated; older entries fall off so a process that evaluates without
-/// sealing does not retain every law it has ever prepared.
-const RETAINED_LAW_CAP: usize = 256;
-
-struct RetainedLaws {
-    order: VecDeque<String>,
-    by_id: HashMap<String, PreparedSignal>,
-}
-
-fn retained_laws() -> &'static Mutex<RetainedLaws> {
-    static LAWS: OnceLock<Mutex<RetainedLaws>> = OnceLock::new();
-    LAWS.get_or_init(|| Mutex::new(RetainedLaws { order: VecDeque::new(), by_id: HashMap::new() }))
-}
-
-/// Whether a context can use the process-owned signal-law memo. A constrained
-/// caller cannot transfer its scientific payload beyond its byte account.
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub(crate) enum ProcessLawReuse {
-    Allowed,
-    Bypass,
-}
-
-impl ProcessLawReuse {
-    pub(crate) fn for_context(ctx: &antecedent_core::ExecutionContext) -> Self {
-        if ctx.cache_policy.enabled
-            && ctx.cache_policy.max_bytes.is_none()
-            && ctx.admission.byte_budget() == u64::MAX
-        {
-            Self::Allowed
-        } else {
-            Self::Bypass
-        }
-    }
-}
-
-/// Remember the law `evaluate_evsi` just prepared, keyed by receipt identity.
-///
-/// The receipt identity covers the law digest. [`recall_prepared`] returns it to `seal`.
-pub(crate) fn remember_prepared(
-    prepared: &PreparedSignal,
-    ctx: &antecedent_core::ExecutionContext,
-) {
-    if ProcessLawReuse::for_context(ctx) == ProcessLawReuse::Bypass {
-        return;
-    }
-    let id = prepared.receipt.identity();
-    let mut slot = retained_laws().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some(existing) = slot.by_id.get_mut(&id) {
-        *existing = prepared.clone();
-        return;
-    }
-    while slot.order.len() >= RETAINED_LAW_CAP {
-        if let Some(old) = slot.order.pop_front() {
-            slot.by_id.remove(&old);
-        } else {
-            break;
-        }
-    }
-    slot.order.push_back(id.clone());
-    slot.by_id.insert(id, prepared.clone());
-}
-
-/// The prepared law whose receipt identity is `identity`, if it is still retained.
-pub(crate) fn recall_prepared(identity: &str) -> Option<PreparedSignal> {
-    let slot = retained_laws().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    slot.by_id.get(identity).cloned()
 }
 
 /// Candidate-specific predictive observation law and posterior update.

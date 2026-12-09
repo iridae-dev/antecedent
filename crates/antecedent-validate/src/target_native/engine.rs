@@ -159,9 +159,8 @@ pub trait TargetRefit {
     fn native_check(
         &self,
         kind: TargetRefuterKind,
-        ctx: &ExecutionContext,
+        _ctx: &ExecutionContext,
     ) -> Result<TargetRefutationReport, TargetRefitError> {
-        let _ = ctx;
         Err(TargetRefitError::Unsupported {
             reason: Arc::from(format!("this route has no `{}` check", kind.as_str())),
             next_attempt: Arc::from(

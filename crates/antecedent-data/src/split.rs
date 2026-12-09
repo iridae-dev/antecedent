@@ -31,35 +31,6 @@ impl TimeRange {
     }
 }
 
-/// Whether random row splits are allowed on temporal / panel / event data.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Default)]
-pub(crate) enum TemporalRandomPolicy {
-    /// Refuse random IID resampling on temporal-like data (default, §5.6).
-    #[default]
-    Refuse,
-    /// Explicit opt-in for random resampling on temporal / panel / event data.
-    #[cfg(test)]
-    Allow,
-}
-
-/// Guard applied before an IID resample of temporal data.
-///
-/// # Errors
-///
-/// When policy is [`TemporalRandomPolicy::Refuse`].
-pub(crate) fn ensure_random_allowed_on_temporal(
-    policy: TemporalRandomPolicy,
-) -> Result<(), DataError> {
-    match policy {
-        #[cfg(test)]
-        TemporalRandomPolicy::Allow => Ok(()),
-        TemporalRandomPolicy::Refuse => Err(DataError::unsupported(
-            "random IID split",
-            "refused on temporal, panel or event data without explicit opt-in",
-        )),
-    }
-}
-
 /// Discovery / estimation split with a temporal gap.
 ///
 /// Layout over `0..series_len`:

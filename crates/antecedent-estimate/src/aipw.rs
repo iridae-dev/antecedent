@@ -1042,7 +1042,7 @@ impl AipwAte {
                     interval.level,
                 ))
             }
-            other => Err(crate::interval_construction::not_formed_by(other, "aipw")),
+            _ => Err(crate::interval_construction::not_formed_by()),
         }
     }
 
@@ -1671,20 +1671,6 @@ impl AipwAte {
                 AnalyticSeKind::Cluster
             });
         }
-    }
-
-    /// The recorded cross-fit seed must govern the fold plan, not only the learners.
-    ///
-    /// Production fits pass that seed into the score table. The tests still build the
-    /// seeded problem so a resample can be compared with the original.
-    #[cfg(test)]
-    fn crossfit_problem(
-        problem: &PreparedPropensityProblem,
-        ctx: &ExecutionContext,
-    ) -> PreparedPropensityProblem {
-        let mut seeded = problem.clone();
-        seeded.fold_seed = ctx.rng.master_seed();
-        seeded
     }
 
     /// `share`: whether a batch's shared nuisance cache may serve this table (the

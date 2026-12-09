@@ -9,16 +9,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "the parent inserts this module; the study facade does not call the slice yet"
-    )
-)]
-
 use std::sync::Arc;
 
+#[cfg(test)]
 use antecedent_contract::EvidencePort;
 use antecedent_core::execution::{AdmissionError, AdmissionLease};
 use antecedent_core::{
@@ -28,11 +21,17 @@ use antecedent_core::{
 use antecedent_expr::{
     Assignment, CausalExprArena, DiscreteAxis, DomainRef, ExactDiscreteLaw, ExactEvaluationLimits,
     ExactEvaluationPlan, ExactEvaluationSpec, ExactTransportData, ExprId, ExprNode,
-    FactorRequirement, FunctionalProgram, InterventionAssignment, LawOrigin, LawTolerance,
-    ProgramLimits, ProgramSchema, ProgramVariable,
+    InterventionAssignment, LawTolerance,
 };
+#[cfg(test)]
+use antecedent_expr::{
+    FactorRequirement, FunctionalProgram, LawOrigin, ProgramLimits, ProgramSchema, ProgramVariable,
+};
+#[cfg(test)]
 use antecedent_io::IoError;
+#[cfg(test)]
 use antecedent_io::exact_law_wire::ExactLawWire;
+#[cfg(test)]
 use serde::{Deserialize, Serialize};
 
 const TREATMENT: u32 = 0;
@@ -40,11 +39,15 @@ const CONFOUNDER: u32 = 1;
 const OUTCOME: u32 = 2;
 const POPULATION: &str = "study";
 /// Joint `P(t, z, y)`, last axis fastest. Counts are the frequency table.
+#[cfg(test)]
 const FREQUENCY_COUNTS: [u64; 8] = [27, 9, 3, 1, 6, 6, 3, 9];
 /// First posterior draw, denominator 16. Interventional contrast is 1/4.
+#[cfg(test)]
 const DRAW_LOW: [u64; 8] = [3, 1, 3, 1, 2, 2, 2, 2];
 /// Second posterior draw, denominator 16. Interventional contrast is 1/2.
+#[cfg(test)]
 const DRAW_HIGH: [u64; 8] = [3, 1, 3, 1, 1, 3, 1, 3];
+#[cfg(test)]
 const DRAW_WEIGHTS: [f64; 2] = [0.25, 0.75];
 const OPERATIONS: usize = 10_000;
 const DEPTH: usize = 32;
@@ -111,6 +114,7 @@ impl DiscreteInputs {
     }
 
     /// The reference table: a 64-row frequency table and two posterior draws.
+    #[cfg(test)]
     pub(crate) fn reference() -> Self {
         Self {
             counts: FREQUENCY_COUNTS,
@@ -144,6 +148,7 @@ pub(crate) enum DiscreteCell {
 
 impl DiscreteCell {
     /// Declaration order is the slice order.
+    #[cfg(test)]
     pub(crate) const ALL: [Self; 4] = [
         Self::StaticFrequentist,
         Self::StaticBayesian,
@@ -163,12 +168,14 @@ impl DiscreteCell {
     }
 
     /// Whether this cell cites the horizon-one regime.
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn is_horizon(self) -> bool {
         matches!(self, Self::HorizonOneFrequentist | Self::HorizonOneBayesian)
     }
 
     /// Stable name.
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn as_str(self) -> &'static str {
         match self {
@@ -181,6 +188,7 @@ impl DiscreteCell {
 }
 
 /// Carrier a decision still needs.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum MissingCarrier {
     /// Parameter posterior. A confidence interval is not this carrier.
@@ -189,6 +197,7 @@ pub(crate) enum MissingCarrier {
     OutcomeLaw,
 }
 
+#[cfg(test)]
 impl MissingCarrier {
     /// Stable name: `parameter_posterior` or `outcome_law`.
     #[must_use]
@@ -201,6 +210,7 @@ impl MissingCarrier {
 }
 
 /// What the decision asked the cell to score.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum DecisionDemand {
     /// Affine utility of the contrast, scored from a parameter posterior.
@@ -214,6 +224,7 @@ pub(crate) enum DecisionDemand {
 }
 
 /// Which stored world an action reads.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum DiscreteAction {
     /// Control arm, treatment level 0.
@@ -223,6 +234,7 @@ pub(crate) enum DiscreteAction {
 }
 
 /// Affine score and the carrier that produced it.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[must_use = "an affine score names the carrier that produced it"]
 pub(crate) struct ScoredDecision {
@@ -237,16 +249,23 @@ pub(crate) struct ScoredDecision {
 pub(crate) struct FittedCell {
     cell: DiscreteCell,
     effect: f64,
+    #[cfg(test)]
     active_mean: f64,
+    #[cfg(test)]
     control_mean: f64,
+    #[cfg(test)]
     origin: LawOrigin,
+    #[cfg(test)]
     port: EvidencePort,
+    #[cfg(test)]
     regime: RegimeId,
     posterior_mean: Option<f64>,
     posterior_lower: Option<f64>,
     posterior_upper: Option<f64>,
     sample_size: Option<u64>,
+    #[cfg(test)]
     outcome_levels: [i64; 2],
+    #[cfg(test)]
     active_probabilities: [f64; 2],
 }
 
@@ -264,30 +283,35 @@ impl FittedCell {
     }
 
     /// Interventional mean of the outcome at treatment 1.
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn active_mean(&self) -> f64 {
         self.active_mean
     }
 
     /// Interventional mean of the outcome at treatment 0.
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn control_mean(&self) -> f64 {
         self.control_mean
     }
 
     /// Finite-discrete law origin. Gaussian density is not an origin.
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn origin(&self) -> LawOrigin {
         self.origin
     }
 
     /// Uncertainty object. A sampling law and a parameter posterior differ.
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn port(&self) -> EvidencePort {
         self.port
     }
 
     /// Regime the expression cites.
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn regime(&self) -> RegimeId {
         self.regime
@@ -318,20 +342,14 @@ impl FittedCell {
     }
 
     /// Outcome levels in atom order.
-    #[allow(
-        dead_code,
-        reason = "the masses are stored with the fit; the facade does not read them yet"
-    )]
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn outcome_levels(&self) -> [i64; 2] {
         self.outcome_levels
     }
 
     /// Active-arm outcome masses in [`Self::outcome_levels`] order.
-    #[allow(
-        dead_code,
-        reason = "the masses are stored with the fit; the facade does not read them yet"
-    )]
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn active_probabilities(&self) -> [f64; 2] {
         self.active_probabilities
@@ -344,6 +362,7 @@ impl FittedCell {
     /// risk is refused and names [`MissingCarrier::OutcomeLaw`]. A posterior
     /// request on a cell that has no posterior names
     /// [`MissingCarrier::ParameterPosterior`].
+    #[cfg(test)]
     pub(crate) fn decide(&self, demand: DecisionDemand) -> Result<ScoredDecision, MissingCarrier> {
         match demand {
             DecisionDemand::AffinePosterior { slope, intercept } => {
@@ -361,6 +380,7 @@ impl FittedCell {
 }
 
 /// Static adjustment and its horizon-one citation.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[must_use = "compare both horizons with the hand discrete expectation"]
 pub(crate) struct FunctionalMatch {
@@ -379,6 +399,7 @@ pub(crate) struct FunctionalMatch {
 }
 
 /// Budgets the exact plan actually used, and the atoms those budgets admitted.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[must_use = "the bound is what stops enumeration"]
 pub(crate) struct EnumerationBound {
@@ -393,6 +414,7 @@ pub(crate) struct EnumerationBound {
 }
 
 /// Result of [`FiniteDiscreteSlice::utility_change`].
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[must_use = "a utility change reports the carrier and that planning was not repeated"]
 pub(crate) struct UtilityReplay {
@@ -405,6 +427,7 @@ pub(crate) struct UtilityReplay {
 }
 
 /// Result of [`FiniteDiscreteSlice::action_change`].
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[must_use = "an action change reports the stored world mean"]
 pub(crate) struct ActionReplay {
@@ -415,6 +438,7 @@ pub(crate) struct ActionReplay {
 }
 
 /// Exported frequentist cell: the joint law and the planned outcome atoms.
+#[cfg(test)]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[must_use = "a loaded export is the complete frequentist result"]
@@ -441,13 +465,20 @@ pub(crate) struct ExportedDiscreteResult {
 #[must_use = "read the four cells before discarding the slice"]
 pub(crate) struct FiniteDiscreteSlice {
     cells: [FittedCell; 4],
+    #[cfg(test)]
     functional: FunctionalMatch,
+    #[cfg(test)]
     static_program: FunctionalProgram,
+    #[cfg(test)]
     horizon_program: FunctionalProgram,
+    #[cfg(test)]
     static_kinds: Vec<String>,
+    #[cfg(test)]
     horizon_kinds: Vec<String>,
+    #[cfg(test)]
     frequency: ExactDiscreteLaw,
     plan_compilations: u64,
+    #[cfg(test)]
     enumeration: EnumerationBound,
 }
 
@@ -461,12 +492,14 @@ impl FiniteDiscreteSlice {
     }
 
     /// Static and horizon-one citations of the adjustment.
+    #[cfg(test)]
     #[must_use = "the match is the comparison of the two horizons"]
     pub(crate) const fn functional(&self) -> FunctionalMatch {
         self.functional
     }
 
     /// Factors the checked program will request at this horizon.
+    #[cfg(test)]
     #[must_use = "the factors are what the exact plan binds"]
     pub(crate) fn factors(&self, cell: DiscreteCell) -> &[FactorRequirement] {
         if cell.is_horizon() {
@@ -477,6 +510,7 @@ impl FiniteDiscreteSlice {
     }
 
     /// Expression node kinds for this cell's horizon.
+    #[cfg(test)]
     #[must_use]
     pub(crate) fn expression_kinds(&self, cell: DiscreteCell) -> &[String] {
         if cell.is_horizon() { &self.horizon_kinds } else { &self.static_kinds }
@@ -489,12 +523,14 @@ impl FiniteDiscreteSlice {
     }
 
     /// Operation, depth, and support budgets, with the admitted atom count.
+    #[cfg(test)]
     #[must_use = "enumeration is only valid inside this bound"]
     pub(crate) const fn enumeration(&self) -> EnumerationBound {
         self.enumeration
     }
 
     /// Score `demand` from a cell. Does not plan again.
+    #[cfg(test)]
     pub(crate) fn utility_change(
         &self,
         cell: DiscreteCell,
@@ -509,6 +545,7 @@ impl FiniteDiscreteSlice {
     }
 
     /// Read a stored arm. Does not plan again.
+    #[cfg(test)]
     #[must_use = "the chosen arm is read from the stored plan"]
     pub(crate) fn action_change(&self, cell: DiscreteCell, action: DiscreteAction) -> ActionReplay {
         let fitted = self.cell(cell);
@@ -524,6 +561,7 @@ impl FiniteDiscreteSlice {
     /// # Errors
     ///
     /// JSON encoding failed.
+    #[cfg(test)]
     pub(crate) fn export_static_frequentist(&self) -> Result<Vec<u8>, crate::CausalError> {
         let fitted = self.cell(DiscreteCell::StaticFrequentist);
         let exported = ExportedDiscreteResult {
@@ -550,6 +588,7 @@ impl FiniteDiscreteSlice {
 /// # Errors
 ///
 /// `name` is not a finite-discrete origin.
+#[cfg(test)]
 pub(crate) fn finite_discrete_origin(name: &str) -> Result<LawOrigin, &'static str> {
     if name == "gaussian" || name == "linear_gaussian" {
         return Err("gaussian evidence is not a finite-discrete law");
@@ -565,6 +604,7 @@ pub(crate) fn finite_discrete_origin(name: &str) -> Result<LawOrigin, &'static s
 /// # Errors
 ///
 /// `bytes` is not that export.
+#[cfg(test)]
 pub(crate) fn load_exported(bytes: &[u8]) -> Result<ExportedDiscreteResult, crate::CausalError> {
     serde_json::from_slice(bytes)
         .map_err(|err| crate::CausalError::Serialization(IoError::Convert(err.to_string())))
@@ -576,6 +616,7 @@ pub(crate) fn load_exported(bytes: &[u8]) -> Result<ExportedDiscreteResult, crat
 ///
 /// The export, the law, or the exact plan is refused, or the route budget
 /// or cancellation stops evaluation.
+#[cfg(test)]
 pub(crate) fn effect_of_exported_law(
     bytes: &[u8],
     ctx: &ExecutionContext,
@@ -595,6 +636,7 @@ pub(crate) fn effect_of_exported_law(
 ///
 /// The exact plan refuses the budgets or the frequency law, or the route
 /// budget or cancellation stops evaluation.
+#[cfg(test)]
 pub(crate) fn enumerated_atoms(
     limits: ExactEvaluationLimits,
     support_rows: usize,
@@ -616,6 +658,7 @@ pub(crate) fn enumerated_atoms(
 ///
 /// A law or the exact plan refuses, or the route budget or cancellation
 /// stops evaluation.
+#[cfg(test)]
 pub(crate) fn finite_discrete_slice(
     ctx: &ExecutionContext,
 ) -> Result<FiniteDiscreteSlice, crate::CausalError> {
@@ -640,9 +683,13 @@ pub(crate) fn finite_discrete_slice_over(
         fit_horizon(&HorizonRequest::static_frame(), inputs, ctx, &mut plan_compilations)?;
     let horizon_fit =
         fit_horizon(&HorizonRequest::horizon_frame(), inputs, ctx, &mut plan_compilations)?;
+    #[cfg(test)]
     let static_kinds = expression_kinds(&static_fit.program)?;
+    #[cfg(test)]
     let horizon_kinds = expression_kinds(&horizon_fit.program)?;
+    #[cfg(test)]
     let frequentist = static_fit.frequentist;
+    #[cfg(test)]
     let horizon = horizon_fit.frequentist;
     Ok(FiniteDiscreteSlice {
         cells: [
@@ -651,6 +698,7 @@ pub(crate) fn finite_discrete_slice_over(
             horizon_fit.frequentist,
             horizon_fit.bayesian,
         ],
+        #[cfg(test)]
         functional: FunctionalMatch {
             static_horizon: None,
             horizon_steps: 1,
@@ -659,12 +707,18 @@ pub(crate) fn finite_discrete_slice_over(
             same_shape: static_kinds == horizon_kinds,
             identities_differ: frequentist.regime != horizon.regime,
         },
+        #[cfg(test)]
         static_program: static_fit.program,
+        #[cfg(test)]
         horizon_program: horizon_fit.program,
+        #[cfg(test)]
         static_kinds,
+        #[cfg(test)]
         horizon_kinds,
+        #[cfg(test)]
         frequency: static_fit.frequency,
         plan_compilations,
+        #[cfg(test)]
         enumeration: EnumerationBound {
             operations: OPERATIONS,
             depth: DEPTH,
@@ -783,19 +837,24 @@ impl HorizonRequest {
 struct HorizonFit {
     frequentist: FittedCell,
     bayesian: FittedCell,
+    #[cfg(test)]
     program: FunctionalProgram,
+    #[cfg(test)]
     frequency: ExactDiscreteLaw,
 }
 
 struct WorldMeans {
     active: f64,
     control: f64,
+    #[cfg(test)]
     active_probabilities: [f64; 2],
+    #[cfg(test)]
     outcome_levels: [i64; 2],
 }
 
 struct AtomLaw {
     mean: f64,
+    #[cfg(test)]
     probabilities: [f64; 2],
     levels: [i64; 2],
 }
@@ -829,50 +888,45 @@ fn fit_horizon(
         )?);
     }
     let weights: Vec<f64> = inputs.draws.iter().map(|draw| draw.weight).collect();
+    #[cfg(test)]
     let program = program(arena, root)?;
     let sample_size = table_total(&inputs.counts)?;
     Ok(HorizonFit {
-        frequentist: frequentist_cell(
-            request.frequentist,
-            request.regime,
-            &frequentist_means,
-            sample_size,
-        ),
-        bayesian: bayesian_cell(request.bayesian, request.regime, &draws, &weights),
+        frequentist: frequentist_cell(request, &frequentist_means, sample_size),
+        bayesian: bayesian_cell(request, &draws, &weights),
+        #[cfg(test)]
         program,
+        #[cfg(test)]
         frequency,
     })
 }
 
-fn frequentist_cell(
-    cell: DiscreteCell,
-    regime: RegimeId,
-    means: &WorldMeans,
-    sample_size: u64,
-) -> FittedCell {
+fn frequentist_cell(request: &HorizonRequest, means: &WorldMeans, sample_size: u64) -> FittedCell {
     FittedCell {
-        cell,
+        cell: request.frequentist,
         effect: means.active - means.control,
+        #[cfg(test)]
         active_mean: means.active,
+        #[cfg(test)]
         control_mean: means.control,
+        #[cfg(test)]
         origin: LawOrigin::EmpiricalPlugin,
+        #[cfg(test)]
         port: EvidencePort::SamplingLaw,
-        regime,
+        #[cfg(test)]
+        regime: request.regime,
         posterior_mean: None,
         posterior_lower: None,
         posterior_upper: None,
         sample_size: Some(sample_size),
+        #[cfg(test)]
         outcome_levels: means.outcome_levels,
+        #[cfg(test)]
         active_probabilities: means.active_probabilities,
     }
 }
 
-fn bayesian_cell(
-    cell: DiscreteCell,
-    regime: RegimeId,
-    draws: &[WorldMeans],
-    weights: &[f64],
-) -> FittedCell {
+fn bayesian_cell(request: &HorizonRequest, draws: &[WorldMeans], weights: &[f64]) -> FittedCell {
     let mix = |pick: &dyn Fn(&WorldMeans) -> f64| -> f64 {
         weights.iter().zip(draws).map(|(weight, means)| weight * pick(means)).sum()
     };
@@ -882,18 +936,25 @@ fn bayesian_cell(
     let posterior_mean: f64 =
         weights.iter().zip(&contrasts).map(|(weight, value)| weight * value).sum();
     FittedCell {
-        cell,
+        cell: request.bayesian,
         effect: active - control,
+        #[cfg(test)]
         active_mean: active,
+        #[cfg(test)]
         control_mean: control,
+        #[cfg(test)]
         origin: LawOrigin::BayesianPosterior,
+        #[cfg(test)]
         port: EvidencePort::ParameterPosterior,
-        regime,
+        #[cfg(test)]
+        regime: request.regime,
         posterior_mean: Some(posterior_mean),
         posterior_lower: Some(weighted_quantile(&contrasts, weights, POSTERIOR_TAIL)),
         posterior_upper: Some(weighted_quantile(&contrasts, weights, 1.0 - POSTERIOR_TAIL)),
         sample_size: None,
+        #[cfg(test)]
         outcome_levels: draws[0].outcome_levels,
+        #[cfg(test)]
         active_probabilities: [
             mix(&|means| means.active_probabilities[0]),
             mix(&|means| means.active_probabilities[1]),
@@ -932,7 +993,9 @@ fn contrast(
     Ok(WorldMeans {
         active: active.mean,
         control: control.mean,
+        #[cfg(test)]
         active_probabilities: active.probabilities,
+        #[cfg(test)]
         outcome_levels: active.levels,
     })
 }
@@ -970,8 +1033,12 @@ fn plan_world(
     }
     let mean = distribution.mean(variable(OUTCOME)).map_err(crate::CausalError::from)?;
     let levels = [outcome_level(&distribution.atoms[0])?, outcome_level(&distribution.atoms[1])?];
-    let probabilities = [distribution.probabilities[0], distribution.probabilities[1]];
-    Ok(AtomLaw { mean, probabilities, levels })
+    Ok(AtomLaw {
+        mean,
+        #[cfg(test)]
+        probabilities: [distribution.probabilities[0], distribution.probabilities[1]],
+        levels,
+    })
 }
 
 /// An exact plan's refusal, or the cancellation that stopped it: a plan that observes a
@@ -1021,6 +1088,7 @@ fn distribution(
     })
 }
 
+#[cfg(test)]
 fn program(arena: CausalExprArena, root: ExprId) -> Result<FunctionalProgram, crate::CausalError> {
     let schema = ProgramSchema::new([
         (variable(TREATMENT), ProgramVariable { name: Arc::from("treatment") }),
@@ -1031,6 +1099,7 @@ fn program(arena: CausalExprArena, root: ExprId) -> Result<FunctionalProgram, cr
         .map_err(crate::CausalError::from)
 }
 
+#[cfg(test)]
 fn expression_kinds(program: &FunctionalProgram) -> Result<Vec<String>, crate::CausalError> {
     let arena = program.arena();
     let mut kinds = Vec::with_capacity(arena.len());
@@ -1179,6 +1248,7 @@ fn limits() -> ExactEvaluationLimits {
     ExactEvaluationLimits { operations: OPERATIONS, depth: DEPTH }
 }
 
+#[cfg(test)]
 fn score(slope: f64, location: f64, intercept: f64, carrier: EvidencePort) -> ScoredDecision {
     ScoredDecision { value: slope.mul_add(location, intercept), carrier }
 }

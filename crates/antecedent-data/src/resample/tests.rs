@@ -146,7 +146,7 @@ fn bayesian_bootstrap_rejects_index_fill() {
 }
 
 #[test]
-fn iid_plans_are_refused_on_time_series_without_opt_in() {
+fn iid_plans_are_refused_on_time_series() {
     let data = float_series(30, 1);
     let mut idx = Vec::new();
     for plan in [ResamplingPlan::IidBootstrap, ResamplingPlan::BayesianBootstrap] {
@@ -159,16 +159,6 @@ fn iid_plans_are_refused_on_time_series_without_opt_in() {
             ),
             "{plan:?}: {error:?}"
         );
-        let out = resample_timeseries_with_policy(
-            &data,
-            plan,
-            None,
-            &mut rng,
-            &mut idx,
-            TemporalRandomPolicy::Allow,
-        )
-        .unwrap();
-        assert_eq!(out.row_count(), 30);
     }
 }
 

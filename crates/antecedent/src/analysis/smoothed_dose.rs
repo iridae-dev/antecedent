@@ -79,6 +79,13 @@ impl SmoothedDoseInterval {
         self.run.uncertainty_reason.as_deref()
     }
 
+    /// The refusal of every failed bootstrap replicate, as `(replicate, reason)` in replicate
+    /// order; empty when every replicate succeeded.
+    #[must_use]
+    pub fn failure_reasons(&self) -> &[(u32, String)] {
+        &self.run.failure_reasons
+    }
+
     /// Successful replicate estimates, one per grid dose, in replicate order.
     #[must_use]
     pub fn replicates(&self) -> &[(u32, Vec<f64>)] {

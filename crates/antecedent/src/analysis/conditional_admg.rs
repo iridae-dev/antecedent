@@ -15,14 +15,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "the compiled objects carry typed ids that the routes read selectively; tests read all of them"
-    )
-)]
-
 use std::sync::Arc;
 
 use antecedent_core::{
@@ -41,6 +33,11 @@ use antecedent_identify::{
 
 use crate::{CausalError, EstimatorId, IdentifierId};
 
+/// Identifier of the IDC laws of an ADMG conditional effect.
+pub(crate) const CONDITIONAL_IDENTIFIER: IdentifierId = IdentifierId::GeneralId;
+/// Discrete plug-in of the identified contrast. No posterior is attached.
+pub(crate) const CONDITIONAL_ESTIMATOR: EstimatorId = EstimatorId::FunctionalEffect;
+
 /// IDC contrast of the active and control conditional laws.
 #[derive(Clone, Debug)]
 pub(crate) struct IdentifiedAdmgConditional {
@@ -53,10 +50,12 @@ pub(crate) struct IdentifiedAdmgConditional {
     /// Union of the assumptions the two IDC calls recorded.
     pub(crate) assumptions: AssumptionSet,
     /// Both laws were nonparametrically identified.
+    #[cfg(test)]
     pub(crate) status: IdentificationStatus,
 }
 
 /// Frequentist compile: plug-in evaluation of the identified contrast.
+#[cfg(test)]
 #[derive(Clone, Debug)]
 #[must_use = "a compiled conditional effect binds an estimator"]
 pub(crate) struct FrequentistAdmgConditional {
@@ -64,11 +63,12 @@ pub(crate) struct FrequentistAdmgConditional {
     pub(crate) identified: IdentifiedAdmgConditional,
 }
 
+#[cfg(test)]
 impl FrequentistAdmgConditional {
     /// Identifier of the IDC laws.
-    pub(crate) const IDENTIFIER: IdentifierId = IdentifierId::GeneralId;
+    pub(crate) const IDENTIFIER: IdentifierId = CONDITIONAL_IDENTIFIER;
     /// Discrete plug-in of the contrast. No posterior is attached.
-    pub(crate) const ESTIMATOR: EstimatorId = EstimatorId::FunctionalEffect;
+    pub(crate) const ESTIMATOR: EstimatorId = CONDITIONAL_ESTIMATOR;
 
     /// `general.id`.
     #[allow(clippy::unused_self, reason = "the compiled object is the binding; the id is fixed")]
@@ -93,9 +93,11 @@ impl FrequentistAdmgConditional {
 /// Draws reweight the empirical rows once and push the same weights through
 /// every factor of the contrast. Unobserved joint cells keep zero mass. This
 /// is the functional posterior, not `conditional.bayesian`.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct DirichletRowPosterior;
 
+#[cfg(test)]
 impl DirichletRowPosterior {
     /// Procedure id of [`antecedent_estimate::FunctionalEffect::estimate_bayesian`].
     pub(crate) const PROCEDURE: &'static str = "functional.dirichlet_row_posterior";
@@ -112,6 +114,7 @@ impl DirichletRowPosterior {
 }
 
 /// Bayesian compile: Dirichlet row-law posterior of the identified contrast.
+#[cfg(test)]
 #[derive(Clone, Debug)]
 #[must_use = "a compiled conditional posterior binds a procedure"]
 pub(crate) struct BayesianAdmgConditional {
@@ -121,9 +124,10 @@ pub(crate) struct BayesianAdmgConditional {
     pub(crate) posterior: DirichletRowPosterior,
 }
 
+#[cfg(test)]
 impl BayesianAdmgConditional {
     /// Identifier of the IDC laws. The posterior is not a second identifier.
-    pub(crate) const IDENTIFIER: IdentifierId = IdentifierId::GeneralId;
+    pub(crate) const IDENTIFIER: IdentifierId = CONDITIONAL_IDENTIFIER;
 
     /// `general.id`.
     #[allow(clippy::unused_self, reason = "the compiled object is the binding; the id is fixed")]
@@ -174,6 +178,7 @@ pub(crate) fn admg_conditional_identification(
 ///
 /// The query is not a conditional mean, a modifier is repeated, or IDC does
 /// not identify either conditional law.
+#[cfg(test)]
 pub(crate) fn compile_frequentist_admg_conditional(
     graph: &Admg,
     query: &ConditionalEffectQuery,
@@ -187,6 +192,7 @@ pub(crate) fn compile_frequentist_admg_conditional(
 ///
 /// Same as [`compile_frequentist_admg_conditional`]. A prior does not identify
 /// a law IDC refused.
+#[cfg(test)]
 pub(crate) fn compile_bayesian_admg_conditional(
     graph: &Admg,
     query: &ConditionalEffectQuery,
@@ -210,6 +216,7 @@ pub(crate) fn compile_bayesian_admg_conditional(
 ///
 /// A template whose variables repeat across lags (no contemporaneous projection exists), or
 /// anything [`compile_frequentist_admg_conditional`] refuses on the projection.
+#[cfg(test)]
 pub(crate) fn compile_temporal_admg_conditional_frequentist(
     graph: &TemporalAdmg,
     query: &ConditionalEffectQuery,
@@ -224,12 +231,29 @@ pub(crate) fn compile_temporal_admg_conditional_frequentist(
 /// # Errors
 ///
 /// As [`compile_temporal_admg_conditional_frequentist`].
+#[cfg(test)]
 pub(crate) fn compile_temporal_admg_conditional_bayesian(
     graph: &TemporalAdmg,
     query: &ConditionalEffectQuery,
 ) -> Result<BayesianAdmgConditional, CausalError> {
     let projected = graph.project_preserving_functional().map_err(CausalError::rejected)?;
     compile_bayesian_admg_conditional(&projected, query)
+}
+
+/// Check that a conditional effect on the contemporaneous projection of a temporal ADMG
+/// compiles: a mean contrast over the observed population, with pre-treatment modifiers, that
+/// IDC identifies at both levels. The plan the caller builds is then the projection's.
+///
+/// # Errors
+///
+/// A template whose variables repeat across lags (no contemporaneous projection exists), or
+/// anything the conditional identification refuses on the projection.
+pub(crate) fn check_temporal_admg_conditional(
+    graph: &TemporalAdmg,
+    query: &ConditionalEffectQuery,
+) -> Result<(), CausalError> {
+    let projected = graph.project_preserving_functional().map_err(CausalError::rejected)?;
+    identify_admg_conditional(&projected, query).map(drop)
 }
 
 fn identify_admg_conditional(
@@ -280,6 +304,7 @@ fn identify_admg_conditional(
         estimand,
         arena,
         assumptions,
+        #[cfg(test)]
         status: IdentificationStatus::NonparametricallyIdentified,
     })
 }

@@ -902,7 +902,11 @@ fn build_interval_construction(
              \"population_linear_score\", got {name:?}"
             ))
         })?;
-    if !construction.is_formed_by(estimator) {
+    let formed = antecedent::estimate::IntervalEstimator::from_name(estimator)
+        .map_or(construction == antecedent::estimate::IntervalConstruction::Default, |known| {
+            construction.is_formed_by_estimator(known)
+        });
+    if !formed {
         return Err(crate::with_reason_code(
             crate::value_err(format!(
                 "{estimator} does not form the interval construction {name:?}"

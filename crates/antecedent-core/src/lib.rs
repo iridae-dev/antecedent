@@ -110,7 +110,7 @@ pub use diagnostic::{Diagnostic, DiagnosticKind, DiagnosticSet, DiagnosticSeveri
 pub use error::SchemaError;
 pub use execution::{
     ARCH_SIMD_COMPILED, AdaptiveBootstrapBudget, AdaptiveDrawBudget, CacheBudget, CachePolicy,
-    CancellationToken, CausalRng, DEFAULT_USER_THREAD_CAP, Determinism, ExecutionContext,
+    CancellationToken, CausalRng, DEFAULT_USER_THREAD_CAP, Determinism, DeviceAccess, ExecutionContext,
     ExecutionReceipt, ExecutionRequestState, KernelPolicy, MonteCarloBudget, MonteCarloError,
     NonZeroThreadCount, Parallelism, ProgressSink, RandomizationTestLimits, RequestIdentity,
     RngFactory, StreamDomain, WeakCancellationToken, default_user_threads,

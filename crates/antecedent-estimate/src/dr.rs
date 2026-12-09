@@ -385,7 +385,7 @@ impl DrLearner {
                     interval.level,
                 ))
             }
-            other => Err(crate::interval_construction::not_formed_by(other, "dr.learner")),
+            _ => Err(crate::interval_construction::not_formed_by()),
         }
     }
 

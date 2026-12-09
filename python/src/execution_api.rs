@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use antecedent::execution::{CachePolicy, KernelPolicy, RandomizationTestLimits};
+use antecedent::execution::{CachePolicy, DeviceAccess, KernelPolicy, RandomizationTestLimits};
 use antecedent::prelude::ExecutionContext;
 use antecedent::query::TemporalMaterializationLimits;
 use pyo3::prelude::*;
@@ -91,6 +91,7 @@ pub(crate) fn apply(ctx: &mut ExecutionContext) {
         ctx.with_temporal_materialization_limits(policy.context.temporal_materialization_limits());
     *ctx = ctx.with_randomization_test_limits(policy.context.randomization_test_limits());
     ctx.kernel_policy = policy.context.kernel_policy;
+    *ctx = ctx.with_device_access(policy.context.device_access());
     if let Some(ranges) = policy.pulse_extrapolation_ranges
         && let Some(scoped) = ctx.with_pulse_extrapolation_ranges(ranges)
     {
@@ -114,7 +115,7 @@ pub(crate) struct PythonExecution {
 #[pymethods]
 impl PythonExecution {
     #[new]
-    #[pyo3(signature = (*, seed=1, threads=None, memory_bytes=None, cache="bounded", cache_bytes=Some(crate::PY_DEFAULT_CACHE_MAX_BYTES), kernel="auto", cancel=None, on_progress=None, callback_failure_capacity=crate::interrupt::DEFAULT_CALLBACK_FAILURE_CAPACITY, pulse_extrapolation_ranges=None, exposure_probability_work_limit=None, hmc_work_limit=None, composition_work_limit=None, fit_work_limit=None, exact_fit_work_limit=None, temporal_materialization_limits=None, randomization_test_max_row_visits=None, id_work_limit=None, evsi_exact_compositions=None, evsi_monte_carlo_draws=None))]
+    #[pyo3(signature = (*, seed=1, threads=None, memory_bytes=None, cache="bounded", cache_bytes=Some(crate::PY_DEFAULT_CACHE_MAX_BYTES), kernel="auto", cancel=None, on_progress=None, callback_failure_capacity=crate::interrupt::DEFAULT_CALLBACK_FAILURE_CAPACITY, pulse_extrapolation_ranges=None, exposure_probability_work_limit=None, hmc_work_limit=None, composition_work_limit=None, fit_work_limit=None, exact_fit_work_limit=None, temporal_materialization_limits=None, randomization_test_max_row_visits=None, id_work_limit=None, evsi_exact_compositions=None, evsi_monte_carlo_draws=None, device=None))]
     fn new(
         seed: u64,
         threads: Option<u32>,
@@ -136,6 +137,7 @@ impl PythonExecution {
         id_work_limit: Option<crate::bridge::Limit<u64>>,
         evsi_exact_compositions: Option<crate::bridge::Limit<u64>>,
         evsi_monte_carlo_draws: Option<crate::bridge::Limit<usize>>,
+        device: Option<&str>,
     ) -> PyResult<Self> {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let exposure_probability_work_limit =
@@ -222,6 +224,11 @@ impl PythonExecution {
                 },
                 _ => return Err(crate::value_err("kernel must be auto, scalar or portable")),
             };
+            context = context.with_device_access(match device {
+                None | Some("auto") => DeviceAccess::Auto,
+                Some("cpu") => DeviceAccess::CpuOnly,
+                Some(_) => return Err(crate::value_err("device must be auto or cpu")),
+            });
             let cancel = cancel.map(|cancel| cancel.inner);
             if let Some(cancel) = &cancel {
                 context.cancellation = cancel.clone();

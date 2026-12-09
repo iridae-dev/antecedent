@@ -2452,12 +2452,23 @@ mod scalable_cases {
 
         // A smoke run (the instrumented coverage slice) asks for a few replicates through the
         // environment; the measured run is the frozen 2,000.
-        let smoke = std::env::var("ANTECEDENT_MEASUREMENT_SMOKE").is_ok_and(|v| v == "1");
+        let smoke = match std::env::var("ANTECEDENT_MEASUREMENT_SMOKE").as_deref() {
+            Err(std::env::VarError::NotPresent) | Ok("0") => false,
+            Ok("1") => true,
+            other => panic!("ANTECEDENT_MEASUREMENT_SMOKE must be 0 or 1, got {other:?}"),
+        };
         let replicates = if smoke {
-            std::env::var("ANTECEDENT_MEASUREMENT_NSIM")
-                .ok()
-                .and_then(|v| v.parse::<u64>().ok())
-                .unwrap_or(16)
+            match std::env::var("ANTECEDENT_MEASUREMENT_NSIM") {
+                Err(std::env::VarError::NotPresent) => 16,
+                Err(error) => panic!("ANTECEDENT_MEASUREMENT_NSIM is unusable: {error}"),
+                Ok(text) => {
+                    text.parse::<u64>().ok().filter(|count| *count > 0).unwrap_or_else(|| {
+                        panic!(
+                            "ANTECEDENT_MEASUREMENT_NSIM must be a positive integer, got {text:?}"
+                        )
+                    })
+                }
+            }
         } else {
             2_000u64
         };
