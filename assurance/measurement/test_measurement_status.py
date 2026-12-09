@@ -135,6 +135,7 @@ class JudgmentTests(unittest.TestCase):
         self.reviewed = "e5" * 32
         self.checker = Mock()
         self.checker.check.return_value = {"current": False}
+        self.checker.manifests = {}
         self.checker.pass_index = {
             "pass:measurement:a": self.measurement_address, "pass:probe:a": self.probe_address,
         }
