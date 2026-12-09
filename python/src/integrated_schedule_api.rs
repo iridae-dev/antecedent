@@ -29,7 +29,11 @@ fn integrated_schedule_error(error: &antecedent::design::ScheduleBundleError) ->
             reason_code!("cancelled_no_claim"),
             antecedent::reason::reason_details::integrated_schedule::CANCELLED,
         ),
-        B::Resource(_) | B::Procedure(D::ResourceLimit) => (
+        B::Procedure(D::ResourceLimit) => (
+            reason_code!("execution_resource_limit"),
+            antecedent::reason::reason_details::integrated_schedule::RESOURCE_REFUSED,
+        ),
+        B::Resource(_) => (
             reason_code!("route_not_supported"),
             antecedent::reason::reason_details::integrated_schedule::RESOURCE_REFUSED,
         ),

@@ -615,6 +615,12 @@ pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
         {
             unsupported_py_err(e.to_string())
         }
+        // A planned computation over the caller's work limit is a resource refusal.
+        RustCausalError::Estimate(
+            e @ antecedent::estimate::EstimationError::Stats(
+                antecedent::inference::StatsError::WorkLimit { .. },
+            ),
+        ) => CausalResourceError::new_err(e.to_string()),
         RustCausalError::Estimate(e) => CausalEstimateError::new_err(e.to_string()),
         RustCausalError::Validate(e) => CausalValidateError::new_err(e.to_string()),
         RustCausalError::Discovery(e) => CausalDiscoveryError::new_err(e.to_string()),
