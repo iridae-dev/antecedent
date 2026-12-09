@@ -6,7 +6,6 @@
 //! structure, never the known-graph key; the attestation is a lookup against current records
 //! and is replayed bit for bit when it holds.
 
-#![allow(clippy::float_cmp, reason = "the declared level and replayed values are compared exactly")]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 use antecedent::analysis::sample_split_analysis::{SplitRule, discover_on_split};
 use antecedent::analysis::sample_split_effect::{
@@ -148,7 +147,7 @@ fn the_effect_is_the_adjusted_least_squares_coefficient_on_the_analysis_rows() {
     assert_eq!(estimate.adjustment_set(), &[0, 1]);
     assert_eq!(estimate.discovery_rows(), (ROWS / 2) as u64);
     assert_eq!(estimate.analysis_rows(), (ROWS / 2) as u64);
-    assert_eq!(estimate.level(), 0.95);
+    assert_eq!(estimate.level().to_bits(), 0.95_f64.to_bits());
 
     // The analysis rows the construction used: the split the facade's own discovery makes.
     let mut contract = StaticDiscoveryContract::new(

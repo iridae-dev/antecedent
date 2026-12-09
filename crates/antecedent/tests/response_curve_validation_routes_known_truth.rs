@@ -219,7 +219,9 @@ fn assert_curve_reports(label: &str, result: &StudyResult, suite: RefuteSuite) {
     assert!(report(result, "curve.random_common_cause").is_none(), "{label}");
     assert!(
         result.diagnostics.iter().any(|d| d.code.as_ref() == "refute.curve.check_not_applicable"
-            && d.message.contains("random common cause")),
+            && d.fields.iter().any(|(key, value)| {
+                key.as_ref() == "check" && value.as_ref() == "random_common_cause"
+            })),
         "{label}: the inapplicable random common cause is not stated"
     );
 }

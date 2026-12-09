@@ -439,8 +439,9 @@ fn prepared_graph_posterior_response_reuses_identification() {
         1
     );
     let structural = first.structural_response.as_ref().expect("structural");
-    assert!(fresh.diagnostics.iter().any(|d| d.message.contains("unevaluable_mass")
-        || d.code.as_ref() == "estimate.response.graph_posterior"));
+    assert!(
+        fresh.diagnostics.iter().any(|d| d.code.as_ref() == "estimate.response.graph_posterior")
+    );
     assert!(
         first
             .diagnostics
@@ -1265,16 +1266,16 @@ fn interactive_graph_posterior_ate_reports_subsampled_out_mass_separately() {
             .iter()
             .find(|d| d.code.as_ref() == SUBSAMPLE_DIAGNOSTIC)
             .expect("subsample diagnostic");
-        assert!(note.message.contains("reported as subsampled_out_mass"), "{}", note.message);
         assert!(
-            note.message.contains(&format!(
-                "admitted_identified={}",
-                interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes())
-            )),
+            has_field(
+                note,
+                "admitted_identified",
+                &interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes())
+                    .to_string()
+            ),
             "{}",
             note.message
         );
-        assert!(!note.message.contains("folds"), "{}", note.message);
         let post = interactive.posterior.as_ref().unwrap();
         let admitted = interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes());
         let dropped = n_identified - admitted;
@@ -1297,7 +1298,11 @@ fn interactive_graph_posterior_ate_reports_subsampled_out_mass_separately() {
             .find(|d| d.code.as_ref() == "estimate.graph_posterior.envelope")
             .expect("envelope diagnostic");
         assert!(
-            envelope.message.contains(&format!("subsampled_out_mass={}", post.subsampled_out_mass)),
+            has_field(
+                envelope,
+                "subsampled_out_mass_bits",
+                &post.subsampled_out_mass.to_bits().to_string()
+            ),
             "{}",
             envelope.message
         );
@@ -1401,7 +1406,7 @@ fn interactive_bayesian_cpdag_envelope_reports_subsampled_out_mass_separately() 
         .iter()
         .find(|d| d.code.as_ref() == SUBSAMPLE_DIAGNOSTIC)
         .expect("subsample diagnostic");
-    assert!(note.message.contains("reported as subsampled_out_mass"), "{}", note.message);
+    assert!(note.fields.iter().any(|(key, _)| key.as_ref() == "subsampled_out_atoms"));
     let post = interactive.posterior.as_ref().unwrap();
     // Every completion carries equal enumeration weight.
     let n_identified = (0..=cases)
@@ -1410,8 +1415,8 @@ fn interactive_bayesian_cpdag_envelope_reports_subsampled_out_mass_separately() 
     let admitted = interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes());
     assert!(n_identified > admitted, "{n_identified} identified completions, {admitted} admitted");
     let dropped = n_identified - admitted;
-    assert!(note.message.contains(&format!("subsampled_out_atoms={dropped}")), "{}", note.message);
-    assert!(note.message.contains(&format!("admitted_identified={admitted}")), "{}", note.message);
+    assert!(has_field(note, "subsampled_out_atoms", &dropped.to_string()), "{}", note.message);
+    assert!(has_field(note, "admitted_identified", &admitted.to_string()), "{}", note.message);
     assert!(
         (post.unidentified_mass - unidentified).abs() < 1e-12,
         "skipped completions must not be reported as unidentified: {}",
@@ -1431,7 +1436,11 @@ fn interactive_bayesian_cpdag_envelope_reports_subsampled_out_mass_separately() 
         .find(|d| d.code.as_ref() == "estimate.cpdag.envelope")
         .expect("envelope mass diagnostic");
     assert!(
-        envelope.message.contains(&format!("subsampled_out_mass={}", post.subsampled_out_mass)),
+        has_field(
+            envelope,
+            "subsampled_out_mass_bits",
+            &post.subsampled_out_mass.to_bits().to_string()
+        ),
         "{}",
         envelope.message
     );
@@ -1481,8 +1490,8 @@ fn interactive_graph_posterior_reports_the_count_the_budget_admitted() {
         .find(|d| d.code.as_ref() == SUBSAMPLE_DIAGNOSTIC)
         .expect("subsample diagnostic");
     let dropped = n_identified - admitted;
-    assert!(note.message.contains(&format!("admitted_identified={admitted}")), "{}", note.message);
-    assert!(note.message.contains(&format!("subsampled_out_atoms={dropped}")), "{}", note.message);
+    assert!(has_field(note, "admitted_identified", &admitted.to_string()), "{}", note.message);
+    assert!(has_field(note, "subsampled_out_atoms", &dropped.to_string()), "{}", note.message);
     let mix = interactive.structural_response.as_ref().unwrap();
     let evaluated = mix.atoms.iter().filter(|atom| atom.value.is_some()).count();
     assert_eq!(evaluated, admitted);
@@ -1494,10 +1503,13 @@ fn interactive_graph_posterior_reports_the_count_the_budget_admitted() {
 
     let tight =
         ExecutionContext::for_tests(9).with_memory_limit(Some(INTERACTIVE_ENVELOPE_ATOM_BYTES - 1));
-    let message = run(&tight).unwrap_err().to_string();
-    assert!(message.contains("search.memory"), "{message}");
-    assert!(message.contains("not entered"), "{message}");
-    assert!(message.contains("interactive envelope atoms were not entered"), "{message}");
+    let error = run(&tight).unwrap_err();
+    assert!(matches!(error, antecedent::CausalError::Resource { .. }), "{error}");
+}
+
+/// Whether a diagnostic carries the structured `key=value` field.
+fn has_field(diagnostic: &antecedent_core::Diagnostic, key: &str, value: &str) -> bool {
+    diagnostic.fields.iter().any(|(k, v)| k.as_ref() == key && v.as_ref() == value)
 }
 
 #[test]

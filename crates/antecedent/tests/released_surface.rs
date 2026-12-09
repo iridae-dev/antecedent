@@ -4,8 +4,6 @@
 //! was written against the earlier release names it, so a removed item, a changed signature or
 //! a lost auto trait stops this file compiling.
 #![allow(deprecated, reason = "the retained earlier names are what this file checks")]
-#![allow(clippy::float_cmp, reason = "exact distances between integer-valued points")]
-
 use std::panic::{RefUnwindSafe, UnwindSafe};
 use std::sync::Arc;
 

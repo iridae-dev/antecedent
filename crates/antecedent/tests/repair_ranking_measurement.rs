@@ -186,10 +186,6 @@ fn ranking_flags() -> Vec<f64> {
     ]
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
-)]
 #[doc = "antecedent-measurement-group 2029 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.caller_repair_ranking design.caller_repair_ranking.product.1 cov.repair_ranking.not_applicable.frequentist.none.l95.joint_experiment_ranks_first.v2_validation_not_applicable.enumeration"]
 #[test]
@@ -227,7 +223,8 @@ fn joint_experiment_ranks_first() {
         unidentified_mass: 0.0,
     };
     for returned in map_replicates(1, |_| ranking_flags()) {
-        let matched = returned.len() == 10 && returned.iter().all(|flag| *flag == 1.0);
+        let matched =
+            returned.len() == 10 && returned.iter().all(|flag| flag.to_bits() == 1.0_f64.to_bits());
         assert!(matched, "enumeration: {returned:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
         tally.record_exact_fixture(&returned, matched);
