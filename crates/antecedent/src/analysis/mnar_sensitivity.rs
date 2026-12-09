@@ -151,6 +151,25 @@ fn target_refusal(coordinates: &[&str]) -> MnarSensitivityError {
     }
 }
 
+/// The refusal for an average-effect result whose query declares a target population or an
+/// outcome functional, for a caller that reads the result's own query; `None` when it declares
+/// neither.
+#[doc(hidden)]
+#[must_use]
+pub fn mnar_unsupported_declared_target(
+    target_population: bool,
+    outcome_functional: bool,
+) -> Option<MnarSensitivityError> {
+    let coordinates: Vec<&str> = [
+        target_population.then_some("target population"),
+        outcome_functional.then_some("outcome functional"),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    (!coordinates.is_empty()).then(|| target_refusal(&coordinates))
+}
+
 /// The coordinates of the study's average-effect target that the arm-mean engine does not
 /// compute: it contrasts the arms coded 1 and 0 over all observed rows, as a mean, with no
 /// effect modifiers.

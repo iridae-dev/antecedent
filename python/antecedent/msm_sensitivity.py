@@ -46,10 +46,12 @@ import numpy as np
 from . import _retained
 from ._columns import coerce_fields
 from ._digest import canonical_digest
+from ._native import msm_empirical_strata as _empirical_strata
 from ._native import msm_sensitivity_artifact_run as _artifact_run
 from ._native import msm_sensitivity_run as _run
 from ._refusal import raise_refusal
 from ._validate import real
+from .execution import Execution, native_controls
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 from .joint_distribution import ScientificQuantity
 from .outcomes import require_success
@@ -67,8 +69,6 @@ __all__ = [
     "from_analysis",
 ]
 
-_DEFAULT_GRID_POINTS = 17
-_DEFAULT_TOLERANCE = 1e-10
 _ARTIFACT_ID = "msm-sensitivity"
 
 
@@ -349,9 +349,9 @@ class MsmUncertainty:
 class _Request:
     strata: tuple[MsmStratum, ...]
     lambda_max: float
-    grid_points: int
+    grid_points: int | None
     decision_threshold: float | None
-    tolerance: float
+    tolerance: float | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -552,9 +552,9 @@ def msm_ate_sensitivity(
     strata: Sequence[MsmStratum],
     lambda_max: float,
     *,
-    grid_points: int = _DEFAULT_GRID_POINTS,
+    grid_points: int | None = None,
     decision_threshold: float | None = None,
-    tolerance: float = _DEFAULT_TOLERANCE,
+    tolerance: float | None = None,
     sampling_composition: str | None = None,
 ) -> MsmResult:
     """Sharp marginal-sensitivity-model bounds of the stratified ATE over a ``Lambda`` grid.
@@ -589,14 +589,15 @@ def msm_ate_sensitivity(
     if any(not isinstance(stratum, MsmStratum) for stratum in declared):
         raise CausalTypeError("every stratum must be an MsmStratum")
     lambda_value = _real(lambda_max, "lambda_max")
-    if isinstance(grid_points, bool) or not isinstance(grid_points, int):
-        raise CausalTypeError("grid_points must be an integer")
-    if grid_points < 0:
-        raise CausalValueError("grid_points must be non-negative")
+    if grid_points is not None:
+        if isinstance(grid_points, bool) or not isinstance(grid_points, int):
+            raise CausalTypeError("grid_points must be an integer")
+        if grid_points < 0:
+            raise CausalValueError("grid_points must be non-negative")
     threshold = (
         None if decision_threshold is None else _real(decision_threshold, "decision_threshold")
     )
-    tol = _real(tolerance, "tolerance")
+    tol = None if tolerance is None else _real(tolerance, "tolerance")
     if sampling_composition is not None and not isinstance(sampling_composition, str):
         raise CausalTypeError("sampling_composition must be a string or None")
     request = _Request(declared, lambda_value, grid_points, threshold, tol)
@@ -620,9 +621,10 @@ def from_analysis(
     data: Any,
     lambda_max: float,
     adjustment: Sequence[str] | None = None,
-    grid_points: int = _DEFAULT_GRID_POINTS,
+    grid_points: int | None = None,
     decision_threshold: float | None = None,
-    tolerance: float = _DEFAULT_TOLERANCE,
+    tolerance: float | None = None,
+    execution: Execution | None = None,
 ) -> MsmResult:
     """Empirical plug-in sensitivity for a binary-treatment AverageEffect result.
 
@@ -632,7 +634,9 @@ def from_analysis(
     they are estimates of population bounds, with sampling uncertainty withheld.
     The original result selects the query and checked adjustment set; it does not
     certify that supplemental data equal its original snapshot. The new sample gets
-    its own digest. Continuous covariates require explicitly declared finite strata.
+    its own digest. Continuous covariates require explicitly declared finite strata. The
+    sample's grouping into strata, the treatment-level check and the sample's size limits are
+    Rust's; ``execution`` supplies its memory budget and cancellation.
     """
     from ._data import as_columns
     from .outcomes import require_success
@@ -681,54 +685,18 @@ def from_analysis(
     required = (query.treatment, query.outcome, *declared)
     if any(name not in table for name in required):
         raise CausalValueError(f"supplemental data require columns {required!r}")
-    sample_size = len(table[query.treatment])
-    if sample_size > 1_000_000:
-        raise CausalValueError("empirical MSM sample is limited to 1,000,000 rows")
-    if not sample_size:
-        raise CausalValueError("supplemental MSM sample must be nonempty and finite")
-    from collections import Counter
-
-    groups: dict[tuple[float, ...], tuple[Counter[float], Counter[float]]] = {}
-    for row in zip(*(table[name] for name in required), strict=True):
-        if not all(math.isfinite(float(v)) for v in row):
-            raise CausalValueError("supplemental MSM sample must be nonempty and finite")
-        treatment, outcome, *covariates = row
-        if treatment not in (query.control_level, query.active_level):
-            raise CausalValueError("MSM sample treatment must have only the declared two levels")
-        key = tuple(float(v) for v in covariates)
-        if key not in groups:
-            if len(groups) == 4096:
-                raise CausalValueError(
-                    "MSM needs at most 4096 finite strata; declare finite covariates"
-                )
-            groups[key] = (Counter(), Counter())
-        control, treated = groups[key]
-        counts = treated if treatment == query.active_level else control
-        value = float(outcome)
-        if value not in counts and len(counts) == 256:
-            raise CausalValueError(
-                "empirical MSM permits at most 256 distinct outcomes per arm/stratum"
-            )
-        counts[value] += 1
-
-    def empirical_law(counts: Counter[float]) -> OutcomeLaw:
-        support = tuple(sorted(counts))
-        total = counts.total()
-        return OutcomeLaw(support, tuple(counts[y] / total for y in support))
-
-    strata: list[MsmStratum] = []
-    for control, treated in groups.values():
-        if not control or not treated:
-            raise CausalValueError("every empirical stratum needs both treatment arms")
-        count = control.total() + treated.total()
-        strata.append(
-            MsmStratum(
-                count / sample_size,
-                treated.total() / count,
-                empirical_law(treated),
-                empirical_law(control),
-            )
+    # Rust groups the sample into its finite strata and refuses a non-finite sample, a third
+    # treatment level, a stratum missing an arm and a sample beyond its reading.
+    sample = [np.asarray(table[name], dtype=np.float64) for name in required]
+    strata = [
+        MsmStratum(mass, propensity, OutcomeLaw(tv, tp), OutcomeLaw(cv, cp))
+        for mass, propensity, tv, tp, cv, cp in _empirical_strata(
+            sample,
+            float(query.control_level),
+            float(query.active_level),
+            **native_controls(execution, cancel="cancel", memory="memory_limit_bytes"),
         )
+    ]
     calculated = msm_ate_sensitivity(
         strata,
         lambda_max,
@@ -740,9 +708,9 @@ def from_analysis(
 
     # The sample's identity is its content: the column names and every row's values, in
     # order, by dtype, shape and bytes (finite, as checked above).
-    sample = np.column_stack([np.asarray(table[name], dtype=np.float64) for name in required])
     digest = canonical_digest(
-        "antecedent.msm.empirical_sample.v2", {"columns": list(required), "rows": sample}
+        "antecedent.msm.empirical_sample.v2",
+        {"columns": list(required), "rows": np.column_stack(sample)},
     )
     return replace(
         calculated,

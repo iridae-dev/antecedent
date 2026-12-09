@@ -120,9 +120,9 @@ fn result_json(result: &MnarSensitivityResult) -> Value {
 /// result JSON or a structured refusal.
 #[pyfunction]
 #[pyo3(signature = (
-    treatment, outcome, model, loading_treated, loading_control, estimator, lower, upper,
-    grid_points, level, decisions, tolerance, covariates=Vec::new(), bootstrap_replicates=200,
-    seed=0, sampling_composition=None
+    treatment, outcome, model, loading_treated, loading_control, lower, upper, decisions,
+    estimator=None, grid_points=None, level=None, tolerance=None, covariates=Vec::new(),
+    bootstrap_replicates=None, seed=0, sampling_composition=None
 ))]
 #[doc(hidden)]
 #[allow(clippy::too_many_arguments)]
@@ -133,22 +133,25 @@ fn mnar_sensitivity_run(
     model: Option<String>,
     loading_treated: f64,
     loading_control: f64,
-    estimator: String,
     lower: f64,
     upper: f64,
-    grid_points: usize,
-    level: f64,
     decisions: Vec<(String, f64)>,
-    tolerance: f64,
+    estimator: Option<String>,
+    grid_points: Option<usize>,
+    level: Option<f64>,
+    tolerance: Option<f64>,
     covariates: Vec<Vec<f64>>,
-    bootstrap_replicates: u32,
+    bootstrap_replicates: Option<u32>,
     seed: u64,
     sampling_composition: Option<String>,
 ) -> PyResult<(Option<String>, Option<String>)> {
     detach_catch(py, move || {
-        let estimator = match MnarEstimator::from_name(&estimator) {
-            Ok(estimator) => estimator,
-            Err(error) => return Ok((None, Some(mnar_refusal(&error)))),
+        let estimator = match estimator {
+            Some(name) => match MnarEstimator::from_name(&name) {
+                Ok(estimator) => estimator,
+                Err(error) => return Ok((None, Some(mnar_refusal(&error)))),
+            },
+            None => MnarEstimator::default_for(covariates.len()),
         };
         let mechanism = match model.as_deref() {
             None => None,
@@ -172,22 +175,22 @@ fn mnar_sensitivity_run(
                 }
             },
         };
-        let spec = MnarSensitivitySpec {
-            mechanism,
-            estimator,
-            lower,
-            upper,
-            grid_points,
-            level,
-            decisions: decisions
-                .into_iter()
-                .map(|(name, threshold)| MnarDecision { name, threshold })
-                .collect(),
-            tolerance,
-            sampling_composition,
-            bootstrap_replicates,
-            seed,
-        };
+        // The library defaults (grid, level, tolerance, replicates) fill every omitted option;
+        // the placeholder mechanism of the base spec is replaced by the declared one, if any.
+        let placeholder = MnarMechanism { model: MnarModel::ALL[0], loading: ArmLoading::common() };
+        let mut spec = MnarSensitivitySpec::new(mechanism.unwrap_or(placeholder), lower, upper);
+        spec.mechanism = mechanism;
+        spec.estimator = estimator;
+        spec.grid_points = grid_points.unwrap_or(spec.grid_points);
+        spec.level = level.unwrap_or(spec.level);
+        spec.tolerance = tolerance.unwrap_or(spec.tolerance);
+        spec.bootstrap_replicates = bootstrap_replicates.unwrap_or(spec.bootstrap_replicates);
+        spec.decisions = decisions
+            .into_iter()
+            .map(|(name, threshold)| MnarDecision { name, threshold })
+            .collect();
+        spec.sampling_composition = sampling_composition;
+        spec.seed = seed;
         let views: Vec<&[f64]> = covariates.iter().map(Vec::as_slice).collect();
         Ok(
             match mnar_sensitivity(
@@ -201,7 +204,19 @@ fn mnar_sensitivity_run(
     })
 }
 
+/// The refusal of a result whose query declares a target population or an outcome functional,
+/// as structured JSON; `None` when it declares neither.
+#[pyfunction]
+fn mnar_target_refusal(target_population: bool, outcome_functional: bool) -> Option<String> {
+    antecedent::analysis::mnar_sensitivity::mnar_unsupported_declared_target(
+        target_population,
+        outcome_functional,
+    )
+    .map(|error| mnar_refusal(&error))
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(mnar_sensitivity_run, module)?)?;
+    module.add_function(wrap_pyfunction!(mnar_target_refusal, module)?)?;
     Ok(())
 }

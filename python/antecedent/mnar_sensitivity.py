@@ -42,8 +42,8 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
-from . import _reason_details
 from ._native import mnar_sensitivity_run as _run
+from ._native import mnar_target_refusal as _target_refusal
 from ._refusal import raise_refusal
 from ._validate import real
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
@@ -62,9 +62,6 @@ __all__ = [
     "mnar_ate_sensitivity",
 ]
 
-_DEFAULT_GRID_POINTS = 21
-_DEFAULT_LEVEL = 0.95
-_DEFAULT_TOLERANCE = 1e-12
 _LOADINGS: dict[str, tuple[float, float]] = {
     "common": (1.0, 1.0),
     "treated_only": (1.0, 0.0),
@@ -384,13 +381,13 @@ def mnar_ate_sensitivity(
     lower: float,
     upper: float,
     loading: str | tuple[float, float] = "common",
-    estimator: str = "difference_in_means",
-    grid_points: int = _DEFAULT_GRID_POINTS,
-    level: float = _DEFAULT_LEVEL,
+    estimator: str | None = None,
+    grid_points: int | None = None,
+    level: float | None = None,
     decisions: Mapping[str, float] | Sequence[tuple[str, float]] | None = None,
-    tolerance: float = _DEFAULT_TOLERANCE,
+    tolerance: float | None = None,
     covariates: Sequence[Any] | Mapping[str, Any] | None = None,
-    bootstrap_replicates: int = 200,
+    bootstrap_replicates: int | None = None,
     seed: int = 0,
     sampling_composition: str | None = None,
 ) -> MnarResult:
@@ -431,16 +428,19 @@ def mnar_ate_sensitivity(
     """
     if model is not None and not isinstance(model, str):
         raise CausalTypeError("model must be a string or None")
-    if not isinstance(estimator, str):
-        raise CausalTypeError("estimator must be a string")
-    if isinstance(grid_points, bool) or not isinstance(grid_points, int):
-        raise CausalTypeError("grid_points must be an integer")
-    if grid_points < 0:
-        raise CausalValueError("grid_points must be non-negative")
+    if estimator is not None and not isinstance(estimator, str):
+        raise CausalTypeError("estimator must be a string or None")
+    if grid_points is not None:
+        if isinstance(grid_points, bool) or not isinstance(grid_points, int):
+            raise CausalTypeError("grid_points must be an integer")
+        if grid_points < 0:
+            raise CausalValueError("grid_points must be non-negative")
     if sampling_composition is not None and not isinstance(sampling_composition, str):
         raise CausalTypeError("sampling_composition must be a string or None")
     treated_loading, control_loading = _loading(loading)
     for name, value in (("bootstrap_replicates", bootstrap_replicates), ("seed", seed)):
+        if value is None and name == "bootstrap_replicates":
+            continue
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise CausalTypeError(f"{name} must be a non-negative integer")
     text, refusal = _run(
@@ -449,17 +449,17 @@ def mnar_ate_sensitivity(
         model,
         treated_loading,
         control_loading,
-        estimator,
         _real(lower, "lower"),
         _real(upper, "upper"),
-        grid_points,
-        _real(level, "level"),
         _decisions(decisions),
-        _real(tolerance, "tolerance"),
-        _covariate_columns(covariates),
-        bootstrap_replicates,
-        seed,
-        sampling_composition,
+        estimator=estimator,
+        grid_points=grid_points,
+        level=None if level is None else _real(level, "level"),
+        tolerance=None if tolerance is None else _real(tolerance, "tolerance"),
+        covariates=_covariate_columns(covariates),
+        bootstrap_replicates=bootstrap_replicates,
+        seed=seed,
+        sampling_composition=sampling_composition,
     )
     raise_refusal(refusal, MnarSensitivityRefusal)
     if text is None:  # pragma: no cover - the native contract
@@ -487,7 +487,7 @@ def from_analysis(
     full-population difference of arm means; ``data`` is the table whose outcome column holds the missing
     values (``None`` or NaN). With a non-empty adjustment set the default estimator is
     ``"aipw"`` on the adjustment set as covariates; with an empty one it is
-    ``"difference_in_means"``. This is the route a ``missing_not_at_random`` imputation
+    ``"difference_in_means"`` (Rust chooses by the covariates it receives). This is the route a ``missing_not_at_random`` imputation
     declaration is refused toward. Remaining ``options`` are those of
     :func:`mnar_ate_sensitivity`.
 
@@ -507,26 +507,12 @@ def from_analysis(
     if not result.identification:
         raise CausalValueError("MNAR from_analysis requires a point-identified adjustment query")
     query = result.query
-    refused = [
-        name
-        for name, value in (
-            ("target population", query.target_population),
-            ("outcome functional", query.outcome_functional),
-        )
-        if value is not None
-    ]
-    if refused:
-        raise MnarSensitivityRefusal(
-            {
-                "code": "route_not_supported",
-                "detail": _reason_details.mnar_sensitivity.UNSUPPORTED_TARGET,
-                "message": (
-                    "the sensitivity analysis computes the full-population difference of arm "
-                    f"means; the query declares a {' and a '.join(refused)}"
-                ),
-                "offending": ", ".join(refused),
-            }
-        )
+    raise_refusal(
+        _target_refusal(
+            query.target_population is not None, query.outcome_functional is not None
+        ),
+        MnarSensitivityRefusal,
+    )
     adjustment = tuple(result.identification.adjustment_set)
     names, columns = as_columns(data)
     table = dict(zip(names, columns, strict=True))
@@ -546,7 +532,7 @@ def from_analysis(
         model=model,
         lower=lower,
         upper=upper,
-        estimator=estimator or ("aipw" if adjustment else "difference_in_means"),
+        estimator=estimator,
         covariates=[table[name] for name in adjustment] or None,
         **options,
     )
