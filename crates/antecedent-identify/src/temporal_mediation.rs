@@ -585,6 +585,7 @@ impl TemporalMediationIdentifier {
     /// on the union is valid for the two-equation product only when these
     /// additional parents are not descendants of the treatment or mediator.
     /// Treatment-induced intermediate variables require a larger path model.
+    #[doc(hidden)]
     pub fn adjustment_nodes(
         template: &TemporalDag,
         query: &MediationQuery,
@@ -596,6 +597,7 @@ impl TemporalMediationIdentifier {
     }
 
     /// Resolve baseline parents under a caller-provided cumulative temporal budget.
+    #[doc(hidden)]
     pub fn adjustment_nodes_within(
         template: &TemporalDag,
         query: &MediationQuery,

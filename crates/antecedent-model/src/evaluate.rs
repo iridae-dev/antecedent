@@ -79,7 +79,21 @@ impl ModelEvaluator {
     /// # Errors
     ///
     /// Data / mechanism failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled FittedModelSimulation route, which runs this kernel function with the same inputs"
+    )]
     pub fn evaluate(
+        &self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        ctx: &ExecutionContext,
+    ) -> Result<ModelEvaluationReport, ModelError> {
+        self.evaluate_kernel(model, data, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn evaluate_kernel(
         &self,
         model: &CompiledCausalModel,
         data: &TabularData,

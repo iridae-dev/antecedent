@@ -99,7 +99,7 @@ fn assess(
     new: &TabularData,
     policy: &StalenessPolicy,
 ) -> StalenessReport {
-    StalenessBaseline::build(old, plan, policy, &ctx())
+    StalenessBaseline::build_kernel(old, plan, policy, &ctx())
         .unwrap()
         .assess(new, policy, &ctx())
         .unwrap()
@@ -243,7 +243,8 @@ fn unavailable_implications_a_cap_and_a_different_test_are_skipped_with_their_ow
     assert!(no_implied_evaluation(&report));
 
     // A test other than the one the baseline recorded is skipped.
-    let baseline = StalenessBaseline::build(&january, &graph_plan(), &policy, &ctx()).unwrap();
+    let baseline =
+        StalenessBaseline::build_kernel(&january, &graph_plan(), &policy, &ctx()).unwrap();
     let other =
         StalenessPolicy { implication_test: "robust_parcorr".into(), ..StalenessPolicy::default() };
     let report = baseline.assess(&april, &other, &ctx()).unwrap();
@@ -266,10 +267,10 @@ fn unavailable_implications_a_cap_and_a_different_test_are_skipped_with_their_ow
 fn a_baseline_without_a_graph_keeps_its_features_and_one_with_a_graph_declares_them() {
     let january = table(&customers(400, 1, false));
     let policy = StalenessPolicy::default();
-    let plain = StalenessBaseline::build(&january, &plan(None), &policy, &ctx()).unwrap();
+    let plain = StalenessBaseline::build_kernel(&january, &plan(None), &policy, &ctx()).unwrap();
     assert!(plain.wire().implications.is_none());
     assert_eq!(plain.wire().required_features, ["staleness_baseline_v1"]);
-    let graph = StalenessBaseline::build(&january, &graph_plan(), &policy, &ctx()).unwrap();
+    let graph = StalenessBaseline::build_kernel(&january, &graph_plan(), &policy, &ctx()).unwrap();
     assert_eq!(
         graph.wire().required_features,
         ["staleness_baseline_v1", "staleness_graph_implications_v1"]
@@ -286,7 +287,8 @@ fn an_exported_baseline_and_any_thread_count_give_the_same_report() {
     let policy = StalenessPolicy::default();
     let january = table(&customers(2000, 1, false));
     let april = table(&customers(2000, 2, true));
-    let baseline = StalenessBaseline::build(&january, &graph_plan(), &policy, &ctx()).unwrap();
+    let baseline =
+        StalenessBaseline::build_kernel(&january, &graph_plan(), &policy, &ctx()).unwrap();
     let reference = baseline.assess(&april, &policy, &ExecutionContext::for_tests(1)).unwrap();
     assert_eq!(reference.recommendation, Recommendation::Reidentify);
     let bytes = baseline.export().unwrap();

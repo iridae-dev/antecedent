@@ -81,7 +81,7 @@ fn cohort(population: &str) -> CohortBinding {
 }
 
 fn source() -> CohortDecisionSource {
-    CohortDecisionSource::build(
+    CohortDecisionSource::build_kernel(
         &model(),
         &cohort("target"),
         "mmHg",
@@ -266,7 +266,7 @@ fn a_declared_shift_is_extrapolative_and_needs_an_explicit_weaker_policy() {
         shift: Some(CovariateShiftDeclaration::new("target", "clinic_b", &["z"])),
         expected_contrast_regime: None,
     };
-    let shifted = CohortDecisionSource::build(
+    let shifted = CohortDecisionSource::build_kernel(
         &model(),
         &cohort("clinic_b"),
         "mmHg",
@@ -354,7 +354,7 @@ fn the_cohort_mean_is_a_supported_forward_source_of_an_inverse_query() {
     assert!(evaluate_inverse_query(&quantile, &evidence).is_err());
 
     // A shifted cohort is not offered as a supported forward source.
-    let shifted = CohortDecisionSource::build(
+    let shifted = CohortDecisionSource::build_kernel(
         &model(),
         &cohort("clinic_b"),
         "mmHg",

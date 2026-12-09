@@ -135,7 +135,7 @@ fn ctx() -> ExecutionContext {
 }
 
 fn built() -> (LearnedJointArtifactWire, LearnedJointFit) {
-    LearnedJointArtifactWire::build(
+    LearnedJointArtifactWire::build_kernel(
         &identified(),
         &model(),
         &sources(),
@@ -423,7 +423,7 @@ fn learned_joint_artifact_refuses_prior_bank_and_likelihood_double_use() {
     };
     let mut double = model();
     double.priors.varying.provenance = overlapping;
-    let produced = LearnedJointArtifactWire::build(
+    let produced = LearnedJointArtifactWire::build_kernel(
         &identified(),
         &double,
         &sources(),
@@ -460,7 +460,7 @@ fn learned_joint_artifact_refuses_prior_bank_and_likelihood_double_use() {
         bank_id: "bank-2".into(),
         consumed: vec![DataIdentity { snapshot_digest: "snap-historic".into(), datum_ids: vec![] }],
     };
-    let (banked, _) = LearnedJointArtifactWire::build(
+    let (banked, _) = LearnedJointArtifactWire::build_kernel(
         &identified(),
         &disjoint,
         &sources(),

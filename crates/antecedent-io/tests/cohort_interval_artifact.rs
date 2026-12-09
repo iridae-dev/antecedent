@@ -67,7 +67,7 @@ fn source_of(export: &CompactExport, x: &[f64]) -> CohortDecisionSource {
         CohortBinding::uniform_weights(x.len()).unwrap(),
     )
     .unwrap();
-    CohortDecisionSource::build(
+    CohortDecisionSource::build_kernel(
         &model,
         &cohort,
         "unit",
@@ -92,7 +92,7 @@ fn a_native_fit_reports_its_interval_with_calibration_status() {
     let native = native_fit(&x, &t, &y);
     let source = source_of(native.export(), &x[..100]);
     let bytes = CohortIntervalArtifactWire::encode(&native, &source, 0.95).unwrap();
-    let measured = CohortIntervalArtifactWire::measure(&bytes, &ctx()).unwrap();
+    let measured = CohortIntervalArtifactWire::measure_kernel(&bytes, &ctx()).unwrap();
     let scalar = &measured.report().scalars[0];
     assert_eq!(measured.report().route, ROUTE);
     // Calibration annotates the interval; it never withholds it.
@@ -131,7 +131,7 @@ fn a_declared_export_with_a_forged_marker_is_refused_with_its_own_detail() {
     wire.export = forged.to_bytes("cohort_interval_model").unwrap();
     wire.export_identity = forged.identity().to_owned();
     let bytes = antecedent_io::to_cbor(&wire).unwrap();
-    let error = CohortIntervalArtifactWire::measure(&bytes, &ctx()).unwrap_err();
+    let error = CohortIntervalArtifactWire::measure_kernel(&bytes, &ctx()).unwrap_err();
     let text = format!("{error:?}");
     assert!(
         text.contains(
@@ -153,14 +153,14 @@ fn a_tampered_source_or_a_changed_identity_is_refused() {
     let mut changed_identity = wire.clone();
     changed_identity.export_identity = "0".repeat(wire.export_identity.len());
     let bad = antecedent_io::to_cbor(&changed_identity).unwrap();
-    assert!(CohortIntervalArtifactWire::measure(&bad, &ctx()).is_err());
+    assert!(CohortIntervalArtifactWire::measure_kernel(&bad, &ctx()).is_err());
     // A flipped byte inside the embedded decision source.
     let middle = wire.source.len() / 2;
     wire.source[middle] ^= 0x55;
     let tampered = antecedent_io::to_cbor(&wire).unwrap();
-    assert!(CohortIntervalArtifactWire::measure(&tampered, &ctx()).is_err());
+    assert!(CohortIntervalArtifactWire::measure_kernel(&tampered, &ctx()).is_err());
     // A non-canonical suffix is refused.
     let mut padded = bytes;
     padded.push(0);
-    assert!(CohortIntervalArtifactWire::measure(&padded, &ctx()).is_err());
+    assert!(CohortIntervalArtifactWire::measure_kernel(&padded, &ctx()).is_err());
 }

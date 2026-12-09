@@ -286,7 +286,7 @@ impl CompiledMeasuredSampledObservationRecovery {
     pub fn measure(&self, ctx: &ExecutionContext) -> Result<MeasuredInference, IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let request = self.program.input();
-        publication.finish(SampledRecoveryArtifactWire::measure(
+        publication.finish(SampledRecoveryArtifactWire::measure_kernel(
             &request.source,
             &request.expected,
             request.limits,

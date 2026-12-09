@@ -283,7 +283,27 @@ impl DesignRanker {
     /// # Errors
     ///
     /// Empty inputs or invalid config.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DesignRanking route, which runs this kernel function with the same inputs"
+    )]
     pub fn rank<S, A, O>(
+        &self,
+        objective: &S,
+        candidates: &[CandidateDesign],
+        ctx_eval: &DesignEvaluationContext<'_, A, O>,
+        ctx: &ExecutionContext,
+    ) -> Result<ScoredDesignRanking, DesignError>
+    where
+        S: ObjectiveScorer + Sync,
+        A: Clone + Sync,
+        O: Clone + Sync,
+    {
+        self.rank_kernel(objective, candidates, ctx_eval, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn rank_kernel<S, A, O>(
         &self,
         objective: &S,
         candidates: &[CandidateDesign],

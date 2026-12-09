@@ -85,7 +85,7 @@ fn nested_fisher_candidate_replays_covariance_and_refuses_semantic_mutations() {
     for count in &mut input.regimes[0].cells {
         *count = count.round();
     }
-    let producer = NestedFisherArtifact::build(
+    let producer = NestedFisherArtifact::build_kernel(
         &input,
         &FitOptions::default(),
         0.95,

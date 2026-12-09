@@ -134,7 +134,7 @@ impl CrossWorldExecution {
         request: &FiniteExecutionRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, CrossWorldExecutionArtifactError> {
-        CrossWorldExecutionArtifact::seal(request, ctx).map(|artifact| Self { artifact })
+        CrossWorldExecutionArtifact::seal_kernel(request, ctx).map(|artifact| Self { artifact })
     }
 
     /// Consume exported bytes by replaying them with a fresh executor.

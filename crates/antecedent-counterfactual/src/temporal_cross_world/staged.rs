@@ -146,7 +146,20 @@ impl TemporalExecutor {
         clippy::too_many_lines,
         reason = "one staged execution whose checks, retention and outcome assembly share the same run state"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GeneralTemporalCounterfactual route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute(
+        &mut self,
+        spec: &TemporalCounterfactualSpec,
+        ctx: &ExecutionContext,
+    ) -> Result<TemporalExecution, TemporalCounterfactualError> {
+        self.execute_kernel(spec, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_kernel(
         &mut self,
         spec: &TemporalCounterfactualSpec,
         ctx: &ExecutionContext,

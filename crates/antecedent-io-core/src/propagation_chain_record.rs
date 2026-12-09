@@ -1274,7 +1274,16 @@ impl PropagationChainRecordWire {
     /// A malformed declaration, a refusal of the chain rule (each carries its
     /// registered code and next attempt), a refusal of the arithmetic,
     /// cancellation or an encoding failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled PropagationChain route, which runs this kernel function with the same inputs"
+    )]
     pub fn seal(draft: Self, ctx: &ExecutionContext) -> Result<Self, Error> {
+        Self::seal_kernel(draft, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn seal_kernel(draft: Self, ctx: &ExecutionContext) -> Result<Self, Error> {
         Self::seal_within(draft, ctx, &PropagationChainLimits::default())
     }
 
@@ -1282,6 +1291,7 @@ impl PropagationChainRecordWire {
     ///
     /// # Errors
     /// As [`Self::seal`]; a bound of `limits` exceeded is `LimitsExceeded`.
+    #[doc(hidden)]
     pub fn seal_within(
         mut draft: Self,
         ctx: &ExecutionContext,
@@ -1313,7 +1323,20 @@ impl PropagationChainRecordWire {
     /// A change naming no source, a withdrawn source, a re-weighting whose
     /// length differs from the draw table, a re-weighting of a source that is
     /// not draws, or any refusal of [`Self::seal`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled PropagationChain route, which runs this kernel function with the same inputs"
+    )]
     pub fn with_change(
+        &self,
+        change: ChainChangeWire,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, Error> {
+        self.with_change_kernel(change, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn with_change_kernel(
         &self,
         change: ChainChangeWire,
         ctx: &ExecutionContext,
@@ -1325,6 +1348,7 @@ impl PropagationChainRecordWire {
     ///
     /// # Errors
     /// As [`Self::with_change`]; more changes than `limits.max_changes` is `LimitsExceeded`.
+    #[doc(hidden)]
     pub fn with_change_within(
         &self,
         change: ChainChangeWire,

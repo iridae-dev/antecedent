@@ -98,7 +98,22 @@ impl WeightingDoSampler {
     ///
     /// Missing columns or unfitted treatment mechanism; cancellation; the context's memory
     /// limit exceeded by the working buffers.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled FittedModelSimulation route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate(
+        &self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        treatment_value: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<DoSampleResult, ModelError> {
+        self.estimate_kernel(model, data, treatment_value, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_kernel(
         &self,
         model: &CompiledCausalModel,
         data: &TabularData,
@@ -257,7 +272,24 @@ impl KdeDoSampler {
     /// # Errors
     ///
     /// Sampling failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled FittedModelSimulation route, which runs this kernel function with the same inputs"
+    )]
     pub fn sample(
+        &self,
+        model: &CompiledCausalModel,
+        interventions: &[Intervention],
+        n_draws: usize,
+        rng: &mut CausalRng,
+        ws: &mut MechanismWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<DoSampleResult, ModelError> {
+        self.sample_kernel(model, interventions, n_draws, rng, ws, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn sample_kernel(
         &self,
         model: &CompiledCausalModel,
         interventions: &[Intervention],
@@ -418,7 +450,24 @@ impl McmcDoSampler {
     /// # Errors
     ///
     /// Sampling / density failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled FittedModelSimulation route, which runs this kernel function with the same inputs"
+    )]
     pub fn sample(
+        &self,
+        model: &CompiledCausalModel,
+        interventions: &[Intervention],
+        n_samples: usize,
+        rng: &mut CausalRng,
+        ws: &mut MechanismWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<DoSampleResult, ModelError> {
+        self.sample_kernel(model, interventions, n_samples, rng, ws, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn sample_kernel(
         &self,
         model: &CompiledCausalModel,
         interventions: &[Intervention],

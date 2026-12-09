@@ -1018,7 +1018,7 @@ impl CompiledSequentialEvaluationSeal {
     ) -> Result<SequentialEvaluationArtifact, antecedent_io::IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| super::io_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(SequentialEvaluationArtifact::new(
+        publication.finish(SequentialEvaluationArtifact::new_kernel(
             &input.model,
             &input.policy,
             input.off_policy.as_ref(),

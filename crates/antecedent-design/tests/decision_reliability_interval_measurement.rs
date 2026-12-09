@@ -140,8 +140,9 @@ fn derive(
     if replicate == 0 {
         // Exercise the real artifact producer and independent consumer on the existing
         // first replicate. No extra draws, stream advances or scored calculations.
-        let artifact = DecisionReliabilityArtifact::new(draws.clone(), None, request.clone(), &ctx)
-            .expect("first-replicate reliability artifact");
+        let artifact =
+            DecisionReliabilityArtifact::new_kernel(draws.clone(), None, request.clone(), &ctx)
+                .expect("first-replicate reliability artifact");
         let bytes = artifact
             .to_bytes("calibration-first-replicate", &ctx)
             .expect("first-replicate artifact export");

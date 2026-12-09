@@ -813,7 +813,7 @@ fn cohort_source() -> CohortDecisionSource {
         vec![0.2, 0.3, 0.5],
     )
     .unwrap();
-    CohortDecisionSource::build(
+    CohortDecisionSource::build_kernel(
         &model,
         &cohort,
         "mmHg",

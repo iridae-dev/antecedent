@@ -138,7 +138,22 @@ impl JpcmciPlus {
         clippy::too_many_lines,
         reason = "one algorithm pipeline over shared mutable graph state; the phases are marked in place"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverTemporal route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &MultiEnvironmentData,
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<JpcmciPlusDiscoveryResult, DiscoveryError> {
+        self.run_kernel(data, variables, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &MultiEnvironmentData,
         variables: &[VariableId],

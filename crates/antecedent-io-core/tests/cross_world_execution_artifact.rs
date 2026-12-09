@@ -92,7 +92,7 @@ fn joint() -> FiniteExecutionRequest {
 
 #[test]
 fn sealing_and_consuming_replays_the_enumerated_truth() {
-    let sealed = CrossWorldExecutionArtifact::seal(&necessity(), &ctx()).unwrap();
+    let sealed = CrossWorldExecutionArtifact::seal_kernel(&necessity(), &ctx()).unwrap();
     assert!((sealed.result().value - 5.0 / 7.0).abs() < 1e-12);
     assert!((sealed.result().units[0].evidence_probability - 0.28).abs() < 1e-12);
     let bytes = sealed.to_bytes("necessity").unwrap();
@@ -114,7 +114,7 @@ fn sealing_refuses_duplicate_world_routes() {
     let mut req = necessity();
     let route = WorldRoute { parent: 0, child: 1, source: 1 };
     req.worlds[0].routes = vec![route, route];
-    let error = CrossWorldExecutionArtifact::seal(&req, &ctx()).unwrap_err();
+    let error = CrossWorldExecutionArtifact::seal_kernel(&req, &ctx()).unwrap_err();
     let refusal = error.refusal().unwrap();
     assert_eq!(refusal.code, "invalid_argument");
     assert_eq!(
@@ -125,7 +125,7 @@ fn sealing_refuses_duplicate_world_routes() {
 
 #[test]
 fn the_consumer_resumes_an_action_only_change_from_the_verified_abduction() {
-    let sealed = CrossWorldExecutionArtifact::seal(&joint(), &ctx()).unwrap();
+    let sealed = CrossWorldExecutionArtifact::seal_kernel(&joint(), &ctx()).unwrap();
     let bytes = sealed.to_bytes("joint").unwrap();
     let mut consumed = CrossWorldExecutionArtifact::from_bytes(&bytes, None, &ctx()).unwrap();
     let mut next = joint();
@@ -140,10 +140,10 @@ fn the_consumer_resumes_an_action_only_change_from_the_verified_abduction() {
 
 #[test]
 fn a_different_declared_identity_is_refused_even_for_a_valid_artifact() {
-    let a = CrossWorldExecutionArtifact::seal(&joint(), &ctx()).unwrap();
+    let a = CrossWorldExecutionArtifact::seal_kernel(&joint(), &ctx()).unwrap();
     let mut other = joint();
     other.scm.exogenous[1].pmf = vec![0.2, 0.4, 0.2, 0.2];
-    let b = CrossWorldExecutionArtifact::seal(&other, &ctx()).unwrap();
+    let b = CrossWorldExecutionArtifact::seal_kernel(&other, &ctx()).unwrap();
     assert!((b.result().value - 0.4).abs() < 1e-12);
     let bytes = a.to_bytes("a").unwrap();
     let error = CrossWorldExecutionArtifact::from_bytes(&bytes, Some(b.identity()), &ctx())
@@ -162,25 +162,26 @@ fn a_different_declared_identity_is_refused_even_for_a_valid_artifact() {
 fn unsupported_requests_cannot_be_sealed() {
     let mut transported = joint();
     transported.target_population = Some("pop-b".to_owned());
-    let error = CrossWorldExecutionArtifact::seal(&transported, &ctx()).expect_err("closed");
+    let error = CrossWorldExecutionArtifact::seal_kernel(&transported, &ctx()).expect_err("closed");
     let refusal = error.refusal().unwrap();
     assert_eq!(refusal.code, "route_not_supported");
     assert!(refusal.missing.iter().any(|m| m == "transport_support_missing"));
 
     let mut independent = joint();
     independent.coupling = NoiseCoupling::IndependentWorldNoise;
-    let error = CrossWorldExecutionArtifact::seal(&independent, &ctx()).expect_err("no joint law");
+    let error =
+        CrossWorldExecutionArtifact::seal_kernel(&independent, &ctx()).expect_err("no joint law");
     assert_eq!(error.refusal().unwrap().code, "joint_law_required");
 
     let mut interval = joint();
     interval.reading = RequestedReading::Interval;
-    let error = CrossWorldExecutionArtifact::seal(&interval, &ctx()).expect_err("closed");
+    let error = CrossWorldExecutionArtifact::seal_kernel(&interval, &ctx()).expect_err("closed");
     assert_eq!(error.refusal().unwrap().code, "uncertainty_representation_insufficient");
 }
 
 #[test]
 fn corrupted_bytes_and_cancellation_are_refused() {
-    let sealed = CrossWorldExecutionArtifact::seal(&necessity(), &ctx()).unwrap();
+    let sealed = CrossWorldExecutionArtifact::seal_kernel(&necessity(), &ctx()).unwrap();
     let mut bytes = sealed.to_bytes("necessity").unwrap();
     let last = bytes.len() - 1;
     bytes[last] ^= 0x5a;
@@ -233,7 +234,7 @@ fn shared_term_request() -> FiniteExecutionRequest {
 
 #[test]
 fn a_shared_exogenous_execution_replays_bit_for_bit_in_a_fresh_consumer() {
-    let sealed = CrossWorldExecutionArtifact::seal(&shared_term_request(), &ctx()).unwrap();
+    let sealed = CrossWorldExecutionArtifact::seal_kernel(&shared_term_request(), &ctx()).unwrap();
     assert!((sealed.result().value - 1.0).abs() < 1e-12);
     assert!((sealed.result().units[0].evidence_probability - 0.3).abs() < 1e-12);
     let bytes = sealed.to_bytes("shared").unwrap();
@@ -250,7 +251,7 @@ fn a_shared_exogenous_execution_replays_bit_for_bit_in_a_fresh_consumer() {
         assert_eq!(consumed.to_bytes("shared").unwrap(), bytes);
     }
     // Sealed again from scratch is identical: the encoding has no hidden state.
-    let again = CrossWorldExecutionArtifact::seal(&shared_term_request(), &ctx()).unwrap();
+    let again = CrossWorldExecutionArtifact::seal_kernel(&shared_term_request(), &ctx()).unwrap();
     assert_eq!(again.to_bytes("shared").unwrap(), bytes);
 }
 
@@ -277,7 +278,7 @@ mod resealed {
 
     #[test]
     fn resealed_semantic_mutations_are_refused() {
-        let good = CrossWorldExecutionArtifact::seal(&necessity(), &ctx())
+        let good = CrossWorldExecutionArtifact::seal_kernel(&necessity(), &ctx())
             .unwrap()
             .to_bytes("necessity")
             .unwrap();
@@ -333,8 +334,10 @@ mod resealed {
         // The declared coupling upgraded from independent to shared on a request
         // that was sealed as shared is a no-op; downgrade it to independent and
         // the joint-law rule refuses the replay.
-        let joint_bytes =
-            CrossWorldExecutionArtifact::seal(&joint(), &ctx()).unwrap().to_bytes("joint").unwrap();
+        let joint_bytes = CrossWorldExecutionArtifact::seal_kernel(&joint(), &ctx())
+            .unwrap()
+            .to_bytes("joint")
+            .unwrap();
         let coupling = reseal(&joint_bytes, |meta, _| {
             meta.request.coupling = "independent_world_noise".to_owned();
         });

@@ -332,7 +332,7 @@ impl TransportedCohort {
             )),
             expected_contrast_regime: None,
         };
-        let source = CohortDecisionSource::build(
+        let source = CohortDecisionSource::build_kernel(
             self.model.retained(),
             &self.cohort,
             outcome_units,

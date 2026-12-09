@@ -1297,10 +1297,38 @@ pub use antecedent_prob::{
 pub use antecedent_prob::{BetaBinomialPosterior, GammaPoissonPosterior};
 /// Conjugate moment-matching converters: Gaussian summary → Beta / Gamma.
 pub use antecedent_prob::{BetaHyperparameters, GammaHyperparameters};
+
+/// Prior `Beta(α, β)` of a conjugate Beta-Binomial posterior.
+#[must_use]
+pub const fn beta_binomial_prior(posterior: &BetaBinomialPosterior) -> BetaHyperparameters {
+    posterior.prior_hyperparameters()
+}
+
+/// Posterior `Beta(α + k, β + n − k)` hyperparameters of a conjugate Beta-Binomial posterior.
+#[must_use]
+pub fn beta_binomial_posterior_hyperparameters(
+    posterior: &BetaBinomialPosterior,
+) -> BetaHyperparameters {
+    posterior.posterior_hyperparameters()
+}
+
+/// Prior `Gamma(a, b)` of a conjugate Gamma-Poisson posterior.
+#[must_use]
+pub const fn gamma_poisson_prior(posterior: &GammaPoissonPosterior) -> GammaHyperparameters {
+    posterior.prior_hyperparameters()
+}
+
+/// Posterior `Gamma(a + Σy, b + Σt)` hyperparameters of a conjugate Gamma-Poisson posterior.
+#[must_use]
+pub fn gamma_poisson_posterior_hyperparameters(
+    posterior: &GammaPoissonPosterior,
+) -> GammaHyperparameters {
+    posterior.posterior_hyperparameters()
+}
+#[allow(deprecated)]
+pub use antecedent_prob::compose_external_priors_with_alphas;
 /// External prior bank: power-prior / mixture composition.
-pub use antecedent_prob::{
-    ComposedPrior, ExternalPriorSource, ExternalPriorWeight, compose_external_priors_with_alphas,
-};
+pub use antecedent_prob::{ComposedPrior, ExternalPriorSource, ExternalPriorWeight};
 /// Coordinate-name mapping of composed priors.
 pub use antecedent_prob::{CoordinateMapping, rename_coordinates};
 /// Prior specifications.

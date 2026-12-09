@@ -827,6 +827,7 @@ macro_rules! graph_route_family {
             ///
             /// # Errors
             /// Cancellation.
+            #[deprecated(since = "3.1.0", note = "use the compiled IdentificationRepair route, which runs this kernel function with the same inputs")]
             pub fn check_regimes(
                 &self,
                 regimes: &[EvidenceRegime],

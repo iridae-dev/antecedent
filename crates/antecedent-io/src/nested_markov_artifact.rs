@@ -776,7 +776,21 @@ impl NestedFisherArtifact {
     /// Fit once and construct the separately marked internal uncertainty artifact.
     /// # Errors
     /// Scope, sampling, fit, information, nominal-level or encoding refusal.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled NestedMarkovFisherInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn build(
+        input: &NestedMarkovInput,
+        options: &FitOptions,
+        nominal_level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::build_kernel(input, options, nominal_level, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn build_kernel(
         input: &NestedMarkovInput,
         options: &FitOptions,
         nominal_level: f64,

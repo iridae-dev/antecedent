@@ -569,29 +569,19 @@ fn temporal_dependent_interval_measured(
     let ctx = crate::measured_inference_api::context(seed, memory_limit_bytes, cancel);
     let snapshot_id = snapshot_id.to_owned();
     crate::detach_catch(py, move || {
-        let source = antecedent::temporal_dependent_interval_candidate(
-            &snapshot_id,
-            units_of(units),
-            [sequence.0, sequence.1],
-            estimand,
-            &config,
-            &ctx,
-        );
-        let source = match source {
-            Ok(wire) => wire,
-            Err(cause) => return produce(Err(cause)),
-        };
-        let bytes = source.export().map_err(crate::transport_common::error)?;
-        let measured =
-            antecedent::io::temporal_interval_artifact::TemporalIntervalArtifactWire::measure(
-                &bytes,
-                &source.seal,
-                &antecedent::io::temporal_interval_artifact::TemporalIntervalConsumeLimits::default(
-                ),
-                &ctx,
+        let request =
+            antecedent::analysis::compiled_temporal_interval::TemporalDependentIntervalRequest::new(
+                &snapshot_id,
+                units_of(units),
+                [sequence.0, sequence.1],
+                estimand,
+                config,
             );
-        let measured = match measured {
-            Ok(value) => value,
+        let program =
+            antecedent::analysis::execute::Study::compile_temporal_dependent_interval(request)
+                .map_err(|cause| crate::value_err(cause.to_string()))?;
+        let measured = match program.execute(&ctx) {
+            Ok(run) => run.measured,
             Err(cause) => return produce(Err(cause)),
         };
         crate::measured_inference_api::check_cancelled(&ctx)?;

@@ -163,7 +163,23 @@ impl LinearAdjustmentAte {
     /// The estimator is not streamable ([`Self::supports_streamed_reduction`]), the
     /// estimand or query is not an all-observed adjustment, a design column is not
     /// float64, the rows are rank deficient, or the reduction exceeds its ceiling.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate_streamed(
+        &self,
+        data: &TabularData,
+        estimand: &IdentifiedEstimand,
+        query: &AverageEffectQuery,
+        batch_rows: usize,
+        ceiling_bytes: u64,
+    ) -> Result<StreamedAdjustmentEstimate, EstimationError> {
+        self.estimate_streamed_kernel(data, estimand, query, batch_rows, ceiling_bytes)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_streamed_kernel(
         &self,
         data: &TabularData,
         estimand: &IdentifiedEstimand,

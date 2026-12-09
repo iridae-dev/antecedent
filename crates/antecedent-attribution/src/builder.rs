@@ -126,7 +126,21 @@ impl ChangeAttribution {
     /// # Errors
     ///
     /// Missing fields, `AttributionComponents::Structure`, or attribution failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmAttributeDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        ctx: &ExecutionContext,
+    ) -> Result<ChangeAttributionResult, AttributionError> {
+        self.run_kernel(model, data, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         self,
         model: &CompiledCausalModel,
         data: &TabularData,
@@ -135,7 +149,7 @@ impl ChangeAttribution {
         if matches!(self.components, AttributionComponents::Structure | AttributionComponents::All)
         {
             return Err(AttributionError::unsupported(
-                "ChangeAttribution::run does not support Structure/All; use run_structure for \
+                "ChangeAttribution::run_kernel does not support Structure/All; use run_structure for \
                  Structure, or InputsAndMechanisms for joint input+mechanism change",
             ));
         }
@@ -170,7 +184,22 @@ impl ChangeAttribution {
     /// # Errors
     ///
     /// Missing fields, non-Structure components, or attribution failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmAttributeDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn run_structure(
+        self,
+        baseline_model: &CompiledCausalModel,
+        comparison_model: &CompiledCausalModel,
+        data: &TabularData,
+        ctx: &ExecutionContext,
+    ) -> Result<ChangeAttributionResult, AttributionError> {
+        self.run_structure_kernel(baseline_model, comparison_model, data, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_structure_kernel(
         self,
         baseline_model: &CompiledCausalModel,
         comparison_model: &CompiledCausalModel,
@@ -179,7 +208,7 @@ impl ChangeAttribution {
     ) -> Result<ChangeAttributionResult, AttributionError> {
         if !matches!(self.components, AttributionComponents::Structure) {
             return Err(AttributionError::unsupported(
-                "ChangeAttribution::run_structure requires AttributionComponents::Structure",
+                "ChangeAttribution::run_structure_kernel requires AttributionComponents::Structure",
             ));
         }
         if self.robust {

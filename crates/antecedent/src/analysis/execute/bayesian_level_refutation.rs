@@ -183,13 +183,13 @@ pub(super) fn refute_bayesian_intervention_level(
         input.estimator.fit(&prep, input.status, &mut bayes_ws, ctx).map_err(CausalError::from)?;
     let sims = super::super::latency::predictive_check_sims(input.latency);
     let prior_in_force = input.estimator.prior_in_force(prep.design.ncols);
-    let prior_rep = PriorPredictiveCheck::for_estimator(input.estimator, ctx)
+    let prior_rep = PriorPredictiveCheck::for_estimator_kernel(input.estimator, ctx)
         .with_n_sims(sims)
         .check_with_prior(&prep, &prior_in_force, ctx)
         .map_err(CausalError::from)?;
     out.refutations.push(prior_rep.to_refutation_report(input.level, PPC_ALPHA));
     out.predictive_checks.push(prior_rep);
-    let post_rep = PosteriorPredictiveCheck::for_estimator(input.estimator, ctx)
+    let post_rep = PosteriorPredictiveCheck::for_estimator_kernel(input.estimator, ctx)
         .with_n_sims(sims)
         .check_with_context(&prep, &posterior, ctx)
         .map_err(CausalError::from)?;

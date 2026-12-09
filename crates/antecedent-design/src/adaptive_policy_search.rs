@@ -614,7 +614,20 @@ impl PreparedAdaptivePolicySearch {
         clippy::too_many_lines,
         reason = "the bounded decision procedure keeps its scientific checks together"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled AdaptivePolicySearch route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute(
+        &self,
+        source: &dyn PolicyRolloutSource,
+        ctx: &ExecutionContext,
+    ) -> Result<AdaptivePolicySearchResult, AdaptivePolicySearchError> {
+        self.execute_kernel(source, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_kernel(
         &self,
         source: &dyn PolicyRolloutSource,
         ctx: &ExecutionContext,
@@ -740,7 +753,7 @@ impl PreparedAdaptivePolicySearch {
         source: &dyn PolicyRolloutSource,
         ctx: &ExecutionContext,
     ) -> Result<bool, AdaptivePolicySearchError> {
-        let again = self.execute(source, ctx)?;
+        let again = self.execute_kernel(source, ctx)?;
         Ok(again.record_identity == recorded.record_identity)
     }
 

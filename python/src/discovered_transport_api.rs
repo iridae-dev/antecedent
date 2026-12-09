@@ -675,7 +675,7 @@ fn discovered_temporal_transport_estimate_run(
             Result<DiscoveredTemporalTransportReport, DiscoveredTransportError>,
             Option<Result<(DiscoveredTransportEstimate, Vec<u8>), DiscoveredTransportError>>,
         ),
-        SelectiveDiscoveryError,
+        antecedent::CausalError,
     >;
     let parsed = sd::parse_json(contract_json)?;
     let map = sd::contract_map(&parsed, "temporal")?;
@@ -695,17 +695,21 @@ fn discovered_temporal_transport_estimate_run(
             crate::discovery_api::tabular_from_batch(&source_batch)?;
         let (target, _): (antecedent::prelude::TabularData, _) =
             crate::discovery_api::tabular_from_batch(&target_batch)?;
-        let mut adapter =
-            antecedent::analysis::selective_discovery::TemporalSelectiveDiscovery::new();
-        let discovery = match adapter.run(&contract, &series, &ctx) {
+        let mut session =
+            antecedent::analysis::selective_discovery::SelectiveDiscoverySession::temporal_search();
+        let discovery = match session.run_temporal(&contract, series, &ctx) {
             Ok(report) => report,
             Err(error) => return Ok(Err(error)),
         };
-        let Some(outcome) = adapter.outcome().cloned() else {
-            return Ok(Err(SelectiveDiscoveryError::refused(
+        let Some(outcome) = session.outcome().cloned() else {
+            let refused = SelectiveDiscoveryError::refused(
                 antecedent::reason::reason_code!("invalid_argument"),
                 antecedent::reason::reason_details::selective_discovery::NOTHING_RETAINED,
                 "the discovery run retained no outcome",
+            );
+            return Ok(Err(antecedent::CausalError::selective_refused(
+                antecedent::CausalError::Compile { message: refused.to_string() },
+                refused,
             )));
         };
         let transport = transport_discovered_temporal_structure_with_context(
@@ -733,9 +737,9 @@ fn discovered_temporal_transport_estimate_run(
     })?;
     let (outcome, discovery, transport, estimated) = match ran {
         Err(error) => {
-            return match sd::error_json(&error) {
+            return match sd::causal_refusal_json(&error) {
                 Some(refusal) => Ok((None, None, None, Some(refusal), None)),
-                None => Err(crate::CausalDiscoveryError::new_err(error.to_string())),
+                None => Err(sd::causal_failure(error)),
             };
         }
         Ok(parts) => parts,

@@ -282,7 +282,7 @@ fn a_shifted_cohort_stays_point_only() {
         shift: Some(CovariateShiftDeclaration::new("target", "elsewhere", &["x"])),
         expected_contrast_regime: None,
     };
-    let source = CohortDecisionSource::build(
+    let source = CohortDecisionSource::build_kernel(
         &model,
         &cohort_of(&x[..60], "elsewhere"),
         "unit",

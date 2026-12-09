@@ -78,7 +78,22 @@ impl BlockBootstrapStability {
     ///
     /// Data or discovery failures; [`ValidationError::NotApplicable`] for a partial CI
     /// `mask_type` on data with missing or masked rows.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoveryValidation route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        _workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<DiscoveryStabilityReport, ValidationError> {
+        self.run_kernel(data, variables, _workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],
@@ -148,7 +163,22 @@ impl AlphaThresholdSensitivity {
     /// # Errors
     ///
     /// Empty/invalid grid, or discovery failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoveryValidation route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<DiscoveryStabilityReport, ValidationError> {
+        self.run_kernel(data, variables, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],
@@ -195,7 +225,22 @@ impl LagWindowSensitivity {
     /// # Errors
     ///
     /// Empty/invalid grid, or discovery failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoveryValidation route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<DiscoveryStabilityReport, ValidationError> {
+        self.run_kernel(data, variables, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],
@@ -243,7 +288,22 @@ impl CiTestSensitivity {
     /// # Errors
     ///
     /// Empty grid, unknown CI name, or discovery failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoveryValidation route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<DiscoveryStabilityReport, ValidationError> {
+        self.run_kernel(data, variables, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],

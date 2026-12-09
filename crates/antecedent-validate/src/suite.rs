@@ -721,7 +721,7 @@ impl ValidationSuite {
                 let check = if let Some(check) = &self.arms.prior_predictive {
                     check
                 } else {
-                    owned = PriorPredictiveCheck::for_estimator(bayes.estimator, ctx);
+                    owned = PriorPredictiveCheck::for_estimator_kernel(bayes.estimator, ctx);
                     &owned
                 };
                 let prior = bayes.estimator.prior_in_force(bayes.prepared.design.ncols);
@@ -735,7 +735,7 @@ impl ValidationSuite {
                 let check = if let Some(check) = &self.arms.posterior_predictive {
                     check
                 } else {
-                    owned = PosteriorPredictiveCheck::for_estimator(bayes.estimator, ctx);
+                    owned = PosteriorPredictiveCheck::for_estimator_kernel(bayes.estimator, ctx);
                     &owned
                 };
                 let rep = check.check_with_context(bayes.prepared, bayes.posterior, ctx)?;

@@ -506,7 +506,7 @@ pub(crate) fn measure_dependent_interval(
 ) -> Result<antecedent_io::measured_inference::MeasuredInference, IoError> {
     let wire =
         temporal_dependent_interval_candidate(snapshot_id, units, sequence, estimand, config, ctx)?;
-    antecedent_io::temporal_interval_artifact::TemporalIntervalArtifactWire::measure(
+    antecedent_io::temporal_interval_artifact::TemporalIntervalArtifactWire::measure_kernel(
         &wire.export()?,
         &wire.seal,
         &antecedent_io::temporal_interval_artifact::TemporalIntervalConsumeLimits::default(),

@@ -505,7 +505,22 @@ impl CohortDecisionSource {
     /// # Errors
     /// Any mismatch or missing premise above; every refusal is typed and names the
     /// declaration or evidence that would support the request.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled CohortMeanInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn build(
+        model: &RetainedEffectModel,
+        cohort: &CohortBinding,
+        outcome_units: &str,
+        options: &CohortOptions,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, CohortRefusal> {
+        Self::build_kernel(model, cohort, outcome_units, options, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn build_kernel(
         model: &RetainedEffectModel,
         cohort: &CohortBinding,
         outcome_units: &str,
@@ -526,6 +541,7 @@ impl CohortDecisionSource {
     ///
     /// # Errors
     /// As [`Self::build`].
+    #[doc(hidden)]
     pub fn build_within(
         model: &RetainedEffectModel,
         cohort: &CohortBinding,

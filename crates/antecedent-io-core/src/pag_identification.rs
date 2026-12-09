@@ -182,7 +182,19 @@ impl PagIdentificationArtifact {
     ///
     /// # Errors
     /// Invalid premises, cancellation or a resource stop.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DirectPagIdentification route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute(
+        problem: PagIdentificationProblem,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, PagReplayError> {
+        Self::execute_kernel(problem, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_kernel(
         problem: PagIdentificationProblem,
         ctx: &ExecutionContext,
     ) -> Result<Self, PagReplayError> {
@@ -193,7 +205,19 @@ impl PagIdentificationArtifact {
     ///
     /// # Errors
     /// Invalid input, cancellation or an environment-dependent admission failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DirectPagIdentification route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute_retaining_stop(
+        problem: PagIdentificationProblem,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, PagReplayError> {
+        Self::execute_retaining_stop_kernel(problem, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_retaining_stop_kernel(
         problem: PagIdentificationProblem,
         ctx: &ExecutionContext,
     ) -> Result<Self, PagReplayError> {
@@ -372,9 +396,9 @@ impl PagIdentificationArtifact {
                 return Err(PagIdError::Budget(ctx.id_work_limit()).into());
             }
             let replay_ctx = ctx.clone().with_id_work_limit(*work_limit);
-            Self::execute_retaining_stop(wire.problem, &replay_ctx)?
+            Self::execute_retaining_stop_kernel(wire.problem, &replay_ctx)?
         } else {
-            Self::execute(wire.problem, ctx)?
+            Self::execute_kernel(wire.problem, ctx)?
         };
         if live.identity != wire.identity || live.proof != wire.proof || live.work != wire.work {
             return Err(PagReplayError::Invalid("stored PAG derivation does not replay"));

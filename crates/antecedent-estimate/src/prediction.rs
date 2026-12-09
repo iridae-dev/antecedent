@@ -48,7 +48,21 @@ impl TemporalLinearPredictor {
     ///
     /// Sample / OLS failures, non-finite values, or a rank-deficient design (collinear or
     /// constant lagged columns), which the least-squares backend refuses.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TemporalLinearPrediction route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
+        data: &TimeSeriesData,
+        target: VariableId,
+        parents: impl Into<Arc<[LaggedColumn]>>,
+        policy: &KernelPolicy,
+    ) -> Result<Self, EstimationError> {
+        Self::fit_kernel(data, target, parents, policy)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
         data: &TimeSeriesData,
         target: VariableId,
         parents: impl Into<Arc<[LaggedColumn]>>,
@@ -96,7 +110,22 @@ impl TemporalLinearPredictor {
     ///
     /// Sample preparation failures, a non-finite `level`, or a `held_var` that is not one
     /// of the fitted columns (the prediction would silently ignore it).
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TemporalLinearPrediction route, which runs this kernel function with the same inputs"
+    )]
     pub fn predict_conditional(
+        &self,
+        data: &TimeSeriesData,
+        held_var: VariableId,
+        level: f64,
+        policy: &KernelPolicy,
+    ) -> Result<Arc<[f64]>, EstimationError> {
+        self.predict_conditional_kernel(data, held_var, level, policy)
+    }
+
+    #[doc(hidden)]
+    pub fn predict_conditional_kernel(
         &self,
         data: &TimeSeriesData,
         held_var: VariableId,
@@ -205,8 +234,9 @@ mod tests {
         }
         let data = series(vec![("x", x), ("y", y)]);
         let policy = KernelPolicy::default_policy();
-        let pred = TemporalLinearPredictor::fit(&data, VariableId::from_raw(1), [lag1(0)], &policy)
-            .unwrap();
+        let pred =
+            TemporalLinearPredictor::fit_kernel(&data, VariableId::from_raw(1), [lag1(0)], &policy)
+                .unwrap();
         let yhat = pred.predict_conditional(&data, VariableId::from_raw(0), 1.0, &policy).unwrap();
         let mean: f64 = yhat.iter().sum::<f64>() / yhat.len() as f64;
         assert!((mean - 0.8).abs() < 0.03, "conditional mean={mean}");
@@ -220,7 +250,7 @@ mod tests {
         let y: Vec<f64> = (0..n).map(|t| (t as f64 * 0.3).cos()).collect();
         let data = series(vec![("x", x), ("y", y), ("x2", copy)]);
         let policy = KernelPolicy::default_policy();
-        let err = TemporalLinearPredictor::fit(
+        let err = TemporalLinearPredictor::fit_kernel(
             &data,
             VariableId::from_raw(1),
             [lag1(0), lag1(2)],
@@ -243,8 +273,9 @@ mod tests {
         let y: Vec<f64> = x.iter().map(|v| 2.0 * v + 0.1).collect();
         let data = series(vec![("x", x), ("y", y)]);
         let policy = KernelPolicy::default_policy();
-        let pred = TemporalLinearPredictor::fit(&data, VariableId::from_raw(1), [lag1(0)], &policy)
-            .unwrap();
+        let pred =
+            TemporalLinearPredictor::fit_kernel(&data, VariableId::from_raw(1), [lag1(0)], &policy)
+                .unwrap();
         let x_id = VariableId::from_raw(0);
         assert!(pred.predict_conditional(&data, x_id, f64::NAN, &policy).is_err());
         assert!(pred.predict_conditional(&data, x_id, f64::INFINITY, &policy).is_err());

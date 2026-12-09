@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use antecedent::inference::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, MappedTransferSpec,
-    PriorSet, PriorSpec, compose_external_priors_with_alphas, mapped_posterior_transfer_with,
+    PriorSet, PriorSpec, mapped_posterior_transfer_with,
 };
 use antecedent::io::distribution_artifact::DistributionIdentity;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
@@ -1156,13 +1156,17 @@ pub(crate) fn apply_owned_composed_prior(
     let supplied = prior_set_from_moments(&owned.baseline_mean, &owned.baseline_variance)?;
     let mut baseline = PriorSet::weakly_informative(baseline_n);
     baseline.specs[0] = supplied.specs[0].clone();
-    let mut prior_composed = compose_external_priors_with_alphas(
-        &owned.sources,
-        &owned.alphas_requested,
-        &owned.alphas_applied,
-        &baseline,
+    let ctx = crate::py_execution_context(0, 1);
+    let mut prior_composed = antecedent::Study::compile_external_prior_composition_with_alphas(
+        owned.sources.clone(),
+        owned.alphas_requested.clone(),
+        owned.alphas_applied.clone(),
+        baseline.clone(),
+        &ctx,
     )
-    .map_err(pyvalue)?;
+    .map_err(py_err)?
+    .compose(&ctx)
+    .map_err(composition_err)?;
     let coefficients = prior_composed
         .prior
         .gaussian_coefficients()
@@ -1368,7 +1372,7 @@ fn beta_posterior_dict<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let interval = posterior.credible_interval(level).map_err(pyvalue)?;
     let d = interval_dict(py, posterior.mean(), posterior.variance(), interval, level)?;
-    let post = posterior.posterior();
+    let post = antecedent::inference::beta_binomial_posterior_hyperparameters(posterior);
     d.set_item("alpha", post.alpha)?;
     d.set_item("beta", post.beta)?;
     d.set_item("successes", posterior.successes())?;
@@ -1460,7 +1464,7 @@ fn gamma_poisson_posterior_py(
     .map_err(pyvalue)?;
     let interval = posterior.credible_interval(level).map_err(pyvalue)?;
     let d = interval_dict(py, posterior.mean(), posterior.variance(), interval, level)?;
-    let post = posterior.posterior();
+    let post = antecedent::inference::gamma_poisson_posterior_hyperparameters(&posterior);
     d.set_item("shape", post.shape)?;
     d.set_item("rate", post.rate)?;
     d.set_item("total_count", posterior.total_count())?;

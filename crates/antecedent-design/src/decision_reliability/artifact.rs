@@ -82,7 +82,21 @@ impl DecisionReliabilityArtifact {
     ///
     /// # Errors
     /// Anything [`assess`] refuses, or encoding failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DecisionReliabilityAssessment route, which runs this kernel function with the same inputs"
+    )]
     pub fn new(
+        draws: DecisionDraws,
+        validation: Option<DecisionDraws>,
+        request: ReliabilityRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::new_kernel(draws, validation, request, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn new_kernel(
         draws: DecisionDraws,
         validation: Option<DecisionDraws>,
         request: ReliabilityRequest,

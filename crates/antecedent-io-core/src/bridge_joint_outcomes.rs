@@ -61,7 +61,20 @@ impl JointOutcomeMap {
     /// # Errors
     /// A missing coordinate, unpaired marginals, unsupported quantity, ambiguous output,
     /// out-of-domain row or resource stop refuses the entire derived law.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled JointOutcomeBridge route, which runs this kernel function with the same inputs"
+    )]
     pub fn apply(
+        &self,
+        source: &DistributionArtifact,
+        ctx: &ExecutionContext,
+    ) -> Result<JointOutcomeImage, JointOutcomeBridgeError> {
+        self.apply_kernel(source, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn apply_kernel(
         &self,
         source: &DistributionArtifact,
         ctx: &ExecutionContext,

@@ -14,7 +14,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use antecedent_contract::evidence_ledger::{Overlap, SourceId};
 use antecedent_core::{
@@ -25,7 +25,7 @@ use antecedent_discovery::selective::{
     DiscoveryOutcome, PortableDiscoveryState, ScopeJustification, ScopeReceipt,
     ScopedDiscoveryContract, SelectiveDiscoveryError, SelectiveRunReport, StaticAlgorithm,
     StaticDiscoveryContract, StaticSelectiveDiscovery, TemporalAlgorithm,
-    TemporalDiscoveryContract, TemporalSelectiveDiscovery, run_scoped_static,
+    TemporalDiscoveryContract, TemporalSelectiveDiscovery, run_scoped_static_kernel,
 };
 
 use super::{DiscoverData, DiscoveredStructure, DiscoverySpec, SearchParams};
@@ -41,6 +41,18 @@ pub(crate) enum SelectiveContract {
     Temporal(TemporalDiscoveryContract),
 }
 
+/// The adapter a retained selective session holds.
+#[derive(Debug)]
+pub(super) enum SessionAdapter {
+    /// The static adapter.
+    Static(StaticSelectiveDiscovery),
+    /// The temporal adapter.
+    Temporal(TemporalSelectiveDiscovery),
+}
+
+/// The adapter a session lends to one run of the compiled route.
+pub(super) type SessionSlot = Arc<Mutex<SessionAdapter>>;
+
 /// A selective search: its contract, the contract's identity and the state it resumes from.
 #[derive(Clone, Debug)]
 pub(crate) struct SelectiveSearch {
@@ -49,6 +61,9 @@ pub(crate) struct SelectiveSearch {
     resume: Option<PortableDiscoveryState>,
     /// The scope a static search is localized to; `None` for a full search.
     scope: Option<ScopeReceipt>,
+    /// The retained adapter this search runs on instead of a fresh one; never part of the
+    /// search's identity.
+    session: Option<SessionSlot>,
 }
 
 impl SelectiveSearch {
@@ -117,11 +132,14 @@ fn selective_error(error: SelectiveDiscoveryError) -> CausalError {
         SelectiveDiscoveryError::Discovery(error) => CausalError::from(error),
         other => {
             let code = other.code().unwrap_or("invalid_argument");
-            CausalError::Compile {
-                message: format!("{}{code}: {other}", crate::error::REASON_PREFIX),
-            }
+            let message = format!("{}{code}: {other}", crate::error::REASON_PREFIX);
+            CausalError::selective_refused(CausalError::Compile { message }, other)
         }
     }
+}
+
+pub(super) fn session_error(error: SelectiveDiscoveryError) -> CausalError {
+    selective_error(error)
 }
 
 impl DiscoverySpec {
@@ -138,6 +156,7 @@ impl DiscoverySpec {
                 identity,
                 resume: None,
                 scope: None,
+                session: None,
             })),
             ci_identity,
         )
@@ -229,6 +248,16 @@ impl DiscoverySpec {
         self.search = SearchParams::Selective(Arc::new(resumed));
         Ok(self)
     }
+
+    /// The same selective search run on the retained adapter in `slot`.
+    pub(super) fn on_session(mut self, slot: SessionSlot) -> Self {
+        if let SearchParams::Selective(selective) = &self.search {
+            let mut retained = SelectiveSearch::clone(selective);
+            retained.session = Some(slot);
+            self.search = SearchParams::Selective(Arc::new(retained));
+        }
+        self
+    }
 }
 
 fn finish(
@@ -261,6 +290,9 @@ pub(super) fn run_selective(
              study over the contract's variables in its order"
         ));
     }
+    if let Some(slot) = &selective.session {
+        return run_on_session(slot, selective, data, ctx);
+    }
     if let (Some(scope), SelectiveContract::Static(contract), DiscoverData::Tabular(table)) =
         (&selective.scope, &selective.contract, data)
     {
@@ -271,7 +303,7 @@ pub(super) fn run_selective(
     match (&selective.contract, data) {
         (SelectiveContract::Static(contract), DiscoverData::Tabular(table)) => {
             let (adapter, report) = if let Some(state) = &selective.resume {
-                StaticSelectiveDiscovery::resume(contract, Some(*table), state, ctx)
+                StaticSelectiveDiscovery::resume_kernel(contract, Some(*table), state, ctx)
                     .map_err(selective_error)?
             } else {
                 let mut adapter = StaticSelectiveDiscovery::new();
@@ -282,7 +314,7 @@ pub(super) fn run_selective(
         }
         (SelectiveContract::Temporal(contract), DiscoverData::Series(series)) => {
             let (adapter, report) = if let Some(state) = &selective.resume {
-                TemporalSelectiveDiscovery::resume(contract, Some(*series), state, ctx)
+                TemporalSelectiveDiscovery::resume_kernel(contract, Some(*series), state, ctx)
                     .map_err(selective_error)?
             } else {
                 let mut adapter = TemporalSelectiveDiscovery::new();
@@ -297,6 +329,68 @@ pub(super) fn run_selective(
              series"
         )),
     }
+}
+
+/// Run `selective` on the adapter a session retains: a run extends its statistics, a resume
+/// replaces the adapter with the one the state rebuilds. The adapter keeps what it retains
+/// when the run refuses or fails.
+fn run_on_session(
+    slot: &SessionSlot,
+    selective: &SelectiveSearch,
+    data: &DiscoverData<'_>,
+    ctx: &ExecutionContext,
+) -> Result<DiscoveredStructure, CausalError> {
+    let mut guard = slot.lock().unwrap_or_else(PoisonError::into_inner);
+    let (report, outcome) = match (&selective.contract, data, &mut *guard) {
+        (
+            SelectiveContract::Static(contract),
+            DiscoverData::Tabular(table),
+            SessionAdapter::Static(adapter),
+        ) => {
+            let report = if let Some(state) = &selective.resume {
+                let (resumed, report) =
+                    StaticSelectiveDiscovery::resume_kernel(contract, Some(*table), state, ctx)
+                        .map_err(selective_error)?;
+                *adapter = resumed;
+                report
+            } else {
+                adapter.run(contract, table, ctx).map_err(selective_error)?
+            };
+            (report, adapter.outcome().cloned())
+        }
+        (
+            SelectiveContract::Temporal(contract),
+            DiscoverData::Series(series),
+            SessionAdapter::Temporal(adapter),
+        ) => {
+            let report = if let Some(state) = &selective.resume {
+                let (resumed, report) =
+                    TemporalSelectiveDiscovery::resume_kernel(contract, Some(*series), state, ctx)
+                        .map_err(selective_error)?;
+                *adapter = resumed;
+                report
+            } else {
+                adapter.run(contract, series, ctx).map_err(selective_error)?
+            };
+            (report, adapter.outcome().cloned())
+        }
+        _ => {
+            return Err(crate::compile_reason!(
+                "data_modality_not_supported",
+                "a static selective search reads a table and a temporal selective search reads \
+                 one series"
+            ));
+        }
+    };
+    let outcome = outcome.ok_or_else(|| {
+        crate::compile_reason!("invalid_argument", "the selective search retained no outcome")
+    })?;
+    // The session exports its retained state on request, so a run does not copy it here.
+    Ok(DiscoveredStructure::Selective(Box::new(SelectiveSearchResult {
+        outcome,
+        report,
+        state: None,
+    })))
 }
 
 /// Refuse a scope whose fixed statements were derived from the rows the search reads.
@@ -374,7 +468,7 @@ pub fn scoped_static_search(
     )
     .map_err(|refusal| crate::compile_reason!("route_not_supported", "{refusal}"))?;
     publication.finish_without_product(
-        run_scoped_static(scoped, table, &ctx)
+        run_scoped_static_kernel(scoped, table, &ctx)
             .map(|(outcome, report)| SelectiveSearchResult { outcome, report, state: None })
             .map_err(selective_error),
     )

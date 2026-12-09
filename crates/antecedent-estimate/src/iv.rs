@@ -671,7 +671,20 @@ impl WaldIv {
     }
 
     /// Fit a sealed Wald preparation with its retained identification assumptions.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_checked(
+        &self,
+        checked: &CheckedIvPreparation,
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_checked_kernel(checked, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_checked_kernel(
         &self,
         checked: &CheckedIvPreparation,
         ctx: &ExecutionContext,
@@ -684,7 +697,7 @@ impl WaldIv {
                 message: "checked IV receipt was prepared for two-stage least squares",
             });
         }
-        self.fit(&checked.problem, ctx, checked.required_assumptions.clone())
+        self.fit_kernel(&checked.problem, ctx, checked.required_assumptions.clone())
     }
 
     /// Compute the Wald ratio (constant effect, or complier LATE; see [`WaldIv`]).
@@ -701,7 +714,21 @@ impl WaldIv {
         clippy::float_cmp,
         reason = "a binary instrument is coded exactly 0.0 or 1.0, so exact comparison is the intended test"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
+        &self,
+        problem: &PreparedIvProblem,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(problem, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
         &self,
         problem: &PreparedIvProblem,
         ctx: &ExecutionContext,
@@ -1021,7 +1048,21 @@ impl TwoStageLeastSquares {
     }
 
     /// Fit a sealed two-stage least-squares preparation with retained assumptions.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_checked(
+        &self,
+        checked: &CheckedIvPreparation,
+        workspace: &mut TwoStageLeastSquaresWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_checked_kernel(checked, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_checked_kernel(
         &self,
         checked: &CheckedIvPreparation,
         workspace: &mut TwoStageLeastSquaresWorkspace,
@@ -1035,7 +1076,7 @@ impl TwoStageLeastSquares {
                 message: "checked IV receipt was prepared for the Wald estimator",
             });
         }
-        self.fit(&checked.problem, workspace, ctx, checked.required_assumptions.clone())
+        self.fit_kernel(&checked.problem, workspace, ctx, checked.required_assumptions.clone())
     }
 
     /// Fit 2SLS and report the instrumented treatment coefficient (constant effect, or an
@@ -1048,7 +1089,22 @@ impl TwoStageLeastSquares {
     /// # Errors
     ///
     /// Backend/rank failure in either stage.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
+        &self,
+        problem: &PreparedIvProblem,
+        workspace: &mut TwoStageLeastSquaresWorkspace,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(problem, workspace, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
         &self,
         problem: &PreparedIvProblem,
         workspace: &mut TwoStageLeastSquaresWorkspace,

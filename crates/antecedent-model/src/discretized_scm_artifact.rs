@@ -771,7 +771,7 @@ pub fn consume_discretized_scm(
     }
 
     // Re-derive from the carried premises; nothing claimed is trusted.
-    let derived = DiscretizedLinearGaussian::from_spec(&spec, &plan, ctx).map_err(
+    let derived = DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan, ctx).map_err(
         |inner: BridgeRefusal| {
             ArtifactRefusal::new(
                 inner.reason_code,

@@ -1361,7 +1361,7 @@ internal_engine! {
                 message: "noise must hold n_rows values for each of the model's nodes".into(),
             }));
         }
-        let mut table = NoiseTable::sample(&ModelView::observational(model), n_rows, ctx)?;
+        let mut table = NoiseTable::sample_kernel(&ModelView::observational(model), n_rows, ctx)?;
         let nodes: Vec<_> = (0..n_nodes)
             .map(|node| {
                 u32::try_from(node).map(antecedent_graph::DenseNodeId::from_raw).map_err(|_| {

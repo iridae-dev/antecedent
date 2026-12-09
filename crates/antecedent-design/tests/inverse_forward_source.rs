@@ -311,7 +311,7 @@ fn cohort_source(
     population: &str,
     shift: Option<CovariateShiftDeclaration>,
 ) -> CohortDecisionSource {
-    CohortDecisionSource::build(
+    CohortDecisionSource::build_kernel(
         &retained_model(),
         &cohort(population),
         "mmHg",

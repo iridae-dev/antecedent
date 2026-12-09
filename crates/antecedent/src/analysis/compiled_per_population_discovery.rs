@@ -52,7 +52,8 @@ use crate::planner::statistical::{Realization, StatisticalProgram};
 const PLAN_ID: &str = "per_population_structure_search.v1";
 const QUESTION_TAG: &str = "antecedent.per_population_structure_search.question.v1";
 const SOURCE_TAG: &str = "antecedent.per_population_structure_search.rows.v1";
-const EVALUATOR: &str = "antecedent_discovery::selective::populations::PerPopulationDiscovery::run";
+const EVALUATOR: &str =
+    "antecedent_discovery::selective::populations::PerPopulationDiscovery::run_kernel";
 /// One static selective contract and the rows of every declared population.
 ///
 /// Each population is a label and its own rows; labels are distinct and the rows of two
@@ -407,6 +408,25 @@ impl CompiledPerPopulationDiscovery {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PerPopulationSearchRun, PerPopulationSearchError> {
+        let mut driver = PerPopulationDiscovery::new();
+        let lowered_program_identity = self.execute_on(&mut driver, ctx)?;
+        Ok(PerPopulationSearchRun { driver, lowered_program_identity })
+    }
+
+    /// Search every population's rows on `driver`, which reuses the statistics it retains for
+    /// each population and commits its report only when every population succeeds.
+    ///
+    /// A refusal or failure of any population leaves `driver` as it was: its committed report,
+    /// its adapters and their retained stores. Returns the identity of the lowered program.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::execute`].
+    pub fn execute_on(
+        &self,
+        driver: &mut PerPopulationDiscovery,
+        ctx: &ExecutionContext,
+    ) -> Result<SemanticDigest, PerPopulationSearchError> {
         crate::analysis::lowering::refuse_reentry(ctx)
             .map_err(PerPopulationSearchError::Program)?;
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
@@ -418,14 +438,10 @@ impl CompiledPerPopulationDiscovery {
             .iter()
             .map(|(population, data)| PopulationRows { population: population.as_str(), data })
             .collect();
-        let mut driver = PerPopulationDiscovery::new();
         driver
             .run(&self.request.contract, &rows, &scoped)
             .map_err(PerPopulationSearchError::Search)?;
-        publication.finish_without_interval(Ok(PerPopulationSearchRun {
-            driver,
-            lowered_program_identity: self.lowered.identity(),
-        }))
+        publication.finish_without_interval(Ok(self.lowered.identity()))
     }
 }
 

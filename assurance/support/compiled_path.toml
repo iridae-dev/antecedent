@@ -2024,10 +2024,12 @@ direct = true
 path = "antecedent_attribution::ChangeAttribution::run"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
+direct = true
 [[row]]
 path = "antecedent_attribution::ChangeAttribution::run_structure"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
+direct = true
 [[row]]
 path = "antecedent_attribution::intrinsic_influence::intrinsic_influence_with_temporal_runs"
 disposition = "owner"
@@ -2180,30 +2182,37 @@ reason = "runtime, reason-code or identity helper; computes no estimate"
 path = "antecedent_counterfactual::CounterfactualEngine::abduct"
 disposition = "forwarder"
 unit = "GcmSimulateDag"
+direct = true
 [[row]]
 path = "antecedent_counterfactual::CounterfactualEngine::abduct_with_rng"
 disposition = "forwarder"
 unit = "GcmSimulateDag"
+direct = true
 [[row]]
 path = "antecedent_counterfactual::CounterfactualEngine::individual_treatment_effect"
 disposition = "forwarder"
 unit = "GcmSimulateDag"
+direct = true
 [[row]]
 path = "antecedent_counterfactual::CounterfactualEngine::predict"
 disposition = "forwarder"
 unit = "GcmSimulateDag"
+direct = true
 [[row]]
 path = "antecedent_counterfactual::CounterfactualEngine::predict_retaining_outcomes"
 disposition = "forwarder"
 unit = "GcmSimulateDag"
+direct = true
 [[row]]
 path = "antecedent_counterfactual::CounterfactualEngine::predict_temporal"
 disposition = "forwarder"
 unit = "GcmSimulateDag"
+direct = true
 [[row]]
 path = "antecedent_counterfactual::selective::FiniteScmExecutor::execute"
 disposition = "forwarder"
 unit = "CrossWorldFiniteExecution"
+direct = true
 [[row]]
 path = "antecedent_counterfactual::selective::FiniteScmExecutor::execute_envelope"
 disposition = "forwarder"
@@ -2212,7 +2221,8 @@ direct = true
 [[row]]
 path = "antecedent_counterfactual::selective::TemporalExecutor::execute"
 disposition = "forwarder"
-unit = "GeneralTemporalCounterfactual"
+unit = "TemporalSelectiveExecution"
+direct = true
 [[row]]
 path = "antecedent_counterfactual::selective::decide"
 disposition = "not_scientific"
@@ -2292,10 +2302,12 @@ reason = "data container or file access; computes no estimate"
 path = "antecedent_design::BackdoorRepairFamily::check_regimes"
 disposition = "forwarder"
 unit = "IdentificationRepair"
+direct = true
 [[row]]
 path = "antecedent_design::DesignRanker::rank"
 disposition = "forwarder"
 unit = "DesignRanking"
+direct = true
 [[row]]
 path = "antecedent_design::EvidencePlanArtifact::consume"
 disposition = "consumer"
@@ -2303,14 +2315,17 @@ disposition = "consumer"
 path = "antecedent_design::FrontDoorRepairFamily::check_regimes"
 disposition = "forwarder"
 unit = "IdentificationRepair"
+direct = true
 [[row]]
 path = "antecedent_design::HedgeRepairFamily::check_regimes"
 disposition = "forwarder"
 unit = "IdentificationRepair"
+direct = true
 [[row]]
 path = "antecedent_design::InstrumentRepairFamily::check_regimes"
 disposition = "forwarder"
 unit = "IdentificationRepair"
+direct = true
 [[row]]
 path = "antecedent_design::RepairReportArtifact::consume"
 disposition = "consumer"
@@ -2321,6 +2336,7 @@ disposition = "consumer"
 path = "antecedent_design::SensitivityRepairFamily::check_regimes"
 disposition = "forwarder"
 unit = "IdentificationRepair"
+direct = true
 [[row]]
 path = "antecedent_design::StudyPlanArtifactWire::consume_with_limits"
 disposition = "consumer"
@@ -2331,6 +2347,7 @@ disposition = "consumer"
 path = "antecedent_design::TransportRepairFamily::check_regimes"
 disposition = "forwarder"
 unit = "IdentificationRepair"
+direct = true
 [[row]]
 path = "antecedent_design::TransportRepairFamily::try_new"
 disposition = "not_scientific"
@@ -2345,18 +2362,22 @@ disposition = "consumer"
 path = "antecedent_design::ZTransportRepairFamily::check_regimes"
 disposition = "forwarder"
 unit = "IdentificationRepair"
+direct = true
 [[row]]
 path = "antecedent_design::accepted_preferences::AcceptedPreferences::relearn_compatible_set_with_context"
 disposition = "forwarder"
 unit = "PreferenceCompatibleSet"
+direct = true
 [[row]]
 path = "antecedent_design::accepted_preferences::AcceptedPreferences::relearn_estimate_with_context"
 disposition = "forwarder"
 unit = "PreferenceChoiceModel"
+direct = true
 [[row]]
 path = "antecedent_design::adaptive_policy_search::PreparedAdaptivePolicySearch::execute"
 disposition = "forwarder"
 unit = "AdaptivePolicySearch"
+direct = true
 [[row]]
 path = "antecedent_design::adaptive_policy_search::PreparedAdaptivePolicySearch::verify_replay"
 disposition = "consumer"
@@ -2447,6 +2468,7 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_design::decision_reliability::DecisionReliabilityArtifact::new"
 disposition = "forwarder"
 unit = "DecisionReliabilityAssessment"
+direct = true
 [[row]]
 path = "antecedent_design::decision_reliability::DecisionReliabilityArtifact::to_bytes"
 disposition = "not_scientific"
@@ -2461,14 +2483,17 @@ disposition = "consumer"
 path = "antecedent_design::decision_reliability::ProducerCarrier::assess"
 disposition = "forwarder"
 unit = "DecisionReliabilityAssessment"
+direct = true
 [[row]]
 path = "antecedent_design::decision_reliability::ProducerCarrier::derive_uncertainty"
 disposition = "forwarder"
 unit = "DecisionReliabilityDerivation"
+direct = true
 [[row]]
 path = "antecedent_design::decision_reliability::ProducerCarrier::rank"
 disposition = "forwarder"
 unit = "DecisionDrawsRanking"
+direct = true
 [[row]]
 path = "antecedent_design::decision_reliability::calibration::support_route"
 disposition = "not_scientific"
@@ -2489,6 +2514,7 @@ disposition = "consumer"
 path = "antecedent_design::decision_robust_artifact::JointScenarioCarrier::evaluate"
 disposition = "forwarder"
 unit = "JointScenarioAttachedDecision"
+direct = true
 [[row]]
 path = "antecedent_design::decision_robust_artifact::JointScenarioCarrier::export"
 disposition = "not_scientific"
@@ -2547,6 +2573,7 @@ reason = "graph construction helper: adds one latent node per bidirected edge; c
 path = "antecedent_design::intervention_schedule_decision::PreparedIntegratedScheduleDecision::execute"
 disposition = "forwarder"
 unit = "IntegratedScheduleDecision"
+direct = true
 [[row]]
 path = "antecedent_design::inverse_forward_source::forward_claim_digest"
 disposition = "not_scientific"
@@ -2566,6 +2593,7 @@ disposition = "consumer"
 path = "antecedent_design::preference_artifact::PreferenceDecisionArtifact::evaluate_with_context"
 disposition = "forwarder"
 unit = "TradeoffLawDecision"
+direct = true
 [[row]]
 path = "antecedent_design::preference_artifact::PreferenceDecisionArtifact::evaluation"
 disposition = "consumer"
@@ -2574,8 +2602,8 @@ path = "antecedent_design::preference_artifact::PreferenceDecisionArtifact::repl
 disposition = "consumer"
 [[row]]
 path = "antecedent_design::preference_evaluation::preference_route"
-disposition = "forwarder"
-unit = "TradeoffCertifiedStructuralDecision"
+disposition = "not_scientific"
+reason = "Chooses which preference route a contract takes; computes no decision value."
 [[row]]
 path = "antecedent_design::preference_model::shape::both"
 disposition = "not_scientific"
@@ -2615,6 +2643,7 @@ reason = "a deterministic uniform stream keyed by its identity; computes no esti
 path = "antecedent_design::sequential_evaluation_artifact::SequentialEvaluationArtifact::new"
 disposition = "forwarder"
 unit = "SequentialPolicyEvaluation"
+direct = true
 [[row]]
 path = "antecedent_design::sequential_evaluation_artifact::SequentialEvaluationArtifact::verify"
 disposition = "consumer"
@@ -2635,70 +2664,87 @@ disposition = "consumer"
 path = "antecedent_discovery::CiScreenedPosterior::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::CiScreenedPosterior::screen_then_exact_marginals"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::DbnPosterior::run"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::DbnPosterior::run_panel"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::DirectLingam::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::ExactDagPosterior::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::Fci::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::Ges::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::JpcmciPlus::run"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::Lpcmci::run"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::Lpcmci::run_panel"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::Notears::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::OrderMcmc::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::Pc::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::Pcmci::run"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::Pcmci::run_panel"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::PcmciPlus::run"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::PcmciPlus::run_on_frame"
 disposition = "forwarder"
@@ -2707,22 +2753,27 @@ unit = "DiscoverTemporal"
 path = "antecedent_discovery::PcmciPlus::run_panel"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::Rfci::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::Rpcmci::learn"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::Rpcmci::run"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::StructureMcmc::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::adjacency_mask::adjacency_mask_from_admg"
 disposition = "not_scientific"
@@ -2769,6 +2820,7 @@ reason = "a reuse plan: compares the request's stage identities with the retaine
 path = "antecedent_discovery::selective::StaticSelectiveDiscovery::resume"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::selective::StaticSelectiveDiscovery::resume_with_limits"
 disposition = "forwarder"
@@ -2777,6 +2829,7 @@ unit = "DiscoverStatic"
 path = "antecedent_discovery::selective::StaticSelectiveDiscovery::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
+direct = true
 [[row]]
 path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::export_state"
 disposition = "consumer"
@@ -2791,6 +2844,7 @@ reason = "a reuse plan: compares the request's stage identities with the retaine
 path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::resume"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::resume_with_limits"
 disposition = "forwarder"
@@ -2799,6 +2853,7 @@ unit = "DiscoverTemporal"
 path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::run"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
+direct = true
 [[row]]
 path = "antecedent_discovery::selective::claims::request_downstream_interval"
 disposition = "not_scientific"
@@ -2823,6 +2878,7 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_discovery::selective::populations::PerPopulationDiscovery::run"
 disposition = "forwarder"
 unit = "PerPopulationStructureSearch"
+direct = true
 [[row]]
 path = "antecedent::analysis::structure_route::selective_route::scoped_static_search"
 disposition = "owner"
@@ -2832,6 +2888,7 @@ route = "ScopedStaticSearch"
 path = "antecedent_discovery::selective::run_scoped_static"
 disposition = "forwarder"
 unit = "ScopedStaticSearch"
+direct = true
 [[row]]
 path = "antecedent_discovery::selective::lower_scope"
 disposition = "not_scientific"
@@ -2868,26 +2925,32 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_estimate::AipwAte::attach_bootstrap"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::AipwAte::estimate_streamed"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::AipwAte::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::AipwAte::fit_checked"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::AipwAte::fit_checked_point"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::AipwAte::fit_with_factories"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::AipwAte::population_linear_atc_interval"
 disposition = "forwarder"
@@ -2902,42 +2965,52 @@ direct = true
 path = "antecedent_estimate::CausalForest::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::CausalForest::fit_with_factories"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::CausalForest::score_table"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::CellSaturatedAipw::fit_scores"
 disposition = "forwarder"
 unit = "StaticResponseDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::CellSaturatedAipw::fit_scores_sampling_weighted"
 disposition = "forwarder"
 unit = "StaticResponseDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::CellSaturatedAipw::fit_scores_with_assignment"
 disposition = "forwarder"
 unit = "StaticResponseDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::ConditionalLinearAdjustment::estimate"
 disposition = "forwarder"
 unit = "ConditionalDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::ConditionalLinearAdjustment::estimate_ate"
 disposition = "forwarder"
 unit = "ConditionalDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::ConditionalLinearAdjustment::estimate_with_arm_scores"
 disposition = "forwarder"
 unit = "ConditionalDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::ConditionalLinearAdjustment::estimate_with_means"
 disposition = "forwarder"
 unit = "ConditionalDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::CrossfitNuisanceCache::bounded"
 disposition = "not_scientific"
@@ -2950,14 +3023,17 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_estimate::DistanceMatching::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DmlAte::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DmlAte::fit_with_factories"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DmlAte::population_linear_interval"
 disposition = "forwarder"
@@ -2967,10 +3043,12 @@ direct = true
 path = "antecedent_estimate::DmlAte::score_table"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DrLearner::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DrLearner::fit_pointwise_profiles"
 disposition = "forwarder"
@@ -2980,6 +3058,7 @@ direct = true
 path = "antecedent_estimate::DrLearner::fit_with_factories"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DrLearner::population_linear_interval"
 disposition = "forwarder"
@@ -2989,18 +3068,22 @@ direct = true
 path = "antecedent_estimate::DrLearner::score_table"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::FrontDoorTwoStage::attach_bootstrap"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::FrontDoorTwoStage::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::FrontDoorTwoStage::fit_checked"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::FrontDoorTwoStage::prepare"
 disposition = "not_scientific"
@@ -3009,10 +3092,12 @@ reason = "configures the compiled estimator: builds the preparation receipt the 
 path = "antecedent_estimate::GlmAdjustmentAte::attach_bootstrap"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::GlmAdjustmentAte::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::LearnedContinuousOptions::analytic_interval_internal"
 disposition = "not_scientific"
@@ -3021,26 +3106,32 @@ reason = "#[doc(hidden)] coverage-measurement candidate; publishes no interval"
 path = "antecedent_estimate::LinearAdjustmentAte::attach_bootstrap"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::estimate_streamed"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::fit_checked"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::fit_point"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::fit_point_with_ols_residuals"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::prepare"
 disposition = "not_scientific"
@@ -3057,10 +3148,12 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::ObservationMechanismEstimator::adjust_temporal_anchors"
 disposition = "forwarder"
 unit = "StaticResponseDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::adjust_temporal_series"
 disposition = "forwarder"
 unit = "StaticResponseDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::adjusted_outcome"
 disposition = "not_scientific"
@@ -3069,6 +3162,7 @@ reason = "row-level pseudo-outcomes of the observation nuisance fits, the interm
 path = "antecedent_estimate::ObservationMechanismEstimator::estimate_mean_curve"
 disposition = "forwarder"
 unit = "StaticResponseDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::gaussian_log_likelihood"
 disposition = "not_scientific"
@@ -3077,14 +3171,17 @@ reason = "evaluates the Gaussian observation-model log-likelihood at caller-supp
 path = "antecedent_estimate::PropensityMatching::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::PropensityStratification::attach_bootstrap"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::PropensityStratification::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::PropensityStratification::prepare"
 disposition = "forwarder"
@@ -3093,14 +3190,17 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::PropensityWeighting::attach_bootstrap"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::PropensityWeighting::estimate_streamed"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::PropensityWeighting::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::PropensityWeighting::population_linear_score_interval"
 disposition = "forwarder"
@@ -3123,30 +3223,37 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::TemporalLinearPredictor::fit"
 disposition = "forwarder"
 unit = "TemporalLinearPrediction"
+direct = true
 [[row]]
 path = "antecedent_estimate::TemporalLinearPredictor::predict_conditional"
 disposition = "forwarder"
 unit = "TemporalLinearPrediction"
+direct = true
 [[row]]
 path = "antecedent_estimate::TemporalMediationEstimator::effect_surface"
 disposition = "forwarder"
 unit = "TemporalMediationDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::TemporalMediationEstimator::estimate"
 disposition = "forwarder"
 unit = "TemporalMediationCpdag"
+direct = true
 [[row]]
 path = "antecedent_estimate::TemporalMediationEstimator::estimate_with_adjustment"
 disposition = "forwarder"
 unit = "TemporalMediationCpdag"
+direct = true
 [[row]]
 path = "antecedent_estimate::TemporalMediationEstimator::estimate_with_block_bootstrap"
 disposition = "forwarder"
 unit = "TemporalMediationCpdag"
+direct = true
 [[row]]
 path = "antecedent_estimate::TemporalMediationEstimator::estimate_with_extras"
 disposition = "forwarder"
 unit = "TemporalMediationCpdag"
+direct = true
 [[row]]
 path = "antecedent_estimate::TemporalMediationEstimator::prepare_shared"
 disposition = "forwarder"
@@ -3155,18 +3262,22 @@ unit = "TemporalMediationDag"
 path = "antecedent_estimate::TemporalMediationEstimator::window_selection"
 disposition = "forwarder"
 unit = "TemporalMediationDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::TwoStageLeastSquares::estimate_streamed"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::TwoStageLeastSquares::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::TwoStageLeastSquares::fit_checked"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::TwoStageLeastSquares::prepare"
 disposition = "not_scientific"
@@ -3175,10 +3286,12 @@ reason = "configures the compiled estimator: builds the preparation receipt the 
 path = "antecedent_estimate::WaldIv::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::WaldIv::fit_checked"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::WaldIv::prepare"
 disposition = "not_scientific"
@@ -3199,10 +3312,12 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_estimate::joint_design::compiled::JointDesignRecipe::execute"
 disposition = "forwarder"
 unit = "JointDesign"
+direct = true
 [[row]]
 path = "antecedent_estimate::joint_design::compiled::JointDesignRecipe::execute_native"
 disposition = "forwarder"
 unit = "JointDesign"
+direct = true
 [[row]]
 path = "antecedent_estimate::joint_panel::PanelFitOptions::identity"
 disposition = "not_scientific"
@@ -3254,14 +3369,15 @@ disposition = "consumer"
 path = "antecedent_estimate::transport_scenarios::PreparedScenarioSet::evaluate"
 disposition = "forwarder"
 unit = "TransportScenarioSet"
+direct = true
 [[row]]
 path = "antecedent_estimate::transport_scenarios::PreparedScenarioSet::refresh"
-disposition = "forwarder"
-unit = "TransportScenarioSet"
+disposition = "not_scientific"
+reason = "Rebinds a prepared scenario set to new exact transport data; the evaluation is the scenario-set route."
 [[row]]
 path = "antecedent_estimate::transport_scenarios::PreparedScenarioSet::refresh_empirical"
-disposition = "forwarder"
-unit = "TransportScenarioSet"
+disposition = "not_scientific"
+reason = "Rebinds a prepared scenario set to new counted transport data; the evaluation is the scenario-set route."
 [[row]]
 path = "antecedent_graph::CompletionSampler::with_budget"
 disposition = "not_scientific"
@@ -3306,6 +3422,7 @@ reason = "structural graph operation; computes no estimate"
 path = "antecedent_identify::ClassicalTransportDerivation::bind_catalog_with_context"
 disposition = "forwarder"
 unit = "ClassicalTransportIdentification"
+direct = true
 [[row]]
 path = "antecedent_identify::ClassicalTransportDerivation::from_record_checked"
 disposition = "consumer"
@@ -3313,6 +3430,7 @@ disposition = "consumer"
 path = "antecedent_identify::ClassicalTransportDerivation::search_catalog"
 disposition = "forwarder"
 unit = "ClassicalTransportIdentification"
+direct = true
 [[row]]
 path = "antecedent_identify::ConditionalObstructionCandidate::from_record_checked"
 disposition = "consumer"
@@ -3337,6 +3455,7 @@ unit = "TemporalMediationDag"
 path = "antecedent_identify::TransportIdentifier::identify_with_context"
 disposition = "forwarder"
 unit = "TransportMixed"
+direct = true
 [[row]]
 path = "antecedent_identify::ZTransportDerivation::from_record_checked"
 disposition = "consumer"
@@ -3408,6 +3527,7 @@ disposition = "consumer"
 path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::measure_interval"
 disposition = "forwarder"
 unit = "AdaptiveResultInterval"
+direct = true
 [[row]]
 path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::measure_live_interval"
 disposition = "owner"
@@ -3512,6 +3632,7 @@ disposition = "consumer"
 path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_interval"
 disposition = "forwarder"
 unit = "ChoiceResultInterval"
+direct = true
 [[row]]
 path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_live_interval"
 disposition = "owner"
@@ -3541,10 +3662,12 @@ disposition = "consumer"
 path = "antecedent_io::cyclic_family_artifact::CyclicFamilyRequest::execute"
 disposition = "forwarder"
 unit = "CyclicFamily"
+direct = true
 [[row]]
 path = "antecedent_io::cyclic_family_artifact::CyclicFamilyRequest::export"
 disposition = "forwarder"
 unit = "CyclicFamily"
+direct = true
 [[row]]
 path = "antecedent_io::cyclic_family_artifact::consume_cyclic_family"
 disposition = "consumer"
@@ -3555,6 +3678,7 @@ disposition = "consumer"
 path = "antecedent_io::cyclic_system_artifact::CyclicExecutionRequest::execute"
 disposition = "forwarder"
 unit = "CyclicActionWorldDecision"
+direct = true
 [[row]]
 path = "antecedent_io::cyclic_system_artifact::consume_cyclic_artifact"
 disposition = "consumer"
@@ -3594,6 +3718,7 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_io::external_cyclic_artifact::ExternalCyclicRequest::execute"
 disposition = "forwarder"
 unit = "ExternalFeedbackEquilibrium"
+direct = true
 [[row]]
 path = "antecedent_io::external_cyclic_artifact::ExternalCyclicRequest::export"
 disposition = "forwarder"
@@ -3624,6 +3749,7 @@ direct = true
 path = "antecedent_io::joint_bayesian_transport_artifact::JointBayesianArtifactWire::build_measured"
 disposition = "forwarder"
 unit = "JointBayesianTransport"
+direct = true
 [[row]]
 path = "antecedent_io::joint_bayesian_transport_artifact::JointBayesianArtifactWire::consume_expecting"
 disposition = "consumer"
@@ -3659,10 +3785,12 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_io::learned_joint_transport_artifact::LearnedJointArtifactWire::build"
 disposition = "forwarder"
 unit = "LearnedJointTransport"
+direct = true
 [[row]]
 path = "antecedent_io::learned_joint_transport_artifact::LearnedJointArtifactWire::build_measured"
 disposition = "forwarder"
 unit = "LearnedJointTransport"
+direct = true
 [[row]]
 path = "antecedent_io::learned_joint_transport_artifact::LearnedJointArtifactWire::consume_expecting"
 disposition = "consumer"
@@ -3697,6 +3825,7 @@ disposition = "consumer"
 path = "antecedent_io::measured_inference::cohort_interval::CohortIntervalArtifactWire::measure"
 disposition = "forwarder"
 unit = "CohortMeanInterval"
+direct = true
 [[row]]
 path = "antecedent_io::measured_inference::count_fitted_interval::CountFittedIntervalArtifactWire::consume_measured"
 disposition = "consumer"
@@ -3707,6 +3836,7 @@ disposition = "consumer"
 path = "antecedent_io::measured_inference::count_fitted_interval::CountFittedIntervalArtifactWire::measure"
 disposition = "forwarder"
 unit = "CountFittedInterval"
+direct = true
 [[row]]
 path = "antecedent_io::measured_inference::route_measurement"
 disposition = "not_scientific"
@@ -3737,10 +3867,12 @@ disposition = "consumer"
 path = "antecedent_io::nested_markov_artifact::NestedFisherArtifact::build"
 disposition = "forwarder"
 unit = "NestedMarkovFisherInterval"
+direct = true
 [[row]]
 path = "antecedent_io::nested_markov_artifact::NestedFisherArtifact::build_measured"
 disposition = "forwarder"
 unit = "NestedMarkovFisherInterval"
+direct = true
 [[row]]
 path = "antecedent_io::nested_markov_artifact::NestedFisherArtifact::consume"
 disposition = "consumer"
@@ -3757,10 +3889,12 @@ disposition = "consumer"
 path = "antecedent_io::nested_markov_bayesian_artifact::Artifact::build"
 disposition = "forwarder"
 unit = "NestedMarkovPosterior"
+direct = true
 [[row]]
 path = "antecedent_io::nested_markov_bayesian_artifact::Artifact::build_measured"
 disposition = "forwarder"
 unit = "NestedMarkovPosterior"
+direct = true
 [[row]]
 path = "antecedent_io::nested_markov_bayesian_artifact::Artifact::consume"
 disposition = "consumer"
@@ -3834,6 +3968,7 @@ disposition = "consumer"
 path = "antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportArtifactWire::measure"
 disposition = "forwarder"
 unit = "SampledCounterfactualTransportInterval"
+direct = true
 [[row]]
 path = "antecedent_io::sampled_counterfactual_transport_artifact::consume_sampled_counterfactual_transport"
 disposition = "consumer"
@@ -3862,14 +3997,17 @@ disposition = "consumer"
 path = "antecedent_io::sampled_recovery_artifact::SampledRecoveryArtifactWire::measure"
 disposition = "forwarder"
 unit = "MeasuredSampledObservationRecovery"
+direct = true
 [[row]]
 path = "antecedent_io::scenario_covariance_artifact::CovarianceSpec::compute"
 disposition = "forwarder"
 unit = "SharedScenarioCovariance"
+direct = true
 [[row]]
 path = "antecedent_io::scenario_covariance_artifact::CovarianceSpec::compute_within"
 disposition = "forwarder"
 unit = "SharedScenarioCovariance"
+direct = true
 [[row]]
 path = "antecedent_io::scenario_covariance_artifact::ScenarioCovarianceArtifactWire::consume_with_limits"
 disposition = "consumer"
@@ -3895,6 +4033,7 @@ disposition = "consumer"
 path = "antecedent_io::temporal_interval_artifact::TemporalIntervalArtifactWire::measure"
 disposition = "forwarder"
 unit = "TemporalDependentInterval"
+direct = true
 [[row]]
 path = "antecedent_io::temporal_interval_artifact::TemporalIntervalArtifactWire::verify"
 disposition = "consumer"
@@ -3975,6 +4114,7 @@ disposition = "consumer"
 path = "antecedent_io_core::PropagationChainRecordWire::seal"
 disposition = "forwarder"
 unit = "PropagationChain"
+direct = true
 [[row]]
 path = "antecedent_io_core::PropagationChainRecordWire::seal_within"
 disposition = "forwarder"
@@ -3983,6 +4123,7 @@ unit = "PropagationChain"
 path = "antecedent_io_core::PropagationChainRecordWire::with_change"
 disposition = "forwarder"
 unit = "PropagationChain"
+direct = true
 [[row]]
 path = "antecedent_io_core::PropagationChainRecordWire::with_change_within"
 disposition = "forwarder"
@@ -4073,6 +4214,7 @@ reason = "binds artifact bytes to a retained identity before a loader reads them
 path = "antecedent_io_core::bridge_image_artifact::BridgeImageRequest::evaluate"
 disposition = "forwarder"
 unit = "IdentifiedSetBridge"
+direct = true
 [[row]]
 path = "antecedent_io_core::bridge_image_artifact::BridgeImageRequest::replay_image"
 disposition = "forwarder"
@@ -4096,18 +4238,22 @@ disposition = "consumer"
 path = "antecedent_io_core::bridge_joint_outcomes::JointOutcomeMap::apply"
 disposition = "forwarder"
 unit = "JointOutcomeBridge"
+direct = true
 [[row]]
 path = "antecedent_io_core::bridge_posterior_interval::PosteriorAffineBridge::interval"
 disposition = "forwarder"
 unit = "PosteriorAffineBridge"
+direct = true
 [[row]]
 path = "antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment::construct"
 disposition = "forwarder"
 unit = "TrialBridgePercentileInterval"
+direct = true
 [[row]]
 path = "antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment::interval"
 disposition = "forwarder"
 unit = "TrialBridgePercentileInterval"
+direct = true
 [[row]]
 path = "antecedent_io_core::callback_result_artifact::output_values_digest"
 disposition = "not_scientific"
@@ -4153,6 +4299,7 @@ reason = "serialization or identity helper; computes no estimate"
 path = "antecedent_io_core::cohort_decision::CohortDecisionSource::build"
 disposition = "forwarder"
 unit = "CohortMeanInterval"
+direct = true
 [[row]]
 path = "antecedent_io_core::cohort_decision::CohortDecisionSource::build_within"
 disposition = "forwarder"
@@ -4260,6 +4407,7 @@ disposition = "consumer"
 path = "antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact::seal"
 disposition = "forwarder"
 unit = "CrossWorldFiniteExecution"
+direct = true
 [[row]]
 path = "antecedent_io_core::cross_world_execution_artifact::request_of"
 disposition = "not_scientific"
@@ -4553,14 +4701,17 @@ disposition = "consumer"
 path = "antecedent_io_core::pag_identification::PagIdentificationArtifact::execute"
 disposition = "forwarder"
 unit = "DirectPagIdentification"
+direct = true
 [[row]]
 path = "antecedent_io_core::pag_identification::PagIdentificationArtifact::execute_retaining_stop"
 disposition = "forwarder"
 unit = "DirectPagIdentification"
+direct = true
 [[row]]
 path = "antecedent_io_core::patient_surrogate::PatientSurrogateRequest::evaluate"
 disposition = "forwarder"
 unit = "PatientSurrogateIdentification"
+direct = true
 [[row]]
 path = "antecedent_io_core::patient_surrogate::PatientSurrogateRequest::export"
 disposition = "not_scientific"
@@ -4684,6 +4835,7 @@ disposition = "consumer"
 path = "antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact::seal"
 disposition = "forwarder"
 unit = "GeneralTemporalCounterfactual"
+direct = true
 [[row]]
 path = "antecedent_io_core::transport_proof::TransportProofWire::check"
 disposition = "consumer"
@@ -4705,22 +4857,27 @@ reason = "support diagnostic: compares each target feature's range and rows with
 path = "antecedent_model::KdeDoSampler::sample"
 disposition = "forwarder"
 unit = "FittedModelSimulation"
+direct = true
 [[row]]
 path = "antecedent_model::McmcDoSampler::sample"
 disposition = "forwarder"
 unit = "FittedModelSimulation"
+direct = true
 [[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
+direct = true
 [[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit_polled"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
+direct = true
 [[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
+direct = true
 [[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with_in"
 disposition = "forwarder"
@@ -4733,18 +4890,22 @@ unit = "GcmAttributeDag"
 path = "antecedent_model::MechanismRegistry::refit_frequency_weighted_polled"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
+direct = true
 [[row]]
 path = "antecedent_model::MechanismRegistry::refit_weighted"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
+direct = true
 [[row]]
 path = "antecedent_model::MechanismRegistry::refit_weighted_polled"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
+direct = true
 [[row]]
 path = "antecedent_model::ModelEvaluator::evaluate"
 disposition = "forwarder"
 unit = "FittedModelSimulation"
+direct = true
 [[row]]
 path = "antecedent_model::NoiseTable::randomize"
 disposition = "not_scientific"
@@ -4753,10 +4914,12 @@ reason = "redraws the listed noise columns of a caller-held noise table on a dec
 path = "antecedent_model::NoiseTable::sample"
 disposition = "forwarder"
 unit = "GcmSimulateDag"
+direct = true
 [[row]]
 path = "antecedent_model::WeightingDoSampler::estimate"
 disposition = "forwarder"
 unit = "FittedModelSimulation"
+direct = true
 [[row]]
 path = "antecedent_model::compile::standard_normal_log_density"
 disposition = "not_scientific"
@@ -4765,14 +4928,17 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_model::discretized_scm::DiscretizedLinearGaussian::from_spec"
 disposition = "forwarder"
 unit = "DiscretizedLinearGaussianBridge"
+direct = true
 [[row]]
 path = "antecedent_model::discretized_scm::DiscretizedLinearGaussian::mean_contrast"
 disposition = "forwarder"
 unit = "DiscretizedLinearGaussianBridge"
+direct = true
 [[row]]
 path = "antecedent_model::discretized_scm::DiscretizedLinearGaussian::new"
 disposition = "forwarder"
 unit = "DiscretizedLinearGaussianBridge"
+direct = true
 [[row]]
 path = "antecedent_model::discretized_scm::parity_row"
 disposition = "not_scientific"
@@ -4789,10 +4955,12 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_model::local_cyclic::LocalCyclicModel::abduce"
 disposition = "forwarder"
 unit = "LocalCyclicCallback"
+direct = true
 [[row]]
 path = "antecedent_model::local_cyclic::LocalCyclicModel::solve"
 disposition = "forwarder"
 unit = "LocalCyclicCallback"
+direct = true
 [[row]]
 path = "antecedent_model::mechanism_transport::refusal_code"
 disposition = "not_scientific"
@@ -4812,39 +4980,40 @@ reason = "construction, serialization, identity or gating helper; computes no es
 [[row]]
 path = "antecedent_prob::BetaBinomialPosterior::posterior"
 disposition = "forwarder"
-unit = "MappedPosteriorTransfer"
+unit = "AssociationStatic"
+direct = true
 [[row]]
 path = "antecedent_prob::BetaBinomialPosterior::prior"
 disposition = "forwarder"
-unit = "MappedPosteriorTransfer"
+unit = "AssociationStatic"
+direct = true
 [[row]]
 path = "antecedent_prob::BetaSource::power_prior"
-disposition = "forwarder"
-unit = "PowerPriorLinearSelection"
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::GammaPoissonPosterior::posterior"
 disposition = "forwarder"
-unit = "MappedPosteriorTransfer"
+unit = "AssociationStatic"
+direct = true
 [[row]]
 path = "antecedent_prob::GammaPoissonPosterior::prior"
 disposition = "forwarder"
-unit = "MappedPosteriorTransfer"
+unit = "AssociationStatic"
+direct = true
 [[row]]
 path = "antecedent_prob::GammaSource::power_prior"
-disposition = "forwarder"
-unit = "PowerPriorLinearSelection"
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::WeightedTarget::check_overlap"
-disposition = "forwarder"
-unit = "ExternalPriorComposition"
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::WeightedTarget::overlap"
-disposition = "forwarder"
-unit = "ExternalPriorComposition"
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::compose_external_priors_with_alphas"
 disposition = "forwarder"
 unit = "PowerPriorLinearSelection"
+direct = true
 [[row]]
 path = "antecedent_prob::default_alpha_grid"
 disposition = "not_scientific"
@@ -4873,30 +5042,37 @@ reason = "constructs the declared outcome-specific misclassification-rate input 
 path = "antecedent_validate::AlphaThresholdSensitivity::run"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
+direct = true
 [[row]]
 path = "antecedent_validate::BlockBootstrapStability::run"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
+direct = true
 [[row]]
 path = "antecedent_validate::CiTestSensitivity::run"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
+direct = true
 [[row]]
 path = "antecedent_validate::EnvironmentHoldout::run"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
+direct = true
 [[row]]
 path = "antecedent_validate::FalsePositiveCheck::run"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
+direct = true
 [[row]]
 path = "antecedent_validate::LagWindowSensitivity::run"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
+direct = true
 [[row]]
 path = "antecedent_validate::OrientationStability::run"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
+direct = true
 [[row]]
 path = "antecedent_validate::PosteriorPredictiveCheck::check_with_context"
 disposition = "forwarder"
@@ -4905,18 +5081,22 @@ unit = "StaticAteDag"
 path = "antecedent_validate::PosteriorPredictiveCheck::for_estimator"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_validate::PriorPredictiveCheck::check"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_validate::PriorPredictiveCheck::check_with_prior"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_validate::PriorPredictiveCheck::for_estimator"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_validate::RefutationProblem::new"
 disposition = "not_scientific"
@@ -4925,18 +5105,22 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_validate::RegimeStability::run"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
+direct = true
 [[row]]
 path = "antecedent_validate::StalenessBaseline::assess"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PreparedStalenessReport"
+direct = true
 [[row]]
 path = "antecedent_validate::StalenessBaseline::build"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "StalenessBaseline"
+direct = true
 [[row]]
 path = "antecedent_validate::SyntheticNullCalibration::run"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
+direct = true
 [[row]]
 path = "antecedent_validate::amplify"
 disposition = "not_scientific"
@@ -6737,3 +6921,735 @@ path = "antecedent::analysis::design_ranking::consume_in_expecting"
 source = "crates/antecedent/src/analysis/design_ranking.rs"
 disposition = "consumer"
 witness = "antecedent_design::design_ranking_artifact::consume_with_work_limit_expecting("
+[[row]]
+path = "antecedent_attribution::ChangeAttribution::run_kernel"
+disposition = "forwarder"
+unit = "GcmAttributeDag"
+[[row]]
+path = "antecedent_attribution::ChangeAttribution::run_structure_kernel"
+disposition = "forwarder"
+unit = "GcmAttributeDag"
+[[row]]
+path = "antecedent_counterfactual::CounterfactualEngine::abduct_kernel"
+disposition = "forwarder"
+unit = "GcmSimulateDag"
+[[row]]
+path = "antecedent_counterfactual::CounterfactualEngine::abduct_with_rng_kernel"
+disposition = "forwarder"
+unit = "GcmSimulateDag"
+[[row]]
+path = "antecedent_counterfactual::CounterfactualEngine::individual_treatment_effect_kernel"
+disposition = "forwarder"
+unit = "GcmSimulateDag"
+[[row]]
+path = "antecedent_counterfactual::CounterfactualEngine::predict_kernel"
+disposition = "forwarder"
+unit = "GcmSimulateDag"
+[[row]]
+path = "antecedent_counterfactual::CounterfactualEngine::predict_retaining_outcomes_kernel"
+disposition = "forwarder"
+unit = "GcmSimulateDag"
+[[row]]
+path = "antecedent_counterfactual::CounterfactualEngine::predict_temporal_kernel"
+disposition = "forwarder"
+unit = "GcmSimulateDag"
+[[row]]
+path = "antecedent_counterfactual::selective::FiniteScmExecutor::execute_kernel"
+disposition = "forwarder"
+unit = "CrossWorldFiniteExecution"
+[[row]]
+path = "antecedent_counterfactual::selective::TemporalExecutor::execute_kernel"
+disposition = "forwarder"
+unit = "GeneralTemporalCounterfactual"
+[[row]]
+path = "antecedent_design::DesignRanker::rank_kernel"
+disposition = "forwarder"
+unit = "DesignRanking"
+[[row]]
+path = "antecedent_design::HedgeRepairFamily::check_regimes_kernel"
+disposition = "forwarder"
+unit = "IdentificationRepair"
+[[row]]
+path = "antecedent_design::SensitivityRepairFamily::check_regimes_kernel"
+disposition = "forwarder"
+unit = "IdentificationRepair"
+[[row]]
+path = "antecedent_design::TransportRepairFamily::check_regimes_kernel"
+disposition = "forwarder"
+unit = "IdentificationRepair"
+[[row]]
+path = "antecedent_design::ZTransportRepairFamily::check_regimes_kernel"
+disposition = "forwarder"
+unit = "IdentificationRepair"
+[[row]]
+path = "antecedent_design::accepted_preferences::AcceptedPreferences::relearn_compatible_set_with_context_kernel"
+disposition = "forwarder"
+unit = "PreferenceCompatibleSet"
+[[row]]
+path = "antecedent_design::accepted_preferences::AcceptedPreferences::relearn_estimate_with_context_kernel"
+disposition = "forwarder"
+unit = "PreferenceChoiceModel"
+[[row]]
+path = "antecedent_design::adaptive_policy_search::PreparedAdaptivePolicySearch::execute_kernel"
+disposition = "forwarder"
+unit = "AdaptivePolicySearch"
+[[row]]
+path = "antecedent_design::decision_reliability::DecisionReliabilityArtifact::new_kernel"
+disposition = "forwarder"
+unit = "DecisionReliabilityAssessment"
+[[row]]
+path = "antecedent_design::decision_reliability::ProducerCarrier::assess_kernel"
+disposition = "forwarder"
+unit = "DecisionReliabilityAssessment"
+[[row]]
+path = "antecedent_design::decision_reliability::ProducerCarrier::derive_uncertainty_kernel"
+disposition = "forwarder"
+unit = "DecisionReliabilityDerivation"
+[[row]]
+path = "antecedent_design::decision_reliability::ProducerCarrier::rank_kernel"
+disposition = "forwarder"
+unit = "DecisionDrawsRanking"
+[[row]]
+path = "antecedent_design::decision_robust_artifact::JointScenarioCarrier::evaluate_kernel"
+disposition = "forwarder"
+unit = "JointScenarioAttachedDecision"
+[[row]]
+path = "antecedent_design::intervention_schedule_decision::PreparedIntegratedScheduleDecision::execute_kernel"
+disposition = "forwarder"
+unit = "IntegratedScheduleDecision"
+[[row]]
+path = "antecedent_design::preference_artifact::PreferenceDecisionArtifact::evaluate_with_context_kernel"
+disposition = "forwarder"
+unit = "TradeoffLawDecision"
+[[row]]
+path = "antecedent_design::sequential_evaluation_artifact::SequentialEvaluationArtifact::new_kernel"
+disposition = "forwarder"
+unit = "SequentialPolicyEvaluation"
+[[row]]
+path = "antecedent_discovery::CiScreenedPosterior::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::CiScreenedPosterior::screen_then_exact_marginals_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::DbnPosterior::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::DbnPosterior::run_panel_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::DirectLingam::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::ExactDagPosterior::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::Fci::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::Ges::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::JpcmciPlus::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::Lpcmci::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::Lpcmci::run_panel_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::Notears::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::OrderMcmc::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::Pc::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::Pcmci::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::Pcmci::run_panel_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::PcmciPlus::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::PcmciPlus::run_panel_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::Rfci::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::Rpcmci::learn_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::Rpcmci::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::StructureMcmc::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::selective::StaticSelectiveDiscovery::resume_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::selective::StaticSelectiveDiscovery::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
+path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::resume_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::run_kernel"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::selective::populations::PerPopulationDiscovery::run_kernel"
+disposition = "forwarder"
+unit = "PerPopulationStructureSearch"
+[[row]]
+path = "antecedent_estimate::AipwAte::attach_bootstrap_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::AipwAte::estimate_streamed_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::AipwAte::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::AipwAte::fit_checked_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::AipwAte::fit_checked_point_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::AipwAte::fit_with_factories_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::CausalForest::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::CausalForest::fit_with_factories_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::CausalForest::score_table_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::CellSaturatedAipw::fit_scores_kernel"
+disposition = "forwarder"
+unit = "StaticResponseDag"
+[[row]]
+path = "antecedent_estimate::CellSaturatedAipw::fit_scores_sampling_weighted_kernel"
+disposition = "forwarder"
+unit = "StaticResponseDag"
+[[row]]
+path = "antecedent_estimate::CellSaturatedAipw::fit_scores_with_assignment_kernel"
+disposition = "forwarder"
+unit = "StaticResponseDag"
+[[row]]
+path = "antecedent_estimate::ConditionalLinearAdjustment::estimate_kernel"
+disposition = "forwarder"
+unit = "ConditionalDag"
+[[row]]
+path = "antecedent_estimate::ConditionalLinearAdjustment::estimate_ate_kernel"
+disposition = "forwarder"
+unit = "ConditionalDag"
+[[row]]
+path = "antecedent_estimate::ConditionalLinearAdjustment::estimate_with_arm_scores_kernel"
+disposition = "forwarder"
+unit = "ConditionalDag"
+[[row]]
+path = "antecedent_estimate::ConditionalLinearAdjustment::estimate_with_means_kernel"
+disposition = "forwarder"
+unit = "ConditionalDag"
+[[row]]
+path = "antecedent_estimate::DistanceMatching::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::DmlAte::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::DmlAte::fit_with_factories_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::DmlAte::score_table_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::DrLearner::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::DrLearner::fit_with_factories_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::DrLearner::score_table_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::FrontDoorTwoStage::attach_bootstrap_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::FrontDoorTwoStage::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::FrontDoorTwoStage::fit_checked_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::GlmAdjustmentAte::attach_bootstrap_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::GlmAdjustmentAte::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::LinearAdjustmentAte::attach_bootstrap_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::LinearAdjustmentAte::estimate_streamed_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::LinearAdjustmentAte::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::LinearAdjustmentAte::fit_checked_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::LinearAdjustmentAte::fit_point_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::LinearAdjustmentAte::fit_point_with_ols_residuals_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::ObservationMechanismEstimator::adjust_temporal_anchors_kernel"
+disposition = "forwarder"
+unit = "StaticResponseDag"
+[[row]]
+path = "antecedent_estimate::ObservationMechanismEstimator::adjust_temporal_series_kernel"
+disposition = "forwarder"
+unit = "StaticResponseDag"
+[[row]]
+path = "antecedent_estimate::ObservationMechanismEstimator::estimate_mean_curve_kernel"
+disposition = "forwarder"
+unit = "StaticResponseDag"
+[[row]]
+path = "antecedent_estimate::PropensityMatching::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::PropensityStratification::attach_bootstrap_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::PropensityStratification::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::PropensityWeighting::attach_bootstrap_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::PropensityWeighting::estimate_streamed_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::PropensityWeighting::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::TemporalLinearPredictor::fit_kernel"
+disposition = "forwarder"
+unit = "TemporalLinearPrediction"
+[[row]]
+path = "antecedent_estimate::TemporalLinearPredictor::predict_conditional_kernel"
+disposition = "forwarder"
+unit = "TemporalLinearPrediction"
+[[row]]
+path = "antecedent_estimate::TemporalMediationEstimator::effect_surface_kernel"
+disposition = "forwarder"
+unit = "TemporalMediationDag"
+[[row]]
+path = "antecedent_estimate::TemporalMediationEstimator::estimate_kernel"
+disposition = "forwarder"
+unit = "TemporalMediationCpdag"
+[[row]]
+path = "antecedent_estimate::TemporalMediationEstimator::estimate_with_adjustment_kernel"
+disposition = "forwarder"
+unit = "TemporalMediationCpdag"
+[[row]]
+path = "antecedent_estimate::TemporalMediationEstimator::estimate_with_block_bootstrap_kernel"
+disposition = "forwarder"
+unit = "TemporalMediationCpdag"
+[[row]]
+path = "antecedent_estimate::TemporalMediationEstimator::estimate_with_extras_kernel"
+disposition = "forwarder"
+unit = "TemporalMediationCpdag"
+[[row]]
+path = "antecedent_estimate::TemporalMediationEstimator::window_selection_kernel"
+disposition = "forwarder"
+unit = "TemporalMediationDag"
+[[row]]
+path = "antecedent_estimate::TwoStageLeastSquares::estimate_streamed_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::TwoStageLeastSquares::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::TwoStageLeastSquares::fit_checked_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::WaldIv::fit_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::WaldIv::fit_checked_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::joint_design::compiled::JointDesignRecipe::execute_kernel"
+disposition = "forwarder"
+unit = "JointDesign"
+[[row]]
+path = "antecedent_estimate::joint_design::compiled::JointDesignRecipe::execute_native_kernel"
+disposition = "forwarder"
+unit = "JointDesign"
+[[row]]
+path = "antecedent_estimate::transport_scenarios::PreparedScenarioSet::evaluate_kernel"
+disposition = "forwarder"
+unit = "TransportScenarioSet"
+[[row]]
+path = "antecedent_identify::ClassicalTransportDerivation::bind_catalog_with_context_kernel"
+disposition = "forwarder"
+unit = "ClassicalTransportIdentification"
+[[row]]
+path = "antecedent_identify::ClassicalTransportDerivation::search_catalog_kernel"
+disposition = "forwarder"
+unit = "ClassicalTransportIdentification"
+[[row]]
+path = "antecedent_identify::TransportIdentifier::identify_with_context_kernel"
+disposition = "forwarder"
+unit = "TransportMixed"
+[[row]]
+path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::measure_interval_kernel"
+disposition = "forwarder"
+unit = "AdaptiveResultInterval"
+[[row]]
+path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_interval_kernel"
+disposition = "forwarder"
+unit = "ChoiceResultInterval"
+[[row]]
+path = "antecedent_io::cyclic_family_artifact::CyclicFamilyRequest::execute_kernel"
+disposition = "forwarder"
+unit = "CyclicFamily"
+[[row]]
+path = "antecedent_io::cyclic_family_artifact::CyclicFamilyRequest::export_kernel"
+disposition = "forwarder"
+unit = "CyclicFamily"
+[[row]]
+path = "antecedent_io::cyclic_system_artifact::CyclicExecutionRequest::execute_kernel"
+disposition = "forwarder"
+unit = "CyclicActionWorldDecision"
+[[row]]
+path = "antecedent_io::external_cyclic_artifact::ExternalCyclicRequest::execute_kernel"
+disposition = "forwarder"
+unit = "ExternalFeedbackEquilibrium"
+[[row]]
+path = "antecedent_io::joint_bayesian_transport_artifact::JointBayesianArtifactWire::build_measured_kernel"
+disposition = "forwarder"
+unit = "JointBayesianTransport"
+[[row]]
+path = "antecedent_io::learned_joint_transport_artifact::LearnedJointArtifactWire::build_kernel"
+disposition = "forwarder"
+unit = "LearnedJointTransport"
+[[row]]
+path = "antecedent_io::learned_joint_transport_artifact::LearnedJointArtifactWire::build_measured_kernel"
+disposition = "forwarder"
+unit = "LearnedJointTransport"
+[[row]]
+path = "antecedent_io::measured_inference::cohort_interval::CohortIntervalArtifactWire::measure_kernel"
+disposition = "forwarder"
+unit = "CohortMeanInterval"
+[[row]]
+path = "antecedent_io::measured_inference::count_fitted_interval::CountFittedIntervalArtifactWire::measure_kernel"
+disposition = "forwarder"
+unit = "CountFittedInterval"
+[[row]]
+path = "antecedent_io::nested_markov_artifact::NestedFisherArtifact::build_kernel"
+disposition = "forwarder"
+unit = "NestedMarkovFisherInterval"
+[[row]]
+path = "antecedent_io::nested_markov_artifact::NestedFisherArtifact::build_measured_kernel"
+disposition = "forwarder"
+unit = "NestedMarkovFisherInterval"
+[[row]]
+path = "antecedent_io::nested_markov_bayesian_artifact::Artifact::build_kernel"
+disposition = "forwarder"
+unit = "NestedMarkovPosterior"
+[[row]]
+path = "antecedent_io::nested_markov_bayesian_artifact::Artifact::build_measured_kernel"
+disposition = "forwarder"
+unit = "NestedMarkovPosterior"
+[[row]]
+path = "antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportArtifactWire::measure_kernel"
+disposition = "forwarder"
+unit = "SampledCounterfactualTransportInterval"
+[[row]]
+path = "antecedent_io::sampled_recovery_artifact::SampledRecoveryArtifactWire::measure_kernel"
+disposition = "forwarder"
+unit = "MeasuredSampledObservationRecovery"
+[[row]]
+path = "antecedent_io::scenario_covariance_artifact::CovarianceSpec::compute_kernel"
+disposition = "forwarder"
+unit = "SharedScenarioCovariance"
+[[row]]
+path = "antecedent_io::scenario_covariance_artifact::CovarianceSpec::compute_within_kernel"
+disposition = "forwarder"
+unit = "SharedScenarioCovariance"
+[[row]]
+path = "antecedent_io::temporal_interval_artifact::TemporalIntervalArtifactWire::measure_kernel"
+disposition = "forwarder"
+unit = "TemporalDependentInterval"
+[[row]]
+path = "antecedent_io_core::PropagationChainRecordWire::seal_kernel"
+disposition = "forwarder"
+unit = "PropagationChain"
+[[row]]
+path = "antecedent_io_core::PropagationChainRecordWire::with_change_kernel"
+disposition = "forwarder"
+unit = "PropagationChain"
+[[row]]
+path = "antecedent_io_core::bridge_image_artifact::BridgeImageRequest::evaluate_kernel"
+disposition = "forwarder"
+unit = "IdentifiedSetBridge"
+[[row]]
+path = "antecedent_io_core::bridge_joint_outcomes::JointOutcomeMap::apply_kernel"
+disposition = "forwarder"
+unit = "JointOutcomeBridge"
+[[row]]
+path = "antecedent_io_core::bridge_posterior_interval::PosteriorAffineBridge::interval_kernel"
+disposition = "forwarder"
+unit = "PosteriorAffineBridge"
+[[row]]
+path = "antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment::construct_kernel"
+disposition = "forwarder"
+unit = "TrialBridgePercentileInterval"
+[[row]]
+path = "antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment::interval_kernel"
+disposition = "forwarder"
+unit = "TrialBridgePercentileInterval"
+[[row]]
+path = "antecedent_io_core::cohort_decision::CohortDecisionSource::build_kernel"
+disposition = "forwarder"
+unit = "CohortMeanInterval"
+[[row]]
+path = "antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact::seal_kernel"
+disposition = "forwarder"
+unit = "CrossWorldFiniteExecution"
+[[row]]
+path = "antecedent_io_core::pag_identification::PagIdentificationArtifact::execute_kernel"
+disposition = "forwarder"
+unit = "DirectPagIdentification"
+[[row]]
+path = "antecedent_io_core::pag_identification::PagIdentificationArtifact::execute_retaining_stop_kernel"
+disposition = "forwarder"
+unit = "DirectPagIdentification"
+[[row]]
+path = "antecedent_io_core::patient_surrogate::PatientSurrogateRequest::evaluate_kernel"
+disposition = "forwarder"
+unit = "PatientSurrogateIdentification"
+[[row]]
+path = "antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact::seal_kernel"
+disposition = "forwarder"
+unit = "GeneralTemporalCounterfactual"
+[[row]]
+path = "antecedent_model::KdeDoSampler::sample_kernel"
+disposition = "forwarder"
+unit = "FittedModelSimulation"
+[[row]]
+path = "antecedent_model::McmcDoSampler::sample_kernel"
+disposition = "forwarder"
+unit = "FittedModelSimulation"
+[[row]]
+path = "antecedent_model::MechanismRegistry::assign_and_fit_kernel"
+disposition = "forwarder"
+unit = "GcmAttributeDag"
+[[row]]
+path = "antecedent_model::MechanismRegistry::assign_and_fit_polled_kernel"
+disposition = "forwarder"
+unit = "GcmAttributeDag"
+[[row]]
+path = "antecedent_model::MechanismRegistry::assign_and_fit_with_kernel"
+disposition = "forwarder"
+unit = "GcmAttributeDag"
+[[row]]
+path = "antecedent_model::MechanismRegistry::refit_frequency_weighted_polled_kernel"
+disposition = "forwarder"
+unit = "GcmAttributeDag"
+[[row]]
+path = "antecedent_model::MechanismRegistry::refit_weighted_kernel"
+disposition = "forwarder"
+unit = "GcmAttributeDag"
+[[row]]
+path = "antecedent_model::MechanismRegistry::refit_weighted_polled_kernel"
+disposition = "forwarder"
+unit = "GcmAttributeDag"
+[[row]]
+path = "antecedent_model::ModelEvaluator::evaluate_kernel"
+disposition = "forwarder"
+unit = "FittedModelSimulation"
+[[row]]
+path = "antecedent_model::NoiseTable::sample_kernel"
+disposition = "forwarder"
+unit = "GcmSimulateDag"
+[[row]]
+path = "antecedent_model::WeightingDoSampler::estimate_kernel"
+disposition = "forwarder"
+unit = "FittedModelSimulation"
+[[row]]
+path = "antecedent_model::discretized_scm::DiscretizedLinearGaussian::from_spec_kernel"
+disposition = "forwarder"
+unit = "DiscretizedLinearGaussianBridge"
+[[row]]
+path = "antecedent_model::discretized_scm::DiscretizedLinearGaussian::mean_contrast_kernel"
+disposition = "forwarder"
+unit = "DiscretizedLinearGaussianBridge"
+[[row]]
+path = "antecedent_model::discretized_scm::DiscretizedLinearGaussian::new_kernel"
+disposition = "forwarder"
+unit = "DiscretizedLinearGaussianBridge"
+[[row]]
+path = "antecedent_model::local_cyclic::LocalCyclicModel::abduce_kernel"
+disposition = "forwarder"
+unit = "LocalCyclicCallback"
+[[row]]
+path = "antecedent_model::local_cyclic::LocalCyclicModel::solve_kernel"
+disposition = "forwarder"
+unit = "LocalCyclicCallback"
+[[row]]
+path = "antecedent_prob::BetaBinomialPosterior::posterior_kernel"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::GammaPoissonPosterior::posterior_kernel"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::compose_external_priors_with_alphas_kernel"
+disposition = "forwarder"
+unit = "PowerPriorLinearSelection"
+[[row]]
+path = "antecedent_validate::AlphaThresholdSensitivity::run_kernel"
+disposition = "forwarder"
+unit = "DiscoveryValidation"
+[[row]]
+path = "antecedent_validate::BlockBootstrapStability::run_kernel"
+disposition = "forwarder"
+unit = "DiscoveryValidation"
+[[row]]
+path = "antecedent_validate::CiTestSensitivity::run_kernel"
+disposition = "forwarder"
+unit = "DiscoveryValidation"
+[[row]]
+path = "antecedent_validate::EnvironmentHoldout::run_kernel"
+disposition = "forwarder"
+unit = "DiscoveryValidation"
+[[row]]
+path = "antecedent_validate::FalsePositiveCheck::run_kernel"
+disposition = "forwarder"
+unit = "DiscoveryValidation"
+[[row]]
+path = "antecedent_validate::LagWindowSensitivity::run_kernel"
+disposition = "forwarder"
+unit = "DiscoveryValidation"
+[[row]]
+path = "antecedent_validate::OrientationStability::run_kernel"
+disposition = "forwarder"
+unit = "DiscoveryValidation"
+[[row]]
+path = "antecedent_validate::PosteriorPredictiveCheck::for_estimator_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_validate::PriorPredictiveCheck::check_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_validate::PriorPredictiveCheck::check_with_prior_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_validate::PriorPredictiveCheck::for_estimator_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_validate::RegimeStability::run_kernel"
+disposition = "forwarder"
+unit = "DiscoveryValidation"
+[[row]]
+path = "antecedent_validate::StalenessBaseline::assess_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_validate::StalenessBaseline::build_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_validate::SyntheticNullCalibration::run_kernel"
+disposition = "forwarder"
+unit = "DiscoveryValidation"
+[[row]]
+path = "antecedent_discovery::selective::run_scoped_static_kernel"
+disposition = "forwarder"
+unit = "DiscoverStatic"

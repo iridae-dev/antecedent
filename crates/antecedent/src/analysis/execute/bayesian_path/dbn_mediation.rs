@@ -1123,10 +1123,10 @@ fn run_dbn_mediation_bayesian_validation(
                 )];
                 prior
             });
-            let prior_rep = PriorPredictiveCheck::for_estimator(estimator, ctx)
+            let prior_rep = PriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
                 .check_with_prior(prep, &prior, ctx)
                 .map_err(CausalError::from)?;
-            let post_rep = PosteriorPredictiveCheck::for_estimator(estimator, ctx)
+            let post_rep = PosteriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
                 .check_with_context(prep, post, ctx)
                 .map_err(CausalError::from)?;
             prior_items.push((atom.weight, i, prior_rep));

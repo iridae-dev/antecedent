@@ -238,7 +238,7 @@ impl CompiledNestedMarkovFisher {
     pub fn fit(&self, ctx: &ExecutionContext) -> Result<NestedFisherArtifact, IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(NestedFisherArtifact::build(
+        publication.finish(NestedFisherArtifact::build_kernel(
             &input.input,
             &input.options,
             input.nominal_level,
@@ -259,7 +259,7 @@ impl CompiledNestedMarkovFisher {
     ) -> Result<(NestedFisherArtifact, MeasuredInference), IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(NestedFisherArtifact::build_measured(
+        publication.finish(NestedFisherArtifact::build_measured_kernel(
             &input.input,
             &input.options,
             input.nominal_level,

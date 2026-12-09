@@ -65,7 +65,20 @@ impl ZTransportRepairFamily {
     ///
     /// # Errors
     /// Cooperative cancellation.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled IdentificationRepair route, which runs this kernel function with the same inputs"
+    )]
     pub fn check_regimes(
+        &self,
+        regimes: Vec<EvidenceRegime>,
+        ctx: &ExecutionContext,
+    ) -> Result<FamilyVerdict, RepairCancelled> {
+        self.check_regimes_kernel(regimes, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn check_regimes_kernel(
         &self,
         regimes: Vec<EvidenceRegime>,
         ctx: &ExecutionContext,

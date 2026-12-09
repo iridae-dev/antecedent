@@ -220,7 +220,21 @@ impl CounterfactualEngine {
     /// # Errors
     ///
     /// Missing data (when not allowed) or unsupported mechanisms.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmSimulateDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn abduct(
+        &self,
+        data: &TabularData,
+        missing: AbductionMissingPolicy,
+        ctx: &ExecutionContext,
+    ) -> Result<ExogenousPosterior, CounterfactualError> {
+        self.abduct_kernel(data, missing, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn abduct_kernel(
         &self,
         data: &TabularData,
         missing: AbductionMissingPolicy,
@@ -235,7 +249,21 @@ impl CounterfactualEngine {
     /// # Errors
     ///
     /// Missing data (when not allowed) or unsupported mechanisms.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmSimulateDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn abduct_with_rng(
+        &self,
+        data: &TabularData,
+        missing: AbductionMissingPolicy,
+        rng: &mut antecedent_core::CausalRng,
+    ) -> Result<ExogenousPosterior, CounterfactualError> {
+        self.abduct_with_rng_kernel(data, missing, rng)
+    }
+
+    #[doc(hidden)]
+    pub fn abduct_with_rng_kernel(
         &self,
         data: &TabularData,
         missing: AbductionMissingPolicy,
@@ -352,7 +380,24 @@ impl CounterfactualEngine {
     /// # Errors
     ///
     /// Overlay / evaluation failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmSimulateDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn predict(
+        &self,
+        exo: &ExogenousPosterior,
+        worlds: &[CounterfactualWorld],
+        outcomes: &[VariableId],
+        allow_nested: bool,
+        ws: &mut MechanismWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<CounterfactualResult, CounterfactualError> {
+        self.predict_kernel(exo, worlds, outcomes, allow_nested, ws, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn predict_kernel(
         &self,
         exo: &ExogenousPosterior,
         worlds: &[CounterfactualWorld],
@@ -378,7 +423,24 @@ impl CounterfactualEngine {
     /// # Errors
     ///
     /// Overlay / evaluation failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmSimulateDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn predict_retaining_outcomes(
+        &self,
+        exo: &ExogenousPosterior,
+        worlds: &[CounterfactualWorld],
+        outcomes: &[VariableId],
+        allow_nested: bool,
+        ws: &mut MechanismWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<CounterfactualResult, CounterfactualError> {
+        self.predict_retaining_outcomes_kernel(exo, worlds, outcomes, allow_nested, ws, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn predict_retaining_outcomes_kernel(
         &self,
         exo: &ExogenousPosterior,
         worlds: &[CounterfactualWorld],
@@ -405,7 +467,22 @@ impl CounterfactualEngine {
     ///
     /// Noise that does not match the model, rows or steps, a policy reading history that
     /// does not exist yet, or overlay / evaluation failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmSimulateDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn predict_temporal(
+        &self,
+        exo_steps: &[ExogenousPosterior],
+        plan: &TemporalPlan<'_>,
+        ws: &mut MechanismWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<TemporalPath, CounterfactualError> {
+        self.predict_temporal_kernel(exo_steps, plan, ws, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn predict_temporal_kernel(
         &self,
         exo_steps: &[ExogenousPosterior],
         plan: &TemporalPlan<'_>,
@@ -585,7 +662,24 @@ impl CounterfactualEngine {
         clippy::needless_range_loop,
         reason = "index-based loop over parallel arrays; the subscript also names the matrix coordinate"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmSimulateDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn individual_treatment_effect(
+        &self,
+        exo: &ExogenousPosterior,
+        outcome: VariableId,
+        active: Intervention,
+        control: Intervention,
+        ws: &mut MechanismWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<Arc<[f64]>, CounterfactualError> {
+        self.individual_treatment_effect_kernel(exo, outcome, active, control, ws, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn individual_treatment_effect_kernel(
         &self,
         exo: &ExogenousPosterior,
         outcome: VariableId,
@@ -598,7 +692,8 @@ impl CounterfactualEngine {
             CounterfactualWorld { unit_rows: None, interventions: Arc::from([active]) },
             CounterfactualWorld { unit_rows: None, interventions: Arc::from([control]) },
         ];
-        let res = self.predict_retaining_outcomes(exo, &worlds, &[outcome], false, ws, ctx)?;
+        let res =
+            self.predict_retaining_outcomes_kernel(exo, &worlds, &[outcome], false, ws, ctx)?;
         let o = self.model.dense_of(outcome).ok_or_else(|| {
             CounterfactualError::model_msg(format!("unknown outcome variable {outcome}"))
         })?;

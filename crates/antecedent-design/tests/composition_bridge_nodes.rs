@@ -296,7 +296,7 @@ fn an_observation_query_and_a_propagation_chain_are_replayed_and_publish_what_th
     assert!(!described.facts.contains_key(FACT_LAW));
 
     let draws = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2];
-    let record = PropagationChainRecordWire::seal(
+    let record = PropagationChainRecordWire::seal_kernel(
         PropagationChainRecordWire::draft(
             TableConstruction::JointDraws,
             ChainReading::Spread,

@@ -660,7 +660,7 @@ fn a_bridge_is_a_measurement_mapping_stage_and_a_chain_propagates_it_jointly() {
         sources.clone(),
         stages.clone(),
     );
-    let record = PropagationChainRecordWire::seal(draft, &ExecutionContext::for_tests(17))
+    let record = PropagationChainRecordWire::seal_kernel(draft, &ExecutionContext::for_tests(17))
         .expect("the chain is supported");
     let stage = record.results.iter().find(|r| r.stage == "terminal").expect("stage");
     let utility = record.results.iter().find(|r| r.stage == "utility").expect("utility");
@@ -717,7 +717,7 @@ fn seal_stage(
         sources,
         vec![stage],
     );
-    PropagationChainRecordWire::seal(draft, &ExecutionContext::for_tests(17))
+    PropagationChainRecordWire::seal_kernel(draft, &ExecutionContext::for_tests(17))
 }
 
 fn seal_predictive_stage(
@@ -734,7 +734,7 @@ fn seal_predictive_stage(
         vec![stage],
     )
     .with_output_quantity(quantity);
-    PropagationChainRecordWire::seal(draft, &ExecutionContext::for_tests(17))
+    PropagationChainRecordWire::seal_kernel(draft, &ExecutionContext::for_tests(17))
 }
 
 /// The detail of a typed chain refusal.
@@ -829,7 +829,7 @@ fn a_correction_chain_feeds_a_utility_the_joint_law_of_the_corrected_rate() {
         parts.sources.clone(),
         stages,
     );
-    let record = PropagationChainRecordWire::seal(draft, &ExecutionContext::for_tests(17))
+    let record = PropagationChainRecordWire::seal_kernel(draft, &ExecutionContext::for_tests(17))
         .expect("the chain is supported");
     let utility = record.results.iter().find(|r| r.stage == "utility").expect("utility");
     let rows = source.len() as f64;
@@ -1038,7 +1038,7 @@ fn fitted_trial_bridge_pairs_the_source_mean_with_its_own_bootstrap_refit() {
         vec![fitted.stage, squared],
     );
     let record =
-        PropagationChainRecordWire::seal(draft, &ExecutionContext::for_tests(seed)).unwrap();
+        PropagationChainRecordWire::seal_kernel(draft, &ExecutionContext::for_tests(seed)).unwrap();
     let projected = record.results.iter().find(|r| r.stage == "squared_effect").unwrap();
     let count = squared_reference.len() as f64;
     let mean = squared_reference.iter().sum::<f64>() / count;

@@ -174,7 +174,8 @@ fn nested_fisher_candidate_and_measured_scalars_equal_the_compiled_family() {
         "structural.nested_markov_fisher_interval",
     );
 
-    let direct = NestedFisherArtifact::build(&input, &FitOptions::default(), 0.95, &ctx).unwrap();
+    let direct =
+        NestedFisherArtifact::build_kernel(&input, &FitOptions::default(), 0.95, &ctx).unwrap();
     let twin = compiled.fit(&ctx).unwrap();
     assert_eq!(direct.export().unwrap(), twin.export().unwrap());
     assert_eq!(bits(&direct.parameter_covariance), bits(&twin.parameter_covariance));
@@ -183,7 +184,8 @@ fn nested_fisher_candidate_and_measured_scalars_equal_the_compiled_family() {
     }
 
     let (direct_artifact, direct) =
-        NestedFisherArtifact::build_measured(&input, &FitOptions::default(), 0.95, &ctx).unwrap();
+        NestedFisherArtifact::build_measured_kernel(&input, &FitOptions::default(), 0.95, &ctx)
+            .unwrap();
     let (twin_artifact, twin) = compiled.measure(&ctx).unwrap();
     assert_eq!(direct_artifact.export().unwrap(), twin_artifact.export().unwrap());
     assert_same_measured(&direct, &twin);
@@ -403,7 +405,7 @@ fn learned_joint_transport_fit_and_measured_effect_equal_the_compiled_family() {
         "structural.learned_joint_transport",
     );
 
-    let (direct, direct_fit) = LearnedJointArtifactWire::build(
+    let (direct, direct_fit) = LearnedJointArtifactWire::build_kernel(
         &identified(),
         &learned_model(),
         &sources(),
@@ -416,7 +418,7 @@ fn learned_joint_transport_fit_and_measured_effect_equal_the_compiled_family() {
     assert_eq!(direct.export().unwrap(), twin.export().unwrap());
     assert_eq!(direct_fit, twin_fit);
 
-    let (direct, direct_fit, direct_measured) = LearnedJointArtifactWire::build_measured(
+    let (direct, direct_fit, direct_measured) = LearnedJointArtifactWire::build_measured_kernel(
         &identified(),
         &learned_model(),
         &sources(),
@@ -449,7 +451,7 @@ fn joint_bayesian_measured_effect_equals_the_compiled_family() {
         "JointBayesianTransport",
         "structural.joint_bayesian_transport",
     );
-    let (direct, direct_fit, direct_measured) = JointBayesianArtifactWire::build_measured(
+    let (direct, direct_fit, direct_measured) = JointBayesianArtifactWire::build_measured_kernel(
         &identified(),
         &gaussian_model(),
         &sources(),

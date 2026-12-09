@@ -242,7 +242,22 @@ impl PropensityWeighting {
     /// # Errors
     ///
     /// Unsupported target population or GLM/backend failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut PropensityEstimationWorkspace,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(problem, workspace, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         workspace: &mut PropensityEstimationWorkspace,
@@ -254,7 +269,7 @@ impl PropensityWeighting {
         let (construction, interval) = match self.interval_construction {
             IntervalConstruction::Default => {
                 let point = self.fit_point(problem, workspace, assumptions)?;
-                return self.attach_bootstrap(problem, workspace, ctx, point);
+                return self.attach_bootstrap_kernel(problem, workspace, ctx, point);
             }
             IntervalConstruction::PopulationScore => (
                 IntervalConstruction::PopulationScore,
@@ -477,7 +492,22 @@ impl PropensityWeighting {
     /// # Errors
     ///
     /// Bootstrap failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn attach_bootstrap(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut PropensityEstimationWorkspace,
+        ctx: &ExecutionContext,
+        point: EffectEstimate,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.attach_bootstrap_kernel(problem, workspace, ctx, point)
+    }
+
+    #[doc(hidden)]
+    pub fn attach_bootstrap_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         workspace: &mut PropensityEstimationWorkspace,

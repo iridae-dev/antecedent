@@ -384,6 +384,10 @@ impl GlmAdjustmentAte {
     /// # Errors
     ///
     /// GLM/backend failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
         &self,
         problem: &PreparedGlmProblem,
@@ -391,8 +395,19 @@ impl GlmAdjustmentAte {
         ctx: &ExecutionContext,
         assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(problem, workspace, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
+        &self,
+        problem: &PreparedGlmProblem,
+        workspace: &mut GlmAdjustmentWorkspace,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
         let point = self.fit_point(problem, workspace, assumptions)?;
-        self.attach_bootstrap(problem, workspace, ctx, point)
+        self.attach_bootstrap_kernel(problem, workspace, ctx, point)
     }
 
     /// Attach the bootstrap SE onto a point estimate from [`Self::fit`] (progressive
@@ -402,7 +417,22 @@ impl GlmAdjustmentAte {
     /// # Errors
     ///
     /// Bootstrap failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn attach_bootstrap(
+        &self,
+        problem: &PreparedGlmProblem,
+        workspace: &mut GlmAdjustmentWorkspace,
+        ctx: &ExecutionContext,
+        point: EffectEstimate,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.attach_bootstrap_kernel(problem, workspace, ctx, point)
+    }
+
+    #[doc(hidden)]
+    pub fn attach_bootstrap_kernel(
         &self,
         problem: &PreparedGlmProblem,
         workspace: &mut GlmAdjustmentWorkspace,

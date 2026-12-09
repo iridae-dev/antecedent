@@ -174,7 +174,21 @@ impl TransportIdentifier {
     ///
     /// # Errors
     /// The errors of [`Self::identify`], or a typed memory/cancellation outcome.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TransportMixed route, which runs this kernel function with the same inputs"
+    )]
     pub fn identify_with_context(
+        &self,
+        diagram: &SelectionDiagram,
+        query: &TransportQuery,
+        ctx: &ExecutionContext,
+    ) -> Result<TransportIdentification, IdentificationError> {
+        self.identify_with_context_kernel(diagram, query, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn identify_with_context_kernel(
         &self,
         diagram: &SelectionDiagram,
         query: &TransportQuery,

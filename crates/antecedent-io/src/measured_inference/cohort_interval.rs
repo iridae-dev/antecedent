@@ -128,7 +128,19 @@ impl CohortIntervalArtifactWire {
     /// # Errors
     /// A changed or tampered artifact, a declared export, a shifted cohort, or an invalid
     /// level.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled CohortMeanInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn measure(bytes: &[u8], ctx: &ExecutionContext) -> Result<MeasuredInference, IoError> {
+        Self::measure_kernel(bytes, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn measure_kernel(
+        bytes: &[u8],
+        ctx: &ExecutionContext,
+    ) -> Result<MeasuredInference, IoError> {
         let wire: Self = crate::from_cbor(bytes)?;
         if wire.version != 1 || crate::to_cbor(&wire)? != bytes {
             return Err(invalid(
@@ -226,7 +238,7 @@ impl CohortIntervalArtifactWire {
         ctx: &ExecutionContext,
     ) -> Result<MeasuredInference, IoError> {
         let wire = decode(bytes, expected)?;
-        let measured = Self::measure(&wire.source, ctx)?;
+        let measured = Self::measure_kernel(&wire.source, ctx)?;
         compare_replay(&wire, &measured)?;
         // The candidate digest binds the envelope to exactly the retained source bytes.
         if expected.candidate_digest

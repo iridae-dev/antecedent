@@ -198,7 +198,23 @@ impl DbnPosterior {
     /// # Errors
     ///
     /// Short series, unsupported size, score, or empty support.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverTemporal route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        prior: &GraphPrior,
+        score_family: GraphScoreFamily,
+        ctx: &ExecutionContext,
+    ) -> Result<GraphPosterior, DiscoveryError> {
+        self.run_kernel(data, variables, prior, score_family, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],
@@ -217,7 +233,23 @@ impl DbnPosterior {
     /// # Errors
     ///
     /// No usable rows, unsupported size, score, or empty support.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverTemporal route, which runs this kernel function with the same inputs"
+    )]
     pub fn run_panel(
+        &self,
+        units: &[TimeSeriesData],
+        variables: &[VariableId],
+        prior: &GraphPrior,
+        score_family: GraphScoreFamily,
+        ctx: &ExecutionContext,
+    ) -> Result<GraphPosterior, DiscoveryError> {
+        self.run_panel_kernel(units, variables, prior, score_family, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_panel_kernel(
         &self,
         units: &[TimeSeriesData],
         variables: &[VariableId],

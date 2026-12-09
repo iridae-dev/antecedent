@@ -34,6 +34,7 @@ from gate_compiled_path import (
     context_literal_problems,
     direct_producer_claims,
     lowering_record_problems,
+    _row_problems,
     partial_lowering_problems,
     reentry_problems,
     rust_audit_failed,
@@ -1114,6 +1115,29 @@ class DirectProducers(unittest.TestCase):
     def test_an_unknown_calibration_reason_is_refused(self):
         _, issues = self.producer(self.EXACT.replace("no_interval_reported", "because"))
         self.assertIn("calibration reason", issues[0])
+
+
+class NonDirectForwarders(unittest.TestCase):
+    """A forwarder row without `direct = true` is a non-deprecated kernel item reachable from
+    the facade; the check is on by default."""
+
+    ROW = {"disposition": "forwarder", "unit": "DiscoverStatic"}
+
+    def problems(self, row, strict):
+        return _row_problems("antecedent_discovery::Pc::run", row, None, "", set(), False,
+                             strict=strict)
+
+    def test_a_non_direct_forwarder_fails_when_strict(self):
+        issues = self.problems(self.ROW, True)
+        self.assertTrue(any("without direct = true" in issue for issue in issues), issues)
+
+    def test_a_direct_forwarder_passes_when_strict(self):
+        issues = self.problems({**self.ROW, "direct": True}, True)
+        self.assertFalse(any("without direct = true" in issue for issue in issues), issues)
+
+    def test_the_check_is_on_by_default(self):
+        issues = self.problems(self.ROW, None)
+        self.assertTrue(any("without direct = true" in issue for issue in issues), issues)
 
 
 if __name__ == "__main__":

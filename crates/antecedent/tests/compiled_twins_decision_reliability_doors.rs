@@ -201,7 +201,8 @@ fn compiled_decision_reliability_assessment_equals_assess_and_seal_recomputes() 
     assert!((best("B") - 1.0 / 3.0).abs() < 1e-12);
     assert!((best("C") - 1.0 / 12.0).abs() < 1e-12);
     let sealed = program.seal(&ctx).unwrap();
-    let direct_artifact = DecisionReliabilityArtifact::new(draws, None, request, &ctx).unwrap();
+    let direct_artifact =
+        DecisionReliabilityArtifact::new_kernel(draws, None, request, &ctx).unwrap();
     assert_eq!(sealed, direct_artifact);
     same(&sealed, &direct_artifact);
 }

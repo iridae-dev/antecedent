@@ -45,6 +45,8 @@ use antecedent_contract::evidence_ledger::{
 use antecedent_core::recalc::StageIdentity;
 use antecedent_core::{CanonicalWriter, SemanticDigest};
 
+#[allow(deprecated)]
+pub use antecedent_discovery::selective::run_scoped_static;
 pub use antecedent_discovery::selective::{
     CiTestSpec, DataIdentity, DiscoveredStructure, DiscoveredStructureRefusal, DiscoveryOutcome,
     DiscoveryPlan, DiscoveryStage, FixedKind, FixedStatement, NativeResult, OrientationWork,
@@ -52,14 +54,15 @@ pub use antecedent_discovery::selective::{
     SelectiveDiscoveryError, SelectiveRunReport, StageDecision, StageInputs, StaticAlgorithm,
     StaticDiscoveryContract, StaticSelectiveDiscovery, StatisticReceipt, StatisticStore,
     StructureClass, TemporalAlgorithm, TemporalDiscoveryContract, TemporalSelectiveDiscovery,
-    UnresolvedEdge, WorkUnits, request_selection_diagram, run_scoped_static, static_data_identity,
+    UnresolvedEdge, WorkUnits, request_selection_diagram, static_data_identity,
     temporal_data_identity,
 };
 
 /// What a compiled selective search returns ([`crate::DiscoverySpec::selective_static`],
 /// [`crate::DiscoverySpec::selective_temporal`]).
 pub use crate::analysis::structure_route::{
-    SelectiveSearchResult, check_scope_independence, scoped_static_search,
+    SelectiveDiscoverySession, SelectiveSearchResult, check_scope_independence,
+    scoped_static_search,
 };
 
 const ACCEPTED_GRAPH_LABEL: &str = "discovery_accepted_graph";

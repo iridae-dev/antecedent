@@ -593,7 +593,22 @@ impl FrontDoorTwoStage {
     /// # Errors
     ///
     /// Backend/rank failure in either stage.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
+        &self,
+        problem: &PreparedFrontDoorProblem,
+        workspace: &mut FrontDoorWorkspace,
+        ctx: &ExecutionContext,
+        mut assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(problem, workspace, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
         &self,
         problem: &PreparedFrontDoorProblem,
         workspace: &mut FrontDoorWorkspace,
@@ -606,11 +621,25 @@ impl FrontDoorTwoStage {
         let point = EffectEstimate::new(ate, se_analytic, assumptions, problem.overlap)
             .with_preparation(Some(crate::prepare::preparation_summary(&problem.preparation)))
             .with_se_kind(self.inference.se_kind);
-        self.attach_bootstrap(problem, workspace, ctx, point)
+        self.attach_bootstrap_kernel(problem, workspace, ctx, point)
     }
 
     /// Fit a sealed linear path-product preparation with its retained assumptions.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_checked(
+        &self,
+        checked: &CheckedFrontDoorPreparation,
+        workspace: &mut FrontDoorWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_checked_kernel(checked, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_checked_kernel(
         &self,
         checked: &CheckedFrontDoorPreparation,
         workspace: &mut FrontDoorWorkspace,
@@ -621,7 +650,7 @@ impl FrontDoorTwoStage {
                 message: "checked front-door receipt was prepared for the functional estimator",
             });
         }
-        self.fit(&checked.problem, workspace, ctx, checked.required_assumptions.clone())
+        self.fit_kernel(&checked.problem, workspace, ctx, checked.required_assumptions.clone())
     }
 
     /// Attach the bootstrap SE onto a point estimate from [`Self::fit`] (progressive
@@ -631,7 +660,22 @@ impl FrontDoorTwoStage {
     /// # Errors
     ///
     /// Bootstrap failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn attach_bootstrap(
+        &self,
+        problem: &PreparedFrontDoorProblem,
+        workspace: &mut FrontDoorWorkspace,
+        ctx: &ExecutionContext,
+        point: EffectEstimate,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.attach_bootstrap_kernel(problem, workspace, ctx, point)
+    }
+
+    #[doc(hidden)]
+    pub fn attach_bootstrap_kernel(
         &self,
         problem: &PreparedFrontDoorProblem,
         workspace: &mut FrontDoorWorkspace,

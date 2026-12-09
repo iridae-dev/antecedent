@@ -885,7 +885,25 @@ impl JointBayesianArtifactWire {
     /// measured target-effect scalar. Other posterior quantities remain `not_measured`.
     /// # Errors
     /// Out-of-protocol inputs, original native refusal, or non-attesting evidence.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled JointBayesianTransport route, which runs this kernel function with the same inputs"
+    )]
     pub fn build_measured(
+        id: &TransportIdentification,
+        model: &JointTransportModel,
+        sources: &[SourceData],
+        target: &TargetData,
+        options: JointTransportOptions,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<(Self, JointTransportFit, crate::measured_inference::MeasuredInference), IoError>
+    {
+        Self::build_measured_kernel(id, model, sources, target, options, level, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn build_measured_kernel(
         id: &TransportIdentification,
         model: &JointTransportModel,
         sources: &[SourceData],

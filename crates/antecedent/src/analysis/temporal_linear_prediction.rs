@@ -286,11 +286,11 @@ fn run(
     check_cancelled(ctx)?;
     Ok(match request {
         R::Fit { data, target, parents, policy } => TemporalPredictionOutcome::Fit(
-            TemporalLinearPredictor::fit(data, *target, Arc::clone(parents), policy)?,
+            TemporalLinearPredictor::fit_kernel(data, *target, Arc::clone(parents), policy)?,
         ),
         R::PredictConditional { data, target, parents, held, level, policy } => {
             let predictor =
-                TemporalLinearPredictor::fit(data, *target, Arc::clone(parents), policy)?;
+                TemporalLinearPredictor::fit_kernel(data, *target, Arc::clone(parents), policy)?;
             check_cancelled(ctx)?;
             let predictions = predictor.predict_conditional(data, *held, *level, policy)?;
             TemporalPredictionOutcome::PredictConditional { predictor, predictions }

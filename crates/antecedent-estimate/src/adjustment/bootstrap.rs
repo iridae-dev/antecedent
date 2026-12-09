@@ -23,7 +23,22 @@ impl LinearAdjustmentAte {
     /// # Errors
     ///
     /// Bootstrap failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn attach_bootstrap(
+        &self,
+        problem: &PreparedEstimationProblem,
+        workspace: &mut EstimationWorkspace,
+        ctx: &ExecutionContext,
+        point: EffectEstimate,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.attach_bootstrap_kernel(problem, workspace, ctx, point)
+    }
+
+    #[doc(hidden)]
+    pub fn attach_bootstrap_kernel(
         &self,
         problem: &PreparedEstimationProblem,
         workspace: &mut EstimationWorkspace,

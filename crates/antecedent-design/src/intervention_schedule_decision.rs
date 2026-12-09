@@ -387,7 +387,19 @@ impl PreparedIntegratedScheduleDecision {
     }
 
     /// Project a joint primitive confidence region through the same transport and decision stages.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled IntegratedScheduleDecision route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<IntegratedScheduleDecision, ScheduleDecisionError> {
+        self.execute_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_kernel(
         &self,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<IntegratedScheduleDecision, ScheduleDecisionError> {

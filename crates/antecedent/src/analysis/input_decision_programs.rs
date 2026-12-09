@@ -964,7 +964,7 @@ pub fn compile_producer_carrier_ranking(
         functional: FunctionalKind::PolicyValue,
         graph_class: "supplied_decision_draws",
         question,
-        evaluator: "decision_reliability::ProducerCarrier::rank",
+        evaluator: "decision_reliability::ProducerCarrier::rank_kernel",
         reading: Reading::MonteCarlo,
         role: EvidenceRole::ChainSource,
         composition: Composition::Single,

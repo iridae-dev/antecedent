@@ -61,7 +61,22 @@ impl FalsePositiveCheck {
     /// # Errors
     ///
     /// Invalid config, surrogate, or discovery failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoveryValidation route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        _workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<FalsePositiveCheckReport, ValidationError> {
+        self.run_kernel(data, variables, _workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],

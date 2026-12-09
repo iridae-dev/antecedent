@@ -36,7 +36,21 @@ impl SampledRecoveryArtifactWire {
     /// then bind its scalar effect to currently attesting evidence.
     /// # Errors
     /// Original proof/replay failures, a `not_measured` configuration, or absent/stale evidence.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled MeasuredSampledObservationRecovery route, which runs this kernel function with the same inputs"
+    )]
     pub fn measure(
+        bytes: &[u8],
+        expected: &SampledRecoveryExpectation,
+        limits: SampledRecoveryConsumeLimits,
+        ctx: &ExecutionContext,
+    ) -> Result<MeasuredInference, IoError> {
+        Self::measure_kernel(bytes, expected, limits, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn measure_kernel(
         bytes: &[u8],
         expected: &SampledRecoveryExpectation,
         limits: SampledRecoveryConsumeLimits,
@@ -102,7 +116,7 @@ impl SampledRecoveryArtifactWire {
         ctx: &ExecutionContext,
     ) -> Result<MeasuredInference, IoError> {
         let wire = decode(bytes, expected)?;
-        let measured = Self::measure(
+        let measured = Self::measure_kernel(
             &wire.source,
             &SampledRecoveryExpectation {
                 premises_digest: Some(expected.premises_digest.clone()),
@@ -139,7 +153,21 @@ impl TemporalIntervalArtifactWire {
     /// Recompute the original balanced whole-unit studentized interval and resolve its actual basis.
     /// # Errors
     /// Source/replay failures, a `not_measured` target/configuration or absent/stale evidence.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TemporalDependentInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn measure(
+        bytes: &[u8],
+        expected_seal: &str,
+        limits: &TemporalIntervalConsumeLimits,
+        ctx: &ExecutionContext,
+    ) -> Result<MeasuredInference, IoError> {
+        Self::measure_kernel(bytes, expected_seal, limits, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn measure_kernel(
         bytes: &[u8],
         expected_seal: &str,
         limits: &TemporalIntervalConsumeLimits,
@@ -203,7 +231,7 @@ impl TemporalIntervalArtifactWire {
     ) -> Result<MeasuredInference, IoError> {
         let wire = decode(bytes, expected)?;
         let source = Self::decode(&wire.source)?;
-        let measured = Self::measure(&wire.source, &source.seal, limits, ctx)?;
+        let measured = Self::measure_kernel(&wire.source, &source.seal, limits, ctx)?;
         compare_replay(&wire, &measured)?;
         Ok(measured)
     }

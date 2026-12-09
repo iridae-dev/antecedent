@@ -403,7 +403,7 @@ mod native_lifecycle_tests {
                 bytes
             );
             let result =
-                crate::joint_bayesian_transport_artifact::JointBayesianArtifactWire::build_measured(
+                crate::joint_bayesian_transport_artifact::JointBayesianArtifactWire::build_measured_kernel(
                     &proof, &model, &sources, &target, options, 0.95, &ctx,
                 );
             match result {
@@ -433,7 +433,7 @@ mod native_lifecycle_tests {
                     for (index, source) in aliases.iter_mut().enumerate() {
                         source.id = format!("renamed-population-{index}");
                     }
-                    let (_, alias_fit, alias_measured) = crate::joint_bayesian_transport_artifact::JointBayesianArtifactWire::build_measured(
+                    let (_, alias_fit, alias_measured) = crate::joint_bayesian_transport_artifact::JointBayesianArtifactWire::build_measured_kernel(
                 &proof, &model, &aliases, &target, options, 0.95, &ctx).unwrap();
                     assert_eq!(
                         alias_fit.target_calibration_basis(0.95).unwrap(),
@@ -565,7 +565,7 @@ mod native_lifecycle_tests {
             let basis = learned.target_calibration_basis(0.95).unwrap();
             let slot = crate::calibration::calibration_slot(&super::super::basis_wire(&basis));
             let (plain_wire, plain_fit) =
-                crate::learned_joint_transport_artifact::LearnedJointArtifactWire::build(
+                crate::learned_joint_transport_artifact::LearnedJointArtifactWire::build_kernel(
                     &proof,
                     &learned_model,
                     &sources,
@@ -588,7 +588,7 @@ mod native_lifecycle_tests {
                 bytes
             );
             let result =
-                crate::learned_joint_transport_artifact::LearnedJointArtifactWire::build_measured(
+                crate::learned_joint_transport_artifact::LearnedJointArtifactWire::build_measured_kernel(
                     &proof,
                     &learned_model,
                     &sources,
@@ -625,7 +625,7 @@ mod native_lifecycle_tests {
                         source.id = format!("renamed-population-{index}");
                     }
                     let (_, alias_fit, alias_measured) =
-                crate::learned_joint_transport_artifact::LearnedJointArtifactWire::build_measured(
+                crate::learned_joint_transport_artifact::LearnedJointArtifactWire::build_measured_kernel(
                     &proof,
                     &learned_model,
                     &aliases,

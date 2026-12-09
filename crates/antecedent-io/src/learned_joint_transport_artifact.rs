@@ -450,7 +450,23 @@ impl LearnedJointArtifactWire {
     /// # Errors
     /// An engine refusal (with its reason code and `learned_joint_transport.*` detail), a
     /// result larger than the default consumer bounds, or an encoding failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled LearnedJointTransport route, which runs this kernel function with the same inputs"
+    )]
     pub fn build(
+        id: &TransportIdentification,
+        model: &LearnedJointModel,
+        sources: &[SourceData],
+        target: &TargetData,
+        options: JointTransportOptions,
+        ctx: &ExecutionContext,
+    ) -> Result<(Self, LearnedJointFit), IoError> {
+        Self::build_kernel(id, model, sources, target, options, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn build_kernel(
         id: &TransportIdentification,
         model: &LearnedJointModel,
         sources: &[SourceData],
@@ -726,7 +742,25 @@ impl LearnedJointArtifactWire {
     /// measured target-effect scalar. Other posterior quantities remain `not_measured`.
     /// # Errors
     /// Out-of-protocol inputs, original native refusal, or non-attesting evidence.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled LearnedJointTransport route, which runs this kernel function with the same inputs"
+    )]
     pub fn build_measured(
+        id: &TransportIdentification,
+        model: &LearnedJointModel,
+        sources: &[SourceData],
+        target: &TargetData,
+        options: JointTransportOptions,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<(Self, LearnedJointFit, crate::measured_inference::MeasuredInference), IoError>
+    {
+        Self::build_measured_kernel(id, model, sources, target, options, level, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn build_measured_kernel(
         id: &TransportIdentification,
         model: &LearnedJointModel,
         sources: &[SourceData],
@@ -762,7 +796,7 @@ impl LearnedJointArtifactWire {
             options.draws,
             level,
         )?;
-        let (wire, fit) = Self::build(id, model, sources, target, options, ctx)?;
+        let (wire, fit) = Self::build_kernel(id, model, sources, target, options, ctx)?;
         let measured = wire.measured_from_execution(&fit, level)?;
         Ok((wire, fit, measured))
     }

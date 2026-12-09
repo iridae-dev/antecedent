@@ -785,7 +785,7 @@ fn resume_replays_over_receipts_only_and_reproduces_the_result() {
     state.validate().unwrap();
 
     let (resumed, report) =
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), &state, &ctx()).unwrap();
+        StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &state, &ctx()).unwrap();
     assert_eq!(report.work.ci_tests_attempted, 0, "resume computed a statistic");
     assert!(report.work.ci_tests_reused > 0);
     assert_eq!(resumed.outcome().unwrap().result_identity, state.result_identity);
@@ -818,8 +818,8 @@ fn resume_checks_recorded_semantics_and_retains_only_consumed_receipts() {
     edited.work.algorithm_executions = 0;
     variants.push(edited);
     for edited in variants {
-        let err =
-            StaticSelectiveDiscovery::resume(&contract, Some(&data), &edited, &ctx()).unwrap_err();
+        let err = StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &edited, &ctx())
+            .unwrap_err();
         assert_eq!(
             err.detail(),
             Some(antecedent_core::reason_details::selective_discovery::REPLAY_DIVERGED)
@@ -828,7 +828,7 @@ fn resume_checks_recorded_semantics_and_retains_only_consumed_receipts() {
     let mut impossible = state.clone();
     impossible.work.ci_tests_completed = impossible.work.ci_tests_attempted + 1;
     assert_eq!(
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), &impossible, &ctx())
+        StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &impossible, &ctx())
             .unwrap_err()
             .detail(),
         Some(antecedent_core::reason_details::selective_discovery::WORK_INCONSISTENT)
@@ -836,7 +836,7 @@ fn resume_checks_recorded_semantics_and_retains_only_consumed_receipts() {
     let mut wrong_rows = state.clone();
     wrong_rows.rows += 1;
     assert_eq!(
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), &wrong_rows, &ctx())
+        StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &wrong_rows, &ctx())
             .unwrap_err()
             .detail(),
         Some(antecedent_core::reason_details::selective_discovery::DATA_MISMATCH)
@@ -855,12 +855,12 @@ fn resume_checks_recorded_semantics_and_retains_only_consumed_receipts() {
     extra.receipts.sort_unstable_by_key(|r| r.coordinate);
     extra.reseal();
     let (mut resumed, _) =
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), &extra, &ctx()).unwrap();
+        StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &extra, &ctx()).unwrap();
     assert!(resumed.run(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
     let reexport = resumed.export_state().unwrap();
     assert!(!reexport.receipts.iter().any(|r| r.coordinate == forged.coordinate));
     assert_eq!(reexport.work, state.work);
-    StaticSelectiveDiscovery::resume(&contract, Some(&data), &reexport, &ctx()).unwrap();
+    StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &reexport, &ctx()).unwrap();
 }
 
 #[test]
@@ -877,28 +877,33 @@ fn resume_recomputes_untestable_queries_but_not_missing_statistics() {
     let contract = pc_contract(&[0, 1, 2], "parcorr");
     let state = exported(&contract, &data);
     let (mut resumed, report) =
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), &state, &ctx()).unwrap();
+        StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &state, &ctx()).unwrap();
     assert!(report.work.ci_tests_attempted > 0);
     assert_eq!(resumed.outcome().unwrap().result_identity, state.result_identity);
     assert!(resumed.run(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
     let exported_again = resumed.export_state().unwrap();
     assert_eq!(exported_again.work, state.work);
-    StaticSelectiveDiscovery::resume(&contract, Some(&data), &exported_again, &ctx()).unwrap();
+    StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &exported_again, &ctx())
+        .unwrap();
 
     let good = collider_table(250, 44);
     let good_contract = pc_contract(&[0, 1, 2, 3], "parcorr");
     let mut missing = exported(&good_contract, &good);
     missing.receipts.clear();
     missing.reseal();
-    let err = StaticSelectiveDiscovery::resume(&good_contract, Some(&good), &missing, &ctx())
-        .unwrap_err();
+    let err =
+        StaticSelectiveDiscovery::resume_kernel(&good_contract, Some(&good), &missing, &ctx())
+            .unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::REPLAY_MISS)
     );
     let cancelled = ctx();
     cancelled.cancellation.cancel();
-    assert!(StaticSelectiveDiscovery::resume(&contract, Some(&data), &state, &cancelled).is_err());
+    assert!(
+        StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &state, &cancelled)
+            .is_err()
+    );
 }
 
 #[test]
@@ -923,7 +928,7 @@ fn unused_forged_receipts_cannot_poison_a_later_warm_search() {
     state.receipts.sort_unstable_by_key(|r| r.coordinate);
     state.reseal();
     let (mut resumed, _) =
-        StaticSelectiveDiscovery::resume(&initial, Some(&data), &state, &ctx()).unwrap();
+        StaticSelectiveDiscovery::resume_kernel(&initial, Some(&data), &state, &ctx()).unwrap();
     let report = resumed.run(&later, &data, &ctx()).unwrap();
     assert!(report.work.ci_tests_attempted > 0, "unread receipts must be recomputed");
     assert_eq!(resumed.outcome().unwrap().result_identity, later_state.result_identity);
@@ -968,7 +973,7 @@ fn parent_limit_removal_marks_selective_search_incomplete() {
         antecedent_core::reason_details::selective_discovery::SEARCH_INCOMPLETE
     );
     let exported = adapter.export_state().unwrap();
-    StaticSelectiveDiscovery::resume(&contract, Some(&data), &exported, &ctx()).unwrap();
+    StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &exported, &ctx()).unwrap();
 }
 
 #[test]
@@ -977,7 +982,7 @@ fn resume_refuses_missing_data_other_data_and_another_contract() {
     let contract = pc_contract(&[0, 1, 2, 3], "parcorr");
     let state = exported(&contract, &data);
 
-    let err = StaticSelectiveDiscovery::resume(&contract, None, &state, &ctx()).unwrap_err();
+    let err = StaticSelectiveDiscovery::resume_kernel(&contract, None, &state, &ctx()).unwrap_err();
     assert_eq!(err.code(), Some("discovery_statistics_invalid"));
     assert_eq!(
         err.detail(),
@@ -985,8 +990,8 @@ fn resume_refuses_missing_data_other_data_and_another_contract() {
     );
 
     let other = collider_table(250, 43);
-    let err =
-        StaticSelectiveDiscovery::resume(&contract, Some(&other), &state, &ctx()).unwrap_err();
+    let err = StaticSelectiveDiscovery::resume_kernel(&contract, Some(&other), &state, &ctx())
+        .unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::DATA_MISMATCH)
@@ -994,7 +999,8 @@ fn resume_refuses_missing_data_other_data_and_another_contract() {
 
     let mut changed = contract.clone();
     changed.constraints.alpha = 0.01;
-    let err = StaticSelectiveDiscovery::resume(&changed, Some(&data), &state, &ctx()).unwrap_err();
+    let err =
+        StaticSelectiveDiscovery::resume_kernel(&changed, Some(&data), &state, &ctx()).unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::CONTRACT_MISMATCH)
@@ -1010,8 +1016,8 @@ fn resume_refuses_invalid_receipts_and_a_resealed_semantic_mutation() {
     // A statistic that is not a usable statistic.
     let mut invalid = state.clone();
     invalid.receipts[0].p_value = 1.5;
-    let err =
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), &invalid, &ctx()).unwrap_err();
+    let err = StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &invalid, &ctx())
+        .unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::RECEIPT_INVALID)
@@ -1022,8 +1028,8 @@ fn resume_refuses_invalid_receipts_and_a_resealed_semantic_mutation() {
     dropped.receipts.truncate(1);
     dropped.receipts_identity =
         antecedent_discovery::selective::StatisticStore::receipts_identity(&dropped.receipts);
-    let err =
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), &dropped, &ctx()).unwrap_err();
+    let err = StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &dropped, &ctx())
+        .unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::REPLAY_MISS)
@@ -1038,8 +1044,8 @@ fn resume_refuses_invalid_receipts_and_a_resealed_semantic_mutation() {
     }
     mutated.receipts_identity =
         antecedent_discovery::selective::StatisticStore::receipts_identity(&mutated.receipts);
-    let err =
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), &mutated, &ctx()).unwrap_err();
+    let err = StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &mutated, &ctx())
+        .unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::REPLAY_DIVERGED)
@@ -1050,8 +1056,8 @@ fn resume_refuses_invalid_receipts_and_a_resealed_semantic_mutation() {
     for receipt in &mut unsealed.receipts {
         receipt.p_value = 1.0;
     }
-    let err =
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), &unsealed, &ctx()).unwrap_err();
+    let err = StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &unsealed, &ctx())
+        .unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::RECEIPTS_IDENTITY)
@@ -1093,18 +1099,19 @@ fn temporal_resume_and_data_change_follow_the_static_rules() {
     let state = adapter.export_state().unwrap();
 
     let (resumed, report) =
-        TemporalSelectiveDiscovery::resume(&contract, Some(&data), &state, &ctx()).unwrap();
+        TemporalSelectiveDiscovery::resume_kernel(&contract, Some(&data), &state, &ctx()).unwrap();
     assert_eq!(report.work.ci_tests_attempted, 0);
     assert_eq!(resumed.outcome().unwrap().result_identity, state.result_identity);
 
     let other = temporal_series(300, 54, &[]);
-    let err =
-        TemporalSelectiveDiscovery::resume(&contract, Some(&other), &state, &ctx()).unwrap_err();
+    let err = TemporalSelectiveDiscovery::resume_kernel(&contract, Some(&other), &state, &ctx())
+        .unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::DATA_MISMATCH)
     );
-    let err = TemporalSelectiveDiscovery::resume(&contract, None, &state, &ctx()).unwrap_err();
+    let err =
+        TemporalSelectiveDiscovery::resume_kernel(&contract, None, &state, &ctx()).unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::RAW_DATA_MISSING)

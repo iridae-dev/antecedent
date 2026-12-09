@@ -200,7 +200,19 @@ impl CyclicExecutionRequest {
 
     /// Execute the retained fit and aligned intervention program without rebuilding
     /// a public analysis builder. Utility consumers can reuse the returned worlds.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled CyclicActionWorldDecision route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<CyclicExecutionReport, CyclicArtifactError> {
+        self.execute_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_kernel(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<CyclicExecutionReport, CyclicArtifactError> {
@@ -297,7 +309,7 @@ impl CyclicExecutionRequest {
         if artifact_id.trim().is_empty() || artifact_id.len() > 256 {
             return Err(invalid("artifact id"));
         }
-        let report = self.execute(ctx)?;
+        let report = self.execute_kernel(ctx)?;
         let container = encode_report(self, &report, artifact_id, ctx)?;
         Ok((report, container))
     }

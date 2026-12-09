@@ -218,7 +218,7 @@ impl CompiledCrossWorldExecution {
         })?;
         let request = request_of(self.program.input())?;
         publication.finish(
-            CrossWorldExecutionArtifact::seal(&request, ctx)
+            CrossWorldExecutionArtifact::seal_kernel(&request, ctx)
                 .map(CrossWorldExecution::from_artifact),
         )
     }
@@ -382,7 +382,7 @@ impl CompiledGeneralTemporalCounterfactual {
             ))
         })?;
         publication.finish(
-            GeneralTemporalCounterfactualArtifact::seal(self.program.input(), ctx)
+            GeneralTemporalCounterfactualArtifact::seal_kernel(self.program.input(), ctx)
                 .map(GeneralTemporalCounterfactual::from_artifact),
         )
     }

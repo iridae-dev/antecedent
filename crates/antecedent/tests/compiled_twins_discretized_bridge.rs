@@ -253,7 +253,7 @@ fn the_compiled_spec_bridge_matches_from_spec() {
     let spec = specification();
     let model = ComposedLinearGaussian::compile(&spec).unwrap();
     let levels = plan(model.variables());
-    let direct = DiscretizedLinearGaussian::from_spec(&spec, &levels, &ctx()).unwrap();
+    let direct = DiscretizedLinearGaussian::from_spec_kernel(&spec, &levels, &ctx()).unwrap();
     let compiled =
         Study::compile_discretized_linear_gaussian_from_spec(&spec, &levels, &ctx()).unwrap();
     assert_unit(&compiled.plan_view());

@@ -11,7 +11,7 @@ use antecedent_estimate::{
 use antecedent_identify::IdentificationStatus;
 use antecedent_prob::{
     ExternalPriorSource, PriorSensitivityFamily, PriorSensitivitySummary, PriorSet, PriorSpec,
-    compose_external_priors_with_alphas,
+    compose_external_priors_with_alphas_kernel,
 };
 
 use crate::common::RefutationReport;
@@ -306,7 +306,7 @@ impl PriorSensitivity {
             }
             let scaled: Vec<f64> =
                 external.alphas_applied.iter().map(|&a| (a * mult).clamp(0.0, 1.0)).collect();
-            let composed = compose_external_priors_with_alphas(
+            let composed = compose_external_priors_with_alphas_kernel(
                 external.sources,
                 &requested,
                 &scaled,

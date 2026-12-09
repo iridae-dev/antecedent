@@ -224,7 +224,22 @@ impl Fci {
     ///
     /// Data, CI, Possible-D-Sep budget, orientation failures, or an FDR configuration that
     /// cannot cover the complete multi-phase CI family.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverStatic route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TabularData,
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<StaticPagDiscoveryResult, DiscoveryError> {
+        self.run_kernel(data, variables, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TabularData,
         variables: &[VariableId],

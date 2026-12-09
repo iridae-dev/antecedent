@@ -250,7 +250,24 @@ impl AipwAte {
     /// fold is empty or misses an arm, a fold's logistic fit does not converge or reaches the
     /// boundary, an outcome regression is rank deficient, a propensity is 0 or 1 without a
     /// clip, or the reduction exceeds its ceiling.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate_streamed(
+        &self,
+        data: &TabularData,
+        estimand: &IdentifiedEstimand,
+        query: &AverageEffectQuery,
+        fold_seed: u64,
+        batch_rows: usize,
+        ceiling_bytes: u64,
+    ) -> Result<StreamedAipwEstimate, EstimationError> {
+        self.estimate_streamed_kernel(data, estimand, query, fold_seed, batch_rows, ceiling_bytes)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_streamed_kernel(
         &self,
         data: &TabularData,
         estimand: &IdentifiedEstimand,

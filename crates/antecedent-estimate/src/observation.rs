@@ -528,7 +528,31 @@ impl ObservationMechanismEstimator {
         clippy::too_many_lines,
         reason = "validate the observation model, run the response estimate on the adjusted outcome, then attach the selection assumptions and weight diagnostics"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticResponseDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate_mean_curve(
+        &self,
+        response_estimator: &ContinuousResponseEstimator,
+        data: &TabularData,
+        query: &ResponseQuery,
+        delayed_entry: Option<VariableId>,
+        identification_status: IdentificationStatus,
+        assumptions: AssumptionSet,
+    ) -> Result<CausalResponse, EstimationError> {
+        self.estimate_mean_curve_kernel(
+            response_estimator,
+            data,
+            query,
+            delayed_entry,
+            identification_status,
+            assumptions,
+        )
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_mean_curve_kernel(
         &self,
         response_estimator: &ContinuousResponseEstimator,
         data: &TabularData,
@@ -670,7 +694,22 @@ impl ObservationMechanismEstimator {
     /// # Errors
     ///
     /// Unsupported pair, missing containment, delayed entry, or primitive failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticResponseDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn adjust_temporal_series(
+        &self,
+        data: &TimeSeriesData,
+        query: &ResponseQuery,
+        adjustment: &[VariableId],
+        outcome_regressors: &[TemporalNodeKey],
+    ) -> Result<(TimeSeriesData, ObservationAdjustedOutcome), EstimationError> {
+        self.adjust_temporal_series_kernel(data, query, adjustment, outcome_regressors)
+    }
+
+    #[doc(hidden)]
+    pub fn adjust_temporal_series_kernel(
         &self,
         data: &TimeSeriesData,
         query: &ResponseQuery,
@@ -756,7 +795,23 @@ impl ObservationMechanismEstimator {
     ///
     /// The refusals of [`Self::adjust_temporal_series`], or an anchor whose lag-aligned
     /// row does not exist.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticResponseDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn adjust_temporal_anchors(
+        &self,
+        data: &TimeSeriesData,
+        query: &ResponseQuery,
+        adjustment: &[VariableId],
+        outcome_regressors: &[TemporalNodeKey],
+        anchors: &[usize],
+    ) -> Result<Arc<[f64]>, EstimationError> {
+        self.adjust_temporal_anchors_kernel(data, query, adjustment, outcome_regressors, anchors)
+    }
+
+    #[doc(hidden)]
+    pub fn adjust_temporal_anchors_kernel(
         &self,
         data: &TimeSeriesData,
         query: &ResponseQuery,

@@ -121,7 +121,19 @@ impl TrialBridgeExperiment {
     /// Construct the statistic and its bootstrap endpoints for measurement against known truth.
     /// # Errors
     /// Invalid trial data, incompatible source design, unavailable fit, or resource refusal.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TrialBridgePercentileInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn construct(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ConstructedTrialBridgeInterval, JointOutcomeBridgeError> {
+        self.construct_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn construct_kernel(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ConstructedTrialBridgeInterval, JointOutcomeBridgeError> {
@@ -374,11 +386,23 @@ impl TrialBridgeExperiment {
     /// release design is still checked against the trials it describes.
     /// # Errors
     /// A construction refusal, including trials outside a declared release design.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TrialBridgePercentileInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn interval(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<TrialBridgeConfidenceInterval, JointOutcomeBridgeError> {
-        let interval = self.construct(ctx)?;
+        self.interval_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn interval_kernel(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<TrialBridgeConfidenceInterval, JointOutcomeBridgeError> {
+        let interval = self.construct_kernel(ctx)?;
         let calibration = capability_interval_slot(
             "propagation_chain.trial_bridge_percentile_interval",
             &interval.basis,

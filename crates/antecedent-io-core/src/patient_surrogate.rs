@@ -401,7 +401,19 @@ impl PatientSurrogateRequest {
     ///
     /// # Errors
     /// Unsupported or insufficient joint evidence, cancellation or a resource limit.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled PatientSurrogateIdentification route, which runs this kernel function with the same inputs"
+    )]
     pub fn evaluate(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<PatientSurrogateResult, PatientSurrogateError> {
+        self.evaluate_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn evaluate_kernel(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PatientSurrogateResult, PatientSurrogateError> {

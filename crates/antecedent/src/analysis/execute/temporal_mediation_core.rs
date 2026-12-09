@@ -734,10 +734,10 @@ fn mechanism_predictive_checks(
         // Mediation refuses prior transfer, so the isotropic mechanism prior is
         // the prior in force.
         let prior = estimator.prior_in_force(prep.design.ncols);
-        let prior_check = PriorPredictiveCheck::for_estimator(estimator, ctx)
+        let prior_check = PriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
             .check_with_prior(prep, &prior, ctx)
             .map_err(CausalError::from)?;
-        let posterior_check = PosteriorPredictiveCheck::for_estimator(estimator, ctx)
+        let posterior_check = PosteriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
             .check_with_context(prep, post, ctx)
             .map_err(CausalError::from)?;
         for report in [prior_check, posterior_check] {

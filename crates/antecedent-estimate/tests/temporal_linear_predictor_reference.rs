@@ -78,7 +78,7 @@ fn coefficients_and_held_level_predictions_equal_the_multiprecision_fit() {
     let data =
         series(vec![("x", floats(&fx["x"])), ("z", floats(&fx["z"])), ("y", floats(&fx["y"]))]);
     let policy = KernelPolicy::default_policy();
-    let predictor = TemporalLinearPredictor::fit(
+    let predictor = TemporalLinearPredictor::fit_kernel(
         &data,
         VariableId::from_raw(2),
         [lagged(0, 1), lagged(0, 2), lagged(1, 1)],

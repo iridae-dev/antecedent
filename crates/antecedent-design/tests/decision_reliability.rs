@@ -896,7 +896,8 @@ fn sealed_artifact() -> (DecisionReliabilityArtifact, DecisionReliabilityExpecta
         decided_id: None,
     };
     let artifact =
-        DecisionReliabilityArtifact::new(selection, Some(validation), request, &ctx()).unwrap();
+        DecisionReliabilityArtifact::new_kernel(selection, Some(validation), request, &ctx())
+            .unwrap();
     (artifact, expected)
 }
 
@@ -971,7 +972,7 @@ fn semantic_mutations_of_the_artifact_are_refused() {
     // an independently retained expectation.
     let mut other = sealed_artifact().0;
     other.draws.candidates[0].utilities[0] += 1.0;
-    let rebuilt = DecisionReliabilityArtifact::new(
+    let rebuilt = DecisionReliabilityArtifact::new_kernel(
         other.draws.clone(),
         other.validation.clone(),
         other.request.clone(),

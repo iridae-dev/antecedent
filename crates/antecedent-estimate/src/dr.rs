@@ -256,7 +256,20 @@ impl DrLearner {
     /// # Errors
     ///
     /// A target other than `AllObserved`, fewer than two folds, or a failed nuisance fit.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn score_table(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+    ) -> Result<Option<crate::scores::ScoreTable>, EstimationError> {
+        self.score_table_kernel(problem, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn score_table_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,
@@ -287,7 +300,21 @@ impl DrLearner {
     /// # Errors
     ///
     /// Learner failure or a target other than `AllObserved`.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(problem, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,
@@ -354,7 +381,23 @@ impl DrLearner {
     ///
     /// Refuses unsupported targets, incompatible factories, invalid predictions,
     /// failed fits, cancellation, or invalid overlap and fold declarations.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_with_factories(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        mut assumptions: AssumptionSet,
+        outcome: &dyn antecedent_learn::LearnerFactory,
+        treatment: &dyn antecedent_learn::LearnerFactory,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_with_factories_kernel(problem, ctx, assumptions, outcome, treatment)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_with_factories_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,

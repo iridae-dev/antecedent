@@ -273,7 +273,16 @@ impl CountFittedIntervalArtifactWire {
     /// incomplete rows, endpoints whose Monte Carlo error exceeds
     /// [`MAX_ENDPOINT_MCSE_FRACTION`] of the width, or evidence of probability zero. A prior or
     /// draw count no record measured still reports its interval, annotated by calibration.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled CountFittedInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn measure(bytes: &[u8]) -> Result<MeasuredInference, IoError> {
+        Self::measure_kernel(bytes)
+    }
+
+    #[doc(hidden)]
+    pub fn measure_kernel(bytes: &[u8]) -> Result<MeasuredInference, IoError> {
         let wire: Self = crate::from_cbor(bytes)?;
         if crate::to_cbor(&wire)? != bytes {
             return Err(invalid(
@@ -346,7 +355,7 @@ impl CountFittedIntervalArtifactWire {
         expected: &MeasuredExpectation,
     ) -> Result<MeasuredInference, IoError> {
         let wire = decode(bytes, expected)?;
-        let measured = Self::measure(&wire.source)?;
+        let measured = Self::measure_kernel(&wire.source)?;
         compare_replay(&wire, &measured)?;
         Ok(measured)
     }

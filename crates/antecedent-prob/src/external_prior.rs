@@ -418,7 +418,7 @@ pub fn compose_external_priors(
     baseline: &PriorSet,
 ) -> Result<ComposedPrior, ProbError> {
     let alphas: Vec<f64> = sources.iter().map(|s| s.weight.alpha).collect();
-    compose_external_priors_with_alphas(sources, &alphas, &alphas, baseline)
+    compose_external_priors_with_alphas_kernel(sources, &alphas, &alphas, baseline)
 }
 
 /// Compose with explicit requested / applied alpha vectors (conflict path).
@@ -433,7 +433,21 @@ pub fn compose_external_priors(
     clippy::too_many_lines,
     reason = "power and mixture composition share the validated prior set and weights"
 )]
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled PowerPriorLinearSelection route, which runs this kernel function with the same inputs"
+)]
 pub fn compose_external_priors_with_alphas(
+    sources: &[ExternalPriorSource],
+    alphas_requested: &[f64],
+    alphas_applied: &[f64],
+    baseline: &PriorSet,
+) -> Result<ComposedPrior, ProbError> {
+    compose_external_priors_with_alphas_kernel(sources, alphas_requested, alphas_applied, baseline)
+}
+
+#[doc(hidden)]
+pub fn compose_external_priors_with_alphas_kernel(
     sources: &[ExternalPriorSource],
     alphas_requested: &[f64],
     alphas_applied: &[f64],
@@ -1150,7 +1164,8 @@ mod tests {
             ess: None,
         }];
         let composed =
-            compose_external_priors_with_alphas(&sources, &[1.0], &[0.0], &baseline).unwrap();
+            compose_external_priors_with_alphas_kernel(&sources, &[1.0], &[0.0], &baseline)
+                .unwrap();
         let coef = composed.prior.gaussian_coefficients().unwrap();
         // α'=0 → identical to baseline
         assert!((coef.mean[0] - 0.0).abs() < 1e-12);

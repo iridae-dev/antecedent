@@ -210,7 +210,20 @@ impl CausalForest {
     /// # Errors
     ///
     /// A target other than `AllObserved` or a failed nuisance fit.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn score_table(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+    ) -> Result<Option<crate::scores::ScoreTable>, EstimationError> {
+        self.score_table_kernel(problem, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn score_table_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,
@@ -226,7 +239,21 @@ impl CausalForest {
     /// # Errors
     ///
     /// Empty design, a target other than `AllObserved`, or a grow failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(problem, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,
@@ -240,7 +267,23 @@ impl CausalForest {
     /// The CATE trees remain native; supplied factories affect the cross-fitted marginal ATE.
     /// # Errors
     /// Returns the same route, factory, fold, prediction and resource errors as DML and the forest.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_with_factories(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+        outcome: &dyn antecedent_learn::LearnerFactory,
+        treatment: &dyn antecedent_learn::LearnerFactory,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_with_factories_kernel(problem, ctx, assumptions, outcome, treatment)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_with_factories_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,

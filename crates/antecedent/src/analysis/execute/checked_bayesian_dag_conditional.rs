@@ -326,13 +326,13 @@ impl CheckedBayesianConditionalOperation {
             diagnostics.extend(not_applicable);
             let sims = super::super::latency::predictive_check_sims(self.latency);
             let prior = fitter.prior_in_force(prepared.design.ncols);
-            let prior_rep = PriorPredictiveCheck::for_estimator(fitter, ctx)
+            let prior_rep = PriorPredictiveCheck::for_estimator_kernel(fitter, ctx)
                 .with_n_sims(sims)
                 .check_with_prior(prepared, &prior, ctx)
                 .map_err(CausalError::from)?;
             refutations.push(prior_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(prior_rep);
-            let posterior_rep = PosteriorPredictiveCheck::for_estimator(fitter, ctx)
+            let posterior_rep = PosteriorPredictiveCheck::for_estimator_kernel(fitter, ctx)
                 .with_n_sims(sims)
                 .check_with_context(prepared, &posterior, ctx)
                 .map_err(CausalError::from)?;

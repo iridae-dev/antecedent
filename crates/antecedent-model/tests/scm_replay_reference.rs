@@ -211,7 +211,7 @@ fn a_node_that_is_both_hard_set_and_shifted_is_refused() {
     o.hard_set[2] = Some(1.0);
     o.shifts[2] = 1.0;
     let view = ModelView::with_overlay(&model, o);
-    assert!(NoiseTable::sample(&view, 4, &ExecutionContext::for_tests(1)).is_err());
+    assert!(NoiseTable::sample_kernel(&view, 4, &ExecutionContext::for_tests(1)).is_err());
     let mut rng = CausalRng::from_seed(1);
     assert!(sample_with_overlay(&view, 4, &mut rng, &mut MechanismWorkspace::default()).is_err());
 }
@@ -235,7 +235,7 @@ fn a_declared_activation_mask_is_refused_rather_than_ignored() {
     o.active[2] = false;
     assert!(o.validate().is_err(), "validate must refuse an activation mask");
     let view = ModelView::with_overlay(&model, o);
-    assert!(NoiseTable::sample(&view, 4, &ExecutionContext::for_tests(1)).is_err());
+    assert!(NoiseTable::sample_kernel(&view, 4, &ExecutionContext::for_tests(1)).is_err());
     let mut rng = CausalRng::from_seed(1);
     assert!(sample_with_overlay(&view, 4, &mut rng, &mut MechanismWorkspace::default()).is_err());
 }

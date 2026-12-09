@@ -435,6 +435,18 @@ pub enum CausalError {
         /// Structured diagnostics of the failing step; absent entries stay absent.
         fields: Box<antecedent_estimate::RefusalFields>,
     },
+    /// A selective-discovery refusal that also carries its typed record (registered code,
+    /// namespaced detail and remedy). Renders exactly as the wrapped error, and every
+    /// classification of it is that of [`Self::peeled`]; the record is read with
+    /// [`Self::selective_refusal`]. Build one with [`Self::selective_refused`].
+    #[error("{error}")]
+    SelectiveRefused {
+        /// The refusal being described.
+        #[source]
+        error: Box<CausalError>,
+        /// The selective-discovery refusal the search returned.
+        refusal: antecedent_discovery::selective::SelectiveDiscoveryError,
+    },
 }
 
 /// Stage id reported on a [`CausalError::Cancelled`] raised while refuting /
@@ -1018,7 +1030,9 @@ impl CausalError {
     #[must_use]
     pub fn peeled(&self) -> &Self {
         let mut error = self;
-        while let Self::Diagnosed { error: inner, .. } = error {
+        while let Self::Diagnosed { error: inner, .. }
+        | Self::SelectiveRefused { error: inner, .. } = error
+        {
             error = inner.as_ref();
         }
         error
@@ -1028,8 +1042,36 @@ impl CausalError {
     #[must_use]
     pub fn into_peeled(self) -> Self {
         match self {
-            Self::Diagnosed { error, .. } => (*error).into_peeled(),
+            Self::Diagnosed { error, .. } | Self::SelectiveRefused { error, .. } => {
+                (*error).into_peeled()
+            }
             other => other,
+        }
+    }
+
+    /// `error` with the selective-discovery refusal that produced it attached. The message and
+    /// every classification are unchanged; read the record with [`Self::selective_refusal`].
+    #[must_use]
+    pub fn selective_refused(
+        error: Self,
+        refusal: antecedent_discovery::selective::SelectiveDiscoveryError,
+    ) -> Self {
+        Self::SelectiveRefused { error: Box::new(error.into_peeled()), refusal }
+    }
+
+    /// The typed selective-discovery refusal (code, detail, remedy) behind this error, when a
+    /// selective search refused; `None` for every other error.
+    #[must_use]
+    pub fn selective_refusal(
+        &self,
+    ) -> Option<&antecedent_discovery::selective::SelectiveDiscoveryError> {
+        let mut error = self;
+        loop {
+            match error {
+                Self::SelectiveRefused { refusal, .. } => return Some(refusal),
+                Self::Diagnosed { error: inner, .. } => error = inner.as_ref(),
+                _ => return None,
+            }
         }
     }
 

@@ -386,7 +386,19 @@ impl BridgeImageRequest {
         Ok(SemanticDigest::from_bytes(key.finish()))
     }
     /// Execute the mapping under the caller's admission and cancellation controls.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled IdentifiedSetBridge route, which runs this kernel function with the same inputs"
+    )]
     pub fn evaluate(&self, ctx: &ExecutionContext) -> Result<BridgeImageResult, BridgeImageError> {
+        self.evaluate_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn evaluate_kernel(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<BridgeImageResult, BridgeImageError> {
         self.evaluate_image(ctx)
     }
 

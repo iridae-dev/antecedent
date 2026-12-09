@@ -57,7 +57,21 @@ impl ClassicalTransportDerivation {
     /// Bind after conservative operation/memory preflight, checking cancellation before publication.
     /// # Errors
     /// Invalid evidence, missing factors or exhausted resource limits.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled ClassicalTransportIdentification route, which runs this kernel function with the same inputs"
+    )]
     pub fn bind_catalog_with_context(
+        &self,
+        catalog: &antecedent_core::EvidenceCatalog,
+        limits: SidLimits,
+        ctx: &ExecutionContext,
+    ) -> Result<super::BoundTransportFunctional, IdentificationError> {
+        self.bind_catalog_with_context_kernel(catalog, limits, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn bind_catalog_with_context_kernel(
         &self,
         catalog: &antecedent_core::EvidenceCatalog,
         limits: SidLimits,
@@ -103,7 +117,22 @@ impl ClassicalTransportDerivation {
     /// Search finite-catalog alternatives under this proof's original scientific inputs.
     /// # Errors
     /// Invalid source contracts or exhausted computation resources.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled ClassicalTransportIdentification route, which runs this kernel function with the same inputs"
+    )]
     pub fn search_catalog(
+        &self,
+        diagram: &SelectionDiagram,
+        catalog: &antecedent_core::EvidenceCatalog,
+        limits: SidLimits,
+        ctx: &ExecutionContext,
+    ) -> Result<CatalogTransportResult, IdentificationError> {
+        self.search_catalog_kernel(diagram, catalog, limits, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn search_catalog_kernel(
         &self,
         diagram: &SelectionDiagram,
         catalog: &antecedent_core::EvidenceCatalog,

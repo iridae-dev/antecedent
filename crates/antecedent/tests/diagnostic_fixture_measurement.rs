@@ -359,7 +359,7 @@ fn diagnostic_fixtures_match() {
             let artifact_rows = columns(400, 12);
             let artifact_data = table(&artifact_rows);
             let prepared = prepare_ate(artifact_data.clone(), &staleness_ctx);
-            let bytes = StalenessBaseline::build(
+            let bytes = StalenessBaseline::build_kernel(
                 &artifact_data,
                 &prepared.staleness_plan(),
                 &policy(),

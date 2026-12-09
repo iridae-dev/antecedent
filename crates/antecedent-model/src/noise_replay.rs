@@ -116,7 +116,20 @@ impl NoiseTable {
     /// `n_rows == 0`, an invalid overlay, an unfitted mechanism that is not hard-set, a
     /// table larger than the context's hard memory limit
     /// ([`ModelError::ResourceLimit`], checked before allocating), or cancellation.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmSimulateDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn sample(
+        view: &ModelView<'_>,
+        n_rows: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, ModelError> {
+        Self::sample_kernel(view, n_rows, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn sample_kernel(
         view: &ModelView<'_>,
         n_rows: usize,
         ctx: &ExecutionContext,

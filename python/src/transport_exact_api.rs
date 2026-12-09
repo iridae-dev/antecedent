@@ -79,6 +79,75 @@ impl ClassicalTransportStage {
     }
 }
 use crate::transport_common::{RegimeCheck, error, parse_laws, resolve};
+
+/// The Python exception for one compiled identification failure.
+fn identification_error(
+    failure: antecedent::analysis::transport_identification::TransportIdentificationError,
+) -> PyErr {
+    use antecedent::analysis::transport_identification::TransportIdentificationError as E;
+    match failure {
+        E::Identification(inner) => error(inner),
+        E::NotSupported(refusal) => crate::not_supported_err(&refusal),
+        other => error(other.to_string()),
+    }
+}
+
+/// Search the catalog for the alternatives of a derivation through its compiled route.
+pub(crate) fn search_catalog_compiled(
+    proof: &antecedent::identify::ClassicalTransportDerivation,
+    diagram: &SelectionDiagram,
+    catalog: &antecedent::query::EvidenceCatalog,
+    limits: SidLimits,
+    ctx: &ExecutionContext,
+) -> PyResult<antecedent::identify::CatalogTransportResult> {
+    use antecedent::analysis::transport_identification::{
+        TransportIdentificationOutcome as O, TransportIdentificationRequest as R,
+        compile_transport_identification,
+    };
+    let program = compile_transport_identification(
+        R::CatalogSearch {
+            derivation: Box::new(proof.clone()),
+            diagram: diagram.clone(),
+            catalog: catalog.clone(),
+            limits,
+        },
+        ctx,
+    )
+    .map_err(identification_error)?;
+    match program.identify(ctx).map_err(identification_error)? {
+        O::CatalogSearch(result) => Ok(result),
+        _ => Err(error("compiled catalog search returned another outcome")),
+    }
+}
+
+/// Bind a derivation to the catalog through its compiled route, falling back to the compiled
+/// search when the binder cannot bind.
+pub(crate) fn bind_catalog_compiled(
+    proof: &antecedent::identify::ClassicalTransportDerivation,
+    diagram: &SelectionDiagram,
+    catalog: &antecedent::query::EvidenceCatalog,
+    limits: SidLimits,
+    names: &[String],
+    ctx: &ExecutionContext,
+) -> PyResult<antecedent::identify::BoundTransportFunctional> {
+    use antecedent::analysis::transport_identification::{
+        TransportIdentificationOutcome as O, TransportIdentificationRequest as R,
+        compile_transport_identification,
+    };
+    let bound = compile_transport_identification(
+        R::CatalogBinding { derivation: Box::new(proof.clone()), catalog: catalog.clone(), limits },
+        ctx,
+    )
+    .ok()
+    .and_then(|program| program.identify(ctx).ok());
+    if let Some(O::CatalogBinding(bound)) = bound {
+        return Ok(*bound);
+    }
+    match search_catalog_compiled(proof, diagram, catalog, limits, ctx)? {
+        antecedent::identify::CatalogTransportResult::Identified(bound) => Ok(*bound),
+        other => Err(crate::transport_common::catalog_search_refusal(&other, names)),
+    }
+}
 #[pymethods]
 impl ClassicalTransportStage {
     fn export(&self, py: Python<'_>) -> PyResult<Py<pyo3::types::PyBytes>> {
@@ -215,14 +284,13 @@ impl ClassicalTransportStage {
             ctx.set_memory_limit(memory_bytes);
             crate::apply_cancel(&mut ctx, cancel);
             crate::execution_api::apply(&mut ctx);
-            let result = proof
-                .search_catalog(
-                    &diagram,
-                    &catalog,
-                    SidLimits { steps: max_steps, depth: max_depth },
-                    &ctx,
-                )
-                .map_err(error)?;
+            let result = search_catalog_compiled(
+                &proof,
+                &diagram,
+                &catalog,
+                SidLimits { steps: max_steps, depth: max_depth },
+                &ctx,
+            )?;
             let future: Vec<_> = catalog
                 .regimes
                 .iter()
@@ -315,30 +383,14 @@ impl ClassicalTransportStage {
             ctx.set_memory_limit(memory_bytes);
             crate::apply_cancel(&mut ctx, cancel);
             crate::execution_api::apply(&mut ctx);
-            let functional = match proof.bind_catalog_with_context(
+            let functional = bind_catalog_compiled(
+                &proof,
+                &diagram,
                 &catalog,
-                antecedent::identify::SidLimits { steps: max_steps, depth: max_depth },
+                SidLimits { steps: max_steps, depth: max_depth },
+                &graph.names,
                 &ctx,
-            ) {
-                Ok(bound) => bound,
-                Err(_) => match proof
-                    .search_catalog(
-                        &diagram,
-                        &catalog,
-                        SidLimits { steps: max_steps, depth: max_depth },
-                        &ctx,
-                    )
-                    .map_err(error)?
-                {
-                    antecedent::identify::CatalogTransportResult::Identified(bound) => *bound,
-                    other => {
-                        return Err(crate::transport_common::catalog_search_refusal(
-                            &other,
-                            &graph.names,
-                        ));
-                    }
-                },
-            };
+            )?;
 
             let inner = antecedent::StudyBuilder::exact_transport(
                 diagram,

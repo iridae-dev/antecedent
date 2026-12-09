@@ -92,7 +92,7 @@ fn necessity() -> FiniteExecutionRequest {
 fn write_cross_world_execution_golden() {
     let dir = fixture_dir();
     std::fs::create_dir_all(&dir).expect("create the fixture directory");
-    let sealed = CrossWorldExecutionArtifact::seal(&necessity(), &ctx()).expect("seals");
+    let sealed = CrossWorldExecutionArtifact::seal_kernel(&necessity(), &ctx()).expect("seals");
     std::fs::write(
         dir.join(GOLDEN),
         sealed.to_bytes("golden-cross-world-execution").expect("bytes"),
@@ -106,7 +106,7 @@ fn the_cross_world_execution_golden_is_replayed_and_gated() {
         read_fixture_bytes(&fixture_dir(), GOLDEN, &format!("generate it with `{GENERATOR}`"));
     assert_eq!(container_kind(&bytes).as_deref(), Some("cross_world_execution_v1"));
 
-    let fresh = CrossWorldExecutionArtifact::seal(&necessity(), &ctx()).expect("seals");
+    let fresh = CrossWorldExecutionArtifact::seal_kernel(&necessity(), &ctx()).expect("seals");
     let consumed = CrossWorldExecutionArtifact::from_bytes(&bytes, Some(fresh.identity()), &ctx())
         .expect("a fresh consumer re-derives the stored execution");
     assert_eq!(consumed.identity(), fresh.identity());
