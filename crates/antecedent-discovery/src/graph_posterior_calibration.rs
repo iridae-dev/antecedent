@@ -46,15 +46,23 @@ const N_SIM: u64 = 100;
 /// The release verdict always uses the registered budget. The runner separately
 /// captures executed code on an instrumented prefix whose verdict is discarded.
 fn calibration_replicates(registered: u64) -> u64 {
-    if std::env::var("ANTECEDENT_MEASUREMENT_SMOKE").as_deref() != Ok("1") {
-        return registered;
+    match std::env::var("ANTECEDENT_MEASUREMENT_SMOKE").as_deref() {
+        Err(std::env::VarError::NotPresent) | Ok("0") => return registered,
+        Ok("1") => {}
+        other => panic!("ANTECEDENT_MEASUREMENT_SMOKE must be 0 or 1, got {other:?}"),
     }
     eprintln!("measurement-smoke graph discovery coverage slice; no measurement verdict");
-    std::env::var("ANTECEDENT_MEASUREMENT_NSIM")
-        .ok()
-        .and_then(|count| count.parse::<u64>().ok())
-        .filter(|count| *count > 0)
-        .map_or(registered, |count| registered.min(count))
+    match std::env::var("ANTECEDENT_MEASUREMENT_NSIM") {
+        Err(std::env::VarError::NotPresent) => registered,
+        Err(error) => panic!("ANTECEDENT_MEASUREMENT_NSIM is unusable: {error}"),
+        Ok(text) => {
+            let count: u64 = text.parse().unwrap_or_else(|_| {
+                panic!("ANTECEDENT_MEASUREMENT_NSIM must be a positive integer, got {text:?}")
+            });
+            assert!(count > 0, "ANTECEDENT_MEASUREMENT_NSIM must be a positive integer, got 0");
+            registered.min(count)
+        }
+    }
 }
 
 /// Equal-width bins of the predicted skeleton marginal.
