@@ -474,6 +474,22 @@ def test_cluster_assignment_with_block_metadata_is_refused_on_retained_route():
         require_success(ant.analyze({"outcome": np.zeros(8)}, query=query))
 
 
+def test_complete_assignment_with_block_metadata_is_refused_with_a_route_code():
+    query = ant.experiment.RandomizedEffect(
+        "outcome",
+        ant.experiment.ExperimentDesign(
+            interference.CompleteRandomization(2),
+            [True, False, True, False],
+            ["u0", "u1", "u2", "u3"],
+            ["y0", "y1", "y2", "y3"],
+            blocks=["north", "north", "south", "south"],
+        ),
+    )
+    with pytest.raises(CausalUnsupportedError, match="choose StratifiedRandomization") as error:
+        require_success(ant.analyze({"outcome": np.zeros(4)}, query=query))
+    assert error.value.reason_code == "route_not_supported"
+
+
 @pytest.mark.parametrize("design_kind", ["complete", "cluster"])
 def test_direct_native_randomized_effect_runs_design_kernel_and_retains_units(design_kind):
     if design_kind == "complete":
@@ -1143,3 +1159,30 @@ def test_bayesian_switchback_refuses_unrestricted_carryover_and_unspecified_depe
             require_success(ant.analyze(data, query=query, inference=_bayes(model), refute="none"))
         assert caught.value.reason_code == "not_supported"
         assert detail in str(caught.value) and next_attempt in str(caught.value)
+
+
+def test_multi_arm_design_refuses_unnormalised_or_nonpositive_probability_rows_at_construction():
+    labels = ("control", "dose_low", "dose_high")
+    units = ("u0", "u1", "u2")
+    outcomes = ("r0", "r1", "r2")
+    realized = ["control", "dose_low", "dose_high"]
+    for rows in (
+        [[0.5, 0.5, 0.5]] * 3,
+        [[0.0, 0.5, 0.5]] * 3,
+        [[1 / 3, 1 / 3, 1 / 3 + 5e-8]] * 3,
+    ):
+        with pytest.raises(CausalValueError, match="sum to one"):
+            ant.experiment.MultiArmExperimentDesign(realized, labels, rows, units, outcomes)
+    design = ant.experiment.MultiArmExperimentDesign(
+        realized, labels, [[1 / 3, 1 / 3, 1 / 3 + 5e-9]] * 3, units, outcomes
+    )
+    assert design.action_labels == labels
+
+
+def test_ancova_common_probability_uses_the_engine_agreement_tolerance():
+    from antecedent import _native
+
+    _native.require_common_bernoulli_probability([0.5])
+    _native.require_common_bernoulli_probability([0.5, 0.5 + 1e-13, 0.5])
+    with pytest.raises(CausalValueError, match="common Bernoulli"):
+        _native.require_common_bernoulli_probability([0.5, 0.5 + 1e-9])

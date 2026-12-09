@@ -55,6 +55,21 @@ pub(crate) fn probabilities_agree(a: f64, b: f64) -> bool {
     (a - b).abs() <= ASSIGNMENT_AGREEMENT_TOLERANCE
 }
 
+/// Whether two declarations of one assignment probability agree, for the language bindings.
+#[doc(hidden)]
+#[must_use]
+pub fn assignment_probabilities_agree(a: f64, b: f64) -> bool {
+    probabilities_agree(a, b)
+}
+
+/// Whether a declared row of mutually exclusive assignment probabilities totals one, for the
+/// language bindings.
+#[doc(hidden)]
+#[must_use]
+pub fn assignment_row_totals_one(row: &[f64]) -> bool {
+    row_totals_one(row)
+}
+
 /// Whether `total` spend fits within `limit`, allowing the absolute plus
 /// relative slack above. A non-finite input never fits.
 pub(crate) fn within_budget(total: f64, limit: f64) -> bool {
@@ -100,6 +115,16 @@ mod tests {
             ("agreement within the tight tolerance", probabilities_agree(0.5, 0.5 + 1e-13), true),
             // Agreement is tighter than the row-total tolerance.
             ("agreement beyond the tight tolerance", probabilities_agree(0.5, 0.5 + 1e-9), false),
+            (
+                "binding agreement is the same tolerance",
+                assignment_probabilities_agree(0.5, 0.5 + 1e-13),
+                true,
+            ),
+            (
+                "binding row total is the same tolerance",
+                assignment_row_totals_one(&[0.25, 0.25, 0.5 + 5e-8]),
+                false,
+            ),
         ];
         for (case, got, expected) in row_totals {
             assert_eq!(got, expected, "{case}");

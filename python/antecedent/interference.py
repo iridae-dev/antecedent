@@ -729,15 +729,8 @@ def estimate_saturation_effects(
         raise CausalValueError(
             "partial-interference assumption violated: network edge crosses cluster boundary"
         )
-    if any(
-        not np.isfinite(value)
-        or abs(value - design.low_probability) > 1e-12
-        and abs(value - design.high_probability) > 1e-12
-        for value in saturation
-    ):
-        raise CausalValueError(
-            "realized saturation must equal the design's low or high probability"
-        )
+    # The engine checks that each realized saturation is the design's low or high probability
+    # and that the low and high neighbor-exposure targets differ.
     if not all(
         np.isfinite([reference_neighbor_exposure, low_neighbor_exposure, high_neighbor_exposure])
     ):
@@ -748,8 +741,6 @@ def estimate_saturation_effects(
         or reference_neighbor_exposure < 0.0
     ):
         raise CausalValueError("neighbor exposure targets must be non-negative")
-    if abs(low_neighbor_exposure - high_neighbor_exposure) <= 1e-12:
-        raise CausalValueError("low and high neighbor exposure targets must differ")
     raw = _estimate_saturation_interference(
         y,
         assignments,

@@ -1501,15 +1501,14 @@ class _PrepareRoute:
                 )
             design = query.design
             indices = [design.action_labels.index(action) for action in design.realized_assignment]
+            # Whether each unit is treated and the probability of its realized arm are derived
+            # from the arm indices and probability rows by the prepare call.
             native = _NativePreparedAnalysis.prepare_randomized_effect(
                 self.names,
                 self.columns,
                 query.outcome,
-                [index != 0 for index in indices],
-                [
-                    float(design.assignment_probabilities[i][index])
-                    for i, index in enumerate(indices)
-                ],
+                [],
+                None,
                 list(design.assignment_units),
                 list(design.outcome_units),
                 (design.action_labels[0], design.action_labels[1]),
@@ -1542,8 +1541,6 @@ class _PrepareRoute:
                 "RandomizedEffect has no refutation route", reason_code="option_not_applicable"
             )
         n = len(query.design.realized_assignment)
-        blocks: list[str] = []
-        treated_per_row: list[int] = []
         treated_units: int | None = None
         treated_clusters: int | None = None
         probabilities: Any
@@ -1560,28 +1557,16 @@ class _PrepareRoute:
             design_kind = "complete"
             treated_units = assignment.treated
             probabilities = None
-            if query.design.blocks is not None:
-                raise CausalUnsupportedError(
-                    "complete design does not use block metadata; choose StratifiedRandomization",
-                    reason_code="route_not_supported",
-                )
         elif isinstance(assignment, ClusterRandomization):
             design_kind = "cluster"
             treated_clusters = assignment.treated_clusters
             probabilities = None
-            if query.design.blocks is not None:
-                raise CausalUnsupportedError(
-                    "cluster randomization does not combine with block metadata on this route",
-                    reason_code="route_not_supported",
-                )
         elif isinstance(assignment, FactorialRandomization):
             design_kind = "factorial_2x2"
             probabilities = None
         else:
             design_kind = "stratified"
             assert isinstance(assignment, StratifiedRandomization)
-            blocks = list(query.design.blocks or ())
-            treated_per_row = [assignment.treated_per_block[block] for block in blocks]
             probabilities = None
         native = _NativePreparedAnalysis.prepare_randomized_effect(
             self.names,
@@ -1594,9 +1579,15 @@ class _PrepareRoute:
             query.design.treatment_arms,
             design_kind,
             treated_units,
-            blocks,
-            treated_per_row,
             treated_clusters=treated_clusters,
+            # The prepare call refuses block metadata on a complete or cluster design and reads
+            # a stratified design's per-row treated counts from these declarations.
+            declared_blocks=None if query.design.blocks is None else list(query.design.blocks),
+            treated_per_block=(
+                dict(assignment.treated_per_block)
+                if isinstance(assignment, StratifiedRandomization)
+                else None
+            ),
             fixed_cuped=_cuped_column(query),
             estimated_cuped=_bernoulli_slope_column(query, design_kind, prediction=False),
             estimated_cupac=_bernoulli_slope_column(query, design_kind, prediction=True),

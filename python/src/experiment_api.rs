@@ -267,6 +267,37 @@ fn estimate_ancova_effect(
     Ok((fit.effect, fit.hc0_variance.sqrt(), fit.covariate_coefficients, fit.treated, fit.control))
 }
 
+/// Require one Bernoulli assignment probability across every unit, to the engine's
+/// agreement tolerance. A single probability is trivially common.
+#[pyfunction]
+fn require_common_bernoulli_probability(probabilities: Vec<f64>) -> PyResult<()> {
+    let common = probabilities.split_first().is_none_or(|(first, rest)| {
+        rest.iter().all(|p| antecedent::estimate::assignment_probabilities_agree(*p, *first))
+    });
+    if common {
+        Ok(())
+    } else {
+        Err(crate::value_err("ANCOVA requires a common Bernoulli assignment probability"))
+    }
+}
+
+/// Require each multi-arm probability row to hold one probability per declared arm, each
+/// finite and strictly between zero and one, totalling one to the engine's declaration
+/// tolerance.
+#[pyfunction]
+fn require_multi_arm_probability_rows(rows: Vec<Vec<f64>>, arm_count: usize) -> PyResult<()> {
+    let valid = rows.iter().all(|row| {
+        row.len() == arm_count
+            && row.iter().all(|p| p.is_finite() && *p > 0.0 && *p < 1.0)
+            && antecedent::estimate::assignment_row_totals_one(row)
+    });
+    if valid {
+        Ok(())
+    } else {
+        Err(crate::value_err("multi-arm probability rows must be positive, finite, and sum to one"))
+    }
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RandomizedEffectSection>()?;
     module.add_function(wrap_pyfunction!(estimate_cuped_effect, module)?)?;
@@ -274,5 +305,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(exact_randomization_test, module)?)?;
     module.add_function(wrap_pyfunction!(estimate_switchback_effect, module)?)?;
     module.add_function(wrap_pyfunction!(estimate_ancova_effect, module)?)?;
+    module.add_function(wrap_pyfunction!(require_common_bernoulli_probability, module)?)?;
+    module.add_function(wrap_pyfunction!(require_multi_arm_probability_rows, module)?)?;
     Ok(())
 }

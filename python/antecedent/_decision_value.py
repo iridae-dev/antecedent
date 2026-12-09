@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import json
 import math
-from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import reduce
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias, get_args
 
+from ._native import constraint_expression_wire as _constraint_expression_wire
 from ._native import preference_curve_shape_relations as _shape_relations
 from ._native import preference_model_describe as _describe_model
 from ._native import preference_relation_terms as _relation_terms
@@ -352,9 +352,8 @@ def _relation_of(left: Any, right: Any, sense: Sense, id: str | None = None) -> 
     names = list(dict.fromkeys(p.id for p in parameters))
     index = {name: i for i, name in enumerate(names)}
     # The linear form (and its refusals: an attribute, a parameter product, a non-affine
-    # operator, no parameter at all) is Rust's; an attribute is refused there, not here.
-    wire = _resolve(difference._node, defaultdict(int), index)
-    indexed, bound = _relation_terms(json.dumps(wire))
+    # operator, no parameter at all) is Rust's, from the expression with its parameters named.
+    indexed, bound = _relation_terms(json.dumps(difference._node), names)
     pairs = tuple((names[i], value) for i, value in indexed)
     if id is None:
         lhs = "".join(f"{value:+g}*{name}" for name, value in pairs)
@@ -854,18 +853,10 @@ class Structures:
 
 
 def _constraint_node(node: Any, attributes: Mapping[str, int]) -> Any:
-    ((op, arg),) = node.items()
-    if op == "attribute":
-        if arg not in attributes:
-            raise CausalValueError(f"a constraint reads attribute {arg!r}, which the value lacks")
-        return {"input": attributes[arg]}
-    if op in ("const", "input"):
-        return node
-    if op in ("parameter", "exp", "ln"):
-        raise CausalValueError(f"a hard constraint cannot read {op}")
-    if isinstance(arg, list):
-        return {op: [_constraint_node(item, attributes) for item in arg]}
-    return {op: _constraint_node(arg, attributes)}
+    """A hard constraint's expression as the contract wire: each attribute is the input at its
+    position, and the engine refuses anything but attributes and arithmetic."""
+    ordered = sorted(attributes, key=attributes.__getitem__)
+    return json.loads(_constraint_expression_wire(json.dumps(node), ordered))
 
 
 def _constraint_node_of(expr: Any) -> Any:

@@ -33,6 +33,8 @@ from ._native import estimate_cuped_effect as _estimate_cuped_effect
 from ._native import estimate_stratified_effect as _estimate_stratified_effect
 from ._native import estimate_switchback_effect as _estimate_switchback_effect
 from ._native import exact_randomization_test as _exact_randomization_test
+from ._native import require_common_bernoulli_probability as _require_common_bernoulli_probability
+from ._native import require_multi_arm_probability_rows as _require_multi_arm_probability_rows
 from .errors import CausalUnsupportedError, CausalValueError
 from .execution import Execution
 from .interference import (
@@ -174,13 +176,11 @@ class MultiArmExperimentDesign:
             raise CausalValueError(
                 "multi-arm assignment and outcome units must be distinct non-empty labels"
             )
-        # Positivity and unit row totals are checked by the query's own validation
-        # (multi-arm probability rows), not here.
-        probabilities = np.asarray(self.assignment_probabilities, dtype=np.float64)
-        if probabilities.shape != (n, len(labels)) or not np.isfinite(probabilities).all():
-            raise CausalValueError(
-                "multi-arm probability rows must be positive, finite, and sum to one"
-            )
+        # Positivity, finiteness and unit row totals are the engine's multi-arm row check.
+        _require_multi_arm_probability_rows(
+            [[float(value) for value in row] for row in self.assignment_probabilities],
+            len(labels),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -1208,12 +1208,11 @@ def estimate_ancova_effect(
     ):
         raise CausalValueError("ANCOVA requires a Bernoulli ExperimentDesign")
     probabilities = design.assignment.probabilities
-    probs = np.asarray(
-        probabilities if not isinstance(probabilities, Real) else [probabilities],
-        dtype=np.float64,
+    _require_common_bernoulli_probability(
+        [float(probabilities)]
+        if isinstance(probabilities, Real)
+        else [float(value) for value in probabilities]
     )
-    if probs.size > 1 and not np.allclose(probs, probs[0], rtol=0.0, atol=1e-12):
-        raise CausalValueError("ANCOVA requires a common Bernoulli assignment probability")
     if len(set(design.assignment_units)) != len(design.assignment_units):
         raise CausalValueError("ANCOVA HC0 uncertainty requires independent unit-level assignment")
     covariate_names = tuple(covariates)

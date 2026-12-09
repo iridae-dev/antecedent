@@ -1049,11 +1049,56 @@ fn affine_in_parameters(expr: &PreferenceExpr) -> Result<(Vec<(usize, f64)>, f64
     }
 }
 
+/// Rewrite a named expression tree: `rewrite(op, argument)` answers a replacement for a node
+/// (`Some`), an error, or `None` to keep the node and rewrite its operands.
+fn resolve_names(
+    node: &Value,
+    rewrite: &dyn Fn(&str, &Value) -> PyResult<Option<Value>>,
+) -> PyResult<Value> {
+    let Some((op, arg)) =
+        node.as_object().filter(|object| object.len() == 1).and_then(|object| object.iter().next())
+    else {
+        return Err(crate::value_err("malformed expression node"));
+    };
+    if let Some(replacement) = rewrite(op, arg)? {
+        return Ok(replacement);
+    }
+    match arg {
+        Value::Array(items) => {
+            let items = items
+                .iter()
+                .map(|item| resolve_names(item, rewrite))
+                .collect::<PyResult<Vec<_>>>()?;
+            Ok(json!({ (op.as_str()): items }))
+        }
+        Value::Object(_) => Ok(json!({ (op.as_str()): resolve_names(arg, rewrite)? })),
+        _ => Ok(node.clone()),
+    }
+}
+
 /// The linear form of a relation's left-minus-right expression over the trade-off parameters:
-/// `(non-zero (parameter index, coefficient) pairs, bound)` for `sum(c * p) sense bound`.
+/// `(non-zero (index into `parameter_names`, coefficient) pairs, bound)` for
+/// `sum(c * p) sense bound`. `expression_json` names each parameter; an attribute is refused.
 #[pyfunction]
-fn preference_relation_terms(expression_json: &str) -> PyResult<(Vec<(usize, f64)>, f64)> {
-    let wire: ExprWire = serde_json::from_str(expression_json)
+fn preference_relation_terms(
+    expression_json: &str,
+    parameter_names: Vec<String>,
+) -> PyResult<(Vec<(usize, f64)>, f64)> {
+    let node: Value = serde_json::from_str(expression_json)
+        .map_err(|error| crate::value_err(format!("malformed relation expression: {error}")))?;
+    let resolved = resolve_names(&node, &|op: &str, name: &Value| match op {
+        "parameter" => {
+            let position = name
+                .as_str()
+                .and_then(|name| parameter_names.iter().position(|known| known == name))
+                .ok_or_else(|| crate::value_err("a relation reads an undeclared parameter"))?;
+            Ok(Some(json!({ "parameter": position })))
+        }
+        // An attribute resolves to a position the linear form then refuses.
+        "attribute" => Ok(Some(json!({ "attribute": 0 }))),
+        _ => Ok(None),
+    })?;
+    let wire: ExprWire = serde_json::from_value(resolved)
         .map_err(|error| crate::value_err(format!("malformed relation expression: {error}")))?;
     let expr = PreferenceExpr::from(wire);
     let (terms, constant) = affine_in_parameters(&expr).map_err(crate::value_err)?;
@@ -1062,6 +1107,36 @@ fn preference_relation_terms(expression_json: &str) -> PyResult<(Vec<(usize, f64
         return Err(crate::value_err("a relation reads at least one trade-off parameter"));
     }
     Ok((terms, 0.0 - constant))
+}
+
+/// A hard constraint's expression as the wire the decision contract reads: each attribute
+/// becomes the input at its position in `attribute_ids`. A constraint reads attributes and
+/// arithmetic only: a trade-off parameter, `exp` and `ln` are refused.
+#[pyfunction]
+fn constraint_expression_wire(
+    expression_json: &str,
+    attribute_ids: Vec<String>,
+) -> PyResult<String> {
+    let node: Value = serde_json::from_str(expression_json)
+        .map_err(|error| crate::value_err(format!("malformed constraint expression: {error}")))?;
+    let resolved = resolve_names(&node, &|op: &str, name: &Value| match op {
+        "attribute" => {
+            let position = name
+                .as_str()
+                .and_then(|name| attribute_ids.iter().position(|known| known == name))
+                .ok_or_else(|| {
+                    crate::value_err(format!(
+                        "a constraint reads attribute {name}, which the value lacks"
+                    ))
+                })?;
+            Ok(Some(json!({ "input": position })))
+        }
+        "parameter" | "exp" | "ln" => {
+            Err(crate::value_err(format!("a hard constraint cannot read {op}")))
+        }
+        _ => Ok(None),
+    })?;
+    Ok(resolved.to_string())
 }
 
 #[pyfunction]
@@ -2210,6 +2285,7 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(preference_compile_for_study, m)?)?;
     m.add_function(wrap_pyfunction!(preference_curve_shape_relations, m)?)?;
     m.add_function(wrap_pyfunction!(preference_relation_terms, m)?)?;
+    m.add_function(wrap_pyfunction!(constraint_expression_wire, m)?)?;
     m.add_function(wrap_pyfunction!(preference_compile_across_studies, m)?)?;
     m.add_function(wrap_pyfunction!(preference_experiment_source, m)?)?;
     m.add_function(wrap_pyfunction!(preference_experiment_quantity, m)?)?;

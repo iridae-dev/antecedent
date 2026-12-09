@@ -425,6 +425,11 @@ class MisclassifiedExposure(ExposureMeasurement):
         }
 
     def core(self, data: Any, *, outcome: str) -> Any:
+        """The standalone correction, a report.
+
+        An error declared by outcome level needs every outcome coded 0 or 1; an outcome outside
+        that coding is refused with a ``ValueError`` rather than skipped.
+        """
         columns = _table_columns(data)
         return correct_exposure_misclassification_rows(
             _binary(columns, self.variable),

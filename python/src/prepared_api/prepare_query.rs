@@ -638,6 +638,7 @@ impl PyPreparedAnalysis {
         treated_per_row=None, *, treated_clusters=None, fixed_cuped=None, estimated_cuped=None, estimated_cupac=None, cluster_cupac=None, cupac=false, ancova_covariates=None, periods=None, received_treatment=None, treatment_on_treated=false, exact_randomization_test=false,
         second_factor_assignment=None, factorial_cell_counts=None, second_factor_arms=None,
         multi_arm_labels=None, multi_arm_assignment=None, multi_arm_probabilities=None,
+        declared_blocks=None, treated_per_block=None,
         accepted=false, seed=1, threads=None,
         options=None))]
     #[allow(clippy::too_many_arguments)]
@@ -672,6 +673,8 @@ impl PyPreparedAnalysis {
         multi_arm_labels: Option<Vec<String>>,
         multi_arm_assignment: Option<Vec<usize>>,
         multi_arm_probabilities: Option<Vec<Vec<f64>>>,
+        declared_blocks: Option<Vec<String>>,
+        treated_per_block: Option<std::collections::HashMap<String, usize>>,
         accepted: bool,
         seed: u64,
         threads: Option<u32>,
@@ -683,6 +686,13 @@ impl PyPreparedAnalysis {
             let data = req.load_weighted_columns(py, columns)?;
             req.off_gil(py, move |req| {
             let outcome_id = crate::graph_build::schema_var_id(data.schema(), &outcome)?;
+            let (blocks, treated_per_row) = design_blocks(
+                &design_kind,
+                declared_blocks,
+                treated_per_block,
+                blocks,
+                treated_per_row,
+            )?;
             refuse_foreign_design_arguments(
                 &design_kind,
                 &[
@@ -709,11 +719,22 @@ impl PyPreparedAnalysis {
             )?;
             // The design fixes the assignment probabilities of every design except Bernoulli
             // (caller-declared) and the switchback and multi-arm routes, which carry their own.
+            // A multi-arm design is realized as treated when the unit received any arm other
+            // than the first (control) one.
+            let realized_assignment: Vec<bool> =
+                match (design_kind.as_str(), multi_arm_assignment.as_deref()) {
+                    ("multi_arm", Some(arms)) if realized_assignment.is_empty() => {
+                        arms.iter().map(|arm| *arm != 0).collect()
+                    }
+                    _ => realized_assignment,
+                };
             let assignment_probabilities = match assignment_probabilities {
                 Some(probabilities) => probabilities,
                 None => design_assignment_probabilities(
                     &design_kind,
                     realized_assignment.len(),
+                    multi_arm_assignment.as_deref(),
+                    multi_arm_probabilities.as_deref(),
                     treated_units,
                     blocks.as_deref(),
                     treated_per_row.as_deref(),
@@ -869,6 +890,8 @@ impl PyPreparedAnalysis {
 fn design_assignment_probabilities(
     design_kind: &str,
     rows: usize,
+    multi_arm_assignment: Option<&[usize]>,
+    multi_arm_probabilities: Option<&[Vec<f64>]>,
     treated_units: Option<usize>,
     blocks: Option<&[String]>,
     treated_per_row: Option<&[usize]>,
@@ -881,6 +904,24 @@ fn design_assignment_probabilities(
     }
     let n = rows as f64;
     match design_kind {
+        "multi_arm" => {
+            // The probability of each unit's realized arm.
+            let arms =
+                multi_arm_assignment.ok_or_else(|| py_msg("multi-arm assignment is required"))?;
+            let rows_of = multi_arm_probabilities
+                .ok_or_else(|| py_msg("multi-arm probability rows are required"))?;
+            if arms.len() != rows || rows_of.len() != rows {
+                return Err(py_msg("multi-arm assignment and probability rows must align"));
+            }
+            arms.iter()
+                .zip(rows_of)
+                .map(|(arm, row)| {
+                    row.get(*arm).copied().ok_or_else(|| {
+                        py_msg("multi-arm assignment names an arm outside its probability row")
+                    })
+                })
+                .collect()
+        }
         "complete" => {
             let treated = treated_units
                 .ok_or_else(|| py_msg("complete randomization requires treated_units"))?;
@@ -923,6 +964,43 @@ fn design_assignment_probabilities(
         other => {
             Err(py_msg(format!("assignment probabilities are required for the {other} design")))
         }
+    }
+}
+
+/// The block labels and per-row treated counts of a design.
+///
+/// A complete or cluster design carries no block metadata; a stratified design reads each
+/// row's treated count from its block's declared count; other designs ignore declared blocks.
+fn design_blocks(
+    design_kind: &str,
+    declared_blocks: Option<Vec<String>>,
+    treated_per_block: Option<std::collections::HashMap<String, usize>>,
+    blocks: Option<Vec<String>>,
+    treated_per_row: Option<Vec<usize>>,
+) -> PyResult<(Option<Vec<String>>, Option<Vec<usize>>)> {
+    match design_kind {
+        "complete" if declared_blocks.is_some() => Err(crate::refusal(
+            antecedent::reason::reason_code!("route_not_supported"),
+            "complete design does not use block metadata; choose StratifiedRandomization",
+        )),
+        "cluster" if declared_blocks.is_some() => Err(crate::refusal(
+            antecedent::reason::reason_code!("route_not_supported"),
+            "cluster randomization does not combine with block metadata on this route",
+        )),
+        "stratified" if declared_blocks.is_some() || treated_per_block.is_some() => {
+            let declared = declared_blocks.unwrap_or_default();
+            let counts = treated_per_block.unwrap_or_default();
+            let per_row = declared
+                .iter()
+                .map(|block| {
+                    counts.get(block).copied().ok_or_else(|| {
+                        py_msg(format!("stratified block {block:?} has no treated count"))
+                    })
+                })
+                .collect::<PyResult<Vec<_>>>()?;
+            Ok((Some(declared), Some(per_row)))
+        }
+        _ => Ok((blocks, treated_per_row)),
     }
 }
 

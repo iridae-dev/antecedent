@@ -6,7 +6,14 @@ import antecedent
 import numpy as np
 import pandas as pd
 import pytest
-from antecedent.errors import CausalError, StructuredRefusal
+from antecedent import intervention
+from antecedent.errors import (
+    CausalCompileError,
+    CausalError,
+    CausalUnsupportedError,
+    StrategyIncompatible,
+    StructuredRefusal,
+)
 from antecedent.observation import IndependentGiven
 from antecedent.outcomes import require_success
 
@@ -53,7 +60,7 @@ def test_admg_conditional_refuses_a_backdoor_identifier_with_a_strategy_code() -
     rng = np.random.default_rng(0)
     data = pd.DataFrame({"t": rng.normal(size=60), "y": rng.normal(size=60), "m": rng.normal(size=60)})
     graph = antecedent.Admg.from_edges(["t", "y", "m"], [("t", "y"), ("m", "y")])
-    with pytest.raises(CausalError) as error:
+    with pytest.raises(CausalUnsupportedError) as error:
         require_success(
             antecedent.analyze(
                 data,
@@ -100,3 +107,16 @@ def test_survival_missing_known_censoring_columns_are_refused() -> None:
     with pytest.raises(CausalError, match="columns are missing") as error:
         require_success(antecedent.analyze(_survival_data(), query=query))
     assert _reason(error) == "route_not_supported"
+
+
+def test_strategy_incompatible_is_caught_by_each_class_it_was_raised_as() -> None:
+    assert issubclass(StrategyIncompatible, CausalCompileError)
+    assert issubclass(StrategyIncompatible, CausalUnsupportedError)
+    assert issubclass(StrategyIncompatible, ValueError)
+    data = {"a": np.arange(40, dtype=float), "y": np.arange(40, dtype=float)}
+    query = antecedent.InterventionResponse("y", intervention=intervention.Set("a", 1.0))
+    with pytest.raises(StrategyIncompatible) as error:
+        require_success(
+            antecedent.analyze(data, query=query, graph=[("a", "y")], estimator="response.kennedy_dr")
+        )
+    assert error.value.reason_code == "strategy_incompatible"

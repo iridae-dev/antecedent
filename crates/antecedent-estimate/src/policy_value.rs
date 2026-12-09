@@ -218,12 +218,28 @@ pub fn descending_score_bins(scores: &[f64], bins: usize) -> Result<Vec<usize>, 
         return Err("bins must be between one and the number of finite evaluation scores");
     }
     let mut order = (0..n).collect::<Vec<_>>();
-    order.sort_by(|&a, &b| scores[b].total_cmp(&scores[a]).then(a.cmp(&b)));
+    order.sort_by(|&a, &b| descending_score_order(scores, a, b));
     let mut out = vec![0_usize; n];
     for (rank, row) in order.into_iter().enumerate() {
         out[row] = (bins - 1).min(rank * bins / n);
     }
     Ok(out)
+}
+
+/// Descending score order with ties, including `-0.0` against `0.0`, broken by input order.
+/// Scores are finite where this is used.
+fn descending_score_order(scores: &[f64], a: usize, b: usize) -> std::cmp::Ordering {
+    scores[b].partial_cmp(&scores[a]).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(&b))
+}
+
+/// The most descending-score uplift bins a held-out policy reports by default.
+pub const DEFAULT_MAX_UPLIFT_BINS: usize = 10;
+
+/// The default number of descending-score uplift bins for `rows` evaluation rows: at most
+/// [`DEFAULT_MAX_UPLIFT_BINS`], and at least two rows per bin.
+#[must_use]
+pub fn default_uplift_bin_count(rows: usize) -> usize {
+    DEFAULT_MAX_UPLIFT_BINS.min(rows / 2)
 }
 
 /// Choose the `k` highest-score available rows, ties broken by input order.
@@ -252,7 +268,7 @@ pub fn top_k_actions(
     if k > eligible.len() {
         return Err("k exceeds the number of available treatment actions");
     }
-    eligible.sort_by(|&a, &b| scores[b].total_cmp(&scores[a]).then(a.cmp(&b)));
+    eligible.sort_by(|&a, &b| descending_score_order(scores, a, b));
     let mut actions = vec![false; n];
     for &row in eligible.iter().take(k) {
         actions[row] = true;

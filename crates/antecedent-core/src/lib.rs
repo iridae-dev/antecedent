@@ -193,6 +193,7 @@ pub use query::{
     TransportLocation, TransportOutcome, TransportOutcomeKind, TransportQuery,
     TransportSupportCoordinate, TransportTargetKernel, TransportUncertaintySupport,
     TransportWeightedTarget, UnitChangeQuery, UnmetDependency, VariableCoordinate, VariableDomain,
+    assignment_probabilities_agree, assignment_row_totals_one,
     policy_assignment_cost_within_budget, policy_graphless_coordinate,
     randomized_graphless_coordinate,
 };
