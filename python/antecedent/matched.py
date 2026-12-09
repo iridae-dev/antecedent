@@ -63,7 +63,8 @@ __all__ = [
 ]
 
 _FORMAT = "matched_case_control_v1"
-_MAX_REPLAY_ROWS = 10_000_000
+_EXPANDED_ROW_BYTES = 128
+"""Planned bytes one rebuilt row occupies across the stratum, case and exposure lists."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,7 +225,7 @@ def _bad(why: str) -> CausalSerializationError:
     return CausalSerializationError(f"matched case-control artifact: {why}")
 
 
-def _expanded_rows(set_types: object, max_rows: int) -> tuple[list[str], list[float], list[float]]:
+def _expanded_rows(set_types: object, max_rows: int | None) -> tuple[list[str], list[float], list[float]]:
     """Rebuild one representative row list from the stored sufficient statistic."""
     if not isinstance(set_types, list):
         raise _bad("set_types must be a list")
@@ -241,7 +242,7 @@ def _expanded_rows(set_types: object, max_rows: int) -> tuple[list[str], list[fl
         n, k, t, a, sets = row
         if not (0 <= a <= min(k, t) and t - a <= n - k and k <= n and n >= 1 and sets >= 1):
             raise _bad("a set type is not a possible matched set")
-        if len(stratum) + n * sets > max_rows:
+        if max_rows is not None and len(stratum) + n * sets > max_rows:
             raise CausalResourceError(
                 f"matched case-control artifact expands past max_rows={max_rows}"
             )
@@ -264,7 +265,7 @@ def replay_matched_case_control(
     artifact: bytes | str,
     *,
     expected_identity: str | None = None,
-    max_rows: int = _MAX_REPLAY_ROWS,
+    max_rows: int | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> MatchedCaseControlResult:
@@ -274,7 +275,8 @@ def replay_matched_case_control(
     odds ratio and every count are recomputed and compared bit for bit with the stored
     ones. A tampered, unknown-format or non-reproducing artifact is refused with
     :class:`~antecedent.errors.CausalSerializationError`; one that would expand past
-    ``max_rows`` rows is refused with ``CausalResourceError`` before any work.
+    ``max_rows`` rows is refused with ``CausalResourceError`` before any work. Left ``None``,
+    the expansion is admitted against the execution's memory limit instead.
     """
     execution = resolve_execution(execution)
     artifact = (
@@ -314,6 +316,8 @@ def replay_matched_case_control(
         raise _bad("unexpected fields or claim")
     if not (isinstance(body["sampling"], str) and isinstance(body["estimand"], str)):
         raise _bad("sampling and estimand must be strings")
+    if max_rows is None and execution.limits.memory_bytes is not None:
+        max_rows = execution.limits.memory_bytes // _EXPANDED_ROW_BYTES
     stratum, case, exposed = _expanded_rows(body["set_types"], max_rows)
     again = matched_case_control_odds_ratio(
         stratum=stratum,

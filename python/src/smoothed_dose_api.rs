@@ -347,20 +347,20 @@ fn consume_smoothed_dose(
 /// accept only a bit-identical result. The replay runs under the caller's memory limit and
 /// cancellation token, so a cancelled or over-budget replay is a reason-coded refusal.
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_rows=100_000, max_points=1_024, max_memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_rows=None, max_points=None, max_memory_bytes=None, cancel=None))]
 fn consume_smoothed_dose_posterior(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: usize,
-    max_points: usize,
+    max_rows: Option<usize>,
+    max_points: Option<usize>,
     max_memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
     let (names, bytes) =
         unframe_named_artifact(POSTERIOR_PREFIX, artifact, "smoothed dose posterior")?;
     let limits = antecedent::analysis::bayesian_posterior_row::PosteriorRowConsumeLimits {
-        max_rows,
-        max_points,
+        max_rows: max_rows.unwrap_or(usize::MAX),
+        max_points: max_points.unwrap_or(usize::MAX),
     };
     let ctx = execution_context(0, max_memory_bytes, cancel);
     crate::detach_catch(py, move || {

@@ -320,8 +320,8 @@ def test_original_recovery_consumer_refuses_a_cancelled_token():
 
 @pytest.mark.parametrize(
     "limits",
-    [{"max_rows": True}, {"max_rows": 100001}, {"max_replicates": 0}, {"max_replicates": True}],
-    ids=["boolean_rows", "rows_above_ceiling", "zero_replicates", "boolean_replicates"],
+    [{"max_rows": True}, {"max_rows": 0}, {"max_replicates": 0}, {"max_replicates": True}],
+    ids=["boolean_rows", "zero_rows", "zero_replicates", "boolean_replicates"],
 )
 def test_original_recovery_consumer_validates_its_limit_arguments(limits):
     result = produce()

@@ -1259,7 +1259,7 @@ def consume_propagation_chain(
 
 
 def independent_product_table(
-    columns: Sequence[Sequence[float] | np.ndarray], *, max_rows: int = 1_000_000
+    columns: Sequence[Sequence[float] | np.ndarray], *, max_rows: int | None = None
 ) -> list[np.ndarray]:
     """The independent product of separately drawn columns as one aligned table.
 
@@ -1267,7 +1267,9 @@ def independent_product_table(
     of independent variables and nothing is paired by index. Larger than ``max_rows`` is refused
     (``raise_budget_or_thin_draws``).
     """
-    if isinstance(max_rows, bool) or not isinstance(max_rows, int) or max_rows < 1:
+    if max_rows is not None and (
+        isinstance(max_rows, bool) or not isinstance(max_rows, int) or max_rows < 1
+    ):
         raise CausalValueError("max_rows must be a positive integer")
     table, refusal = _native.propagation_chain_product_table(
         [list(_floats(c, "column")) for c in columns], max_rows

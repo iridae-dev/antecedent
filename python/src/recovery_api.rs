@@ -954,15 +954,15 @@ fn sampled_candidate_json(
 /// Candidate consumer reruns the original whole-row method under retained identities.
 #[doc(hidden)]
 #[pyfunction]
-#[pyo3(signature=(artifact, premises_digest, data_digest, *, max_rows=100_000, max_replicates=2000, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, premises_digest, data_digest, *, max_rows=None, max_replicates=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 fn consume_sampled_recovery_candidate(
     py: Python<'_>,
     artifact: &[u8],
     premises_digest: String,
     data_digest: String,
-    max_rows: usize,
-    max_replicates: usize,
+    max_rows: Option<usize>,
+    max_replicates: Option<usize>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
@@ -975,8 +975,8 @@ fn consume_sampled_recovery_candidate(
     if artifact.len() > MAX_SAMPLED_RECOVERY_ARTIFACT_BYTES
         || !valid_digest(&premises_digest)
         || !valid_digest(&data_digest)
-        || !(1..=100_000).contains(&max_rows)
-        || max_replicates == 0
+        || max_rows == Some(0)
+        || max_replicates == Some(0)
     {
         return Err(crate::value_err(
             "sampled_recovery.invalid_input: bounded bytes and retained expected identities required",
@@ -992,11 +992,16 @@ fn consume_sampled_recovery_candidate(
         let consumed = SampledRecoveryArtifactWire::consume_expecting(
             &bytes,
             &expected,
-            SampledRecoveryConsumeLimits {
-                max_rows,
-                // The caller's replicate and row ceilings together set the replay work budget.
-                max_replay_work: (max_rows as u64).saturating_mul(max_replicates as u64),
-                ..Default::default()
+            {
+                let mut limits = SampledRecoveryConsumeLimits::default();
+                if let Some(rows) = max_rows {
+                    limits.max_rows = rows;
+                }
+                // A caller's replicate and row declarations together set the replay work budget.
+                if let (Some(rows), Some(replicates)) = (max_rows, max_replicates) {
+                    limits.max_replay_work = (rows as u64).saturating_mul(replicates as u64);
+                }
+                limits
             },
             &ctx,
         )
