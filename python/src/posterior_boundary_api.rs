@@ -13,7 +13,7 @@
 use antecedent::analysis::posterior_boundaries::{
     SerialErrorModel, TrajectoryRows, require_ordinary_temporal_curve_posterior,
     trajectory_hazard_credible_interval, trajectory_survival_bootstrap,
-    trajectory_survival_contrast,
+    trajectory_survival_contrast_in,
 };
 use numpy::PyReadonlyArray1;
 use pyo3::prelude::*;
@@ -109,9 +109,10 @@ fn trajectory_contrast_native(
         censoring_weight: snapshot_array(&censoring_weight),
         minimum_probability,
     };
+    let ctx = context(0, None, None, None);
     detach_catch(py, move || {
-        let contrast =
-            trajectory_survival_contrast(&data.rows(), &active, &control).map_err(py_err)?;
+        let contrast = trajectory_survival_contrast_in(&data.rows(), &active, &control, &ctx)
+            .map_err(py_err)?;
         Ok((contrast.survival_difference, contrast.restricted_mean_difference))
     })
 }

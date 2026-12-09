@@ -1542,7 +1542,7 @@ impl CompiledPreferenceDecision {
             let response = retained_response(&result).ok_or_else(no_response)?;
             let claim =
                 NativeResponseClaim::from_response(&response, &study.schema, &study.context(ctx))?;
-            inputs.push(claim.decision_source(&requirement)?);
+            inputs.push(claim.decision_source_in(&requirement, ctx)?);
             method_provenance.inherit([&result.method_records()]);
         }
         let source = if let [input] = inputs.as_slice() {
@@ -1600,7 +1600,7 @@ impl CompiledPreferenceDecision {
             let response = retained_response(result).ok_or_else(no_response)?;
             let claim =
                 NativeResponseClaim::from_response(&response, &study.schema, &study.context(ctx))?;
-            inputs.push(claim.decision_source(&requirement)?);
+            inputs.push(claim.decision_source_in(&requirement, ctx)?);
             method_provenance.inherit([&result.method_records()]);
         }
         let source = if let [input] = inputs.as_slice() {

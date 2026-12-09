@@ -287,6 +287,29 @@ pub fn structure_claims(
     context: &NativeResponseContext,
     policy: StructuralPolicy,
 ) -> Result<AdaptedClaims, DecisionFacadeRefusal> {
+    structure_claims_in(
+        mixture,
+        per_structure,
+        schema,
+        context,
+        policy,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`structure_claims`] under `ctx`: each response's decision source is assembled under the
+/// caller's budgets and cancellation.
+///
+/// # Errors
+/// As [`structure_claims`].
+pub fn structure_claims_in(
+    mixture: &StructuralResponseMixture,
+    per_structure: &[(u64, &CausalResponse)],
+    schema: &CausalSchema,
+    context: &NativeResponseContext,
+    policy: StructuralPolicy,
+    ctx: &ExecutionContext,
+) -> Result<AdaptedClaims, DecisionFacadeRefusal> {
     if mixture.weight_basis == StructuralWeightBasis::SampledClassMeasure
         && policy != StructuralPolicy::ReportOnly
     {
@@ -304,7 +327,7 @@ pub fn structure_claims(
              the class's exact limit so every member is enumerated",
         ));
     }
-    claims_of_structures(mixture, per_structure, (schema, context), policy)
+    claims_of_structures(mixture, per_structure, (schema, context), policy, ctx)
 }
 
 /// [`structure_claims`] without its guard: the weights of a sampled mixture are read as the
@@ -315,6 +338,7 @@ fn claims_of_structures(
     per_structure: &[(u64, &CausalResponse)],
     (schema, context): (&CausalSchema, &NativeResponseContext),
     policy: StructuralPolicy,
+    ctx: &ExecutionContext,
 ) -> Result<AdaptedClaims, DecisionFacadeRefusal> {
     // The shared "point identified" rule: a structure is evaluated only under it.
     let identified = antecedent_io_core::contract_section::status_identifies_a_point;
@@ -346,7 +370,7 @@ fn claims_of_structures(
             (IdentificationStatus::NotIdentified, _) => (AtomEvidence::Unidentified, missing()),
             (status, Some(response)) if identified(status) => {
                 let claim = NativeResponseClaim::from_response(response, schema, context)?;
-                let input = claim.decision_source(&requirement)?;
+                let input = claim.decision_source_in(&requirement, ctx)?;
                 let NativeDecisionSource::JointLaw(law) = input.source else {
                     return Err(AdapterError::InvalidClaims(
                         "a structure's evidence is an aligned joint law",
@@ -899,9 +923,10 @@ fn response_part_expectations(
     contract: &PreferenceContract,
     response: &CausalResponse,
     (schema, context): (&CausalSchema, &NativeResponseContext),
+    ctx: &ExecutionContext,
 ) -> Option<Vec<Vec<f64>>> {
     let claim = NativeResponseClaim::from_response(response, schema, context).ok()?;
-    let input = claim.decision_source(&joint_draws()).ok()?;
+    let input = claim.decision_source_in(&joint_draws(), ctx).ok()?;
     let NativeDecisionSource::JointLaw(law) = input.source else {
         return None;
     };
@@ -916,6 +941,7 @@ fn margins_on_sampled_structures(
     (mixture, members): (&StructuralResponseMixture, &[Option<ClassMember>]),
     (schema, context): (&CausalSchema, &NativeResponseContext),
     options: PreferenceEvaluationOptions,
+    ctx: &ExecutionContext,
 ) -> Vec<SampledMargin> {
     if !matches!(contract.term_contract(), Ok(Some(_))) {
         return Vec::new();
@@ -927,7 +953,7 @@ fn margins_on_sampled_structures(
             let Some(response) = atom.response.as_ref() else {
                 return Vec::new();
             };
-            let Some(read) = response_part_expectations(contract, response, (schema, context))
+            let Some(read) = response_part_expectations(contract, response, (schema, context), ctx)
             else {
                 return Vec::new();
             };
@@ -978,7 +1004,7 @@ pub(crate) fn decide_on_sampled_structures(
         evaluated.structural_policy = StructuralPolicy::ReportOnly;
     }
     let claims =
-        claims_of_structures(mixture, &[], (schema, context), evaluated.structural_policy)?;
+        claims_of_structures(mixture, &[], (schema, context), evaluated.structural_policy, ctx)?;
     let evaluation =
         decide_across_structures_with_context(&evaluated, &claims, measure, options, ctx)?;
     let classes = sampled_classes(mixture, members);
@@ -991,6 +1017,7 @@ pub(crate) fn decide_on_sampled_structures(
                     (mixture, members),
                     (schema, context),
                     options,
+                    ctx,
                 )
             } else {
                 Vec::new()
@@ -1443,6 +1470,7 @@ fn joint_law_question(laws: &[&DistributionArtifact]) -> [u8; 32] {
 /// # Errors
 /// No laws; the rule's refusal; laws that share an alignment identity but differ in meaning,
 /// weights or calibration.
+#[deprecated(since = "3.1.0", note = "use joint_law_of_in; removed in 4.0")]
 pub fn joint_law_of(
     laws: &[&DistributionArtifact],
 ) -> Result<DistributionArtifact, DecisionFacadeRefusal> {

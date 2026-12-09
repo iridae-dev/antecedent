@@ -65,7 +65,9 @@ fn evaluate_effect_constancy(
     let request: EffectConstancyRequestWire = serde_json::from_str(request_json)
         .map_err(|e| value_err(format!("effect_constancy.invalid_request: {e}")))?;
     let artifact_id = artifact_id.to_owned();
-    detach_catch(py, move || match EffectConstancy::evaluate(&request) {
+    // The caller's execution policy is thread-local: build the context before detaching.
+    let ctx = crate::execution_api::context(0);
+    detach_catch(py, move || match EffectConstancy::evaluate_in(&request, &ctx) {
         Ok(done) => {
             let bytes = done.export(&artifact_id).map_err(|e| failure(&e))?;
             let report = report_with_measurement(&done)?;

@@ -769,15 +769,18 @@ fn consumer_contrasts_match_the_closed_forms() {
     // leaves Holm the identity. An independent family 1, 2, 2.1 has pair variances 0.5 and
     // Holm-adjusted p-values from the step-down written here.
     let test = "consumer_contrasts_match_the_closed_forms";
-    let covariance = EffectConstancy::evaluate(&EffectConstancyRequestWire {
-        partitions: vec![partition("a", 1.0), partition("b", 2.0)],
-        dependence: DependenceWire {
-            kind: "covariance".into(),
-            covariance: vec![0.25, 0.125, 0.125, 0.25],
+    let covariance = EffectConstancy::evaluate_in(
+        &EffectConstancyRequestWire {
+            partitions: vec![partition("a", 1.0), partition("b", 2.0)],
+            dependence: DependenceWire {
+                kind: "covariance".into(),
+                covariance: vec![0.25, 0.125, 0.125, 0.25],
+            },
+            family: FamilyWire { kind: "all_pairs".into(), reference: None },
+            alpha: 0.05,
         },
-        family: FamilyWire { kind: "all_pairs".into(), reference: None },
-        alpha: 0.05,
-    })
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
     .unwrap_or_else(|error| panic!("{test}: {error:?}"));
     let ctx = ExecutionContext::for_tests(1);
     let pair = published_transport_diagnostic(&consumer(&covariance), "a", "b", &ctx)
@@ -795,12 +798,15 @@ fn consumer_contrasts_match_the_closed_forms() {
         && (pair.contrast.p_holm - P_Z2).abs() < 1e-9
         && pair.contrast.rejected
         && pair.separate_transport_identification_required;
-    let family = EffectConstancy::evaluate(&EffectConstancyRequestWire {
-        partitions: vec![partition("p0", 1.0), partition("p1", 2.0), partition("p2", 2.1)],
-        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
-        family: FamilyWire { kind: "all_pairs".into(), reference: None },
-        alpha: 0.05,
-    })
+    let family = EffectConstancy::evaluate_in(
+        &EffectConstancyRequestWire {
+            partitions: vec![partition("p0", 1.0), partition("p1", 2.0), partition("p2", 2.1)],
+            dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
+            family: FamilyWire { kind: "all_pairs".into(), reference: None },
+            alpha: 0.05,
+        },
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
     .unwrap_or_else(|error| panic!("{test}: {error:?}"));
     let reader = consumer(&family);
     let adjusted = holm(&P_PAIRS);

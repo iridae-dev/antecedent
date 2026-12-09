@@ -105,10 +105,13 @@ fn resolve_law_functional_source(
         })?;
         let original = actual
             .claim
-            .decision_source(&SourceRequirement {
-                any_of: vec![SourceRepresentation::JointDraws],
-                sampled_needs_error_receipt: false,
-            })
+            .decision_source_in(
+                &SourceRequirement {
+                    any_of: vec![SourceRepresentation::JointDraws],
+                    sampled_needs_error_receipt: false,
+                },
+                &crate::execution_api::context(0),
+            )
             .map_err(|cause| crate::value_err_code(cause.code, cause.detail))?;
         let NativeDecisionSource::JointLaw(law) = original.source else {
             return Err(crate::with_reason_code(

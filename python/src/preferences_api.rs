@@ -34,7 +34,7 @@ use antecedent::analysis::preference_decision::{
     compile_preference_decision_across_prepared_studies,
 };
 use antecedent::analysis::preference_decision::{
-    chain_joint_law, experiment_mean_source, joint_law_of,
+    chain_joint_law, experiment_mean_source, joint_law_of_in,
 };
 use antecedent::analysis::propagation_chain::{PropagationChain, PropagationChainRecordWire};
 use antecedent::analysis::tradeoff_decision_programs::{
@@ -1468,7 +1468,7 @@ fn preference_joint_law_of(
 ) -> PyResult<LawReply> {
     crate::catch_ffi(|| {
         let laws: Vec<_> = sources.iter().map(|source| source.inner()).collect();
-        Ok(law(joint_law_of(&laws).map_err(|e| refusal(&e))))
+        Ok(law(joint_law_of_in(&laws, &crate::execution_api::context(0)).map_err(|e| refusal(&e))))
     })
 }
 

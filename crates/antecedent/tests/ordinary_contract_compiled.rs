@@ -156,7 +156,10 @@ fn source_of_run(
             .unwrap();
     let requirement =
         SourceRequirement { any_of: vec![representation], sampled_needs_error_receipt: false };
-    claim.decision_source(&requirement).unwrap().source
+    claim
+        .decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap()
+        .source
 }
 
 #[test]

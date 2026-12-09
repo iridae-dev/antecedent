@@ -880,12 +880,12 @@ pub fn execute_temporal_with_receipt(
     r: &TemporalRequest,
     ctx: &ExecutionContext,
 ) -> Result<TemporalOutcome, TemporalRunError> {
-    let publication = super::recalc_receipt::begin_recalc_publication(
+    let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         crate::planner::lowered::ProgramCell::RecalculationTemporal,
         "antecedent.recalc_temporal.TemporalSession.execute",
     )?;
-    publication.finish(execute_temporal(session, r, ctx))
+    publication.finish(execute_temporal(session, r, &scoped))
 }
 
 fn execute_temporal(
@@ -960,7 +960,7 @@ pub fn consume_temporal_recalc_artifact(
     bytes: &[u8],
     ctx: &ExecutionContext,
 ) -> Result<(TemporalSession, TemporalOutcome), TemporalRunError> {
-    let _admission = super::recalc_receipt::begin_recalc_publication(
+    let (scoped, _admission) = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         crate::planner::lowered::ProgramCell::RecalculationTemporal,
         "antecedent.recalc_temporal.consume_temporal_result",
@@ -970,7 +970,7 @@ pub fn consume_temporal_recalc_artifact(
         return Err(RecalcRunError::Request(RecalcRequestCode::TemporalArtifactSeedMismatch).into());
     }
     let mut session = TemporalSession::new();
-    let outcome = execute_temporal(&mut session, &wire.request, ctx)?;
+    let outcome = execute_temporal(&mut session, &wire.request, &scoped)?;
     let reports = &session.live.as_ref().ok_or(RecalcRunError::NoLiveState(Stage::Law))?.reports;
     if !wire.matches_reports(reports, outcome.recalc.law.ate)? {
         return Err(RecalcRunError::Request(RecalcRequestCode::TemporalArtifactMismatch).into());

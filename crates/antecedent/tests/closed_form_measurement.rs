@@ -12,7 +12,7 @@
 
 mod common;
 
-use antecedent::analysis::mnar_sensitivity::mnar_sensitivity;
+use antecedent::analysis::mnar_sensitivity::mnar_sensitivity_in;
 use antecedent::analysis::transport_assumption_program::compile_transport_assumption_range;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::ExecutionContext;
@@ -143,10 +143,15 @@ fn closed_form_matches_the_fixture() {
         "shift_table_treated_mean_3_5_control_mean_2",
         "MnarTipping",
         || {
-            let treated_result = mnar_sensitivity(&data, &treated_spec).unwrap();
+            let treated_result = mnar_sensitivity_in(
+                &data,
+                &treated_spec,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
             let sign =
                 treated_result.tipping.iter().find(|t| t.kind == MnarConclusionKind::Sign).unwrap();
-            let common = mnar_sensitivity(
+            let common = mnar_sensitivity_in(
                 &data,
                 &MnarSensitivitySpec::new(
                     MnarMechanism {
@@ -156,6 +161,7 @@ fn closed_form_matches_the_fixture() {
                     -20.0,
                     20.0,
                 ),
+                &antecedent_core::ExecutionContext::for_tests(0),
             )
             .unwrap();
             let common_sign =
@@ -169,7 +175,12 @@ fn closed_form_matches_the_fixture() {
                 10.0,
             );
             interval.level = 0.95;
-            let interval_result = mnar_sensitivity(&data, &interval).unwrap();
+            let interval_result = mnar_sensitivity_in(
+                &data,
+                &interval,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
             let at_two = interval_result.grid.iter().find(|p| p.parameter == 2.0).unwrap();
             vec![
                 treated_result.mar.effect,

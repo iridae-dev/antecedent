@@ -591,7 +591,7 @@ pub fn execute_adjusted_with_receipt(
     if ctx.cancellation.is_cancelled() {
         return Err(RecalcRunError::Request(RecalcRequestCode::Cancelled));
     }
-    let publication = super::recalc_receipt::begin_recalc_publication(
+    let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         crate::planner::lowered::ProgramCell::RecalculationAdjusted,
         "antecedent.recalc_adjusted.AdjustedSession.execute",
@@ -614,7 +614,7 @@ pub fn execute_adjusted_with_receipt(
     }
     let mut recorder = ReceiptRecorder::charged_to(ctx);
     let held = session.live.as_ref();
-    let mut execute = || -> Result<Live, RecalcRunError> {
+    let execute = || -> Result<Live, RecalcRunError> {
         let checked = if recomputed(&plan, Stage::Identification) {
             let checked = identify(request)?;
             recorder.record(Counter::Identification, 1);
@@ -648,7 +648,7 @@ pub fn execute_adjusted_with_receipt(
         let prediction_columns = prediction_columns(request)?;
         Ok(Live { checked, fit, law, decision, prediction_columns: Arc::from(prediction_columns) })
     };
-    let live = execute()?;
+    let live = antecedent_core::numerical_admission::with_context(&scoped, execute)?;
     let receipt = recorder.finish(&plan)?;
     let law = live.law;
     let decision = live.decision;

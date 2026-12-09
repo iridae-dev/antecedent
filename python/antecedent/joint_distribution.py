@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from ._artifact_protocol import ExportedArtifact
 from . import _retained
 from .errors import CausalTypeError, CausalValueError
+from .execution import Execution, resolve_execution
 from .extensibility import ProviderTrust
 
 DistributionMeaning = Literal[
@@ -630,6 +631,7 @@ class JointDistributionArtifact(ScientificResult):
         *,
         expected_identity: DistributionIdentity,
         retained_identity: str | None = None,
+        execution: Execution | None = None,
     ) -> JointDistributionArtifact:
         """Load exported bytes, checked against the consumer's independently retained identity.
 
@@ -637,10 +639,13 @@ class JointDistributionArtifact(ScientificResult):
         :meth:`export`. ``expected_identity`` must come from the consumer's own causal
         contract, not from the artifact being loaded; a resealed change in population, regime,
         quantity order, provider or snapshot then fails. Every check runs before any numerical
-        operation. The loaded artifact has no :attr:`source_evidence`.
+        operation. The loaded artifact has no :attr:`source_evidence`. ``execution`` supplies the
+        memory limit the bytes are admitted under; without one the load runs under the ambient
+        execution or the default.
 
         Raises:
             CausalTypeError: ``data`` is neither bytes nor an ``ExportedArtifact``.
+            CausalResourceError: the execution's memory limit cannot admit the bytes.
             CausalSerializationError: the bytes are oversized, truncated, corrupt or of an
                 unsupported layout, or the stored identity differs from ``expected_identity``
                 (reason code ``quantity_semantics_mismatch``).
@@ -653,7 +658,14 @@ class JointDistributionArtifact(ScientificResult):
             bound=True,
         )
         data = container_bytes(data)
-        native = _NativeJointDistributionArtifact.load(data, json.dumps(expected_identity._wire()))
+        wire = json.dumps(expected_identity._wire())
+        native = (
+            _NativeJointDistributionArtifact.load(data, wire)
+            if execution is None
+            else resolve_execution(execution)._call(
+                _NativeJointDistributionArtifact.load, data, wire
+            )
+        )
         obj = cls.__new__(cls)
         obj._native = native
         obj._identity = expected_identity

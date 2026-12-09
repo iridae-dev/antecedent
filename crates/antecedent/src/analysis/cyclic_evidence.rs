@@ -1868,9 +1868,10 @@ mod recovery_origin_tests {
         assert_eq!(a, b);
         assert_ne!(a.evidence, left.source_identity());
         assert_eq!(left.envelopes()[0].binding().origins.training.as_deref(), Some(a.fit.as_str()));
-        let error = left.joint_law_with(&[&right], Some("independent")).unwrap_err().to_string();
+        let error =
+            left.joint_law_with_in(&[&right], Some("independent"), &ctx).unwrap_err().to_string();
         assert!(error.contains("reason=evidence_double_counted"));
-        let joint = left.joint_law_with(&[&right], Some("aligned")).unwrap();
+        let joint = left.joint_law_with_in(&[&right], Some("aligned"), &ctx).unwrap();
         assert_eq!(joint.shape(), [8, 2]);
         for (row, values) in joint.draws().chunks_exact(2).enumerate() {
             assert_eq!(values[0], left.report.columns[0].samples[row].unwrap());
@@ -1896,7 +1897,7 @@ mod recovery_origin_tests {
         .unwrap();
         let resealed = tampered.export(&ctx).unwrap();
         assert!(CyclicEvidence::consume(&resealed, tampered.identity(), &ctx).is_err());
-        assert_eq!(left.joint_law_with(&[&loaded], Some("aligned")).unwrap(), joint);
+        assert_eq!(left.joint_law_with_in(&[&loaded], Some("aligned"), &ctx).unwrap(), joint);
         let different = Study::prepare_cyclic_family(&request(20), &ctx)
             .unwrap()
             .execute_retained(&ctx)
@@ -1905,13 +1906,13 @@ mod recovery_origin_tests {
             branch(&different, 4.0, &ctx).evidence(schema("other-seed"), selector(), &ctx).unwrap();
         assert_eq!(misaligned.report.recovery_origins.as_ref().unwrap().evidence, a.evidence);
         assert!(
-            left.joint_law_with(&[&misaligned], Some("aligned"))
+            left.joint_law_with_in(&[&misaligned], Some("aligned"), &ctx)
                 .unwrap_err()
                 .to_string()
                 .contains("draw_alignment_mismatch")
         );
         assert!(
-            left.joint_law_with(&[&misaligned], Some("independent"))
+            left.joint_law_with_in(&[&misaligned], Some("independent"), &ctx)
                 .unwrap_err()
                 .to_string()
                 .contains("evidence_double_counted")
@@ -1977,7 +1978,7 @@ mod recovery_origin_tests {
         assert_eq!(consumed.export(&ctx).unwrap(), bytes);
         assert!(
             consumed
-                .joint_law_with(&[&legacy], Some("aligned"))
+                .joint_law_with_in(&[&legacy], Some("aligned"), &ctx)
                 .unwrap_err()
                 .to_string()
                 .contains("legacy_alignment_unavailable")

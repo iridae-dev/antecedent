@@ -13,7 +13,7 @@
 #![allow(clippy::cast_precision_loss, reason = "fixture counts are far below 2^52")]
 
 use antecedent::analysis::posterior_boundaries::{
-    TrajectoryRows, trajectory_survival_bootstrap, trajectory_survival_contrast,
+    TrajectoryRows, trajectory_survival_bootstrap, trajectory_survival_contrast_in,
 };
 use antecedent::prelude::ExecutionContext;
 
@@ -82,7 +82,13 @@ fn trajectory_bootstrap_interval_matches_the_binomial_standard_error() {
     let (n1, p1) = data.share(true);
     let (n0, p0) = data.share(false);
     let standard_error = (p1 * (1.0 - p1) / n1 + p0 * (1.0 - p0) / n0).sqrt();
-    let point = trajectory_survival_contrast(&data.rows(), &[true], &[false]).unwrap();
+    let point = trajectory_survival_contrast_in(
+        &data.rows(),
+        &[true],
+        &[false],
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert!((point.survival_difference - ((1.0 - p1) - (1.0 - p0))).abs() < 1e-12);
     let [lower, upper] = intervals.survival_difference;
     assert!(lower < point.survival_difference && point.survival_difference < upper);
@@ -127,7 +133,13 @@ fn trajectory_bootstrap_contains_the_hand_weighted_two_period_contrasts() {
         data.censoring.extend(censoring);
     }
     let rows = TrajectoryRows { subjects: 800, periods: 2, ..data.rows() };
-    let point = trajectory_survival_contrast(&rows, &active, &control).unwrap();
+    let point = trajectory_survival_contrast_in(
+        &rows,
+        &active,
+        &control,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let expected = [-0.125, 0.25];
     assert!((point.survival_difference - expected[0]).abs() < 1e-12);
     assert!((point.restricted_mean_difference - expected[1]).abs() < 1e-12);

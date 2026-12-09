@@ -170,7 +170,9 @@ fn a_mean_only_claim_cannot_answer_the_nonlinear_utility() {
         NativeResponseClaim::from_response(&response(false), &schema(), &context()).unwrap();
     assert!(!claim.has_joint_law());
     let requirement = contract(false).source_requirement().unwrap().unwrap();
-    let refusal = claim.decision_source(&requirement).unwrap_err();
+    let refusal = claim
+        .decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::native_claims::SOURCE_NOT_SUPPLIED);
     assert_eq!(refusal.supplied.as_deref(), Some("mean"));
 }
@@ -180,7 +182,9 @@ fn the_claims_support_labels_decide_which_action_the_composed_decision_scores() 
     let claim = NativeResponseClaim::from_response(&response(true), &schema(), &context()).unwrap();
     let three = contract(true);
     let requirement = three.source_requirement().unwrap().unwrap();
-    let input = claim.decision_source(&requirement).unwrap();
+    let input = claim
+        .decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let NativeDecisionSource::JointLaw(artifact) = input.source else {
         panic!("joint law expected");
     };

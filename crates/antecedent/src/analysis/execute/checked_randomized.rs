@@ -311,6 +311,7 @@ impl CheckedRandomizedOperation {
                     raw_outcomes,
                     &observed,
                     declaration,
+                    ctx,
                 )?
                 .closed(),
                 raw_outcomes,

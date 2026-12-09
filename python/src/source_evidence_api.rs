@@ -218,10 +218,13 @@ fn source_backed_native_mean(
         })?;
         let checked = original
             .claim
-            .decision_source(&SourceRequirement {
-                any_of: vec![SourceRepresentation::Mean],
-                sampled_needs_error_receipt: false,
-            })
+            .decision_source_in(
+                &SourceRequirement {
+                    any_of: vec![SourceRepresentation::Mean],
+                    sampled_needs_error_receipt: false,
+                },
+                &crate::execution_api::context(0),
+            )
             .map_err(|cause| {
                 invalid(
                     antecedent::reason::reason_details::source_evidence::POINT_BINDING_MISMATCH,

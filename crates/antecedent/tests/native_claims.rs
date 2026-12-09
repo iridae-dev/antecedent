@@ -205,7 +205,9 @@ fn native_aligned_law_functionals_match_finite_arithmetic() {
         },
     ];
     let requirement = contract.source_requirement().unwrap().unwrap();
-    let input = claim.into_decision_source(&requirement).unwrap();
+    let input = claim
+        .into_decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let NativeDecisionSource::JointLaw(artifact) = &input.source else {
         panic!("a quantile requirement is answered by an aligned joint law");
     };
@@ -255,7 +257,9 @@ fn native_mean_response_feeds_an_affine_decision_on_hand_values() {
         NativeResponseClaim::from_response(&mean_response(), &schema(), &context()).unwrap();
     let contract = contract(DecisionCriterion::PosteriorExpectedUtility);
     let requirement = contract.source_requirement().unwrap().unwrap();
-    let input = claim.into_decision_source(&requirement).unwrap();
+    let input = claim
+        .into_decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert_eq!(input.representation, SourceRepresentation::Mean);
     assert_eq!(input.trust, DistributionTrust::NativeSupported);
     assert!(input.withheld.is_empty());
@@ -282,7 +286,9 @@ fn native_mean_only_result_is_refused_for_probability_and_quantile_sources() {
         DecisionCriterion::ThresholdProbability { threshold: 3.0 },
     ] {
         let requirement = contract(criterion).source_requirement().unwrap().unwrap();
-        let refusal = claim.decision_source(&requirement).unwrap_err();
+        let refusal = claim
+            .decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap_err();
         assert_eq!(refusal.code, "decision_contract_unsatisfied");
         assert_eq!(
             refusal.detail,
@@ -312,7 +318,9 @@ fn native_joint_response_supplies_an_aligned_law_for_nonlinear_functionals() {
     assert!(claim.has_joint_law());
     let contract = contract(DecisionCriterion::Quantile { p: 0.5 });
     let requirement = contract.source_requirement().unwrap().unwrap();
-    let input = claim.into_decision_source(&requirement).unwrap();
+    let input = claim
+        .into_decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert_eq!(input.representation, SourceRepresentation::JointDraws);
     let NativeDecisionSource::JointLaw(artifact) = &input.source else {
         panic!("a quantile requirement is answered by an aligned joint law");
@@ -363,7 +371,9 @@ fn native_unsupported_coordinates_are_withheld_not_silently_used() {
     let claim = NativeResponseClaim::from_response(&response, &schema(), &context()).unwrap();
     let contract = contract(DecisionCriterion::PosteriorExpectedUtility);
     let requirement = contract.source_requirement().unwrap().unwrap();
-    let input = claim.decision_source(&requirement).unwrap();
+    let input = claim
+        .decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert_eq!(input.coordinates, vec![quantity("1")]);
     assert_eq!(input.point_status, vec![SupportStatus::Supported]);
     assert_eq!(input.withheld.len(), 1);
@@ -384,7 +394,9 @@ fn native_unsupported_coordinates_are_withheld_not_silently_used() {
         ResponseUncertainty::None,
     );
     let claim = NativeResponseClaim::from_response(&none, &schema(), &context()).unwrap();
-    let refusal = claim.decision_source(&requirement).unwrap_err();
+    let refusal = claim
+        .decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap_err();
     assert_eq!(
         refusal.detail,
         antecedent_core::reason_details::native_claims::NO_SUPPORTED_COORDINATE

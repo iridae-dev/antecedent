@@ -421,7 +421,7 @@ impl PreparedJointResponse {
         publication.finish(Ok(JointResponseResult {
             program: self.clone(),
             evaluation,
-            context: ctx.clone(),
+            context: scoped.clone(),
         }))
     }
 }

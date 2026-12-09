@@ -185,7 +185,9 @@ fn retained_draws_give_the_hand_derived_aligned_expected_utilities_and_probabili
     assert!(claim.has_joint_law());
     let two = contract(false);
     let requirement = two.source_requirement().unwrap().unwrap();
-    let input = claim.decision_source(&requirement).unwrap();
+    let input = claim
+        .decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert_eq!(input.representation, SourceRepresentation::JointDraws);
     // Dose 3 is masked in the law, not dropped from its columns.
     assert_eq!(input.coordinates, vec![quantity("1"), quantity("2"), quantity("3")]);

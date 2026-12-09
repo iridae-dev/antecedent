@@ -851,7 +851,7 @@ pub fn execute_update_with_receipt(
     request: &UpdateRequest,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<UpdateOutcome, RecalcRunError> {
-    let publication = super::recalc_receipt::begin_recalc_publication(
+    let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         match request.model {
             UpdateModel::HierarchicalNormal { .. } => {
@@ -868,7 +868,7 @@ pub fn execute_update_with_receipt(
     }
     request.validate()?;
     let spec = request.spec()?;
-    admit_update_work(request, ctx)?;
+    admit_update_work(request, &scoped)?;
     let digest = spec.digest();
     let (prior_snapshot, seed) = match request.step {
         UpdateStep::Start => (Vec::new(), ctx.rng.master_seed()),
@@ -902,11 +902,11 @@ pub fn execute_update_with_receipt(
             UpdateStep::Start => {
                 refit = old.is_some();
                 absorbed = request.observations.len();
-                start_state(&spec, request, seed, ctx)?
+                start_state(&spec, request, seed, &scoped)?
             }
             UpdateStep::Append => {
                 absorbed = request.observations.len();
-                append_state(old, &spec, request, ctx)?
+                append_state(old, &spec, request, &scoped)?
             }
         };
         recorder.record(Counter::ModelFit, 1);

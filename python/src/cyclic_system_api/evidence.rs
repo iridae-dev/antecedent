@@ -92,7 +92,7 @@ impl PyCyclicEvidence {
         .map_err(|error| operation_error(error, &ctx))?;
         let artifact = self
             .inner
-            .joint_law_with(&references, dependence)
+            .joint_law_with_in(&references, dependence, &ctx)
             .map_err(|error| operation_error(error, &ctx))?;
         Ok(crate::distribution_api::PyJointDistributionArtifact { artifact, source_claim: None })
     }

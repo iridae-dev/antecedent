@@ -376,13 +376,15 @@ pub fn freeze_crossfit_scores(
     input_rows: u64,
     retarget: RetargetSupport,
 ) -> Result<FrozenScoreTable, RecalcRunError> {
-    let publication = super::recalc_receipt::begin_recalc_publication(
+    let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
         None,
         crate::planner::lowered::ProgramCell::RecalculationFrozenScoresArtifact,
         "antecedent.recalc_cell.freeze_crossfit_scores",
     )?;
     let table = session.score_table().ok_or(RecalcRunError::NoLiveState(Stage::ScoreArtifact))?;
-    publication.finish(freeze(table, session.identities(), input_rows, retarget))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        freeze(table, session.identities(), input_rows, retarget)
+    }))
 }
 
 // -- in-process cell session ----------------------------------------------------------------
@@ -461,13 +463,15 @@ impl CellSession {
     /// [`RecalcRunError::NoLiveState`] without live scores; `Request` for an unsupported route
     /// or scores the artifact format rejects.
     pub fn export_scores(&self) -> Result<FrozenScoreTable, RecalcRunError> {
-        let publication = super::recalc_receipt::begin_recalc_publication(
+        let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
             None,
             crate::planner::lowered::ProgramCell::RecalculationFrozenScoresArtifact,
             "antecedent.recalc_cell.CellSession.export_frozen_scores",
         )?;
         let live = self.live.as_ref().ok_or(RecalcRunError::NoLiveState(Stage::ScoreArtifact))?;
-        publication.finish(freeze(&live.table, &self.previous, self.input_rows, self.retarget))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            freeze(&live.table, &self.previous, self.input_rows, self.retarget)
+        }))
     }
 }
 
@@ -570,7 +574,7 @@ pub fn execute_cell_with_receipt(
     ctx: &ExecutionContext,
 ) -> Result<RecalcOutcome, RecalcRunError> {
     request.spec.utility.validate()?;
-    let publication = super::recalc_receipt::begin_recalc_publication(
+    let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         crate::planner::lowered::ProgramCell::RecalculationFrozenScores,
         "antecedent.recalc.execute_cell_with_receipt",
@@ -590,7 +594,7 @@ pub fn execute_cell_with_receipt(
     }
     let mut recorder = ReceiptRecorder::new();
     let live = session.live.take();
-    let live = match run_cell_stages(live, &plan, request, &mut recorder, ctx) {
+    let live = match run_cell_stages(live, &plan, request, &mut recorder, &scoped) {
         Ok(live) => live,
         Err(error) => {
             session.previous = StageIdentities::new();
@@ -854,7 +858,7 @@ pub fn execute_resumed_retarget(
     request: &ScoreResumeRequest,
 ) -> Result<RecalcOutcome, RecalcRunError> {
     request.utility.validate()?;
-    let publication = super::recalc_receipt::begin_recalc_publication(
+    let (scoped, publication) = super::recalc_receipt::begin_recalc_publication(
         None,
         crate::planner::lowered::ProgramCell::RecalculationFrozenScores,
         "antecedent.recalc_cell.execute_resumed_retarget",
@@ -866,9 +870,11 @@ pub fn execute_resumed_retarget(
     }
     session.check_rows(request)?;
     let mut recorder = ReceiptRecorder::new();
-    let outcome = session.run(&plan, request, &mut recorder).and_then(|(law, decision)| {
-        let receipt = recorder.finish(&plan)?;
-        Ok((law, decision, receipt))
+    let outcome = antecedent_core::numerical_admission::with_context(&scoped, || {
+        session.run(&plan, request, &mut recorder).and_then(|(law, decision)| {
+            let receipt = recorder.finish(&plan)?;
+            Ok((law, decision, receipt))
+        })
     });
     match outcome {
         Ok((law, decision, receipt)) => {

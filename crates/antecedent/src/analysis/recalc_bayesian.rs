@@ -620,7 +620,7 @@ pub fn execute_bayesian_with_receipt(
     use super::recalc_receipt::{Counter, LawValue, ReceiptRecorder, decide};
     use antecedent_core::recalc::{Boundary, Stage};
     use antecedent_expr::execution_counts::{StaticWork, count_static_work, note_static_work};
-    let publication = super::recalc_receipt::begin_recalc_publication(
+    let (_scoped, publication) = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         crate::planner::lowered::ProgramCell::RecalculationBayesian,
         "antecedent.recalc_bayesian.BayesianSession.execute",

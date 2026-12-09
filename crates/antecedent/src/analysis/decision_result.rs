@@ -199,7 +199,7 @@ fn response_source(
         any_of: vec![SourceRepresentation::Mean],
         sampled_needs_error_receipt: false,
     });
-    let source = claim.decision_source(&requirement)?.source;
+    let source = claim.decision_source_in(&requirement, execution)?.source;
     Ok(match source {
         NativeDecisionSource::Mean(means) => ContractSource::Means(means),
         NativeDecisionSource::JointLaw(law) => ContractSource::Law(*law),

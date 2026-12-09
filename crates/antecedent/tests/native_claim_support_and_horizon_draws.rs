@@ -149,7 +149,9 @@ fn an_extrapolative_coordinate_is_not_exported_as_supported() {
     let claim = NativeResponseClaim::from_response(&response, &schema(), &context()).unwrap();
     let contract = quantile_contract();
     let requirement = contract.source_requirement().unwrap().unwrap();
-    let input = claim.into_decision_source(&requirement).unwrap();
+    let input = claim
+        .into_decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert_eq!(input.representation, SourceRepresentation::JointDraws);
     let NativeDecisionSource::JointLaw(artifact) = &input.source else {
         panic!("a quantile requirement is answered by an aligned joint law");

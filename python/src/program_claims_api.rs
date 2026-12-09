@@ -408,7 +408,7 @@ impl PyNativeResponseClaim {
         requirement: &SourceRequirement,
     ) -> PyResult<(Option<crate::distribution_api::PyJointDistributionArtifact>, Option<String>)>
     {
-        match self.claim.decision_source(requirement) {
+        match self.claim.decision_source_in(requirement, &crate::execution_api::context(0)) {
             Ok(input) => match input.source {
                 NativeDecisionSource::JointLaw(artifact) => Ok((
                     Some(crate::distribution_api::PyJointDistributionArtifact {
@@ -430,7 +430,7 @@ impl PyNativeResponseClaim {
         &self,
         requirement: &SourceRequirement,
     ) -> PyResult<(Option<String>, Option<String>)> {
-        match self.claim.decision_source(requirement) {
+        match self.claim.decision_source_in(requirement, &crate::execution_api::context(0)) {
             Ok(input) => Ok((Some(describe(&input)?.to_string()), None)),
             Err(refusal) => Ok((None, Some(refusal_json(refusal)?))),
         }

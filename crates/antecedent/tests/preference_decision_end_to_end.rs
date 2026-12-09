@@ -362,10 +362,13 @@ fn joint_draws_carry_a_kinked_value_and_a_quantile_takes_the_certified_route() {
 
     // Means alone cannot answer either contract.
     let means = claim
-        .decision_source(&SourceRequirement {
-            any_of: vec![SourceRepresentation::Mean],
-            sampled_needs_error_receipt: false,
-        })
+        .decision_source_in(
+            &SourceRequirement {
+                any_of: vec![SourceRepresentation::Mean],
+                sampled_needs_error_receipt: false,
+            },
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .unwrap();
     let refused = kernels::decide(&quantile, &means.source, None, options()).unwrap_err();
     assert_eq!(refused.code, "joint_law_required");
@@ -449,8 +452,14 @@ fn structures_body() {
         any_of: vec![SourceRepresentation::JointDraws],
         sampled_needs_error_receipt: false,
     };
-    let laws: Vec<NativeDecisionInput> =
-        claims.iter().map(|claim| claim.decision_source(&joint).unwrap()).collect();
+    let laws: Vec<NativeDecisionInput> = claims
+        .iter()
+        .map(|claim| {
+            claim
+                .decision_source_in(&joint, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap()
+        })
+        .collect();
     let mean = |s: usize, column: usize| draw_mean(joint_law(&laws[s]), column, |x| x);
     // Bayes over structures, not renormalized: the combined gain is `0.5 g1 + 0.3 g2`, and the
     // combined price weight is `0.8`, so `high` leads below `(0.5 g1 + 0.3 g2) / 0.8`.
@@ -575,7 +584,10 @@ fn bracketing_records() -> (NativeResponseClaim, NativeDecisionInput, ChoiceReco
     let data = dose_table();
     let claim = claim_of(&analyze(&data, dag(2, &[(T, Y)]), InferenceMode::Frequentist, 11), &data);
     let input = claim
-        .decision_source(&pd::source_requirement(&contract(priced(0.2, 3.0), &claim)).unwrap())
+        .decision_source_in(
+            &pd::source_requirement(&contract(priced(0.2, 3.0), &claim)).unwrap(),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .unwrap();
     let records = record_set(vec![
         record("r1", (0.5, 2.5), "low", &claim, &input),
@@ -795,7 +807,12 @@ fn accepted_preferences_and_decisions_are_exported_consumed_and_replayed() {
         [DecisionCriterion::PosteriorExpectedUtility, DecisionCriterion::Quantile { p: 0.1 }]
     {
         let decided = contract_with(kinked(floor, (0.2, 0.8 * gain)), &claim, criterion);
-        let input = claim.decision_source(&pd::source_requirement(&decided).unwrap()).unwrap();
+        let input = claim
+            .decision_source_in(
+                &pd::source_requirement(&decided).unwrap(),
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
         let law = joint_law(&input);
         let artifact =
             pd::PreferenceDecisionArtifact::evaluate(decided, law, None, options()).unwrap();
@@ -823,8 +840,12 @@ fn accepted_preferences_and_decisions_are_exported_consumed_and_replayed() {
                 .is_err()
         );
         assert!(pd::consume_decision(&bytes, &"0".repeat(64), law, &retained).is_err());
-        let elsewhere =
-            other.decision_source(&pd::source_requirement(artifact.contract()).unwrap()).unwrap();
+        let elsewhere = other
+            .decision_source_in(
+                &pd::source_requirement(artifact.contract()).unwrap(),
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
         assert!(
             pd::consume_decision(
                 &bytes,

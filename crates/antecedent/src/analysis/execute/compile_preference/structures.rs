@@ -28,7 +28,7 @@ use super::{
 use crate::analysis::lowering::CompileGoal;
 use crate::analysis::preference_decision::{
     ClassMember, ClassSampling, decide_across_structures_with_context,
-    decide_on_sampled_structures, structure_claims,
+    decide_on_sampled_structures, structure_claims_in,
 };
 use crate::analysis::program_handle::CompiledProgramHandle;
 use crate::planner::plan_view::IdentificationKind;
@@ -394,12 +394,13 @@ impl CompiledPreferenceDecision {
                 would_refuse: Vec::new(),
             });
         }
-        let claims = structure_claims(
+        let claims = structure_claims_in(
             &mixture,
             &[],
             &study.schema,
             &study.context(ctx),
             contract.structural_policy,
+            ctx,
         )?;
         let evaluation =
             decide_across_structures_with_context(contract, &claims, measure, options, ctx)?;
