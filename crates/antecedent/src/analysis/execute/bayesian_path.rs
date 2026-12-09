@@ -669,17 +669,30 @@ impl super::Study {
             const PPC_ALPHA: f64 = 0.05;
             let sims = super::super::latency::predictive_check_sims(self.latency_mode);
             let ppc_prior = est.prior_in_force(prep.design.ncols);
+            // Each check publishes under its own unit, as a step of the enclosing program.
+            let prior_publication = crate::analysis::supplied_terminal::nested_family(
+                Some(ctx),
+                crate::planner::lowered::ProgramCell::PriorPredictiveCheck,
+            )
+            .map_err(CausalError::from)?;
             let prior_rep = PriorPredictiveCheck::for_estimator_kernel(est, ctx)
                 .with_n_sims(sims)
                 .check_with_prior_kernel(prep, &ppc_prior, ctx)
                 .map_err(CausalError::from)?;
+            prior_publication.returned();
             refutations.push(prior_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(prior_rep);
 
+            let posterior_publication = crate::analysis::supplied_terminal::nested_family(
+                Some(ctx),
+                crate::planner::lowered::ProgramCell::PosteriorPredictiveCheck,
+            )
+            .map_err(CausalError::from)?;
             let post_rep = PosteriorPredictiveCheck::for_estimator_kernel(est, ctx)
                 .with_n_sims(sims)
                 .check_with_context_kernel(prep, &posterior, ctx)
                 .map_err(CausalError::from)?;
+            posterior_publication.returned();
             refutations.push(post_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(post_rep);
         }

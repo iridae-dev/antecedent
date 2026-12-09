@@ -586,6 +586,13 @@ fn resolve_unscaled_prior(
                 seed: ctx.rng.master_seed(),
                 ..PriorPredictiveCheck::new()
             };
+            // The conflict shrink reads the prior predictive check; it runs as a step of the
+            // enclosing program under the check's own unit.
+            let publication = crate::analysis::supplied_terminal::nested_family(
+                Some(ctx),
+                crate::planner::lowered::ProgramCell::PriorPredictiveCheck,
+            )
+            .map_err(CausalError::from)?;
             let (composed, summary) = if let Some(names) = &reindex {
                 // The shrink is per source and every source is evaluated over the whole design,
                 // so each source and the baseline are first mapped onto the design by name.
@@ -597,6 +604,7 @@ fn resolve_unscaled_prior(
                 compose_with_conflict_policy(&ext.sources, baseline, policy, prep, ctx, &ppc)
                     .map_err(CausalError::from)?
             };
+            publication.returned();
             return Ok((Some(composed.prior), Some(summary)));
         }
         if let Some(names) = &reindex {

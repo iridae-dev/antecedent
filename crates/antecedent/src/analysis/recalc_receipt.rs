@@ -1661,6 +1661,25 @@ mod estimator_identity_tests {
     }
 
     #[test]
+    fn a_declared_interval_level_changes_the_estimator_identity() {
+        use antecedent_estimate::IntervalConstruction;
+
+        let declared = |level: f64| {
+            super::estimator_identity_bytes(
+                &AipwAte::new()
+                    .with_interval_construction(IntervalConstruction::PopulationLinear)
+                    .with_interval_level(level),
+            )
+        };
+        let default = antecedent_estimate::DECLARED_INTERVAL_LEVEL;
+        assert_eq!(declared(default), declared(default));
+        assert_ne!(declared(default), declared(0.9));
+        assert_ne!(declared(0.9), declared(0.8));
+        let undeclared = super::estimator_identity_bytes(&AipwAte::new());
+        assert_ne!(undeclared, declared(default), "the construction is part of the identity");
+    }
+
+    #[test]
     fn aipw_fold_identity_follows_estimator_structure() {
         let ctx = ExecutionContext::for_tests(1);
         let stage = Stage::LearnerFoldsRng;

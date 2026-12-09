@@ -432,9 +432,10 @@ impl PreparedStudy {
             }
         };
         let bootstrap_requested = match lowering.uncertainty {
-            CheckedPropensityUncertainty::HajekAnalyticAndBootstrap { bootstrap_replicates } => {
-                Some(bootstrap_replicates)
-            }
+            CheckedPropensityUncertainty::HajekAnalyticAndBootstrap {
+                bootstrap_replicates,
+                ..
+            } => Some(bootstrap_replicates),
             CheckedPropensityUncertainty::AbadieImbensAnalytic { .. } => None,
         };
         let estimate = operation.execute(ctx)?;

@@ -380,7 +380,10 @@ impl FamilyPublication {
 
     /// Identity of the program the entry was lowered to. `None` for a step nested in an
     /// enclosing program, whose identity is the enclosing program's.
-    #[allow(dead_code, reason = "read by the lowering tests and by results that stamp it")]
+    #[allow(
+        dead_code,
+        reason = "the identity scopes the dispatch and is read by the lowering tests; no result stamps it"
+    )]
     pub(crate) const fn identity(&self) -> Option<antecedent_core::SemanticDigest> {
         self.2
     }
@@ -413,38 +416,540 @@ impl FamilyPublication {
 
 /// Reading of the program an entry of the family `cell` is lowered to: how the family's
 /// evaluator reads its declared inputs. A family that publishes a posterior or predictive law,
-/// an envelope, a seeded simulation or a resampled interval says so; every other family is an
-/// exact evaluation of its declared inputs.
+/// an envelope, a seeded simulation or a resampled interval says so; a family that evaluates
+/// its declared inputs without propagating uncertainty is exact.
+///
+/// The match is exhaustive and has no wildcard arm: a family added to the program-family table
+/// does not compile until it is classified here by what its kernel computes.
 const fn family_reading(cell: ProgramCell) -> Reading {
     match cell {
-        ProgramCell::AdaptiveLiveBayesianPosterior
-        | ProgramCell::AlignedArrivalPosterior
-        | ProgramCell::DoseGridPosteriorRow
-        | ProgramCell::JointBayesianRecalculation
+        // Not program families: a route cell, a cyclic family, a planning design or a chain
+        // is lowered by its own compiler and never enters through a family entry.
+        ProgramCell::Route(_)
+        | ProgramCell::CyclicFamily(_)
+        | ProgramCell::Planning(_)
+        | ProgramCell::PropagationChain(_) => Reading::Exact,
+        ProgramCell::ObservationPosteriorUpdate
+        | ProgramCell::FittedDependentMeasuredObservation
+        | ProgramCell::CyclicPosteriorActionDecision
+        | ProgramCell::AssessedBridgePosteriorDecision
+        | ProgramCell::JointTransportEffectDecision
+        | ProgramCell::PosteriorAffineBridge
+        | ProgramCell::CyclicPosteriorBundleRecomputation
+        | ProgramCell::CyclicPosteriorNodeBundleRecomputation
+        | ProgramCell::CyclicTargetFeedbackNodeDecisionBundleRecomputation
+        | ProgramCell::AssessedBridgePosteriorNodeDecisionBundleRecomputation
+        | ProgramCell::JointComponentPosteriorDecision
+        | ProgramCell::BoundedComponentPosteriorDecision
+        | ProgramCell::PosteriorDecisionBundleRecomputation
+        | ProgramCell::GraphImputationEffectDecision
+        | ProgramCell::CategoricalPosteriorCandidate
+        | ProgramCell::PriorSignalAdaptation
+        | ProgramCell::NestedMarkovPosterior
+        | ProgramCell::LearnedJointTransport
+        | ProgramCell::JointBayesianTransport
+        | ProgramCell::ChoiceResultInterval
+        | ProgramCell::CountFittedInterval
+        | ProgramCell::AdaptiveBayesianMartingaleGap
+        | ProgramCell::EvidenceLedgerHierarchicalBorrowing
         | ProgramCell::PooledImputationPosterior
-        | ProgramCell::PosteriorIntervalAlignedDraws
-        | ProgramCell::PosteriorIntervalMeaning
-        | ProgramCell::StatisticalEmpiricalSupportPosterior
+        | ProgramCell::RetainedSensitivityEValuePosterior
+        | ProgramCell::RetainedSensitivityOmittedVariableBiasPosterior
+        | ProgramCell::RetainedSensitivityMediationCorrelationPosterior
+        | ProgramCell::RetainedSensitivityMediationComponentEValuePosterior
+        | ProgramCell::RetainedSensitivityMediationComponentOvbPosterior
+        | ProgramCell::RetainedSensitivityMsmParametersEValuePosterior
+        | ProgramCell::RetainedSensitivityMsmParametersOvbPosterior
+        | ProgramCell::AdaptiveLiveBayesianPosterior
+        | ProgramCell::AdaptiveLiveStopping
+        | ProgramCell::FlagshipUtilityUpdate
         | ProgramCell::FlagshipPriorUpdate
         | ProgramCell::FlagshipPeriodUpdate
-        | ProgramCell::FlagshipUtilityUpdate
-        | ProgramCell::EvidenceLedgerHierarchicalBorrowing
-        | ProgramCell::OutcomePriorAlphaSelection => Reading::Posterior,
-        ProgramCell::PredictiveAssessmentSealedReport => Reading::Predictive,
-        ProgramCell::DiscoveredTemporalClassEnvelope
-        | ProgramCell::DiscoveredTransportEnvelope
-        | ProgramCell::ScenarioEnvelopeEstimate
+        | ProgramCell::PosteriorIntervalAlignedDraws
+        | ProgramCell::PosteriorIntervalMeaning
+        | ProgramCell::ChoicePooledPosterior
+        | ProgramCell::ChoiceHierarchicalPosterior
+        | ProgramCell::ChoicePooledStudyRanking
+        | ProgramCell::ChoiceHierarchicalStudyRanking
+        | ProgramCell::DoseGridPosteriorRow
+        | ProgramCell::MeasuredExposureStructureEffect
+        | ProgramCell::JointBayesianRecalculation
+        | ProgramCell::ExternalLatentPosteriorMeasurement
+        | ProgramCell::OutcomePriorAlphaSelection
+        | ProgramCell::MappedPosteriorTransfer
+        | ProgramCell::StatisticalEmpiricalSupportPosterior
+        | ProgramCell::StatisticalStateSpacePosterior
+        | ProgramCell::QuadraticDoseBayesian
+        | ProgramCell::DoseGridFunctionalBayesian
+        | ProgramCell::PenalizedPropensityAipwBayesian
+        | ProgramCell::ClusteredDmlAipwBayesian
+        | ProgramCell::BatchRetargetCovarianceBayesian
+        | ProgramCell::LearnedContinuousTrialBayesian
+        | ProgramCell::SmoothedDoseResponseBayesian
+        | ProgramCell::NewPeriodRefreshBayesian
+        | ProgramCell::EffectConstancyBayesian
+        | ProgramCell::SharedScenarioCovarianceBayesian
+        | ProgramCell::DecisionFunctionalsBayesian
+        | ProgramCell::FunctionalInverseBayesian
+        | ProgramCell::FiniteActionInverseBayesian
+        | ProgramCell::BinaryObservationRecoveryBayesian
+        | ProgramCell::ChainObservationRecoveryBayesian
+        | ProgramCell::MultiSourceLimitedExperimentBayesian
+        | ProgramCell::TwoStepTemporalBayesian
+        | ProgramCell::AdmgConditionalBayesian
+        | ProgramCell::UncertainInitialStateBayesian
+        | ProgramCell::MarginalStructuralModelBayesian
+        | ProgramCell::VectorTreatmentBayesian
+        | ProgramCell::CategoricalTreatmentBayesian
+        | ProgramCell::MechanismDiscrepancyBayesian
+        | ProgramCell::LatentClassEffectsBayesian
+        | ProgramCell::NonlinearMediationBayesian
+        | ProgramCell::SmoothedDoseOutcomePosterior
+        | ProgramCell::ProviderCallbackLawPosteriorProtocol
+        | ProgramCell::RecalculationBayesian
+        | ProgramCell::FiniteJointObservationDecision
+        | ProgramCell::JointParticipantInferenceDecision
+        | ProgramCell::RecalculationHierarchicalUpdate
+        | ProgramCell::RecalculationReweightedUpdate
+        | ProgramCell::AdaptiveChoiceArrival
+        | ProgramCell::AlignedArrivalPosterior
+        | ProgramCell::AlignedPosteriorDecisions
+        | ProgramCell::DesignExternalPosteriorRows
+        | ProgramCell::GraphImputationMarTransportDecision
+        | ProgramCell::MeasuredExposureImputation
+        | ProgramCell::PowerPriorBetaSelection
+        | ProgramCell::PowerPriorGammaSelection
+        | ProgramCell::PowerPriorLinearSelection
+        | ProgramCell::TrialIpwTransportDecision
+        | ProgramCell::FiniteActionDecision => Reading::Posterior,
+        ProgramCell::BridgeTransportDecision
+        | ProgramCell::AssessedBridgeTransportDecision
+        | ProgramCell::TrialIpwPredictiveDecision
+        | ProgramCell::JointTransportPredictiveDecision
+        | ProgramCell::JointTransportPredictiveNodeDecisionBundleRecomputation
+        | ProgramCell::TrialIpwPredictiveNodeDecisionBundleRecomputation
+        | ProgramCell::GraphImputationPredictiveNodeDecisionBundleRecomputation
+        | ProgramCell::GraphImputationBernoulliPredictiveWorldDecision
+        | ProgramCell::GraphImputationGaussianTargetPredictiveWorldDecision
+        | ProgramCell::InterventionalProbabilityAbove
+        | ProgramCell::PredictiveAssessmentSealedReport
+        | ProgramCell::PredictiveProperScores
+        | ProgramCell::PredictiveCalibrationDiagnostics
+        | ProgramCell::PredictiveDistributionDrift
+        | ProgramCell::MechanismRevisionStackedComposition
+        | ProgramCell::CyclicActionWorldDecision
+        | ProgramCell::CyclicTargetFeedbackDecision
+        | ProgramCell::DecisionFunctionalValue
+        | ProgramCell::ObservationalScenarioInverse
+        | ProgramCell::SupportedInputDecision
+        | ProgramCell::TransportedSourceDecision => Reading::Predictive,
+        ProgramCell::PatientSurrogateIdentification
+        | ProgramCell::SensitivityDecision
+        | ProgramCell::MatchedDesignSensitivity
+        | ProgramCell::SuppliedEstimateEValue
+        | ProgramCell::ZTransportMechanismSensitivity
+        | ProgramCell::JointZTransportMechanismSensitivity
+        | ProgramCell::TransportAssumptionRange
+        | ProgramCell::JointLawDependenceEnvelope
         | ProgramCell::EvidenceLedgerDependenceRange
-        | ProgramCell::MissingOutcomeDepartureSensitivity => Reading::Envelope,
-        ProgramCell::AdaptiveWeightingSimulation => Reading::MonteCarlo,
-        ProgramCell::JointStaticRegimeBootstrapEvidence
-        | ProgramCell::LearnedContinuousTrialBootstrap
-        | ProgramCell::LearnedTrialAipwBootstrap
-        | ProgramCell::TrajectorySurvivalBootstrap
+        | ProgramCell::DiscoveredTransportEnvelope
+        | ProgramCell::MsmBoundsEstimate
+        | ProgramCell::RetainedSensitivityEValue
+        | ProgramCell::RetainedSensitivityOmittedVariableBias
+        | ProgramCell::RetainedSensitivityMediationCorrelation
+        | ProgramCell::RetainedSensitivityMediationPathOvb
+        | ProgramCell::RetainedSensitivityEmpiricalMsm
+        | ProgramCell::RetainedSensitivityMsmParametersOvb
+        | ProgramCell::RetainedSensitivityMsmParametersEValue
+        | ProgramCell::RetainedSensitivityMsmParametersRefitOvb
+        | ProgramCell::FixedGraphOutcomeKernelSensitivity
+        | ProgramCell::FixedGraphTreatmentLevelKernelSensitivity
+        | ProgramCell::FixedGraphRootMechanismSensitivity
+        | ProgramCell::FixedGraphConditionalMechanismSensitivity
+        | ProgramCell::ScenarioEnvelopeEstimate
+        | ProgramCell::DiscoveredTemporalClassEnvelope
+        | ProgramCell::RetainedEValueRange
+        | ProgramCell::RetainedMediationComponentEValueRange
+        | ProgramCell::DecisionReliabilitySelectionAwareEvaluation
+        | ProgramCell::ChainRobustDecision
+        | ProgramCell::MissingOutcomeDepartureSensitivity
+        | ProgramCell::AssessedBridgeRobustDecision
+        | ProgramCell::IdentifiedSetBridge
+        | ProgramCell::IdentifiedSetDecision
+        | ProgramCell::SuppliedClaimDecision
+        | ProgramCell::PreferenceCompatibleSet => Reading::Envelope,
+        ProgramCell::DeclaredObservation
+        | ProgramCell::FittedModelSimulation
+        | ProgramCell::MarkedEventProcess
+        | ProgramCell::DecisionReliabilityAssessment
+        | ProgramCell::DecisionReliabilityDerivation
+        | ProgramCell::TypedTransportContrast
+        | ProgramCell::AdaptiveWeightingSimulation
+        | ProgramCell::PriorPredictiveCheck
+        | ProgramCell::PosteriorPredictiveCheck
+        | ProgramCell::AdaptiveParticipantProcedure
+        | ProgramCell::ContinuousSimex
+        | ProgramCell::ExposureMisclassificationDraws
+        | ProgramCell::SoftExposureDraws
+        | ProgramCell::DetectionDependentPrevalenceDraws
+        | ProgramCell::RepeatCodedExposureDraws
+        | ProgramCell::AdaptivePolicySearch
+        | ProgramCell::DecisionDrawsRanking
+        | ProgramCell::DesignRanking => Reading::MonteCarlo,
+        ProgramCell::ContinuousChainTransport
+        | ProgramCell::SamplingAssumptionUnion
+        | ProgramCell::IidSamplingAssumptionUnion
+        | ProgramCell::ClusterSamplingAssumptionUnion
+        | ProgramCell::MovingBlockSamplingAssumptionUnion
+        | ProgramCell::StratifiedClusterSamplingAssumptionUnion
+        | ProgramCell::StratifiedMovingBlockSamplingAssumptionUnion
+        | ProgramCell::PanelBlockSamplingAssumptionUnion
+        | ProgramCell::PolicySubsampling
+        | ProgramCell::TrialBridgePercentileInterval
+        | ProgramCell::SamplingDistributionBridge
+        | ProgramCell::GraphImputationBernoulliPredictiveClusterBootstrapDecision
+        | ProgramCell::GraphImputationGaussianPredictiveClusterBootstrapDecision
+        | ProgramCell::GraphImputationTransportClusterBootstrapDecision
+        | ProgramCell::GraphImputationConfoundedTransportClusterBootstrapDecision
+        | ProgramCell::GraphImputationKernelTransportClusterBootstrapDecision
+        | ProgramCell::GraphImputationConfoundedKernelTransportClusterBootstrapDecision
+        | ProgramCell::NestedMarkovFisherInterval
+        | ProgramCell::SampledCounterfactualTransportInterval
+        | ProgramCell::SampledObservationRecovery
+        | ProgramCell::MeasuredSampledObservationRecovery
+        | ProgramCell::DoseGridBiasAware
+        | ProgramCell::AdaptiveResultInterval
+        | ProgramCell::CohortMeanInterval
+        | ProgramCell::TemporalDependentInterval
+        | ProgramCell::JointZTransportSensitivityInterval
+        | ProgramCell::DiscoveredClassTransport
+        | ProgramCell::PreferenceChoiceModel
+        | ProgramCell::TypedTransportInterval
+        | ProgramCell::JointLawTransportedSpread
+        | ProgramCell::JointLawLinearSpread
+        | ProgramCell::JointLawFunctionalSpread
+        | ProgramCell::SampleSplitEffectHc3
+        | ProgramCell::SampleSplitEffectHc1
+        | ProgramCell::SampleSplitEffectCluster
+        | ProgramCell::EvidenceLedgerRandomEffects
+        | ProgramCell::AdaptiveLiveConfidenceSequence
         | ProgramCell::DiscoveredTrialConfidenceSet
+        | ProgramCell::LearnedTrialAipwBootstrap
+        | ProgramCell::LearnedContinuousTrialAnalytic
+        | ProgramCell::LearnedContinuousTrialBootstrap
+        | ProgramCell::CrossWorldWholePathSpread
+        | ProgramCell::TrajectorySurvivalBootstrap
+        | ProgramCell::DeclaredScenarioCovariance
         | ProgramCell::StructureStabilityFrequencies
-        | ProgramCell::SamplingDistributionBridge => Reading::Sampling,
-        _ => Reading::Exact,
+        | ProgramCell::JointStaticRegimeBootstrapEvidence
+        | ProgramCell::DecisionMarginIntervalCandidates
+        | ProgramCell::DecisionReliabilityOptimalityConfidenceSet
+        | ProgramCell::DecisionReliabilityRankingProbabilityInterval
+        | ProgramCell::DecisionReliabilitySelectionCorrectedInterval
+        | ProgramCell::CrossWorldSampledAndIntervalReadings
+        | ProgramCell::ScientificBridgeInterval
+        | ProgramCell::CompactExportEvaluation
+        | ProgramCell::JointLawComposedInterval
+        | ProgramCell::JointLawComposedIntervalCheck
+        | ProgramCell::EvidenceLedgerPooledInterval
+        | ProgramCell::EventCountInterval
+        | ProgramCell::PredictiveScoreInterval
+        | ProgramCell::PredictiveScoreDifferences
+        | ProgramCell::BridgeTransportPremiseAssessment
+        | ProgramCell::DetectionDependentPrevalenceCorrection
+        | ProgramCell::ExposureMisclassificationCorrection
+        | ProgramCell::SoftExposureCorrection
+        | ProgramCell::RepeatCodingsLatentClass
+        | ProgramCell::MeasuredExposurePooling
+        | ProgramCell::IntegratedScheduleDecision
+        | ProgramCell::LongitudinalJointSensitivity
+        | ProgramCell::SampleSplitEffect
+        | ProgramCell::SampleSplitParentSetEffect
+        | ProgramCell::SampledCounterfactualTransport
+        | ProgramCell::SampledTemporalPathTransport
+        | ProgramCell::SharedScenarioCovariance
+        | ProgramCell::ZTransportEstimate
+        | ProgramCell::TypedMechanismFit
+        | ProgramCell::TypedMechanismRefit
+        | ProgramCell::TypedTransportUncertainty => Reading::Sampling,
+        ProgramCell::ObservationalPolicy
+        | ProgramCell::ObservationEvidenceRequirement
+        | ProgramCell::JointMeasuredObservation
+        | ProgramCell::DependentMeasuredObservation
+        | ProgramCell::TemporalPathTransport
+        | ProgramCell::SequentialPolicyReliability
+        | ProgramCell::BundleRecomputation
+        | ProgramCell::BridgeIntervalThreshold
+        | ProgramCell::JointOutcomeBridge
+        | ProgramCell::BridgeBundleRecomputation
+        | ProgramCell::TrialIpwNodeBundleRecomputation
+        | ProgramCell::GraphImputationTransportNodeBundleRecomputation
+        | ProgramCell::JointTransportEffectNodeBundleRecomputation
+        | ProgramCell::SequentialPolicyReliabilityNodeBundleRecomputation
+        | ProgramCell::CohortDecisionBundleRecomputation
+        | ProgramCell::CounterfactualTransportDecisionBundleRecomputation
+        | ProgramCell::LedgerPooledDecisionBundleRecomputation
+        | ProgramCell::DirectPagIdentification
+        | ProgramCell::GraphImputation
+        | ProgramCell::GraphImputationTransportDecision
+        | ProgramCell::GraphImputationConfoundedTransportDecision
+        | ProgramCell::GraphImputationKernelTransportDecision
+        | ProgramCell::MnarFixedShift
+        | ProgramCell::LatentSoftIntervention
+        | ProgramCell::EventProcess
+        | ProgramCell::JointPanelResponse
+        | ProgramCell::JointPanelTimeVarying
+        | ProgramCell::JointPanelImputation
+        | ProgramCell::JointPanelProgramSearch
+        | ProgramCell::JointPanelProgramSelection
+        | ProgramCell::JointPanelExperiment
+        | ProgramCell::JointDesign
+        | ProgramCell::DiscoveryValidation
+        | ProgramCell::GraphFalsification
+        | ProgramCell::TransportedPathSpecific
+        | ProgramCell::FittedModelAttribution
+        | ProgramCell::LocalCyclicCallback
+        | ProgramCell::ContractLawDecision
+        | ProgramCell::InverseQueryDecision
+        | ProgramCell::EvidenceObligations
+        | ProgramCell::IdentificationRepair
+        | ProgramCell::StudyAdditionPlanning
+        | ProgramCell::ZTransportEvidencePlanning
+        | ProgramCell::StructureIdentification
+        | ProgramCell::ClassicalTransportIdentification
+        | ProgramCell::ZTransportIdentification
+        | ProgramCell::MzTransportIdentification
+        | ProgramCell::MixedSourceIdentification
+        | ProgramCell::AdmgConditionalTransportIdentification
+        | ProgramCell::CounterfactualTransportIdentification
+        | ProgramCell::ObservationRecoveryIdentification
+        | ProgramCell::ChainRecoveryIdentification
+        | ProgramCell::DescriptiveComparison
+        | ProgramCell::MatchedCaseControl
+        | ProgramCell::TemporalLinearPrediction
+        | ProgramCell::ExternalFeedbackEquilibrium
+        | ProgramCell::ChainObservationRecovery
+        | ProgramCell::ExternalPriorComposition
+        | ProgramCell::ExternalPriorTransport
+        | ProgramCell::TransportResponseGrid
+        | ProgramCell::TransportScenarioSet
+        | ProgramCell::MeasurementModelTransport
+        | ProgramCell::PooledDifferentialTransport
+        | ProgramCell::TransportedCohortEffect
+        | ProgramCell::SmoothedDoseLearnerTransport
+        | ProgramCell::ExternalFeedbackFit
+        | ProgramCell::PerPopulationStructureSearch
+        | ProgramCell::ScopedStaticSearch
+        | ProgramCell::TrialAipwLearnerTransport
+        | ProgramCell::JointCellsLearnerFit
+        | ProgramCell::HawkesExcitation
+        | ProgramCell::HawkesParameterBridge
+        | ProgramCell::TradeoffLawDecision
+        | ProgramCell::TradeoffCertifiedLawDecision
+        | ProgramCell::TradeoffStructuralDecision
+        | ProgramCell::TradeoffCertifiedStructuralDecision
+        | ProgramCell::PreferenceAttachedDecision
+        | ProgramCell::CertifiedPreferenceAttachedDecision
+        | ProgramCell::ContractAttachedDecision
+        | ProgramCell::JointScenarioAttachedDecision
+        | ProgramCell::EvsiAttachedDecision
+        | ProgramCell::CrossWorldFiniteExecution
+        | ProgramCell::GeneralTemporalCounterfactual
+        | ProgramCell::SequentialPolicyEvaluation
+        | ProgramCell::DiscretizedLinearGaussianBridge
+        | ProgramCell::FittedMechanismTransport
+        | ProgramCell::TransportedPolicyEvaluation
+        | ProgramCell::TemporalPolicyEvaluation
+        | ProgramCell::AdaptiveTrialTransport
+        | ProgramCell::SynthesisPooling
+        | ProgramCell::SynthesisBorrowing
+        | ProgramCell::SynthesisTransportedPrior
+        | ProgramCell::SurrogateBridge
+        | ProgramCell::NativeCohortFit
+        | ProgramCell::CompactModelRefit
+        | ProgramCell::ComposedSourceInverse
+        | ProgramCell::CohortSourceInverse
+        | ProgramCell::TransportedSourceInverse
+        | ProgramCell::FiniteActionInverse
+        | ProgramCell::CrossWorldEdgeContrast
+        | ProgramCell::CounterfactualIdEvaluation
+        | ProgramCell::TypedMechanismTransport
+        | ProgramCell::JointLawTransported
+        | ProgramCell::JointLawLinearMoments
+        | ProgramCell::JointLawAlignedFunctional
+        | ProgramCell::JointLawExceedance
+        | ProgramCell::AdaptiveProcedureLaw
+        | ProgramCell::AdaptiveDecisionReport
+        | ProgramCell::AdaptiveOrderedPValue
+        | ProgramCell::AdaptiveAnytimeExclusion
+        | ProgramCell::AdaptiveRepeatedMeasures
+        | ProgramCell::SampleSplitDiscovery
+        | ProgramCell::LearnedRpcmciDiscovery
+        | ProgramCell::EvidenceLedgerStatisticalPooling
+        | ProgramCell::EvidenceLedgerEqualStudyGaussian
+        | ProgramCell::CategoricalTreatmentDeclared
+        | ProgramCell::CounterfactualTransportEvaluation
+        | ProgramCell::RetainedDataDiagnostics
+        | ProgramCell::PreparedDataDiagnostics
+        | ProgramCell::BatchDataDiagnostics
+        | ProgramCell::QuadraticDoseEstimate
+        | ProgramCell::DoseGridFunctionalEstimate
+        | ProgramCell::EffectConstancyConsumers
+        | ProgramCell::FiniteDiscreteContrastEstimate
+        | ProgramCell::HorizonCompositionFunctional
+        | ProgramCell::MzTransportPoint
+        | ProgramCell::MzTransportEmpirical
+        | ProgramCell::RankDropEstimate
+        | ProgramCell::ObservationRecoveryEstimate
+        | ProgramCell::CallerRepairRanking
+        | ProgramCell::RepairSearchReceipt
+        | ProgramCell::StalenessBaseline
+        | ProgramCell::PreparedStalenessReport
+        | ProgramCell::ArtifactStalenessReport
+        | ProgramCell::TransportGridEmpirical
+        | ProgramCell::TransportGridExact
+        | ProgramCell::MeasurementModelTransportEstimate
+        | ProgramCell::AdaptiveRegimeEvidence
+        | ProgramCell::PreparedPolicyValue
+        | ProgramCell::AdaptiveLiveRepeatedMeasuresWeighting
+        | ProgramCell::AdaptiveLiveWeighting
+        | ProgramCell::AdaptiveLiveGroupSequential
+        | ProgramCell::FileWeightedGaussian
+        | ProgramCell::FlagshipMixed
+        | ProgramCell::DiscoveredTrialCompatibleEstimate
+        | ProgramCell::FactorizedJointCells
+        | ProgramCell::CheckedStudyClaimComposition
+        | ProgramCell::ObservationalSurvivalEffect
+        | ProgramCell::RecipeLogisticStandardization
+        | ProgramCell::SourceEvidenceResolution
+        | ProgramCell::BinaryNestedMarkovPilot
+        | ProgramCell::TemporalSelectiveExecution
+        | ProgramCell::TemporalFixedPopulation
+        | ProgramCell::VectorTreatmentFit
+        | ProgramCell::GcmContrastSet
+        | ProgramCell::CohortTransportFromResult
+        | ProgramCell::DesignRankingEvaluation
+        | ProgramCell::LearnedTrialAipwPoint
+        | ProgramCell::LearnedContinuousTrialPoint
+        | ProgramCell::JointDistributionMoments
+        | ProgramCell::LoadedJointMoments
+        | ProgramCell::ComposedForwardSource
+        | ProgramCell::ChoicePooledStopping
+        | ProgramCell::ChoiceHierarchicalStopping
+        | ProgramCell::ChoiceOperatingCharacteristics
+        | ProgramCell::AdmgConditionalTransport
+        | ProgramCell::MixedSourcePoint
+        | ProgramCell::CohortDeclaredShift
+        | ProgramCell::CohortMeanContrast
+        | ProgramCell::ContinuousOutcomeError
+        | ProgramCell::ContinuousRegressionCalibration
+        | ProgramCell::CrossWorldFiniteScmResume
+        | ProgramCell::DiscretizedLinearGaussianScm
+        | ProgramCell::ExactLawTransport
+        | ProgramCell::EvidencePlanOverRoutes
+        | ProgramCell::FallbackEvidenceNeeds
+        | ProgramCell::LatentClassEffects
+        | ProgramCell::MeasuredExposureEffect
+        | ProgramCell::JointLinearResponseWorlds
+        | ProgramCell::TierDiagnosticsReading
+        | ProgramCell::TargetRefutation
+        | ProgramCell::TargetRefutationRetained
+        | ProgramCell::RootCauseRanking
+        | ProgramCell::ContractBoundDesignRanking
+        | ProgramCell::RepairBoundDesignRanking
+        | ProgramCell::ProposalReceiptArrival
+        | ProgramCell::CpdagCompletionEstimate
+        | ProgramCell::ScenarioInvarianceReport
+        | ProgramCell::TwoStepTemporalEstimate
+        | ProgramCell::FittedMechanismQuery
+        | ProgramCell::DiscoveredStaticTransportEstimate
+        | ProgramCell::DiscoveredTemporalTransportEstimate
+        | ProgramCell::RandomizedQuantileGrid
+        | ProgramCell::MechanismDiscrepancyDiagnostic
+        | ProgramCell::GeneralizedPropensityAipw
+        | ProgramCell::NonlinearMediationEstimate
+        | ProgramCell::ProposalArrival
+        | ProgramCell::SplitEffectEstimate
+        | ProgramCell::ClassicalMeasurementError
+        | ProgramCell::RepeatedMeasurementError
+        | ProgramCell::BinaryMisclassification
+        | ProgramCell::ProbabilisticCategoricalMeasurement
+        | ProgramCell::RetainedOmittedVariableBiasRange
+        | ProgramCell::RetainedMediationCorrelationRange
+        | ProgramCell::RetainedMediationPathBiasRange
+        | ProgramCell::RetainedMediationComponentBiasRange
+        | ProgramCell::SmoothedDoseSerialWeighted
+        | ProgramCell::SmoothedDoseSerial
+        | ProgramCell::SmoothedDoseClusteredWeighted
+        | ProgramCell::SmoothedDoseClustered
+        | ProgramCell::SmoothedDoseWeighted
+        | ProgramCell::SmoothedDoseResponse
+        | ProgramCell::ZTransportIndependentComponents
+        | ProgramCell::ZTransportFactorizedComponents
+        | ProgramCell::JointExcursionEvidence
+        | ProgramCell::JointStaticRegimeEvidence
+        | ProgramCell::MatchedPairEvidence
+        | ProgramCell::SwitchbackEvidence
+        | ProgramCell::ClusterEvidence
+        | ProgramCell::WeightedTargetEffect
+        | ProgramCell::ClusteredDmlAipw
+        | ProgramCell::PenalizedPropensityAipw
+        | ProgramCell::ConditionalStudyRanking
+        | ProgramCell::MechanismChangeDetection
+        | ProgramCell::UnitChangeAttribution
+        | ProgramCell::IntrinsicInfluenceAttribution
+        | ProgramCell::DecisionStructuralPolicy
+        | ProgramCell::DecisionRobustVerdicts
+        | ProgramCell::DecisionScenarioClaims
+        | ProgramCell::CompositionVerifiers
+        | ProgramCell::CompositionMultiSource
+        | ProgramCell::NativeResponseClaimSource
+        | ProgramCell::ChainDecision
+        | ProgramCell::ExcursionPanelBridge
+        | ProgramCell::JointExcursionPanelBridge
+        | ProgramCell::DesignExternalSignal
+        | ProgramCell::DesignStudyCandidate
+        | ProgramCell::RolloutStateConsumption
+        | ProgramCell::MechanismCompositionAcyclicJointModel
+        | ProgramCell::EffectConstancyTest
+        | ProgramCell::RandomizedMissingOutcomesItt
+        | ProgramCell::GcmMechanismSelection
+        | ProgramCell::BatchRetargetCovariance
+        | ProgramCell::DmlScoreCovariance
+        | ProgramCell::PreparedAdjustedRecalculation
+        | ProgramCell::PreparedScoreRetarget
+        | ProgramCell::BatchJointFamilyInference
+        | ProgramCell::SamplingWeightsEstimate
+        | ProgramCell::OutcomeNuisancePrior
+        | ProgramCell::ResponseGamDerivative
+        | ProgramCell::SyntheticControlPoint
+        | ProgramCell::StatisticalLearnedCategorical
+        | ProgramCell::StatisticalPlugin
+        | ProgramCell::GraphSelectionPerImputation
+        | ProgramCell::TemporalUncertainInitialState
+        | ProgramCell::ProviderCallbackReplayPolicy
+        | ProgramCell::ProviderCallbackConsumers
+        | ProgramCell::ProviderCallbackPortableResult
+        | ProgramCell::RecalculationSelective
+        | ProgramCell::RecalculationAdjusted
+        | ProgramCell::RecalculationFrozenScoresArtifact
+        | ProgramCell::RecalculationFrozenScores
+        | ProgramCell::RecalculationDesignSpecific
+        | ProgramCell::RecalculationDoublyRobust
+        | ProgramCell::RecalculationTemporal
+        | ProgramCell::RecalculationStaticResponse
+        | ProgramCell::RecalculationComposite
+        | ProgramCell::ScientificBridgeClaim
+        | ProgramCell::JointLawRowPairing
+        | ProgramCell::CyclicEvidenceJointLaw
+        | ProgramCell::DependentPolicyEvaluation
+        | ProgramCell::DesignConstrainedContinuousSignal
+        | ProgramCell::MechanismPartialPooling
+        | ProgramCell::MechanismJointPartialPooling
+        | ProgramCell::MechanismRevisionDiscoveryProposals
+        | ProgramCell::MechanismRevisionInterventionalStacking
+        | ProgramCell::JointLawMixture
+        | ProgramCell::AlignedDrawMoments => Reading::Exact,
     }
 }
 
@@ -626,19 +1131,169 @@ mod family_dispatch_tests {
         publication.returned();
     }
 
+    /// The declared reading of each cell, written down independently of `family_reading`: what
+    /// the entry's own doc line in the program-family table says its kernel publishes.
     #[test]
-    fn every_non_exact_reading_lowers_to_the_claim_it_declares() {
-        let cells = [
-            ProgramCell::AdaptiveLiveBayesianPosterior,
-            ProgramCell::PosteriorIntervalMeaning,
-            ProgramCell::FlagshipPriorUpdate,
-            ProgramCell::PredictiveAssessmentSealedReport,
-            ProgramCell::ScenarioEnvelopeEstimate,
-            ProgramCell::AdaptiveWeightingSimulation,
-            ProgramCell::LearnedTrialAipwBootstrap,
-            ProgramCell::GcmMechanismSelection,
+    fn family_readings_follow_what_each_entry_declares() {
+        let declared = [
+            (ProgramCell::PredictiveProperScores, Reading::Predictive),
+            (ProgramCell::PredictiveScoreInterval, Reading::Sampling),
+            (ProgramCell::PredictiveScoreDifferences, Reading::Sampling),
+            (ProgramCell::PredictiveCalibrationDiagnostics, Reading::Predictive),
+            (ProgramCell::PredictiveDistributionDrift, Reading::Predictive),
+            (ProgramCell::ScientificBridgeInterval, Reading::Sampling),
+            (ProgramCell::JointLawComposedInterval, Reading::Sampling),
+            (ProgramCell::JointLawComposedIntervalCheck, Reading::Sampling),
+            (ProgramCell::JointLawMixture, Reading::Exact),
+            (ProgramCell::JointLawDependenceEnvelope, Reading::Envelope),
+            (ProgramCell::AlignedDrawMoments, Reading::Exact),
+            (ProgramCell::EvidenceLedgerRandomEffects, Reading::Sampling),
+            (ProgramCell::EvidenceLedgerPooledInterval, Reading::Sampling),
+            (ProgramCell::DecisionMarginIntervalCandidates, Reading::Sampling),
+            (ProgramCell::AdaptiveWeightingSimulation, Reading::MonteCarlo),
+            (ProgramCell::GcmMechanismSelection, Reading::Exact),
         ];
-        for cell in cells {
+        for (cell, reading) in declared {
+            assert_eq!(family_reading(cell), reading, "{cell:?}");
+        }
+    }
+
+    /// The doc line each program family declares in the table is independent data: a family that
+    /// says it publishes a bootstrap, a posterior mean or an envelope reads that way.
+    #[test]
+    fn family_readings_agree_with_the_table_doc_lines() {
+        let table = include_str!("lowering/program_families.rs");
+        let mut doc = String::new();
+        let mut checked = 0;
+        for line in table.lines().map(str::trim) {
+            if let Some(text) = line.strip_prefix("///") {
+                doc.push_str(text);
+                doc.push(' ');
+                continue;
+            }
+            if let Some((name, _)) = line.split_once(" => ") {
+                let lower = doc.to_lowercase();
+                let expected = if lower.contains("bootstrap") && !lower.contains("posterior") {
+                    Some(Reading::Sampling)
+                } else if lower.contains("publishes the posterior mean") {
+                    Some(Reading::Posterior)
+                } else {
+                    None
+                };
+                if let (Some(expected), Some(&(cell, _))) =
+                    (expected, ProgramCell::FAMILIES.iter().find(|(cell, _)| cell.as_str() == name))
+                {
+                    assert_eq!(family_reading(cell), expected, "{name}: {doc}");
+                    checked += 1;
+                }
+            }
+            doc.clear();
+        }
+        assert!(checked > 20, "the doc lines name at least twenty bootstrap or posterior families");
+    }
+
+    /// The readings the entries themselves declare, found in the crate's sources: the `cell`
+    /// of each program literal paired with the `uncertainty` or `reading` it declares.
+    fn declared_entry_readings() -> std::collections::BTreeMap<String, Vec<Reading>> {
+        fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).expect("the source tree reads") {
+                let path = entry.expect("a directory entry").path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    out.push(path);
+                }
+            }
+        }
+        fn word_starts(text: &str, key: &str) -> Vec<usize> {
+            text.match_indices(key)
+                .map(|(at, _)| at)
+                .filter(|&at| {
+                    !text[..at].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_')
+                })
+                .collect()
+        }
+        fn path_ident(text: &str, anchor: &str) -> Option<String> {
+            let rest = text.trim_start();
+            let rest = rest.strip_prefix("crate::planner::lowered::").unwrap_or(rest);
+            let rest = rest.strip_prefix("crate::analysis::supplied_terminal::").unwrap_or(rest);
+            let rest = rest.strip_prefix(anchor)?;
+            let name: String =
+                rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            (!name.is_empty()).then_some(name)
+        }
+        let mut files = Vec::new();
+        walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        let mut declared = std::collections::BTreeMap::<String, Vec<Reading>>::new();
+        for file in files {
+            let text = std::fs::read_to_string(&file).expect("a source file reads");
+            let starts = word_starts(&text, "cell:");
+            for (i, &at) in starts.iter().enumerate() {
+                let Some(cell) = path_ident(&text[at + 5..], "ProgramCell::") else { continue };
+                let mut end = starts.get(i + 1).copied().unwrap_or(text.len()).min(at + 2500);
+                while !text.is_char_boundary(end) {
+                    end -= 1;
+                }
+                let window = &text[at..end];
+                let found = word_starts(window, "uncertainty:")
+                    .into_iter()
+                    .map(|w| (w + 12, "UncertaintyReading::"))
+                    .chain(
+                        word_starts(window, "reading:").into_iter().map(|w| (w + 8, "Reading::")),
+                    );
+                for (from, anchor) in found {
+                    let Some(name) = path_ident(&window[from..], anchor) else { continue };
+                    let reading = match name.as_str() {
+                        "None" | "Exact" => Reading::Exact,
+                        "Predictive" => Reading::Predictive,
+                        "Posterior" => Reading::Posterior,
+                        "Envelope" | "AssumptionEnvelope" => Reading::Envelope,
+                        "MonteCarlo" => Reading::MonteCarlo,
+                        "Sampling" => Reading::Sampling,
+                        _ => continue,
+                    };
+                    let readings = declared.entry(cell.clone()).or_default();
+                    if !readings.contains(&reading) {
+                        readings.push(reading);
+                    }
+                }
+            }
+        }
+        declared
+    }
+
+    /// The entries' own declarations are the oracle: a family whose entries declare exactly one
+    /// reading reads that way. Cells whose entries declare several readings (a family with an
+    /// exact and an empirical form) are not covered by this rule, and the exemptions below are
+    /// the cells whose declaration is not the reading the family publishes.
+    #[test]
+    fn family_readings_equal_what_the_entries_declare() {
+        let exempt = [
+            // The kernel runs exact or envelope worlds depending on the declared request.
+            "CrossWorldFiniteExecution",
+            // The kernel is exact or predictive depending on the declared query.
+            "InverseQueryDecision",
+            // The entry evaluates the declared assumption values exactly; the family publishes
+            // the range over them, an envelope.
+            "TransportAssumptionRange",
+        ];
+        let declared = declared_entry_readings();
+        let mut checked = 0;
+        for &(cell, _) in ProgramCell::FAMILIES {
+            let name = cell.as_str();
+            let Some(readings) = declared.get(name) else { continue };
+            if readings.len() != 1 || exempt.contains(&name) {
+                continue;
+            }
+            assert_eq!(family_reading(cell), readings[0], "{name}");
+            checked += 1;
+        }
+        assert!(checked > 50, "the entries declare a reading for most families ({checked})");
+    }
+
+    #[test]
+    fn every_family_lowers_to_the_claim_its_reading_declares() {
+        for &(cell, _) in ProgramCell::FAMILIES {
             let reading = family_reading(cell);
             let lowered = lower_entry(
                 cell,
@@ -650,25 +1305,13 @@ mod family_dispatch_tests {
                 reading,
             )
             .expect("the family's operators declare");
-            assert!(
-                ProgramCell::FAMILIES.iter().any(|(listed, _)| *listed == cell),
-                "{cell:?} is a program family"
+            assert_eq!(lowered.claim().uncertainty, reading.uncertainty(), "{cell:?}");
+            assert_eq!(
+                lowered.claim().kind == Some(ClaimKind::Mixture),
+                reading == Reading::Posterior,
+                "{cell:?}"
             );
-            let (uncertainty, kind) = (lowered.claim().uncertainty, lowered.claim().kind);
-            assert_eq!(uncertainty, reading.uncertainty(), "{cell:?}");
-            let mixture = reading == Reading::Posterior;
-            assert_eq!(kind == Some(ClaimKind::Mixture), mixture, "{cell:?}");
         }
-    }
-
-    #[test]
-    fn a_family_reads_its_inputs_as_its_evaluator_does() {
-        assert_eq!(family_reading(ProgramCell::PosteriorIntervalMeaning), Reading::Posterior);
-        assert_eq!(
-            family_reading(ProgramCell::PredictiveAssessmentSealedReport),
-            Reading::Predictive
-        );
-        assert_eq!(family_reading(ProgramCell::GcmMechanismSelection), Reading::Exact);
     }
 
     #[test]

@@ -40,8 +40,12 @@ pub(crate) enum CheckedPropensityProcedure {
 /// Distinct uncertainty semantics retained by the checked procedure.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum CheckedPropensityUncertainty {
-    /// The weighting estimator's analytic SE and optional propensity-refitted bootstrap SE.
-    HajekAnalyticAndBootstrap { bootstrap_replicates: u32 },
+    /// The weighting estimator's analytic SE and optional propensity-refitted bootstrap SE, or
+    /// the declared interval construction the weighting estimator publishes under.
+    HajekAnalyticAndBootstrap {
+        bootstrap_replicates: u32,
+        construction: antecedent_estimate::IntervalConstruction,
+    },
     /// Matching's Abadie–Imbens analytic SE; nonparametric bootstrap is intentionally absent.
     AbadieImbensAnalytic { se_kind: antecedent_estimate::AnalyticSeKind },
 }
@@ -257,6 +261,7 @@ impl CheckedPropensityOperation {
                 CheckedPropensityProcedure::HajekWeighting,
                 CheckedPropensityUncertainty::HajekAnalyticAndBootstrap {
                     bootstrap_replicates: fitter.inference.bootstrap_replicates,
+                    construction: fitter.interval_construction,
                 },
             ),
             CheckedPropensityFit::Matching { fitter, .. } => (
@@ -458,9 +463,19 @@ impl Inspect for CheckedPropensityOperation {
         // The procedure is paired with its uncertainty when the operation is
         // prepared, so the uncertainty alone names the estimator.
         let (estimator, uncertainty, bootstrap_replicates) = match lowering.uncertainty {
-            CheckedPropensityUncertainty::HajekAnalyticAndBootstrap { bootstrap_replicates } => (
+            CheckedPropensityUncertainty::HajekAnalyticAndBootstrap {
+                bootstrap_replicates,
+                construction,
+            } => (
                 EstimatorId::PropensityWeighting,
-                Arc::from("hajek_analytic_and_optional_bootstrap"),
+                // A declared construction replaces the default publication, so it is what the
+                // uncertainty names.
+                match construction {
+                    antecedent_estimate::IntervalConstruction::Default => {
+                        Arc::from("hajek_analytic_and_optional_bootstrap")
+                    }
+                    declared => Arc::from(format!("hajek_declared_{}", declared.name())),
+                },
                 Some(bootstrap_replicates),
             ),
             CheckedPropensityUncertainty::AbadieImbensAnalytic { .. } => {
@@ -588,7 +603,8 @@ mod tests {
                     assert!(matches!(
                         operation.lowering().uncertainty,
                         CheckedPropensityUncertainty::HajekAnalyticAndBootstrap {
-                            bootstrap_replicates: 24
+                            bootstrap_replicates: 24,
+                            ..
                         }
                     ));
                     assert!(estimate.se_bootstrap().is_some());
@@ -604,6 +620,29 @@ mod tests {
                 _ => unreachable!(),
             }
         }
+    }
+
+    #[test]
+    fn the_info_names_the_declared_interval_construction() {
+        let (data, context, _) = inputs(EstimatorId::PropensityWeighting);
+        let default = CheckedPropensityOperation::prepare(
+            &data,
+            context.clone(),
+            EstimatorId::PropensityWeighting,
+            PropensityWeighting::new(),
+        )
+        .unwrap();
+        assert_eq!(&*default.info().uncertainty, "hajek_analytic_and_optional_bootstrap");
+        let declared = CheckedPropensityOperation::prepare(
+            &data,
+            context,
+            EstimatorId::PropensityWeighting,
+            PropensityWeighting::new().with_covariate_balance(true).with_interval_construction(
+                antecedent_estimate::IntervalConstruction::PopulationScore,
+            ),
+        )
+        .unwrap();
+        assert_eq!(&*declared.info().uncertainty, "hajek_declared_population_score");
     }
 
     #[test]

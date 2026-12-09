@@ -11,15 +11,17 @@
 
 use antecedent_contract::DataClassification;
 use antecedent_core::query::ResponseQuery;
-use antecedent_core::{CanonicalWriter, ExecutionContext, VariableId};
+use antecedent_core::{CanonicalEncode, CanonicalWriter, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::{
     ObservationAdjustedOutcome, ObservationEstimatorOptions, ObservationMechanismEstimator,
+    SelectedOutcomeCorrection,
 };
 
 use super::{KernelProgram, KernelProgramShape, KernelRealization};
 use crate::analysis::Study;
 use crate::analysis::lowering::RouteCell;
+use crate::analysis::supplied_terminal::table_identity;
 use crate::error::CausalError;
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -54,21 +56,32 @@ pub struct CompiledObservationAdjustedOutcome<'a> {
     program: KernelProgram<AdjustedOutcomeInput<'a>>,
 }
 
-/// The canonical bytes of the declaration: the query, the delayed-entry column and the options.
-/// The query and options are plain data of ordered fields, so their derived debug rendering is
-/// a faithful, ordered encoding.
+/// The canonical bytes of the declaration: the identity of the rows it reads, the query (its
+/// own canonical encoding), the delayed-entry column and each option field by name and value.
 fn canonical(
+    data: &TabularData,
     query: &ResponseQuery,
     delayed_entry: Option<VariableId>,
     options: &ObservationEstimatorOptions,
 ) -> Vec<u8> {
-    let mut writer = CanonicalWriter::new("antecedent.observation.adjusted_outcome.v1");
-    writer.text(&format!("{query:?}"));
+    let mut writer = CanonicalWriter::new("antecedent.observation.adjusted_outcome.v2");
+    // The rows the pseudo-outcomes are built from: a different table is a different program.
+    writer.bytes(&table_identity(data));
+    CanonicalEncode::encode(query, &mut writer);
     match delayed_entry {
         None => writer.word(0),
         Some(id) => writer.word(1).word(u64::from(id.raw())),
     };
-    writer.text(&format!("{options:?}"));
+    writer.word(match options.selected_correction {
+        SelectedOutcomeCorrection::Ipw => 0,
+        SelectedOutcomeCorrection::Aipw => 1,
+    });
+    // The resolved floor and whether it was declared: a declared floor governs saturated
+    // probabilities that an undeclared one refuses.
+    writer.real(options.observation_floor());
+    writer.word(u64::from(options.observation_floor_declared()));
+    writer.real(options.censoring_survival_floor);
+    writer.word(options.crossfit_folds as u64);
     writer.finish().to_vec()
 }
 
@@ -86,7 +99,7 @@ impl Study {
         options: ObservationEstimatorOptions,
         ctx: &ExecutionContext,
     ) -> Result<CompiledObservationAdjustedOutcome<'a>, CausalError> {
-        let bytes = canonical(query, delayed_entry, &options);
+        let bytes = canonical(data, query, delayed_entry, &options);
         let program = KernelProgram::compile(
             &ADJUSTED_OUTCOME,
             AdjustedOutcomeInput { data, query: query.clone(), delayed_entry, options },

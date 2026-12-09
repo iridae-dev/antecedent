@@ -3986,6 +3986,30 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::PriorPredictiveCheck,
+    states: "Does the prior in force of a Bayesian g-computation generate outcomes that look like \
+        the observed outcome? Estimand: Location and dispersion tail probabilities of the \
+        observed outcome summary under replicated outcomes drawn from the prior. Graph: The \
+        prepared Bayesian g-computation's declared graph and design. Scope: The analysis \
+        sample and the prior in force of the estimator, replicated under the declared noise \
+        model and seed. Reads the prior and the observed outcome only; no posterior is used. \
+        Diagnostic statements about the prior against the observed outcome; no causal claim, \
+        test guarantee or calibration is attached.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PosteriorPredictiveCheck,
+    states: "Does the posterior of a Bayesian g-computation generate outcomes that look like the \
+        observed outcome? Estimand: Location, dispersion and residual-discrepancy tail \
+        probabilities of the observed outcome under replicated outcomes drawn at the posterior. \
+        Graph: The prepared Bayesian g-computation's declared graph and design. Scope: The \
+        analysis sample and the posterior draws of the estimator, replicated under the \
+        declared noise model and seed. Reads the posterior and the observed outcome. \
+        Diagnostic statements about the fitted model against the observed outcome; no causal \
+        claim, test guarantee or calibration is attached.",
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::AdmgConditionalTransportIdentification,
     states: "Conditional transport over a latent-confounded selection ADMG. Nothing beyond the \
         estimand and scope is claimed.",

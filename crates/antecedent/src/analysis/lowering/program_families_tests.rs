@@ -2412,6 +2412,13 @@ const PINNED: &[(C, R, &str, F)] = &[
         "MechanismRevisionInterventionalStacking",
         F::Structural,
     ),
+    (C::PriorPredictiveCheck, R::PriorPredictiveCheck, "PriorPredictiveCheck", F::DesignBased),
+    (
+        C::PosteriorPredictiveCheck,
+        R::PosteriorPredictiveCheck,
+        "PosteriorPredictiveCheck",
+        F::DesignBased,
+    ),
 ];
 
 #[test]

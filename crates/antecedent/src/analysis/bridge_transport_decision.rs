@@ -1457,7 +1457,7 @@ pub fn compile_assessed_bridge_posterior_decision(
                 design: assessed.lowered.physical().design(),
             },
             claim: ClaimDemand {
-                uncertainty: UncertaintyReading::Predictive,
+                uncertainty: UncertaintyReading::Posterior,
                 kind: Some(ClaimKind::PolicyValue),
             },
         }

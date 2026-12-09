@@ -517,3 +517,15 @@ def test_update_binds_into_the_evidence_ledger_standing_and_capabilities():
     adapter = require_adapter(Family.BAYESIAN, Operation.DATA, session)
     assert retained_kind(session) == RetainedKind.LIVE_LIKELIHOOD
     assert adapter.python_path == "antecedent.recalc_update.UpdateSession.execute"
+
+
+def test_an_undeclared_draw_count_and_ess_fraction_are_left_to_the_engine():
+    bare = ReweightedGlm("logistic", [0.0, 0.0], [4.0, 4.0], target=1)
+    wire = bare._wire()
+    assert "n_draws" not in wire
+    assert "min_ess_fraction" not in wire
+    declared = ReweightedGlm(
+        "logistic", [0.0, 0.0], [4.0, 4.0], n_draws=500, min_ess_fraction=0.2, target=1
+    )._wire()
+    assert declared["n_draws"] == 500
+    assert declared["min_ess_fraction"] == 0.2

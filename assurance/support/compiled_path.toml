@@ -637,6 +637,11 @@ disposition = "owner"
 unit = "NestedMarkovPosterior"
 route = "NestedMarkovPosterior"
 [[row]]
+path = "antecedent::analysis::kernel_programs::observation_adjusted_outcome::CompiledObservationAdjustedOutcome::adjust"
+disposition = "owner"
+unit = "StaticResponseDag"
+route = "StaticResponseDag"
+[[row]]
 path = "antecedent::analysis::kernel_programs::sampled_counterfactual_transport::CompiledSampledCounterfactualTransportInterval::measure"
 disposition = "owner"
 unit = "SampledCounterfactualTransportInterval"
@@ -5053,27 +5058,27 @@ direct = true
 [[row]]
 path = "antecedent_validate::PosteriorPredictiveCheck::check_with_context"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PosteriorPredictiveCheck"
 direct = true
 [[row]]
 path = "antecedent_validate::PosteriorPredictiveCheck::for_estimator"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PosteriorPredictiveCheck"
 direct = true
 [[row]]
 path = "antecedent_validate::PriorPredictiveCheck::check"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PriorPredictiveCheck"
 direct = true
 [[row]]
 path = "antecedent_validate::PriorPredictiveCheck::check_with_prior"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PriorPredictiveCheck"
 direct = true
 [[row]]
 path = "antecedent_validate::PriorPredictiveCheck::for_estimator"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PriorPredictiveCheck"
 direct = true
 [[row]]
 path = "antecedent_validate::RefutationProblem::new"
@@ -7507,23 +7512,23 @@ unit = "DiscoveryValidation"
 [[row]]
 path = "antecedent_validate::PosteriorPredictiveCheck::check_with_context_kernel"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PosteriorPredictiveCheck"
 [[row]]
 path = "antecedent_validate::PosteriorPredictiveCheck::for_estimator_kernel"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PosteriorPredictiveCheck"
 [[row]]
 path = "antecedent_validate::PriorPredictiveCheck::check_kernel"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PriorPredictiveCheck"
 [[row]]
 path = "antecedent_validate::PriorPredictiveCheck::check_with_prior_kernel"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PriorPredictiveCheck"
 [[row]]
 path = "antecedent_validate::PriorPredictiveCheck::for_estimator_kernel"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PriorPredictiveCheck"
 [[row]]
 path = "antecedent_validate::RegimeStability::run_kernel"
 disposition = "forwarder"

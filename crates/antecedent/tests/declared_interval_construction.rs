@@ -256,6 +256,12 @@ fn both_balanced_weighting_constructions_equal_their_direct_intervals() {
 
 #[test]
 fn the_pointwise_profiles_equal_the_direct_profile_fit() {
+    for level in [0.95, 0.9] {
+        pointwise_profiles_equal_the_direct_profile_fit_at(level);
+    }
+}
+
+fn pointwise_profiles_equal_the_direct_profile_fit_at(level: f64) {
     // A discrete covariate makes every profile an exact design row seen in both arms.
     let mut rng = ExecutionContext::for_tests(9).rng.stream_for(StreamDomain::Test, 0x31);
     let (mut t, mut y, mut z) = (vec![], vec![], vec![]);
@@ -275,7 +281,7 @@ fn the_pointwise_profiles_equal_the_direct_profile_fit() {
     let query = AverageEffectQuery::binary_ate(T, Y);
     let ctx = ExecutionContext::for_tests(1);
     let profile = CateProfile { values: Arc::from([1.0]) };
-    let learner = DrLearner::new();
+    let learner = DrLearner::new().with_interval_level(level);
     let prepared = learner.prepare(&data, &estimand(), &query).unwrap();
     let (_, direct) = learner
         .fit_pointwise_profiles(
@@ -295,7 +301,11 @@ fn the_pointwise_profiles_equal_the_direct_profile_fit() {
     assert_eq!(rows[0].standard_error.to_bits(), direct[0].standard_error.to_bits());
     assert_eq!(rows[0].lower_95.to_bits(), direct[0].lower_95.to_bits());
     assert_eq!(rows[0].upper_95.to_bits(), direct[0].upper_95.to_bits());
-    assert_eq!(rows[0].level.to_bits(), 0.95_f64.to_bits());
+    assert_eq!(rows[0].level.to_bits(), level.to_bits());
+    if level.to_bits() != 0.95_f64.to_bits() {
+        // The level is the declared one, not the default read back from the profile fit.
+        assert_ne!(rows[0].level.to_bits(), 0.95_f64.to_bits());
+    }
 }
 
 #[test]
@@ -361,4 +371,35 @@ fn every_declaring_estimator_honours_its_level() {
             .into()
     });
     assert!(narrow < wide);
+}
+
+#[test]
+fn an_unusable_declared_level_refuses_whether_or_not_a_construction_is_declared() {
+    let data = data(300);
+    let query = AverageEffectQuery::binary_ate(T, Y);
+    for level in [f64::NAN, 0.0, 1.0, -0.5, f64::INFINITY] {
+        assert!(
+            AipwAte::new().with_interval_level(level).prepare(&data, &estimand(), &query).is_err(),
+            "aipw {level}"
+        );
+        assert!(
+            DmlAte::new().with_interval_level(level).prepare(&data, &estimand(), &query).is_err(),
+            "dml {level}"
+        );
+        assert!(
+            DrLearner::new()
+                .with_interval_level(level)
+                .prepare(&data, &estimand(), &query)
+                .is_err(),
+            "dr learner {level}"
+        );
+        assert!(
+            PropensityWeighting::new()
+                .with_interval_level(level)
+                .prepare(&data, &estimand(), &query)
+                .is_err(),
+            "propensity weighting {level}"
+        );
+    }
+    assert!(AipwAte::new().with_interval_level(0.9).prepare(&data, &estimand(), &query).is_ok());
 }

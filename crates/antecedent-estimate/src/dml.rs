@@ -259,6 +259,7 @@ impl DmlAte {
         query: &AverageEffectQuery,
     ) -> Result<PreparedPropensityProblem, EstimationError> {
         require_adjustment_shaped(estimand, "DML requires an adjustment-shaped estimand")?;
+        crate::interval_construction::require_interval_level(self.interval_level)?;
         validate_ate_query_with_targets(query)?;
         self.units.check_source_rows(data.row_count())?;
         let mut problem = prepare_propensity_problem_with_levels(
