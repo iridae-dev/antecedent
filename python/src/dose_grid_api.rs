@@ -47,7 +47,9 @@ fn dose_context(
         0,
         threads.unwrap_or_else(antecedent::execution::default_user_threads),
     );
-    ctx.set_memory_limit(max_bytes);
+    if max_bytes.is_some() {
+        ctx.set_memory_limit(max_bytes);
+    }
     crate::apply_cancel(&mut ctx, cancel);
     Ok(ctx)
 }
@@ -163,10 +165,7 @@ fn consume_dose_grid_artifact(
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ConsumePayload> {
-    let limits = DoseGridConsumeLimits {
-        max_rows: max_rows.unwrap_or(usize::MAX),
-        max_grid: max_grid.unwrap_or(usize::MAX),
-    };
+    let limits = DoseGridConsumeLimits { max_rows, max_grid };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     detach_catch(py, move || {
         match DoseGridFunctional::consume_with_context(artifact, limits, &ctx) {
@@ -310,10 +309,7 @@ fn consume_dose_grid_posterior_artifact(
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservedConsumePayload> {
-    let limits = PosteriorRowConsumeLimits {
-        max_rows: max_rows.unwrap_or(usize::MAX),
-        max_points: max_grid.unwrap_or(usize::MAX),
-    };
+    let limits = PosteriorRowConsumeLimits { max_rows, max_points: max_grid };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     let (payload, facts) = detach_catch(py, move || {
         let attempt = antecedent::execution::observe(&ctx, || {

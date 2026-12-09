@@ -335,3 +335,19 @@ def test_source_count_bound_precedes_source_iteration_and_catalog_metadata_conve
     oversized_catalog = PriorCatalog([object()] * 65)
     with pytest.raises(CausalValueError, match="at most 64 sources"):
         adapt(catalog=oversized_catalog)
+
+
+def test_prior_signal_adaptation_runs_under_the_supplied_execution(monkeypatch):
+    from antecedent import _native
+    from antecedent.execution import Execution
+
+    calls = []
+    original = Execution._call
+
+    def spy(self, operation, /, *args, **kwargs):
+        calls.append(operation)
+        return original(self, operation, *args, **kwargs)
+
+    monkeypatch.setattr(Execution, "_call", spy)
+    adapt(execution=Execution(seed=2))
+    assert _native.adapt_prior_signal in calls

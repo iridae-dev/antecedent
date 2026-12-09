@@ -39,6 +39,7 @@ from .._native import (
     consume_transport_scenarios_artifact as _consume_transport_scenarios_artifact,
 )
 from .._native import prepare_transport_scenarios_stage as _prepare_transport_scenarios_stage
+from .._native import scenario_weight_tolerance as _scenario_weight_tolerance
 from ..errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from ..execution import Execution
 from ..graph import Admg, Cpdag, Pag
@@ -129,7 +130,8 @@ class TransportScenarioSet:
             )
         weighted = {s.weight is not None for s in scenarios}
         if len(weighted) != 1 or (
-            True in weighted and sum(s.weight or 0.0 for s in scenarios) > 1.0 + 1e-12
+            True in weighted
+            and sum(s.weight or 0.0 for s in scenarios) > 1.0 + _scenario_weight_tolerance()
         ):
             raise CausalValueError(
                 "scenarios.invalid_weights: declare weights for every scenario or none, "

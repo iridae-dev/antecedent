@@ -686,10 +686,10 @@ pub fn consume_propagation_chain(
 /// # Errors
 ///
 /// No columns, an empty or non-finite column, or a product larger than
-/// `max_rows`.
+/// `max_rows`, when one is given.
 pub fn independent_product_table(
     columns: &[Vec<f64>],
-    max_rows: usize,
+    max_rows: Option<usize>,
 ) -> Result<Vec<Vec<f64>>, ChainRefusal> {
     antecedent_stats::independent_product_table(columns, max_rows).map_err(|error| {
         ChainRefusal::new(

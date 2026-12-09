@@ -163,15 +163,16 @@ pub(crate) fn from_estimation(error: EstimationError, prefix: &str) -> Posterior
 /// Bounds a consumer imposes. Nothing the artifact stores raises them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PosteriorRowConsumeLimits {
-    /// Most rows of the stored table.
-    pub max_rows: usize,
-    /// Most grid doses, thresholds or hazard intervals.
-    pub max_points: usize,
+    /// Most rows of the stored table; `None` leaves the count to the execution's memory limit.
+    pub max_rows: Option<usize>,
+    /// Most grid doses, thresholds or hazard intervals; `None` leaves the count to the
+    /// execution's memory limit.
+    pub max_points: Option<usize>,
 }
 
 impl Default for PosteriorRowConsumeLimits {
     fn default() -> Self {
-        Self { max_rows: 100_000, max_points: 1_024 }
+        Self { max_rows: Some(100_000), max_points: Some(1_024) }
     }
 }
 
@@ -348,10 +349,10 @@ impl PosteriorRowRequestWire {
         &self,
         limits: &PosteriorRowConsumeLimits,
     ) -> Result<(), PosteriorRowArtifactError> {
-        if self.rows() > limits.max_rows {
+        if limits.max_rows.is_some_and(|max| self.rows() > max) {
             return Err(PosteriorRowArtifactError::LimitsExceeded("rows"));
         }
-        if self.points() > limits.max_points {
+        if limits.max_points.is_some_and(|max| self.points() > max) {
             return Err(PosteriorRowArtifactError::LimitsExceeded(
                 "grid doses, thresholds or intervals",
             ));

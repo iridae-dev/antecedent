@@ -755,6 +755,18 @@ fn attribution_uncertainty(
     })
 }
 
+/// The approximate-fit statements of a result's `gcm.mechanism.fit_route` diagnostics, joined;
+/// `None` when every mechanism was fitted exactly.
+pub(crate) fn fit_route_of(result: &antecedent::StudyResult) -> Option<String> {
+    let statements: Vec<&str> = result
+        .diagnostics
+        .iter()
+        .filter(|d| d.code.as_ref() == "gcm.mechanism.fit_route")
+        .map(|d| d.message.as_ref())
+        .collect();
+    (!statements.is_empty()).then(|| statements.join("; "))
+}
+
 fn attribution_uncertainty_output(
     outcome: &AttributionOutcome,
     result: &antecedent::StudyResult,
@@ -805,6 +817,7 @@ fn attribution_uncertainty_output(
         "point": point_json,
         "posterior": posterior,
         "bootstrap": bootstrap,
+        "fit_route": fit_route_of(result),
     })
     .to_string()
 }
@@ -1066,6 +1079,7 @@ fn temporal_model_output(
                 "steps": steps,
                 "posterior": posterior,
                 "bootstrap": bootstrap,
+                "fit_route": fit_route_of(result),
             })
         }
     };
@@ -1088,7 +1102,7 @@ fn evaluate_decision_py(
     }
     let util = Arc::new(callbacks::PyUtility::new(utility.unbind()));
     let problem = DecisionProblem::new(actions, util, Vec::new());
-    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+    let ctx = crate::execution_api::context(0);
     let program = antecedent::analysis::input_decision_programs::compile_finite_action_decision(
         problem, outcomes, &ctx,
     )
@@ -1386,7 +1400,10 @@ fn attribute_distribution_change_robust(
             seed,
             ..antecedent::gcm::RobustChangeOptions::default()
         };
-        #[allow(deprecated, reason = "the retired row cap is still carried by the estimator selector")]
+        #[allow(
+            deprecated,
+            reason = "the retired row cap is still carried by the estimator selector"
+        )]
         let target = AttributeTarget::DistributionChange {
             change: query,
             estimator: ChangeEstimator::Robust {

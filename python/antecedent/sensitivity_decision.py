@@ -70,7 +70,7 @@ from .decision import const as _const
 from .decision import maximum as _maximum
 from .decision import minimum as _minimum
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
-from .execution import Execution
+from .execution import Execution, resolve_execution
 from .external import LineageLink
 from .joint_distribution import ScientificQuantity
 from .outcomes import Answer, outcome_operation, require_success
@@ -919,6 +919,7 @@ def decide(
     range: tuple[float, float] | None = None,  # noqa: A002
     weights: Sequence[float] | None = None,
     sampling_composition: str | None = None,
+    execution: Execution | None = None,
 ) -> SensitivityDecision:
     """Evaluate ``contract`` over the surface of ``artifact``.
 
@@ -930,7 +931,8 @@ def decide(
     ascending order, and only for a point surface: an assumption range is never a
     probability, so weights on a ranged surface refuse. ``sampling_composition``
     requests composing the sampling interval with the range and always refuses with
-    ``not_supported`` today.
+    ``not_supported`` today. ``execution`` is the :class:`~antecedent.Execution` the evaluation
+    runs under.
     """
     artifact = require_success(artifact)
     if not isinstance(contract, Contract):
@@ -942,7 +944,9 @@ def decide(
         "weights": None if weights is None else [float(w) for w in weights],
         "sampling_composition": sampling_composition,
     }
-    text, refusal = _decide(json.dumps(contract._wire()), artifact._native, json.dumps(spec))
+    text, refusal = resolve_execution(execution)._call(
+        _decide, json.dumps(contract._wire()), artifact._native, json.dumps(spec)
+    )
     raise_refusal(refusal, SensitivityRefusal)
     assert text is not None
     return SensitivityDecision(contract, artifact, json.loads(text))

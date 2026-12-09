@@ -130,20 +130,23 @@ const fn to_f64(n: usize) -> f64 {
 /// Consumer bounds. Nothing the artifact stores raises them.
 #[derive(Clone, Copy, Debug)]
 pub struct ScenarioCovarianceConsumeLimits {
-    /// Most rows the consumer will replay.
-    pub max_rows: usize,
-    /// Most bootstrap replicates the consumer will replay.
-    pub max_replicates: usize,
-    /// Most count vectors an exact enumeration the consumer will replay may visit.
-    pub max_compositions: u64,
+    /// Most rows the consumer will replay; `None` leaves the count to the execution's memory
+    /// limit.
+    pub max_rows: Option<usize>,
+    /// Most bootstrap replicates the consumer will replay; `None` leaves the count to the
+    /// execution's budget.
+    pub max_replicates: Option<usize>,
+    /// Most count vectors an exact enumeration the consumer will replay may visit; `None`
+    /// leaves the count to the execution's budget.
+    pub max_compositions: Option<u64>,
 }
 
 impl Default for ScenarioCovarianceConsumeLimits {
     fn default() -> Self {
         Self {
-            max_rows: MAX_TABLE_ROWS,
-            max_replicates: MAX_REPLICATES,
-            max_compositions: EXACT_ENUMERATION_HARD_CAP,
+            max_rows: Some(MAX_TABLE_ROWS),
+            max_replicates: Some(MAX_REPLICATES),
+            max_compositions: Some(EXACT_ENUMERATION_HARD_CAP),
         }
     }
 }
@@ -501,12 +504,12 @@ impl CovarianceSpec {
         limits: &ScenarioCovarianceConsumeLimits,
     ) -> Result<Vec<ScenarioRowEstimator>, IoError> {
         self.table.check()?;
-        if self.table.rows.len() > limits.max_rows {
+        if limits.max_rows.is_some_and(|max| self.table.rows.len() > max) {
             return Err(IoError::Refused {
                 code: reason_code!("execution_resource_limit"),
                 message: format!(
                     "scenario_covariance.table_too_large: at most {} rows",
-                    limits.max_rows
+                    limits.max_rows.unwrap_or_default()
                 ),
             });
         }
@@ -805,7 +808,7 @@ impl ScenarioCovarianceArtifactWire {
         limits: &ScenarioCovarianceConsumeLimits,
     ) -> Result<(), ScenarioCovarianceArtifactError> {
         let exceeded = ScenarioCovarianceArtifactError::LimitsExceeded;
-        if self.table.rows.len() > limits.max_rows {
+        if limits.max_rows.is_some_and(|max| self.table.rows.len() > max) {
             return Err(exceeded("row count"));
         }
         if self.scenarios.len() > MAX_SCENARIOS {
@@ -813,12 +816,12 @@ impl ScenarioCovarianceArtifactWire {
         }
         match &self.method {
             CovarianceMethodWire::SharedRowBootstrap { replicates, .. } => {
-                if *replicates > limits.max_replicates {
+                if limits.max_replicates.is_some_and(|max| *replicates > max) {
                     return Err(exceeded("replicate count"));
                 }
             }
             CovarianceMethodWire::ExactEnumeration { max_compositions, .. } => {
-                if *max_compositions > limits.max_compositions {
+                if limits.max_compositions.is_some_and(|max| *max_compositions > max) {
                     return Err(exceeded("exact enumeration cap"));
                 }
             }

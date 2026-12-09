@@ -228,12 +228,12 @@ fn forged_artifacts_are_refused_even_when_resealed() {
 #[test]
 fn consumer_limits_bound_the_replay() {
     let bytes = seal(dose_grid("level", &[0.5, 2.0, 3.5])).export().unwrap();
-    let tight = PosteriorRowConsumeLimits { max_rows: 5, max_points: 1_024 };
+    let tight = PosteriorRowConsumeLimits { max_rows: Some(5), max_points: Some(1_024) };
     assert_eq!(
         PosteriorRowArtifactWire::consume_typed(&bytes, tight),
         Err(PosteriorRowArtifactError::LimitsExceeded("rows"))
     );
-    let few = PosteriorRowConsumeLimits { max_rows: 100_000, max_points: 2 };
+    let few = PosteriorRowConsumeLimits { max_rows: Some(100_000), max_points: Some(2) };
     assert!(matches!(
         PosteriorRowArtifactWire::consume_typed(&bytes, few),
         Err(PosteriorRowArtifactError::LimitsExceeded(_))

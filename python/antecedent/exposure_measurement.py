@@ -76,7 +76,7 @@ from ._artifact_protocol import container_bytes
 from ._defaults import METHOD
 from ._refusal import raise_refusal
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
-from .execution import Execution
+from .execution import Execution, resolve_execution
 from .measurement_exposure import (
     ExposureError,
     LogisticDetection,
@@ -111,8 +111,12 @@ __all__ = [
 _NOT_MEASURED: Mapping[str, Any] = {"status": "not_measured"}
 
 
-def _call(function: Any, declaration: Mapping[str, Any]) -> dict[str, Any]:
-    result, refusal = function(json.dumps(declaration, allow_nan=False, separators=(",", ":")))
+def _call(
+    function: Any, declaration: Mapping[str, Any], execution: Execution | None = None
+) -> dict[str, Any]:
+    result, refusal = resolve_execution(execution)._call(
+        function, json.dumps(declaration, allow_nan=False, separators=(",", ":"))
+    )
     raise_refusal(refusal, MeasurementModelRefusal)
     parsed: dict[str, Any] = json.loads(result)
     return parsed
@@ -373,6 +377,7 @@ class ExposureMeasurement:
                 "draws": int(draws),
                 "seed": int(seed),
             },
+            execution,
         )
         return ExposureDraws._from_wire(self.variable, wire, self._notes())
 

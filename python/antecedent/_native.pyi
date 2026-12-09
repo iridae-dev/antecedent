@@ -3231,6 +3231,7 @@ class DoSample:
     accept_rate: float | None
     bandwidth: float | None
     ess: float | None
+    fit_route: str | None
     @property
     def values(self) -> NDArray[np.float64]: ...
     @property
@@ -3248,6 +3249,7 @@ class ModelEvaluation:
     falsified: bool
     alpha: float
     notes: list[str]
+    fit_route: str | None
 
 class ModelOperationAnswer:
     kind: str
@@ -4878,6 +4880,9 @@ def uplift_by_score(
 
 def default_exposure_min_youden() -> float: ...
 def default_sequential_min_probability() -> float: ...
+def scenario_weight_tolerance() -> float: ...
+def weights_are_equal(weights: list[float]) -> bool: ...
+def grid_point_matches(points: list[float], target: float) -> list[int]: ...
 def discovery_method_defaults() -> dict[str, Any]: ...
 def preference_curve_shape_relations(
     slopes: list[int], rule: str, id_prefix: str
@@ -13987,6 +13992,7 @@ class _Execution:
         exact_fit_work_limit: int | None = None,
         temporal_materialization_limits: tuple[int, int, int, int, int] | None = None,
         randomization_test_max_row_visits: int | None = None,
+        id_work_limit: int | None = None,
     ) -> None: ...
     @property
     def available_memory_bytes(self) -> int: ...
@@ -15270,7 +15276,7 @@ class DirectPagPlanHandle:
     def execute(
         self,
         *,
-        steps: int = 1048576,
+        steps: int | None = None,
         retain_resource_stop: bool = False,
         seed: int = 1,
         threads: int | None = None,
@@ -15315,7 +15321,7 @@ def direct_pag_consume(
     expected_result: str,
     expected_program: str,
     *,
-    steps: int = 1048576,
+    steps: int | None = None,
     seed: int = 1,
     threads: int | None = None,
     cancel: CancellationToken | None = None,

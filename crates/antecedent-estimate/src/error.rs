@@ -749,6 +749,9 @@ impl EstimationError {
             }
             Self::Stats(StatsError::GlmRefused { .. }) => Some(reason_code!("glm_fit_refused")),
             Self::Stats(StatsError::FewClusters { .. }) => Some(reason_code!("too_few_clusters")),
+            Self::Stats(StatsError::WorkLimit { .. }) => {
+                Some(reason_code!("execution_resource_limit"))
+            }
             Self::Overlap { message } => Some(if message.contains("RequireDiagnostics") {
                 // An explicit override has no meaning on a route whose positivity is mandatory.
                 reason_code!("option_not_applicable")
@@ -843,6 +846,15 @@ fn stats_refusal_fields(error: &StatsError) -> Option<RefusalFields> {
             ),
             numerical_rank: Some(u64::try_from(*rank).unwrap_or(u64::MAX)),
             design_columns: Some(u64::try_from(*ncols).unwrap_or(u64::MAX)),
+            ..RefusalFields::default()
+        }),
+        StatsError::WorkLimit { .. } => Some(RefusalFields {
+            stage: Some("work_limit".to_string()),
+            reason: Some("work_limit_exceeded".to_string()),
+            remedy: Some(
+                "raise the work limit on the execution, or change the requested computation"
+                    .to_string(),
+            ),
             ..RefusalFields::default()
         }),
         StatsError::FewClusters { clusters, minimum, .. } => Some(RefusalFields {

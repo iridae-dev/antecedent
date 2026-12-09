@@ -237,3 +237,13 @@ def test_uplift_view_recovers_effect_by_heldout_score_rank():
     )
     assert [item.effect for item in result] == pytest.approx([5.0, 1.0])
     assert [item.evaluation_rows for item in result] == [4, 4]
+
+
+def test_top_k_actions_refuses_a_k_that_is_not_a_non_negative_integer():
+    from antecedent import _native
+
+    scores = np.array([0.1, 0.9, 0.5])
+    assert list(_native.top_k_actions(scores, 1)) == [False, True, False]
+    for bad in (-1, -(2**70), "2", 1.5, None):
+        with pytest.raises(ValueError, match="non-negative integer"):
+            _native.top_k_actions(scores, bad)

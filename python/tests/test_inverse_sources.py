@@ -662,3 +662,35 @@ def test_gaussian_outcome_law_roundtrip_preserves_standing() -> None:
         assert replay.identity == artifact.identity
     refused = refusal_of(lambda: require_success(source.evaluate(request, interval_region=True)))
     assert refused.reason_code == "uncertainty_representation_insufficient"
+
+
+def test_source_and_scenario_evaluations_run_under_the_supplied_execution(monkeypatch) -> None:
+    from antecedent import _native
+    from antecedent.execution import Execution
+
+    calls: list = []
+    original = Execution._call
+
+    def spy(self, operation, /, *args, **kwargs):
+        calls.append(operation)
+        return original(self, operation, *args, **kwargs)
+
+    monkeypatch.setattr(Execution, "_call", spy)
+    policy = Execution(seed=5)
+    source = require_success(
+        src.derive_composed_source(compose(gaussian_chain()), gaussian_actions())
+    )
+    require_success(
+        source.evaluate(query(("0", "1", "2"), [iq.target_mean(5.0)]), execution=policy)
+    )
+    require_success(
+        src.observational_scenarios(
+            observed_law(),
+            observed("y", "outcome"),
+            [x_is_one()],
+            threshold=1.0,
+            execution=policy,
+        )
+    )
+    assert _native.forward_source_evaluate in calls
+    assert _native.observational_scenarios_evaluate in calls

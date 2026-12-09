@@ -117,16 +117,18 @@ fn context(
     cancel: Option<crate::PyCancellationToken>,
 ) -> ExecutionContext {
     let mut ctx = crate::py_execution_context_cancel(seed, 1, cancel);
-    ctx.set_memory_limit(memory);
+    if memory.is_some() {
+        ctx.set_memory_limit(memory);
+    }
     ctx
 }
 fn bounds(
     source: &TemporalRecalcArtifactWire,
     source_bytes: usize,
     config: &DependentIntervalConfig,
-    max_units: usize,
-    max_histories: usize,
-    max_replicates: usize,
+    max_units: Option<usize>,
+    max_histories: Option<usize>,
+    max_replicates: Option<usize>,
     memory: Option<u64>,
     ctx: &ExecutionContext,
 ) -> PyResult<()> {
@@ -158,9 +160,9 @@ fn bounds(
             "history count overflow",
         )
     })?;
-    if source.request.units.len() > max_units
-        || rows > max_histories
-        || config.replicates > max_replicates
+    if max_units.is_some_and(|max| source.request.units.len() > max)
+        || max_histories.is_some_and(|max| rows > max)
+        || max_replicates.is_some_and(|max| config.replicates > max)
     {
         return Err(invalid(
             antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
@@ -223,7 +225,7 @@ pub(super) fn produce(
         before_copy(bytes.len(), memory, cancel.as_ref())?;
         let source = TemporalRecalcArtifactWire::decode(&bytes).map_err(crate::py_msg)?;
         let ctx = context(source.seed, memory, cancel);
-        bounds(&source, bytes.len(), &config, usize::MAX, usize::MAX, usize::MAX, memory, &ctx)?;
+        bounds(&source, bytes.len(), &config, None, None, None, memory, &ctx)?;
         let interval = match session.inner.candidate_interval_internal(&config, &ctx) {
             Ok(interval) => interval,
             Err(cause) => return Ok((None, Some(error(&cause)))),
@@ -262,11 +264,6 @@ fn consume_checked_temporal_interval_candidate(
     memory_limit_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> Outcome {
-    let (max_units, max_histories, max_replicates) = (
-        max_units.unwrap_or(usize::MAX),
-        max_histories.unwrap_or(usize::MAX),
-        max_replicates.unwrap_or(usize::MAX),
-    );
     before_copy(artifact.len(), memory_limit_bytes, cancel.as_ref())?;
     let bytes = artifact.to_vec();
     let expected_identity: ExpectedIdentity =

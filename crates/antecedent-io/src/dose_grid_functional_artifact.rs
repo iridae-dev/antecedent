@@ -211,15 +211,15 @@ impl From<EstimationError> for DoseGridArtifactError {
 /// Bounds a consumer imposes. Nothing the artifact stores raises them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DoseGridConsumeLimits {
-    /// Most `(dose, outcome)` rows.
-    pub max_rows: usize,
-    /// Most grid doses.
-    pub max_grid: usize,
+    /// Most `(dose, outcome)` rows; `None` leaves the count to the execution's memory limit.
+    pub max_rows: Option<usize>,
+    /// Most grid doses; `None` leaves the count to the execution's memory limit.
+    pub max_grid: Option<usize>,
 }
 
 impl Default for DoseGridConsumeLimits {
     fn default() -> Self {
-        Self { max_rows: 100_000, max_grid: 1_024 }
+        Self { max_rows: Some(100_000), max_grid: Some(1_024) }
     }
 }
 
@@ -875,10 +875,10 @@ impl DoseGridRequestWire {
     }
 
     fn check_limits(&self, limits: &DoseGridConsumeLimits) -> Result<(), DoseGridArtifactError> {
-        if self.dose.len() > limits.max_rows || self.outcome.len() > limits.max_rows {
+        if limits.max_rows.is_some_and(|max| self.dose.len() > max || self.outcome.len() > max) {
             return Err(DoseGridArtifactError::LimitsExceeded("rows"));
         }
-        if self.grid.len() > limits.max_grid {
+        if limits.max_grid.is_some_and(|max| self.grid.len() > max) {
             return Err(DoseGridArtifactError::LimitsExceeded("grid doses"));
         }
         Ok(())

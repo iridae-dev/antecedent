@@ -419,8 +419,8 @@ fn covariance_artifact_version_features_and_consumer_limits_refuse() {
     };
     let base = ScenarioCovarianceConsumeLimits::default();
     for limits in [
-        ScenarioCovarianceConsumeLimits { max_rows: N - 1, ..base },
-        ScenarioCovarianceConsumeLimits { max_replicates: 299, ..base },
+        ScenarioCovarianceConsumeLimits { max_rows: Some(N - 1), ..base },
+        ScenarioCovarianceConsumeLimits { max_replicates: Some(299), ..base },
     ] {
         let (code, message) = strict(limits);
         assert_eq!(code, "execution_resource_limit");
@@ -508,7 +508,7 @@ fn covariance_artifact_consumer_row_bound_is_configurable_on_the_producer_too() 
     let declared = spec(&["a", "b"], exact(0.0));
     let base = ScenarioCovarianceConsumeLimits::default();
     declared.compute_within_kernel(&ctx(), &base).unwrap();
-    let tight = ScenarioCovarianceConsumeLimits { max_rows: N - 1, ..base };
+    let tight = ScenarioCovarianceConsumeLimits { max_rows: Some(N - 1), ..base };
     let (code, message) = refused(declared.compute_within_kernel(&ctx(), &tight));
     assert_eq!(code, "execution_resource_limit");
     assert!(

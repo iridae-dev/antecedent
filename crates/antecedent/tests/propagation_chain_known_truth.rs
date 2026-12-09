@@ -181,7 +181,8 @@ fn a_nonlinear_utility_is_the_normal_moment_generating_function_not_the_utility_
 fn independent_sources_join_by_product_and_expectations_multiply() {
     antecedent::evidence_unit!("capability", "propagation_chain.propagation_chain");
     // X, Y independent two-point laws on {0, 2}: E[XY] = 1; pairing by index gives 2.
-    let table = independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], 16).expect("table");
+    let table =
+        independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], Some(16)).expect("table");
     let chain = PropagationChain::seal(
         PropagationChain::draft(
             TableConstruction::IndependentProduct,

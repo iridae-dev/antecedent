@@ -132,7 +132,9 @@ pub(crate) fn context(
 ) -> antecedent::prelude::ExecutionContext {
     let mut ctx =
         crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-    ctx.set_memory_limit(memory_bytes);
+    if memory_bytes.is_some() {
+        ctx.set_memory_limit(memory_bytes);
+    }
     ctx
 }
 

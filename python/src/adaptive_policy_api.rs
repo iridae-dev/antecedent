@@ -29,10 +29,11 @@ fn hex(bytes: &[u8]) -> String {
     antecedent::identity::to_hex(bytes)
 }
 
-/// Largest number of simulated rows, steps or cells a rollout may allocate.
-const MAX_ROLLOUT_UNITS: u64 = 10_000_000;
-/// Largest number of values one rollout may hold across rows and nodes.
-const MAX_ROLLOUT_CELLS: u64 = 64_000_000;
+/// Largest number of simulated rows, steps or cells a rollout may allocate: what the execution's
+/// memory limit holds, with no ceiling when it sets none.
+fn max_rollout_cells() -> u64 {
+    crate::bridge::cell_ceiling() as u64
+}
 
 fn num(spec: &Value, key: &str) -> PyResult<f64> {
     match spec.get(key) {
@@ -90,11 +91,12 @@ fn bounded_size(spec: &Value, key: &str, default: usize) -> PyResult<usize> {
     let value = opt_count(spec, key)?;
     match value {
         None => Ok(default),
-        Some(n) if n <= MAX_ROLLOUT_UNITS => usize::try_from(n).map_err(|_| {
+        Some(n) if n <= max_rollout_cells() => usize::try_from(n).map_err(|_| {
             crate::CausalResourceError::new_err(format!("field {key} exceeds addressable capacity"))
         }),
         Some(_) => Err(crate::CausalResourceError::new_err(format!(
-            "field {key} exceeds the bound of {MAX_ROLLOUT_UNITS}"
+            "field {key} exceeds the bound of {}",
+            max_rollout_cells()
         ))),
     }
 }
@@ -632,11 +634,12 @@ impl crate::gcm_api::PyFittedGcm {
             };
             let cells = (design.rows.max(design.held_out_rows) as u64)
                 .saturating_mul(names.len().max(1) as u64);
-            if cells > MAX_ROLLOUT_CELLS {
+            if cells > max_rollout_cells() {
                 return Err(crate::CausalResourceError::new_err(format!(
-                    "rows and held_out_rows over {} variables exceed the bound of \
-                 {MAX_ROLLOUT_CELLS} simulated values",
-                    names.len()
+                    "rows and held_out_rows over {} variables exceed the bound of {} simulated \
+                     values",
+                    names.len(),
+                    max_rollout_cells()
                 )));
             }
             let identified = opt_flag(spec, "identified")?.unwrap_or(false);

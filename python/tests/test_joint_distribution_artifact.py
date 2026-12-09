@@ -150,3 +150,9 @@ assert np.cov(values.T, bias=True)[0, 1] == 0.5
         [sys.executable, "-c", script, str(path)], capture_output=True, text=True, check=False
     )
     assert completed.returncode == 0, completed.stderr
+
+
+def test_the_draw_array_bound_is_the_native_admission_not_a_python_cap() -> None:
+    # The artifact format's own draw bound is enforced by the native constructor.
+    with pytest.raises(ValueError, match="draw array exceeds its bounds"):
+        JointDistributionArtifact(identity(), np.zeros((100_001, 2)))

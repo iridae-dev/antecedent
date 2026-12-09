@@ -23,7 +23,6 @@ from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 from .execution import Execution, native_controls, resolve_execution
 from .outcomes import outcome_operation
 
-_DEFAULT_STEPS = 1_048_576
 
 __all__ = [
     "CompiledPagIdentification",
@@ -169,7 +168,7 @@ class CompiledPagIdentification:
     def execute(
         self,
         *,
-        steps: int = _DEFAULT_STEPS,
+        steps: int | None = None,
         retain_resource_stop: bool = False,
         execution: Execution | None = None,
     ) -> DirectPagResult:
@@ -178,7 +177,7 @@ class CompiledPagIdentification:
         result = _checked(
             policy._call(
                 self._handle.execute,
-                steps=count(steps, "steps", minimum=0),
+                steps=None if steps is None else count(steps, "steps", minimum=0),
                 retain_resource_stop=retain_resource_stop,
                 **_controls(policy),
             )
@@ -231,7 +230,7 @@ def consume_pag_identification(
     *,
     expected_result: str,
     expected_program: str,
-    steps: int = _DEFAULT_STEPS,
+    steps: int | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> DirectPagResult:
@@ -254,7 +253,7 @@ def consume_pag_identification(
             payload,
             expected_result,
             expected_program,
-            steps=count(steps, "steps", minimum=0),
+            steps=None if steps is None else count(steps, "steps", minimum=0),
             **_controls(policy),
         )
     )

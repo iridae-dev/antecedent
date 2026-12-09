@@ -1056,10 +1056,10 @@ fn evaluate_expression(
 ///
 /// # Errors
 /// No columns, an empty or non-finite column, or a product larger than
-/// `max_rows` (the next attempt is to thin the columns).
+/// `max_rows`, when one is given (the next attempt is to thin the columns).
 pub fn independent_product_table(
     columns: &[Vec<f64>],
-    max_rows: usize,
+    max_rows: Option<usize>,
 ) -> Result<Vec<Vec<f64>>, ChainError> {
     if columns.is_empty() {
         return Err(ChainError::Shape("a product table needs at least one column"));
@@ -1074,7 +1074,7 @@ pub fn independent_product_table(
         }
         rows = rows
             .checked_mul(column.len())
-            .filter(|rows| *rows <= max_rows.min(MAX_CHAIN_ROWS))
+            .filter(|rows| *rows <= MAX_CHAIN_ROWS && max_rows.is_none_or(|max| *rows <= max))
             .ok_or(ChainError::Budget("product table rows"))?;
     }
     let mut strides = vec![1_usize; columns.len()];

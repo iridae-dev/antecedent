@@ -826,7 +826,7 @@ fn composition_evaluate(
         Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
     };
     let owned: Vec<DecisionInput> = inputs.iter().map(|input| input.inner.clone()).collect();
-    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+    let ctx = crate::execution_api::context(0);
     let program =
         compile_supported_input_decision(contract, owned, policy, &ctx).map_err(crate::py_err)?;
     Ok(match program.execute(&ctx) {
@@ -906,7 +906,7 @@ fn composition_functional(
         Ok(contract) => contract,
         Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
     };
-    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+    let ctx = crate::execution_api::context(0);
     let program = compile_input_functional(
         contract,
         action_id,

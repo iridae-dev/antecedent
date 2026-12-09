@@ -79,9 +79,7 @@ def test_execution_rejects_ambiguous_or_out_of_range_integers(kwargs):
 def test_work_limits_are_validated_and_leave_positional_fields_in_place():
     from antecedent.errors import CausalTypeError, CausalValueError
 
-    execution = Execution(
-        composition_work_limit=10, fit_work_limit=20, exact_fit_work_limit=30
-    )
+    execution = Execution(composition_work_limit=10, fit_work_limit=20, exact_fit_work_limit=30)
     assert (
         execution.composition_work_limit,
         execution.fit_work_limit,
@@ -110,3 +108,29 @@ def test_work_limits_are_validated_and_leave_positional_fields_in_place():
         "temporal_materialization",
         "randomization_test",
     ]
+
+
+def test_id_work_limit_is_validated_and_follows_the_existing_fields():
+    from antecedent.errors import CausalTypeError, CausalValueError
+
+    assert Execution(id_work_limit=7).id_work_limit == 7
+    with pytest.raises(CausalTypeError):
+        Execution(id_work_limit=1.5)
+    with pytest.raises(CausalValueError):
+        Execution(id_work_limit=-1)
+    fields = [f for f in Execution.__dataclass_fields__ if not f.startswith("_")]
+    assert fields[-1] == "id_work_limit"
+
+
+def test_a_declared_size_is_admitted_against_the_execution_memory_limit():
+    from antecedent import _native
+
+    rows = "[" + " " * 4096 + "]"
+    tight = Execution(limits=ResourceLimits(memory_bytes=1024))
+    with pytest.raises(ValueError, match="too large") as raised:
+        tight._call(_native.project_winning_design, rows)
+    assert raised.value.reason_code == "execution_resource_limit"
+    # With no memory limit the same declaration is no longer refused for its size.
+    with pytest.raises(ValueError) as parsed:
+        Execution()._call(_native.project_winning_design, rows)
+    assert "too large" not in str(parsed.value)

@@ -81,6 +81,9 @@ def _do_sample_case(method: str, controls: dict) -> None:
     np.testing.assert_array_equal(compiled.weights, direct.weights)
     assert compiled.mean == direct.mean
     assert compiled.method == direct.method
+    # Both routes state the same fit route; an exact fit states none.
+    assert compiled.fit_route == direct.fit_route
+    assert direct.fit_route is None
 
 
 def _evaluate_case() -> None:
@@ -93,6 +96,8 @@ def _evaluate_case() -> None:
     compiled = _compiled(data, mo.FittedModelEvaluation(alpha=0.1, n_permutations=6)).evaluation
     assert compiled.in_sample_loglik == direct.in_sample_loglik
     assert compiled.permutation_loglik == direct.permutation_loglik
+    assert compiled.fit_route == direct.fit_route
+    assert direct.fit_route is None
     assert compiled.residual_independence_p == direct.residual_independence_p
     assert compiled.local_markov_p == direct.local_markov_p
     assert compiled.falsified == direct.falsified

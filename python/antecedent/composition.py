@@ -66,6 +66,7 @@ from ._validate import choice, text
 from .decision import ActionOutcome, ConstraintExclusion, Contract, DecisionRefusal
 from .decision_robust import SupportLabel
 from .errors import CausalTypeError, CausalValueError
+from .execution import Execution, resolve_execution
 from .external import BoundExternalClaim
 from .joint_distribution import JointDistributionArtifact, ScientificQuantity
 from .outcomes import Answer, outcome_operation, require_success
@@ -841,6 +842,8 @@ def evaluate_with_support(
     contract: Contract,
     inputs: Sequence[DecisionInput],
     policy: SupportPolicy | None = None,
+    *,
+    execution: Execution | None = None,
 ) -> SupportedDecision:
     """Evaluate ``contract`` over ``inputs``, deciding support per action.
 
@@ -858,12 +861,15 @@ def evaluate_with_support(
     :class:`CompositionRefusal` for any refusal of the underlying evaluator (a mean
     source with a hard constraint, a non-joint draw alignment, a non-outcome
     meaning).
+
+    ``execution`` is the :class:`~antecedent.Execution` the evaluation runs under.
     """
     inputs = tuple(require_success(source) for source in inputs)
     if not isinstance(contract, Contract):
         raise CausalTypeError("contract must be a decision.Contract")
     policy = SupportPolicy() if policy is None else policy
-    result, refusal = _evaluate(
+    result, refusal = resolve_execution(execution)._call(
+        _evaluate,
         json.dumps(contract._wire()),
         _natives(inputs),
         policy.unsupported,
@@ -985,14 +991,16 @@ def evaluate_functional(
     source: DecisionInput,
     *,
     weakest_support: SupportLabel = "supported",
+    execution: Execution | None = None,
 ) -> FunctionalValue:
-    """One functional of one action's utility from one input."""
+    """One functional of one action's utility from one input, under ``execution``."""
     source = require_success(source)
     if not isinstance(contract, Contract):
         raise CausalTypeError("contract must be a decision.Contract")
     if not isinstance(source, DecisionInput):
         raise CausalTypeError("source must be a DecisionInput")
-    result, refusal = _functional(
+    result, refusal = resolve_execution(execution)._call(
+        _functional,
         json.dumps(contract._wire()),
         _text(action_id, "action_id"),
         json.dumps(functional._wire()),

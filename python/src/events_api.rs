@@ -36,9 +36,7 @@ fn error(value: EventError) -> PyErr {
 }
 
 fn parse<T: serde::de::DeserializeOwned>(text: &str) -> PyResult<T> {
-    if text.len() > 64 * 1024 * 1024 {
-        return Err(crate::errors::value_err("event request exceeds byte limit"));
-    }
+    crate::bridge::check_declared_len(text.len(), "event request")?;
     serde_json::from_str(text).map_err(|e| crate::errors::value_err(e.to_string()))
 }
 

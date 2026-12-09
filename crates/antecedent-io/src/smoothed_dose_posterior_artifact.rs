@@ -430,11 +430,12 @@ impl SmoothedDosePosteriorArtifactWire {
     }
 
     fn check_limits(&self, limits: &PosteriorRowConsumeLimits) -> Result<(), Refusal> {
-        if self.input.source.len() > limits.max_rows {
+        if limits.max_rows.is_some_and(|max| self.input.source.len() > max) {
             return Err(Refusal::LimitsExceeded("rows"));
         }
-        if self.query.grid.len() > limits.max_points
-            || self.input.features.len() > limits.max_points
+        if limits
+            .max_points
+            .is_some_and(|max| self.query.grid.len() > max || self.input.features.len() > max)
         {
             return Err(Refusal::LimitsExceeded("grid doses or covariates"));
         }

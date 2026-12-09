@@ -557,16 +557,20 @@ pub(crate) fn parse_laws(
     ExactTransportData::try_new(tables, max_support_rows).map_err(error)
 }
 
-/// A production execution context with the caller's memory limit and token.
+/// A production execution context under the caller's execution policy, with the explicit
+/// per-call memory limit and token. The policy is applied first so an explicit `memory_bytes`
+/// replaces the policy's admission and `None` leaves it in force.
 pub(crate) fn execution_context(
     seed: u64,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> ExecutionContext {
     let mut ctx = ExecutionContext::production_default(seed);
-    ctx.set_memory_limit(memory_bytes);
     crate::apply_cancel(&mut ctx, cancel);
     crate::execution_api::apply(&mut ctx);
+    if memory_bytes.is_some() {
+        ctx.set_memory_limit(memory_bytes);
+    }
     ctx
 }
 

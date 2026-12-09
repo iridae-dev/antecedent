@@ -196,7 +196,7 @@ fn invoke_python(
         let text: String = called
             .extract()
             .map_err(|_| CallbackFailure::new("the callable must return a JSON string"))?;
-        if text.len() > 64 * 1024 * 1024 {
+        if text.len() > crate::bridge::artifact_ceiling() {
             return Err(CallbackFailure::new("the callable's answer is over the bound"));
         }
         let parsed: OutputBitsJson = serde_json::from_str(&text)

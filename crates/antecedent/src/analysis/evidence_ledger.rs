@@ -160,6 +160,15 @@ impl EvidenceLedgerRefusal {
     }
 
     fn from_synthesis(error: &SynthesisError) -> Self {
+        // A work or memory limit is the execution's resource refusal, not a malformed
+        // declaration.
+        if matches!(error, SynthesisError::WorkLimit { .. } | SynthesisError::MemoryLimit { .. }) {
+            return Self::new(
+                antecedent_core::reason_code!("execution_resource_limit"),
+                antecedent_core::reason_details::evidence_ledger::LIMIT_EXCEEDED,
+                error.to_string(),
+            );
+        }
         Self::invalid(error.to_string())
     }
 

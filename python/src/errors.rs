@@ -615,6 +615,12 @@ pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
         {
             unsupported_py_err(e.to_string())
         }
+        // A planned computation over the caller's work limit is a resource refusal.
+        RustCausalError::Estimate(
+            e @ antecedent::estimate::EstimationError::Stats(
+                antecedent::inference::StatsError::WorkLimit { .. },
+            ),
+        ) => CausalResourceError::new_err(e.to_string()),
         RustCausalError::Estimate(e) => CausalEstimateError::new_err(e.to_string()),
         RustCausalError::Validate(e) => CausalValidateError::new_err(e.to_string()),
         RustCausalError::Discovery(e) => CausalDiscoveryError::new_err(e.to_string()),
@@ -650,6 +656,14 @@ pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
         // callers should be able to catch it as one rather than the root class.
         RustCausalError::Schema(e) => CausalDataError::new_err(e.to_string()),
         RustCausalError::SchemaMismatch { detail } => CausalDataError::new_err(detail),
+        // The compiler's identifier or estimator mismatch is the registered subclass, which
+        // is still a `CausalCompileError`.
+        RustCausalError::Compile { message }
+            if reason_code_in_message(&message)
+                == Some(antecedent::reason::reason_code!("strategy_incompatible")) =>
+        {
+            strategy_incompatible_err(message)
+        }
         RustCausalError::Compile { message } => CausalCompileError::new_err(message),
         RustCausalError::Rejected(failure) => {
             let err = CausalCompileError::new_err(failure.message().to_owned());

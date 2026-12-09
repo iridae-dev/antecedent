@@ -129,12 +129,7 @@ fn request(
     }
     let binding = bounded_text(payload, "program")?;
     let contract = bounded_text(payload, "contract")?;
-    if contract.len() > 1024 * 1024 {
-        return Err(invalid(
-            antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-            "contract exceeds byte bound",
-        ));
-    }
+    crate::bridge::check_declared_len(contract.len(), "composite contract")?;
     let decision_contract = contract_from_json_within(
         &contract,
         &crate::transport_common::execution_context(0, None, None),

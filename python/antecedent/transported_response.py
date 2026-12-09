@@ -71,6 +71,7 @@ from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import choice, real, text
 from .errors import CausalTypeError, StructuredRefusal
+from .execution import Execution, resolve_execution
 from .joint_distribution import JointDistributionArtifact, ScientificQuantity
 from .outcomes import outcome_operation, require_success
 
@@ -502,6 +503,7 @@ def evaluate_transported(
     analysis: Any,
     demand: Demand = "expected_utility",
     support_policy: Any = None,
+    execution: Execution | None = None,
 ) -> TransportedDecision:
     """Decide ``contract`` on a transported response, bound to the identities of ``analysis``.
 
@@ -512,7 +514,8 @@ def evaluate_transported(
     the prepared analysis (or an analysis result retaining it) whose target and identification
     the decision is bound to. ``support_policy`` defaults to the policy that accepts only
     ``supported`` values, which refuses an ``extrapolative`` transported label; pass
-    ``SupportPolicy.require_all("extrapolative")`` to decide on it explicitly.
+    ``SupportPolicy.require_all("extrapolative")`` to decide on it explicitly. ``execution`` is
+    the :class:`~antecedent.Execution` the decision runs under.
 
     Raises:
         ~antecedent.decision.DecisionRefusal: an interval or a law the value cannot supply
@@ -541,7 +544,8 @@ def evaluate_transported(
     if not isinstance(policy, SupportPolicy):
         raise CausalTypeError("support_policy must be a composition.SupportPolicy")
     payload = _unwrap(
-        _native.transported_decision_evaluate(
+        resolve_execution(execution)._call(
+            _native.transported_decision_evaluate,
             _prepared_native(analysis),
             admissible._declaration(),
             response._handle,

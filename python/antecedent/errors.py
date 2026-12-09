@@ -161,6 +161,29 @@ INVALID_ARGUMENT = "invalid_argument"
 _ARGUMENT_VARIANTS: dict[type, type] = {}
 
 
+#: Reason code of a refusal that an execution limit (memory, work or declared size) caused.
+RESOURCE_LIMIT = "execution_resource_limit"
+
+_RESOURCE_VARIANTS: dict[type, type] = {}
+
+
+def _resource_variant(cls: type) -> type:
+    """``cls`` extended with :class:`CausalResourceError`, for ``execution_resource_limit``."""
+    variant = _RESOURCE_VARIANTS.get(cls)
+    if variant is None:
+        variant = type(
+            cls.__name__,
+            (cls, CausalResourceError),
+            {
+                "__module__": cls.__module__,
+                "__qualname__": cls.__qualname__,
+                "__doc__": cls.__doc__,
+            },
+        )
+        _RESOURCE_VARIANTS[cls] = variant
+    return variant
+
+
 def _argument_variant(cls: type) -> type:
     """``cls`` extended with :class:`CausalValueError`, for ``invalid_argument`` refusals."""
     variant = _ARGUMENT_VARIANTS.get(cls)
@@ -193,7 +216,9 @@ class StructuredRefusal(CausalUnsupportedError):
     - :attr:`stage` is the refusing stage and :attr:`message` the human-readable context.
 
     A refusal whose code is ``invalid_argument`` rejects a malformed argument, not a scientific
-    route: it is also a :class:`CausalValueError`, so ``except CausalValueError`` catches it.
+    route: it is also a :class:`CausalValueError`, so ``except CausalValueError`` catches it. A
+    refusal whose code is ``execution_resource_limit`` was stopped by an execution limit: it is
+    also a :class:`CausalResourceError`.
     """
 
     execution_facts: ExecutionFacts | None = None
@@ -203,6 +228,8 @@ class StructuredRefusal(CausalUnsupportedError):
         target = cls
         if code == INVALID_ARGUMENT and not issubclass(cls, ValueError):
             target = _argument_variant(cls)
+        elif code == RESOURCE_LIMIT and not issubclass(cls, CausalResourceError):
+            target = _resource_variant(cls)
         return super().__new__(target)
 
     def __init__(self, refusal: Mapping[str, Any], *, text: str | None = None) -> None:
@@ -239,7 +266,11 @@ class StructuredRefusal(CausalUnsupportedError):
         # rendered message rather than each subclass's constructor arguments.
         # Dynamic invalid-argument subclasses also have no importable class name.
         original = next(
-            (cls for cls, variant in _ARGUMENT_VARIANTS.items() if type(self) is variant),
+            (
+                cls
+                for cls, variant in (*_ARGUMENT_VARIANTS.items(), *_RESOURCE_VARIANTS.items())
+                if type(self) is variant
+            ),
             type(self),
         )
         from ._freeze import thaw

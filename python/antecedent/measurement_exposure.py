@@ -54,7 +54,7 @@ import numpy as np
 from . import _native
 from ._refusal import raise_refusal
 from .errors import CausalTypeError, CausalValueError
-from .execution import Execution
+from .execution import Execution, resolve_execution
 from .measurement_models import (
     BinaryRates,
     MeasurementInterval,
@@ -89,8 +89,10 @@ __all__ = [
 _NOT_MEASURED: Mapping[str, Any] = {"status": "not_measured"}
 
 
-def _call(function: Any, declaration: Mapping[str, Any]) -> dict[str, Any]:
-    result, refusal = function(_dumps(declaration))
+def _call(
+    function: Any, declaration: Mapping[str, Any], execution: Execution | None = None
+) -> dict[str, Any]:
+    result, refusal = resolve_execution(execution)._call(function, _dumps(declaration))
     raise_refusal(refusal, MeasurementModelRefusal)
     parsed: dict[str, Any] = json.loads(result)
     return parsed
@@ -257,6 +259,7 @@ def correct_exposure_misclassification(
     error: ExposureError,
     min_youden: float = _native.default_exposure_min_youden(),
     level: float = 0.95,
+    execution: Execution | None = None,
 ) -> ExposureCorrection:
     """Correct a misclassified binary exposure, including error that differs by outcome.
 
@@ -307,7 +310,7 @@ def correct_exposure_misclassification_rows(
 
 
 def _exposure_correction(payload: dict[str, Any]) -> ExposureCorrection:
-    wire = _call(_native.measurement_exposure_misclassification, payload)
+    wire = _call(_native.measurement_exposure_misclassification, payload, execution)
     _, se, interval, components = _estimate(wire["estimate"])
     return ExposureCorrection(
         prevalence_cases=wire["prevalence_cases"],
@@ -416,6 +419,7 @@ def soft_exposure_effect(
             "method": method_wire,
             "level": _level(level),
         },
+        execution,
     )
     point, se, interval, components = _estimate(wire["estimate"])
     dim = covariate_count + 2
@@ -477,6 +481,7 @@ def soft_exposure_reliability(
     bins: int = 10,
     reference_sensitivity: float = 1.0,
     reference_specificity: float = 1.0,
+    execution: Execution | None = None,
 ) -> SoftExposureReliability:
     """Check stated exposure probabilities against repeat codings of the same units.
 
@@ -507,7 +512,7 @@ def soft_exposure_reliability(
             "sensitivity": _number(reference_sensitivity, "reference_sensitivity"),
             "specificity": _number(reference_specificity, "reference_specificity"),
         }
-    wire = _call(_native.measurement_soft_exposure_reliability, declaration)
+    wire = _call(_native.measurement_soft_exposure_reliability, declaration, execution)
     return SoftExposureReliability(
         bins=tuple(
             ReliabilityBin(
@@ -630,6 +635,7 @@ def detection_dependent_prevalence(
     false_positive_variance: float = 0.0,
     min_net_detection: float = 0.1,
     level: float = 0.95,
+    execution: Execution | None = None,
 ) -> DetectionPrevalence:
     """Correct a prevalence recorded with detection that depends on a covariate.
 
@@ -661,6 +667,7 @@ def detection_dependent_prevalence(
             "min_net_detection": _number(min_net_detection, "min_net_detection"),
             "level": _level(level),
         },
+        execution,
     )
     if wire["kind"] == "point":
         point, se, interval, components = _estimate(wire["estimate"])
@@ -777,7 +784,7 @@ def repeat_codings_latent_class(
     }
     if lowest_level is not None:
         declaration["lowest_level"] = _vector(lowest_level, "lowest_level")
-    wire = _call(_native.measurement_repeat_codings, declaration)
+    wire = _call(_native.measurement_repeat_codings, declaration, execution)
     j = int(wire["latent_levels"])
     c = int(wire["categories"])
     slots = int(wire["response_slots"])

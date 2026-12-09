@@ -181,3 +181,18 @@ def test_direct_pag_reader_refuses_bytes_over_the_memory_limit() -> None:
                 execution=tiny,
             )
         )
+
+
+def test_execution_id_work_limit_bounds_identification_when_steps_is_not_given() -> None:
+    from antecedent.execution import Execution
+
+    plan = _compile("conditional_obstruction")
+    stopped = require_success(
+        plan.execute(retain_resource_stop=True, execution=Execution(id_work_limit=2))
+    )
+    assert stopped.proof == {"status": "resource_stop", "limit": "work", "work": 2, "work_limit": 2}
+    # An explicit steps still wins over the execution's limit.
+    assert (
+        require_success(plan.execute(steps=1_048_576, execution=Execution(id_work_limit=2))).status
+        == "conditional_obstruction"
+    )

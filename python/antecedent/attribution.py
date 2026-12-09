@@ -124,6 +124,8 @@ class AttributionUncertainty:
     point: dict[str, float]
     posterior: PosteriorOverMechanisms | None
     bootstrap: RefitBootstrap | None
+    #: Stated only when an approximate route stood in for an exact mechanism fit.
+    fit_route: str | None = None
 
 
 @dataclass(frozen=True)
@@ -186,6 +188,7 @@ def _uncertainty(
                 se=dict(bootstrap["se"]),
             )
         ),
+        fit_route=raw.get("fit_route"),
     )
 
 

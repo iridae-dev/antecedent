@@ -9,8 +9,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::{value_err, value_err_display};
 
-const MAX_ROWS_JSON: usize = 1_048_576;
-
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RowsWire {
@@ -34,9 +32,7 @@ struct DeclarationWire {
 /// Copy the rank-0 candidate id and sample size from stored ranking rows.
 #[pyfunction]
 fn project_winning_design(rows_json: &str) -> PyResult<String> {
-    if rows_json.len() > MAX_ROWS_JSON {
-        return Err(value_err("winning design rows exceed the accepted size"));
-    }
+    crate::bridge::check_declared_len(rows_json.len(), "winning design rows")?;
     let wire: RowsWire = serde_json::from_str(rows_json)
         .map_err(|_| value_err("winning design rows are not the stored ranking"))?;
     let declaration = project_stored_winner(wire.rows.iter().map(|row| StoredDesignRow {

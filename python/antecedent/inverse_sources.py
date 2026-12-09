@@ -70,7 +70,7 @@ from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import choice, real, text
 from .errors import CausalTypeError
-from .execution import Execution
+from .execution import Execution, resolve_execution
 from .inverse_query import (
     ActionReport,
     InverseQuery,
@@ -266,7 +266,11 @@ class ForwardSource(ScientificResult):
 
     @outcome_operation
     def evaluate(
-        self, query: InverseQuery, *, interval_region: bool = False
+        self,
+        query: InverseQuery,
+        *,
+        interval_region: bool = False,
+        execution: Execution | None = None,
     ) -> SourcedInverseResult:
         """Evaluate ``query`` on this source; the result carries the source's origin.
 
@@ -274,10 +278,13 @@ class ForwardSource(ScientificResult):
             InverseQueryRefusal: an interval region (refused for every source), a quantile,
                 probability, nonlinear utility or outcome-law input on a point, and any refusal
                 of the engine.
+
+        ``execution`` is the :class:`~antecedent.Execution` the evaluation runs under.
         """
         body = json.loads(
             _unwrap(
-                _native.forward_source_evaluate(
+                resolve_execution(execution)._call(
+                    _native.forward_source_evaluate,
                     self._handle,
                     json.dumps(_contract(query)._wire()),
                     json.dumps(query._wire()),
@@ -304,7 +311,13 @@ class ForwardSource(ScientificResult):
         )
 
     @outcome_operation
-    def seal(self, query: InverseQuery, *, interval_region: bool = False) -> InverseResult:
+    def seal(
+        self,
+        query: InverseQuery,
+        *,
+        interval_region: bool = False,
+        execution: Execution | None = None,
+    ) -> InverseResult:
         """Evaluate and seal ``query`` on a source with one claim for every action.
 
         Raises:
@@ -313,7 +326,8 @@ class ForwardSource(ScientificResult):
                 refusal of :meth:`evaluate`.
         """
         native = _unwrap(
-            _native.forward_source_seal(
+            resolve_execution(execution)._call(
+                _native.forward_source_seal,
                 self._handle,
                 json.dumps(_contract(query)._wire()),
                 json.dumps(query._wire()),
@@ -324,7 +338,11 @@ class ForwardSource(ScientificResult):
 
     @outcome_operation
     def seal_per_action(
-        self, query: InverseQuery, *, interval_region: bool = False
+        self,
+        query: InverseQuery,
+        *,
+        interval_region: bool = False,
+        execution: Execution | None = None,
     ) -> dict[str, InverseResult]:
         """Evaluate and seal one single-action artifact per answered action.
 
@@ -332,7 +350,8 @@ class ForwardSource(ScientificResult):
         never answers it.
         """
         sealed = _unwrap(
-            _native.forward_source_seal_per_action(
+            resolve_execution(execution)._call(
+                _native.forward_source_seal_per_action,
                 self._handle,
                 json.dumps(_contract(query)._wire()),
                 json.dumps(query._wire()),
@@ -566,6 +585,7 @@ def observational_scenarios(
     *,
     event: Literal["at_least", "at_most"] = "at_least",
     threshold: float,
+    execution: Execution | None = None,
 ) -> ObservationalScenarioResult:
     """Which declared scenarios the units reaching the outcome event fall in.
 
@@ -590,7 +610,11 @@ def observational_scenarios(
         "event": {"direction": event, "threshold": float(threshold)},
         "scenarios": [s._wire() for s in scenarios],
     }
-    handle = _unwrap(_native.observational_scenarios_evaluate(law._native, json.dumps(wire)))
+    handle = _unwrap(
+        resolve_execution(execution)._call(
+            _native.observational_scenarios_evaluate, law._native, json.dumps(wire)
+        )
+    )
     info = json.loads(handle.summary_json())
     return ObservationalScenarioResult(
         standing=str(info["standing"]),
