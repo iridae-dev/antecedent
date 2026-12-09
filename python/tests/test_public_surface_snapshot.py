@@ -817,3 +817,12 @@ def test_only_rpcmci_accept_takes_regimes() -> None:
         and "regimes" in inspect.signature(config.accept).parameters
     }
     assert takes == {"RPCMCI"}
+
+
+def test_a_retained_mechanism_is_public() -> None:
+    from antecedent import counterfactual
+
+    assert "RetainedMechanism" in counterfactual.__all__
+    assert "retain" in members(counterfactual.FittedGcm)
+    assert {"observation", "data_snapshot", "rebound"} <= members(counterfactual.RetainedMechanism)
+    assert issubclass(counterfactual.RetainedMechanism, counterfactual.FittedGcm)

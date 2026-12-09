@@ -369,6 +369,36 @@ class FittedGcm:
             **ctl,
         )
 
+    def retain(
+        self,
+        treatment: str,
+        outcome: str,
+        active: float,
+        control: float,
+        *,
+        execution: Execution | None = None,
+    ) -> RetainedMechanism:
+        """Retain this fit under the identities of the unit-effect study it is first used for.
+
+        The returned model has every method of this one, and each attribution or simulation it
+        runs reuses the retained fit, admitted only while the observation, data snapshot, graph
+        and mechanism program are the retained ones (otherwise it refuses with
+        ``invalid_argument``, naming the identity that differs).
+        """
+        ctl = native_controls(execution, seed="seed", threads="threads")
+        return RetainedMechanism(
+            _run(
+                execution,
+                _native.retain_mechanism,
+                self._native,
+                treatment,
+                outcome,
+                active,
+                control,
+                **ctl,
+            )
+        )
+
     def counterfactual_ite(
         self,
         treatment: str,
@@ -564,6 +594,39 @@ class FittedGcm:
         return _run(execution, self._native.rank_root_causes, attribution, **ctl)
 
 
+class RetainedMechanism(FittedGcm):
+    """A :class:`FittedGcm` whose fit is retained under its study's identities.
+
+    Obtain one from :meth:`FittedGcm.retain`. Every attribution and simulation method runs on the
+    retained fit through the compiled reuse route.
+    """
+
+    __slots__ = ()
+
+    def __init__(self, native: _native.FittedGcm) -> None:
+        super().__init__(native)
+        if native.retained_observation is None:
+            raise CausalTypeError("a RetainedMechanism is created by FittedGcm.retain")
+
+    @property
+    def observation(self) -> str:
+        """Hex digest of the observation identity the fit was retained under."""
+        return str(self._native.retained_observation)
+
+    @property
+    def data_snapshot(self) -> str:
+        """Hex digest of the data snapshot the fit was retained under."""
+        return str(self._native.retained_data_snapshot)
+
+    def rebound(self, names: list[str], columns: Sequence[Any]) -> RetainedMechanism:
+        """The same retained fit placed on other rows of the same variables.
+
+        Its methods refuse, as ``invalid_argument``, because the rows are not the retained
+        observation.
+        """
+        return RetainedMechanism(_native.rebind_retained(self._native, names, columns))
+
+
 def _run(execution: Execution | None, operation: Any, /, *args: Any, **kwargs: Any) -> Any:
     """Run one native operation under ``execution``'s ambient policy (default when ``None``)."""
     execution = Execution() if execution is None else execution
@@ -677,4 +740,4 @@ def counterfactual_ite(
     )
 
 
-__all__ = ["FittedGcm", "GcmIteResult", "counterfactual_ite", "fit_gcm"]
+__all__ = ["FittedGcm", "GcmIteResult", "RetainedMechanism", "counterfactual_ite", "fit_gcm"]

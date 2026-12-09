@@ -266,6 +266,7 @@ fn attribute_intrinsic_influence_py(
             accepted: None,
             program: MechanismProgram::standard(),
             lineage: None,
+            retained: None,
         };
         let options = IntrinsicOptions {
             independent_noise,

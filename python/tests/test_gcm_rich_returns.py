@@ -478,3 +478,36 @@ def test_root_cause_ranking_puts_the_shifted_mechanism_first_in_descending_score
     assert scores == sorted(scores, reverse=True)
     assert all(score >= 0.0 for score in scores)
     assert scores[0] > 5.0 * scores[1]
+
+
+def test_a_retained_mechanism_runs_every_route_on_the_retained_fit():
+    names, cols, edges = _gcm_linear(n=80)
+    gcm = antecedent.model.fit_gcm(names, cols, edges)
+    execution = antecedent.Execution(seed=1)
+    direct = gcm.counterfactual_ite("t", "y", 1.0, 0.0, execution=execution)
+    retained = gcm.retain("t", "y", 1.0, 0.0, execution=execution)
+    assert len(retained.observation) == 64 and len(retained.data_snapshot) == 64
+    # The same unit effects, and a second target (a path attribution) on the same fit: the
+    # retained handle is a model, so each of its methods is a retained route.
+    again = retained.counterfactual_ite("t", "y", 1.0, 0.0, execution=execution)
+    assert again.mean_ite == direct.mean_ite
+    assert list(again.unit_effects) == list(direct.unit_effects)
+    other = retained.counterfactual_ite("t", "y", 2.0, 0.0, execution=execution)
+    assert other.mean_ite == pytest.approx(2.0 * direct.mean_ite)
+    paths = retained.attribute_path_specific("t", "y", execution=execution)
+    assert paths.total_change == pytest.approx(
+        gcm.attribute_path_specific("t", "y", execution=execution).total_change
+    )
+
+
+def test_a_retained_mechanism_refuses_other_rows():
+    names, cols, edges = _gcm_linear(n=80)
+    gcm = antecedent.model.fit_gcm(names, cols, edges)
+    execution = antecedent.Execution(seed=1)
+    retained = gcm.retain("t", "y", 1.0, 0.0, execution=execution)
+    _, other_cols, _ = _gcm_linear(n=80, seed=11)
+    moved = retained.rebound(names, other_cols)
+    with pytest.raises(antecedent.errors.CausalError) as refused:
+        moved.counterfactual_ite("t", "y", 1.0, 0.0, execution=execution)
+    assert refused.value.reason_code == "invalid_argument"
+    assert "retained" in str(refused.value)

@@ -104,6 +104,21 @@ pub fn evaluate_retained_mechanism(
     query: &Study,
     ctx: &ExecutionContext,
 ) -> Result<StudyResult, CausalError> {
+    admit_retained_mechanism(retained, query, ctx)?.run(ctx)
+}
+
+/// `query` with the retained fit installed, after the identity checks of
+/// [`evaluate_retained_mechanism`]; the caller runs it through whichever route it needs.
+///
+/// # Errors
+///
+/// As [`evaluate_retained_mechanism`], before any run.
+#[doc(hidden)]
+pub fn admit_retained_mechanism(
+    retained: &RetainedFittedMechanism,
+    query: &Study,
+    ctx: &ExecutionContext,
+) -> Result<Study, CausalError> {
     attribution_or_simulation(&query.query)?;
     let prepared = query.prepare(ctx)?;
     let identities = prepared.contract()?.identities;
@@ -136,8 +151,7 @@ pub fn evaluate_retained_mechanism(
             detail: "fitted mechanism was retained under another mechanism program",
         });
     }
-    let study = install_prefit(query, &retained.program, &retained.fitted)?;
-    study.run(ctx)
+    install_prefit(query, &retained.program, &retained.fitted)
 }
 
 fn attribution_or_simulation(query: &CausalQuery) -> Result<(), CausalError> {
