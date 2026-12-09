@@ -48,7 +48,9 @@ use antecedent::design::composition_boundary::{
     check_atom_combination, check_composition, check_paired_draws,
 };
 use antecedent::design::decision_adapters::IdentifiedUtility;
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::{
+    contract_from_json_refusal, contract_from_json_refusal_within,
+};
 use antecedent::design::decision_eval::{ActionOutcome, MeanEstimate, Verdict};
 use antecedent::design::decision_robust_artifact::admissible_contract_from_json_refusal_within;
 use antecedent::design::decision_robustness::{AtomSupport, InputSupport, RobustVerdict};
