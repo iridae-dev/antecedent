@@ -225,6 +225,52 @@ pub(crate) fn change_quantities(result: &ChangeAttributionResult) -> Vec<(String
     values
 }
 
+/// One scalar quantity of a temporal rollout: the mean of a variable at a step, or one
+/// simulated path's value of it. Its key is the quantity's name in a bootstrap diagnostic;
+/// the producer and the reader of that name share this type, so neither re-derives the format.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RolloutQuantity {
+    /// The mean of variable `node` at `step`.
+    Mean {
+        /// Zero-based rollout step.
+        step: usize,
+        /// Zero-based variable position.
+        node: usize,
+    },
+    /// One simulated path's value of variable `node` at `step`.
+    Path {
+        /// Zero-based rollout step.
+        step: usize,
+        /// Zero-based variable position.
+        node: usize,
+    },
+}
+
+impl RolloutQuantity {
+    /// The quantity's name as a bootstrap diagnostic spells it.
+    #[must_use]
+    pub fn key(self) -> String {
+        match self {
+            Self::Mean { step, node } => format!("step[{step}].node[{node}]"),
+            Self::Path { step, node } => format!("step[{step}].path[{node}]"),
+        }
+    }
+
+    /// The quantity a diagnostic field named `bootstrap_se.<key>` carries the standard error
+    /// of, or `None` for a field of another kind.
+    #[must_use]
+    pub fn from_se_field(field: &str) -> Option<Self> {
+        let rest = field.strip_prefix("bootstrap_se.")?;
+        ["node", "path"].into_iter().find_map(|kind| {
+            let (step, tail) = rest.strip_prefix("step[")?.split_once(&format!("].{kind}["))?;
+            let node = tail.strip_suffix(']')?.parse().ok()?;
+            let step = step.parse().ok()?;
+            Some(if kind == "node" { Self::Mean { step, node } } else { Self::Path { step, node } })
+        })
+    }
+}
+
 /// The named scalar quantities of a simulation, all smooth functionals of the fitted mechanisms:
 /// the mean of each variable of a draw batch (interventional draws, noise samples), the policy
 /// and baseline means and their paired difference, the mean unit effect, the mean of each
@@ -274,7 +320,7 @@ pub(crate) fn simulation_quantities(
             for (step, batch) in path.steps.iter().enumerate() {
                 for node in 0..limit {
                     out.push((
-                        format!("step[{step}].node[{node}]"),
+                        RolloutQuantity::Mean { step, node }.key(),
                         mean(batch.column(node).ok()?)?,
                     ));
                 }
@@ -299,7 +345,10 @@ pub(crate) fn simulated_path_quantities(
     let mut out = Vec::with_capacity(path.steps.len() * limit);
     for (step, batch) in path.steps.iter().enumerate() {
         for node in 0..limit {
-            out.push((format!("step[{step}].path[{node}]"), *batch.column(node).ok()?.first()?));
+            out.push((
+                RolloutQuantity::Path { step, node }.key(),
+                *batch.column(node).ok()?.first()?,
+            ));
         }
     }
     Some(out)
@@ -649,5 +698,23 @@ pub(crate) fn simulated_rows(target: &SimulationTarget, data_rows: u64) -> u64 {
         | SimulationTarget::TemporalCounterfactual { n_rows, n_steps, .. } => {
             (*n_rows as u64).saturating_mul(*n_steps as u64)
         }
+    }
+}
+
+#[cfg(test)]
+mod rollout_quantity_tests {
+    use super::RolloutQuantity;
+
+    #[test]
+    fn a_rollout_quantity_round_trips_through_its_diagnostic_field() {
+        for quantity in [
+            RolloutQuantity::Mean { step: 2, node: 11 },
+            RolloutQuantity::Path { step: 0, node: 3 },
+        ] {
+            let field = format!("bootstrap_se.{}", quantity.key());
+            assert_eq!(RolloutQuantity::from_se_field(&field), Some(quantity), "{field}");
+        }
+        assert_eq!(RolloutQuantity::from_se_field("bootstrap_se.total_change"), None);
+        assert_eq!(RolloutQuantity::from_se_field("replicates_ok"), None);
     }
 }

@@ -1331,7 +1331,7 @@ pub(crate) use discovery_route::{admit, run_discovery};
 pub(crate) mod model_operations;
 mod model_routes;
 
-pub use model_routes::attribution_quantities;
+pub use model_routes::{RolloutQuantity, attribution_quantities};
 pub(crate) use model_routes::{
     AttributionFit, ChangeReading, attribution_quantities_weighted, change_quantities,
     difference_measure, model_quote, run_attribute_with_fit, run_mechanism_change, run_simulate,
