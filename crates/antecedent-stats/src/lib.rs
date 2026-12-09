@@ -71,10 +71,12 @@ pub use ci::{
 };
 #[cfg(test)]
 pub(crate) use cluster::panel_effective_lag;
+#[allow(deprecated, reason = "re-exported until its 4.0 removal")]
+pub use cluster::{MAX_CLUSTER_DIMENSIONS, MAX_MULTIWAY_WORK};
 pub use cluster::{
-    MAX_CLUSTER_DIMENSIONS, MAX_MULTIWAY_WORK, bartlett_weight, cluster_meat_scalar,
-    combine_inclusion_exclusion, effective_nw_lag, few_cluster_t_ratio, intern_cluster_tuples,
-    multiway_subset_masks, multiway_work, newey_west_meat_scalar, panel_hac_meat_scalar,
+    bartlett_weight, cluster_meat_scalar, combine_inclusion_exclusion, effective_nw_lag,
+    few_cluster_t_ratio, intern_cluster_tuples, multiway_subset_masks, multiway_work,
+    newey_west_meat_scalar, panel_hac_meat_scalar,
 };
 pub use covariance::{
     Hc2Coefficient, SandwichKind, coefficient_covariance, coefficient_covariance_in,
@@ -155,12 +157,14 @@ pub use observation::{
     fit_observation_logistic, fit_observation_logistic_admitting,
     gaussian_observation_log_likelihood, kaplan_meier_ipcw, selected_outcome_pseudo_values,
 };
+#[allow(deprecated, reason = "re-exported until its 4.0 removal")]
+pub use propagation_chain::MAX_EXPRESSION_TERMS;
 pub use propagation_chain::{
     ChainError, Coefficient, ColumnSummary, Combine, Decision, Enclosure, Evaluated, ExprTerm,
-    MAX_EXPRESSION_TERMS, PoolOutcome, Preposterior, PreposteriorOutcome, StageOp, StageSpec,
-    UnaryFn, decide, evaluate_columns, evaluate_enclosures, independent_product_table,
-    moment_matched_normal_table, moment_matched_normal_table_with_work_limit, preposterior,
-    shared_row_correlation, summarize, validate_spec, weights_from_log,
+    PoolOutcome, Preposterior, PreposteriorOutcome, StageOp, StageSpec, UnaryFn, decide,
+    evaluate_columns, evaluate_enclosures, independent_product_table, moment_matched_normal_table,
+    moment_matched_normal_table_with_work_limit, preposterior, shared_row_correlation, summarize,
+    validate_spec, weights_from_log,
 };
 pub use propensity::{
     PropensityFit, PropensityWorkspace, fit_propensity, fit_propensity_diagnostic,

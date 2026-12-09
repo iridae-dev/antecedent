@@ -80,7 +80,12 @@ pub const MIN_UPDATE_EFFECTIVE_SIZE: f64 = 10.0;
 /// Level of the normal band a decision verdict is read against.
 pub const DECISION_BAND_LEVEL: f64 = 0.95;
 
-/// Most terms one expression stage may hold: the bound on the evaluation walk of one stage.
+/// Historical count ceiling on the terms of one expression stage. Not enforced: the terms are
+/// charged to the fit work limit of the execution context.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: expression terms are charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const MAX_EXPRESSION_TERMS: usize = 1 << 16;
 
 const CANCEL_STRIDE: usize = 64;
@@ -688,10 +693,11 @@ pub fn validate_spec(n_sources: usize, stages: &[StageSpec]) -> Result<(), Chain
 
 /// Check an expression's stack discipline before any number is formed.
 fn check_expression(terms: &[ExprTerm], arity: usize) -> Result<(), ChainError> {
-    if terms.is_empty() || terms.len() > MAX_EXPRESSION_TERMS {
-        return Err(ChainError::Shape(
-            "an expression holds between one and MAX_EXPRESSION_TERMS terms",
-        ));
+    if terms.is_empty() {
+        return Err(ChainError::Shape("an expression holds at least one term"));
+    }
+    if terms.len() as u64 > antecedent_core::numerical_admission::fit_work_limit() {
+        return Err(ChainError::Shape("an expression's terms exceed the execution fit work limit"));
     }
     let mut depth = 0_usize;
     for term in terms {

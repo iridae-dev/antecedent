@@ -3,9 +3,7 @@
 use crate::quantile::{QuantileRule, equal_tail_interval_sorted};
 use crate::special::normal_ppf;
 
-use super::{
-    CALIBRATION_STATUS, JointLawError, MASS_TOLERANCE, MAX_COMPONENTS, Marginal, require_finite,
-};
+use super::{CALIBRATION_STATUS, JointLawError, MASS_TOLERANCE, Marginal, require_finite};
 
 fn check_level(level: f64) -> Result<(), JointLawError> {
     if level.is_finite() && 0.0 < level && level < 1.0 {
@@ -131,8 +129,8 @@ pub fn marginal_interval_candidate(
 /// non-finite component, or more atoms than [`MAX_MARGINAL_ATOMS`].
 pub fn mixture_marginal(weights: &[f64], components: &[&[f64]]) -> Result<Marginal, JointLawError> {
     let k = weights.len();
-    if k == 0 || k > MAX_COMPONENTS {
-        return Err(JointLawError::Shape("components outside 1..=MAX_COMPONENTS"));
+    if k == 0 {
+        return Err(JointLawError::Shape("a mixture needs at least one component"));
     }
     if components.len() != k {
         return Err(JointLawError::Shape("weights and components differ in count"));

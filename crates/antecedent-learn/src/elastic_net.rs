@@ -20,7 +20,12 @@ pub(crate) struct ElasticNetLearner {
     max_iter: u32,
 }
 
-/// Coordinate-descent sweep budget.
+/// Coordinate-descent sweep ceiling. This is a convergence guard, not a work limit: a sweep
+/// updates every coordinate once, and a fit that has not met its `1e-8` tolerance after this many
+/// sweeps is ill-conditioned (nearly collinear columns under a small penalty). The learner then
+/// refuses the fit as not converged instead of using the iterate, so reaching the ceiling is
+/// reported, never silent. The value is an empirical ceiling well above the sweeps well-posed
+/// problems need.
 const MAX_ITER: u32 = 10_000;
 
 impl ElasticNetLearner {

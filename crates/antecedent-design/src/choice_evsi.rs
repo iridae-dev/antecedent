@@ -14,18 +14,20 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::CausalRng;
+use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_kernels::rng::sample_gamma;
 use antecedent_stats::special::ln_gamma;
 
-/// Largest outcome space the exact EVSI enumerates.
-pub const MAX_EXACT_COMPOSITIONS: u64 = 250_000;
+/// Default largest outcome space the exact EVSI enumerates; the execution context's
+/// [`ExecutionContext::evsi_exact_compositions`] sets it per run.
+pub const MAX_EXACT_COMPOSITIONS: u64 = ExecutionContext::DEFAULT_EVSI_EXACT_COMPOSITIONS;
 
-/// Monte Carlo draws used beyond the enumeration cap.
-pub const MONTE_CARLO_DRAWS: usize = 20_000;
+/// Default Monte Carlo draws used beyond the enumeration; the execution context's
+/// [`ExecutionContext::evsi_monte_carlo_draws`] sets it per run.
+pub const MONTE_CARLO_DRAWS: usize = ExecutionContext::DEFAULT_EVSI_MONTE_CARLO_DRAWS;
 
 /// Historical Monte Carlo study size. Not enforced: a study whose compositions exceed
-/// [`MAX_EXACT_COMPOSITIONS`] is Monte Carlo when the quote fits the execution.
+/// the context's exact-composition limit is Monte Carlo when the quote fits the execution.
 #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub const MAX_MONTE_CARLO_STUDY: u32 = 10_000;
 
@@ -218,6 +220,7 @@ fn monte_carlo_evsi(
     values: &[f64],
     n: u32,
     seed: u64,
+    draws: usize,
     cancelled: &dyn Fn() -> bool,
 ) -> Result<(f64, f64), ChoiceEvsiError> {
     let a0: f64 = alpha.iter().sum();
@@ -226,7 +229,7 @@ fn monte_carlo_evsi(
     let (mut sum, mut sum_sq) = (0.0, 0.0);
     let mut theta = vec![0.0; alpha.len()];
     let mut counts = vec![0.0; alpha.len()];
-    for _ in 0..MONTE_CARLO_DRAWS {
+    for _ in 0..draws {
         if cancelled() {
             return Err(ChoiceEvsiError::Cancelled);
         }
@@ -255,7 +258,7 @@ fn monte_carlo_evsi(
         sum += v;
         sum_sq += v * v;
     }
-    let m = MONTE_CARLO_DRAWS as f64;
+    let m = draws as f64;
     let mean = sum / m;
     let var = ((sum_sq / m) - mean * mean).max(0.0) * m / (m - 1.0);
     Ok((mean, (var / m).sqrt()))
@@ -334,15 +337,17 @@ pub fn rank_studies_with_context(
     let a0: f64 = alpha.iter().sum();
     let zero = vec![0.0; alpha.len()];
     let now = best_value(values, alpha, &zero, a0);
+    let exact_limit = ctx.evsi_exact_compositions();
+    let draws = ctx.evsi_monte_carlo_draws();
     let mut quoted = 0_u64;
     for c in candidates {
         let comps = compositions(c.observations, alpha.len());
-        let candidate_work = if comps <= MAX_EXACT_COMPOSITIONS {
+        let candidate_work = if comps <= exact_limit {
             comps.saturating_mul(alpha.len() as u64)
         } else {
             u64::from(c.observations)
                 .saturating_mul(alpha.len() as u64)
-                .saturating_mul(MONTE_CARLO_DRAWS as u64)
+                .saturating_mul(draws as u64)
         };
         quoted = quoted.saturating_add(candidate_work);
     }
@@ -363,15 +368,15 @@ pub fn rank_studies_with_context(
     for c in candidates {
         let comps = compositions(c.observations, alpha.len());
         let cancelled = || ctx.cancellation.is_cancelled();
-        let (value, se, method) = if comps <= MAX_EXACT_COMPOSITIONS {
+        let (value, se, method) = if comps <= exact_limit {
             (
                 exact_evsi(alpha, values, c.observations, &cancelled)?,
                 0.0,
                 EvsiMethod::Exact { compositions: comps },
             )
         } else {
-            let (v, se) = monte_carlo_evsi(alpha, values, c.observations, seed, &cancelled)?;
-            (v, se, EvsiMethod::MonteCarlo { draws: MONTE_CARLO_DRAWS })
+            let (v, se) = monte_carlo_evsi(alpha, values, c.observations, seed, draws, &cancelled)?;
+            (v, se, EvsiMethod::MonteCarlo { draws })
         };
         if !value.is_finite() || !se.is_finite() || !now.is_finite() || !(value - now).is_finite() {
             return Err(ChoiceEvsiError::Invalid("ranking produced a non-finite value".into()));
@@ -465,8 +470,22 @@ mod tests {
         let alpha = [4.0, 5.0, 3.0];
         let values = [1.0, 1.1, 0.9];
         let exact = exact_evsi(&alpha, &values, 30, &|| false).unwrap();
-        let (mc, se) = monte_carlo_evsi(&alpha, &values, 30, 7, &|| false).unwrap();
+        let (mc, se) =
+            monte_carlo_evsi(&alpha, &values, 30, 7, MONTE_CARLO_DRAWS, &|| false).unwrap();
         assert!(se > 0.0 && (mc - exact).abs() < 4.0 * se, "{mc} vs {exact} ± {se}");
+    }
+
+    #[test]
+    fn the_context_sets_the_exact_limit_and_the_monte_carlo_draws() {
+        let candidates = [StudyCandidate { label: "a".into(), observations: 30, cost: 0.0 }];
+        let alpha = [4.0, 5.0, 3.0];
+        let values = [1.0, 1.1, 0.9];
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        let default = rank_studies(&alpha, &values, &candidates, 7, &ctx).unwrap();
+        assert!(matches!(default[0].method, EvsiMethod::Exact { .. }));
+        let tight = ctx.with_evsi_exact_compositions(1).with_evsi_monte_carlo_draws(500);
+        let sampled = rank_studies(&alpha, &values, &candidates, 7, &tight).unwrap();
+        assert_eq!(sampled[0].method, EvsiMethod::MonteCarlo { draws: 500 });
     }
 
     #[test]

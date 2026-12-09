@@ -6,10 +6,9 @@ use antecedent_core::{CausalRng, ExecutionContext, mix64};
 use super::{
     CoherenceKind, CompositionError, ContrastEstimate, DETAIL_DEPENDENCE_INCOMPLETE,
     DETAIL_DEPENDENCE_INVALID, DETAIL_DEPENDENCE_UNKNOWN, DETAIL_UNKNOWN_VARIABLE, FittedMechanism,
-    MAX_TYPED_DRAWS, MechanismContext, MechanismRole, ParameterDependence,
-    SelectionDiagramDeclaration, TYPED_TRANSPORT_STREAM_DOMAIN, TransportedTypedModel,
-    TypedDisposition, TypedFunctionalUncertainty, UNCERTAINTY_SCOPE, matvec, single,
-    valid_covariance,
+    MechanismContext, MechanismRole, ParameterDependence, SelectionDiagramDeclaration,
+    TYPED_TRANSPORT_STREAM_DOMAIN, TransportedTypedModel, TypedDisposition,
+    TypedFunctionalUncertainty, UNCERTAINTY_SCOPE, matvec, single, valid_covariance,
 };
 
 struct ContrastRun {
@@ -85,8 +84,7 @@ impl TransportedTypedModel {
     ///
     /// # Errors
     /// [`CompositionError::Incoherent`] for an unknown variable or a malformed
-    /// contrast; [`CompositionError::Unsupported`] for a draw count outside
-    /// `1..=`[`MAX_TYPED_DRAWS`]; [`CompositionError::Numerical`] for a
+    /// contrast; [`CompositionError::Unsupported`] for zero draws or draws beyond the execution budgets; [`CompositionError::Numerical`] for a
     /// non-finite draw; [`CompositionError::Cancelled`].
     pub fn mean_contrast(
         &self,
@@ -287,9 +285,22 @@ impl TransportedTypedModel {
         ctx: &ExecutionContext,
         with_gradient: bool,
     ) -> Result<ContrastRun, CompositionError> {
-        if draws == 0 || draws > MAX_TYPED_DRAWS {
+        if draws == 0 {
             return Err(CompositionError::Unsupported {
-                message: format!("draw count {draws} outside 1..={MAX_TYPED_DRAWS}"),
+                message: "a contrast needs at least one draw".into(),
+            });
+        }
+        // Every arm simulates every mechanism once per unit and retains one value per unit.
+        let units = (draws as u128).saturating_mul(contrast.arms.len() as u128);
+        let work = units.saturating_mul(self.mechanisms.len().max(1) as u128);
+        let retained_bytes = units.saturating_mul(8);
+        if work > u128::from(ctx.composition_work_limit())
+            || ctx.memory_limit_bytes().is_some_and(|limit| retained_bytes > u128::from(limit))
+        {
+            return Err(CompositionError::Unsupported {
+                message: format!(
+                    "{draws} draws exceed the execution composition work limit or memory limit"
+                ),
             });
         }
         if contrast.arms.is_empty() || contrast.arms.iter().any(|a| !a.weight.is_finite()) {

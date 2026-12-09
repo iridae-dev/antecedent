@@ -80,7 +80,10 @@ use crate::transport::{TransportFormula, TransportIdentification, TransportIdent
 pub const DISCOVERED_TRANSPORT_REASON: &str =
     antecedent_core::reason_code!("discovered_structure_unresolved");
 
-/// Default bound on enumerated members.
+/// Default of the declared bound on enumerated members. It is a caller-set search limit, not a
+/// hard ceiling: `member_bound` of a request raises or lowers it, the enumeration is charged to
+/// the context's search budget and memory limit, and a class beyond it is refused with
+/// `discovered_transport.class_too_large` rather than silently truncated.
 pub const DEFAULT_ENVELOPE_MEMBER_BOUND: usize = 256;
 
 /// Assumptions under which the true graph is a member of the enumerated class. The envelope

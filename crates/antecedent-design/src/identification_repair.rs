@@ -60,8 +60,17 @@ mod sensitivity;
 pub use hedge::HedgeRepairFamily;
 pub use sensitivity::{SensitivityFinding, SensitivityMethod, SensitivityRepairFamily};
 
-/// Most candidate mediator sets or instruments one search collects.
-const MAX_CANDIDATES: usize = 4096;
+/// Recursion-call equivalents the general-ID work limit grants each collected candidate: the
+/// search verifies every candidate against the graph before it is kept.
+const CALLS_PER_CANDIDATE: u64 = 256;
+
+/// Most candidate mediator sets or instruments one search collects: the context's general-ID
+/// work limit over [`CALLS_PER_CANDIDATE`], which is 4096 at the default limit of `2^20` calls.
+/// A search that reaches it reports itself bounded rather than complete.
+fn max_candidates() -> usize {
+    usize::try_from(antecedent_core::numerical_admission::id_work_limit() / CALLS_PER_CANDIDATE)
+        .unwrap_or(usize::MAX)
+}
 /// Mediator subsets the front-door search may enumerate: the work budget that sets how deep it
 /// goes.
 const MEDIATOR_SEARCH_SUBSETS: u128 = 1 << 20;
@@ -530,7 +539,7 @@ impl Route {
             Self::FrontDoor => {
                 let identifier = FrontDoorIdentifier {
                     config: FrontDoorSearchConfig {
-                        max_results: MAX_CANDIDATES,
+                        max_results: max_candidates(),
                         max_mediator_set_size: max_mediator_set_size(failure.dag.node_count()),
                     },
                 };
@@ -552,7 +561,7 @@ impl Route {
             }
             Self::Instrument => {
                 let identifier = InstrumentalVariableIdentifier {
-                    config: InstrumentSearchConfig { max_results: MAX_CANDIDATES },
+                    config: InstrumentSearchConfig { max_results: max_candidates() },
                 };
                 let prepared = identifier.prepare(&failure.dag).map_err(|e| e.to_string())?;
                 let result = identifier

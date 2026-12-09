@@ -39,7 +39,10 @@ use crate::common::admit_cells;
 use crate::target_native::RefutationTarget;
 
 /// Largest dynamic-program work (`pairs × Σ doubled ranks` table updates) for which the
-/// upper-bound distribution is computed exactly; about 460 untied pairs.
+/// upper-bound distribution is computed exactly; beyond it the normal approximation is used and
+/// reported. With no ties the doubled ranks sum to `n (n + 1)`, so the work is about `n^3` and
+/// `10^8` updates is `n` near 460 untied pairs. This is the switch between two reported methods,
+/// not a refusal.
 pub const EXACT_WORK_LIMIT: u64 = 100_000_000;
 
 /// Default grid of `Γ` values probed by [`signed_rank_sensitivity`].

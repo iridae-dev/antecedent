@@ -17,8 +17,17 @@ use super::{
     CounterfactualIdDerivation, CounterfactualIdShape, ExprId, ExprNode, HashMap, VariableId,
 };
 
+/// Recursion-call equivalents one expanded product costs: its entries are cloned and compared
+/// pairwise, so the products a numerator may expand into are the context's general-ID work limit
+/// divided by this. At the default limit of `2^20` calls that is the 4096 products the analysis
+/// has always admitted before it declines to decide.
+const CALLS_PER_PRODUCT: u64 = 256;
+
 /// Most products a numerator is expanded into before the analysis declines to decide.
-const PRODUCT_CAP: usize = 4096;
+fn product_limit() -> usize {
+    usize::try_from(antecedent_core::numerical_admission::id_work_limit() / CALLS_PER_PRODUCT)
+        .unwrap_or(usize::MAX)
+}
 
 /// A level an entry reads: a literal level (IEEE bits) or a symbol a sum binds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -204,9 +213,9 @@ fn level_of(value: CfValue) -> Level {
     }
 }
 
-/// Every product of one product of `left` and one of `right`, or `None` past the cap.
+/// Every product of one product of `left` and one of `right`, or `None` past the product limit.
 fn multiply(left: &[Product], right: &[Product]) -> Option<Vec<Product>> {
-    if left.len().checked_mul(right.len())? > PRODUCT_CAP {
+    if left.len().checked_mul(right.len())? > product_limit() {
         return None;
     }
     Some(

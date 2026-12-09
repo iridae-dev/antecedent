@@ -1,10 +1,9 @@
 //! Fit and refit typed mechanisms to observed columns.
 
 use super::{
-    BTreeMap, BTreeSet, FittedMechanism, MAX_EXPRESSION_PARAMETERS, MAX_POLYNOMIAL_DEGREE,
-    MAX_TYPED_PARENTS, MeanSpec, MechanismContext, MechanismProvenance, MechanismSpec,
-    MechanismTape, ResponseFamily, TypedFitError, invert_square, logistic, polynomial_width,
-    scale_dim, softplus,
+    BTreeMap, BTreeSet, FittedMechanism, MAX_EXPRESSION_PARAMETERS, MeanSpec, MechanismContext,
+    MechanismProvenance, MechanismSpec, MechanismTape, ResponseFamily, TypedFitError,
+    invert_square, logistic, polynomial_width, scale_dim, softplus,
 };
 
 #[derive(Clone, Copy)]
@@ -240,15 +239,10 @@ fn validate_spec(spec: &MechanismSpec) -> Result<Option<MechanismTape>, TypedFit
             "parents must be distinct, non-blank and not the variable itself".into(),
         ));
     }
-    if spec.parents.len() > MAX_TYPED_PARENTS {
-        return Err(TypedFitError::Spec(format!("more than {MAX_TYPED_PARENTS} parents")));
-    }
     match &spec.mean {
         MeanSpec::Polynomial { degree, .. } => {
-            if *degree == 0 || *degree > MAX_POLYNOMIAL_DEGREE {
-                return Err(TypedFitError::Spec(format!(
-                    "polynomial degree outside 1..={MAX_POLYNOMIAL_DEGREE}"
-                )));
+            if *degree == 0 {
+                return Err(TypedFitError::Spec("a polynomial mean has degree at least 1".into()));
             }
             Ok(None)
         }
@@ -375,6 +369,14 @@ pub fn fit_mechanism_polled(
         MeanSpec::Expression { start, .. } => start.len(),
     };
     let total_dim = mean_dim + scale_dim(spec.family, p);
+    // One scoring pass accumulates an information matrix over every row: `n * k^2` operations.
+    let pass_work =
+        (n as u128).saturating_mul((total_dim as u128).saturating_mul(total_dim as u128));
+    if pass_work > u128::from(antecedent_core::numerical_admission::fit_work_limit()) {
+        return Err(TypedFitError::Data(format!(
+            "{n} rows and {total_dim} parameters exceed the execution fit work limit"
+        )));
+    }
     if n < total_dim + 2 {
         return Err(TypedFitError::Data(format!(
             "{n} rows cannot identify {total_dim} parameters"

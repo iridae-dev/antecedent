@@ -82,11 +82,6 @@ pub(crate) use statements::*;
 #[allow(clippy::wildcard_imports, reason = "the parts of this module")]
 use structural::*;
 
-/// Historical count of rival-structure choices. Not enforced: the product is quoted
-/// against the execution, and a product the execution cannot hold leaves possibly-best
-/// unanswered.
-#[allow(dead_code, reason = "historical ceiling, kept as the record of the old cap")]
-const MAX_STRUCTURE_CHOICES: usize = 4096;
 /// Draws of the draw share examined between two reads of the cancellation token.
 const DRAWS_PER_CHECK: usize = 1024;
 

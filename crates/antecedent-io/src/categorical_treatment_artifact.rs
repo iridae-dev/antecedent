@@ -101,8 +101,7 @@ use crate::artifact_codec::CanonicalSize;
 #[cfg(test)]
 use crate::vector_treatment_artifact::AdjustmentColumnRequest;
 use crate::vector_treatment_artifact::{
-    CoefficientWire, VECTOR_TREATMENT_ADJUSTMENT_CAVEAT, VECTOR_TREATMENT_MAX_ADJUSTMENT, WaldWire,
-    bytes_to_reals, reals_to_bytes,
+    CoefficientWire, VECTOR_TREATMENT_ADJUSTMENT_CAVEAT, WaldWire, bytes_to_reals, reals_to_bytes,
 };
 use crate::width::lossless_u64;
 
@@ -127,7 +126,11 @@ pub const MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Most rows a legacy robust-covariance `rows` replay artifact may carry. Sealing no longer
 /// embeds rows, so this bounds only the consumption of artifacts that already do.
 pub const CATEGORICAL_HC_ROW_CAP: usize = 4096;
-/// Most declared levels an artifact may carry.
+/// Historical ceiling on the declared levels of an artifact.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the declared levels and contrasts are charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const CATEGORICAL_MAX_LEVELS: usize = 256;
 /// Standing caveat: inference is asymptotic and its calibration is `not_measured`.
 pub const CATEGORICAL_INFERENCE_CAVEAT: &str = "every p-value is an asymptotic Wald, Holm or chi-square value whose calibration is not_measured; no coverage claim is made and no interval is produced";
@@ -884,17 +887,16 @@ struct Computed {
     numbers: Vec<f64>,
 }
 
-fn check_decl(decl: &Decl) -> Result<(), CategoricalTreatmentArtifactError> {
-    if decl.spec.declared_levels.len() > CATEGORICAL_MAX_LEVELS {
-        return Err(CategoricalTreatmentArtifactError::LimitsExceeded("levels"));
-    }
-    if decl.adjustment.len() > VECTOR_TREATMENT_MAX_ADJUSTMENT {
-        return Err(CategoricalTreatmentArtifactError::LimitsExceeded("adjustment columns"));
-    }
-    if decl.spec.pairwise.len() > CATEGORICAL_MAX_LEVELS * CATEGORICAL_MAX_LEVELS {
-        return Err(CategoricalTreatmentArtifactError::LimitsExceeded("pairwise contrasts"));
-    }
-    Ok(())
+/// Charge the dense work of a declaration (the replay work units below) to the fit work limit of
+/// `ctx`; the levels, adjustment columns and pairwise contrasts it declares set that work.
+fn admit_decl_work(
+    decl: &Decl,
+    ctx: &ExecutionContext,
+) -> Result<(), CategoricalTreatmentArtifactError> {
+    let limit = usize::try_from(ctx.fit_work_limit()).unwrap_or(usize::MAX);
+    categorical_replay_work(decl, "summary", false)
+        .admit(limit)
+        .map_err(|_| CategoricalTreatmentArtifactError::LimitsExceeded("fit work"))
 }
 
 // Structural planning units account for major dense replay operations, including the
@@ -993,7 +995,6 @@ fn compute(
     replay: &Replay,
     data_digest: Option<&str>,
 ) -> Result<Computed, CategoricalTreatmentArtifactError> {
-    check_decl(decl)?;
     let spec = spec_of(&decl.spec)?;
     let fit = match replay {
         Replay::Summary(summary) => {
@@ -1259,7 +1260,7 @@ impl CategoricalTreatmentArtifact {
             spec: request.spec.clone(),
             declared: None,
         };
-        check_decl(&decl)?;
+        admit_decl_work(&decl, ctx)?;
         admit_regression(BUDGET, decl.n_rows, decl.columns(), ctx).map_err(budget_refusal)?;
         let input = CategoricalTreatmentInput {
             outcome: Cow::Borrowed(&request.outcome),
@@ -1587,7 +1588,7 @@ impl CategoricalTreatmentArtifact {
             (meta.caveats == standing_caveats(), "caveats"),
         ])?;
         let decl = Decl::from_meta(&meta)?;
-        check_decl(&decl)?;
+        admit_decl_work(&decl, ctx)?;
         categorical_replay_work(&decl, &meta.replay, meta.posterior.is_some())
             .admit(max_replay_operations)
             .map_err(|_| CategoricalTreatmentArtifactError::LimitsExceeded("replay operations"))?;

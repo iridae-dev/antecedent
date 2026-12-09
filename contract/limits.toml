@@ -1122,13 +1122,6 @@ guard = { path = "crates/antecedent-stats/src/joint_law/marginal.rs", pattern = 
 refusal = { path = "crates/antecedent-stats/src/joint_law/marginal.rs", pattern = "> MAX_LATTICE_CHECKS \\{\\s*return Err\\(" }
 
 [[bound]]
-record = "propagation_chain.joint_law_linear_moments"
-key = "max_terms"
-implementation = [{ path = "crates/antecedent-stats/src/joint_law.rs", constant = "MAX_COMPONENTS" }]
-guard = { path = "crates/antecedent-stats/src/joint_law.rs", pattern = "k > MAX_COMPONENTS" }
-refusal = { path = "crates/antecedent-stats/src/joint_law.rs", pattern = "k > MAX_COMPONENTS \\{\\s*return Err\\(" }
-
-[[bound]]
 record = "propagation_chain.joint_law_aligned_functional"
 key = "max_draws"
 implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_DRAWS" }]

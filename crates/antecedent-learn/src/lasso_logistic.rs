@@ -31,13 +31,21 @@ use crate::design::{DesignView, TargetView};
 use crate::error::LearnError;
 use crate::learner::{FittedPredictor, LearnerCapabilities, LearnerFactory, PredictionTask};
 
-/// Proximal-Newton outer iterations.
+/// Proximal-Newton outer iterations. A convergence guard, not a work limit: the iteration
+/// converges in tens of steps on a well-posed problem, and a fit that has not met its optimality
+/// conditions after this many is refused with a typed error naming the count (separable or
+/// ill-conditioned data), never returned as an estimate.
 const MAX_NEWTON: usize = 200;
 
-/// Coordinate-descent sweeps per outer iteration.
+/// Coordinate-descent sweeps per outer iteration: a convergence guard on the inner solve, not a
+/// work limit. An inner solve that exhausts it hands its iterate back to the outer iteration,
+/// whose optimality check then decides; a fit that never meets it is refused (see
+/// [`MAX_NEWTON`]).
 const MAX_SWEEPS: usize = 2_000;
 
-/// Step halvings of the backtracking line search.
+/// Step halvings of the backtracking line search: after 40 halvings the trial step is `2^-40`
+/// (about `9e-13`) of the proximal-Newton step, so a further halving changes the iterate by less
+/// than the solver tolerance and cannot produce a sufficient decrease.
 const MAX_HALVINGS: usize = 40;
 
 /// Share of the model-predicted decrease a step must realize (Armijo constant).

@@ -316,7 +316,9 @@ fn declared_levels(
 /// A symbolic coordinate the evaluation request binds (a queried treatment)
 /// cites every level the catalog supplies, and a request at an unsupplied level
 /// is refused at evaluation. A symbolic coordinate an enclosing summation binds
-/// needs a regime for every declared level, since every summand is evaluated.
+/// needs a regime for every declared level, since every summand is evaluated; the worlds that
+/// enumerates (a cartesian product of declared levels) are charged to the context's general-ID
+/// work limit.
 fn bind_leaf(
     catalog: &EvidenceCatalog,
     population: &str,
@@ -374,7 +376,9 @@ fn bind_leaf(
                 )
             })?
         };
-        if worlds.len().saturating_mul(levels.len()) > MAX_BOUND_WORLDS {
+        if worlds.len().saturating_mul(levels.len()) as u64
+            > antecedent_core::numerical_admission::id_work_limit()
+        {
             return Err(IdentificationError::budget(IdentificationBudget::ZTransport));
         }
         worlds = worlds
@@ -407,9 +411,6 @@ fn bind_leaf(
     }
     Ok(LeafBinding::PerWorld(regimes))
 }
-
-/// Most worlds one symbolic leaf binding enumerates (a cartesian product of declared levels).
-const MAX_BOUND_WORLDS: usize = 65_536;
 
 pub(crate) fn bind_recursive_expression(
     id: ExprId,

@@ -139,7 +139,10 @@ impl PartialEq for AdmittedBlock {
 
 /// Retired width cap, no longer read: the Gram matrix is quadratic in the width and is checked
 /// against the workflow's memory limit instead (see [`LinearOlsSuffStats::new`]).
-#[deprecated(note = "no longer enforced: the block is admitted against the memory limit")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the block is admitted against the memory limit; removed in 4.0"
+)]
 pub const MAX_OLS_COLUMNS: usize = 4096;
 
 impl LinearOlsSuffStats {

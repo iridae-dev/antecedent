@@ -728,12 +728,29 @@ thread_local! {
     };
 }
 
-/// Cached design-level fits, most recently used first: at most this many
-/// designs, and at most `FIT_CACHE_MAX_ELEMENTS` retained `f64` values across
-/// them (the cache keeps each design's rows alive to verify a hit by content,
-/// so large designs evict older entries; an oversized fit is used without retention).
+/// Cached design-level fits, most recently used first. The cache is process-wide and only
+/// reuses work; refusing to retain a fit never changes a result, so these are retention
+/// policy, not admission limits.
+///
+/// At most this many designs are kept: a hit is found by a linear scan that compares hashes
+/// before rows, so the count bounds that scan, and 16 covers the handful of designs one batch
+/// refits.
 const FIT_CACHE_CAPACITY: usize = 16;
-const FIT_CACHE_MAX_ELEMENTS: usize = 1 << 21;
+
+/// Retained `f64` values across the cached designs when the active execution context sets no
+/// memory limit (16 MiB). The cache keeps each design's rows alive to verify a hit by content,
+/// so large designs evict older entries; an oversized fit is used without retention. With a
+/// context memory limit the ceiling is that many bytes of `f64` values.
+const DEFAULT_FIT_CACHE_ELEMENTS: usize = 1 << 21;
+
+/// Retained-element ceiling of the fit cache: the active context's memory limit expressed in
+/// `f64` values, else the default.
+fn fit_cache_max_elements() -> usize {
+    antecedent_core::numerical_admission::memory_limit_bytes()
+        .map_or(DEFAULT_FIT_CACHE_ELEMENTS, |bytes| {
+            usize::try_from(bytes / 8).unwrap_or(usize::MAX)
+        })
+}
 
 struct CachedFit {
     n: usize,
@@ -813,7 +830,8 @@ fn residual_fit(
         outcome: Arc::clone(&design.outcome),
         fit: Arc::clone(&fit),
     };
-    if entry.retained_elements() > FIT_CACHE_MAX_ELEMENTS {
+    let max_elements = fit_cache_max_elements();
+    if entry.retained_elements() > max_elements {
         return Ok(fit);
     }
     let mut cache = FIT_CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -825,7 +843,7 @@ fn residual_fit(
     });
     cache.truncate(FIT_CACHE_CAPACITY);
     let mut total = cache.iter().map(CachedFit::retained_elements).fold(0, usize::saturating_add);
-    while total > FIT_CACHE_MAX_ELEMENTS {
+    while total > max_elements {
         let Some(evicted) = cache.pop() else { break };
         total = total.saturating_sub(evicted.retained_elements());
     }
@@ -2027,7 +2045,7 @@ mod tests {
         // reads only the declared n*p design, so this exercises retention without
         // a large numerical fit.
         let mut padded = d.matrix.to_vec();
-        padded.resize(FIT_CACHE_MAX_ELEMENTS + 1, 0.0);
+        padded.resize(DEFAULT_FIT_CACHE_ELEMENTS + 1, 0.0);
         d.matrix = padded.into();
         let first = residual_fit(&d, ResidualFitReuse::ProcessMemo).unwrap();
         let second = residual_fit(&d, ResidualFitReuse::ProcessMemo).unwrap();
@@ -2038,7 +2056,8 @@ mod tests {
         let held = FIT_CACHE.lock().unwrap();
         assert!(held.iter().all(|entry| !Arc::ptr_eq(&entry.matrix, &d.matrix)));
         assert!(
-            held.iter().map(CachedFit::retained_elements).sum::<usize>() <= FIT_CACHE_MAX_ELEMENTS
+            held.iter().map(CachedFit::retained_elements).sum::<usize>()
+                <= DEFAULT_FIT_CACHE_ELEMENTS
         );
     }
 

@@ -82,6 +82,10 @@ pub struct ExecutionContext {
     pub(super) exact_fit_work_limit: Option<u64>,
     /// Explicit ceiling on the recursive calls of one general-ID identification.
     pub(super) id_work_limit: Option<u64>,
+    /// Explicit largest outcome space the exact value-of-information enumeration covers.
+    pub(super) evsi_exact_compositions: Option<u64>,
+    /// Explicit Monte Carlo draws of a value-of-information estimate beyond that enumeration.
+    pub(super) evsi_monte_carlo_draws: Option<usize>,
     pub(super) temporal_materialization_limits: Option<crate::TemporalMaterializationLimits>,
     pub(super) randomization_test_limits: Option<RandomizationTestLimits>,
     /// What a development build ran although a route was `not_supported`. Shared by every
@@ -306,6 +310,46 @@ impl ExecutionContext {
         self.id_work_limit.unwrap_or(Self::DEFAULT_ID_WORK_LIMIT)
     }
 
+    /// Default largest outcome space (multinomial compositions of a study) the exact
+    /// value-of-information enumeration covers before it estimates by Monte Carlo.
+    pub const DEFAULT_EVSI_EXACT_COMPOSITIONS: u64 = 250_000;
+
+    /// This context with the exact value-of-information enumeration extended or shortened to
+    /// `compositions` outcomes. A study with more compositions is estimated by Monte Carlo and
+    /// reports its standard error; raising it keeps larger studies exact at the cost of
+    /// enumerating them.
+    #[must_use]
+    pub fn with_evsi_exact_compositions(&self, compositions: u64) -> Self {
+        let mut scoped = self.clone();
+        scoped.evsi_exact_compositions = Some(compositions);
+        scoped
+    }
+
+    /// Largest outcome space the exact value-of-information enumeration covers in this execution.
+    #[must_use]
+    pub fn evsi_exact_compositions(&self) -> u64 {
+        self.evsi_exact_compositions.unwrap_or(Self::DEFAULT_EVSI_EXACT_COMPOSITIONS)
+    }
+
+    /// Default Monte Carlo draws of a value-of-information estimate.
+    pub const DEFAULT_EVSI_MONTE_CARLO_DRAWS: usize = 20_000;
+
+    /// This context with `draws` Monte Carlo draws for a value-of-information estimate whose
+    /// study exceeds the exact enumeration. The estimate reports its standard error, which
+    /// falls with the square root of the draws. At least two draws are used.
+    #[must_use]
+    pub fn with_evsi_monte_carlo_draws(&self, draws: usize) -> Self {
+        let mut scoped = self.clone();
+        scoped.evsi_monte_carlo_draws = Some(draws.max(2));
+        scoped
+    }
+
+    /// Monte Carlo draws of a value-of-information estimate in this execution.
+    #[must_use]
+    pub fn evsi_monte_carlo_draws(&self) -> usize {
+        self.evsi_monte_carlo_draws.unwrap_or(Self::DEFAULT_EVSI_MONTE_CARLO_DRAWS)
+    }
+
     /// The pulse extrapolation bound a context carries unless one is set: the active level of a
     /// pulse may lie at most this many observed treatment ranges beyond the observed interval.
     pub const DEFAULT_PULSE_EXTRAPOLATION_RANGES: f64 = 10.0;
@@ -379,6 +423,8 @@ impl ExecutionContext {
             fit_work_limit: None,
             exact_fit_work_limit: None,
             id_work_limit: None,
+            evsi_exact_compositions: None,
+            evsi_monte_carlo_draws: None,
             temporal_materialization_limits: None,
             randomization_test_limits: None,
             would_refuse: Arc::default(),
@@ -444,6 +490,8 @@ impl ExecutionContext {
             fit_work_limit: None,
             exact_fit_work_limit: None,
             id_work_limit: None,
+            evsi_exact_compositions: None,
+            evsi_monte_carlo_draws: None,
             temporal_materialization_limits: None,
             randomization_test_limits: None,
             would_refuse: Arc::default(),
@@ -656,6 +704,8 @@ impl core::fmt::Debug for ExecutionContext {
             .field("fit_work_limit", &self.fit_work_limit)
             .field("exact_fit_work_limit", &self.exact_fit_work_limit)
             .field("id_work_limit", &self.id_work_limit)
+            .field("evsi_exact_compositions", &self.evsi_exact_compositions)
+            .field("evsi_monte_carlo_draws", &self.evsi_monte_carlo_draws)
             .field("temporal_materialization_limits", &self.temporal_materialization_limits)
             .field("randomization_test_limits", &self.randomization_test_limits)
             .field("admission", &self.admission())

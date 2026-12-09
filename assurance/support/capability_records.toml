@@ -17891,7 +17891,7 @@ compatibility = "Additive. No existing claim, artifact, route or reason code cha
 search = false
 prerequisite_records = ["propagation_chain.joint_distribution_moments", "evidence_ledger.overlap_accounting"]
 prerequisite_reason = "Uses the distribution artifact's alignment declaration and the evidence ledger's shared-evidence accounting for who shares evidence; no interval or coverage statement is inherited."
-bounds = { max_terms = 256, cancellation = true }
+bounds = { max_terms = "charged to ExecutionContext.fit_work_limit", cancellation = true }
 surface_rust = ["crates/antecedent/src/analysis/joint_law_propagation.rs"]
 surface_values = ["JointLawPropagationRefusal", "PropagationDraws", "MomentInput", "MixtureComponent", "LinearDependence", "CorrelationRangeSummary", "PropagationClaim", "EnvelopeQueryWire", "MarginalWire", "ValueFunctional", "EnvelopeQuery", "ConsumedJointLawPropagation", "ComposedInterval", "ExceedanceQuery", "MixtureDraws"]
 surface_exports = ["python/antecedent/joint_law_propagation.py"]
