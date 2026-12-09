@@ -1,5 +1,5 @@
 {
-  "scope": "Retained generator, locked environment, declared case inputs and the executing assertion of the DR-learner route against EconML 0.17.1 LinearDRLearner: the fitted CATE at every row, its HC0 standard error and the pointwise interval at levels 0.9, 0.95 and 0.99 (const_marginal_effect_interval and effect_interval), on four finite tables of 50 to 90 rows with the folds passed as the cross-fitting splits. Not a verification of a flexible final stage, a penalised learner, the declared population interval or sampling weights.",
+  "scope": "Retained generator, locked environment, declared case inputs and the executing assertion of the DR-learner route against EconML 0.17.1 LinearDRLearner: the fitted CATE at every row, its HC0 standard error and the pointwise interval at levels 0.9, 0.95 and 0.99 (const_marginal_effect_interval and effect_interval), on four finite tables of 50 to 90 rows with the folds passed as the cross-fitting splits. Not a verification of a flexible final stage, a penalised learner, the declared population interval or sampling weights. The folds are the ones the study entry assigns at execution seed 11 under its documented seeded, arm-stratified fold rule: the generator reproduces that rule from the table and the seed, the library is given exactly those folds, and the executing assertion first checks that the folds the entry reports equal the recorded ones before comparing any output.",
   "independence_basis": "The retained generator builds every reference value through the public LinearDRLearner fit, const_marginal_effect, const_marginal_effect_inference, const_marginal_effect_interval, effect_interval and ate calls, with StatsModelsInferenceDiscrete(cov_type=HC0), an unpenalised logistic propensity and a per-arm ordinary-least-squares regression (the only code written for the reference, ArmOLS, a thin wrapper that fits scikit-learn LinearRegression in each treatment arm), on inputs read from the repository's frozen hand-reference tables. It imports no Antecedent code and runs no product route. The product values come from the executing assertion, which reads the recorded outputs and never runs the library. The recorded CATE, standard errors and intervals were also compared with the independent 60-digit hand references of the same tables and agree to about 2e-15, and effect_interval equals const_marginal_effect_interval exactly.",
   "historical_exposure": "The reference outputs were produced by running the released package once, at authoring, on inputs fixed beforehand; the author had no access to the package source beyond its public documentation and did not copy it. Historical exposure of the package authors to this repository is not applicable. The case inputs are the repository's own deterministic hand-reference tables; the product was not run to produce any recorded value.",
   "redistribution": "The generator and the deterministic inputs are repository-authored (MIT OR Apache-2.0). The recorded outputs are numerical results of public API calls and contain no upstream source or tests. EconML (MIT), scikit-learn (BSD-3-Clause), statsmodels (BSD-3-Clause) and their dependencies are installed once into an isolated locked environment outside the repository, product and ordinary CI; their license files are linked.",
@@ -14,7 +14,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/estimate/econml_dr_pointwise/reference.py",
-      "sha256": "a4c1c73cd275073552c88988a323a6225ba8ea555c6637ac7b2c0ec37f3e3777"
+      "sha256": "969978d11bd858dafc1d32820cdbeae8f9a86165e51dd38a4a311253e9536b1b"
     },
     {
       "role": "environment_lock",
@@ -33,15 +33,15 @@
         "const DOUBLEML",
         "const ECONML",
         "fn close",
+        "fn entry_folds",
         "fn floats",
         "fn folds",
         "fn overlap",
-        "fn problem",
         "fn the_dr_learner_matches_econml_cate_standard_errors_and_pointwise_intervals",
-        "type Prepared"
+        "fn through_the_entry"
       ],
-      "sha256": "3cc1b6c093e3762d6f26fef782977dc3a2b406c247019838b05cc1f100d8d0b9"
+      "sha256": "b6d3d6ff3bcad58bfa744b8b1a92110a925cb837791f1201a26b360779dd461e"
     }
   ],
-  "fixture_payload_sha256": "28a0e2383fa7e25c2532f0a93869921e1def70c5533ef63ad7afa6a821c6aee6"
+  "fixture_payload_sha256": "f948aef4aa26bd91c6de088363d38fb65d6e9ba41333827247155aef82b56789"
 }

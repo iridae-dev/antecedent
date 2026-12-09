@@ -4,8 +4,8 @@
 # ///
 """Retained black-box run of DoubleML's interactive regression model and partially linear model.
 
-Each case fixes the data, the number of folds, the assignment of every row to a fold and the
-propensity clip.  The fold assignment is passed to DoubleML through its external sample
+Each case fixes the data, the number of folds, the assignment of every row to a fold (the
+product's documented seeded fold rule, `fold_plan`, at the recorded seed) and the propensity clip.  The fold assignment is passed to DoubleML through its external sample
 splitting, so the library cross-fits on exactly the folds the product is given.  The learners are
 the ones the product's route uses: ordinary least squares with an intercept for the outcome
 regressions (one per treatment arm for the interactive model, all rows for the partially linear
@@ -19,9 +19,9 @@ divides the same sum by n - 1 (its standard errors are therefore larger by sqrt(
 the fixture records n so that the comparison applies that factor explicitly.
 
   uv run --frozen --script reference.py --check [--self-test]
-  uv run --frozen --script reference.py --write --inputs TABLE.json   # authoring only
+  uv run --frozen --script reference.py --write --inputs TABLE.json [--seed 11]   # authoring only
 
-`--write` takes the case inputs (data, folds, clip) from the repository's frozen hand-reference
+`--write` takes the case inputs (data, clip) from the repository's frozen hand-reference
 table named by --inputs and records every DoubleML output once; `--check` reads the inputs back from expected.json
 and compares a fresh run with the recorded outputs.  No product code is imported or run.
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -46,6 +46,44 @@ LEVELS = (0.95, 0.9)
 RTOL = 1e-9
 PINS = {"doubleml": "0.11.5", "scikit-learn": "1.9.1"}
 ORACLE_SCRIPT = "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py"
+
+
+MASK = (1 << 64) - 1
+GOLDEN = 0x9E3779B97F4A7C15
+GAMMA = 0xD1B54A32D192ED03
+
+
+def _splitmix(state: list[int]) -> int:
+    state[0] = (state[0] + GOLDEN) & MASK
+    z = state[0]
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & MASK
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & MASK
+    return z ^ (z >> 31)
+
+
+def fold_plan(treatment: list[float], folds: int, seed: int) -> list[int]:
+    """The cross-fitting fold of every row under the product's documented fold rule.
+
+    Each row is its own unit, in row order.  Units are grouped by arm (stratum 0 control,
+    1 treated), each group in ascending unit order is shuffled by a Fisher-Yates pass drawn
+    from a SplitMix64 stream seeded `seed ^ ((stratum + 1) * GAMMA)` (state `seed' ^ GOLDEN`,
+    draw = top 53 bits of an output scaled by 2^-53, swap target
+    floor(draw * (i + 1)) for i from the last index down to 1), and the shuffled units are dealt
+    to folds by one round-robin counter running across the strata in ascending order.
+    """
+    fold_of = {}
+    counter = 0
+    for stratum in (0, 1):
+        members = [i for i, t in enumerate(treatment) if (t > 0.5) == bool(stratum)]
+        state = [(seed ^ (((stratum + 1) * GAMMA) & MASK)) ^ GOLDEN]
+        for i in range(len(members) - 1, 0, -1):
+            draw = (_splitmix(state) >> 11) * 2.0**-53
+            j = min(int(draw * (i + 1)), i)
+            members[i], members[j] = members[j], members[i]
+        for unit in members:
+            fold_of[unit] = counter % folds
+            counter += 1
+    return [fold_of[i] for i in range(len(treatment))]
 
 
 def logistic() -> LogisticRegression:
@@ -103,18 +141,18 @@ def run(case: dict) -> dict:
     return out
 
 
-def write(inputs: Path) -> int:
+def write(inputs: Path, seed: int) -> int:
     if (HERE / "expected.json").exists():
         raise SystemExit("expected.json is recorded once; remove it to author a new recording")
     source = json.loads(inputs.read_text(encoding="utf-8"))
     cases = []
     for name in CASES:
         case = next(c for c in source["cases"] if c["name"] == name)
-        record = {
-            key: case[key] for key in ("name", "t", "y", "x", "folds", "k", "clip")
-        }
+        record = {key: case[key] for key in ("name", "t", "y", "x", "k", "clip")}
+        record["fold_seed"] = seed
+        record["folds"] = fold_plan(case["t"], int(case["k"]), seed)
         record["n"] = len(case["t"])
-        record.update(run(case))
+        record.update(run(record))
         cases.append(record)
     document = {
         "tolerance_class": "StableFloat",
@@ -193,12 +231,13 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--seed", type=int, default=11, help="execution seed of the product run whose folds are used")
     parser.add_argument("--inputs", type=Path, help="frozen hand-reference table read by --write")
     args = parser.parse_args()
     if args.write:
         if args.inputs is None:
             parser.error("--write needs --inputs")
-        return write(args.inputs)
+        return write(args.inputs, args.seed)
     return check(args.self_test)
 
 

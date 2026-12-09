@@ -1,5 +1,5 @@
 {
-  "scope": "Retained generator, locked environment, declared case inputs and the executing assertion of the cross-fitted AIPW and DML routes against DoubleML 0.11.5 DoubleMLIRM (score ATE) and DoubleMLPLR (score partialling out): the estimate, its standard error and the confidence interval at levels 0.95 and 0.9, on four finite tables of 24 to 80 rows with the fold of every row passed through DoubleML's external sample splitting. Not a verification of every learner, the clipped or trimmed population route, cluster folds or the declared population interval.",
+  "scope": "Retained generator, locked environment, declared case inputs and the executing assertion of the cross-fitted AIPW and DML routes against DoubleML 0.11.5 DoubleMLIRM (score ATE) and DoubleMLPLR (score partialling out): the estimate, its standard error and the confidence interval at levels 0.95 and 0.9, on four finite tables of 24 to 80 rows with the fold of every row passed through DoubleML's external sample splitting. Not a verification of every learner, the clipped or trimmed population route, cluster folds or the declared population interval. The folds are the ones the study entry assigns at execution seed 11 under its documented seeded, arm-stratified fold rule: the generator reproduces that rule from the table and the seed, the library is given exactly those folds, and the executing assertion first checks that the folds the entry reports equal the recorded ones before comparing any output.",
   "independence_basis": "The retained generator builds every reference value through the public DoubleMLData, DoubleMLIRM, DoubleMLPLR, set_sample_splitting, fit, coef, se and confint calls with scikit-learn LinearRegression and an unpenalised LogisticRegression as the nuisances, on inputs read from the repository's frozen hand-reference tables. It imports no Antecedent code and runs no product route. The product values are produced by the executing assertion, which reads the recorded outputs and never runs the library. The recorded estimates and standard errors were also compared with the independent 60-digit hand references of the same tables and agree to about 1e-15 once DoubleML's n divisor is replaced by the product's n - 1.",
   "historical_exposure": "The reference outputs were produced by running the released package once, at authoring, on inputs fixed beforehand; the author had no access to the package source beyond its public documentation and did not copy it. Historical exposure of the package authors to this repository is not applicable. The case inputs are the repository's own deterministic hand-reference tables; the product was not run to produce any recorded value.",
   "redistribution": "The generator and the deterministic inputs are repository-authored (MIT OR Apache-2.0). The recorded outputs are numerical results of public API calls and contain no upstream source or tests. DoubleML (BSD-3-Clause) and scikit-learn (BSD-3-Clause) are installed once into an isolated locked environment outside the repository, product and ordinary CI; their license files are linked.",
@@ -15,7 +15,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py",
-      "sha256": "2e5d841a5df99644f9f9aad284328e3170caaef5e02db26b36f36e23f5af0170"
+      "sha256": "0e4298363758c100d1c5ff519231f3b2bde92714abdbf7d79eb5a95b348b0b85"
     },
     {
       "role": "environment_lock",
@@ -36,16 +36,16 @@
         "fn assert_against_doubleml",
         "fn assert_interval",
         "fn close",
+        "fn entry_folds",
         "fn floats",
         "fn folds",
         "fn overlap",
-        "fn problem",
         "fn the_cross_fitted_aipw_route_matches_doubleml_irm",
         "fn the_dml_routes_match_doubleml_irm_and_plr",
-        "type Prepared"
+        "fn through_the_entry"
       ],
-      "sha256": "5f4a84fe3a7b5ce7976d4e8062e18ce0653e472e20e002e1f49d255f5954f01c"
+      "sha256": "395e845be4637ec11cae2aa39e46a2c44bc3de53dab603f37bbe4573006eb161"
     }
   ],
-  "fixture_payload_sha256": "600cf0186e2c889e5cd532d212f925ca8e163703a797cebbaddae220e5b370b9"
+  "fixture_payload_sha256": "98bbdd5ab4541251ffcb35736f85f14b846fe00c5aa40608150a6123812d4e36"
 }
