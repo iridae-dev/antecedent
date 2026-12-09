@@ -459,6 +459,9 @@ fn an_alternative_identical_to_a_live_version_is_refused() {
     let mut session = session(&fx);
     let versions_before = session.lineage().len();
     let options = RevisionOptions { ledger: Some(&fx.ledger), ..RevisionOptions::default() };
+    // Discovery that agrees with the live structure proposes nothing to revise.
+    let agreed = propose(&session, &fx, &view(&["X", "Z", "M"], vec![arrow("X", "M")]));
+    assert!(agreed.proposals().is_empty() && agreed.unresolved().is_empty());
     // The same declaration as the live mechanism of M adds no alternative to compare.
     refused_with(
         session.add_alternative("M", mechanism("M", &[("X", 0.5)], fx.fit, "M"), &options),
@@ -475,6 +478,30 @@ fn a_structural_identity_ignores_the_fit_and_follows_the_parents() {
     let refit = mechanism("M", &[("X", 0.9)], fx.fresh, "M-refit").declaration;
     let live = mechanism("M", &[("X", 0.5)], fx.fit, "M").declaration;
     let wider = mechanism("M", &[("X", 0.4), ("Z", 0.1)], fx.fit, "M").declaration;
+    // The alternative accepted for a discovered added parent has the structure of the wider
+    // declaration whatever its fit, and not the live structure.
+    let mut lineage = session(&fx);
+    let report =
+        propose(&lineage, &fx, &view(&["X", "Z", "M"], vec![arrow("X", "M"), arrow("Z", "M")]));
+    let options = RevisionOptions { ledger: Some(&fx.ledger), ..RevisionOptions::default() };
+    let accepted = lineage
+        .accept_proposal(
+            &report.proposals()[0],
+            vec![mechanism("M", &[("X", 0.2), ("Z", 0.3)], fx.fresh, "M-discovered")],
+            &options,
+            &ctx(),
+        )
+        .unwrap()
+        .versions()[0];
+    let discovered = &lineage.input_of(accepted).unwrap().declaration;
+    assert_eq!(
+        antecedent_contract::mechanism_revision::mechanism_structure_identity(discovered),
+        antecedent_contract::mechanism_revision::mechanism_structure_identity(&wider),
+    );
+    assert_ne!(
+        antecedent_contract::mechanism_revision::mechanism_structure_identity(discovered),
+        antecedent_contract::mechanism_revision::mechanism_structure_identity(&live),
+    );
     assert_eq!(
         antecedent_contract::mechanism_revision::mechanism_structure_identity(&live),
         antecedent_contract::mechanism_revision::mechanism_structure_identity(&refit),
@@ -756,6 +783,11 @@ fn withdrawing_the_rows_a_derived_fit_source_came_from_withdraws_the_claim() {
     )
     .unwrap();
     let version = session.version_of("M").unwrap();
+    // The discovered added parent revises the very version the claim rests on.
+    let report =
+        propose(&session, &fx, &view(&["X", "Z", "M"], vec![arrow("X", "M"), arrow("Z", "M")]));
+    assert_eq!(report.proposals().len(), 1);
+    assert_eq!(report.proposals()[0].changes()[0].from, version);
     let claim = || session.model_conditional_claim("effect", digest(1), digest(2), vec![version]);
     let previous = session.scene(vec![claim()]);
     let mut withdrawn = fx.ledger.clone();
@@ -828,6 +860,9 @@ fn swapping_merging_or_superseding_estimates_under_a_joint_law_is_refused() {
     )
     .unwrap();
     let live = session.version_of("M").unwrap();
+    // Discovery that agrees with the live structure proposes nothing to swap in.
+    let agreed = propose(&session, &fx, &view(&["X", "M"], vec![arrow("X", "M")]));
+    assert!(agreed.proposals().is_empty() && agreed.unresolved().is_empty());
     let options = RevisionOptions::default();
     let other = session
         .add_alternative("M", uncertain("M", &[("X", 0.7)], fx.fit), &options)
@@ -851,6 +886,10 @@ fn a_specialization_with_another_parent_set_is_not_poolable_with_its_parent() {
     let fx = fixture();
     let mut session = session(&fx);
     let parent = session.version_of("M").unwrap();
+    // The child's parent set is the one discovery proposes for M, which the live parent lacks.
+    let report =
+        propose(&session, &fx, &view(&["X", "Z", "M"], vec![arrow("X", "M"), arrow("Z", "M")]));
+    assert_eq!(parents_of(&report.proposals()[0]), ["X", "Z"]);
     let in_b = |mut input: MechanismInput| {
         input.declaration.output.population_id = "pop_b".into();
         for quantity in &mut input.declaration.parents {
