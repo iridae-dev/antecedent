@@ -480,7 +480,7 @@ impl Cpdag {
                 let t = resolve_name_index(&self.names, to)?;
                 graph.orient_undirected(f, t).map_err(|error| match error {
                     antecedent::graph::GraphError::Cycle { .. } => crate::value_err(format!(
-                        "orienting {from:?}->{to:?} would create a directed cycle"
+                        "orienting '{from}'->'{to}' would create a directed cycle"
                     )),
                     other => py_err(other),
                 })?;

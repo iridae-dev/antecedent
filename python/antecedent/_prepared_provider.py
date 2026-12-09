@@ -160,8 +160,8 @@ class PreparedProvider:
 
     def _estimate(self) -> ProviderAnalysisResult:
         execution = self.execution
-        self._check_provider()
         _check_cancelled(execution, "before the provider executed")
+        self._check_provider()
         execution._report_progress(0.0, "provider.execute")
         result = require_success(
             execution._call(

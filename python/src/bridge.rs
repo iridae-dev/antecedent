@@ -36,7 +36,7 @@ pub(crate) fn check_declared_len(len: usize, what: &str) -> PyResult<()> {
     let bytes = (len as u64).saturating_mul(DECLARED_COPY_FACTOR);
     if let Some(limit) = ctx.memory_limit_bytes().filter(|limit| bytes > *limit) {
         return Err(crate::with_reason_code(
-            crate::value_err(format!(
+            crate::CausalResourceError::new_err(format!(
                 "{what} is too large: {bytes} bytes of working copies exceed the execution \
                  memory limit of {limit} bytes"
             )),

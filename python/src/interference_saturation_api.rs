@@ -86,7 +86,13 @@ fn estimate_saturation_interference(
             &network,
             &assignment,
         )
-        .map_err(crate::direct_publication::map_error(crate::py_err))
+        .map_err(crate::direct_publication::map_error(|error| match error {
+            // A design the engine refuses is an invalid argument, as a declaration is.
+            antecedent::estimate::EstimationError::Data(
+                antecedent::data::DataError::InvalidArgument { message },
+            ) => crate::value_err(message),
+            other => crate::py_err(other),
+        }))
     })?;
     let [direct, spillover, total] = crate::direct_publication::capture(returned).map(|result| {
         (

@@ -346,7 +346,7 @@ pub(super) fn forward_external_effect(
         ),
         _ => return Err(crate::value_err("unknown forward external estimator")),
     }
-    .map_err(crate::py_err)?;
+    .map_err(|error| crate::value_err(error.to_string()))?;
     let ctx = callback_context(seed, cancel, memory_limit_bytes)?;
     let data = super::learner_table(&names, &columns)?;
     let identification = {
@@ -406,7 +406,7 @@ pub(super) fn forward_origin_windows(times: Vec<i64>) -> Vec<Window> {
 pub(super) fn origin_windows_after(times: Vec<i64>, origins: Vec<i64>) -> PyResult<Vec<Window>> {
     antecedent::estimate::forward_external::origin_windows_after(&times, &origins)
         .map(windows_of)
-        .map_err(crate::py_err)
+        .map_err(|error| crate::value_err(error.to_string()))
 }
 
 /// Refuse an origin fit whose history does not end at the origin or whose predictions are not
@@ -420,7 +420,7 @@ pub(super) fn check_origin_fit(
     predict: Vec<usize>,
 ) -> PyResult<()> {
     antecedent::estimate::forward_external::check_origin_fit(&times, origin, &history, &predict)
-        .map_err(crate::py_err)
+        .map_err(|error| crate::value_err(error.to_string()))
 }
 
 /// The history rows of each treatment arm (control, treated), or `None` when an arm is empty.

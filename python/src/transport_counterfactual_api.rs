@@ -769,7 +769,7 @@ fn consume_counterfactual_transport_artifact_native(
             operations: max_operations.unwrap_or(defaults.evaluation.operations),
             depth: max_depth.unwrap_or(defaults.evaluation.depth),
         },
-        max_support_rows: max_support_rows.unwrap_or(defaults.max_support_rows),
+        max_support_rows: max_support_rows.unwrap_or_else(crate::bridge::cell_ceiling),
         max_laws: max_laws.unwrap_or(defaults.max_laws),
         max_law_cells: max_law_cells.unwrap_or(defaults.max_law_cells),
         ..defaults

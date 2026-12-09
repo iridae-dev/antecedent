@@ -73,9 +73,6 @@ fn input_admission(
     json: &str,
     ctx: &ExecutionContext,
 ) -> PyResult<antecedent::execution::Retention> {
-    if ctx.memory_limit_bytes().is_some_and(|limit| json.len() as u64 > limit) {
-        return Err(crate::value_err("external cyclic input byte limit"));
-    }
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("cancelled"));
     }

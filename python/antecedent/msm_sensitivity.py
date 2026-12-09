@@ -420,12 +420,12 @@ class MsmResult:
         actions: Sequence[SensitivityAction],
         causal_contract_id: str,
         point_quantities: Sequence[tuple[ScientificQuantity, Sequence[float]]] = (),
-        memory_bytes: int | None = None,
-        cancel: Any | None = None,
+        execution: Execution | None = None,
     ) -> SensitivityArtifact:
         """The :class:`~antecedent.sensitivity_decision.SensitivityArtifact` of this result.
 
-        ``memory_bytes`` bounds and ``cancel`` cancels the analysis that is re-run to build it.
+        ``execution`` supplies the memory budget and cancellation of the analysis that is
+        re-run to build it.
 
         The assumption coordinate is ``Lambda`` (scale ``odds_ratio_bound``, range
         ``[1, lambda_max]``); the one ranged surface quantity is ``effect`` with the sharp ATE
@@ -491,6 +491,7 @@ class MsmResult:
                 interpretation="empirical plug-in assumption range; not a population confidence interval",
             )
         request = self._request
+        controls = native_controls(execution, cancel="cancel", memory="memory_bytes")
         data, refusal = _artifact_run(
             [stratum._wire() for stratum in request.strata],
             request.lambda_max,
@@ -502,8 +503,8 @@ class MsmResult:
             json.dumps([action._wire() for action in declared]),
             causal_contract_id,
             _ARTIFACT_ID,
-            memory_bytes,
-            cancel,
+            controls["memory_bytes"],
+            controls["cancel"],
         )
         raise_refusal(refusal, MsmSensitivityRefusal)
         if data is None:  # pragma: no cover - the native contract
@@ -563,8 +564,7 @@ def msm_ate_sensitivity(
     decision_threshold: float | None = None,
     tolerance: float | None = None,
     sampling_composition: str | None = None,
-    memory_bytes: int | None = None,
-    cancel: Any | None = None,
+    execution: Execution | None = None,
 ) -> MsmResult:
     """Sharp marginal-sensitivity-model bounds of the stratified ATE over a ``Lambda`` grid.
 
@@ -610,6 +610,7 @@ def msm_ate_sensitivity(
     if sampling_composition is not None and not isinstance(sampling_composition, str):
         raise CausalTypeError("sampling_composition must be a string or None")
     request = _Request(declared, lambda_value, grid_points, threshold, tol)
+    controls = native_controls(execution, cancel="cancel", memory="memory_bytes")
     text, refusal = _run(
         [stratum._wire() for stratum in declared],
         lambda_value,
@@ -617,8 +618,8 @@ def msm_ate_sensitivity(
         threshold,
         tol,
         sampling_composition,
-        memory_bytes,
-        cancel,
+        controls["memory_bytes"],
+        controls["cancel"],
     )
     raise_refusal(refusal, MsmSensitivityRefusal)
     if text is None:  # pragma: no cover - the native contract
@@ -636,8 +637,6 @@ def from_analysis(
     decision_threshold: float | None = None,
     tolerance: float | None = None,
     execution: Execution | None = None,
-    memory_bytes: int | None = None,
-    cancel: Any | None = None,
 ) -> MsmResult:
     """Empirical plug-in sensitivity for a binary-treatment AverageEffect result.
 
@@ -716,8 +715,7 @@ def from_analysis(
         grid_points=grid_points,
         decision_threshold=decision_threshold,
         tolerance=tolerance,
-        memory_bytes=memory_bytes,
-        cancel=cancel,
+        execution=execution,
     )
     from dataclasses import replace
 

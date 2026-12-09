@@ -75,6 +75,7 @@ from ._native import (
     transport_kernel_weights as _transport_kernel_weights,
 )
 from .errors import CausalValueError
+from .execution import Execution, native_controls
 
 if TYPE_CHECKING:
     from .joint_distribution import DistributionIdentity, ScientificQuantity
@@ -731,8 +732,7 @@ def mapped_posterior_transfer(
     target_contract_id: str,
     known_residual_variance: float,
     baseline_variance: float = 1.0,
-    memory_bytes: int | None = None,
-    cancel: Any | None = None,
+    execution: Execution | None = None,
 ) -> MappedPosteriorPrior:
     """Transfer an aligned parameter posterior into a known-variance Gaussian prior.
 
@@ -744,13 +744,14 @@ def mapped_posterior_transfer(
     conditioning, transform and role. The source must carry complete, unweighted, joint
     parameter-posterior draws whose single residual-variance coordinate is constant and equal to
     ``known_residual_variance``. The source's full covariance is kept under the permutation.
-    ``memory_bytes`` bounds and ``cancel`` cancels the run.
+    ``execution`` supplies the run's memory budget and cancellation.
 
     Raises:
         CausalValueError: an invalid argument.
         CausalError: a refused identity, meaning, map, residual variance or alignment.
     """
     wires = [quantity._wire() for quantity in target_quantities]
+    controls = native_controls(execution, cancel="cancel", memory="memory_bytes")
     out = _mapped_posterior_transfer(
         container_bytes(source),
         json.dumps(expected_source._wire()),
@@ -760,8 +761,8 @@ def mapped_posterior_transfer(
         target_contract_id,
         float(baseline_variance),
         float(known_residual_variance),
-        memory_bytes,
-        cancel,
+        controls["memory_bytes"],
+        controls["cancel"],
     )
     correlation = out["correlation"]
     return MappedPosteriorPrior(

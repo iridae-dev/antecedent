@@ -208,6 +208,7 @@ fn classify(
             }
             Some(
                 CyclicArtifactError::Admission(_)
+                | CyclicArtifactError::ByteLimit(_)
                 | CyclicArtifactError::Execution(EquilibriumError::Resource(_)),
             ) => return crate::CausalResourceError::new_err(message),
             _ => {}

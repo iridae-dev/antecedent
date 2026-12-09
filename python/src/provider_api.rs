@@ -7,8 +7,8 @@ use antecedent::io::provider_envelope::{
     ProviderEnvelope, ProviderEnvelopeHeader, seal_provider_envelope,
 };
 use antecedent::io::provider_verification_artifact::{
-    ExecutionVerificationWire,
-    ProviderVerificationReceiptWire, receipt_to_bytes, verify_execution_requests,
+    ExecutionVerificationWire, ProviderVerificationReceiptWire, receipt_to_bytes,
+    verify_execution_requests,
 };
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -173,7 +173,25 @@ impl PyProviderVerificationReceipt {
 /// Canonical BLAKE3 digest of a JSON document under a domain tag.
 #[pyfunction]
 fn canonical_json_digest_hex(domain: &str, json: &str) -> PyResult<String> {
-    canonical_json_digest_in(domain, json, &crate::execution_api::context(0)).map_err(value_error)
+    canonical_json_digest_in(domain, json, &crate::execution_api::context(0)).map_err(|error| {
+        match error {
+            antecedent::io::IoError::StreamBudgetRefused { message } => {
+                crate::CausalResourceError::new_err(message)
+            }
+            antecedent::io::IoError::Admission(refusal) => {
+                let message = refusal.to_string();
+                if message.contains("was cancelled") {
+                    crate::CausalCancelledError::new_err(message)
+                } else {
+                    crate::CausalResourceError::new_err(message)
+                }
+            }
+            antecedent::io::IoError::StreamCancelled => {
+                crate::CausalCancelledError::new_err("the digest was cancelled")
+            }
+            other => value_error(other),
+        }
+    })
 }
 
 /// Unframed BLAKE3 digest of raw bytes, as 64 lowercase hex characters.

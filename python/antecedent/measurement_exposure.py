@@ -279,7 +279,8 @@ def correct_exposure_misclassification(
             "structure": error.to_wire(),
             "min_youden": _number(min_youden, "min_youden"),
             "level": _level(level),
-        }
+        },
+        execution,
     )
 
 
@@ -290,6 +291,7 @@ def correct_exposure_misclassification_rows(
     error: ExposureError,
     min_youden: float | None = None,
     level: float = 0.95,
+    execution: Execution | None = None,
 ) -> ExposureCorrection:
     """Correct a misclassified binary exposure from row-level recorded exposure and outcome.
 
@@ -306,10 +308,12 @@ def correct_exposure_misclassification_rows(
     }
     if min_youden is not None:
         payload["min_youden"] = _number(min_youden, "min_youden")
-    return _exposure_correction(payload)
+    return _exposure_correction(payload, execution)
 
 
-def _exposure_correction(payload: dict[str, Any]) -> ExposureCorrection:
+def _exposure_correction(
+    payload: dict[str, Any], execution: Execution | None = None
+) -> ExposureCorrection:
     wire = _call(_native.measurement_exposure_misclassification, payload, execution)
     _, se, interval, components = _estimate(wire["estimate"])
     return ExposureCorrection(

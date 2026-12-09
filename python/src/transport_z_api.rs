@@ -73,7 +73,7 @@ fn consume_limits(
     let defaults = ZTransportConsumeLimits::default();
     ZTransportConsumeLimits {
         evaluation: ExactEvaluationLimits { operations: max_operations, depth: max_depth },
-        max_support_rows: max_support_rows.unwrap_or(defaults.max_support_rows),
+        max_support_rows: max_support_rows.unwrap_or_else(crate::bridge::cell_ceiling),
         max_laws: max_laws.unwrap_or(defaults.max_laws),
         max_law_cells: max_law_cells.unwrap_or(defaults.max_law_cells),
     }

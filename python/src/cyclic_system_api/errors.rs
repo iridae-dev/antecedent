@@ -76,6 +76,7 @@ fn classified_operation_error(
                 cause.downcast_ref::<CyclicArtifactError>(),
                 Some(
                     CyclicArtifactError::Admission(_)
+                        | CyclicArtifactError::ByteLimit(_)
                         | CyclicArtifactError::Execution(
                             antecedent::gcm::nonlinear_equilibrium::EquilibriumError::Resource(_)
                         )

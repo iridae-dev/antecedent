@@ -621,7 +621,11 @@ pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
                 antecedent::inference::StatsError::WorkLimit { .. },
             ),
         ) => CausalResourceError::new_err(e.to_string()),
-        RustCausalError::Estimate(e) => CausalEstimateError::new_err(e.to_string()),
+        // A message that opens with its registered `reason=<code>:` carries that code.
+        RustCausalError::Estimate(e) => {
+            let message = e.to_string();
+            attach_reason_from_message(CausalEstimateError::new_err(message.clone()), &message)
+        }
         RustCausalError::Validate(e) => CausalValidateError::new_err(e.to_string()),
         RustCausalError::Discovery(e) => CausalDiscoveryError::new_err(e.to_string()),
         // A model or attribution refusal that names its reason code is the one refusal
