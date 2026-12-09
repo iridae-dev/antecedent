@@ -1483,7 +1483,7 @@ fn gaussian_two_stack() -> StackedMechanismComposition {
         .unwrap()
 }
 
-#[doc = "antecedent-measurement-group 2719 once"]
+#[doc = "antecedent-measurement-group 2724 once"]
 #[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.point.1 cov.mechanism_stacked_point.not_applicable.frequentist.none.l95.stacked_point_matches_the_closed_form_weight.v2_validation_not_applicable.point"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
@@ -1607,7 +1607,7 @@ fn scalar_pool(estimates: [(f64, f64, f64); 2], tau_squared: f64) -> antecedent:
         .unwrap()
 }
 
-#[doc = "antecedent-measurement-group 2720 once"]
+#[doc = "antecedent-measurement-group 2725 once"]
 #[doc = "antecedent-measurement-assay capability:structural.mechanism_partial_pooling mechanism_revision.partial_pooling.point.1 cov.mechanism_pooled_point.not_applicable.frequentist.none.l95.pooled_point_matches_the_hand_shrinkage.v2_validation_not_applicable.point"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
