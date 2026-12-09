@@ -100,10 +100,13 @@ use crate::sid::{
     identify_classical_transport_metered,
 };
 
-/// Cells of a dense observed pattern law a *stored artifact* of this route may declare (a
-/// parse bound for serialized records only). Neither graph-level recovery nor the numeric
-/// estimation stages apply it: the estimation stages charge the dense law's cells to the
-/// context's fit work limit and memory limit.
+/// Former fixed ceiling on the cells of a dense observed pattern law. No longer enforced: the
+/// estimation stages charge the dense law to the context's fit work limit and memory limit, and
+/// a stored artifact is admitted against its consumer's memory cap.
+#[deprecated(
+    since = "3.1.0",
+    note = "the dense law is bounded by the execution's work and memory limits; removed in 4.0"
+)]
 pub const RECOVERY_MAX_OBSERVED_CELLS: usize = 864;
 /// Default search limits of one decision; a caller may declare larger ones.
 pub const RECOVERY_DEFAULT_LIMITS: RecoveryLimits = RecoveryLimits {

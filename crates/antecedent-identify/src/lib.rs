@@ -76,13 +76,15 @@ mod temporal_pag_path_specific;
 mod temporal_window;
 pub mod tiered;
 pub mod transport;
+#[allow(deprecated, reason = "retired constants stay reachable until 4.0")]
+pub use recovery::RECOVERY_MAX_OBSERVED_CELLS;
 pub use recovery::{
-    ObservationRecoveryQuery, PartiallyObserved, RECOVERY_DEFAULT_LIMITS,
-    RECOVERY_MAX_OBSERVED_CELLS, RECOVERY_RULE_VERSION, RecoveredEffect, RecoveredEffectQuery,
-    RecoveredEffectRecord, RecoveryDecision, RecoveryDerivation, RecoveryDerivationRecord,
-    RecoveryDetail, RecoveryError, RecoveryFactorRecord, RecoveryLimits, RecoveryMarginRecord,
-    RecoveryReceiptRecord, RecoveryWitness, StoredRecovery, WitnessCheck, WitnessMechanism,
-    decide_observation_recovery, verify_observation_recovery, verify_recovery_witness,
+    ObservationRecoveryQuery, PartiallyObserved, RECOVERY_DEFAULT_LIMITS, RECOVERY_RULE_VERSION,
+    RecoveredEffect, RecoveredEffectQuery, RecoveredEffectRecord, RecoveryDecision,
+    RecoveryDerivation, RecoveryDerivationRecord, RecoveryDetail, RecoveryError,
+    RecoveryFactorRecord, RecoveryLimits, RecoveryMarginRecord, RecoveryReceiptRecord,
+    RecoveryWitness, StoredRecovery, WitnessCheck, WitnessMechanism, decide_observation_recovery,
+    verify_observation_recovery, verify_recovery_witness,
 };
 pub use recovery_chain::{
     CHAIN_RECOVERY_LIMITS, CHAIN_RECOVERY_RULE_VERSION, ChainPartial, ChainRecoveryDecision,
@@ -143,9 +145,7 @@ pub use sid::{
 };
 pub use sid::{
     COUNTERFACTUAL_TRANSPORT_CONTRACT, COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS,
-    COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES, COUNTERFACTUAL_TRANSPORT_MAX_ATOMS,
-    COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, COUNTERFACTUAL_TRANSPORT_MAX_REGIMES,
-    COUNTERFACTUAL_TRANSPORT_MAX_SOURCES, COUNTERFACTUAL_TRANSPORT_MAX_WORLDS,
+    COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES, COUNTERFACTUAL_TRANSPORT_MAX_LIMITS,
     COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES, CounterfactualCitedRegime, CounterfactualFactor,
     CounterfactualFunctional, CounterfactualItem, CounterfactualItemSource, CounterfactualLevel,
     CounterfactualLevelIndex, CounterfactualMissingRegime, CounterfactualMovedAtom,
@@ -162,11 +162,12 @@ pub use sid::{
 };
 #[allow(deprecated, reason = "retired constants stay reachable until 4.0")]
 pub use sid::{
-    COUNTERFACTUAL_TRANSPORT_MAX_CONTROLLABLE, COUNTERFACTUAL_TRANSPORT_MAX_NODES,
-    COUNTERFACTUAL_TRANSPORT_MAX_SUM_CELLS, MIXED_SOURCE_MAX_DISTRIBUTIONS,
-    MIXED_SOURCE_MAX_OBSERVED, MZ_TRANSPORT_MAX_CANDIDATE_REGIMES,
-    MZ_TRANSPORT_MAX_CONTROLLABLE_PER_SOURCE, MZ_TRANSPORT_MAX_SOURCES,
-    STUDY_PLAN_MAX_REGIMES_PER_CANDIDATE, STUDY_PLAN_MAX_SUBSET,
+    COUNTERFACTUAL_TRANSPORT_MAX_ATOMS, COUNTERFACTUAL_TRANSPORT_MAX_CONTROLLABLE,
+    COUNTERFACTUAL_TRANSPORT_MAX_NODES, COUNTERFACTUAL_TRANSPORT_MAX_REGIMES,
+    COUNTERFACTUAL_TRANSPORT_MAX_SOURCES, COUNTERFACTUAL_TRANSPORT_MAX_SUM_CELLS,
+    COUNTERFACTUAL_TRANSPORT_MAX_WORLDS, MIXED_SOURCE_MAX_DISTRIBUTIONS, MIXED_SOURCE_MAX_OBSERVED,
+    MZ_TRANSPORT_MAX_CANDIDATE_REGIMES, MZ_TRANSPORT_MAX_CONTROLLABLE_PER_SOURCE,
+    MZ_TRANSPORT_MAX_SOURCES, STUDY_PLAN_MAX_REGIMES_PER_CANDIDATE, STUDY_PLAN_MAX_SUBSET,
 };
 pub use sid::{
     STUDY_PLAN_DEFAULT_LIMITS, STUDY_PLAN_MAX_CANDIDATES, STUDY_PLAN_MAX_PROPOSALS,
