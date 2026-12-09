@@ -508,9 +508,7 @@ def from_analysis(
         raise CausalValueError("MNAR from_analysis requires a point-identified adjustment query")
     query = result.query
     raise_refusal(
-        _target_refusal(
-            query.target_population is not None, query.outcome_functional is not None
-        ),
+        _target_refusal(query.target_population is not None, query.outcome_functional is not None),
         MnarSensitivityRefusal,
     )
     adjustment = tuple(result.identification.adjustment_set)

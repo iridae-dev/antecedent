@@ -240,7 +240,6 @@ def _pointwise_profiles_from_raw(raw: Any) -> tuple[PointwiseProfileView, ...] |
     )
 
 
-
 def _penalized_fallback_from_raw(raw: Any) -> PenalizedFallback | None:
     """Native fallback tuple → view (``None`` passes through)."""
     if raw is None:

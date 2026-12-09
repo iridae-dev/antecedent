@@ -43,7 +43,10 @@ def _run(estimator):
 @pytest.mark.parametrize(
     ("estimator", "construction"),
     [
-        (Aipw(bootstrap=0, weights="w", interval_construction="population_linear"), "population_linear"),
+        (
+            Aipw(bootstrap=0, weights="w", interval_construction="population_linear"),
+            "population_linear",
+        ),
         (DML(weights="w", interval_construction="population_linear"), "population_linear"),
         (DRLearner(weights="w", interval_construction="population_linear"), "population_linear"),
         (

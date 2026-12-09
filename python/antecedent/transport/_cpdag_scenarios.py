@@ -987,7 +987,9 @@ def consume_scenario_covariance_artifact(
             None if max_replicates is None else _non_negative("max_replicates", max_replicates)
         ),
         max_compositions=(
-            None if max_compositions is None else _non_negative("max_compositions", max_compositions)
+            None
+            if max_compositions is None
+            else _non_negative("max_compositions", max_compositions)
         ),
         cancel="cancel",
         memory="memory_bytes",

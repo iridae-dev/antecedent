@@ -48,9 +48,20 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -69,7 +80,9 @@ import _repo
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
-ATTESTATIONS = ROOT / "assurance" / "measurement" / "measurement_probe_attestations.toml"
+ATTESTATIONS = (
+    ROOT / "assurance" / "measurement" / "measurement_probe_attestations.toml"
+)
 PROBE_LOG_DIR = ROOT / "target" / "measurement-probe"
 
 # `DIGEST_PREFIXES` in crates/antecedent/tests/common/measurement.rs.
@@ -136,6 +149,7 @@ def stored_prefixes(record: dict) -> list[int]:
         return []
     common: set[int] | None = None
     from collect_coverage_records import measurement_points
+
     for point in measurement_points(record):
         digests = table.get(f"p{point}")
         if not isinstance(digests, dict):
@@ -194,21 +208,32 @@ def compare(record: dict, observed: dict[int, dict[str, str]], k: int) -> list[s
     problems = []
     table = record.get("probe") or {}
     from collect_coverage_records import measurement_points
+
     for point in measurement_points(record):
         stored = table.get(f"p{point}")
         if not isinstance(stored, dict) or str(k) not in stored:
-            problems.append(f"grid point {point}: no stored digest for the first {k} replicates")
+            problems.append(
+                f"grid point {point}: no stored digest for the first {k} replicates"
+            )
             continue
         seen = observed.get(point)
         if seen is None:
-            problems.append(f"grid point {point}: the probe emitted no line for this record")
+            problems.append(
+                f"grid point {point}: the probe emitted no line for this record"
+            )
             continue
         if str(k) not in seen:
-            problems.append(f"grid point {point}: the probe produced fewer than {k} replicates")
+            problems.append(
+                f"grid point {point}: the probe produced fewer than {k} replicates"
+            )
             continue
-        for prefix in sorted(int(p) for p in stored if str(p).isdigit() and int(p) <= k):
+        for prefix in sorted(
+            int(p) for p in stored if str(p).isdigit() and int(p) <= k
+        ):
             if seen.get(str(prefix)) != stored[str(prefix)]:
-                problems.append(f"grid point {point}: the first {prefix} replicates differ")
+                problems.append(
+                    f"grid point {point}: the first {prefix} replicates differ"
+                )
                 break
     return problems
 
@@ -225,12 +250,17 @@ def covers(record: dict, row: dict) -> bool:
         return False
     if row.get("measurement_sha") != record.get("measurement_sha"):
         return False
-    if row.get('dependency_manifest'):
+    if row.get("dependency_manifest"):
         from evidence_earning import measurement_digest
-        if row.get('measurement_digest') != measurement_digest(record):
+
+        if row.get("measurement_digest") != measurement_digest(record):
             return False
     k, bound = row.get("k"), row.get("bound")
-    if type(k) is not int or isinstance(bound, bool) or not isinstance(bound, (int, float)):
+    if (
+        type(k) is not int
+        or isinstance(bound, bool)
+        or not isinstance(bound, (int, float))
+    ):
         return False
     need = bounded_k(record)
     if need is None or k < need or k not in stored_prefixes(record):
@@ -246,7 +276,15 @@ def attestation_problems(rows: list[dict], records: list[dict]) -> list[str]:
         label = f"measurement_probe_attestations.toml row {index + 1} ({row.get('record_id')})"
         missing = [
             key
-            for key in ("record_id", "measurement_sha", "sha", "fingerprint", "k", "bound", "result")
+            for key in (
+                "record_id",
+                "measurement_sha",
+                "sha",
+                "fingerprint",
+                "k",
+                "bound",
+                "result",
+            )
             if key not in row
         ]
         if missing:
@@ -254,7 +292,9 @@ def attestation_problems(rows: list[dict], records: list[dict]) -> list[str]:
             continue
         if row["result"] not in RESULTS:
             problems.append(f"{label}: result must be one of {', '.join(RESULTS)}")
-        if not SHA.fullmatch(str(row["sha"])) or not SHA.fullmatch(str(row["measurement_sha"])):
+        if not SHA.fullmatch(str(row["sha"])) or not SHA.fullmatch(
+            str(row["measurement_sha"])
+        ):
             problems.append(f"{label}: sha and measurement_sha must be full commit ids")
         if not FINGERPRINT.fullmatch(str(row["fingerprint"])):
             problems.append(f"{label}: fingerprint must be a sha256 hex digest")
@@ -266,7 +306,9 @@ def attestation_problems(rows: list[dict], records: list[dict]) -> list[str]:
                 if record is not None and _exact_comparison(record)
                 else f"{label}: k must be one of {', '.join(map(str, PREFIXES))}"
             )
-        elif not math.isclose(float(row["bound"]), RULE_OF_THREE / row["k"], rel_tol=1e-9):
+        elif not math.isclose(
+            float(row["bound"]), RULE_OF_THREE / row["k"], rel_tol=1e-9
+        ):
             problems.append(f"{label}: bound must be 3/k")
         if record is None:
             problems.append(f"{label}: no such coverage record; delete the row")
@@ -285,7 +327,9 @@ def prune_attestations(records: list[dict], path: Path = ATTESTATIONS) -> int:
     rows = _repo.load_toml(path).get("attestation", [])
     current = {str(r.get("id")): r.get("measurement_sha") for r in records}
     kept = [
-        row for row in rows if current.get(str(row.get("record_id"))) == row.get("measurement_sha")
+        row
+        for row in rows
+        if current.get(str(row.get("record_id"))) == row.get("measurement_sha")
     ]
     if len(kept) != len(rows):
         path.write_text(render_attestations(kept), encoding="utf-8", newline="\n")
@@ -306,9 +350,15 @@ def render_attestations(rows: list[dict]) -> str:
             f"result = {json.dumps(str(row['result']))}",
             "",
         ]
-        if row.get('dependency_manifest'):
-            lines.insert(len(lines)-1, f"dependency_manifest = {json.dumps(row['dependency_manifest'])}")
-            lines.insert(len(lines)-1, f"measurement_digest = {json.dumps(row['measurement_digest'])}")
+        if row.get("dependency_manifest"):
+            lines.insert(
+                len(lines) - 1,
+                f"dependency_manifest = {json.dumps(row['dependency_manifest'])}",
+            )
+            lines.insert(
+                len(lines) - 1,
+                f"measurement_digest = {json.dumps(row['measurement_digest'])}",
+            )
     return "\n".join(lines)
 
 
@@ -323,8 +373,13 @@ def merge_results(existing: list[dict], new: list[dict]) -> list[dict]:
     for row in new:
         record, measurement = str(row["record_id"]), str(row["measurement_sha"])
 
-        def same_measurement(other: dict, key: tuple[str, str] = (record, measurement)) -> bool:
-            return (str(other.get("record_id")), str(other.get("measurement_sha"))) == key
+        def same_measurement(
+            other: dict, key: tuple[str, str] = (record, measurement)
+        ) -> bool:
+            return (
+                str(other.get("record_id")),
+                str(other.get("measurement_sha")),
+            ) == key
 
         if row["result"] != "pass":
             rows = [r for r in rows if not same_measurement(r)]
@@ -360,10 +415,14 @@ def plan(records: list[dict], mode: str) -> list[Probe]:
             out.append(Probe(rec, None, "no digests are stored with this measurement"))
         elif _exact_comparison(rec):
             k = 1 if stored_prefixes(rec) == [1] else None
-            out.append(Probe(rec, k, None if k else "an exact fixture stores one comparison"))
+            out.append(
+                Probe(rec, k, None if k else "an exact fixture stores one comparison")
+            )
         elif mode == "quick":
             k = quick_k(rec)
-            out.append(Probe(rec, k, None if k else "no stored prefix of 10 replicates"))
+            out.append(
+                Probe(rec, k, None if k else "no stored prefix of 10 replicates")
+            )
         else:
             k = bounded_k(rec)
             if k is not None:
@@ -381,8 +440,9 @@ def plan(records: list[dict], mode: str) -> list[Probe]:
     return out
 
 
-def replayable(records: list[dict], host: str | None = None,
-               platform_of=None) -> tuple[list[dict], dict[str, str]]:
+def replayable(
+    records: list[dict], host: str | None = None, platform_of=None
+) -> tuple[list[dict], dict[str, str]]:
     """The records whose digests this host can replay, and why each other one cannot be.
 
     A record's earning platform is the one its dependency manifest names; a record
@@ -390,8 +450,12 @@ def replayable(records: list[dict], host: str | None = None,
     import evidence_platforms
 
     if platform_of is None:
+
         def platform_of(rec: dict) -> str | None:
-            return evidence_platforms.stored_platform(ROOT, rec.get("dependency_manifest"))
+            return evidence_platforms.stored_platform(
+                ROOT, rec.get("dependency_manifest")
+            )
+
     local, foreign = [], {}
     for rec in records:
         refusal = evidence_platforms.replay_refusal(platform_of(rec), host)
@@ -431,10 +495,15 @@ def tasks_for(probes: list[Probe], groups: list) -> tuple[list[Task], list[str]]
         if probe.k is None:
             continue
         rec = probe.record
-        found = [g for g in groups if (
-            measurement_groups.measures_current_protocol(g, rec) if g.spec and g.spec.assays
-            else measurement_groups.measures(g.head, g.test_filter, rec)
-        )]
+        found = [
+            g
+            for g in groups
+            if (
+                measurement_groups.measures_current_protocol(g, rec)
+                if g.spec and g.spec.assays
+                else measurement_groups.measures(g.head, g.test_filter, rec)
+            )
+        ]
         fn = str(rec["test"]).rpartition("::")[2]
         exact = [g for g in found if g.label.partition(": ")[2] == fn]
         chosen = exact or found
@@ -443,7 +512,9 @@ def tasks_for(probes: list[Probe], groups: list) -> tuple[list[Task], list[str]]
             continue
         for group in chosen:
             for point in measurement_points(rec):
-                task = tasks.setdefault((group.index, point), Task(group, point, probe.k))
+                task = tasks.setdefault(
+                    (group.index, point), Task(group, point, probe.k)
+                )
                 task.k = max(task.k, probe.k)
                 task.records.append(rec)
     return list(tasks.values()), unmatched
@@ -451,9 +522,11 @@ def tasks_for(probes: list[Probe], groups: list) -> tuple[list[Task], list[str]]
 
 def dry_run_line(task: Task, total: int, threads: int) -> str:
     ids = ", ".join(sorted({str(r["id"]) for r in task.records}))
-    return (f"# {task.group.label} [grid point {task.point}] k={task.k}: {ids}\n"
-            f"measure group {task.group.index} of {total} at grid point {task.point}: {task.k} smoke "
-            f"replicate(s), {threads} thread(s), frozen decision context")
+    return (
+        f"# {task.group.label} [grid point {task.point}] k={task.k}: {ids}\n"
+        f"measure group {task.group.index} of {total} at grid point {task.point}: {task.k} smoke "
+        f"replicate(s), {threads} thread(s), frozen decision context"
+    )
 
 
 def probe_output(text: str, expected: list[dict]) -> tuple[dict, str | None, dict]:
@@ -467,23 +540,44 @@ def probe_output(text: str, expected: list[dict]) -> tuple[dict, str | None, dic
         if line.startswith("measurement-measured-at "):
             measured = line.split()[1]
     for payload in study_record_lines(text):
-        if not isinstance(payload.get("prefix_digests"), dict) or "grid_point" not in payload:
+        if (
+            not isinstance(payload.get("prefix_digests"), dict)
+            or "grid_point" not in payload
+        ):
             continue
         key = (str(payload["id"]), int(payload["grid_point"]))
         seen[key] = {str(k): str(v) for k, v in payload["prefix_digests"].items()}
         if key[0] not in records:
             continue
         record = records[key[0]]
-        axes = ("query", "graph_class", "structure", "modality", "inference", "estimator",
-                "interval_method", "se_kind", "dependence", "posterior", "functional",
-                "identification", "nominal", "test", "dgp")
+        axes = (
+            "query",
+            "graph_class",
+            "structure",
+            "modality",
+            "inference",
+            "estimator",
+            "interval_method",
+            "se_kind",
+            "dependence",
+            "posterior",
+            "functional",
+            "identification",
+            "nominal",
+            "test",
+            "dgp",
+        )
         changed = [axis for axis in axes if payload.get(axis) != record.get(axis)]
-        point = next((entry for entry in record["grid"] if entry["point"] == key[1]), {})
+        point = next(
+            (entry for entry in record["grid"] if entry["point"] == key[1]), {}
+        )
         for count_key in ("interval_counts", "overlap_refusals"):
             if (count_key in point) != (count_key in payload):
                 changed.append(count_key)
         if changed:
-            problems[key] = f"grid point {key[1]}: measurement differs in {', '.join(changed)}"
+            problems[key] = (
+                f"grid point {key[1]}: measurement differs in {', '.join(changed)}"
+            )
     return seen, measured, problems
 
 
@@ -501,8 +595,13 @@ def worktree_dirty() -> bool:
     return _repo.strict_git_dirty(ROOT)
 
 
-def run_tasks(tasks: list[Task], total: int, jobs: int, decision_json: str,
-              specs: list | None = None) -> dict[str, dict]:
+def run_tasks(
+    tasks: list[Task],
+    total: int,
+    jobs: int,
+    decision_json: str,
+    specs: list | None = None,
+) -> dict[str, dict]:
     """Run each task as a measurement does (`measurement_runner.execute`) at its `k`
     replicates in smoke mode: the same frozen decision context and seeds, never gated.
     `stem -> {status, observed, measured_at}`."""
@@ -522,17 +621,33 @@ def run_tasks(tasks: list[Task], total: int, jobs: int, decision_json: str,
         log = PROBE_LOG_DIR / f"{task.stem}.log"
         observed, measured, issues = (
             probe_output(log.read_text(encoding="utf-8", errors="ignore"), task.records)
-            if log.is_file() else ({}, None, {})
+            if log.is_file()
+            else ({}, None, {})
         )
-        results[task.stem] = {"status": result["status"], "observed": observed, "measured_at": measured, "construction_problems": issues}
-        print(f"  {'ok' if result['status'] == 0 else 'FAILED'}: {task.group.label} [p{task.point}] k={task.k}",
-              flush=True)
+        results[task.stem] = {
+            "status": result["status"],
+            "observed": observed,
+            "measured_at": measured,
+            "construction_problems": issues,
+        }
+        print(
+            f"  {'ok' if result['status'] == 0 else 'FAILED'}: {task.group.label} [p{task.point}] k={task.k}",
+            flush=True,
+        )
 
-    execute(ROOT, [RunTask(task.group.spec, task.point, threads, task.k) for task in tasks],
-            env=measurement_groups._measurement_env(strip_prefix=True), log_dir=PROBE_LOG_DIR,
-            jobs=max(jobs, 1), first_nsim=measurement_groups.FIRST_NSIM,
-            recheck_nsim=measurement_groups.RECHECK_NSIM, smoke=True, decision_context=decision_json,
-            on_done=done, groups=specs)
+    execute(
+        ROOT,
+        [RunTask(task.group.spec, task.point, threads, task.k) for task in tasks],
+        env=measurement_groups._measurement_env(strip_prefix=True),
+        log_dir=PROBE_LOG_DIR,
+        jobs=max(jobs, 1),
+        first_nsim=measurement_groups.FIRST_NSIM,
+        recheck_nsim=measurement_groups.RECHECK_NSIM,
+        smoke=True,
+        decision_context=decision_json,
+        on_done=done,
+        groups=specs,
+    )
     return results
 
 
@@ -620,9 +735,15 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("mode", choices=("quick", "bounded"))
-    parser.add_argument("--record", action="append", default=[], help="probe this record id")
-    parser.add_argument("--dry-run", action="store_true", help="print the commands only")
-    parser.add_argument("--jobs", type=int, default=2, help="gate jobs at a time (default 2)")
+    parser.add_argument(
+        "--record", action="append", default=[], help="probe this record id"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the commands only"
+    )
+    parser.add_argument(
+        "--jobs", type=int, default=2, help="gate jobs at a time (default 2)"
+    )
     args = parser.parse_args(argv)
 
     records = select_records(args.record)
@@ -634,7 +755,9 @@ def main(argv: list[str] | None = None) -> int:
     for rid in sorted(foreign):
         print(f"{rid}: not probed: {foreign[rid]}")
     if not records:
-        print(f"nothing to probe on this host: {len(foreign)} record(s) were earned on another platform")
+        print(
+            f"nothing to probe on this host: {len(foreign)} record(s) were earned on another platform"
+        )
         return 0
     probes = plan(records, args.mode)
     import measurement_groups
@@ -649,10 +772,14 @@ def main(argv: list[str] | None = None) -> int:
             print(dry_run_line(task, len(groups), threads))
         for probe in probes:
             if probe.k is None:
-                print(f"# {probe.record['id']}: owed without a run: {probe.owed_reason}")
+                print(
+                    f"# {probe.record['id']}: owed without a run: {probe.owed_reason}"
+                )
         return 0
     if worktree_dirty():
-        print("FAIL: the working tree is dirty; a probe attests a real commit. Commit first.")
+        print(
+            "FAIL: the working tree is dirty; a probe attests a real commit. Commit first."
+        )
         return 2
     import measurement_decision as decision
     import measurement_family as family
@@ -662,14 +789,17 @@ def main(argv: list[str] | None = None) -> int:
     import measurement_status as status
     from evidence_earning import measurement_digest, probe_binding
     from evidence_fingerprint import coverage_row
+
     fp = status.tree_fingerprinter()
     fingerprints = status.identity_fingerprints(records, fp)
-    probed = {planned.record['id']: planned.record for planned in probes}
+    probed = {planned.record["id"]: planned.record for planned in probes}
     print(f"== probing {len(probes)} record(s) at {sha} ({len(tasks)} gate job(s)) ==")
     specs = [group.spec for group in groups if group.spec is not None]
     results = run_tasks(tasks, len(groups), args.jobs, decision_json, specs)
     if head_sha() != sha or worktree_dirty():
-        print("FAIL: HEAD or the working tree changed during the probe; nothing was written.")
+        print(
+            "FAIL: HEAD or the working tree changed during the probe; nothing was written."
+        )
         return 2
     import measurement_status as status
 
@@ -679,31 +809,43 @@ def main(argv: list[str] | None = None) -> int:
     # checkout pinned and every build checked once, the passes staged in a pool and written
     # once, with the pass index (`measurement_runner.bind_records`).
     from measurement_runner import RunEvidence, bind_records, record_runs
-    passing = [row for row in rows if row['result'] == 'pass']
+
+    passing = [row for row in rows if row["result"] == "pass"]
     if passing:
         runs = record_runs(PROBE_LOG_DIR)
         items = []
         for row in passing:
-            rec = probed[row['record_id']]
-            row['measurement_digest'] = measurement_digest(rec)
-            items.append({"id": row['record_id'], "kind": "probe", "binding": probe_binding(row),
-                          "test": rec['test'], "dgp": rec.get('dgp', ''),
-                          "stems": frozenset(runs.get(row['record_id'], set()))})
+            rec = probed[row["record_id"]]
+            row["measurement_digest"] = measurement_digest(rec)
+            items.append(
+                {
+                    "id": row["record_id"],
+                    "kind": "probe",
+                    "binding": probe_binding(row),
+                    "test": rec["test"],
+                    "dgp": rec.get("dgp", ""),
+                    "stems": frozenset(runs.get(row["record_id"], set())),
+                }
+            )
         evidence = RunEvidence(ROOT, PROBE_LOG_DIR, specs)
         published = bind_records(ROOT, sha, items, evidence, fp, label="probe")
         for row in passing:
-            row['dependency_manifest'] = published[row['record_id']][0]
+            row["dependency_manifest"] = published[row["record_id"]][0]
     existing = (
-        load_toml(ATTESTATIONS).get("attestation", [])
-        if ATTESTATIONS.is_file()
-        else []
+        load_toml(ATTESTATIONS).get("attestation", []) if ATTESTATIONS.is_file() else []
     )
     ATTESTATIONS.write_text(
-        render_attestations(merge_results(existing, rows)), encoding="utf-8", newline="\n"
+        render_attestations(merge_results(existing, rows)),
+        encoding="utf-8",
+        newline="\n",
     )
     for rid in sorted(verdicts):
         print(f"{rid}: {verdicts[rid]}")
-    owed = [rid for rid, text in verdicts.items() if text.startswith(("flagged", "unprobed"))]
+    owed = [
+        rid
+        for rid, text in verdicts.items()
+        if text.startswith(("flagged", "unprobed"))
+    ]
     print(
         f"{len(verdicts) - len(owed)} record(s) reproduced their digests; {len(owed)} flagged. "
         f"Wrote {ATTESTATIONS.relative_to(ROOT)}; "

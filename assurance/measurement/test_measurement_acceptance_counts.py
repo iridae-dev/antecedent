@@ -4,9 +4,20 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -29,11 +40,23 @@ WEIGHTED = "sample_split_weighted_effect_measurement: weighted_split_effect_inte
 
 
 class AcceptanceReplicateCounts(unittest.TestCase):
-    def counts(self, label: str, *, parent: str = "2", first: int = 400, smoke: bool = False) -> list[int]:
+    def counts(
+        self, label: str, *, parent: str = "2", first: int = 400, smoke: bool = False
+    ) -> list[int]:
         group = next(g for g in runner.load_groups(ROOT) if g.label == label)
         acceptance = runner.Acceptance.load(ROOT)
-        return [runner.first_pass_nsim(group, point, acceptance, first=first, acceptance_nsim=2000,
-                                       smoke=smoke, parent_protocol=parent) for point in range(3)]
+        return [
+            runner.first_pass_nsim(
+                group,
+                point,
+                acceptance,
+                first=first,
+                acceptance_nsim=2000,
+                smoke=smoke,
+                parent_protocol=parent,
+            )
+            for point in range(3)
+        ]
 
     def test_malformed_acceptance_bindings_stop_setup(self) -> None:
         cases = [
@@ -60,7 +83,10 @@ class AcceptanceReplicateCounts(unittest.TestCase):
             changed = copy.deepcopy(case)
             changed["configuration"]["calibration_grid_point"] = bad
             self.assertTrue(
-                any("calibration_grid_point" in x for x in manifest.case_problems(changed))
+                any(
+                    "calibration_grid_point" in x
+                    for x in manifest.case_problems(changed)
+                )
             )
 
     def test_first_pass_counts_by_group_and_options(self) -> None:
@@ -76,8 +102,18 @@ class AcceptanceReplicateCounts(unittest.TestCase):
             )
         ]
         cases = [
-            ("separately frozen sizes each get the minimum", PARENT, {}, [2000, 2000, 2000]),
-            ("a base-only case keeps the ordinary extension counts", WEIGHTED, {}, [400, 2000, 400]),
+            (
+                "separately frozen sizes each get the minimum",
+                PARENT,
+                {},
+                [2000, 2000, 2000],
+            ),
+            (
+                "a base-only case keeps the ordinary extension counts",
+                WEIGHTED,
+                {},
+                [400, 2000, 400],
+            ),
             (
                 "declared non-base case gets the minimum only where needed (weighted)",
                 "weighted_interval_measurement: weighted_aipw_interval",
@@ -91,7 +127,12 @@ class AcceptanceReplicateCounts(unittest.TestCase):
                 [400, 2000, 2000],
             ),
             *(
-                (f"ranking budget gets the minimum at its point ({label})", label, {}, [400, 2000, 2000])
+                (
+                    f"ranking budget gets the minimum at its point ({label})",
+                    label,
+                    {},
+                    [400, 2000, 2000],
+                )
                 for label in ranking
             ),
             (
@@ -100,9 +141,24 @@ class AcceptanceReplicateCounts(unittest.TestCase):
                 {},
                 [400, 2000, 400],
             ),
-            ("legacy parent replay preserves the 400/2000/400 plan", PARENT, {"parent": "1"}, [400, 2000, 400]),
-            ("larger explicit counts are preserved", PARENT, {"first": 20000}, [20000] * 3),
-            ("smoke runs keep the reduced count", PARENT, {"first": 8, "smoke": True}, [8] * 3),
+            (
+                "legacy parent replay preserves the 400/2000/400 plan",
+                PARENT,
+                {"parent": "1"},
+                [400, 2000, 400],
+            ),
+            (
+                "larger explicit counts are preserved",
+                PARENT,
+                {"first": 20000},
+                [20000] * 3,
+            ),
+            (
+                "smoke runs keep the reduced count",
+                PARENT,
+                {"first": 8, "smoke": True},
+                [8] * 3,
+            ),
         ]
         for name, label, options, expected in cases:
             with self.subTest(name):

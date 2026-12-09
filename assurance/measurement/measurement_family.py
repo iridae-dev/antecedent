@@ -9,9 +9,20 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -39,7 +50,10 @@ AUDIT_PATH = "assurance/measurement/measurement_family_labels.json"
 # The gate's group table; a commit from before it held the groups in a shell driver,
 # under one of the earlier names (newest first).
 GATE_PATH = "assurance/measurement/measurement_groups.toml"
-EARLIER_GATE_PATHS = ("scripts/measure_calibration_groups.sh", "scripts/gate_calibration.sh")
+EARLIER_GATE_PATHS = (
+    "scripts/measure_calibration_groups.sh",
+    "scripts/gate_calibration.sh",
+)
 ACCEPTANCE_PATH = "release/acceptance_manifest.toml"
 # The schema of every frozen family manifest and label audit, from the first: an identity of
 # published data, kept when the vocabulary was renamed, as a slot keeps its index.
@@ -386,7 +400,11 @@ def _sha(data: bytes) -> str:
 def producer_calls(text: str, labels: bool = True) -> list[dict]:
     source = lex(text)
     out = []
-    pattern = r"\.labelled\s*\(" if labels else r"\bCoverageTally\s*::\s*(?:new|for_record)\s*\("
+    pattern = (
+        r"\.labelled\s*\("
+        if labels
+        else r"\bCoverageTally\s*::\s*(?:new|for_record)\s*\("
+    )
     for match in re.finditer(pattern, source.skeleton):
         start = match.end()
         depth = 1
@@ -427,7 +445,9 @@ def _source_paths(root: Path, sha: str | None) -> list[str]:
         if result.returncode not in (0, 1):
             raise ValueError(result.stderr.strip())
         return sorted(
-            line.partition(":")[2] for line in result.stdout.splitlines() if line.endswith(".rs")
+            line.partition(":")[2]
+            for line in result.stdout.splitlines()
+            if line.endswith(".rs")
         )
     return sorted(
         path.relative_to(root).as_posix()
@@ -438,7 +458,9 @@ def _source_paths(root: Path, sha: str | None) -> list[str]:
 
 @cache
 def _immutable_source(root: Path, path: str, sha: str) -> bytes:
-    return subprocess.check_output(["git", "show", f"{sha}:{path}"], cwd=root, stderr=subprocess.DEVNULL)
+    return subprocess.check_output(
+        ["git", "show", f"{sha}:{path}"], cwd=root, stderr=subprocess.DEVNULL
+    )
 
 
 def read_source(root: Path, path: str, sha: str | None = None) -> bytes:
@@ -455,16 +477,27 @@ def read_source(root: Path, path: str, sha: str | None = None) -> bytes:
 # Earlier names of the frozen family's files (newest first): a commit from before a move
 # holds them there, and its record is read from that commit.
 EARLIER_PATHS = {
-    MANIFEST_PATH: ("assurance/measurement/calibration_family_manifest.json",
-                    "scripts/calibration_family_manifest.json"),
-    AUDIT_PATH: ("assurance/measurement/calibration_family_labels.json",
-                 "scripts/calibration_family_labels.json"),
-    GATE_PATH: ("assurance/measurement/calibration_groups.toml", "parity/calibration_groups.toml"),
-    allocations.PATH: ("assurance/measurement/calibration_decision_allocations.json",
-                       "parity/calibration_decision_allocations.json"),
+    MANIFEST_PATH: (
+        "assurance/measurement/calibration_family_manifest.json",
+        "scripts/calibration_family_manifest.json",
+    ),
+    AUDIT_PATH: (
+        "assurance/measurement/calibration_family_labels.json",
+        "scripts/calibration_family_labels.json",
+    ),
+    GATE_PATH: (
+        "assurance/measurement/calibration_groups.toml",
+        "parity/calibration_groups.toml",
+    ),
+    allocations.PATH: (
+        "assurance/measurement/calibration_decision_allocations.json",
+        "parity/calibration_decision_allocations.json",
+    ),
     ACCEPTANCE_PATH: ("parity/acceptance_manifest.toml",),
-    "assurance/measurement/measurement_decision.py": ("assurance/measurement/calibration_decision.py",
-                                                      "scripts/calibration_decision.py"),
+    "assurance/measurement/measurement_decision.py": (
+        "assurance/measurement/calibration_decision.py",
+        "scripts/calibration_decision.py",
+    ),
 }
 
 
@@ -476,8 +509,11 @@ def _read_source_at(root: Path, path: str, sha: str | None) -> bytes:
                 # Cache complete object identities; mutable refs and live files stay fresh.
                 if re.fullmatch(r"[0-9a-f]{40}", sha):
                     return _immutable_source(root.resolve(), candidate, sha)
-                return subprocess.check_output(["git", "show", f"{sha}:{candidate}"], cwd=root,
-                                               stderr=subprocess.DEVNULL)
+                return subprocess.check_output(
+                    ["git", "show", f"{sha}:{candidate}"],
+                    cwd=root,
+                    stderr=subprocess.DEVNULL,
+                )
             except subprocess.CalledProcessError:
                 if candidate == candidates[-1]:
                     raise
@@ -530,12 +566,17 @@ def source_validation_domain(root: Path = ROOT, sha: str | None = None) -> str:
     """Bind historical metadata to its measured source's literal domain declaration."""
     if sha is None:
         return decision.DOMAIN
-    tree = ast.parse(read_source(root, "assurance/measurement/measurement_decision.py", sha))
+    tree = ast.parse(
+        read_source(root, "assurance/measurement/measurement_decision.py", sha)
+    )
     declarations = [
         node.value
         for node in tree.body
         if isinstance(node, ast.Assign)
-        and any(isinstance(target, ast.Name) and target.id == "DOMAIN" for target in node.targets)
+        and any(
+            isinstance(target, ast.Name) and target.id == "DOMAIN"
+            for target in node.targets
+        )
     ]
     if len(declarations) != 1 or not isinstance(declarations[0], ast.Constant):
         raise ValueError("measured source lacks one literal validation domain")
@@ -545,17 +586,20 @@ def source_validation_domain(root: Path = ROOT, sha: str | None = None) -> str:
     return domain
 
 
-def validate_label_audit(audit: dict, root: Path = ROOT, sha: str | None = None) -> None:
+def validate_label_audit(
+    audit: dict, root: Path = ROOT, sha: str | None = None
+) -> None:
     if (
         audit.get("schema") != SCHEMA
         or audit.get("reviewed_cell_cap_per_group") != decision.CELL_CAP
-        or audit.get("prospective_validation_domain") != source_validation_domain(root, sha)
+        or audit.get("prospective_validation_domain")
+        != source_validation_domain(root, sha)
     ):
         raise ValueError("unknown source-fixed label audit")
     sources = audit.get("sources")
-    if not isinstance(sources, list) or [row.get("path") for row in sources] != _source_paths(
-        root, sha
-    ):
+    if not isinstance(sources, list) or [
+        row.get("path") for row in sources
+    ] != _source_paths(root, sha):
         raise ValueError(
             "tally producer footprint changed; explicitly review the complete source family"
         )
@@ -564,7 +608,8 @@ def validate_label_audit(audit: dict, root: Path = ROOT, sha: str | None = None)
         if (
             row.get("sha256") != _sha(data)
             or row.get("labelled_calls") != labelled_calls(data.decode())
-            or row.get("constructor_calls") != producer_calls(data.decode(), labels=False)
+            or row.get("constructor_calls")
+            != producer_calls(data.decode(), labels=False)
             or not row.get("review")
         ):
             raise ValueError(f"source-fixed label review is stale: {row['path']}")
@@ -574,8 +619,14 @@ def validate_label_audit(audit: dict, root: Path = ROOT, sha: str | None = None)
 # design at three sizes. The changed hypotheses receive new slots. Their previous
 # once-only slots remain reserved, and earlier manifests retain their original roster.
 GRID_REALLOCATIONS = {
-    1920: (2692, "grid_functional_effect_measurement: counterfactual_dag_given_none_frequentist_point"),
-    1921: (2693, "grid_functional_effect_measurement: counterfactual_dag_given_validation_frequentist_point"),
+    1920: (
+        2692,
+        "grid_functional_effect_measurement: counterfactual_dag_given_none_frequentist_point",
+    ),
+    1921: (
+        2693,
+        "grid_functional_effect_measurement: counterfactual_dag_given_validation_frequentist_point",
+    ),
 }
 
 
@@ -592,16 +643,21 @@ def group_slots(table: dict, declarations: dict[int, dict] | None = None):
             declarations[replacement] = declarations.pop(index)
             reserved.append(index)
     size = len(rows) + len(reserved) + len(declarations)
-    if (any(type(i) is not int or not 1 <= i <= size for i in reserved)
-            or len(set(reserved)) != len(reserved)):
+    if any(type(i) is not int or not 1 <= i <= size for i in reserved) or len(
+        set(reserved)
+    ) != len(reserved):
         raise ValueError("invalid reserved measurement group indices")
     unused = set(reserved)
     if any(not 1 <= index <= size or index in unused for index in declarations):
-        raise ValueError("source measurement group slots must fill migrated slots or append contiguously")
+        raise ValueError(
+            "source measurement group slots must fill migrated slots or append contiguously"
+        )
     labels = {row["label"].translate(str.maketrans(" /:", "___")) for row in rows}
     targets = {}
     for row in rows:
-        targets.setdefault((row["package"], row["target"], bool(row["ignored"])), []).append(row)
+        targets.setdefault(
+            (row["package"], row["target"], bool(row["ignored"])), []
+        ).append(row)
     for index in sorted(declarations):
         row = declarations[index]
         label = row["label"]
@@ -611,7 +667,9 @@ def group_slots(table: dict, declarations: dict[int, dict] | None = None):
         if safe in labels or any(
             "tests" not in peer or row["tests"][0] in peer["tests"] for peer in peers
         ):
-            raise ValueError(f"{label}: source measurement group overlaps an existing group")
+            raise ValueError(
+                f"{label}: source measurement group overlaps an existing group"
+            )
         labels.add(safe)
         peers.append(row)
     active = iter(rows)
@@ -624,13 +682,20 @@ def group_slots(table: dict, declarations: dict[int, dict] | None = None):
             yield index, next(active)
 
 
-def gate_roster(gate: bytes, acceptance: bytes, declarations: dict[int, dict] | None = None) -> list[dict]:
+def gate_roster(
+    gate: bytes, acceptance: bytes, declarations: dict[int, dict] | None = None
+) -> list[dict]:
     """The complete roster: the group table's rows, or an earlier shell driver's dry run."""
     if not gate.startswith(b"#!"):
         import tomllib
+
         slots = group_slots(parse_toml(gate.decode("utf-8")), declarations)
-        groups = [{"index": i, "label": row["label"], "grid": bool(row["grid"])} if row is not None
-                  else {"index": i, "label": f"reserved slot {i}", "grid": False} for i, row in slots]
+        groups = [
+            {"index": i, "label": row["label"], "grid": bool(row["grid"])}
+            if row is not None
+            else {"index": i, "label": f"reserved slot {i}", "grid": False}
+            for i, row in slots
+        ]
         return _complete_roster(groups)
     if declarations:
         raise ValueError("source measurement groups require the frozen TOML roster")
@@ -648,7 +713,9 @@ def gate_roster(gate: bytes, acceptance: bytes, declarations: dict[int, dict] | 
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("ANTECEDENT_MEASUREMENT_", "ANTECEDENT_CALIBRATION_"))
+            if not key.startswith(
+                ("ANTECEDENT_MEASUREMENT_", "ANTECEDENT_CALIBRATION_")
+            )
         }
         # The earlier driver reads its settings under the earlier vocabulary.
         env.update(
@@ -664,7 +731,10 @@ def gate_roster(gate: bytes, acceptance: bytes, declarations: dict[int, dict] | 
             capture_output=True,
             check=True,
         )
-    grid = {int(m.group(1)) for m in re.finditer(r"^grid (\d+)$", result.stdout, re.MULTILINE)}
+    grid = {
+        int(m.group(1))
+        for m in re.finditer(r"^grid (\d+)$", result.stdout, re.MULTILINE)
+    }
     groups = [
         {"index": int(m.group(1)), "label": m.group(2), "grid": int(m.group(1)) in grid}
         for m in re.finditer(r"^group (\d+): (.+)$", result.stdout, re.MULTILINE)
@@ -677,7 +747,8 @@ def _complete_roster(groups: list[dict]) -> list[dict]:
         not groups
         or [g["index"] for g in groups] != list(range(1, len(groups) + 1))
         or len({g["label"] for g in groups}) != len(groups)
-        or len({g["label"].translate(str.maketrans(" /:", "___")) for g in groups}) != len(groups)
+        or len({g["label"].translate(str.maketrans(" /:", "___")) for g in groups})
+        != len(groups)
     ):
         raise ValueError("the gate did not give a complete unique source roster")
     return groups
@@ -728,7 +799,9 @@ def allocation_digest(root: Path, sha: str | None, groups: list[dict]) -> str:
     gate gains a group). `groups`, the roster of the tree being frozen, only has to still
     contain every allocation owner by label."""
     raw = read_source(root, allocations.PATH, sha)
-    allocations.validate(json.loads(raw), original_roster(root), source_validation_domain(root, sha))
+    allocations.validate(
+        json.loads(raw), original_roster(root), source_validation_domain(root, sha)
+    )
     owners = {allocations.GROUP, allocations.PAG_EXTENSION["group"]["label"]}
     if not {allocations.current_label(owner) for owner in owners} <= {
         allocations.current_label(group["label"]) for group in groups
@@ -765,9 +838,13 @@ def validate_manifest(
     if declarations:
         expected["source_groups_sha256"] = decision.digest(declarations)
     if expected["validation_domain"] != decision.LEGACY_DOMAIN:
-        expected["hypothesis_allocations_sha256"] = allocation_digest(root, sha, expected["groups"])
+        expected["hypothesis_allocations_sha256"] = allocation_digest(
+            root, sha, expected["groups"]
+        )
     if manifest != expected:
-        raise ValueError("family manifest differs from its complete frozen source roster/audit")
+        raise ValueError(
+            "family manifest differs from its complete frozen source roster/audit"
+        )
     return decision.config_for_manifest(manifest)
 
 
@@ -810,20 +887,28 @@ def validate_measurement_selection(config: dict, labels: list[str]) -> None:
         if not labels or {allocations.current_label(label) for label in labels} != {
             allocations.current_label(allocation[0])
         }:
-            raise ValueError("followup validation domain permits only its allocated group")
+            raise ValueError(
+                "followup validation domain permits only its allocated group"
+            )
         if (config["family_groups"], config["family_cells"]) != (757, 581376):
             raise ValueError("followup validation changed the original risk budget")
         if (
             config["validation_domain"] == decision.HC3_DOMAIN
             and os.environ.get("ANTECEDENT_WEIGHTED_SPLIT_PROTOCOL", "3") != "3"
         ):
-            raise ValueError("HC3 validation requires its allocated protocol3 construction")
+            raise ValueError(
+                "HC3 validation requires its allocated protocol3 construction"
+            )
         return
     if config["validation_domain"] == decision.MEASUREMENT_DOMAIN:
         # An ordinary measurement admits every group of the frozen current roster.
         current = json.loads(read_source(ROOT, MANIFEST_PATH))
-        if not labels or not set(labels) <= {group["label"] for group in current["groups"]}:
-            raise ValueError("measurement group is absent from the frozen current roster")
+        if not labels or not set(labels) <= {
+            group["label"] for group in current["groups"]
+        }:
+            raise ValueError(
+                "measurement group is absent from the frozen current roster"
+            )
         return
     original = json.loads(read_source(ROOT, MANIFEST_PATH, allocations.ORIGINAL_SOURCE))
     roster = {group["label"] for group in original["groups"]}
@@ -837,7 +922,9 @@ def validate_measurement_construction(config: dict, label: str, record: dict) ->
     if allocation is None:
         return
     expected_label, expected = allocation
-    if allocations.current_label(label) != allocations.current_label(expected_label) or any(
+    if allocations.current_label(label) != allocations.current_label(
+        expected_label
+    ) or any(
         record.get("id" if key == "record_id" else key) != expected[key]
         for key in ("record_id", "functional", "interval_method", "se_kind", "nominal")
     ):
@@ -891,7 +978,9 @@ def _preserve_published_source_slots(previous: dict, current: dict) -> None:
         if old["grid"] and not new["grid"] and old["index"] in GRID_TO_ONCE_REVIEW:
             old = {**old, "grid": False}
         if old != new and (new["label"] != reserved or old["label"] == reserved):
-            raise ValueError(f"published calibration slot {old['index']} cannot change owners or grid")
+            raise ValueError(
+                f"published calibration slot {old['index']} cannot change owners or grid"
+            )
 
 
 def main() -> int:
@@ -909,8 +998,12 @@ def main() -> int:
         prior = ROOT / MANIFEST_PATH
         if prior.is_file():
             _preserve_published_source_slots(json.loads(prior.read_bytes()), manifest)
-        (ROOT / AUDIT_PATH).write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
-        (ROOT / MANIFEST_PATH).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        (ROOT / AUDIT_PATH).write_text(
+            json.dumps(audit, indent=2) + "\n", encoding="utf-8"
+        )
+        (ROOT / MANIFEST_PATH).write_text(
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+        )
     config = current_config()
     print(decision.canonical_json(config))
     return 0

@@ -449,7 +449,7 @@ EXPECTED_REFUSALS = {
     "retarget without scores": ("CausalUnsupportedError", "score_table_unavailable"),
     "rebind with a missing column": ("CausalValueError", "invalid_argument"),
     "estimator ipw": ("CausalValueError", "unknown_strategy"),
-    "identifier frontdoor": ("CausalCompileError", "strategy_incompatible"),
+    "identifier frontdoor": ("StrategyIncompatible", "strategy_incompatible"),
     "unknown estimator_config key": ("CausalValueError", "invalid_argument"),
 }
 

@@ -760,7 +760,15 @@ fn work_and_memory_budgets_are_refused_before_simulating() {
     policy.output_every = 1 << 19;
     policy.paths = 4000;
     assert!(matches!(
-        simulate_sde(&compiled, None, &[10.0], &policy, &[], &[], &ctx()),
+        simulate_sde(
+            &compiled,
+            None,
+            &[10.0],
+            &policy,
+            &[],
+            &[],
+            &ctx().with_fit_work_limit(1 << 24)
+        ),
         Err(SdeError::Resource(_))
     ));
 }

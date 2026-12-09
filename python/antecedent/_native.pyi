@@ -3341,7 +3341,6 @@ def model_operation_simultaneous_counterfactual(
     seed: int = 1,
     threads: int | None = None,
 ) -> ModelOperationAnswer: ...
-
 def retain_mechanism(
     fitted: FittedGcm,
     treatment: str,
@@ -4879,7 +4878,6 @@ def uplift_by_score(
     propensity: NDArray[np.float64],
     bin_count: int,
 ) -> list[tuple[int, float, float, int]]: ...
-
 def default_exposure_min_youden() -> float: ...
 def default_sequential_min_probability() -> float: ...
 def scenario_weight_tolerance() -> float: ...
@@ -5802,7 +5800,10 @@ def default_user_threads() -> int:
 
 def identification_label(
     status: str,
-) -> tuple[str, str | None, Literal["identified", "caution", "not_identified", "noncausal"], str] | None:
+) -> (
+    tuple[str, str | None, Literal["identified", "caution", "not_identified", "noncausal"], str]
+    | None
+):
     """`(verdict, qualifier, tone, description)` of a status string, or `None` when unrecognized."""
 
 def identification_label_statuses() -> list[str]:

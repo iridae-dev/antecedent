@@ -486,6 +486,7 @@ def decide_from_cpdag_completions(
     calibration: Calibration = "exact",
     support: Mapping[str, Support] | None = None,
     default_support: Support | None = None,
+    execution: Execution | None = None,
 ) -> ScenarioDecision:
     """Decide over the DAG completions of a CPDAG, one atom per completion.
 

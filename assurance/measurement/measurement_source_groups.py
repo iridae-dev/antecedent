@@ -20,9 +20,20 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -39,14 +50,21 @@ from urllib.parse import quote, unquote
 
 from _repo import parse_toml
 from test_evidence import (
-    _FEATURE_ONLY_CFG, _FN, _attrs_before, _cfg_features, _match_bracket, mask_rust,
+    _FEATURE_ONLY_CFG,
+    _FN,
+    _attrs_before,
+    _cfg_features,
+    _match_bracket,
+    mask_rust,
     rust_file_attrs,
 )
 
 MARKER = "antecedent-measurement-group"
 ASSAY_MARKER = "antecedent-measurement-assay"
 Assay = tuple[str, str, str]
-_DOC = re.compile(r'#\[\s*doc\s*=\s*"((?:' + MARKER + "|" + ASSAY_MARKER + r')[^"\n]*)"\s*\]')
+_DOC = re.compile(
+    r'#\[\s*doc\s*=\s*"((?:' + MARKER + "|" + ASSAY_MARKER + r')[^"\n]*)"\s*\]'
+)
 _MARKERS = re.compile(MARKER + "|" + ASSAY_MARKER)
 _DECLARATION = re.compile(MARKER + r" ([1-9][0-9]*) (once|grid)( whole)?")
 _PRODUCT = r"(?:[\w.+=:-]+|~(?:%[0-9A-Fa-f]{2}|[A-Za-z0-9._~-])*)"
@@ -64,6 +82,8 @@ def product_token(product: str) -> str:
     if _LEGAL_PRODUCT.fullmatch(product):
         return product
     return "~" + quote(product, safe="")
+
+
 _TEST = re.compile(r"#\[\s*test\s*\]")
 _IGNORE = re.compile(r"#\[\s*ignore\b")
 _CFG = re.compile(r"#\s*!?\[\s*cfg(?:_attr)?\b")
@@ -86,17 +106,26 @@ def case_table_tests(masked) -> list[tuple[str, list[str]]]:
     source = masked.skeleton
     result = []
     for definition in _CASE_MACRO.finditer(source):
-        if (sum(1 if token[0] in "([{" else -1
-                for token in _DELIMITERS.finditer(source, 0, definition.start()))
-                or _attrs_before(source, masked.code, definition.start())):
+        if sum(
+            1 if token[0] in "([{" else -1
+            for token in _DELIMITERS.finditer(source, 0, definition.start())
+        ) or _attrs_before(source, masked.code, definition.start()):
             continue
         end = _match_bracket(source, definition.end() - 1)
-        template = source[definition.end():end]
-        arm = re.fullmatch(r"\s*\(\$\((.*)\)\+\)\s*=>\s*\{\$\((.*)\)\+\}\s*;?\s*", template, re.S)
-        if not arm or not _CASE_HEADER.match(arm[1]) or not (wrapper := _CASE_WRAPPER.match(arm[2])):
+        template = source[definition.end() : end]
+        arm = re.fullmatch(
+            r"\s*\(\$\((.*)\)\+\)\s*=>\s*\{\$\((.*)\)\+\}\s*;?\s*", template, re.S
+        )
+        if (
+            not arm
+            or not _CASE_HEADER.match(arm[1])
+            or not (wrapper := _CASE_WRAPPER.match(arm[2]))
+        ):
             continue
         body = arm.start(2) + definition.end() + wrapper.end() - 1
-        if source[_match_bracket(source, body) + 1:definition.end() + arm.end(2)].strip():
+        if source[
+            _match_bracket(source, body) + 1 : definition.end() + arm.end(2)
+        ].strip():
             continue
         invocation = re.compile(rf"\b{definition[1]}!\s*\{{")
         depth, cursor = 0, end + 1
@@ -120,12 +149,20 @@ def case_table_tests(masked) -> list[tuple[str, list[str]]]:
                     pos = stop + re.match(r"\s*", source[stop:close]).end()
                 case = _CASE_NAME.match(source, pos, close)
                 if case is None or attrs and not wrapper[1]:
-                    raise ValueError(f"{definition[1]}: unsupported measurement case declaration")
+                    raise ValueError(
+                        f"{definition[1]}: unsupported measurement case declaration"
+                    )
                 pos = case.end()
                 while pos < close and source[pos] != ";":
-                    pos = _match_bracket(source, pos) + 1 if source[pos] in "([{" else pos + 1
+                    pos = (
+                        _match_bracket(source, pos) + 1
+                        if source[pos] in "([{"
+                        else pos + 1
+                    )
                 if pos == close:
-                    raise ValueError(f"{case[1]}: measurement case missing its semicolon")
+                    raise ValueError(
+                        f"{case[1]}: measurement case missing its semicolon"
+                    )
                 result.append((case[1], ["#[test]", "#[ignore]", *attrs]))
                 pos += 1
     return result
@@ -167,7 +204,7 @@ def _macro_arms(source: str, macro: str) -> list[tuple[str, str]]:
     start = source.find("{", definition.end())
     if start < 0:
         return []
-    body = source[start + 1:_match_bracket(source, start)]
+    body = source[start + 1 : _match_bracket(source, start)]
     arms = []
     pos = 0
     while pos < len(body):
@@ -175,18 +212,18 @@ def _macro_arms(source: str, macro: str) -> list[tuple[str, str]]:
         if pos >= len(body) or body[pos] not in "({":
             break
         close = _match_bracket(body, pos)
-        matcher = body[pos:close + 1]
-        pos = close + 1 + re.match(r"\s*", body[close + 1:]).end()
+        matcher = body[pos : close + 1]
+        pos = close + 1 + re.match(r"\s*", body[close + 1 :]).end()
         if not body.startswith("=>", pos):
             break
-        pos += 2 + re.match(r"\s*", body[pos + 2:]).end()
+        pos += 2 + re.match(r"\s*", body[pos + 2 :]).end()
         if pos < len(body) and body[pos] in "({":
             end = _match_bracket(body, pos) + 1
             transcriber = body[pos:end]
             pos = end
         else:
             end = body.find(";", pos)
-            transcriber = body[pos:end if end >= 0 else len(body)]
+            transcriber = body[pos : end if end >= 0 else len(body)]
             pos = end if end >= 0 else len(body)
         if pos < len(body) and body[pos] == ";":
             pos += 1
@@ -248,7 +285,7 @@ def _parse_matcher(pattern: str) -> list | None:
             break
         if pattern.startswith("$(", index):
             close = _match_bracket(pattern, index + 1)
-            inner = pattern[index + 2:close]
+            inner = pattern[index + 2 : close]
             index = close + 1
             separator = ""
             if index < len(pattern) and pattern[index] not in "?*+":
@@ -367,7 +404,7 @@ def invocation_tests(masked) -> list[tuple[str, list[str]]]:
         if not _measurement_attrs(attrs):
             continue
         close = _match_bracket(source, call.end() - 1)
-        invocation = source[call.end():close]
+        invocation = source[call.end() : close]
         name = re.match(r"\s*([A-Za-z_]\w*)\s*,", invocation)
         if name is None:
             raise ValueError(f"{call[1]}: measurement declaration has no test name")
@@ -409,7 +446,7 @@ def arrow_macro_tests(masked) -> list[tuple[str, list[str]]]:
             if arm is None:
                 raise ValueError(f"{call[1]}: unsupported measurement arm")
             if _measurement_attrs(attrs):
-                close_body = source[call.end():close]
+                close_body = source[call.end() : close]
                 expanded = _invoked_arm(source, call[1], close_body)
                 if expanded is None:
                     raise ValueError(
@@ -421,7 +458,9 @@ def arrow_macro_tests(masked) -> list[tuple[str, list[str]]]:
                 result.append((arm[1], declared))
             pos += arm.end()
             while pos < close and source[pos] != ";":
-                pos = _match_bracket(source, pos) + 1 if source[pos] in "([{" else pos + 1
+                pos = (
+                    _match_bracket(source, pos) + 1 if source[pos] in "([{" else pos + 1
+                )
             if pos == close:
                 raise ValueError(f"{arm[1]}: measurement arm missing its semicolon")
             pos += 1
@@ -430,32 +469,60 @@ def arrow_macro_tests(masked) -> list[tuple[str, list[str]]]:
 
 def _paths(root: Path, sha: str | None) -> list[str]:
     if sha is None and not (root / ".git").exists():
-        return sorted(path.relative_to(root).as_posix()
-                      for path in (root / "crates").rglob("*.rs")
-                      if _MARKERS.search(path.read_text(encoding="utf-8")))
+        return sorted(
+            path.relative_to(root).as_posix()
+            for path in (root / "crates").rglob("*.rs")
+            if _MARKERS.search(path.read_text(encoding="utf-8"))
+        )
     tree = ["--untracked", "--exclude-standard"] if sha is None else [sha]
     result = subprocess.run(
-        ["git", "grep", "-l", "-z", "-F", "-e", MARKER, "-e", ASSAY_MARKER,
-         *tree, "--", ":(glob)crates/**/*.rs"],
-        cwd=root, capture_output=True, check=False,
+        [
+            "git",
+            "grep",
+            "-l",
+            "-z",
+            "-F",
+            "-e",
+            MARKER,
+            "-e",
+            ASSAY_MARKER,
+            *tree,
+            "--",
+            ":(glob)crates/**/*.rs",
+        ],
+        cwd=root,
+        capture_output=True,
+        check=False,
     )
     if result.returncode not in (0, 1):
         raise ValueError(result.stderr.decode().strip())
-    return sorted(part.partition(":")[2] if sha else part
-                  for part in result.stdout.decode().split("\0") if part)
+    return sorted(
+        part.partition(":")[2] if sha else part
+        for part in result.stdout.decode().split("\0")
+        if part
+    )
 
 
-def _annotations(text: str, path: str) -> list[tuple[int, str, bool, bool, set[str], bool, list[Assay]]]:
+def _annotations(
+    text: str, path: str
+) -> list[tuple[int, str, bool, bool, set[str], bool, list[Assay]]]:
     masked = mask_rust(text)
-    marked = [match[0] for match in _DOC.finditer(masked.code)
-              if masked.skeleton[match.start()] == "#"]
+    marked = [
+        match[0]
+        for match in _DOC.finditer(masked.code)
+        if masked.skeleton[match.start()] == "#"
+    ]
     if not marked:
         return []
     remaining = list(marked)
     source = masked.skeleton
     file_cfgs = rust_file_attrs(masked)
     cursor = depth = 0
-    tests = [*case_table_tests(masked), *invocation_tests(masked), *arrow_macro_tests(masked)]
+    tests = [
+        *case_table_tests(masked),
+        *invocation_tests(masked),
+        *arrow_macro_tests(masked),
+    ]
     for function in _FN.finditer(source):
         for token in _DELIMITERS.finditer(source, cursor, function.start()):
             depth += 1 if token[0] in "([{" else -1
@@ -466,9 +533,14 @@ def _annotations(text: str, path: str) -> list[tuple[int, str, bool, bool, set[s
             continue
         name = function[1]
         definition = f"{path}::{name}"
-        if (depth or not any(_TEST.fullmatch(attr) for attr in attrs)
-                or not re.match(r"\s*\(\s*\)\s*(?:->[^;{}]+)?\{", source[function.end():])):
-            raise ValueError(f"{definition}: measurement group must annotate a top-level #[test]")
+        if (
+            depth
+            or not any(_TEST.fullmatch(attr) for attr in attrs)
+            or not re.match(r"\s*\(\s*\)\s*(?:->[^;{}]+)?\{", source[function.end() :])
+        ):
+            raise ValueError(
+                f"{definition}: measurement group must annotate a top-level #[test]"
+            )
         tests.append((name, attrs))
     rows = []
     for name, attrs in tests:
@@ -478,14 +550,18 @@ def _annotations(text: str, path: str) -> list[tuple[int, str, bool, bool, set[s
         definition = f"{path}::{name}"
         group = [item for item in declarations if item.startswith(MARKER)]
         if len(group) != 1:
-            raise ValueError(f"{definition}: exactly one measurement group must annotate the test")
+            raise ValueError(
+                f"{definition}: exactly one measurement group must annotate the test"
+            )
         if not (declaration := _DECLARATION.fullmatch(group[0])):
             raise ValueError(f"{definition}: invalid measurement group declaration")
         assays = []
         for item in declarations:
             if item.startswith(ASSAY_MARKER):
                 if not (assay := _ASSAY.fullmatch(item)):
-                    raise ValueError(f"{definition}: invalid typed measurement assay declaration")
+                    raise ValueError(
+                        f"{definition}: invalid typed measurement assay declaration"
+                    )
                 unit, product, assay_id = assay.groups()
                 if product.startswith("~"):
                     product = unquote(product[1:])
@@ -495,14 +571,27 @@ def _annotations(text: str, path: str) -> list[tuple[int, str, bool, bool, set[s
             if _FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", attr)):
                 features.update(_cfg_features(attr))
             elif _CFG.match(attr) and not _CFG_TEST.fullmatch(attr):
-                raise ValueError(f"{definition}: measurement group has an unsupported cfg")
-        rows.append((int(declaration[1]), name, declaration[2] == "grid", bool(declaration[3]),
-                     features, any(_IGNORE.match(attr) for attr in attrs), sorted(assays)))
+                raise ValueError(
+                    f"{definition}: measurement group has an unsupported cfg"
+                )
+        rows.append(
+            (
+                int(declaration[1]),
+                name,
+                declaration[2] == "grid",
+                bool(declaration[3]),
+                features,
+                any(_IGNORE.match(attr) for attr in attrs),
+                sorted(assays),
+            )
+        )
         for attr in attrs:
             if _DOC.fullmatch(attr):
                 remaining.remove(attr)
     if remaining:
-        raise ValueError(f"{path}: a measurement group must annotate a top-level #[test]")
+        raise ValueError(
+            f"{path}: a measurement group must annotate a top-level #[test]"
+        )
     return rows
 
 
@@ -513,7 +602,9 @@ def source_groups(root: Path, sha: str | None = None) -> dict[int, dict]:
     # Each caller gets its own copy, as `parse_toml` gives.
     memo = run_memo("measurement_source_groups")
     if (root, sha) not in memo:
-        memo[root, sha] = pickle.dumps(_source_groups(root, sha), pickle.HIGHEST_PROTOCOL)
+        memo[root, sha] = pickle.dumps(
+            _source_groups(root, sha), pickle.HIGHEST_PROTOCOL
+        )
     return pickle.loads(memo[root, sha])
 
 
@@ -528,40 +619,64 @@ def _source_groups(root: Path, sha: str | None) -> dict[int, dict]:
             continue
         parts = PurePosixPath(path).parts
         if len(parts) != 4 or parts[0] != "crates" or parts[2] != "tests":
-            raise ValueError(f"{path}: source-declared groups require a direct integration test file")
+            raise ValueError(
+                f"{path}: source-declared groups require a direct integration test file"
+            )
         cargo_path = "/".join((*parts[:2], "Cargo.toml"))
         cargo = parse_toml(read_source(root, cargo_path, sha).decode())
         filename = parts[-1]
         implicit = PurePosixPath(filename).stem
         entries = cargo.get("test", ())
-        targets = [entry for entry in entries if PurePosixPath(
-            entry.get("path", f"tests/{entry['name']}.rs")
-        ) == PurePosixPath("tests") / filename]
+        targets = [
+            entry
+            for entry in entries
+            if PurePosixPath(entry.get("path", f"tests/{entry['name']}.rs"))
+            == PurePosixPath("tests") / filename
+        ]
         if len(targets) == 1:
             target = targets[0]["name"]
             required = targets[0].get("required-features", [])
-        elif not targets and cargo["package"].get("autotests", True) and not any(
-            entry["name"] == implicit for entry in entries
+        elif (
+            not targets
+            and cargo["package"].get("autotests", True)
+            and not any(entry["name"] == implicit for entry in entries)
         ):
             target, required = implicit, []
         else:
             raise ValueError(f"{path}: no unique Cargo integration target")
-        if not isinstance(required, list) or not all(isinstance(name, str) and name for name in required):
-            raise ValueError(f"{cargo_path}: invalid required features for target {target}")
+        if not isinstance(required, list) or not all(
+            isinstance(name, str) and name for name in required
+        ):
+            raise ValueError(
+                f"{cargo_path}: invalid required features for target {target}"
+            )
         for index, test, grid, whole, features, ignored, assays in rows:
             if index in groups:
-                raise ValueError(f"{path}::{test}: repeated measurement group slot {index}")
+                raise ValueError(
+                    f"{path}::{test}: repeated measurement group slot {index}"
+                )
             together = sorted(features | set(required))
             missing = set(together) - cargo.get("features", {}).keys()
             if missing:
-                raise ValueError(f"{path}::{test}: undeclared Cargo features {sorted(missing)}")
+                raise ValueError(
+                    f"{path}::{test}: undeclared Cargo features {sorted(missing)}"
+                )
             for _, _, assay in assays:
                 if assay in assay_tests:
-                    raise ValueError(f"{path}::{test}: repeated measurement assay {assay}")
+                    raise ValueError(
+                        f"{path}::{test}: repeated measurement assay {assay}"
+                    )
                 assay_tests[assay] = f"{path}::{test}"
             groups[index] = dict(
-                label=f"{target}: {test}", package=cargo["package"]["name"], target=target,
-                features=together, tests=[test], ignored=ignored, grid=grid, whole=whole, source=path,
+                label=f"{target}: {test}",
+                package=cargo["package"]["name"],
+                target=target,
+                features=together,
+                tests=[test],
+                ignored=ignored,
+                grid=grid,
+                whole=whole,
+                source=path,
             )
             if assays:
                 groups[index]["assays"] = assays

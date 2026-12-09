@@ -202,6 +202,18 @@ SEED_ZERO = (
     "prior_bank.rs::select_beta_power_prior_alpha_py",
     "prior_bank.rs::select_gamma_power_prior_alpha_py",
     "prior_bank.rs::select_linear_power_prior_alpha_py",
+    # Execution-context forms of the family entries: the seed is the engine's published
+    # default of the contextless entry they replace.
+    "composition_api/scenario.rs::decide_scenario_claims",
+    "evidence_ledger_api.rs::pooled_interval",
+    "mechanism_composition_api.rs::interval",
+    "mechanism_composition_api.rs::intervention_law",
+    "mechanism_composition_api.rs::mean_contrast",
+    "mechanism_composition_api.rs::mean_contrast_uncertainty",
+    "predictive_assessment_api.rs::score_interval",
+    "scientific_bridge_api.rs::bridged_interval",
+    "scientific_bridge_api.rs::bridged_interval",
+    "scientific_bridge_api.rs::derive",
 )
 
 SEED_OPTIONAL = (

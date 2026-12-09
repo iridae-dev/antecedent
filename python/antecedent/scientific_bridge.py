@@ -1894,9 +1894,7 @@ class PreparedBridge:
     _handle: Any = field(repr=False, compare=False)
 
     @outcome_operation
-    def derive(
-        self, source: SourceClaim, *, execution: Execution | None = None
-    ) -> BridgedClaim:
+    def derive(self, source: SourceClaim, *, execution: Execution | None = None) -> BridgedClaim:
         """Derive the claim for ``source``.
 
         A source claim about the same quantity (a refreshed estimate) keeps the contract, its

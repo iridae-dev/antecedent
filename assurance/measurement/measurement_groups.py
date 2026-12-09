@@ -59,8 +59,18 @@ import sys as _assurance_sys
 from pathlib import Path as _assurance_path
 
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -109,10 +119,17 @@ CORES = os.cpu_count() or 1
 # crates/antecedent/tests/common/measurement.rs), unless the gate is told otherwise.
 # The registry is the protocol's look table: the first look and the recheck look are its
 # first and third entries, as in the Rust harness.
-FIRST_NSIM = int(os.environ.get("ANTECEDENT_MEASUREMENT_NSIM", _decision.LOOKS[0]["planned_replicates"]))
-RECHECK_NSIM = int(
-    os.environ.get("ANTECEDENT_MEASUREMENT_RECHECK_NSIM", _decision.LOOKS[2]["planned_replicates"])
+FIRST_NSIM = int(
+    os.environ.get(
+        "ANTECEDENT_MEASUREMENT_NSIM", _decision.LOOKS[0]["planned_replicates"]
+    )
 )
+RECHECK_NSIM = int(
+    os.environ.get(
+        "ANTECEDENT_MEASUREMENT_RECHECK_NSIM", _decision.LOOKS[2]["planned_replicates"]
+    )
+)
+
 
 def interim_nsim(context: str | None = None) -> int:
     """The registered look between the first pass and the final recheck under the frozen
@@ -137,12 +154,24 @@ def interim_nsim(context: str | None = None) -> int:
         # Only the frozen manifest being absent means "no family frozen yet"; a missing tool
         # (git) or any other missing file is a failure.
         if context or Path(error.filename or "") != ROOT / family.MANIFEST_PATH:
-            raise SystemExit(f"cannot read the registered looks of the decision protocol: {error}") from error
+            raise SystemExit(
+                f"cannot read the registered looks of the decision protocol: {error}"
+            ) from error
         return 0
-    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
-        raise SystemExit(f"cannot read the registered looks of the decision protocol: {error}") from error
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        subprocess.CalledProcessError,
+    ) as error:
+        raise SystemExit(
+            f"cannot read the registered looks of the decision protocol: {error}"
+        ) from error
     if len(between) > 1:
-        raise SystemExit("a protocol may register at most one look between a first pass and its recheck")
+        raise SystemExit(
+            "a protocol may register at most one look between a first pass and its recheck"
+        )
     return between[0] if between else 0
 
 
@@ -243,9 +272,18 @@ def is_long(label: str) -> bool:
 def gate_groups() -> list[Group]:
     """The gate's groups, in gate order, from `assurance/measurement/measurement_groups.toml`."""
     from measurement_runner import load_groups
-    groups = [Group(spec.index, spec.label, is_long(spec.label), spec.grid, spec,
-                    required_records=tuple(assay for _, _, assay in spec.assays))
-              for spec in load_groups(ROOT)]
+
+    groups = [
+        Group(
+            spec.index,
+            spec.label,
+            is_long(spec.label),
+            spec.grid,
+            spec,
+            required_records=tuple(assay for _, _, assay in spec.assays),
+        )
+        for spec in load_groups(ROOT)
+    ]
     obligations = load_toml(ROOT / "assurance/measurement/measurement_obligations.toml")
     by_label = {group.label: group for group in groups}
     assigned = set()
@@ -267,9 +305,13 @@ def gate_groups() -> list[Group]:
         group = by_label[label]
         if group.evidence != "coverage" or not record_ids:
             raise ValueError(f"invalid required coverage records for {label}")
-        group.required_records = tuple(dict.fromkeys((*group.required_records, *record_ids)))
+        group.required_records = tuple(
+            dict.fromkeys((*group.required_records, *record_ids))
+        )
     if not groups:
-        raise SystemExit("assurance/measurement/measurement_groups.toml lists no measurement group")
+        raise SystemExit(
+            "assurance/measurement/measurement_groups.toml lists no measurement group"
+        )
     return groups
 
 
@@ -283,7 +325,9 @@ def measures(head: str, test_filter: str, rec: dict) -> bool:
     # A cargo filter matches by substring unless --exact: a superset.
     # The gate labels its sampled transport integration suite by package (the
     # same convention as lib tests), while its records name the integration file.
-    package_suite = head == "antecedent-estimate" and stem == "counterfactual_transport_sampled"
+    package_suite = (
+        head == "antecedent-estimate" and stem == "counterfactual_transport_sampled"
+    )
     same_file = head == stem or (head == owner and "/src/" in path) or package_suite
     return same_file and test_filter in fn
 
@@ -307,7 +351,9 @@ def _macro_test(path: Path, function: str) -> bool | None:
 
     masked, items = evidence.rust_items(path)
     source = masked.skeleton
-    pattern = re.compile(rf"(?<![:\w])([A-Za-z_]\w*)!\s*\(\s*{re.escape(function)}\s*(?:,|\))")
+    pattern = re.compile(
+        rf"(?<![:\w])([A-Za-z_]\w*)!\s*\(\s*{re.escape(function)}\s*(?:,|\))"
+    )
     tokens = re.compile(r"[{}\[\]()]")
     cursor = depth = 0
     calls = []
@@ -320,7 +366,9 @@ def _macro_test(path: Path, function: str) -> bool | None:
     if len(calls) != 1 or evidence._attrs_before(source, masked.code, calls[0].start()):
         return None
     call = calls[0]
-    macros = [item for item in items if item.kind == "macro" and item.start < call.start()]
+    macros = [
+        item for item in items if item.kind == "macro" and item.start < call.start()
+    ]
     visited = set()
     name = call[1]
     while name not in visited:
@@ -329,35 +377,48 @@ def _macro_test(path: Path, function: str) -> bool | None:
         if len(candidates) != 1:
             return None
         item = candidates[0]
-        depth = sum(1 if token[0] in "{[(" else -1 for token in tokens.finditer(source, 0, item.start))
+        depth = sum(
+            1 if token[0] in "{[(" else -1
+            for token in tokens.finditer(source, 0, item.start)
+        )
         if depth or evidence._attrs_before(source, masked.code, item.start):
             return None
         lo, hi = item.body
-        rule = re.match(r"macro_rules!\s*\w+\s*\{\s*\(\s*\$(\w+)\s*:\s*ident\b", source[lo:hi])
+        rule = re.match(
+            r"macro_rules!\s*\w+\s*\{\s*\(\s*\$(\w+)\s*:\s*ident\b", source[lo:hi]
+        )
         if not rule:
             return None
         end = evidence._match_bracket(source, source.index("(", lo, lo + rule.end()))
-        expansion = re.match(r"\s*=>\s*\{", source[end + 1:hi])
+        expansion = re.match(r"\s*=>\s*\{", source[end + 1 : hi])
         if not expansion:
             return None
         start = end + expansion.end()
         stop = evidence._match_bracket(source, start)
-        if not re.fullmatch(r"\s*;?\s*\}", source[stop + 1:hi]):
+        if not re.fullmatch(r"\s*;?\s*\}", source[stop + 1 : hi]):
             return None
         capture = re.escape(rule[1])
-        if forward := re.fullmatch(rf"\s*(\w+)!\s*\(\s*\${capture}\s*,.*\)\s*;\s*",
-                                    source[start + 1:stop], re.DOTALL):
+        if forward := re.fullmatch(
+            rf"\s*(\w+)!\s*\(\s*\${capture}\s*,.*\)\s*;\s*",
+            source[start + 1 : stop],
+            re.DOTALL,
+        ):
             name = forward[1]
             continue
-        definition = re.search(rf"\bfn\s+\${capture}\s*\(\s*\)\s*\{{", source[start + 1:stop])
+        definition = re.search(
+            rf"\bfn\s+\${capture}\s*\(\s*\)\s*\{{", source[start + 1 : stop]
+        )
         if not definition:
             return None
         offset = start + 1 + definition.start()
         attrs = evidence._attrs_before(source, masked.code, offset)
         body_end = evidence._match_bracket(source, start + definition.end())
-        if (source[body_end + 1:stop].strip()
-                or not re.fullmatch(r"(?:\s*#\[[^\]]+\])*\s*", source[start + 1:offset])
-                or "#[test]" not in attrs or evidence._disabling_cfg(attrs)):
+        if (
+            source[body_end + 1 : stop].strip()
+            or not re.fullmatch(r"(?:\s*#\[[^\]]+\])*\s*", source[start + 1 : offset])
+            or "#[test]" not in attrs
+            or evidence._disabling_cfg(attrs)
+        ):
             return None
         return any(attr.startswith("#[ignore") for attr in attrs)
     return None
@@ -380,10 +441,16 @@ def calibration_test(test: str, root: Path = ROOT) -> CalibrationTest | None:
     root_file, package, args = target
     if args[0] not in ("--lib", "--test"):
         return None
-    features = set(args[args.index("--features") + 1].split(",")) if "--features" in args else set()
+    features = (
+        set(args[args.index("--features") + 1].split(","))
+        if "--features" in args
+        else set()
+    )
     masked, items = test_evidence.rust_items(path)
     if any(item.kind == "fn" and item.name == function for item in items):
-        problems = test_evidence.rust_test_declaration_problems(path, function, features=True)
+        problems = test_evidence.rust_test_declaration_problems(
+            path, function, features=True
+        )
         ignored = f"fn {function} is #[ignore]d"
         if any(problem != ignored for problem in problems):
             return None
@@ -396,24 +463,36 @@ def calibration_test(test: str, root: Path = ROOT) -> CalibrationTest | None:
     else:
         from measurement_source_groups import case_table_test_attrs
 
-        if (args[0] != "--test" or root_file.resolve() != path
-                or test_evidence._file_cfg_disabled(masked, features=True)):
+        if (
+            args[0] != "--test"
+            or root_file.resolve() != path
+            or test_evidence._file_cfg_disabled(masked, features=True)
+        ):
             return None
         case_attrs = case_table_test_attrs(path).get(function)
         if case_attrs is not None:
             if test_evidence._disabling_cfg(case_attrs, features=True):
                 return None
-            features.update(feature for attr in case_attrs
-                            for feature in test_evidence._cfg_features(attr))
+            features.update(
+                feature
+                for attr in case_attrs
+                for feature in test_evidence._cfg_features(attr)
+            )
             is_ignored = True
         elif (is_ignored := _macro_test(path, function)) is None:
             return None
         full = function
-        features.update(feature for attr in test_evidence.rust_file_attrs(masked)
-                        if test_evidence._FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", attr))
-                        for feature in test_evidence._cfg_features(attr))
-    return CalibrationTest((package, "lib" if args[0] == "--lib" else args[1], full),
-                           tuple(sorted(features)), is_ignored)
+        features.update(
+            feature
+            for attr in test_evidence.rust_file_attrs(masked)
+            if test_evidence._FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", attr))
+            for feature in test_evidence._cfg_features(attr)
+        )
+    return CalibrationTest(
+        (package, "lib" if args[0] == "--lib" else args[1], full),
+        tuple(sorted(features)),
+        is_ignored,
+    )
 
 
 def measurement_selector(test: str) -> tuple[str, str, str] | None:
@@ -426,14 +505,18 @@ def measures_current_protocol(group: Group, record: dict) -> bool:
     """Normal measurements target checked selectors; historical replay uses labels."""
     if spec := group.spec:
         selector = measurement_selector(record["test"])
-        if (selector is None or selector[:2] != (spec.package, spec.target)
-                or (spec.tests is not None and selector[2] not in spec.tests)):
+        if (
+            selector is None
+            or selector[:2] != (spec.package, spec.target)
+            or (spec.tests is not None and selector[2] not in spec.tests)
+        ):
             return False
         if spec.assays:
             from collect_coverage_records import measurement_product
 
             return any(
-                record.get("id") == assay and measurement_product(record) == product
+                record.get("id") == assay
+                and measurement_product(record) == product
                 and record.get("result_unit") == owner.split(":", 1)
                 for owner, product, assay in spec.assays
             )
@@ -449,14 +532,16 @@ def measures_current_protocol(group: Group, record: dict) -> bool:
     if group.head == "sample_split_weighted_effect_measurement":
         marker = "discovery_fraction_0_75.conflict_resolution_treatment_invariant.variance_hc3"
         return (
-            str(record.get("functional", "")) == "weighted_population_total_effect." + marker
+            str(record.get("functional", ""))
+            == "weighted_population_total_effect." + marker
             and record.get("se_kind") == "hc3_sampling_weighted"
             and record.get("interval_method") == "student_t_sandwich_effective_n"
             and str(record.get("id", "")).endswith("." + marker.replace(".", "_"))
         )
     if (
         group.head == "discovered_transport_measurement"
-        and group.test_filter == "discovered_pag_transport_contrast_complete_procedure_coverage"
+        and group.test_filter
+        == "discovered_pag_transport_contrast_complete_procedure_coverage"
     ):
         # The producer reports the bounded-outcome confidence set over the declared joint
         # pretreatment standardization; its earlier percentile-only construction is retired.
@@ -466,7 +551,8 @@ def measures_current_protocol(group: Group, record: dict) -> bool:
                 ".declared_selection_joint_pretreatment_standardization.bounded_outcome_confidence_set"
             )
             and str(record.get("id", "")).endswith("_" + marker)
-            and record.get("interval_method") == "percentile_bootstrap_or_logical_support"
+            and record.get("interval_method")
+            == "percentile_bootstrap_or_logical_support"
         )
     if group.head == "sample_split_parent_set_effect_measurement":
         return ".discovery_fraction_0_75" in str(record.get("functional", ""))
@@ -486,7 +572,8 @@ def measures_current_protocol(group: Group, record: dict) -> bool:
             return (
                 record.get("interval_method") == "population_linear_aipw_score"
                 and record.get("se_kind") == "population_linear_homoskedastic"
-                and "point_correction=arm_linear_projection" in str(record.get("functional", ""))
+                and "point_correction=arm_linear_projection"
+                in str(record.get("functional", ""))
             )
         if protocol == "weighting=balanced_linear_hc3":
             if group.test_filter == "weighted_ipw_hajek_interval":
@@ -497,7 +584,10 @@ def measures_current_protocol(group: Group, record: dict) -> bool:
                     in str(record.get("functional", ""))
                 )
             return record.get("interval_method") == "balanced_population_score"
-        if protocol in {"matching=population_linear", "stratification=regression_linear_hc3"}:
+        if protocol in {
+            "matching=population_linear",
+            "stratification=regression_linear_hc3",
+        }:
             return str(record.get("id", "")).endswith("." + protocol.partition("=")[2])
     return True
 
@@ -531,8 +621,12 @@ def current_group_protocol(group: Group) -> str | None:
 def _workspace_packages(root: Path) -> tuple[tuple[str, Path], ...]:
     """Actual Cargo member names and directories, including member globs."""
     workspace = load_toml(root / "Cargo.toml")["workspace"]
-    excluded = {path for pattern in workspace.get("exclude", []) for path in root.glob(pattern)}
-    members = {path for pattern in workspace["members"] for path in root.glob(pattern)} - excluded
+    excluded = {
+        path for pattern in workspace.get("exclude", []) for path in root.glob(pattern)
+    }
+    members = {
+        path for pattern in workspace["members"] for path in root.glob(pattern)
+    } - excluded
     packages = []
     for member in sorted(members):
         manifest = load_toml(member / "Cargo.toml")
@@ -547,17 +641,23 @@ def _suite_owner(root: Path, head: str) -> str | None:
     for package, member in _workspace_packages(root):
         manifest = load_toml(member / "Cargo.toml")
         explicit = any(
-            test.get("name") == head and (member / test.get("path", f"tests/{head}.rs")).is_file()
+            test.get("name") == head
+            and (member / test.get("path", f"tests/{head}.rs")).is_file()
             for test in manifest.get("test", [])
         )
         automatic = manifest["package"].get("autotests", True) and any(
             path.is_file()
-            for path in (member / "tests" / f"{head}.rs", member / "tests" / head / "main.rs")
+            for path in (
+                member / "tests" / f"{head}.rs",
+                member / "tests" / head / "main.rs",
+            )
         )
         if explicit or automatic:
             owners.append(package)
     if len(owners) > 1:
-        raise SystemExit(f"ambiguous measurement test target {head!r}: {', '.join(owners)}")
+        raise SystemExit(
+            f"ambiguous measurement test target {head!r}: {', '.join(owners)}"
+        )
     return owners[0] if owners else None
 
 
@@ -588,7 +688,9 @@ class Selection:
     complete: bool = False
 
 
-def group_items(groups: list[Group], records: list[dict], *, missing_only: bool = False) -> list[dict]:
+def group_items(
+    groups: list[Group], records: list[dict], *, missing_only: bool = False
+) -> list[dict]:
     """Each required study needs its own evidence, even if its route has a measured sibling."""
     import gate_carry
 
@@ -614,11 +716,15 @@ def group_items(groups: list[Group], records: list[dict], *, missing_only: bool 
             rows = gate_carry.rows_of(group.safe, group.points, ledger)
             protocol = current_group_protocol(group)
             if not all(
-                row and row.get("passed", 0) > 0
+                row
+                and row.get("passed", 0) > 0
                 and (protocol is None or row.get("protocol") == protocol)
                 for row in rows
             ):
-                reason, detail = "missing_gate", "missing passing receipt for the required protocol"
+                reason, detail = (
+                    "missing_gate",
+                    "missing passing receipt for the required protocol",
+                )
             elif missing_only:
                 continue
             else:
@@ -627,12 +733,17 @@ def group_items(groups: list[Group], records: list[dict], *, missing_only: bool 
                     continue
                 reason = "stale_gate"
         else:
-            candidates = (by_target[group.spec.package, group.spec.target] if group.spec
-                          else by_head[group.head])
+            candidates = (
+                by_target[group.spec.package, group.spec.target]
+                if group.spec
+                else by_head[group.head]
+            )
             matches = (r for r in candidates if measures_current_protocol(group, r))
             reason = "no_record"
             if group.required_records:
-                missing = set(group.required_records).difference(r["id"] for r in matches)
+                missing = set(group.required_records).difference(
+                    r["id"] for r in matches
+                )
                 if not missing:
                     continue
                 detail = "missing coverage: " + ", ".join(sorted(missing))
@@ -640,13 +751,22 @@ def group_items(groups: list[Group], records: list[dict], *, missing_only: bool 
                 detail = "no coverage record for the registered study"
             else:
                 continue
-        items.append({"kind": group.evidence, "id": f"{group.evidence}:{group.label}",
-                      "reason": reason, "detail": detail, "claim": group.claim,
-                      "groups": [group.label]})
+        items.append(
+            {
+                "kind": group.evidence,
+                "id": f"{group.evidence}:{group.label}",
+                "reason": reason,
+                "detail": detail,
+                "claim": group.claim,
+                "groups": [group.label],
+            }
+        )
     return items
 
 
-def select(groups: list[Group], everything: bool, missing_only: bool = False) -> Selection:
+def select(
+    groups: list[Group], everything: bool, missing_only: bool = False
+) -> Selection:
     if everything:
         return Selection(groups, 0, {g.index: "--all" for g in groups})
     if not missing_only:
@@ -667,7 +787,9 @@ def route_group_matches(group: Group, spec: tuple[str, str]) -> bool:
 
 def only_matches(pattern: str, *names: str) -> bool:
     """`--only` matching: a substring or a glob of any of the names."""
-    return any(pattern in name or fnmatch.fnmatchcase(name, pattern) for name in names if name)
+    return any(
+        pattern in name or fnmatch.fnmatchcase(name, pattern) for name in names if name
+    )
 
 
 # Owed items that name the gate groups which measure them: an interval route with no record, and an
@@ -688,7 +810,9 @@ def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection
     owed_ids = {i["id"] for i in items if i["kind"] == "record"}
     records = {}
     if owed_ids:
-        records = {rec["id"]: rec for rec in status.load_records() if rec["id"] in owed_ids}
+        records = {
+            rec["id"]: rec for rec in status.load_records() if rec["id"] in owed_ids
+        }
     owed_by_target = defaultdict(list)
     for rid, record in sorted(records.items()):
         if selector := measurement_selector(record["test"]):
@@ -698,17 +822,24 @@ def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection
     for group in groups:
         item = direct.get(group.label)
         why = [item["detail"]] if item else []
-        candidates = (owed_by_target[group.spec.package, group.spec.target] if group.spec
-                      else sorted(owed_ids))
-        owing = [rid for rid in candidates
-                 if rid in records and measures_current_protocol(group, records[rid])]
+        candidates = (
+            owed_by_target[group.spec.package, group.spec.target]
+            if group.spec
+            else sorted(owed_ids)
+        )
+        owing = [
+            rid
+            for rid in candidates
+            if rid in records and measures_current_protocol(group, records[rid])
+        ]
         if owing:
             why.append(f"{len(owing)} record(s) owed")
         routed = [
             i
             for i in routed_items
             if any(
-                route_group_matches(group, status.split_group(spec)) for spec in i["groups"]
+                route_group_matches(group, status.split_group(spec))
+                for spec in i["groups"]
             )
         ]
         if routed:
@@ -716,28 +847,35 @@ def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection
             if routes:
                 why.append(f"{len(routes)} interval route(s) with no record")
             if len(routes) < len(routed):
-                why.append(f"{len(routed) - len(routes)} open ledger row(s) with no record")
+                why.append(
+                    f"{len(routed) - len(routes)} open ledger row(s) with no record"
+                )
         if only:
             names = [group.label, *group.required_records]
             if group.spec:
                 names.extend(owner for owner, _, _ in group.spec.assays)
             if item:
                 names.extend((item["id"], item["claim"]))
-            names += [rid for rid in owing] + [str(records[rid].get("test", "")) for rid in owing]
+            names += [rid for rid in owing] + [
+                str(records[rid].get("test", "")) for rid in owing
+            ]
             names += [i["id"] for i in routed]
             if not any(only_matches(pattern, *names) for pattern in only):
                 continue
         if why:
             reasons[group.index] = "; ".join(why)
     if only and not reasons:
-        raise SystemExit(f"--only {only!r} matches no owed measurement group, record or route")
+        raise SystemExit(
+            f"--only {only!r} matches no owed measurement group, record or route"
+        )
     chosen = [g for g in groups if g.index in reasons]
     closure, unclosed = owed_closure(items, chosen, records)
     return Selection(chosen, len(items), reasons, closure, unclosed, complete=not only)
 
 
-def owed_closure(items: list[dict], chosen: list[Group], records: dict[str, dict]
-                 ) -> tuple[dict[str, list[tuple[str, str | None]]], list[str]]:
+def owed_closure(
+    items: list[dict], chosen: list[Group], records: dict[str, dict]
+) -> tuple[dict[str, list[tuple[str, str | None]]], list[str]]:
     """Each owed item with the selected producers that close it, and the items none can.
 
     * a study (`coverage`, `gate`): its own group, owing its required records;
@@ -771,7 +909,9 @@ def owed_closure(items: list[dict], chosen: list[Group], records: dict[str, dict
         if kind in ("coverage", "gate"):
             label = item["groups"][0]
             if label in by_label:
-                required = by_label[label].required_records if kind == "coverage" else ()
+                required = (
+                    by_label[label].required_records if kind == "coverage" else ()
+                )
                 expected = [(label, rid) for rid in required] or [(label, None)]
             else:
                 why = f"its study {label!r} is not selected"
@@ -780,16 +920,30 @@ def owed_closure(items: list[dict], chosen: list[Group], records: dict[str, dict
             if record is None:
                 why = "its record is not in the registry"
             else:
-                expected = [(g.label, ident) for g in chosen if measures_current_protocol(g, record)
-                            and (g.spec is None or (selector := measurement_selector(record["test"]))
-                                 and selector[:2] == (g.spec.package, g.spec.target))]
+                expected = [
+                    (g.label, ident)
+                    for g in chosen
+                    if measures_current_protocol(g, record)
+                    and (
+                        g.spec is None
+                        or (selector := measurement_selector(record["test"]))
+                        and selector[:2] == (g.spec.package, g.spec.target)
+                    )
+                ]
         elif kind == "route":
             unit = ident.removeprefix("route:").partition("/")[0]
             expected = interval_owners.get(f"capability:{unit}", []).copy()
-            expected += [(g.label, None) for g in chosen
-                         if any(route_group_matches(g, status.split_group(spec)) for spec in item["groups"])]
-            why = (f"no selected group declares an assay owned by capability:{unit}"
-                   + (f" or is one of its groups {item['groups']}" if item["groups"] else ""))
+            expected += [
+                (g.label, None)
+                for g in chosen
+                if any(
+                    route_group_matches(g, status.split_group(spec))
+                    for spec in item["groups"]
+                )
+            ]
+            why = f"no selected group declares an assay owned by capability:{unit}" + (
+                f" or is one of its groups {item['groups']}" if item["groups"] else ""
+            )
         elif kind == "slot":
             expected = [(label, ident) for label in slots.get(ident, ())]
             why = "no selected group's required records name this allocated slot"
@@ -797,8 +951,14 @@ def owed_closure(items: list[dict], chosen: list[Group], records: dict[str, dict
             if not item["groups"]:
                 why = "it names no gate group"
             else:
-                expected = [(g.label, None) for g in chosen
-                            if any(route_group_matches(g, status.split_group(spec)) for spec in item["groups"])]
+                expected = [
+                    (g.label, None)
+                    for g in chosen
+                    if any(
+                        route_group_matches(g, status.split_group(spec))
+                        for spec in item["groups"]
+                    )
+                ]
                 why = f"none of its groups {item['groups']} is a selected gate group"
         if expected:
             closure[ident] = expected
@@ -815,8 +975,10 @@ def require_closure(selection: Selection) -> bool:
     if not selection.unclosed:
         return True
     head = "FAIL" if selection.complete else "note"
-    print(f"{head}: {len(selection.unclosed)} owed item(s) no selected producer can be shown to close:",
-          file=sys.stderr)
+    print(
+        f"{head}: {len(selection.unclosed)} owed item(s) no selected producer can be shown to close:",
+        file=sys.stderr,
+    )
     for line in selection.unclosed:
         print(f"  {line}", file=sys.stderr)
     return not selection.complete
@@ -827,7 +989,9 @@ def filter_selection(selection: Selection, patterns: list[str]) -> Selection:
     if not patterns:
         return selection
     for pattern in patterns:
-        if not any(fnmatch.fnmatchcase(group.label, pattern) for group in selection.groups):
+        if not any(
+            fnmatch.fnmatchcase(group.label, pattern) for group in selection.groups
+        ):
             raise SystemExit(f"--group {pattern!r} matches no selected group")
     chosen = [
         group
@@ -841,8 +1005,12 @@ def filter_selection(selection: Selection, patterns: list[str]) -> Selection:
         if selected:
             closure[ident] = pairs if ident.startswith("route:") else selected
     return Selection(
-        chosen, selection.owed_records, {g.index: selection.reasons[g.index] for g in chosen},
-        {ident: pairs for ident, pairs in closure.items() if pairs}, selection.unclosed, complete=False,
+        chosen,
+        selection.owed_records,
+        {g.index: selection.reasons[g.index] for g in chosen},
+        {ident: pairs for ident, pairs in closure.items() if pairs},
+        selection.unclosed,
+        complete=False,
     )
 
 
@@ -936,7 +1104,9 @@ def recheck_rates() -> dict[str, float]:
         if not total:
             continue
         if interim and span > 0:
-            out[stem] = (rechecked * (interim - FIRST_NSIM) + final * (RECHECK_NSIM - interim)) / (span * total)
+            out[stem] = (
+                rechecked * (interim - FIRST_NSIM) + final * (RECHECK_NSIM - interim)
+            ) / (span * total)
         else:
             out[stem] = rechecked / total
     return out
@@ -965,7 +1135,9 @@ def print_plan(selection: Selection, groups: list[Group], jobs: int) -> None:
     )
     # A recheck extends the first run from FIRST_NSIM to RECHECK_NSIM replicates,
     # so it costs (RECHECK_NSIM - FIRST_NSIM) / FIRST_NSIM of the first run.
-    recheck_factor = (RECHECK_NSIM - FIRST_NSIM) / FIRST_NSIM if FIRST_NSIM < 2000 else 0.0
+    recheck_factor = (
+        (RECHECK_NSIM - FIRST_NSIM) / FIRST_NSIM if FIRST_NSIM < 2000 else 0.0
+    )
     interim = interim_nsim()
     for g in selection.groups:
         seconds, source = estimate(g, timings)
@@ -975,10 +1147,14 @@ def print_plan(selection: Selection, groups: list[Group], jobs: int) -> None:
         else:
             known.append(seconds)
             recheck_extra += seconds * rates.get(g.head, 0.0) * recheck_factor
-            longest_task = max(longest_task, *(timings[task_label(g, p)] for p in g.points))
+            longest_task = max(
+                longest_task, *(timings[task_label(g, p)] for p in g.points)
+            )
             shown = f"~{_clock(seconds)} ({source})"
         long_note = "; its recheck, if it fires, can take hours" if g.long else ""
-        print(f"  group {g.index}: {g.label}  [{selection.reasons[g.index]}; {shown}{long_note}]")
+        print(
+            f"  group {g.index}: {g.label}  [{selection.reasons[g.index]}; {shown}{long_note}]"
+        )
     if not selection.groups:
         return
     if unknown:
@@ -1003,7 +1179,11 @@ def print_plan(selection: Selection, groups: list[Group], jobs: int) -> None:
         f"expected recheck overhead: about {_clock(recheck_extra)} more (each suite's share of "
         f"grid points rechecked in the last measurement, from {REGISTRY.relative_to(ROOT)}, "
         f"times {recheck_factor:g}x its first run: a recheck extends {FIRST_NSIM} to "
-        + (f"{interim} replicates and, if still outside tolerance there, to " if interim else "")
+        + (
+            f"{interim} replicates and, if still outside tolerance there, to "
+            if interim
+            else ""
+        )
         + f"{RECHECK_NSIM} replicates instead of restarting)."
     )
     print(
@@ -1040,7 +1220,11 @@ def preflight_passed(sha: str) -> set[str]:
         receipt = json.loads(PREFLIGHT.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return set()
-    if not isinstance(receipt, dict) or receipt.get("sha") != sha or not isinstance(receipt.get("passed"), list):
+    if (
+        not isinstance(receipt, dict)
+        or receipt.get("sha") != sha
+        or not isinstance(receipt.get("passed"), list)
+    ):
         return set()
     return {label for label in receipt["passed"] if isinstance(label, str)}
 
@@ -1050,8 +1234,10 @@ def record_preflight(sha: str, passed: set[str], failed: set[str]) -> None:
 
     keep = preflight_passed(sha) - failed
     PREFLIGHT.parent.mkdir(parents=True, exist_ok=True)
-    PREFLIGHT.write_text(json.dumps({"sha": sha, "passed": sorted(keep | passed)}, indent=1) + "\n",
-                         encoding="utf-8")
+    PREFLIGHT.write_text(
+        json.dumps({"sha": sha, "passed": sorted(keep | passed)}, indent=1) + "\n",
+        encoding="utf-8",
+    )
 
 
 def _expected_point(point: int | None) -> int:
@@ -1059,8 +1245,9 @@ def _expected_point(point: int | None) -> int:
     return 1 if point is None else point
 
 
-def preflight_problems(selection: Selection, log_dir: Path, results: dict, sha: str
-                       ) -> dict[str, list[str]]:
+def preflight_problems(
+    selection: Selection, log_dir: Path, results: dict, sha: str
+) -> dict[str, list[str]]:
     """Group label -> why its smoke run would fail the formal run or its collection.
 
     Read from the smoke logs the runner wrote at every point of each group (`None`, the unset
@@ -1098,20 +1285,27 @@ def preflight_problems(selection: Selection, log_dir: Path, results: dict, sha: 
                 problems[group.label].append(f"{where}: did not run")
                 continue
             if result["status"] != 0:
-                problems[group.label].append(f"{where}: " + "; ".join(result["problems"] or ["failed; see its log"]))
+                problems[group.label].append(
+                    f"{where}: "
+                    + "; ".join(result["problems"] or ["failed; see its log"])
+                )
             log = log_dir / f"{stem_of(log_dir, group.spec, point, False).name}.log"
             if not log.is_file():
                 problems[group.label].append(f"{where}: no log")
                 continue
             logs.append(log)
             found, _ = collect.log_problems(log)
-            problems[group.label].extend(f"{where}: {p}" for p in found if "smoke slice" not in p)
+            problems[group.label].extend(
+                f"{where}: {p}" for p in found if "smoke slice" not in p
+            )
             text = log.read_text(encoding="utf-8", errors="replace")
             seen = set()
             try:
                 lines = collect.study_record_lines(text)
             except (KeyError, TypeError, ValueError) as error:
-                problems[group.label].append(f"{where}: unreadable record line: {error}")
+                problems[group.label].append(
+                    f"{where}: unreadable record line: {error}"
+                )
                 continue
             for record in lines:
                 rid = str(record.get("id"))
@@ -1120,18 +1314,28 @@ def preflight_problems(selection: Selection, log_dir: Path, results: dict, sha: 
                 if record.get("grid_point") != _expected_point(point):
                     problems[group.label].append(
                         f"{where}: {rid} reports grid point {record.get('grid_point')}, "
-                        f"not {_expected_point(point)}")
+                        f"not {_expected_point(point)}"
+                    )
             if missing := expected[group.label] - seen:
-                problems[group.label].append(f"{where}: expected record(s) not emitted: {sorted(missing)}")
+                problems[group.label].append(
+                    f"{where}: expected record(s) not emitted: {sorted(missing)}"
+                )
         if logs:
             rejected: dict[str, dict] = {}
             try:
-                collect.merged_records(logs, smoke=True, required_records=required, assays=assays,
-                                       rejected=rejected)
+                collect.merged_records(
+                    logs,
+                    smoke=True,
+                    required_records=required,
+                    assays=assays,
+                    rejected=rejected,
+                )
             except (SystemExit, ValueError, KeyError, TypeError) as error:
                 problems[group.label].append(f"collector refuses its lines: {error}")
             for rejection in rejected.values():
-                problems[group.label].append("collector rejects the group: " + "; ".join(rejection["reasons"]))
+                problems[group.label].append(
+                    "collector rejects the group: " + "; ".join(rejection["reasons"])
+                )
     checked_labels = {group.label for group in selection.groups}
     for ident, pairs in selection.closure.items():
         if not ident.startswith("route:"):
@@ -1139,11 +1343,22 @@ def preflight_problems(selection: Selection, log_dir: Path, results: dict, sha: 
         producers = {label for label, _ in pairs}
         if not producers <= checked_labels:
             continue
-        records = [record for label, rid in pairs
-                   for record in ([emitted[label].get(rid)] if rid is not None else emitted[label].values())]
-        if not any(r and r.get("interval_method") not in (None, "", "none") for r in records):
+        records = [
+            record
+            for label, rid in pairs
+            for record in (
+                [emitted[label].get(rid)]
+                if rid is not None
+                else emitted[label].values()
+            )
+        ]
+        if not any(
+            r and r.get("interval_method") not in (None, "", "none") for r in records
+        ):
             for label in producers:
-                problems[label].append(f"{ident}: none of its expected records carries an interval")
+                problems[label].append(
+                    f"{ident}: none of its expected records carries an interval"
+                )
     return {label: found for label, found in problems.items() if found}
 
 
@@ -1163,8 +1378,10 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
     passed = preflight_passed(sha)
     todo = [group for group in groups if group.label not in passed]
     if len(todo) < len(groups):
-        print(f"preflight: {len(groups) - len(todo)} group(s) already passed at {sha[:12]}; "
-              f"smoke-running the other {len(todo)}")
+        print(
+            f"preflight: {len(groups) - len(todo)} group(s) already passed at {sha[:12]}; "
+            f"smoke-running the other {len(todo)}"
+        )
     if not todo:
         return 0 if require_closure(selection) else 1
     if not passed:
@@ -1172,7 +1389,11 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
     PILOT_LOG_DIR.mkdir(parents=True, exist_ok=True)
     PILOT_TIMINGS.parent.mkdir(parents=True, exist_ok=True)
     by_index = {g.index: g for g in todo}
-    tasks = [Task(group.spec, point, 1, PILOT_NSIM) for group in todo for point in group.points]
+    tasks = [
+        Task(group.spec, point, 1, PILOT_NSIM)
+        for group in todo
+        for point in group.points
+    ]
     lock = threading.Lock()
     failed: list[str] = []
     finished = 0
@@ -1215,27 +1436,46 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
     print(
         f"piloting {len(tasks)} grid job(s) with {PILOT_NSIM} smoke replicates; no coverage records"
     )
-    results = execute(ROOT, tasks, env=_measurement_env(strip_prefix=True), log_dir=PILOT_LOG_DIR,
-                      jobs=jobs, first_nsim=PILOT_NSIM, recheck_nsim=PILOT_NSIM + 1, smoke=True,
-                      on_done=done, preflight=True)
+    results = execute(
+        ROOT,
+        tasks,
+        env=_measurement_env(strip_prefix=True),
+        log_dir=PILOT_LOG_DIR,
+        jobs=jobs,
+        first_nsim=PILOT_NSIM,
+        recheck_nsim=PILOT_NSIM + 1,
+        smoke=True,
+        on_done=done,
+        preflight=True,
+    )
     if strict_git_head(ROOT) != sha or strict_git_dirty(ROOT):
         PILOT_TIMINGS.unlink(missing_ok=True)
         print("FAIL: HEAD or the working tree changed during the pilot")
         return 1
-    checked = Selection(todo, selection.owed_records, selection.reasons, selection.closure,
-                        selection.unclosed, complete=selection.complete)
+    checked = Selection(
+        todo,
+        selection.owed_records,
+        selection.reasons,
+        selection.closure,
+        selection.unclosed,
+        complete=selection.complete,
+    )
     problems = preflight_problems(checked, PILOT_LOG_DIR, results or {}, sha)
     record_preflight(sha, {g.label for g in todo} - problems.keys(), set(problems))
     closed = require_closure(selection)
     if problems:
-        print(f"FAIL: {len(problems)} group(s) failed the preflight; see {PILOT_LOG_DIR.relative_to(ROOT)}")
+        print(
+            f"FAIL: {len(problems)} group(s) failed the preflight; see {PILOT_LOG_DIR.relative_to(ROOT)}"
+        )
         for label, found in sorted(problems.items()):
             print(f"  {label}")
             for line in found[:10]:
                 print(f"    {line}")
         return 1
     if failed:
-        print(f"FAIL: {len(failed)} pilot job(s) failed; see {PILOT_LOG_DIR.relative_to(ROOT)}")
+        print(
+            f"FAIL: {len(failed)} pilot job(s) failed; see {PILOT_LOG_DIR.relative_to(ROOT)}"
+        )
         return 1
     print_plan(selection, gate_groups(), jobs)
     return 0 if closed else 1
@@ -1254,7 +1494,9 @@ def estimated_durations() -> dict[str, float]:
     if not path.is_file():
         raise SystemExit(f"{ESTIMATES_ENV}={named}: no such file")
     out: dict[str, float] = {}
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), start=1
+    ):
         if not line.strip() or line.startswith("#"):
             continue
         label, _, seconds = line.rpartition("\t")
@@ -1278,11 +1520,17 @@ def last_durations() -> dict[str, float]:
             if len(parts) != 7 or parts[2] != "0":
                 continue
             try:
-                elapsed, replicates, test_seconds = float(parts[1]), int(parts[5]), float(parts[6])
+                elapsed, replicates, test_seconds = (
+                    float(parts[1]),
+                    int(parts[5]),
+                    float(parts[6]),
+                )
             except ValueError:
                 continue
             if replicates == PILOT_NSIM and 0 <= test_seconds <= elapsed:
-                out[parts[0]] = test_seconds * FIRST_NSIM / replicates + elapsed - test_seconds
+                out[parts[0]] = (
+                    test_seconds * FIRST_NSIM / replicates + elapsed - test_seconds
+                )
     if not TIMINGS.is_file():
         return out
     for line in TIMINGS.read_text(encoding="utf-8").splitlines():
@@ -1296,7 +1544,9 @@ def last_durations() -> dict[str, float]:
     return out
 
 
-def longest_first(tasks: list[tuple[Group, int | None]]) -> list[tuple[Group, int | None]]:
+def longest_first(
+    tasks: list[tuple[Group, int | None]],
+) -> list[tuple[Group, int | None]]:
     """Order tasks by their last recorded duration, longest first (`evidence_capture`);
     tasks with no record keep their gate order after the timed ones."""
     from evidence_capture import longest_first as order
@@ -1309,7 +1559,9 @@ def longest_first(tasks: list[tuple[Group, int | None]]) -> list[tuple[Group, in
 MAX_TAIL_THREADS = 4
 
 
-def tail_threads(tasks: list[tuple[Group, int | None]], jobs: int, threads: int) -> dict[str, int]:
+def tail_threads(
+    tasks: list[tuple[Group, int | None]], jobs: int, threads: int
+) -> dict[str, int]:
     """Extra worker threads for the tasks that would otherwise set the wall time.
 
     With `jobs` tasks running at once the run cannot finish before the total recorded work over
@@ -1318,7 +1570,9 @@ def tail_threads(tasks: list[tuple[Group, int | None]], jobs: int, threads: int)
     MAX_TAIL_THREADS), so its replicates spread over cores the short tasks leave idle at the
     tail. Durations come from the last recorded run; untimed tasks keep `threads`."""
     durations = last_durations()
-    timed = [durations[task_label(g, p)] for g, p in tasks if task_label(g, p) in durations]
+    timed = [
+        durations[task_label(g, p)] for g, p in tasks if task_label(g, p) in durations
+    ]
     if not timed or jobs <= 1:
         return {}
     share = sum(timed) / jobs
@@ -1327,12 +1581,17 @@ def tail_threads(tasks: list[tuple[Group, int | None]], jobs: int, threads: int)
         label = task_label(group, point)
         seconds = durations.get(label)
         if seconds is not None and seconds > share:
-            out[label] = min(CORES, max(threads, min(MAX_TAIL_THREADS, math.ceil(seconds / share))))
+            out[label] = min(
+                CORES, max(threads, min(MAX_TAIL_THREADS, math.ceil(seconds / share)))
+            )
     return out
 
 
-def shard_counts(tasks: list[tuple[Group, int | None]], jobs: int,
-                 target_seconds: float | None = None) -> dict[str, int]:
+def shard_counts(
+    tasks: list[tuple[Group, int | None]],
+    jobs: int,
+    target_seconds: float | None = None,
+) -> dict[str, int]:
     """Replicate shards for the tasks that would otherwise set the wall time.
 
     As for `tail_threads`, a task whose recorded single-threaded duration exceeds the share
@@ -1343,7 +1602,9 @@ def shard_counts(tasks: list[tuple[Group, int | None]], jobs: int,
     can checkpoint even in a large queue. Tasks without a duration and `whole` groups
     are not sharded."""
     durations = last_durations()
-    timed = [durations[task_label(g, p)] for g, p in tasks if task_label(g, p) in durations]
+    timed = [
+        durations[task_label(g, p)] for g, p in tasks if task_label(g, p) in durations
+    ]
     if not timed or jobs <= 1:
         return {}
     share = sum(timed) / jobs
@@ -1372,7 +1633,9 @@ AUTO_SHARD_SECONDS = 1800.0
 AUTO_SHARD_LIMIT = 4
 
 
-def automatic_shard_counts(tasks: list[tuple[Group, int | None]], jobs: int) -> dict[str, int]:
+def automatic_shard_counts(
+    tasks: list[tuple[Group, int | None]], jobs: int
+) -> dict[str, int]:
     """Split empirically long jobs, leaving capacity for other pending work."""
     workers = min(CORES, jobs)
     cap = min(AUTO_SHARD_LIMIT, workers if len(tasks) == 1 else workers - 1)
@@ -1384,7 +1647,9 @@ def automatic_shard_counts(tasks: list[tuple[Group, int | None]], jobs: int) -> 
         if group.spec is None or group.spec.whole:
             continue
         label = task_label(group, point)
-        known_long = any(fnmatch.fnmatchcase(group.label, pattern) for pattern in AUTO_SHARD_PATTERNS)
+        known_long = any(
+            fnmatch.fnmatchcase(group.label, pattern) for pattern in AUTO_SHARD_PATTERNS
+        )
         if known_long or durations.get(label, 0.0) >= AUTO_SHARD_SECONDS:
             result[label] = cap
     return result
@@ -1396,7 +1661,9 @@ def archive_logs() -> None:
     Unknown or mixed stamps are retained as such instead of attributed to HEAD.
     Moving directories also preserves incomplete jobs, tallies and failed logs.
     """
-    sources = [path for path in (LOG_DIR, CONSOLE_DIR) if path.is_dir() and any(path.iterdir())]
+    sources = [
+        path for path in (LOG_DIR, CONSOLE_DIR) if path.is_dir() and any(path.iterdir())
+    ]
     if not sources:
         return
     stamps = set()
@@ -1409,7 +1676,9 @@ def archive_logs() -> None:
                     re.MULTILINE,
                 )
             )
-    sha = next(iter(stamps)) if len(stamps) == 1 else ("mixed" if stamps else "unstamped")
+    sha = (
+        next(iter(stamps)) if len(stamps) == 1 else ("mixed" if stamps else "unstamped")
+    )
     destination = (
         ARCHIVE_DIR
         / sha
@@ -1435,7 +1704,9 @@ def formal_decision_environment(groups: list[Group] | None = None) -> dict[str, 
             "fresh-seed confirmation has no allocated risk in the suite coverage protocol"
         )
     config = family.current_config(ROOT)
-    if FIRST_NSIM not in {look["planned_replicates"] for look in decision.looks_of(config["id"])}:
+    if FIRST_NSIM not in {
+        look["planned_replicates"] for look in decision.looks_of(config["id"])
+    }:
         raise SystemExit(
             "suite coverage protocol requires a first pass at a registered attempt look "
             f"({', '.join(str(look['planned_replicates']) for look in decision.looks_of(config['id']))})"
@@ -1495,10 +1766,19 @@ def start_run_state(sha: str, context: str | None) -> None:
     import json
 
     offset = TIMINGS.stat().st_size if TIMINGS.is_file() else 0
-    (LOG_DIR / RUN_STATE).write_text(json.dumps({
-        "sha": sha, "decision_context": context, "first_nsim": FIRST_NSIM, "recheck_nsim": RECHECK_NSIM,
-        "timings_offset": offset,
-    }, sort_keys=True), encoding="utf-8")
+    (LOG_DIR / RUN_STATE).write_text(
+        json.dumps(
+            {
+                "sha": sha,
+                "decision_context": context,
+                "first_nsim": FIRST_NSIM,
+                "recheck_nsim": RECHECK_NSIM,
+                "timings_offset": offset,
+            },
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
 
 
 def resumable_run(sha: str, context: str | None) -> dict | None:
@@ -1510,9 +1790,14 @@ def resumable_run(sha: str, context: str | None) -> dict | None:
         state = json.loads((LOG_DIR / RUN_STATE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    if (not isinstance(state, dict) or state.get("sha") != sha or state.get("decision_context") != context
-            or state.get("first_nsim") != FIRST_NSIM or state.get("recheck_nsim") != RECHECK_NSIM
-            or type(state.get("timings_offset")) is not int):
+    if (
+        not isinstance(state, dict)
+        or state.get("sha") != sha
+        or state.get("decision_context") != context
+        or state.get("first_nsim") != FIRST_NSIM
+        or state.get("recheck_nsim") != RECHECK_NSIM
+        or type(state.get("timings_offset")) is not int
+    ):
         return None
     return state
 
@@ -1527,8 +1812,14 @@ def completed_tasks(groups: list[Group], state: dict) -> set[tuple[int, int | No
         return set()
     with TIMINGS.open("rb") as timings:
         timings.seek(state["timings_offset"])
-        rows = [line.decode("utf-8", "replace").rstrip("\n").split("\t") for line in timings]
-    verdict = {row[0]: row[2] == "0" for row in rows if len(row) >= 4 and row[3] == state["sha"]}
+        rows = [
+            line.decode("utf-8", "replace").rstrip("\n").split("\t") for line in timings
+        ]
+    verdict = {
+        row[0]: row[2] == "0"
+        for row in rows
+        if len(row) >= 4 and row[3] == state["sha"]
+    }
     stamp = f"measurement-measured-at {state['sha']}"
     context = state.get("decision_context")
     out = set()
@@ -1548,16 +1839,31 @@ def completed_tasks(groups: list[Group], state: dict) -> set[tuple[int, int | No
             except OSError:
                 continue
             lines = [set(t.splitlines()) for t in texts]
-            if (all(stamp in found for found in lines)
-                    and (context is None or all(f"measurement-decision-context {context}" in found for found in lines))
-                    and coverage_path(stem).is_file()):
+            if (
+                all(stamp in found for found in lines)
+                and (
+                    context is None
+                    or all(
+                        f"measurement-decision-context {context}" in found
+                        for found in lines
+                    )
+                )
+                and coverage_path(stem).is_file()
+            ):
                 out.add((group.index, point))
     return out
 
 
-def run(selection: Selection, total: int, jobs: int, shard: bool = False,
-        specs: list | None = None, shard_seconds: float | None = None, capture_first: bool = False,
-        resume_publications: bool = False) -> int:
+def run(
+    selection: Selection,
+    total: int,
+    jobs: int,
+    shard: bool = False,
+    specs: list | None = None,
+    shard_seconds: float | None = None,
+    capture_first: bool = False,
+    resume_publications: bool = False,
+) -> int:
     """Measure the selected groups: one Nix build of their test binaries, then every
     (group, grid point) task longest first, `jobs` at a time (assurance/measurement/measurement_runner.py)."""
     import measurement_decision as decision
@@ -1578,25 +1884,48 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
         reused: set[tuple[int, int | None]] = set()
     else:
         reused = completed_tasks(groups, state)
-        print(f"resuming the run at {sha[:12]}: {len(reused)} completed grid job(s) are kept and "
-              "collected; only the rest are scheduled", flush=True)
+        print(
+            f"resuming the run at {sha[:12]}: {len(reused)} completed grid job(s) are kept and "
+            "collected; only the rest are scheduled",
+            flush=True,
+        )
     threads = threads_per_job(jobs)
     started = time.monotonic()
     lock = threading.Lock()
     done: list[int] = []
     failed: list[str] = []
-    ordered = longest_first([(group, point) for group in groups for point in group.points
-                             if (group.index, point) not in reused])
+    ordered = longest_first(
+        [
+            (group, point)
+            for group in groups
+            for point in group.points
+            if (group.index, point) not in reused
+        ]
+    )
     if not ordered:
-        print("every selected grid job already completed at this commit; nothing to run")
+        print(
+            "every selected grid job already completed at this commit; nothing to run"
+        )
         return 0
-    sharded = shard_counts(ordered, jobs, shard_seconds) if shard or shard_seconds is not None else {}
+    sharded = (
+        shard_counts(ordered, jobs, shard_seconds)
+        if shard or shard_seconds is not None
+        else {}
+    )
     for label, count in automatic_shard_counts(ordered, jobs).items():
         sharded[label] = max(sharded.get(label, 1), count)
-    widened = tail_threads([t for t in ordered if task_label(*t) not in sharded], jobs, threads)
-    tasks = [Task(group.spec, point, widened.get(task_label(group, point), threads),
-                  shards=sharded.get(task_label(group, point), 1))
-             for group, point in ordered]
+    widened = tail_threads(
+        [t for t in ordered if task_label(*t) not in sharded], jobs, threads
+    )
+    tasks = [
+        Task(
+            group.spec,
+            point,
+            widened.get(task_label(group, point), threads),
+            shards=sharded.get(task_label(group, point), 1),
+        )
+        for group, point in ordered
+    ]
 
     by_index = {group.index: group for group in groups}
 
@@ -1608,28 +1937,59 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
                 failed.append(label)
             # A recovered score only repeated its code capture. Keep earlier scoring
             # timings as scheduling estimates, while recording this run's verdict.
-            scoring_seconds = "" if result.get("recovered") else f"{result['seconds']:.1f}"
+            scoring_seconds = (
+                "" if result.get("recovered") else f"{result['seconds']:.1f}"
+            )
             with TIMINGS.open("a", encoding="utf-8", newline="\n") as timings:
-                timings.write(f"{label}\t{scoring_seconds}\t{result['status']}\t{sha}"
-                              f"\t{task.threads}\t{FIRST_NSIM}\n")
-            verdict = "ok" if result["status"] == 0 else "FAILED: " + "; ".join(result["problems"] or ["see its log"])
+                timings.write(
+                    f"{label}\t{scoring_seconds}\t{result['status']}\t{sha}"
+                    f"\t{task.threads}\t{FIRST_NSIM}\n"
+                )
+            verdict = (
+                "ok"
+                if result["status"] == 0
+                else "FAILED: " + "; ".join(result["problems"] or ["see its log"])
+            )
             if result.get("recovered"):
                 verdict += " (recovered scoring result)"
-            print(f"[{_clock(time.monotonic() - started)}] {len(done)}/{len(tasks)} group {task.group.index}: "
-                  f"{verdict} in {_clock(result['seconds'])}"
-                  + (f" (rechecked, decided at {result.get('decided_nsim', RECHECK_NSIM)} replicates)"
-                     if result["rechecked"] else "")
-                  + f": {label}", flush=True)
+            print(
+                f"[{_clock(time.monotonic() - started)}] {len(done)}/{len(tasks)} group {task.group.index}: "
+                f"{verdict} in {_clock(result['seconds'])}"
+                + (
+                    f" (rechecked, decided at {result.get('decided_nsim', RECHECK_NSIM)} replicates)"
+                    if result["rechecked"]
+                    else ""
+                )
+                + f": {label}",
+                flush=True,
+            )
 
-    print(f"building and running {len(tasks)} grid job(s), {jobs} at a time with {threads} thread(s) each; "
-          f"first-pass replicates={FIRST_NSIM}", flush=True)
+    print(
+        f"building and running {len(tasks)} grid job(s), {jobs} at a time with {threads} thread(s) each; "
+        f"first-pass replicates={FIRST_NSIM}",
+        flush=True,
+    )
     # A task starts only when its threads or shards fit the cores the running ones leave.
     interim = interim_nsim(context)
-    execute(ROOT, tasks, env=_measurement_env(), log_dir=LOG_DIR, jobs=jobs, first_nsim=FIRST_NSIM,
-            recheck_nsim=RECHECK_NSIM, interim_nsim=interim, decision_context=decision_env.get(decision.ENV), on_done=finished,
-            budget=SimulationBudget(CORES), groups=specs, capture_first=capture_first,
-            resume_publications=resume_publications)
-    print(f"measured {len(groups)} group(s) as {len(tasks)} grid job(s) in {_clock(time.monotonic() - started)}")
+    execute(
+        ROOT,
+        tasks,
+        env=_measurement_env(),
+        log_dir=LOG_DIR,
+        jobs=jobs,
+        first_nsim=FIRST_NSIM,
+        recheck_nsim=RECHECK_NSIM,
+        interim_nsim=interim,
+        decision_context=decision_env.get(decision.ENV),
+        on_done=finished,
+        budget=SimulationBudget(CORES),
+        groups=specs,
+        capture_first=capture_first,
+        resume_publications=resume_publications,
+    )
+    print(
+        f"measured {len(groups)} group(s) as {len(tasks)} grid job(s) in {_clock(time.monotonic() - started)}"
+    )
     if failed:
         print(f"FAIL: {len(failed)} grid job(s) failed the measurement gate:")
         for label in sorted(failed):
@@ -1646,13 +2006,21 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for name, text in (
         ("plan", "list the groups that would run"),
-        ("pilot", "smoke-run them at every grid point: timings and the end-to-end preflight"),
-        ("preflight", "the same smoke run as pilot: check every selected group end to end"),
+        (
+            "pilot",
+            "smoke-run them at every grid point: timings and the end-to-end preflight",
+        ),
+        (
+            "preflight",
+            "the same smoke run as pilot: check every selected group end to end",
+        ),
         ("run", "earn measurements for the selected groups"),
     ):
         p = sub.add_parser(name, help=text)
         mode = p.add_mutually_exclusive_group()
-        mode.add_argument("--all", action="store_true", help="every group, not only the owed ones")
+        mode.add_argument(
+            "--all", action="store_true", help="every group, not only the owed ones"
+        )
         mode.add_argument(
             "--owed",
             action="store_true",
@@ -1692,11 +2060,13 @@ def main() -> int:
         p.add_argument("--jobs", type=int, default=CORES)
         if name == "run":
             p.add_argument(
-                "--capture-first", action="store_true",
+                "--capture-first",
+                action="store_true",
                 help="capture and cache the code evidence for the selected grids before release simulations",
             )
             p.add_argument(
-                "--resume-publications", action="store_true",
+                "--resume-publications",
+                action="store_true",
                 help="recover a completed scoring process if its coordinator did not save its verdict",
             )
         p.add_argument(
@@ -1734,7 +2104,9 @@ def main() -> int:
     RECHECK_NSIM = max(2000, FIRST_NSIM + 1)
     groups = gate_groups()
     chosen = (
-        select_owed(groups, args.only) if args.owed else select(groups, args.all, args.missing_only)
+        select_owed(groups, args.only)
+        if args.owed
+        else select(groups, args.all, args.missing_only)
     )
     selection = filter_selection(chosen, args.group)
     print_plan(selection, groups, args.jobs)
@@ -1745,9 +2117,16 @@ def main() -> int:
     if not require_closure(selection):
         return 1
     # The group table is read once (`gate_groups`); the runner reuses it.
-    return run(selection, len(groups), args.jobs, shard=args.shards, shard_seconds=args.shard_seconds,
-               specs=[group.spec for group in groups if group.spec is not None], capture_first=args.capture_first,
-               resume_publications=args.resume_publications)
+    return run(
+        selection,
+        len(groups),
+        args.jobs,
+        shard=args.shards,
+        shard_seconds=args.shard_seconds,
+        specs=[group.spec for group in groups if group.spec is not None],
+        capture_first=args.capture_first,
+        resume_publications=args.resume_publications,
+    )
 
 
 if __name__ == "__main__":

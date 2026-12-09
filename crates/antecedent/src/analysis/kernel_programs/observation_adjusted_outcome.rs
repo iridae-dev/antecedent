@@ -137,10 +137,11 @@ impl CompiledObservationAdjustedOutcome<'_> {
     ) -> Result<ObservationAdjustedOutcome, CausalError> {
         let publication = self.program.gate(ctx).map_err(CausalError::from)?;
         let input = self.program.input();
-        publication.finish(
+        // The nuisance fits draw their scratch from the execution's admission policy.
+        publication.finish(antecedent_core::numerical_admission::with_context(ctx, || {
             ObservationMechanismEstimator::new(input.options)
                 .adjusted_outcome_kernel(input.data, &input.query, input.delayed_entry)
-                .map_err(CausalError::from),
-        )
+                .map_err(CausalError::from)
+        }))
     }
 }

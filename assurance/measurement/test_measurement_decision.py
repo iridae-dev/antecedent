@@ -4,9 +4,20 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -33,7 +44,10 @@ def oracle_lower(n: int, k: int, a: int, b: int) -> Decimal:
         ctx.prec = 80
         # Independent exact integer binomial coefficient and rational probability.
         mass = (
-            Decimal(math.comb(n, k)) * Decimal(a) ** k * Decimal(b - a) ** (n - k) / Decimal(b) ** n
+            Decimal(math.comb(n, k))
+            * Decimal(a) ** k
+            * Decimal(b - a) ** (n - k)
+            / Decimal(b) ** n
         )
         term = total = Decimal(1)
         for j in range(k, 0, -1):
@@ -109,7 +123,10 @@ class DecisionTest(unittest.TestCase):
         # Reviewed 100-digit Decimal integer-mass oracle; fixed historical family
         # size keeps this a regression fixture when the live source roster grows.
         config = decision.config_for_manifest(
-            {"decision_protocol": decision.RETAINED_ID, "groups": [{"index": i} for i in range(757)]}
+            {
+                "decision_protocol": decision.RETAINED_ID,
+                "groups": [{"index": i} for i in range(757)],
+            }
         )
         cases = (
             (0.95, False, 400, 352, 399),
@@ -129,27 +146,44 @@ class DecisionTest(unittest.TestCase):
             with self.subTest(nominal=nominal, lower_only=lower_only, n=n):
                 for k in (low, high):
                     self.assertTrue(
-                        decision.evaluate(config, n, n, k, nominal, lower_only)["compatible"]
+                        decision.evaluate(config, n, n, k, nominal, lower_only)[
+                            "compatible"
+                        ]
                     )
                 self.assertFalse(
-                    decision.evaluate(config, n, n, low - 1, nominal, lower_only)["compatible"]
+                    decision.evaluate(config, n, n, low - 1, nominal, lower_only)[
+                        "compatible"
+                    ]
                 )
                 if high < n:
                     self.assertFalse(
-                        decision.evaluate(config, n, n, high + 1, nominal, lower_only)["compatible"]
+                        decision.evaluate(config, n, n, high + 1, nominal, lower_only)[
+                            "compatible"
+                        ]
                     )
 
     def retained_config(self):
         return decision.config_for_manifest(
-            {"decision_protocol": decision.RETAINED_ID,
-             "groups": [{"index": i, "label": f"case{i}"} for i in range(1, 755)]}
+            {
+                "decision_protocol": decision.RETAINED_ID,
+                "groups": [{"index": i, "label": f"case{i}"} for i in range(1, 755)],
+            }
         )
 
-    def test_each_protocol_spends_total_weight_one_and_the_new_one_adds_only_the_1000_look(self):
+    def test_each_protocol_spends_total_weight_one_and_the_new_one_adds_only_the_1000_look(
+        self,
+    ):
         for protocol, looks in decision.PROTOCOLS.items():
-            self.assertEqual(sum(Fraction(look["weight"]) for look in looks), 1, protocol)
-        retained = {look["planned_replicates"]: look["weight"] for look in decision.RETAINED_LOOKS}
-        current = {look["planned_replicates"]: look["weight"] for look in decision.LOOKS}
+            self.assertEqual(
+                sum(Fraction(look["weight"]) for look in looks), 1, protocol
+            )
+        retained = {
+            look["planned_replicates"]: look["weight"]
+            for look in decision.RETAINED_LOOKS
+        }
+        current = {
+            look["planned_replicates"]: look["weight"] for look in decision.LOOKS
+        }
         self.assertEqual(sorted(retained), [400, 2000, 20000])
         self.assertEqual(sorted(current), [400, 1000, 2000, 20000])
         # The 400 and 2000 cutoffs are unchanged; the 1000 look is paid from the 20000 reserve.
@@ -158,10 +192,17 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(current[1000] + current[20000], retained[20000])
         self.assertNotEqual(decision.ID, decision.RETAINED_ID)
         self.assertEqual(decision.RETAINED_ID, "suite_coverage_fwer.v1")
-        self.assertEqual(decision.config_for_manifest({"groups": [{"index": 1}]})["id"], decision.ID)
-        self.assertEqual(decision.config_for_manifest({"groups": [{"index": 1}]})["looks"], list(decision.LOOKS))
+        self.assertEqual(
+            decision.config_for_manifest({"groups": [{"index": 1}]})["id"], decision.ID
+        )
+        self.assertEqual(
+            decision.config_for_manifest({"groups": [{"index": 1}]})["looks"],
+            list(decision.LOOKS),
+        )
 
-    def test_the_1000_look_decides_with_its_own_cutoff_and_only_under_the_new_protocol(self):
+    def test_the_1000_look_decides_with_its_own_cutoff_and_only_under_the_new_protocol(
+        self,
+    ):
         config = self.config()
         cells = config["family_cells"]
         cutoff = decision.ALPHA * 0.125 / cells
@@ -173,7 +214,9 @@ class DecisionTest(unittest.TestCase):
                 p = lower if lower_only else min(1.0, 2 * min(lower, upper))
                 value = decision.evaluate(config, 1000, 1000, k, nominal, lower_only)
                 self.assertEqual(value["look_weight"], 0.125)
-                self.assertEqual(value["compatible"], p > cutoff, (nominal, lower_only, k))
+                self.assertEqual(
+                    value["compatible"], p > cutoff, (nominal, lower_only, k)
+                )
         with self.assertRaises(ValueError):
             decision.evaluate(self.retained_config(), 1000, 1000, 950, 0.95, False)
         # A shortfall that the 20000 look no longer reserves for itself still has the old 400 cutoff.
@@ -181,12 +224,19 @@ class DecisionTest(unittest.TestCase):
         new = decision.evaluate(config, 400, 400, 360, 0.95, False)
         self.assertEqual((old["look_weight"], new["look_weight"]), (0.5, 0.5))
 
-    def test_records_of_the_retained_protocol_still_validate_and_do_not_mix_protocols(self):
+    def test_records_of_the_retained_protocol_still_validate_and_do_not_mix_protocols(
+        self,
+    ):
         retained = self.retained_config()
         value = decision.evaluate(retained, 2000, 2000, 1890, 0.95, False)
         self.assertEqual(value["id"], decision.RETAINED_ID)
         decision.validate_decision(
-            value, 0.95, observed=0.945, replicates=2000, expected_config=retained, role="gated"
+            value,
+            0.95,
+            observed=0.945,
+            replicates=2000,
+            expected_config=retained,
+            role="gated",
         )
         decision.validate_decision(value, 0.95)
         late = decision.evaluate(retained, 20000, 20000, 19000, 0.95, False)
@@ -196,9 +246,14 @@ class DecisionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             decision.validate_decision(value, 0.95, expected_config=self.config())
         # A config cannot name one protocol and carry the other's look table.
-        for config, other in ((retained, decision.LOOKS), (self.config(), decision.RETAINED_LOOKS)):
+        for config, other in (
+            (retained, decision.LOOKS),
+            (self.config(), decision.RETAINED_LOOKS),
+        ):
             with self.assertRaises(ValueError):
-                decision.validate_config({**config, "looks": [dict(look) for look in other]})
+                decision.validate_config(
+                    {**config, "looks": [dict(look) for look in other]}
+                )
         with self.assertRaises(ValueError):
             decision.validate_config({**retained, "id": "suite_coverage_fwer.v3"})
         with self.assertRaises(ValueError):
@@ -207,20 +262,27 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(decision.interim_looks(retained, 400, 2000), [])
         self.assertEqual(decision.interim_looks(self.config(), 400, 2000), [1000])
         self.assertEqual(decision.interim_looks(self.config(), 2000, 20000), [])
-        self.assertEqual(decision.interim_looks(self.config(), 400, 20000), [1000, 2000])
+        self.assertEqual(
+            decision.interim_looks(self.config(), 400, 20000), [1000, 2000]
+        )
 
     def test_the_rust_harness_registers_the_same_protocols_and_looks(self):
         import re
 
         from _repo import REPO_ROOT
 
-        source = (REPO_ROOT / "crates/antecedent/tests/common/measurement_decision.rs").read_text(
-            encoding="utf-8")
+        source = (
+            REPO_ROOT / "crates/antecedent/tests/common/measurement_decision.rs"
+        ).read_text(encoding="utf-8")
 
         def table(name):
-            body = re.search(rf"pub const {name}: \[\(u32, f64\); \d+\] = \[(.*?)\];", source, re.S)[1]
-            return [{"planned_replicates": int(n), "weight": float(w)}
-                    for n, w in re.findall(r"\((\d+),\s*([0-9.]+)\)", body)]
+            body = re.search(
+                rf"pub const {name}: \[\(u32, f64\); \d+\] = \[(.*?)\];", source, re.S
+            )[1]
+            return [
+                {"planned_replicates": int(n), "weight": float(w)}
+                for n, w in re.findall(r"\((\d+),\s*([0-9.]+)\)", body)
+            ]
 
         def constant(name):
             return re.search(rf'pub const {name}: &str = "([^"]+)";', source)[1]
@@ -241,10 +303,18 @@ class DecisionTest(unittest.TestCase):
 
     def test_near_threshold_noise_and_clear_mismeasurement_remain_distinct(self):
         config = self.config()
-        self.assertTrue(decision.evaluate(config, 20000, 20000, 18926, 0.95, False)["compatible"])
-        self.assertFalse(decision.evaluate(config, 20000, 20000, 17200, 0.95, False)["compatible"])
-        self.assertFalse(decision.evaluate(config, 20000, 20000, 19900, 0.95, False)["compatible"])
-        self.assertTrue(decision.evaluate(config, 20000, 20000, 19900, 0.95, True)["compatible"])
+        self.assertTrue(
+            decision.evaluate(config, 20000, 20000, 18926, 0.95, False)["compatible"]
+        )
+        self.assertFalse(
+            decision.evaluate(config, 20000, 20000, 17200, 0.95, False)["compatible"]
+        )
+        self.assertFalse(
+            decision.evaluate(config, 20000, 20000, 19900, 0.95, False)["compatible"]
+        )
+        self.assertTrue(
+            decision.evaluate(config, 20000, 20000, 19900, 0.95, True)["compatible"]
+        )
 
     def test_unknown_family_fields_counts_looks_and_risks_fail_closed(self):
         config = self.config()

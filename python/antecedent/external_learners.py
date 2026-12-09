@@ -639,9 +639,7 @@ def dr_learner_ate(
     """
     _deprecation.compiled_wrapper_deprecated(
         "antecedent.external_learners.dr_learner_ate",
-        _study_replacement(
-            "dr_learner", folds=kwargs.get("folds"), weights=kwargs.get("weights")
-        ),
+        _study_replacement("dr_learner", folds=kwargs.get("folds"), weights=kwargs.get("weights")),
     )
     return _direct_ate(data, edges, treatment_name, outcome_name, estimator="dr_learner", **kwargs)
 
@@ -1028,9 +1026,7 @@ def _series_frame(
     from . import _native
 
     names, columns, n = _columns(data)
-    times, covariates = _native.forward_series_frame(
-        names, columns, query.treatment, query.outcome
-    )
+    times, covariates = _native.forward_series_frame(names, columns, query.treatment, query.outcome)
     kept = tuple(names[index] for index in covariates)
     if kept:
         matrix = np.column_stack([columns[index] for index in covariates])
@@ -1104,7 +1100,10 @@ def _temporal_result(spec: Mapping[str, Any]) -> Any:
                     history=history,
                     predict=predict,
                 )
-                for learner, target in ((learners.outcome, outcome), (learners.treatment, treatment))
+                for learner, target in (
+                    (learners.outcome, outcome),
+                    (learners.treatment, treatment),
+                )
             )
             arrays["outcome_hat"].extend(fits[0].predictions)
             arrays["treatment_hat"].extend(fits[1].predictions)

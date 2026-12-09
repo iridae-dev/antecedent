@@ -387,6 +387,7 @@ def test_weighted_report_executes_from_retained_plans_after_builder_disposal():
 
 def test_scenario_consumer_row_and_law_bounds_default_to_the_execution():
     prepared = _prepared_without_builder((0.3, 0.2, 0.4))
+    require_success(prepared.estimate())
     artifact = bytes(prepared.export())
     # ``None`` (the default) derives the bounds from the execution; an explicit value wins.
     default = transport.consume_transport_scenarios_artifact(artifact).to_dict()

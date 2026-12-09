@@ -8,9 +8,20 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -40,10 +51,14 @@ def digest(point: int, k: int) -> str:
 
 
 def probe_table(prefixes=probe.PREFIXES) -> dict:
-    return {f"p{p}": {str(k): digest(p, k) for k in prefixes} for p in probe.GRID_POINTS}
+    return {
+        f"p{p}": {str(k): digest(p, k) for k in prefixes} for p in probe.GRID_POINTS
+    }
 
 
-def grid_entry(point: int, observed=0.95, replicates=400, boundary=False, role="gated") -> dict:
+def grid_entry(
+    point: int, observed=0.95, replicates=400, boundary=False, role="gated"
+) -> dict:
     mcse = math.sqrt(observed * (1 - observed) / replicates)
     return {
         "point": point,
@@ -92,7 +107,9 @@ class SizingTests(unittest.TestCase):
         self.assertAlmostEqual(probe.acceptance_floor(0.95, 2000), 0.95 - 2 * mcse2000)
 
     def test_margin_is_observed_minus_floor_at_the_worst_point(self) -> None:
-        rec = record(grid=[grid_entry(0, 0.95), grid_entry(1, 0.94), grid_entry(2, 0.96)])
+        rec = record(
+            grid=[grid_entry(0, 0.95), grid_entry(1, 0.94), grid_entry(2, 0.96)]
+        )
         floor = probe.acceptance_floor(0.95, 400)
         self.assertAlmostEqual(probe.record_margin(rec), 0.94 - floor)
 
@@ -101,7 +118,9 @@ class SizingTests(unittest.TestCase):
         rec = record(grid=[entry, grid_entry(1), grid_entry(2)])
         self.assertAlmostEqual(probe.point_margin(rec, entry), 3 * entry["mcse"])
 
-    def test_bounded_k_is_the_smallest_stored_prefix_at_least_three_over_margin(self) -> None:
+    def test_bounded_k_is_the_smallest_stored_prefix_at_least_three_over_margin(
+        self,
+    ) -> None:
         rec = record()
         margin = probe.record_margin(rec)
         need = math.ceil(3 / margin)
@@ -169,7 +188,8 @@ class SizingTests(unittest.TestCase):
 class CompareTests(unittest.TestCase):
     def observed(self, k: int) -> dict:
         return {
-            p: {str(j): digest(p, j) for j in probe.PREFIXES if j <= k} for p in probe.GRID_POINTS
+            p: {str(j): digest(p, j) for j in probe.PREFIXES if j <= k}
+            for p in probe.GRID_POINTS
         }
 
     def test_identical_digests_match(self) -> None:
@@ -185,7 +205,8 @@ class CompareTests(unittest.TestCase):
         seen = self.observed(100)
         seen[2]["100"] = "f" * 32
         self.assertEqual(
-            probe.compare(record(), seen, 100), ["grid point 2: the first 100 replicates differ"]
+            probe.compare(record(), seen, 100),
+            ["grid point 2: the first 100 replicates differ"],
         )
         # The same run judged at k = 32 cannot see it.
         self.assertEqual(probe.compare(record(), seen, 32), [])
@@ -193,7 +214,9 @@ class CompareTests(unittest.TestCase):
     def test_a_missing_point_or_a_short_run_does_not_match(self) -> None:
         seen = self.observed(100)
         del seen[0]
-        self.assertTrue(any("grid point 0" in p for p in probe.compare(record(), seen, 100)))
+        self.assertTrue(
+            any("grid point 0" in p for p in probe.compare(record(), seen, 100))
+        )
         short = self.observed(32)
         problems = probe.compare(record(), short, 100)
         self.assertEqual(len(problems), 3)
@@ -243,7 +266,9 @@ class AttestationTests(unittest.TestCase):
         del legacy["fingerprint"]
         self.assertTrue(probe.attestation_problems([legacy], [rec]))
         self.assertTrue(probe.attestation_problems([row(record_id="cov.gone")], [rec]))
-        self.assertTrue(probe.attestation_problems([row(measurement_sha="e" * 40)], [rec]))
+        self.assertTrue(
+            probe.attestation_problems([row(measurement_sha="e" * 40)], [rec])
+        )
 
     def test_merge_keeps_the_longest_pass_and_a_mismatch_erases_the_rest(self) -> None:
         bounded = row(k=100, bound=0.03)
@@ -264,7 +289,8 @@ class AttestationTests(unittest.TestCase):
         rows = [row(), row(record_id="cov.b", k=320, bound=3 / 320, result="mismatch")]
         parsed = tomllib.loads(probe.render_attestations(rows))["attestation"]
         self.assertEqual(
-            sorted(parsed, key=lambda r: r["record_id"]), sorted(rows, key=lambda r: r["record_id"])
+            sorted(parsed, key=lambda r: r["record_id"]),
+            sorted(rows, key=lambda r: r["record_id"]),
         )
         mine = [r for r in parsed if r["record_id"] == RECORD_ID]
         self.assertEqual(probe.attestation_problems(mine, [record()]), [])
@@ -272,12 +298,17 @@ class AttestationTests(unittest.TestCase):
     def test_pruning_drops_rows_of_replaced_measurements(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "attestations.toml"
-            path.write_text(probe.render_attestations([row(), row(record_id="cov.b")]), encoding="utf-8")
+            path.write_text(
+                probe.render_attestations([row(), row(record_id="cov.b")]),
+                encoding="utf-8",
+            )
             dropped = probe.prune_attestations([record()], path)
             self.assertEqual(dropped, 1)
             self.assertIn("cov.example", path.read_text(encoding="utf-8"))
             self.assertNotIn("cov.b", path.read_text(encoding="utf-8"))
-            self.assertEqual(probe.prune_attestations([record(measurement_sha="f" * 40)], path), 1)
+            self.assertEqual(
+                probe.prune_attestations([record(measurement_sha="f" * 40)], path), 1
+            )
 
     def test_log_parsing(self) -> None:
         digests = {"10": digest(1, 10)}
@@ -286,17 +317,22 @@ class AttestationTests(unittest.TestCase):
             + str(digests).replace("'", '"')
             + "}"
         )
-        seen, measured = probe.parse_log(f"noise\n{line}\nmeasurement-measured-at {HEAD}\n")
+        seen, measured = probe.parse_log(
+            f"noise\n{line}\nmeasurement-measured-at {HEAD}\n"
+        )
         self.assertEqual(seen, {("cov.example", 1): digests})
         self.assertEqual(measured, HEAD)
 
-
     def test_matching_prefix_cannot_attest_another_construction_or_denominator(self):
         old = {"id": "cov.example", "functional": "", "grid": [{"point": 1}]}
-        line = "measurement-record " + json.dumps({
-            "id": "cov.example", "grid_point": 1, "functional": "posterior_average",
-            "prefix_digests": {"10": "unchanged"},
-        })
+        line = "measurement-record " + json.dumps(
+            {
+                "id": "cov.example",
+                "grid_point": 1,
+                "functional": "posterior_average",
+                "prefix_digests": {"10": "unchanged"},
+            }
+        )
         extra = 'measurement-design-counts {"id":"cov.example","grid_point":1,"counts":{"interval_counts":{"attempted":10,"returned":9,"covered":8}}}'
         observed, _, problems = probe.probe_output(line + "\n" + extra, [old])
         self.assertEqual(observed["cov.example", 1], {"10": "unchanged"})
@@ -312,7 +348,10 @@ class JudgeTests(unittest.TestCase):
     def run_judge(self, observed_for) -> tuple[list[dict], dict]:
         rec = record()
         (item,) = probe.plan([rec], "bounded")
-        tasks = [probe.Task(self.Group(), point, item.k, [rec]) for point in probe.GRID_POINTS]
+        tasks = [
+            probe.Task(self.Group(), point, item.k, [rec])
+            for point in probe.GRID_POINTS
+        ]
         results = {
             task.stem: {
                 "status": 0,
@@ -335,7 +374,9 @@ class JudgeTests(unittest.TestCase):
 
     def test_a_mismatch_writes_a_mismatch_row_that_covers_nothing(self) -> None:
         rows, verdicts = self.run_judge(
-            lambda p, k: {str(j): digest(p, j + (p == 2)) for j in probe.PREFIXES if j <= k}
+            lambda p, k: {
+                str(j): digest(p, j + (p == 2)) for j in probe.PREFIXES if j <= k
+            }
         )
         (written,) = rows
         self.assertEqual(written["result"], "mismatch")
@@ -345,7 +386,9 @@ class JudgeTests(unittest.TestCase):
 
 class CollectorTests(unittest.TestCase):
     def points(self, table) -> list[dict]:
-        return [{"grid_point": p, "prefix_digests": table(p)} for p in probe.GRID_POINTS]
+        return [
+            {"grid_point": p, "prefix_digests": table(p)} for p in probe.GRID_POINTS
+        ]
 
     def test_probe_table_keeps_each_points_digests(self) -> None:
         table = collector.probe_table(
@@ -364,7 +407,8 @@ class CollectorTests(unittest.TestCase):
 
     def test_the_probe_is_written_after_the_role_as_a_nested_table(self) -> None:
         text = collector.toml_value(
-            "probe", {"p0": {"10": "ab" * 16}, "p1": {"10": "cd" * 16}, "p2": {"10": "ef" * 16}}
+            "probe",
+            {"p0": {"10": "ab" * 16}, "p1": {"10": "cd" * 16}, "p2": {"10": "ef" * 16}},
         )
         import tomllib
 
@@ -379,21 +423,34 @@ if __name__ == "__main__":
 
 
 class BindingStructureTests(unittest.TestCase):
-    def test_passing_probes_are_bound_in_one_call_without_per_row_publication(self) -> None:
+    def test_passing_probes_are_bound_in_one_call_without_per_row_publication(
+        self,
+    ) -> None:
         import ast
 
         tree = ast.parse(Path(probe.__file__).read_text(encoding="utf-8"))
-        main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
+        main = next(
+            n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main"
+        )
         called = [
-            node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
+            node.func.id
+            if isinstance(node.func, ast.Name)
+            else getattr(node.func, "attr", "")
             for node in ast.walk(main)
             if isinstance(node, ast.Call)
         ]
         self.assertEqual(called.count("bind_records"), 1)
         self.assertEqual(called.count("RunEvidence"), 1)
-        for per_row in ("publish_executed", "_remember_nix_output", "Snapshot", "write_index"):
+        for per_row in (
+            "publish_executed",
+            "_remember_nix_output",
+            "Snapshot",
+            "write_index",
+        ):
             self.assertNotIn(per_row, called)
-        loops = [n for n in ast.walk(main) if isinstance(n, (ast.For, ast.comprehension))]
+        loops = [
+            n for n in ast.walk(main) if isinstance(n, (ast.For, ast.comprehension))
+        ]
         for loop in loops:
             inner = [c for c in ast.walk(loop) if isinstance(c, ast.Call)]
             names = {getattr(c.func, "id", getattr(c.func, "attr", "")) for c in inner}

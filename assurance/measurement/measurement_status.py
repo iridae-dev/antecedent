@@ -71,9 +71,20 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -139,7 +150,9 @@ def tree_fingerprinter(
     return memo[root]
 
 
-def identity_fingerprints(records: list[dict], fp: Fingerprinter) -> dict[str, str | None]:
+def identity_fingerprints(
+    records: list[dict], fp: Fingerprinter
+) -> dict[str, str | None]:
     """record id -> dependency-closure fingerprint of its test target: the identity a new
     measurement or probe is stamped with (currency is decided by manifests)."""
     by_test: dict[tuple[str, str], str | None] = {}
@@ -154,14 +167,23 @@ def identity_fingerprints(records: list[dict], fp: Fingerprinter) -> dict[str, s
 
 def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str | None]:
     """Record id -> the measurement, probe or written carry that makes the record current."""
-    from evidence_earning import measurement_binding, measurement_digest, probe_binding, python_measurement
+    from evidence_earning import (
+        measurement_binding,
+        measurement_digest,
+        probe_binding,
+        python_measurement,
+    )
     from evidence_manifests import run_checker
 
     checker = run_checker(root)
     carried, _ = judgments.load(root)
     carried_ids = {rid for rid, _ in carried}
     legacy_inputs = None
-    attestations_by_id = judgments.by_record(load_attestations(root / "assurance/measurement/measurement_probe_attestations.toml"))
+    attestations_by_id = judgments.by_record(
+        load_attestations(
+            root / "assurance/measurement/measurement_probe_attestations.toml"
+        )
+    )
     out: dict[str, str | None] = {}
     # The verdict of a record depends on the record and the tree alone, so one frozen run
     # decides each record once however many readers ask.
@@ -182,8 +204,16 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
                 now = "manifest:" + reference
         if now is None:
             for row in attestations_by_id.get(rec.get("id"), []):
-                if (row.get("dependency_manifest") and probe.covers(rec, row) and _same_platform(root, rec, row)
-                        and checker.check(probe_binding(row), row["dependency_manifest"], first_failure=True)["current"]):
+                if (
+                    row.get("dependency_manifest")
+                    and probe.covers(rec, row)
+                    and _same_platform(root, rec, row)
+                    and checker.check(
+                        probe_binding(row),
+                        row["dependency_manifest"],
+                        first_failure=True,
+                    )["current"]
+                ):
                     now = "manifest:" + row["dependency_manifest"]
                     break
         if now is None and rec.get("id") in carried_ids:
@@ -195,7 +225,9 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
                     _, reviewed = judgments.review(checker, rec, judgment, prior_probes)
                     if reviewed != latest:
                         legacy_inputs = legacy_inputs or tree_fingerprinter(root)
-                        _, reviewed = judgments.review(checker, rec, judgment, prior_probes, legacy=legacy_inputs)
+                        _, reviewed = judgments.review(
+                            checker, rec, judgment, prior_probes, legacy=legacy_inputs
+                        )
                     if reviewed == latest:
                         now = f"judgment:1:{reviewed}"
                 except judgments.REVIEW_ERRORS:
@@ -211,8 +243,14 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
 def _release(checker, rec: dict, probes: list[dict], judgment: dict | None) -> None:
     """Drop what a decided record's manifests hold: each is read for its own record only, and a
     later reader loads it again."""
-    refs = [rec.get("dependency_manifest"), *(row.get("dependency_manifest") for row in probes),
-            *((judgment or {}).get(field) for field in ("measurement_receipt", "probe_receipt"))]
+    refs = [
+        rec.get("dependency_manifest"),
+        *(row.get("dependency_manifest") for row in probes),
+        *(
+            (judgment or {}).get(field)
+            for field in ("measurement_receipt", "probe_receipt")
+        ),
+    ]
     for ref in refs:
         manifest = checker.manifests.pop(ref, None) if isinstance(ref, str) else None
         if manifest is not None:
@@ -231,7 +269,9 @@ def _same_platform(root: Path, rec: dict, row: dict) -> bool:
 def covered_by_probe(rec: dict, rows: list[dict], now: str | None) -> bool:
     """A passing probe of exactly this measurement whose manifest is current (`now`)."""
     return bool(now) and any(
-        probe.covers(rec, row) and row.get("dependency_manifest") and "manifest:" + row["dependency_manifest"] == now
+        probe.covers(rec, row)
+        and row.get("dependency_manifest")
+        and "manifest:" + row["dependency_manifest"] == now
         for row in rows
     )
 
@@ -248,7 +288,11 @@ def classify(
     for rec in records:
         rid = str(rec.get("id"))
         now = fingerprints.get(rid)
-        stored = "manifest:" + rec["dependency_manifest"] if rec.get("dependency_manifest") else None
+        stored = (
+            "manifest:" + rec["dependency_manifest"]
+            if rec.get("dependency_manifest")
+            else None
+        )
         if now and stored == now:
             out[rid] = Status(CURRENT, "measurement")
         elif covered_by_probe(rec, rows.get(rid, []), now):
@@ -276,7 +320,9 @@ def current_ids(root: Path = ROOT, *, records: list[dict] | None = None) -> list
     records = active_records(root, records)
     statuses = classify(
         records,
-        load_attestations(root / "assurance" / "measurement" / "measurement_probe_attestations.toml"),
+        load_attestations(
+            root / "assurance" / "measurement" / "measurement_probe_attestations.toml"
+        ),
         tree_fingerprints(records, root=root),
     )
     return sorted(rid for rid, s in statuses.items() if s.status == CURRENT)
@@ -287,7 +333,9 @@ def summary(statuses: dict[str, Status]) -> dict[str, int]:
     for s in statuses.values():
         counts[s.status] += 1
     counts["current_by_probe"] = sum(1 for s in statuses.values() if s.via == "probe")
-    counts["current_by_judgment"] = sum(1 for s in statuses.values() if s.via == "judgment")
+    counts["current_by_judgment"] = sum(
+        1 for s in statuses.values() if s.via == "judgment"
+    )
     return counts
 
 
@@ -338,7 +386,9 @@ def interval_route_problems(root: Path = ROOT) -> list[str]:
         f"capability_records.toml {route}: an interval route of a record that is not a lowered unit "
         "resolves to no lowered unit (interval_producers.py)"
         for route in interval_producers.unresolved_interval_routes(
-            interval_producers.load_capability(root), lowered_units(), interval_producers.load_code(root)
+            interval_producers.load_capability(root),
+            lowered_units(),
+            interval_producers.load_code(root),
         )
     ]
 
@@ -360,7 +410,11 @@ def interval_state(
     present = [rid for rid in allocated if rid in by_id]
     if not present:
         return NOT_MEASURED
-    current = present if attesting_ids is None else [rid for rid in present if rid in attesting_ids]
+    current = (
+        present
+        if attesting_ids is None
+        else [rid for rid in present if rid in attesting_ids]
+    )
     if any(by_id[rid].get("boundary") for rid in current):
         return MEASURED_BELOW_NOMINAL
     if not current:
@@ -398,7 +452,9 @@ def recorded_groups(records: list[dict]) -> set[str]:
         if selector is None:
             continue
         for group in (*exact[selector], *whole[selector[:2]]):
-            if group.label not in measured and runner.measures_current_protocol(group, record):
+            if group.label not in measured and runner.measures_current_protocol(
+                group, record
+            ):
                 measured.add(group.label)
     return measured
 
@@ -434,21 +490,21 @@ def interval_routes(
             linked_current = set(unit["measurement_current"])
             current = linked_current if current is None else linked_current & current
         for route in rec.get("routes") or []:
-            if (
-                route.get("reason_code")
-                or (route.get("claim") or claim) != "interval"
-            ):
+            if route.get("reason_code") or (route.get("claim") or claim) != "interval":
                 continue
             no_interval = route.get("no_interval_reason") or (
-                unit is not None and unit["state"]["measurement"] == NO_INTERVAL_REPORTED
+                unit is not None
+                and unit["state"]["measurement"] == NO_INTERVAL_REPORTED
             )
             allocated = list(unit["measurement"]) if unit is not None else []
             if no_interval:
                 allocated = []
             else:
                 allocated = [
-                    rid for rid in allocated
-                    if rid not in by_id or by_id[rid].get("interval_method") not in (None, "", "none")
+                    rid
+                    for rid in allocated
+                    if rid not in by_id
+                    or by_id[rid].get("interval_method") not in (None, "", "none")
                 ]
             row = {
                 "record": str(rec["id"]),
@@ -479,9 +535,15 @@ def cmd_intervals(args: argparse.Namespace) -> int:
         if unit is not None:
             candidate_ids.update(unit.get("measurement_current", unit["measurement"]))
     # A measurement cannot attest a route unless its unit also has a current link.
-    candidate_records = [record for record in records if record["id"] in candidate_ids
-                         and record.get("interval_method") not in (None, "", "none")]
-    current = set(current_ids(records=candidate_records)) if candidate_records else set()
+    candidate_records = [
+        record
+        for record in records
+        if record["id"] in candidate_ids
+        and record.get("interval_method") not in (None, "", "none")
+    ]
+    current = (
+        set(current_ids(records=candidate_records)) if candidate_records else set()
+    )
     rows = interval_routes(capability, records, index, current, lowered_units())
     counts = collections.Counter(row["state"] for row in rows)
     if args.json:
@@ -541,7 +603,9 @@ def owed_items(
                 {
                     "kind": "record",
                     "id": rid,
-                    "reason": record_reason(rec, by_record.get(rid, []), fingerprints.get(rid)),
+                    "reason": record_reason(
+                        rec, by_record.get(rid, []), fingerprints.get(rid)
+                    ),
                     "has_manifest": bool(rec.get("dependency_manifest")),
                     "groups": [],
                 }
@@ -564,7 +628,9 @@ def owed_items(
         for slot in route["missing_slots"]:
             if slot not in seen_slots:
                 seen_slots.add(slot)
-                items.append({"kind": "slot", "id": slot, "reason": NO_RECORD, "groups": []})
+                items.append(
+                    {"kind": "slot", "id": slot, "reason": NO_RECORD, "groups": []}
+                )
     return items
 
 
@@ -586,7 +652,11 @@ def ledger_rows(root: Path = ROOT) -> list[dict]:
     the `<test file>: <test filter>` gate groups whose coverage records close the row. A row
     that names none is unwired."""
     sources = (
-        ("assurance/measurement/pending_measurement.toml", "pending", lambda row: f"pending:{row['row']}"),
+        (
+            "assurance/measurement/pending_measurement.toml",
+            "pending",
+            lambda row: f"pending:{row['row']}",
+        ),
         (
             "assurance/measurement/unmeasured_statements.toml",
             "statement",
@@ -598,7 +668,12 @@ def ledger_rows(root: Path = ROOT) -> list[dict]:
         path = root / name
         if path.is_file():
             for row in parse_toml(read_text(path)).get(table, []):
-                rows.append({"id": identify(row), "groups": [str(g) for g in row.get("groups", [])]})
+                rows.append(
+                    {
+                        "id": identify(row),
+                        "groups": [str(g) for g in row.get("groups", [])],
+                    }
+                )
     return rows
 
 
@@ -651,7 +726,10 @@ def _current_owed() -> tuple[list[dict], dict[str, Status], dict[str, int]]:
     statuses = classify(records, attestations, fingerprints)
     capability = parse_toml(read_text(CAPABILITY_RECORDS)).get("record", [])
     route_rows = interval_routes(
-        capability, records, load_unit_index(), {rid for rid, row in statuses.items() if row.status == CURRENT},
+        capability,
+        records,
+        load_unit_index(),
+        {rid for rid, row in statuses.items() if row.status == CURRENT},
         lowered_units(),
     )
     items = owed_items(records, attestations, fingerprints, route_rows)
@@ -712,7 +790,10 @@ def cmd_justify(args: argparse.Namespace) -> int:
     records = [record for record in load_records() if record["id"] in ids]
     missing = ids - {record["id"] for record in records}
     if missing:
-        print(f"FAIL: no such coverage records: {', '.join(sorted(missing))}", file=sys.stderr)
+        print(
+            f"FAIL: no such coverage records: {', '.join(sorted(missing))}",
+            file=sys.stderr,
+        )
         return 2
     ledger, problems = judgments.load(ROOT)
     if problems:
@@ -733,14 +814,25 @@ def cmd_justify(args: argparse.Namespace) -> int:
             prior_probes = attestations.get(rid, [])
             row = ledger.get(key) or judgments.new_anchor(checker, record, prior_probes)
             start, reviewed = judgments.review(checker, record, row, prior_probes)
-            span = make_span("judgment", start, reviewed, args.reason.strip(), args.author.strip(),
-                             from_commit=record.get("measurement_sha"), to_commit=head,
-                             input_scope="manifest", covers=judgments.changed_inputs(checker, record, row))
+            span = make_span(
+                "judgment",
+                start,
+                reviewed,
+                args.reason.strip(),
+                args.author.strip(),
+                from_commit=record.get("measurement_sha"),
+                to_commit=head,
+                input_scope="manifest",
+                covers=judgments.changed_inputs(checker, record, row),
+            )
             updates[key] = {**row, "carry": span}
         except judgments.REVIEW_ERRORS as error:
             problems.append(f"{rid}: {error}")
     if problems:
-        print("FAIL: measurement judgments were not saved:\n  " + "\n  ".join(problems), file=sys.stderr)
+        print(
+            "FAIL: measurement judgments were not saved:\n  " + "\n  ".join(problems),
+            file=sys.stderr,
+        )
         return 1
     try:
         judgments.write(ROOT, updates)
@@ -748,7 +840,9 @@ def cmd_justify(args: argparse.Namespace) -> int:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
     for row in updates.values():
-        print(f"  justified: {row['record_id']} ({len(row['carry']['covers'])} changed input(s) covered)")
+        print(
+            f"  justified: {row['record_id']} ({len(row['carry']['covers'])} changed input(s) covered)"
+        )
     return 0
 
 
@@ -806,7 +900,10 @@ def measurement_groups() -> list[tuple[str, str]]:
     """(head, test filter) of every gate group, from assurance/measurement/measurement_groups.toml."""
     from measurement_runner import load_groups
 
-    return [(g.label.partition(": ")[0], g.label.partition(": ")[2]) for g in load_groups(ROOT)]
+    return [
+        (g.label.partition(": ")[0], g.label.partition(": ")[2])
+        for g in load_groups(ROOT)
+    ]
 
 
 @functools.cache
@@ -817,7 +914,9 @@ def _indexed_groups() -> dict[tuple[str, ...], frozenset[str]]:
     found: dict[tuple[str, ...], set[str]] = collections.defaultdict(set)
     for (kind, ident), unit in unit_index.load().items():
         if kind == "matrix":
-            found[tuple(ident.split("/")[: len(AXES)])].update(unit.get("measurement_groups", []))
+            found[tuple(ident.split("/")[: len(AXES)])].update(
+                unit.get("measurement_groups", [])
+            )
     return {key: frozenset(labels) for key, labels in found.items()}
 
 
@@ -863,9 +962,7 @@ def cmd_readiness(args: argparse.Namespace) -> int:
 def cmd_plan(args: argparse.Namespace) -> int:
     capability = parse_toml(read_text(CAPABILITY_RECORDS)).get("record", [])
     records = load_records()
-    statuses = classify(
-        records, load_attestations(), tree_fingerprints(records)
-    )
+    statuses = classify(records, load_attestations(), tree_fingerprints(records))
     by_id = {str(rec.get("id")) for rec in records}
     owners = [rec for rec in capability if rec.get("coverage_records")]
     print(f"capability records owning coverage ids: {len(owners)}")
@@ -934,7 +1031,9 @@ def _unit_interval(value: object) -> bool:
     )
 
 
-def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolves) -> list[str]:
+def record_shape_problems(
+    rec: dict, collector, root: Path, *, resolves=_resolves
+) -> list[str]:
     """Why one coverage record is malformed; empty when its shape is sound.
 
     Shape only: which fields exist, that the grid is internally consistent and that the
@@ -944,6 +1043,7 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
     rid = str(rec.get("id", ""))
     label = f"coverage_records.toml {rid}"
     from evidence_earning import python_measurement
+
     if python_measurement(rec):
         return [f"{label}: measurement requires a Rust assay"]
     if problem := collector.validation_record_problem(rec):
@@ -991,7 +1091,9 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
     role, boundary = str(rec["role"]), bool(rec["boundary"])
     grid = rec["grid"]
     expected_points = collector.measurement_points(rec)
-    if rec.get("fixed_design") is not None and (rec["fixed_design"] is not True or not rec.get("result_unit")):
+    if rec.get("fixed_design") is not None and (
+        rec["fixed_design"] is not True or not rec.get("result_unit")
+    ):
         problems.append(f"{label}: a fixed design requires an exact Rust owner")
     if (
         not isinstance(grid, list)
@@ -1009,14 +1111,15 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
             f"{label}: grid points must carry exactly {', '.join(collector.GRID_ENTRY_FIELDS)}",
         ]
     if [int(p["point"]) for p in grid] != expected_points:
-        problems.append(
-            f"{label}: expected grid points {expected_points} in order"
-        )
+        problems.append(f"{label}: expected grid points {expected_points} in order")
     probe = rec.get("probe")
     fixture_replays = (
-        role == "exact_fixture" and rec.get("interval_method") == "none"
+        role == "exact_fixture"
+        and rec.get("interval_method") == "none"
         and isinstance(probe, dict)
-        and collector.repeated_exact_fixture(grid, [probe.get(f"p{point}") for point in expected_points])
+        and collector.repeated_exact_fixture(
+            grid, [probe.get(f"p{point}") for point in expected_points]
+        )
     )
     if not fixture_replays and any(
         int(lo["n_max"]) >= int(hi["n_min"])
@@ -1165,7 +1268,9 @@ def shape_problems(root: Path = ROOT) -> list[str]:
     resolves = functools.cache(_resolves)
     for rec in records:
         try:
-            problems.extend(record_shape_problems(rec, collector, root, resolves=resolves))
+            problems.extend(
+                record_shape_problems(rec, collector, root, resolves=resolves)
+            )
         except (KeyError, TypeError, ValueError) as error:
             problems.append(
                 f"coverage_records.toml {rec.get('id')}: malformed ({error!r})"
@@ -1204,7 +1309,9 @@ def cmd_check(args: argparse.Namespace) -> int:
         for item in items[:50]:
             print(f"  {item['reason']}: {item['id']}")
         if len(items) > 50:
-            print(f"  ... and {len(items) - 50} more (python3 assurance/measurement/measurement_status.py status --owed)")
+            print(
+                f"  ... and {len(items) - 50} more (python3 assurance/measurement/measurement_status.py status --owed)"
+            )
         print("measure on a development machine: bash scripts/test.sh measurement")
         status = 1
     else:
@@ -1212,7 +1319,9 @@ def cmd_check(args: argparse.Namespace) -> int:
     if getattr(args, "check_support_docs", False):
         import generate_support_matrix_docs as generator
 
-        current_ids = sorted(rid for rid, row in statuses.items() if row.status == CURRENT)
+        current_ids = sorted(
+            rid for rid, row in statuses.items() if row.status == CURRENT
+        )
         status |= generator.check(attesting_ids=current_ids)
     return status
 
@@ -1226,8 +1335,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="exit 1 on a malformed coverage record or any owed record; executes nothing",
     )
-    parser.add_argument("--check-support-docs", action="store_true",
-                        help="also verify the generated support files against this currency result")
+    parser.add_argument(
+        "--check-support-docs",
+        action="store_true",
+        help="also verify the generated support files against this currency result",
+    )
     sub = parser.add_subparsers(dest="command")
     status = sub.add_parser("status")
     status.add_argument(
@@ -1247,8 +1359,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="machine-readable counts and per-route state",
     )
-    justify = sub.add_parser("justify", help="carry a flagged measurement by written review")
-    justify.add_argument("--record", required=True, action="append", help="coverage record ID")
+    justify = sub.add_parser(
+        "justify", help="carry a flagged measurement by written review"
+    )
+    justify.add_argument(
+        "--record", required=True, action="append", help="coverage record ID"
+    )
     justify.add_argument("--reason", required=True)
     justify.add_argument("--author", required=True)
     sub.add_parser("backlog")

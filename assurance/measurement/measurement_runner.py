@@ -43,13 +43,25 @@ An extendable release run checkpoints each validated look before extending it
 (`<stem>.first-pass.json`, `<stem>.interim-pass.json`). An interrupted recheck can then
 resume without rerunning the replicate ranges of the validated looks.
 """
+
 from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -94,7 +106,9 @@ def _final_look_only(group: "GroupSpec") -> bool:
     interim look."""
     from measurement_decision import PANEL_NOMINAL_FUNCTIONALS
 
-    return any(functional in PANEL_NOMINAL_FUNCTIONALS for _, functional, _ in group.assays)
+    return any(
+        functional in PANEL_NOMINAL_FUNCTIONALS for _, functional, _ in group.assays
+    )
 
 
 @dataclass(frozen=True)
@@ -109,11 +123,17 @@ class GroupSpec:
     grid: bool
     whole: bool = False  # pools across replicates: never sharded or extended
     source: str | None = None  # exact defining file for a source-declared group
-    assays: tuple[tuple[str, str, str], ...] = ()  # (typed owner, functional, coverage id)
+    assays: tuple[
+        tuple[str, str, str], ...
+    ] = ()  # (typed owner, functional, coverage id)
 
     @property
     def build_target(self) -> tuple[str, str, str]:
-        return (self.package, "lib", "") if self.target == "lib" else (self.package, "test", self.target)
+        return (
+            (self.package, "lib", "")
+            if self.target == "lib"
+            else (self.package, "test", self.target)
+        )
 
     @property
     def safe(self) -> str:
@@ -133,16 +153,28 @@ def load_groups(root: Path) -> list[GroupSpec]:
     LOAD_GROUPS_CALLS[0] += 1
     table = parse_toml((root / GROUPS).read_text(encoding="utf-8"))
     slots = group_slots(table, source_groups(root))
-    return [GroupSpec(index=i, label=r["label"], package=r["package"], target=r["target"],
-                      features=tuple(r.get("features", ())),
-                      tests=tuple(r["tests"]) if "tests" in r else None,
-                      ignored=bool(r["ignored"]), grid=bool(r["grid"]),
-                      whole=bool(r.get("whole", False)), source=r.get("source"),
-                      assays=tuple(r.get("assays", ())))
-            for i, r in slots if r is not None]
+    return [
+        GroupSpec(
+            index=i,
+            label=r["label"],
+            package=r["package"],
+            target=r["target"],
+            features=tuple(r.get("features", ())),
+            tests=tuple(r["tests"]) if "tests" in r else None,
+            ignored=bool(r["ignored"]),
+            grid=bool(r["grid"]),
+            whole=bool(r.get("whole", False)),
+            source=r.get("source"),
+            assays=tuple(r.get("assays", ())),
+        )
+        for i, r in slots
+        if r is not None
+    ]
 
 
-def build_features(root: Path, groups: list[GroupSpec]) -> dict[tuple[str, str, str], list[str]]:
+def build_features(
+    root: Path, groups: list[GroupSpec]
+) -> dict[tuple[str, str, str], list[str]]:
     """The exact features of each binary, including the evidence build's defaults."""
     from _repo import scientific_target_feature_args
 
@@ -161,6 +193,7 @@ def build_features(root: Path, groups: list[GroupSpec]) -> dict[tuple[str, str, 
 @dataclass(frozen=True)
 class Acceptance:
     """The replicate minima `release/acceptance_manifest.toml` binds to measurement tests."""
+
     tests: frozenset[str]  # bound tests: their base point runs the acceptance count
     grid_tests: frozenset[str]  # bound at all three grid sizes (n, 2n, 4n)
     point_tests: frozenset[tuple[str, int]]  # bound at an explicit non-base grid point
@@ -168,8 +201,12 @@ class Acceptance:
     @classmethod
     def load(cls, root: Path) -> Acceptance:
         cases = parse_toml((root / ACCEPTANCE).read_text(encoding="utf-8"))["case"]
-        bound = [c for c in cases
-                 if c["expected"]["kind"] in _REPLICATED and c["evidence"]["status"] == "bound"]
+        bound = [
+            c
+            for c in cases
+            if c["expected"]["kind"] in _REPLICATED
+            and c["evidence"]["status"] == "bound"
+        ]
         name = lambda case: case["evidence"]["test"].rsplit("::", 1)[1]  # noqa: E731
         sizes: dict[str, set[int]] = collections.defaultdict(set)
         points = set()
@@ -185,21 +222,40 @@ class Acceptance:
                 raise ValueError("invalid declared calibration_grid_point")
             if case in bound:
                 points.add((name(case), point))
-        grid = {t for t, v in sizes.items() if len(v) == 3 and sorted(v) == [min(v), 2 * min(v), 4 * min(v)]}
-        return cls(frozenset(name(c) for c in bound), frozenset(grid), frozenset(points))
+        grid = {
+            t
+            for t, v in sizes.items()
+            if len(v) == 3 and sorted(v) == [min(v), 2 * min(v), 4 * min(v)]
+        }
+        return cls(
+            frozenset(name(c) for c in bound), frozenset(grid), frozenset(points)
+        )
 
 
-def first_pass_nsim(group: GroupSpec, point: int | None, acceptance: Acceptance, *, first: int,
-                    acceptance_nsim: int, smoke: bool, parent_protocol: str = "2") -> int:
+def first_pass_nsim(
+    group: GroupSpec,
+    point: int | None,
+    acceptance: Acceptance,
+    *,
+    first: int,
+    acceptance_nsim: int,
+    smoke: bool,
+    parent_protocol: str = "2",
+) -> int:
     """Replicates of a first pass (the gate's former `first_pass_nsim`)."""
     test = group.label.partition(": ")[2]
     if not smoke and group.target in FIXED_BUDGET_TARGETS:
         return max(first, acceptance_nsim)
     if point in (0, 2):
         # Legacy parent records replay the version-1 400/2000/400 plan.
-        if parent_protocol == "1" and group.label.startswith("sample_split_parent_set_effect_measurement:"):
+        if parent_protocol == "1" and group.label.startswith(
+            "sample_split_parent_set_effect_measurement:"
+        ):
             return first
-        if test not in acceptance.grid_tests and (test, point) not in acceptance.point_tests:
+        if (
+            test not in acceptance.grid_tests
+            and (test, point) not in acceptance.point_tests
+        ):
             return first
     if not smoke and acceptance_nsim > first and test in acceptance.tests:
         return acceptance_nsim
@@ -230,17 +286,25 @@ def log_lines(output: str) -> str:
     return _PROGRESS.sub(r"\1\n", output)
 
 
-def source_assay_problem(group: GroupSpec, output: str, point: int | None) -> str | None:
+def source_assay_problem(
+    group: GroupSpec, output: str, point: int | None
+) -> str | None:
     """Require the emitted owner and functional to match the predeclared exact test."""
     if not group.assays:
         return None
     from collect_coverage_records import (
-        measurement_owner, measurement_product, owned_attempts_problem, study_record_lines,
+        measurement_owner,
+        measurement_product,
+        owned_attempts_problem,
+        study_record_lines,
     )
 
     if group.source is None or not group.tests or len(group.tests) != 1:
         return "source measurement assays require an exact Rust definition"
-    expected = {rid: (unit.replace(":", "\t", 1), product) for unit, product, rid in group.assays}
+    expected = {
+        rid: (unit.replace(":", "\t", 1), product)
+        for unit, product, rid in group.assays
+    }
     # A one-run group leaves the environment unset. The Rust harness then uses
     # BASE_GRID_POINT (1), distinct from an explicit low-grid run (0).
     expected_point = 1 if point is None else point
@@ -248,10 +312,16 @@ def source_assay_problem(group: GroupSpec, output: str, point: int | None) -> st
     try:
         for record in study_record_lines(log_lines(output)):
             rid = record["id"]
-            if (rid in seen or rid not in expected or record["test"] != f"{group.source}::{group.tests[0]}"
-                    or (measurement_owner(record), measurement_product(record)) != expected[rid]
-                    or type(record.get("grid_point")) is not int or record["grid_point"] != expected_point
-                    or owned_attempts_problem(record) is not None):
+            if (
+                rid in seen
+                or rid not in expected
+                or record["test"] != f"{group.source}::{group.tests[0]}"
+                or (measurement_owner(record), measurement_product(record))
+                != expected[rid]
+                or type(record.get("grid_point")) is not int
+                or record["grid_point"] != expected_point
+                or owned_attempts_problem(record) is not None
+            ):
                 return f"{rid}: measurement differs from its source-declared test, unit, product or grid"
             seen.add(rid)
     except (KeyError, TypeError, ValueError) as error:
@@ -261,12 +331,14 @@ def source_assay_problem(group: GroupSpec, output: str, point: int | None) -> st
     return None
 
 
-def source_publication_problem(group: GroupSpec, trace: Path, binary: Path, output: str) -> str | None:
+def source_publication_problem(
+    group: GroupSpec, trace: Path, binary: Path, output: str
+) -> str | None:
     """The exact scoring process must return the Rust publisher it claims to score."""
     from collect_coverage_records import study_record_lines
     from evidence_trace_receipts import observations
 
-    test, = group.tests
+    (test,) = group.tests
     try:
         facts = observations(trace, binary.stem, {test})["tests"][test]
         returned = set(facts.get("returned", ()))
@@ -284,8 +356,11 @@ def source_publication_problem(group: GroupSpec, trace: Path, binary: Path, outp
 
 
 def _without_assay_records(output: str) -> str:
-    return "".join(line for line in output.splitlines(keepends=True)
-                   if not line.startswith(("measurement-record ", "measurement-design-counts ")))
+    return "".join(
+        line
+        for line in output.splitlines(keepends=True)
+        if not line.startswith(("measurement-record ", "measurement-design-counts "))
+    )
 
 
 def ran_tests(output: str) -> int:
@@ -316,26 +391,57 @@ def coverage_slice(spec: dict, group: GroupSpec, base_env: dict[str, str]):
 
     from evidence_capture import instrumented_run
 
-    env = {k: v for k, v in base_env.items()
-           if k not in ("ANTECEDENT_MEASUREMENT_TALLY_OUT", "ANTECEDENT_MEASUREMENT_PRIOR_TALLIES",
-                        "ANTECEDENT_MEASUREMENT_REPLICATE_START")}
-    env.update({"ANTECEDENT_MEASUREMENT_NSIM": str(min(SLICE_NSIM, spec["first_nsim"])),
-                "ANTECEDENT_MEASUREMENT_SMOKE": "1", "ANTECEDENT_MEASUREMENT_THREADS": "1"})
+    env = {
+        k: v
+        for k, v in base_env.items()
+        if k
+        not in (
+            "ANTECEDENT_MEASUREMENT_TALLY_OUT",
+            "ANTECEDENT_MEASUREMENT_PRIOR_TALLIES",
+            "ANTECEDENT_MEASUREMENT_REPLICATE_START",
+        )
+    }
+    env.update(
+        {
+            "ANTECEDENT_MEASUREMENT_NSIM": str(min(SLICE_NSIM, spec["first_nsim"])),
+            "ANTECEDENT_MEASUREMENT_SMOKE": "1",
+            "ANTECEDENT_MEASUREMENT_THREADS": "1",
+        }
+    )
     binary = spec["binary"]
     args = libtest_args(group)
 
     def capture(run_env):
-        return instrumented_run(binary, args, cwd=Path(spec["cwd"]), env=run_env,
-                                tools=spec["tools"], merge_output=True, failed_runs_count=True)
+        return instrumented_run(
+            binary,
+            args,
+            cwd=Path(spec["cwd"]),
+            env=run_env,
+            tools=spec["tools"],
+            merge_output=True,
+            failed_runs_count=True,
+        )
 
     if group.assays and not spec["smoke"]:
-        with tempfile.TemporaryDirectory(prefix="antecedent-calibration-slice-") as scratch:
+        with tempfile.TemporaryDirectory(
+            prefix="antecedent-calibration-slice-"
+        ) as scratch:
             trace = Path(scratch) / "returned.tsv"
-            status, output, regions, problem = capture({**env, "ANTECEDENT_MEASUREMENT_NSIM": "1",
-                                                         "ANTECEDENT_EVIDENCE_TRACE": str(trace)})
-            if (status == 0 and regions and passed_tests(output)
-                    and source_assay_problem(group, output, spec["point"]) is None
-                    and source_publication_problem(group, trace, Path(binary), output) is None):
+            status, output, regions, problem = capture(
+                {
+                    **env,
+                    "ANTECEDENT_MEASUREMENT_NSIM": "1",
+                    "ANTECEDENT_EVIDENCE_TRACE": str(trace),
+                }
+            )
+            if (
+                status == 0
+                and regions
+                and passed_tests(output)
+                and source_assay_problem(group, output, spec["point"]) is None
+                and source_publication_problem(group, trace, Path(binary), output)
+                is None
+            ):
                 return output, regions, problem
     _, output, regions, problem = capture(env)
     return output, regions, problem
@@ -346,13 +452,20 @@ def capture_regions(spec: dict) -> tuple[dict | None, str | None]:
     stem = Path(spec["stem"])
     cache = stem.with_name(stem.name + ".coverage-slice.json")
     group = GroupSpec(**spec["group"])
-    env = {key: value for key, value in spec["env"].items()
-           if key not in ("ANTECEDENT_MEASUREMENT_GRID_POINT", "ANTECEDENT_MEASUREMENT_THREADS")}
+    env = {
+        key: value
+        for key, value in spec["env"].items()
+        if key
+        not in ("ANTECEDENT_MEASUREMENT_GRID_POINT", "ANTECEDENT_MEASUREMENT_THREADS")
+    }
     if spec["point"] is not None:
         env["ANTECEDENT_MEASUREMENT_GRID_POINT"] = str(spec["point"])
     # The Nix store path identifies the exact instrumented binary. The remaining
     # inputs identify the slice's entry point, data grid and decision environment.
-    inputs = {key: spec[key] for key in ("sha", "binary", "cwd", "tools", "group", "first_nsim", "smoke")}
+    inputs = {
+        key: spec[key]
+        for key in ("sha", "binary", "cwd", "tools", "group", "first_nsim", "smoke")
+    }
     inputs["decision_context"] = spec.get("decision_context")
     inputs["env"] = env
     encoded = json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -361,22 +474,42 @@ def capture_regions(spec: dict) -> tuple[dict | None, str | None]:
         saved = json.loads(cache.read_text(encoding="utf-8"))
         if saved["schema"] == 1 and saved["identity"] == identity:
             regions = saved["regions"]
-            packed = json.dumps(regions, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            packed = json.dumps(regions, sort_keys=True, separators=(",", ":")).encode(
+                "utf-8"
+            )
             if hashlib.sha256(packed).hexdigest() == saved["digest"]:
-                return {source: {tuple(point) for point in points} for source, points in regions.items()}, None
+                return {
+                    source: {tuple(point) for point in points}
+                    for source, points in regions.items()
+                }, None
     except (AttributeError, KeyError, OSError, TypeError, ValueError):
         pass
     output, regions, problem = coverage_slice(spec, group, env)
-    if regions is None or ran_tests(output) < 1 or (spec.get("capture_only") and not regions):
-        return None, f"the coverage slice of {stem}.log ran no test or could not be read: {problem}"
+    if (
+        regions is None
+        or ran_tests(output) < 1
+        or (spec.get("capture_only") and not regions)
+    ):
+        return (
+            None,
+            f"the coverage slice of {stem}.log ran no test or could not be read: {problem}",
+        )
     if not spec.get("capture_only"):
         return regions, None
     ordered = {source: sorted(points) for source, points in regions.items()}
     packed = json.dumps(ordered, sort_keys=True, separators=(",", ":")).encode("utf-8")
     temporary = cache.with_suffix(".tmp")
-    temporary.write_text(json.dumps({
-        "schema": 1, "identity": identity, "regions": ordered, "digest": hashlib.sha256(packed).hexdigest(),
-    }), encoding="utf-8")
+    temporary.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "identity": identity,
+                "regions": ordered,
+                "digest": hashlib.sha256(packed).hexdigest(),
+            }
+        ),
+        encoding="utf-8",
+    )
     temporary.replace(cache)
     return regions, None
 
@@ -389,8 +522,14 @@ def _first_pass_checkpoint(identity: str, log: Path, tallies: Path) -> dict:
     return {"identity": identity, "log": digest(log), "tallies": digest(tallies)}
 
 
-def _published_result(spec: dict, group: GroupSpec, publication: Path, log: Path,
-                      recheck_log: Path, interim_log: Path | None = None) -> bool | None:
+def _published_result(
+    spec: dict,
+    group: GroupSpec,
+    publication: Path,
+    log: Path,
+    recheck_log: Path,
+    interim_log: Path | None = None,
+) -> bool | None:
     """Recover a successful scoring process whose coordinator lost its verdict.
 
     The witness is written only after the release test checked the actual producer.
@@ -398,24 +537,40 @@ def _published_result(spec: dict, group: GroupSpec, publication: Path, log: Path
     """
     context = spec.get("decision_context")
     release = spec.get("release_binary")
-    if not (release and context and group.assays and group.tests and not spec["smoke"]
-            and not spec.get("preflight", False)):
+    if not (
+        release
+        and context
+        and group.assays
+        and group.tests
+        and not spec["smoke"]
+        and not spec.get("preflight", False)
+    ):
         return None
 
     def checked_output(path: Path, planned: int) -> str:
         output = path.read_text(encoding="utf-8")
         lines = output.splitlines()
-        if (lines[-2:] != [f"measurement-measured-at {spec['sha']}",
-                           f"measurement-decision-context {context}"]
-                or passed_tests(output) != 1
-                or source_assay_problem(group, output, spec["point"])):
+        if (
+            lines[-2:]
+            != [
+                f"measurement-measured-at {spec['sha']}",
+                f"measurement-decision-context {context}",
+            ]
+            or passed_tests(output) != 1
+            or source_assay_problem(group, output, spec["point"])
+        ):
             raise ValueError("unmatched measurement log")
-        decisions = [json.loads(line.removeprefix("measurement-decision "))
-                     for line in lines if line.startswith("measurement-decision ")]
+        decisions = [
+            json.loads(line.removeprefix("measurement-decision "))
+            for line in lines
+            if line.startswith("measurement-decision ")
+        ]
         point = 1 if spec["point"] is None else spec["point"]
         if not decisions or any(
-            row["measured_at"] != spec["sha"] or row["test"] != group.tests[0]
-            or row["grid_point"] != point or row["decision_protocol"]["planned_replicates"] != planned
+            row["measured_at"] != spec["sha"]
+            or row["test"] != group.tests[0]
+            or row["grid_point"] != point
+            or row["decision_protocol"]["planned_replicates"] != planned
             for row in decisions
         ):
             raise ValueError("unmatched measurement look")
@@ -424,7 +579,9 @@ def _published_result(spec: dict, group: GroupSpec, publication: Path, log: Path
     interim = _interim_look(spec, group)
     try:
         if json.loads(publication.read_text(encoding="utf-8")) != {
-            "sha": spec["sha"], "binary": release, "test": group.tests[0],
+            "sha": spec["sha"],
+            "binary": release,
+            "test": group.tests[0],
             "assays": [list(assay) for assay in group.assays],
         }:
             return None
@@ -437,9 +594,15 @@ def _published_result(spec: dict, group: GroupSpec, publication: Path, log: Path
                 checked_output(recheck_log, spec["recheck_nsim"])
             except ValueError:
                 # Decided at the interim look: the published recheck is that look, and asks for nothing.
-                return True if not _RECHECK.search(checked_output(recheck_log, interim)) else None
+                return (
+                    True
+                    if not _RECHECK.search(checked_output(recheck_log, interim))
+                    else None
+                )
             # Extended to the final look: the interim look it extended is kept and asked again.
-            if interim_log is None or not _RECHECK.search(checked_output(interim_log, interim)):
+            if interim_log is None or not _RECHECK.search(
+                checked_output(interim_log, interim)
+            ):
                 return None
             return True
         return False if not recheck_log.exists() else None
@@ -453,8 +616,11 @@ def _interim_look(spec: dict, group: GroupSpec) -> int:
     A `whole` group pools across its replicates, so each of its looks is a whole run that the
     next cannot extend; it rechecks directly at the final look."""
     interim = int(spec.get("interim_nsim") or 0)
-    if (group.whole or _final_look_only(group)
-            or not spec["first_nsim"] < interim < spec["recheck_nsim"]):
+    if (
+        group.whole
+        or _final_look_only(group)
+        or not spec["first_nsim"] < interim < spec["recheck_nsim"]
+    ):
         return 0
     return interim
 
@@ -474,30 +640,51 @@ def measure(spec: dict) -> dict:
     def measured_run(args: list[str], env: dict[str, str]):
         """A measurement run: on the release binary when there is one, else instrumented."""
         if release is None:
-            return instrumented_run(spec["binary"], args, cwd=Path(spec["cwd"]), env=env,
-                                    tools=spec["tools"], merge_output=True)
+            return instrumented_run(
+                spec["binary"],
+                args,
+                cwd=Path(spec["cwd"]),
+                env=env,
+                tools=spec["tools"],
+                merge_output=True,
+            )
         import subprocess
         import tempfile
 
-        with tempfile.TemporaryDirectory(prefix="antecedent-calibration-trace-") as scratch:
+        with tempfile.TemporaryDirectory(
+            prefix="antecedent-calibration-trace-"
+        ) as scratch:
             trace = Path(scratch) / "returned.tsv"
             # A formal run, and a preflight's smoke run, check the publication trace.
-            traced = bool(group.assays) and (not spec["smoke"] or spec.get("preflight", False))
+            traced = bool(group.assays) and (
+                not spec["smoke"] or spec.get("preflight", False)
+            )
             if traced:
                 env = {**env, "ANTECEDENT_EVIDENCE_TRACE": str(trace)}
                 if not spec.get("preflight", False):
                     env["ANTECEDENT_MEASUREMENT_PUBLICATIONS_ONLY"] = "1"
-            done = subprocess.run([release, *args], cwd=spec["cwd"], env=env, text=True,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            done = subprocess.run(
+                [release, *args],
+                cwd=spec["cwd"],
+                env=env,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+            )
             output = done.stdout or ""
             if done.returncode == 0 and traced:
-                if problem := source_publication_problem(group, trace, Path(release), output):
+                if problem := source_publication_problem(
+                    group, trace, Path(release), output
+                ):
                     return 1, _without_assay_records(log_lines(output)), {}, problem
             return done.returncode, output, {}, None
 
     stem = Path(spec["stem"])
     publication = stem.with_name(stem.name + ".publication.json")
-    log, tallies = stem.with_name(stem.name + ".log"), stem.with_name(stem.name + ".tallies.jsonl")
+    log, tallies = (
+        stem.with_name(stem.name + ".log"),
+        stem.with_name(stem.name + ".tallies.jsonl"),
+    )
     checkpoint = stem.with_name(stem.name + ".first-pass.json")
     recheck_log = stem.with_name(stem.name + ".recheck.log")
     recheck_tallies = stem.with_name(stem.name + ".recheck.tallies.jsonl")
@@ -507,23 +694,34 @@ def measure(spec: dict) -> dict:
     interim_tallies = stem.with_name(stem.name + ".interim.tallies.jsonl")
     interim_checkpoint = stem.with_name(stem.name + ".interim-pass.json")
     if spec.get("resume_publications"):
-        rechecked = _published_result(spec, group, publication, log, recheck_log, interim_log)
+        rechecked = _published_result(
+            spec, group, publication, log, recheck_log, interim_log
+        )
         if rechecked is not None:
             regions, problem = capture_regions(spec)
-            return {"status": int(problem is not None), "rechecked": rechecked,
-                    "problems": [problem] if problem is not None else [], "coverage": regions or {},
-                    "recovered": True}
+            return {
+                "status": int(problem is not None),
+                "rechecked": rechecked,
+                "problems": [problem] if problem is not None else [],
+                "coverage": regions or {},
+                "recovered": True,
+            }
     publication.unlink(missing_ok=True)
     # Shard states stay out of `log_dir/*.log`, which the collector reads.
     shards_dir = stem.parent / "shards" / stem.name
     for stale in (recheck_tallies, recheck_log):
         stale.unlink(missing_ok=True)
-    base_env = {k: v for k, v in spec["env"].items() if k != "ANTECEDENT_MEASUREMENT_GRID_POINT"}
+    base_env = {
+        k: v for k, v in spec["env"].items() if k != "ANTECEDENT_MEASUREMENT_GRID_POINT"
+    }
     if spec["point"] is not None:
         base_env["ANTECEDENT_MEASUREMENT_GRID_POINT"] = str(spec["point"])
 
     def stamp(path: Path, text: str) -> None:
-        lines = [log_lines(text).rstrip("\n") + "\n" if text else "", f"measurement-measured-at {spec['sha']}\n"]
+        lines = [
+            log_lines(text).rstrip("\n") + "\n" if text else "",
+            f"measurement-measured-at {spec['sha']}\n",
+        ]
         if spec.get("decision_context"):
             lines.append(f"measurement-decision-context {spec['decision_context']}\n")
         path.write_text("".join(lines), encoding="utf-8", newline="\n")
@@ -534,16 +732,26 @@ def measure(spec: dict) -> dict:
                 load_states(prior)
             if shards > 1 and not group.whole:
                 result = sharded_extension(
-                    measured_run, args, env, start=start if prior is not None else 0,
-                    end=int(env["ANTECEDENT_MEASUREMENT_NSIM"]), shards=shards, prior=prior,
-                    tally_out=tally_out, work_dir=directory,
+                    measured_run,
+                    args,
+                    env,
+                    start=start if prior is not None else 0,
+                    end=int(env["ANTECEDENT_MEASUREMENT_NSIM"]),
+                    shards=shards,
+                    prior=prior,
+                    tally_out=tally_out,
+                    work_dir=directory,
                 )
                 if result is not None:
                     return result[:4]
         except DuplicateTallyKey:
             # Multiple construction variants can share a tally label. Run this look at its
             # registered replicate count without restoring an ambiguous partial state.
-            fresh_env = {key: value for key, value in env.items() if key not in (START_ENV, PRIOR_ENV)}
+            fresh_env = {
+                key: value
+                for key, value in env.items()
+                if key not in (START_ENV, PRIOR_ENV)
+            }
             threads = int(fresh_env.get("ANTECEDENT_MEASUREMENT_THREADS", "1"))
             fresh_env["ANTECEDENT_MEASUREMENT_THREADS"] = str(max(shards, threads))
             return measured_run(args, fresh_env)
@@ -552,7 +760,11 @@ def measure(spec: dict) -> dict:
         return measured_run(args, env)
 
     first = spec["first_nsim"]
-    env = {**base_env, "ANTECEDENT_MEASUREMENT_NSIM": str(first), "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(tallies)}
+    env = {
+        **base_env,
+        "ANTECEDENT_MEASUREMENT_NSIM": str(first),
+        "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(tallies),
+    }
     args = libtest_args(group)
     shards = int(spec.get("shards", 1))
     resumable = release is not None and not group.whole and not spec["smoke"]
@@ -560,12 +772,20 @@ def measure(spec: dict) -> dict:
     identity = ""
     if resumable:
         identity = _shard_identity(
-            [release, spec["cwd"], spec["sha"], spec.get("decision_context") or "", *args],
+            [
+                release,
+                spec["cwd"],
+                spec["sha"],
+                spec.get("decision_context") or "",
+                *args,
+            ],
             {k: v for k, v in env.items() if k != "ANTECEDENT_MEASUREMENT_THREADS"},
             (0, first),
         )
         try:
-            reuse = json.loads(checkpoint.read_text(encoding="utf-8")) == _first_pass_checkpoint(identity, log, tallies)
+            reuse = json.loads(
+                checkpoint.read_text(encoding="utf-8")
+            ) == _first_pass_checkpoint(identity, log, tallies)
         except (OSError, ValueError):
             pass
     if not reuse:
@@ -577,7 +797,9 @@ def measure(spec: dict) -> dict:
     else:
         checkpoint.unlink(missing_ok=True)
         tallies.unlink(missing_ok=True)
-        status, output, regions, problem = run_look(args, env, tallies, shards_dir / "first")
+        status, output, regions, problem = run_look(
+            args, env, tallies, shards_dir / "first"
+        )
     problems = [problem] if problem is not None else []
     if status == 0 and passed_tests(output) < 1:
         problems.append(f"no test ran for this group (renamed or filtered away): {log}")
@@ -596,7 +818,12 @@ def measure(spec: dict) -> dict:
     coverage = [regions]
     rechecked = False
     decided_nsim = first
-    asks = status == 0 and not spec["smoke"] and first < spec["recheck_nsim"] and bool(_RECHECK.search(output))
+    asks = (
+        status == 0
+        and not spec["smoke"]
+        and first < spec["recheck_nsim"]
+        and bool(_RECHECK.search(output))
+    )
     if not asks:
         for stale in (interim_log, interim_tallies, interim_checkpoint):
             stale.unlink(missing_ok=True)
@@ -604,54 +831,99 @@ def measure(spec: dict) -> dict:
         rechecked = True
         if resumable and not reuse and tallies.is_file():
             temporary = checkpoint.with_suffix(".tmp")
-            temporary.write_text(json.dumps(_first_pass_checkpoint(identity, log, tallies)), encoding="utf-8")
+            temporary.write_text(
+                json.dumps(_first_pass_checkpoint(identity, log, tallies)),
+                encoding="utf-8",
+            )
             temporary.replace(checkpoint)
         threads = int(base_env.get("ANTECEDENT_MEASUREMENT_THREADS", "1"))
         # A `whole` group pools across its replicates and cannot be extended: its recheck
         # is one whole run at the recheck count, on the same seeds.
         whole = group.whole
 
-        def extend(planned: int, begin: int, prior: Path, request: str, out_log: Path,
-                   out_tallies: Path, directory: Path, may_reuse: bool = False):
+        def extend(
+            planned: int,
+            begin: int,
+            prior: Path,
+            request: str,
+            out_log: Path,
+            out_tallies: Path,
+            directory: Path,
+            may_reuse: bool = False,
+        ):
             """Extend the look before this one (`begin` replicates, tallies `prior`, whose
             output `request` asked for it) to `planned`: status, output, regions, tests."""
             requested = set(_RECHECK_TEST.findall(request))
-            tests = sorted(requested) if (
-                group.tests is None or len(group.tests) > 1 and requested.issubset(group.tests)
-            ) else []
-            stage_env = {**base_env, "ANTECEDENT_MEASUREMENT_NSIM": str(planned),
-                         "ANTECEDENT_MEASUREMENT_THREADS": str(recheck_threads(threads)),
-                         "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(out_tallies)}
+            tests = (
+                sorted(requested)
+                if (
+                    group.tests is None
+                    or len(group.tests) > 1
+                    and requested.issubset(group.tests)
+                )
+                else []
+            )
+            stage_env = {
+                **base_env,
+                "ANTECEDENT_MEASUREMENT_NSIM": str(planned),
+                "ANTECEDENT_MEASUREMENT_THREADS": str(recheck_threads(threads)),
+                "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(out_tallies),
+            }
             if not whole:
                 stage_env["ANTECEDENT_MEASUREMENT_REPLICATE_START"] = str(begin)
                 stage_env["ANTECEDENT_MEASUREMENT_PRIOR_TALLIES"] = str(prior)
             stage_args = libtest_args(group, tests)
             if may_reuse and resumable:
                 stage_identity = _shard_identity(
-                    [release, spec["cwd"], spec["sha"], spec.get("decision_context") or "", *stage_args],
-                    {k: v for k, v in stage_env.items() if k != "ANTECEDENT_MEASUREMENT_THREADS"},
+                    [
+                        release,
+                        spec["cwd"],
+                        spec["sha"],
+                        spec.get("decision_context") or "",
+                        *stage_args,
+                    ],
+                    {
+                        k: v
+                        for k, v in stage_env.items()
+                        if k != "ANTECEDENT_MEASUREMENT_THREADS"
+                    },
                     (begin, planned),
                 )
                 try:
-                    kept = json.loads(interim_checkpoint.read_text(encoding="utf-8")) == _first_pass_checkpoint(
-                        stage_identity, out_log, out_tallies)
+                    kept = json.loads(
+                        interim_checkpoint.read_text(encoding="utf-8")
+                    ) == _first_pass_checkpoint(stage_identity, out_log, out_tallies)
                 except (OSError, ValueError):
                     kept = False
                 if kept:
-                    return 0, out_log.read_text(encoding="utf-8"), {}, tests, stage_identity
+                    return (
+                        0,
+                        out_log.read_text(encoding="utf-8"),
+                        {},
+                        tests,
+                        stage_identity,
+                    )
             else:
                 stage_identity = ""
             out_log.unlink(missing_ok=True)
             out_tallies.unlink(missing_ok=True)
             stage_status, stage_output, stage_regions, stage_problem = run_look(
-                stage_args, stage_env, out_tallies, directory,
-                prior=prior if not whole else None, start=begin,
+                stage_args,
+                stage_env,
+                out_tallies,
+                directory,
+                prior=prior if not whole else None,
+                start=begin,
             )
             if stage_status == 0 and passed_tests(stage_output) < 1:
-                problems.append(f"no test ran for this group (renamed or filtered away): {out_log}")
+                problems.append(
+                    f"no test ran for this group (renamed or filtered away): {out_log}"
+                )
                 stage_status = 1
             if stage_status == 0 and stage_regions is None:
-                problems.append(f"the coverage of {out_log} could not be read: {stage_problem}")
+                problems.append(
+                    f"the coverage of {out_log} could not be read: {stage_problem}"
+                )
                 stage_status = 1
             if mismatch := source_assay_problem(group, stage_output, spec["point"]):
                 problems.append(f"{group.label}: {mismatch}")
@@ -665,8 +937,15 @@ def measure(spec: dict) -> dict:
         decided = False
         if interim:
             status, output, regions, _, stage_identity = extend(
-                interim, begin, prior, request, interim_log, interim_tallies, shards_dir / "interim",
-                may_reuse=True)
+                interim,
+                begin,
+                prior,
+                request,
+                interim_log,
+                interim_tallies,
+                shards_dir / "interim",
+                may_reuse=True,
+            )
             coverage.append(regions)
             decided_nsim = interim
             if status == 0 and _RECHECK.search(output):
@@ -674,8 +953,13 @@ def measure(spec: dict) -> dict:
                 if resumable and interim_tallies.is_file() and stage_identity:
                     temporary = interim_checkpoint.with_suffix(".tmp")
                     temporary.write_text(
-                        json.dumps(_first_pass_checkpoint(stage_identity, interim_log, interim_tallies)),
-                        encoding="utf-8")
+                        json.dumps(
+                            _first_pass_checkpoint(
+                                stage_identity, interim_log, interim_tallies
+                            )
+                        ),
+                        encoding="utf-8",
+                    )
                     temporary.replace(interim_checkpoint)
                 begin, prior, request = interim, interim_tallies, output
             else:
@@ -687,8 +971,14 @@ def measure(spec: dict) -> dict:
                 decided = True
         if not decided:
             status, output, regions, _, _ = extend(
-                spec["recheck_nsim"], begin, prior, request, recheck_log, recheck_tallies,
-                shards_dir / "recheck")
+                spec["recheck_nsim"],
+                begin,
+                prior,
+                request,
+                recheck_log,
+                recheck_tallies,
+                shards_dir / "recheck",
+            )
             coverage.append(regions)
             decided_nsim = spec["recheck_nsim"]
     if release is not None and status == 0 and not spec.get("preflight", False):
@@ -702,23 +992,50 @@ def measure(spec: dict) -> dict:
             status = 1
         coverage = [regions or {}]
     if release is not None and status == 0 and group.assays and not spec["smoke"]:
-        publication.write_text(json.dumps({
-            "sha": spec["sha"], "binary": release, "test": group.tests[0],
-            "assays": [list(assay) for assay in group.assays],
-        }), encoding="utf-8")
-    return {"status": status, "rechecked": rechecked, "decided_nsim": decided_nsim, "problems": problems,
-            "coverage": merge_coverage(*coverage)}
+        publication.write_text(
+            json.dumps(
+                {
+                    "sha": spec["sha"],
+                    "binary": release,
+                    "test": group.tests[0],
+                    "assays": [list(assay) for assay in group.assays],
+                }
+            ),
+            encoding="utf-8",
+        )
+    return {
+        "status": status,
+        "rechecked": rechecked,
+        "decided_nsim": decided_nsim,
+        "problems": problems,
+        "coverage": merge_coverage(*coverage),
+    }
 
 
-def _shard_identity(args: list[str], env: dict[str, str], bounds: tuple[int, int]) -> str:
+def _shard_identity(
+    args: list[str], env: dict[str, str], bounds: tuple[int, int]
+) -> str:
     """What a shard's tallies depend on: its command, environment (source commit, decision
     context, grid point, replicate counts) and range. A kept shard is reused only under it."""
-    text = json.dumps({"args": args, "env": sorted(env.items()), "bounds": list(bounds)}, sort_keys=True)
+    text = json.dumps(
+        {"args": args, "env": sorted(env.items()), "bounds": list(bounds)},
+        sort_keys=True,
+    )
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, end: int, shards: int,
-                      prior: Path | None, tally_out: Path, work_dir: Path):
+def sharded_extension(
+    run,
+    args: list[str],
+    env: dict[str, str],
+    *,
+    start: int,
+    end: int,
+    shards: int,
+    prior: Path | None,
+    tally_out: Path,
+    work_dir: Path,
+):
     """Replicates `start..end` of a job as parallel shards plus an asserting tail extension.
 
     `run(args, env)` is a measurement run (status, output, regions, problem). `env` carries
@@ -745,15 +1062,23 @@ def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, 
         return None
     ranges, (tail_start, _) = plan
     work_dir.mkdir(parents=True, exist_ok=True)
-    base = {k: v for k, v in env.items()
-            if k not in (shard.PRIOR_ENV, shard.START_ENV, shard.END_ENV, shard.TALLY_ENV)}
+    base = {
+        k: v
+        for k, v in env.items()
+        if k not in (shard.PRIOR_ENV, shard.START_ENV, shard.END_ENV, shard.TALLY_ENV)
+    }
     # A shard is one worker; the tail runs on the cores the shards used.
     shard_env = {**base, "ANTECEDENT_MEASUREMENT_THREADS": "1"}
-    tail_env = {**base, "ANTECEDENT_MEASUREMENT_THREADS": str(max(1, min(shards, os.cpu_count() or 1)))}
+    tail_env = {
+        **base,
+        "ANTECEDENT_MEASUREMENT_THREADS": str(max(1, min(shards, os.cpu_count() or 1))),
+    }
 
     def paths(bounds: tuple[int, int]) -> tuple[Path, Path]:
         stem = work_dir / f"{bounds[0]}-{bounds[1]}"
-        return stem.with_name(stem.name + ".tallies.jsonl"), stem.with_name(stem.name + ".done.json")
+        return stem.with_name(stem.name + ".tallies.jsonl"), stem.with_name(
+            stem.name + ".done.json"
+        )
 
     def kept(bounds: tuple[int, int]):
         out, marker = paths(bounds)
@@ -761,23 +1086,53 @@ def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, 
             done = json.loads(marker.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
-        if done.get("identity") != _shard_identity(args, shard_env, bounds) or not out.is_file():
+        if (
+            done.get("identity") != _shard_identity(args, shard_env, bounds)
+            or not out.is_file()
+        ):
             return None
-        regions = {path: {tuple(p) for p in points} for path, points in done.get("regions", {}).items()}
-        return bounds, out, 0, done.get("output", ""), regions, float(done.get("seconds", 0.0))
+        regions = {
+            path: {tuple(p) for p in points}
+            for path, points in done.get("regions", {}).items()
+        }
+        return (
+            bounds,
+            out,
+            0,
+            done.get("output", ""),
+            regions,
+            float(done.get("seconds", 0.0)),
+        )
 
     def one(bounds: tuple[int, int]):
         out, marker = paths(bounds)
         marker.unlink(missing_ok=True)
         begun = time.monotonic()
-        status, output, regions, problem = run(args, {**shard_env, shard.START_ENV: str(bounds[0]),
-                                                      shard.END_ENV: str(bounds[1]), shard.TALLY_ENV: str(out)})
+        status, output, regions, problem = run(
+            args,
+            {
+                **shard_env,
+                shard.START_ENV: str(bounds[0]),
+                shard.END_ENV: str(bounds[1]),
+                shard.TALLY_ENV: str(out),
+            },
+        )
         seconds = time.monotonic() - begun
         if status == 0 and passed_tests(output) >= 1:
-            marker.write_text(json.dumps({
-                "identity": _shard_identity(args, shard_env, bounds), "output": output, "seconds": seconds,
-                "regions": {path: sorted(points) for path, points in (regions or {}).items()},
-            }), encoding="utf-8")
+            marker.write_text(
+                json.dumps(
+                    {
+                        "identity": _shard_identity(args, shard_env, bounds),
+                        "output": output,
+                        "seconds": seconds,
+                        "regions": {
+                            path: sorted(points)
+                            for path, points in (regions or {}).items()
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
         return bounds, out, status, output, regions, seconds, problem
 
     def failed(item) -> bool:
@@ -788,7 +1143,11 @@ def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, 
         if (reused := kept(bounds)) is not None:
             outcomes[bounds] = (*reused, None)
     for attempt in range(2):
-        todo = [bounds for bounds in ranges if bounds not in outcomes or failed(outcomes[bounds])]
+        todo = [
+            bounds
+            for bounds in ranges
+            if bounds not in outcomes or failed(outcomes[bounds])
+        ]
         if not todo:
             break
         with ThreadPoolExecutor(max_workers=len(todo)) as pool:
@@ -800,25 +1159,47 @@ def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, 
         problem = "; ".join(
             f"replicate shard {a}..{b} failed twice (exit {status}): "
             + (shard_problem or _last_line(output) or "no test passed")
-            for (a, b), _, status, output, _, _, shard_problem in bad)
+            for (a, b), _, status, output, _, _, shard_problem in bad
+        )
         return 1, "".join(item[3] for item in bad), None, problem, spent
     try:
-        merged = shard.merge(shard.load_states(prior) if prior is not None else None,
-                             [(a, b, shard.load_states(out)) for (a, b), out, *_ in done])
+        merged = shard.merge(
+            shard.load_states(prior) if prior is not None else None,
+            [(a, b, shard.load_states(out)) for (a, b), out, *_ in done],
+        )
     except shard.DuplicateTallyKey:
         raise
     except (shard.ShardError, KeyError, ValueError) as error:
-        return 1, "", None, f"replicate shards {start}..{tail_start} could not merge: {error}", spent
+        return (
+            1,
+            "",
+            None,
+            f"replicate shards {start}..{tail_start} could not merge: {error}",
+            spent,
+        )
     merged_path = work_dir / "merged.tallies.jsonl"
     shard.write_states(merged_path, merged)
     begun = time.monotonic()
-    status, output, regions, problem = run(args, {**tail_env, shard.START_ENV: str(tail_start),
-                                                  shard.PRIOR_ENV: str(merged_path), shard.TALLY_ENV: str(tally_out)})
+    status, output, regions, problem = run(
+        args,
+        {
+            **tail_env,
+            shard.START_ENV: str(tail_start),
+            shard.PRIOR_ENV: str(merged_path),
+            shard.TALLY_ENV: str(tally_out),
+        },
+    )
     tail_seconds = time.monotonic() - begun
     # What one unsharded run of the range would have taken on the shard's threads.
     seconds = spent + tail_seconds
     covered = [r for _, _, _, _, r, _, _ in done if r] + ([regions] if regions else [])
-    return status, output, merge_regions(*covered) if covered else regions, problem, seconds
+    return (
+        status,
+        output,
+        merge_regions(*covered) if covered else regions,
+        problem,
+        seconds,
+    )
 
 
 def _last_line(output: str) -> str:
@@ -827,6 +1208,7 @@ def _last_line(output: str) -> str:
 
 
 # ---------------------------------------------------------------------- running tasks
+
 
 @dataclass(frozen=True)
 class Task:
@@ -849,7 +1231,9 @@ def coverage_path(stem: Path) -> Path:
 
 
 def build_target_selection(
-    groups: list[GroupSpec], tasks: list[Task], shared_groups: str | None,
+    groups: list[GroupSpec],
+    tasks: list[Task],
+    shared_groups: str | None,
 ) -> list[tuple[str, str, str]]:
     """Select canonical binaries. A fixed group list lets probes and full runs share one build."""
     requested = {t.group.build_target for t in tasks}
@@ -861,20 +1245,42 @@ def build_target_selection(
     if shared_groups is None:
         return sorted(requested)
     labels = json.loads(shared_groups)
-    if not isinstance(labels, list) or not all(isinstance(label, str) and label in by_label for label in labels):
-        raise ValueError("shared measurement build groups must be a JSON list of registered group labels")
+    if not isinstance(labels, list) or not all(
+        isinstance(label, str) and label in by_label for label in labels
+    ):
+        raise ValueError(
+            "shared measurement build groups must be a JSON list of registered group labels"
+        )
     selected = {by_label[label] for label in labels}
     if missing := requested - selected:
-        raise ValueError(f"shared measurement build omits requested targets: {sorted(missing)}")
+        raise ValueError(
+            f"shared measurement build omits requested targets: {sorted(missing)}"
+        )
     return sorted(selected)
 
 
-def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path, jobs: int,
-            first_nsim: int, recheck_nsim: int, interim_nsim: int = 0, acceptance_nsim: int = 2000,
-            smoke: bool = False,
-            confirm: bool = False, decision_context: str | None = None, on_done=None,
-            release: bool = True, budget=None, groups: list[GroupSpec] | None = None,
-            preflight: bool = False, capture_first: bool = False, resume_publications: bool = False) -> dict:
+def execute(
+    root: Path,
+    tasks: list[Task],
+    *,
+    env: dict[str, str],
+    log_dir: Path,
+    jobs: int,
+    first_nsim: int,
+    recheck_nsim: int,
+    interim_nsim: int = 0,
+    acceptance_nsim: int = 2000,
+    smoke: bool = False,
+    confirm: bool = False,
+    decision_context: str | None = None,
+    on_done=None,
+    release: bool = True,
+    budget=None,
+    groups: list[GroupSpec] | None = None,
+    preflight: bool = False,
+    capture_first: bool = False,
+    resume_publications: bool = False,
+) -> dict:
     """Build every task's test binary in one Nix derivation from clean HEAD, then measure
     the tasks in the order given, `jobs` at a time, through the shared runner. `groups` is
     every group (`load_groups`), read here when the caller has not.
@@ -896,7 +1302,11 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
 
     import evidence_capture
     from evidence_earning import _validated_build
-    from nix_evidence_build import Progress, build_committed_targets, evidence_deps_targets
+    from nix_evidence_build import (
+        Progress,
+        build_committed_targets,
+        evidence_deps_targets,
+    )
     from nix_evidence_source import _clean_head
 
     root = root.resolve()
@@ -908,35 +1318,55 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
         # A formal measurement carries the complete frozen decision context, whoever calls.
         import measurement_family
         from measurement_preflight import validate_inherited
+
         validate_inherited(decision_context, measurement_family.current_config(root))
     sha, _ = _clean_head(root)
     # Plan and build only the selected target set. A caller can request an
     # explicit shared build for several consecutive runs of the same source.
     groups = load_groups(root) if groups is None else groups
-    targets = build_target_selection(groups, tasks, env.get("ANTECEDENT_MEASUREMENT_BUILD_GROUPS"))
+    targets = build_target_selection(
+        groups, tasks, env.get("ANTECEDENT_MEASUREMENT_BUILD_GROUPS")
+    )
     features = build_features(root, [*groups, *(t.group for t in tasks)])
     # The dependency build of every verification and measurement target, shared with the
     # verification earning; a run whose targets a remembered build of the same source
     # compiled (a partial `--owed` or `--only` re-run) reuses that build.
     deps_targets, deps_features = evidence_deps_targets(root, groups)
-    built = build_committed_targets(root, targets, features=features, deps_targets=deps_targets,
-                                    deps_features=deps_features, reuse_built_targets=True)
+    built = build_committed_targets(
+        root,
+        targets,
+        features=features,
+        deps_targets=deps_targets,
+        deps_features=deps_features,
+        reuse_built_targets=True,
+    )
     validated = [0]
-    with Progress(f"validate {len(built)} build polic{'y' if len(built) == 1 else 'ies'}",
-                  lambda: f"{validated[0]}/{len(built)} validated"):
+    with Progress(
+        f"validate {len(built)} build polic{'y' if len(built) == 1 else 'ies'}",
+        lambda: f"{validated[0]}/{len(built)} validated",
+    ):
         for record in built.values():
             # Once per daemon configuration, audit and unit graph (`_validated_build`).
             _validated_build(root, record)
             validated[0] += 1
     if release:
         from nix_evidence_build import attach_release_builds
+
         attach_release_builds(root, built)
     log_dir.mkdir(parents=True, exist_ok=True)
     # A resumed run keeps the build records of the tasks it reuses (the same source).
     builds_path = log_dir / BUILDS
-    kept = json.loads(builds_path.read_text(encoding="utf-8")) if builds_path.is_file() else {}
-    builds_path.write_text(json.dumps({**kept, **{"|".join(k): v for k, v in built.items()}}, sort_keys=True),
-                           encoding="utf-8")
+    kept = (
+        json.loads(builds_path.read_text(encoding="utf-8"))
+        if builds_path.is_file()
+        else {}
+    )
+    builds_path.write_text(
+        json.dumps(
+            {**kept, **{"|".join(k): v for k, v in built.items()}}, sort_keys=True
+        ),
+        encoding="utf-8",
+    )
     acceptance = Acceptance.load(root)
     parent_protocol = env.get("ANTECEDENT_PARENT_PROTOCOL_VERSION", "2")
     # `env` is the caller's whole environment for the tests; the runner sets the profile.
@@ -953,49 +1383,86 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
     for task in tasks:
         record = built[task.group.build_target]
         output = Path(record["artifact"]["output"])
-        nsim = task.nsim if task.nsim is not None else first_pass_nsim(
-            task.group, task.point, acceptance, first=first_nsim, acceptance_nsim=acceptance_nsim,
-            smoke=smoke, parent_protocol=parent_protocol)
+        nsim = (
+            task.nsim
+            if task.nsim is not None
+            else first_pass_nsim(
+                task.group,
+                task.point,
+                acceptance,
+                first=first_nsim,
+                acceptance_nsim=acceptance_nsim,
+                smoke=smoke,
+                parent_protocol=parent_protocol,
+            )
+        )
         spec = {
-            "group": asdict(task.group), "point": task.point,
+            "group": asdict(task.group),
+            "point": task.point,
             "stem": str(stem_of(log_dir, task.group, task.point, confirm)),
             "binary": str(output / record["artifact"]["binary"]),
-            "release_binary": (str(Path(record["release"]["output"]) / record["release"]["binary"])
-                               if "release" in record else None),
+            "release_binary": (
+                str(Path(record["release"]["output"]) / record["release"]["binary"])
+                if "release" in record
+                else None
+            ),
             "cwd": str(root / "crates" / task.group.package),
             "env": {**base, "ANTECEDENT_MEASUREMENT_THREADS": str(task.threads)},
-            "tools": {name: str(output / "bin" / name) for name in ("llvm-profdata", "llvm-cov")},
-            "first_nsim": nsim, "recheck_nsim": recheck_nsim, "interim_nsim": interim_nsim,
-            "smoke": smoke, "sha": sha,
-            "decision_context": decision_context, "shards": task.shards, "preflight": preflight,
+            "tools": {
+                name: str(output / "bin" / name)
+                for name in ("llvm-profdata", "llvm-cov")
+            },
+            "first_nsim": nsim,
+            "recheck_nsim": recheck_nsim,
+            "interim_nsim": interim_nsim,
+            "smoke": smoke,
+            "sha": sha,
+            "decision_context": decision_context,
+            "shards": task.shards,
+            "preflight": preflight,
             "resume_publications": resume_publications,
         }
         specs.append((task, spec))
     if capture_first:
-        captures = [(replace(task, threads=1, shards=1), {**spec, "capture_only": True})
-                    for task, spec in specs]
+        captures = [
+            (replace(task, threads=1, shards=1), {**spec, "capture_only": True})
+            for task, spec in specs
+        ]
         captured = 0
         failures = []
-        with Progress(f"capture evidence for {len(captures)} grids before simulation",
-                      lambda: f"{captured}/{len(captures)} captured"):
+        with Progress(
+            f"capture evidence for {len(captures)} grids before simulation",
+            lambda: f"{captured}/{len(captures)} captured",
+        ):
             for _, result in _dispatch(captures, budget):
                 captured += 1
                 if result["problem"]:
                     failures.append(result["problem"])
         if failures:
-            raise SystemExit("coverage capture failed before simulation:\n  " + "\n  ".join(failures))
+            raise SystemExit(
+                "coverage capture failed before simulation:\n  " + "\n  ".join(failures)
+            )
         if _clean_head(root)[0] != sha:
             raise SystemExit("measurement source changed during coverage capture")
     results = {}
     for task, result in _dispatch(specs, budget):
         stem = stem_of(log_dir, task.group, task.point, confirm)
-        coverage_path(stem).write_text(json.dumps(
-            {path: sorted(regions) for path, regions in sorted(result["coverage"].items())}), encoding="utf-8")
+        coverage_path(stem).write_text(
+            json.dumps(
+                {
+                    path: sorted(regions)
+                    for path, regions in sorted(result["coverage"].items())
+                }
+            ),
+            encoding="utf-8",
+        )
         results[task.key] = result
         if on_done is not None:
             on_done(task, result)
     if _clean_head(root)[0] != sha:
-        raise SystemExit("measurement source changed during execution; raw logs are retained")
+        raise SystemExit(
+            "measurement source changed during execution; raw logs are retained"
+        )
     return results
 
 
@@ -1026,7 +1493,9 @@ def _dispatch(specs: list[tuple[Task, dict]], budget):
                     claim = min(task_workers(task), budget.workers)
                     if 0 < claim <= budget.available:
                         budget.available -= claim
-                        CLAIMED_PEAK[0] = max(CLAIMED_PEAK[0], budget.workers - budget.available)
+                        CLAIMED_PEAK[0] = max(
+                            CLAIMED_PEAK[0], budget.workers - budget.available
+                        )
                         return pending.pop(index), claim
                 budget.condition.wait()
 
@@ -1046,6 +1515,7 @@ def _dispatch(specs: list[tuple[Task, dict]], budget):
                     if claim:
                         budget.release(claim)
                     finished.put((task, future))
+
                 future.add_done_callback(done)
         except BaseException as error:  # reported to the consumer, which re-raises it
             finished.put((None, error))
@@ -1062,6 +1532,7 @@ def _dispatch(specs: list[tuple[Task, dict]], budget):
 
 def _timed_measure(spec: dict) -> dict:
     import time
+
     begin = time.monotonic()
     if spec.get("capture_only"):
         _, problem = capture_regions(spec)
@@ -1073,15 +1544,23 @@ def _timed_measure(spec: dict) -> dict:
 
 # ---------------------------------------------------------------------- binding records
 
+
 def record_runs(log_dir: Path) -> dict[str, set[str]]:
     """Record id -> the task stems (`<group>[.p<k>][.confirm]`) whose logs emitted it."""
     import json
+
     runs: dict[str, set[str]] = {}
     for log in log_dir.glob("*.log"):
-        stem = log.name.removesuffix(".log").removesuffix(".recheck").removesuffix(".interim")
+        stem = (
+            log.name.removesuffix(".log")
+            .removesuffix(".recheck")
+            .removesuffix(".interim")
+        )
         for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
             if line.startswith("measurement-record "):
-                runs.setdefault(str(json.loads(line.split(" ", 1)[1])["id"]), set()).add(stem)
+                runs.setdefault(
+                    str(json.loads(line.split(" ", 1)[1])["id"]), set()
+                ).add(stem)
     return runs
 
 
@@ -1097,10 +1576,15 @@ class RunEvidence:
     `bind_locked_packages`) is computed once per target. Each stem's mapped coverage is
     read once too."""
 
-    def __init__(self, root: Path, log_dir: Path, groups: list[GroupSpec] | None = None):
+    def __init__(
+        self, root: Path, log_dir: Path, groups: list[GroupSpec] | None = None
+    ):
         import json
+
         self.root, self.log_dir = root.resolve(), log_dir
-        self.by_safe = {g.safe: g for g in (groups if groups is not None else load_groups(root))}
+        self.by_safe = {
+            g.safe: g for g in (groups if groups is not None else load_groups(root))
+        }
         BUILD_PARSES[0] += 1
         self.builds = json.loads((log_dir / BUILDS).read_text(encoding="utf-8"))
         self._mapped: dict[str, dict[str, set]] = {}
@@ -1114,18 +1598,27 @@ class RunEvidence:
                 raise RuntimeError(f"no measured coverage for {stem}")
             targets.add(group.build_target)
         if len(targets) != 1:
-            raise RuntimeError(f"a record is measured by several test binaries: {sorted(targets)}")
+            raise RuntimeError(
+                f"a record is measured by several test binaries: {sorted(targets)}"
+            )
         return "|".join(targets.pop())
 
     def _stem_coverage(self, stem: str, built: dict) -> dict[str, set]:
         import json
         from nix_evidence_source import map_coverage_sources
+
         if stem not in self._mapped:
-            regions = {source: {tuple(p) for p in points} for source, points in json.loads(
-                (self.log_dir / f"{stem}.coverage.json").read_text(encoding="utf-8")).items()}
+            regions = {
+                source: {tuple(p) for p in points}
+                for source, points in json.loads(
+                    (self.log_dir / f"{stem}.coverage.json").read_text(encoding="utf-8")
+                ).items()
+            }
             # The instrumented binary reports the sandbox's source paths; the items a record
             # is bound to are selected in the checkout, whose files must equal that source.
-            self._mapped[stem] = map_coverage_sources(regions, Path(built["source"]["store_path"]), self.root)
+            self._mapped[stem] = map_coverage_sources(
+                regions, Path(built["source"]["store_path"]), self.root
+            )
         return self._mapped[stem]
 
     def __call__(self, stems) -> tuple[dict, dict]:
@@ -1137,8 +1630,9 @@ class RunEvidence:
         return built, coverage
 
 
-def run_evidence(root: Path, log_dir: Path, stems: set[str], evidence: RunEvidence | None = None
-                 ) -> tuple[dict, dict]:
+def run_evidence(
+    root: Path, log_dir: Path, stems: set[str], evidence: RunEvidence | None = None
+) -> tuple[dict, dict]:
     """The Nix build record and the executed regions behind a record measured by `stems`:
     every stem must come from one test binary and carry its coverage. A caller binding many
     records passes one `RunEvidence` for them all."""
@@ -1164,12 +1658,24 @@ def _bind_task(task):
 
 def bind_workers(tasks: int) -> int:
     configured = os.environ.get("ANTECEDENT_BIND_WORKERS")
-    limit = int(configured) if configured and configured.isdigit() and int(configured) > 0 else BIND_WORKERS
+    limit = (
+        int(configured)
+        if configured and configured.isdigit() and int(configured) > 0
+        else BIND_WORKERS
+    )
     return max(1, min(tasks, limit, os.cpu_count() or 1))
 
 
-def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEvidence, fp, *,
-                 label: str, workers: int | None = None) -> dict[str, tuple[str, str]]:
+def bind_records(
+    root: Path,
+    commit: str,
+    items: list[dict],
+    evidence: RunEvidence,
+    fp,
+    *,
+    label: str,
+    workers: int | None = None,
+) -> dict[str, tuple[str, str]]:
     """Publish one Nix receipt per item, bound to the build its runs used and the code they
     executed (`evidence_earning.publish_executed`); `{id: (pass ref, address)}`.
 
@@ -1188,7 +1694,13 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
     import claim_passes
     import evidence_objects
     from evidence_fingerprint import coverage_row, locate
-    from evidence_earning import Preparation, Snapshot, check_nix_assertion_target, publish_executed, restage
+    from evidence_earning import (
+        Preparation,
+        Snapshot,
+        check_nix_assertion_target,
+        publish_executed,
+        restage,
+    )
     from evidence_items import load_inventory
     from evidence_manifests import pinned_checkout
     from nix_evidence_build import Progress
@@ -1202,8 +1714,12 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
     for index, item in enumerate(items):
         # Records of one test, DGP and runs share their inputs; their passes differ only in
         # their own fields, which every record of the group names.
-        shared = (frozenset(item["stems"]), item["test"], item.get("dgp", ""),
-                  tuple(sorted(item.get("fields") or {})))
+        shared = (
+            frozenset(item["stems"]),
+            item["test"],
+            item.get("dgp", ""),
+            tuple(sorted(item.get("fields") or {})),
+        )
         key = evidence.target(item["stems"])
         target_groups = by_target.setdefault(key, {})
         built = evidence.builds[key]
@@ -1216,7 +1732,9 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
     builds = [evidence.builds[key] for key in sorted(by_target)]
     preparation = Preparation(root, allowed)
 
-    def bind(task: tuple[str, list[tuple]]) -> tuple[list[tuple[str, str, str]], dict[str, bytes], int]:
+    def bind(
+        task: tuple[str, list[tuple]],
+    ) -> tuple[list[tuple[str, str, str]], dict[str, bytes], int]:
         key, shared_groups = task
         built = evidence.builds[key]
         published, objects = [], {}
@@ -1224,28 +1742,54 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
             group = [items[i] for i in by_target[key][shared]]
             first = group[0]
             _, coverage = evidence(first["stems"])
-            snapshot = Snapshot(root, coverage_row(first["test"], first.get("dgp", "")),
-                                first["binding"], fp, nix_build=built, allowed_outputs=allowed,
-                                prepared=preparation)
+            snapshot = Snapshot(
+                root,
+                coverage_row(first["test"], first.get("dgp", "")),
+                first["binding"],
+                fp,
+                nix_build=built,
+                allowed_outputs=allowed,
+                prepared=preparation,
+            )
             snapshot.verify_commit(commit)
             snapshot.manifest.update(first.get("fields") or {})
-            publish_executed(snapshot, built, coverage, checkout_checked=True, stage=True)
+            publish_executed(
+                snapshot, built, coverage, checkout_checked=True, stage=True
+            )
             for item in group:
-                address, written, _ = restage(snapshot, {"record": item["binding"], **(item.get("fields") or {})})
+                address, written, _ = restage(
+                    snapshot, {"record": item["binding"], **(item.get("fields") or {})}
+                )
                 objects.update(written)
-                published.append((item["id"], claim_passes.pass_ref(item["kind"], item["id"]), address))
-        return published, objects, sum(len(by_target[key][shared]) for shared in shared_groups)
+                published.append(
+                    (
+                        item["id"],
+                        claim_passes.pass_ref(item["kind"], item["id"]),
+                        address,
+                    )
+                )
+        return (
+            published,
+            objects,
+            sum(len(by_target[key][shared]) for shared in shared_groups),
+        )
 
     # One shared input group is indivisible. A large target can use several workers after
     # its build and inventory have been validated together with the other targets.
     group_count = sum(map(len, by_target.values()))
-    count = bind_workers(group_count) if workers is None else max(1, min(workers, group_count))
+    count = (
+        bind_workers(group_count)
+        if workers is None
+        else max(1, min(workers, group_count))
+    )
     chunk_size = (group_count + count - 1) // count
     tasks = []
     for key, groups in by_target.items():
         ordered = sorted(groups, key=lambda g: (sorted(g[0]), g[1:]))
-        tasks.extend((key, ordered[start:start + chunk_size])
-                     for start in range(0, len(ordered), chunk_size))
+        tasks.extend(
+            (key, ordered[start : start + chunk_size])
+            for start in range(0, len(ordered), chunk_size)
+        )
     tasks.sort(key=lambda task: -len(task[1]))
     results: dict[str, tuple[str, str]] = {}
     objects: dict[str, bytes] = {}
@@ -1255,14 +1799,19 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
         # inventory, which every worker reads. Frozen out of the collector's reach so the
         # workers' collections do not copy the pages they never write.
         preparation.checker
-        for directory in {Path(b["artifact"]["output"]) / "compiler-inventory" for b in builds}:
+        for directory in {
+            Path(b["artifact"]["output"]) / "compiler-inventory" for b in builds
+        }:
             if directory.is_dir():
                 load_inventory(directory)
         import gc
+
         gc.collect()
         gc.freeze()
-        with Progress(f"{label}: bind {len(items)} record(s) of {len(by_target)} target(s) on {count} worker(s)",
-                      lambda: f"{done[0]}/{len(items)} bound"):
+        with Progress(
+            f"{label}: bind {len(items)} record(s) of {len(by_target)} target(s) on {count} worker(s)",
+            lambda: f"{done[0]}/{len(items)} bound",
+        ):
             if count == 1:
                 outcomes = map(bind, tasks)
                 pool = None
@@ -1286,7 +1835,14 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
         # The only checkout check before the writes, right before them.
         _checkout_at(root, commit, allowed)
         evidence_objects.write(root, objects)
-        claim_passes.write_index(root, lambda index: index.update(
-            {ref: address for ref, address in results.values()}))
-    print(f"{label}: wrote {len(results)} pass(es) and {len(objects)} object(s)", flush=True)
+        claim_passes.write_index(
+            root,
+            lambda index: index.update(
+                {ref: address for ref, address in results.values()}
+            ),
+        )
+    print(
+        f"{label}: wrote {len(results)} pass(es) and {len(objects)} object(s)",
+        flush=True,
+    )
     return results

@@ -1128,6 +1128,7 @@ impl RepairReportArtifact {
                 .max_outcomes
                 .unwrap_or(self.premises.limits.operations)
                 .saturating_add(self.premises.candidates.len())
+                .saturating_add(REPAIR_RECEIPT_REGIONS)
             || self.report.obligations.len() > limits.max_obligations
             || receipt.explored.len() > REPAIR_RECEIPT_REGIONS
             || receipt.unevaluated.len() > REPAIR_RECEIPT_REGIONS
@@ -1488,7 +1489,12 @@ impl RepairReportArtifact {
         let effective = self.report.receipt.memory_limit_bytes;
         if stored.operations > limits.max_operations(ctx)
             || limits.depth.is_some_and(|depth| stored.depth > depth)
-            || memory_cap.is_some_and(|cap| stored.memory_limit_bytes > cap || effective > cap)
+            || memory_cap.is_some_and(|cap| {
+                // `u64::MAX` records a search that ran with no memory limit; the replay runs
+                // under the consumer's own limit, so only a recorded finite cap is compared.
+                (stored.memory_limit_bytes != u64::MAX && stored.memory_limit_bytes > cap)
+                    || (effective != u64::MAX && effective > cap)
+            })
         {
             return Err(RepairArtifactError::bounds(
                 "the artifact's stored repair limits exceed this consumer's maxima",
@@ -1545,6 +1551,13 @@ impl RepairReportArtifact {
         )?;
         first_difference("classification", &again.report.status, &self.report.status)?;
         first_difference("classification", &again.report.outcome, &self.report.outcome)?;
+        // A report produced with no memory limit and consumed under a lower one replays under
+        // the lower cap; when that cap did not stop the replay, the recorded cap is the stored one.
+        if again.report.receipt.memory_limit_bytes < effective
+            && replayed.receipt.stop.as_ref().is_none_or(|r| r.stop != SearchStop::Memory)
+        {
+            again.report.receipt.memory_limit_bytes = effective;
+        }
         first_difference("receipt", &again.report.receipt, &self.report.receipt)?;
         Ok(replayed)
     }

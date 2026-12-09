@@ -369,18 +369,19 @@ fn bounded_requests_and_wrong_binding_refuse_and_failed_evaluation_stays_incompl
             support: AtomSupport::supported(),
         })
         .collect();
-    assert!(
-        JointScenarioCarrier::checked(
-            &causal.identities.target.to_hex(),
-            &causal.identities.identification.to_hex(),
-            "declared",
-            true,
-            None,
-            adapt_finite_scenarios(too_many, StructuralPolicy::ReportOnly).unwrap(),
-            &ctx
-        )
-        .is_err()
-    );
+    // The scenario count is paid for by the execution's composition work limit, not a fixed cap.
+    let tight = ctx.with_composition_work_limit(256);
+    let many = JointScenarioCarrier::checked(
+        &causal.identities.target.to_hex(),
+        &causal.identities.identification.to_hex(),
+        "declared",
+        true,
+        None,
+        adapt_finite_scenarios(too_many, StructuralPolicy::ReportOnly).unwrap(),
+        &ctx,
+    )
+    .unwrap();
+    assert!(many.evaluate_kernel(&contract(StructuralPolicy::Maximin), &tight).is_err());
     let wrong = JointScenarioCarrier::checked(
         &"0".repeat(64),
         &causal.identities.identification.to_hex(),
@@ -417,7 +418,7 @@ fn bounded_requests_and_wrong_binding_refuse_and_failed_evaluation_stays_incompl
                 .map(|i| DecisionAction { id: format!("a-{i}"), ..action.clone() })
                 .collect();
         }
-        assert!(s.evaluate_kernel(&c, &ctx).is_err());
+        assert!(s.evaluate_kernel(&c, &tight).is_err());
     }
     let oversized = vec![0; 1024];
     assert!(

@@ -204,7 +204,10 @@ def test_an_inducing_point_gaussian_process_fit_states_its_route():
     names, cols, edges = _smooth_chain()
     required = {"y": {"required": "gaussian_process"}}
     exact = antecedent.model.fit_gcm(
-        names, cols, edges, candidates=["gaussian_process", "linear_gaussian"],
+        names,
+        cols,
+        edges,
+        candidates=["gaussian_process", "linear_gaussian"],
         constraints=required,
     )
     assert _record(exact, "y")["selected"] == "gaussian_process"

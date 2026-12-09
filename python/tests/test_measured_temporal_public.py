@@ -217,10 +217,10 @@ def test_normal_checked_and_direct_neighboring_protocols_cannot_borrow_evidence(
     token.cancel()
     with pytest.raises(CausalCancelledError):
         session.dependent_interval(execution=Execution(cancel=token))
-    with pytest.raises(
-        CausalResourceError, match=reason_details.measured_inference.MEMORY_BUDGET_EXCEEDED
-    ):
+    # The execution's memory limit admits the declared configuration before the native replay.
+    with pytest.raises(CausalResourceError, match="execution memory limit") as limited:
         session.dependent_interval(execution=Execution(limits=ResourceLimits(memory_bytes=0)))
+    assert limited.value.reason_code == "execution_resource_limit"
     calls = []
     session._handle = SimpleNamespace(measured_interval=lambda *a, **k: calls.append(1))
     with pytest.raises(CausalTypeError):

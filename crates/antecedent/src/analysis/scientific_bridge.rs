@@ -1216,6 +1216,26 @@ impl ScientificBridgeDistributionResult {
             .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))
     }
 
+    /// [`Self::bridged_interval`] under the execution context `ctx`: its cancellation and
+    /// budgets govern the construction.
+    ///
+    /// # Errors
+    /// As [`Self::bridged_interval`].
+    #[allow(
+        clippy::result_large_err,
+        reason = "the closure carries the refusal the route publishes"
+    )]
+    pub fn bridged_interval_in(
+        &self,
+        level: f64,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<BridgedClaimInterval, ScientificBridgeRefusal> {
+        antecedent_core::numerical_admission::with_context(ctx, || {
+            bridged_distribution_interval(&self.bridged, level)
+        })
+        .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))
+    }
+
     /// The bridge as a stage of a propagation chain, with its aligned source,
     /// mapping-parameter and optional innovation columns, output reading and
     /// scientific coordinate.

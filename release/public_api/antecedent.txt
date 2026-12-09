@@ -22931,6 +22931,7 @@ pub fn <antecedent::ScientificBridgeDistributionResult>::const fn reading(&self)
 pub fn <antecedent::ScientificBridgeDistributionResult>::const fn source(&self) -> &antecedent_io_core::distribution_artifact::DistributionArtifact
 pub fn <antecedent::ScientificBridgeDistributionResult>::const fn variance(&self) -> f64
 pub fn <antecedent::ScientificBridgeDistributionResult>::fn bridged_interval(&self, level: f64) -> core::result::Result<antecedent_io::bridge_interval::BridgedClaimInterval, antecedent::ScientificBridgeRefusal>
+pub fn <antecedent::ScientificBridgeDistributionResult>::fn bridged_interval_in(&self, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::bridge_interval::BridgedClaimInterval, antecedent::ScientificBridgeRefusal>
 pub fn <antecedent::ScientificBridgeDistributionResult>::fn chain_stage(&self, stage_id: &str) -> core::result::Result<antecedent_io_core::bridge_distribution::BridgeChainStage, antecedent::ScientificBridgeRefusal>
 pub fn <antecedent::ScientificBridgeDistributionResult>::fn compile_chain_stage(&self, stage_id: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::propagation_chain::PropagationChainPlan, antecedent::analysis::BridgeChainCompileError>
 pub fn <antecedent::ScientificBridgeDistributionResult>::fn export(&self, artifact_id: &str) -> core::result::Result<antecedent::ScientificBridgeExport, antecedent::ScientificBridgeRefusal>

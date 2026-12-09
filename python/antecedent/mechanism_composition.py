@@ -1039,9 +1039,7 @@ class PreparedMechanismComposition(ScientificResult):
         )
 
     @outcome_operation
-    def mean_contrast(
-        self, contrast: MeanContrast, *, execution: Execution | None = None
-    ) -> float:
+    def mean_contrast(self, contrast: MeanContrast, *, execution: Execution | None = None) -> float:
         """``sum_k weight_k * E[outcome | do(arm_k)]``, exact given the declared mechanisms."""
         controls = resolve_execution(execution)
         return float(

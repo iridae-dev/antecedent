@@ -1814,8 +1814,15 @@ impl BridgedDistributionHandle {
     }
 
     /// The interval of the bridged value at `level` as JSON, or the typed refusal.
-    fn bridged_interval(&self, level: f64) -> (Option<String>, Option<String>) {
-        match self.inner.bridged_interval(level) {
+    #[pyo3(signature = (level, *, seed=0, cancel=None))]
+    fn bridged_interval(
+        &self,
+        level: f64,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> (Option<String>, Option<String>) {
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
+        match self.inner.bridged_interval_in(level, &ctx) {
             Ok(interval) => (
                 Some(
                     json!({

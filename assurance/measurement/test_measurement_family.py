@@ -2,9 +2,20 @@
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -90,32 +101,50 @@ printf 'group 1: alpha\ngroup 2: beta\ngrid 2\n'
             )
 
     def test_a_renamed_target_keeps_its_published_slots(self):
-        previous = {"source_groups_sha256": "x", "groups": [
-            {"index": 1, "label": "panel_calibration", "grid": True},
-            {"index": 2, "label": "temporal_recalc_calibration: checked_calibration_l95", "grid": True},
-        ]}
-        current = {"groups": [
-            {"index": 1, "label": "panel_measurement", "grid": True},
-            {"index": 2, "label": "temporal_recalc_measurement: checked_calibration_l95", "grid": True},
-            {"index": 3, "label": "new_measurement: appended", "grid": False},
-        ]}
+        previous = {
+            "source_groups_sha256": "x",
+            "groups": [
+                {"index": 1, "label": "panel_calibration", "grid": True},
+                {
+                    "index": 2,
+                    "label": "temporal_recalc_calibration: checked_calibration_l95",
+                    "grid": True,
+                },
+            ],
+        }
+        current = {
+            "groups": [
+                {"index": 1, "label": "panel_measurement", "grid": True},
+                {
+                    "index": 2,
+                    "label": "temporal_recalc_measurement: checked_calibration_l95",
+                    "grid": True,
+                },
+                {"index": 3, "label": "new_measurement: appended", "grid": False},
+            ]
+        }
         family._preserve_published_source_slots(previous, current)
         changed = copy.deepcopy(current)
         changed["groups"][1]["grid"] = False
         with self.assertRaisesRegex(ValueError, "slot 2 cannot change"):
             family._preserve_published_source_slots(previous, changed)
         changed = copy.deepcopy(current)
-        changed["groups"][1]["label"] = "temporal_recalc_measurement: checked_measurement_l95"
+        changed["groups"][1]["label"] = (
+            "temporal_recalc_measurement: checked_measurement_l95"
+        )
         with self.assertRaisesRegex(ValueError, "slot 2 cannot change"):
             family._preserve_published_source_slots(previous, changed)
 
     def test_only_a_reviewed_grid_slot_may_run_once_and_never_the_reverse(self):
         reviewed = next(iter(family.GRID_TO_ONCE_REVIEW))
         unreviewed = max(family.GRID_TO_ONCE_REVIEW) + 1
-        previous = {"source_groups_sha256": "x", "groups": [
-            {"index": reviewed, "label": "a_measurement: fixture", "grid": True},
-            {"index": unreviewed, "label": "b_measurement: sampled", "grid": True},
-        ]}
+        previous = {
+            "source_groups_sha256": "x",
+            "groups": [
+                {"index": reviewed, "label": "a_measurement: fixture", "grid": True},
+                {"index": unreviewed, "label": "b_measurement: sampled", "grid": True},
+            ],
+        }
         current = copy.deepcopy(previous)
         current["groups"][0]["grid"] = False
         family._preserve_published_source_slots(previous, current)
@@ -132,8 +161,15 @@ printf 'group 1: alpha\ngroup 2: beta\ngrid 2\n'
             family._preserve_published_source_slots(once, previous)
 
     def test_a_historical_family_reads_its_files_under_their_earlier_names(self):
-        for path in (family.MANIFEST_PATH, family.AUDIT_PATH, family.GATE_PATH, family.ACCEPTANCE_PATH):
-            data = family.read_source(family.ROOT, path, family.allocations.ORIGINAL_SOURCE)
+        for path in (
+            family.MANIFEST_PATH,
+            family.AUDIT_PATH,
+            family.GATE_PATH,
+            family.ACCEPTANCE_PATH,
+        ):
+            data = family.read_source(
+                family.ROOT, path, family.allocations.ORIGINAL_SOURCE
+            )
             self.assertTrue(data, path)
 
     def test_duplicate_or_partial_roster_is_rejected(self):
@@ -162,7 +198,9 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
             (root / "crates/new.rs").write_text(
                 'CoverageTally::new("case", 0.95);', encoding="utf-8"
             )
-            with self.assertRaisesRegex(ValueError, "explicit source-fixed-family review"):
+            with self.assertRaisesRegex(
+                ValueError, "explicit source-fixed-family review"
+            ):
                 family.reviewed_label_audit(root)
 
     def test_review_is_invalidated_by_constructor_level_change(self):
@@ -179,7 +217,9 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
 
     def test_historical_domain_is_bound_to_measured_literal_not_current_default(self):
         old = family.decision.LEGACY_DOMAIN
-        with patch.object(family, "read_source", return_value=f'DOMAIN = "{old}"\n'.encode()):
+        with patch.object(
+            family, "read_source", return_value=f'DOMAIN = "{old}"\n'.encode()
+        ):
             self.assertEqual(family.source_validation_domain(sha="a" * 40), old)
         for source in (
             b'DOMAIN = "unregistered"',
@@ -194,7 +234,10 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
                 family.source_validation_domain(sha="a" * 40)
 
     def test_old_manifest_keeps_old_domain_without_resetting_risk(self):
-        manifest = {"groups": [{"index": 1}], "validation_domain": family.decision.LEGACY_DOMAIN}
+        manifest = {
+            "groups": [{"index": 1}],
+            "validation_domain": family.decision.LEGACY_DOMAIN,
+        }
         old = family.decision.config_for_manifest(manifest)
         new = family.decision.config_for_manifest(
             {**manifest, "validation_domain": family.decision.DOMAIN}
@@ -203,13 +246,19 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
         for field in ("family_cells", "family_alpha", "cell_cap_per_group", "looks"):
             self.assertEqual(old[field], new[field])
         with self.assertRaises(ValueError):
-            family.decision.config_for_manifest({**manifest, "validation_domain": "arbitrary"})
+            family.decision.config_for_manifest(
+                {**manifest, "validation_domain": "arbitrary"}
+            )
 
     def test_cumulative_slots_preserve_original_risk_and_reject_reuse(self):
         allocations = family.allocations
-        receipt = json.loads((family.ROOT / allocations.PATH).read_text(encoding="utf-8"))
+        receipt = json.loads(
+            (family.ROOT / allocations.PATH).read_text(encoding="utf-8")
+        )
         original = json.loads(
-            family.read_source(family.ROOT, family.MANIFEST_PATH, allocations.ORIGINAL_SOURCE)
+            family.read_source(
+                family.ROOT, family.MANIFEST_PATH, allocations.ORIGINAL_SOURCE
+            )
         )
         groups = original["groups"]
         allocations.validate(receipt, groups)
@@ -259,7 +308,8 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
                 ):
                     family.validate_measurement_selection(config, selection)
             record = {
-                k: expected[k] for k in ("functional", "interval_method", "se_kind", "nominal")
+                k: expected[k]
+                for k in ("functional", "interval_method", "se_kind", "nominal")
             }
             record["id"] = expected["record_id"]
             family.validate_measurement_construction(config, label, record)
@@ -283,7 +333,9 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
             family.validate_measurement_selection(hc3, [family.allocations.GROUP])
 
     def test_current_domain_is_resolvable_by_the_immutable_source_reader(self):
-        source = (family.ROOT / "assurance/measurement/measurement_decision.py").read_bytes()
+        source = (
+            family.ROOT / "assurance/measurement/measurement_decision.py"
+        ).read_bytes()
         with patch.object(family, "read_source", return_value=source):
             self.assertEqual(
                 family.source_validation_domain(family.ROOT, "0" * 40),
@@ -293,11 +345,15 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
     def test_the_measurement_domain_admits_every_group_of_the_current_roster(self):
         config = family.current_config()
         self.assertEqual(config["validation_domain"], "coverage_measurement")
-        roster = json.loads((family.ROOT / family.MANIFEST_PATH).read_text(encoding="utf-8"))
+        roster = json.loads(
+            (family.ROOT / family.MANIFEST_PATH).read_text(encoding="utf-8")
+        )
         labels = [group["label"] for group in roster["groups"]]
         family.validate_measurement_selection(config, labels)
         family.validate_measurement_selection(config, labels[-3:])
-        with self.assertRaisesRegex(ValueError, "absent from the frozen current roster"):
+        with self.assertRaisesRegex(
+            ValueError, "absent from the frozen current roster"
+        ):
             family.validate_measurement_selection(config, ["not_a_group: nothing"])
         with self.assertRaises(ValueError):
             family.validate_measurement_selection(config, [])
@@ -310,15 +366,26 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
             family_groups=757,
             family_cells=581376,
         )
-        family.validate_measurement_selection(config, [family.allocations.PAG_EXTENSION["group"]["label"]])
+        family.validate_measurement_selection(
+            config, [family.allocations.PAG_EXTENSION["group"]["label"]]
+        )
         with self.assertRaises(ValueError):
-            family.validate_measurement_selection(config, ["effect_constancy_measurement: known_gaussian_null_power_and_holm"])
+            family.validate_measurement_selection(
+                config,
+                ["effect_constancy_measurement: known_gaussian_null_power_and_holm"],
+            )
 
-    def test_pag_confidence_set_reserves_distinct_slot_without_resetting_spent_risk(self):
+    def test_pag_confidence_set_reserves_distinct_slot_without_resetting_spent_risk(
+        self,
+    ):
         allocations = family.allocations
-        receipt = json.loads((family.ROOT / allocations.PATH).read_text(encoding="utf-8"))
+        receipt = json.loads(
+            (family.ROOT / allocations.PATH).read_text(encoding="utf-8")
+        )
         groups = json.loads(
-            family.read_source(family.ROOT, family.MANIFEST_PATH, allocations.ORIGINAL_SOURCE)
+            family.read_source(
+                family.ROOT, family.MANIFEST_PATH, allocations.ORIGINAL_SOURCE
+            )
         )["groups"]
         domain = family.decision.PAG_CONFIDENCE_SET_DOMAIN
         allocations.validate(receipt, groups, domain)
@@ -338,17 +405,21 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
             with self.assertRaisesRegex(ValueError, "confidence-set slot"):
                 allocations.validate(changed, groups, domain)
         changed = copy.deepcopy(receipt)
-        changed["pag_confidence_set_extension"]["prior_slot"]["raw_log_sha256_by_point"]["0"] = (
-            "0" * 64
-        )
+        changed["pag_confidence_set_extension"]["prior_slot"][
+            "raw_log_sha256_by_point"
+        ]["0"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "cumulative spending"):
             allocations.validate(changed, groups, domain)
 
     def test_pag_successor_preserves_hc3_history_and_rejects_slot_reuse(self):
         allocations = family.allocations
-        receipt = json.loads((family.ROOT / allocations.PATH).read_text(encoding="utf-8"))
+        receipt = json.loads(
+            (family.ROOT / allocations.PATH).read_text(encoding="utf-8")
+        )
         groups = json.loads(
-            family.read_source(family.ROOT, family.MANIFEST_PATH, allocations.ORIGINAL_SOURCE)
+            family.read_source(
+                family.ROOT, family.MANIFEST_PATH, allocations.ORIGINAL_SOURCE
+            )
         )["groups"]
         historical = copy.deepcopy(receipt)
         historical.pop("pag_trial_shift_extension")

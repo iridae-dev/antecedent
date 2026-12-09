@@ -87,7 +87,7 @@ def test_temporal_public_request_respects_explicit_limits():
     [
         (2_000_000_000, 1, CausalResourceError),
         (1, 999_999, CausalResourceError),
-        (1, 2_000_000_000, CausalValueError),
+        (1, 2_000_000_000, CausalResourceError),
     ],
 )
 def test_public_temporal_identification_refuses_huge_windows_before_materializing(

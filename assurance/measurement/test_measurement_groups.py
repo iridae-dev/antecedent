@@ -6,8 +6,18 @@ import sys as _assurance_sys
 from pathlib import Path as _assurance_path
 
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -65,7 +75,9 @@ class SimulationBudgetTest(unittest.TestCase):
             patch.object(groups, "CORES", 12),
             patch.object(groups, "last_durations", return_value={group.label: 100}),
         ):
-            self.assertEqual(groups.tail_threads([(group, None)], 2, 6), {group.label: 6})
+            self.assertEqual(
+                groups.tail_threads([(group, None)], 2, 6), {group.label: 6}
+            )
 
 
 class OwedSelectionTest(unittest.TestCase):
@@ -80,12 +92,21 @@ class OwedSelectionTest(unittest.TestCase):
     )
 
     def candidates(self) -> list[groups.Group]:
-        return [groups.Group(i, label, False, True) for i, label in enumerate(self.LABELS, 1)]
+        return [
+            groups.Group(i, label, False, True)
+            for i, label in enumerate(self.LABELS, 1)
+        ]
 
     def facets(self, items):
         records = [
-            {"id": "cur", "test": "crates/antecedent/tests/facade_current.rs::existing"},
-            {"id": "stale", "test": "crates/antecedent/tests/facade_stale.rs::old_test"},
+            {
+                "id": "cur",
+                "test": "crates/antecedent/tests/facade_current.rs::existing",
+            },
+            {
+                "id": "stale",
+                "test": "crates/antecedent/tests/facade_stale.rs::old_test",
+            },
         ]
         return SimpleNamespace(
             current_owed=lambda: (items, {}, {}),
@@ -114,9 +135,16 @@ class OwedSelectionTest(unittest.TestCase):
         self.assertEqual(selection.owed_records, 2)
 
     def test_owed_assay_can_be_selected_by_its_id_before_a_record_exists(self):
-        group = groups.Group(1, "example: measure", False, True, required_records=("cov.first",))
-        item = {"kind": "coverage", "id": "coverage:example: measure", "claim": "",
-                "detail": "missing coverage: cov.first", "groups": [group.label]}
+        group = groups.Group(
+            1, "example: measure", False, True, required_records=("cov.first",)
+        )
+        item = {
+            "kind": "coverage",
+            "id": "coverage:example: measure",
+            "claim": "",
+            "detail": "missing coverage: cov.first",
+            "groups": [group.label],
+        }
         with patch("measurement_status.current_owed", return_value=([item], {}, {})):
             self.assertEqual(groups.select_owed([group], ["cov.first"]).groups, [group])
             with self.assertRaisesRegex(SystemExit, "matches no owed"):
@@ -126,12 +154,16 @@ class OwedSelectionTest(unittest.TestCase):
         self.assertEqual(self.select([]).groups, [])
 
     def test_a_current_record_does_not_select_its_group(self):
-        items = [{"kind": "record", "id": "stale", "reason": "probe_mismatch", "groups": []}]
+        items = [
+            {"kind": "record", "id": "stale", "reason": "probe_mismatch", "groups": []}
+        ]
         self.assertNotIn(1, [g.index for g in self.select(items).groups])
 
     def test_a_route_spec_matches_by_file_and_filter_substring(self):
         group = groups.Group(1, "facade_new: brand_new_test_l95", False, True)
-        self.assertTrue(groups.route_group_matches(group, ("facade_new", "brand_new_test")))
+        self.assertTrue(
+            groups.route_group_matches(group, ("facade_new", "brand_new_test"))
+        )
         self.assertTrue(groups.route_group_matches(group, ("facade_new", "")))
         self.assertFalse(groups.route_group_matches(group, ("facade_other", "")))
         self.assertFalse(groups.route_group_matches(group, ("facade_new", "different")))
@@ -139,8 +171,18 @@ class OwedSelectionTest(unittest.TestCase):
     def test_an_owed_item_no_group_can_run_is_reported_not_silently_dropped(self):
         items = [
             {"kind": "record", "id": "ghost", "reason": "inputs_changed", "groups": []},
-            {"kind": "route", "id": "route:cap/lost", "reason": "no_record", "groups": []},
-            {"kind": "route", "id": "route:cap/typo", "reason": "no_record", "groups": ["nobody: x"]},
+            {
+                "kind": "route",
+                "id": "route:cap/lost",
+                "reason": "no_record",
+                "groups": [],
+            },
+            {
+                "kind": "route",
+                "id": "route:cap/typo",
+                "reason": "no_record",
+                "groups": ["nobody: x"],
+            },
         ]
         import contextlib
         import io
@@ -150,45 +192,93 @@ class OwedSelectionTest(unittest.TestCase):
         # Every item no selected group can close is listed, and the complete owed run refuses.
         unclosed = "\n".join(selection.unclosed)
         self.assertIn("ghost: its record is not in the registry", unclosed)
-        self.assertIn("route:cap/lost: no selected group declares an assay owned by capability:cap", unclosed)
-        self.assertIn("route:cap/typo: no selected group declares an assay owned by capability:cap or is one "
-                      "of its groups ['nobody: x']", unclosed)
+        self.assertIn(
+            "route:cap/lost: no selected group declares an assay owned by capability:cap",
+            unclosed,
+        )
+        self.assertIn(
+            "route:cap/typo: no selected group declares an assay owned by capability:cap or is one "
+            "of its groups ['nobody: x']",
+            unclosed,
+        )
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             self.assertFalse(groups.require_closure(selection))
         self.assertIn("FAIL: 3 owed item(s)", err.getvalue())
         # A narrowed run reports them and proceeds.
-        narrowed = groups.Selection([], 3, {}, unclosed=selection.unclosed, complete=False)
+        narrowed = groups.Selection(
+            [], 3, {}, unclosed=selection.unclosed, complete=False
+        )
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertTrue(groups.require_closure(narrowed))
 
     def test_closure_names_each_items_producer_and_expected_record(self):
         point_id = "cov.effect.dag.frequentist.none.l95.point_fixture"
-        assay = groups.Group(6, "other_file: assay_test", False, True, SimpleNamespace(
-            package="antecedent", target="other_file", tests=("assay_test",), assays=(
-                ("capability:cap", "product", "cov.cap.first"),
-                ("capability:cap", "point", point_id))),
-            required_records=("cov.cap.first", point_id))
-        slot = groups.Group(7, "weighted: slot_test", False, True, required_records=("cov.slot",))
+        assay = groups.Group(
+            6,
+            "other_file: assay_test",
+            False,
+            True,
+            SimpleNamespace(
+                package="antecedent",
+                target="other_file",
+                tests=("assay_test",),
+                assays=(
+                    ("capability:cap", "product", "cov.cap.first"),
+                    ("capability:cap", "point", point_id),
+                ),
+            ),
+            required_records=("cov.cap.first", point_id),
+        )
+        slot = groups.Group(
+            7, "weighted: slot_test", False, True, required_records=("cov.slot",)
+        )
         items = [
             {"kind": "route", "id": "route:cap/r", "reason": "no_record", "groups": []},
-            {"kind": "coverage", "id": "coverage:other_file: assay_test", "groups": [assay.label]},
+            {
+                "kind": "coverage",
+                "id": "coverage:other_file: assay_test",
+                "groups": [assay.label],
+            },
             {"kind": "slot", "id": "cov.slot", "reason": "no_record", "groups": []},
-            {"kind": "coverage", "id": "coverage:weighted: slot_test", "groups": ["weighted: slot_test"]},
-            {"kind": "ledger", "id": "pending:x", "reason": "no_record", "groups": ["other_file: assay_test"]},
+            {
+                "kind": "coverage",
+                "id": "coverage:weighted: slot_test",
+                "groups": ["weighted: slot_test"],
+            },
+            {
+                "kind": "ledger",
+                "id": "pending:x",
+                "reason": "no_record",
+                "groups": ["other_file: assay_test"],
+            },
             {"kind": "slot", "id": "cov.orphan", "reason": "no_record", "groups": []},
         ]
         with patch.dict(sys.modules, {"measurement_status": self.facets(items)}):
             closure, unclosed = groups.owed_closure(items, [assay, slot], {})
         # The route closes through a record another file's group declares for its unit.
-        self.assertEqual(closure["route:cap/r"], [("other_file: assay_test", "cov.cap.first")])
-        self.assertEqual(closure["coverage:other_file: assay_test"], [
-            (assay.label, "cov.cap.first"), (assay.label, point_id),
-        ])
+        self.assertEqual(
+            closure["route:cap/r"], [("other_file: assay_test", "cov.cap.first")]
+        )
+        self.assertEqual(
+            closure["coverage:other_file: assay_test"],
+            [
+                (assay.label, "cov.cap.first"),
+                (assay.label, point_id),
+            ],
+        )
         self.assertEqual(closure["cov.slot"], [("weighted: slot_test", "cov.slot")])
-        self.assertEqual(closure["coverage:weighted: slot_test"], [("weighted: slot_test", "cov.slot")])
+        self.assertEqual(
+            closure["coverage:weighted: slot_test"],
+            [("weighted: slot_test", "cov.slot")],
+        )
         self.assertEqual(closure["pending:x"], [("other_file: assay_test", None)])
-        self.assertEqual(unclosed, ["cov.orphan: no selected group's required records name this allocated slot"])
+        self.assertEqual(
+            unclosed,
+            [
+                "cov.orphan: no selected group's required records name this allocated slot"
+            ],
+        )
 
     def test_graphless_claim_keys_resolve_to_published_design_methods(self):
         import derived_units
@@ -197,32 +287,61 @@ class OwedSelectionTest(unittest.TestCase):
         # A claim is a graphless row's family, design and method, plus its inference claim where
         # one design method publishes several (a pointwise interval and a band), or a capability
         # record followed by the construction it measures.
-        keys = {" / ".join(row[key] for key in axes) for row in support
-                for axes in (("family", "design", "method"), ("family", "design", "method", "inference_claim"))}
+        keys = {
+            " / ".join(row[key] for key in axes)
+            for row in support
+            for axes in (
+                ("family", "design", "method"),
+                ("family", "design", "method", "inference_claim"),
+            )
+        }
         capabilities = set(derived_units.capabilities())
-        unowned = sorted({f"{group.claim} ({group.label})" for group in groups.gate_groups()
-                          if group.claim and group.head != "joint_panel_measurement"
-                          and group.claim not in keys
-                          and group.claim.split(" / ", 1)[0] not in capabilities})
-        self.assertEqual(unowned, [], "measurement obligations naming no graphless row or capability")
+        unowned = sorted(
+            {
+                f"{group.claim} ({group.label})"
+                for group in groups.gate_groups()
+                if group.claim
+                and group.head != "joint_panel_measurement"
+                and group.claim not in keys
+                and group.claim.split(" / ", 1)[0] not in capabilities
+            }
+        )
+        self.assertEqual(
+            unowned, [], "measurement obligations naming no graphless row or capability"
+        )
 
     def test_both_arm_median_records_are_required(self):
-        group = next(group for group in groups.gate_groups()
-                     if group.test_filter == "temporal_design_quantile_arm_median_bootstrap_intervals")
+        group = next(
+            group
+            for group in groups.gate_groups()
+            if group.test_filter
+            == "temporal_design_quantile_arm_median_bootstrap_intervals"
+        )
         # A source-declared assay counts only with its declared product and owner.
         test = f"crates/antecedent/tests/{group.head}.rs::{group.test_filter}"
-        records = [{"id": rid, "test": test, "functional": product, "result_unit": owner.split(":", 1)}
-                   for owner, product, rid in group.spec.assays]
+        records = [
+            {
+                "id": rid,
+                "test": test,
+                "functional": product,
+                "result_unit": owner.split(":", 1),
+            }
+            for owner, product, rid in group.spec.assays
+        ]
         self.assertEqual([r["id"] for r in records], list(group.required_records))
         self.assertEqual(len(records), 2)
         self.assertEqual(groups.group_items([group], records), [])
         unscored = [{"id": r["id"], "test": test} for r in records]
         self.assertEqual(len(groups.group_items([group], unscored)), 1)
-        self.assertIn(records[1]["id"], groups.group_items([group], records[:1])[0]["detail"])
+        self.assertIn(
+            records[1]["id"], groups.group_items([group], records[:1])[0]["detail"]
+        )
 
     def test_owed_is_exclusive_with_all_and_missing_only(self):
         with (
-            patch.object(sys, "argv", ["measurement_groups.py", "plan", "--owed", "--all"]),
+            patch.object(
+                sys, "argv", ["measurement_groups.py", "plan", "--owed", "--all"]
+            ),
             self.assertRaises(SystemExit),
         ):
             groups.main()
@@ -233,7 +352,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        self.environment = patch.dict("os.environ", {"CARGO_TARGET_DIR": str(self.root / "target")})
+        self.environment = patch.dict(
+            "os.environ", {"CARGO_TARGET_DIR": str(self.root / "target")}
+        )
         self.environment.start()
         self.addCleanup(self.environment.stop)
         (self.root / "Cargo.toml").write_text(
@@ -242,7 +363,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
         self.member("antecedent", "antecedent", ["facade_current", "facade_new"])
         # Cargo package names, rather than directory spelling, own the command.
         self.member("io-folder", "antecedent-io", ["nested_bayesian"])
-        self.member("estimate-folder", "antecedent-estimate", ["nested_fisher", "recovery"])
+        self.member(
+            "estimate-folder", "antecedent-estimate", ["nested_fisher", "recovery"]
+        )
         self.member("antecedent-prob", "antecedent-prob", [])
         self.addCleanup(groups._workspace_packages.cache_clear)
         self.addCleanup(groups._suite_owner.cache_clear)
@@ -250,11 +373,15 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
         self.root_patch.start()
         self.addCleanup(self.root_patch.stop)
 
-    def member(self, folder: str, name: str, suites: list[str], extra: str = "") -> None:
+    def member(
+        self, folder: str, name: str, suites: list[str], extra: str = ""
+    ) -> None:
         path = self.root / "crates" / folder
         (path / "tests").mkdir(parents=True)
         (path / "Cargo.toml").write_text(
-            f'[package]\nname="{name}"\nversion="1.0.0"\n' + extra, encoding="utf-8", newline="\n"
+            f'[package]\nname="{name}"\nversion="1.0.0"\n' + extra,
+            encoding="utf-8",
+            newline="\n",
         )
         for suite in suites:
             (path / "tests" / f"{suite}.rs").write_text(
@@ -281,17 +408,27 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
     def test_coverage_receipt_cannot_replace_measurement_or_a_sibling_study(self):
         from measurement_runner import GroupSpec
 
-        spec = GroupSpec(1, "suite: effect", "a", "suite", (), ("effect",), False, False)
+        spec = GroupSpec(
+            1, "suite: effect", "a", "suite", (), ("effect",), False, False
+        )
         group = groups.Group(1, spec.label, spec.ignored, spec.grid, spec=spec)
         sibling = {"test": "crates/a/tests/suite.rs::effect_wide"}
         with (
             patch("gate_carry.gate_rows", return_value={group.safe: {"passed": 1}}),
-            patch.object(groups, "measurement_selector",
-                         side_effect=lambda test: ("a", "suite", test.rsplit("::", 1)[-1])),
+            patch.object(
+                groups,
+                "measurement_selector",
+                side_effect=lambda test: ("a", "suite", test.rsplit("::", 1)[-1]),
+            ),
         ):
             items = groups.group_items([group], [sibling])
             self.assertEqual([i["groups"] for i in items], [[group.label]])
-            self.assertEqual(groups.group_items([group], [{"test": "crates/a/tests/suite.rs::effect"}]), [])
+            self.assertEqual(
+                groups.group_items(
+                    [group], [{"test": "crates/a/tests/suite.rs::effect"}]
+                ),
+                [],
+            )
 
     def test_stale_gate_is_owed_even_when_all_coverage_is_current(self):
         group = groups.Group(1, "suite: effect", False, False, evidence="gate")
@@ -300,7 +437,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
         with patch("gate_carry.gate_rows", return_value=ledger):
             items = groups.group_items([group], [record])
         self.assertEqual([item["reason"] for item in items], ["stale_gate"])
-        facets = SimpleNamespace(current_owed=lambda: (items, {}, {}), load_records=lambda: [record])
+        facets = SimpleNamespace(
+            current_owed=lambda: (items, {}, {}), load_records=lambda: [record]
+        )
         with patch.dict(sys.modules, {"measurement_status": facets}):
             self.assertEqual(groups.select([group], False), groups.select_owed([group]))
             self.assertEqual(groups.select_owed([group]).groups, [group])
@@ -308,7 +447,12 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
     def test_missing_only_preserves_stale_records_and_skips_drift_and_recordless_gates(
         self,
     ) -> None:
-        records = [{"id": "stale", "test": "crates/antecedent/tests/facade_current.rs::existing"}]
+        records = [
+            {
+                "id": "stale",
+                "test": "crates/antecedent/tests/facade_current.rs::existing",
+            }
+        ]
         facets = SimpleNamespace(load_records=lambda records=records: records)
         ledger = self.root / "gates.toml"
         ledger.write_text(
@@ -329,21 +473,39 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "matches no selected group"):
             groups.filter_selection(selection, ["facade_current: existing"])
 
-    def test_exact_schedule_matches_module_and_target_instead_of_historical_label(self) -> None:
+    def test_exact_schedule_matches_module_and_target_instead_of_historical_label(
+        self,
+    ) -> None:
         from unittest.mock import patch
 
         from measurement_runner import GroupSpec
 
-        spec = GroupSpec(1, "measurement_binding: example", "antecedent", "suite_01", (),
-                         ("measurement_binding::example",), True, True)
+        spec = GroupSpec(
+            1,
+            "measurement_binding: example",
+            "antecedent",
+            "suite_01",
+            (),
+            ("measurement_binding::example",),
+            True,
+            True,
+        )
         group = groups.Group(1, spec.label, spec.ignored, spec.grid, spec=spec)
         record = {"test": "crates/antecedent/tests/measurement_binding.rs::example"}
         with patch.object(groups, "measurement_selector") as resolve:
-            resolve.return_value = ("antecedent", "suite_01", "measurement_binding::example")
+            resolve.return_value = (
+                "antecedent",
+                "suite_01",
+                "measurement_binding::example",
+            )
             self.assertTrue(groups.measures_current_protocol(group, record))
             resolve.return_value = ("antecedent", "suite_01", "sibling::example")
             self.assertFalse(groups.measures_current_protocol(group, record))
-            resolve.return_value = ("antecedent", "suite_02", "measurement_binding::example")
+            resolve.return_value = (
+                "antecedent",
+                "suite_02",
+                "measurement_binding::example",
+            )
             self.assertFalse(groups.measures_current_protocol(group, record))
 
     def test_package_label_matches_sampled_transport_integration_records(self) -> None:
@@ -351,11 +513,17 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             "test": "crates/antecedent-estimate/tests/counterfactual_transport_sampled.rs::sampled_mediation_covariate_shift"
         }
         self.assertTrue(
-            groups.measures("antecedent-estimate", "sampled_mediation_covariate_shift", record)
+            groups.measures(
+                "antecedent-estimate", "sampled_mediation_covariate_shift", record
+            )
         )
-        self.assertFalse(groups.measures("antecedent-estimate", "sampled_latent_district", record))
+        self.assertFalse(
+            groups.measures("antecedent-estimate", "sampled_latent_district", record)
+        )
 
-    def test_legacy_parent_record_does_not_attest_default_version_two_measurement(self) -> None:
+    def test_legacy_parent_record_does_not_attest_default_version_two_measurement(
+        self,
+    ) -> None:
         group = groups.Group(
             1, "sample_split_parent_set_effect_measurement: parent_case", False, True
         )
@@ -386,7 +554,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
                 patch.dict(sys.modules, {"measurement_status": facets}),
                 patch.object(groups, "GATE_REGISTRY", ledger),
             ):
-                self.assertEqual(groups.select([group], False, missing_only=True).groups, expected)
+                self.assertEqual(
+                    groups.select([group], False, missing_only=True).groups, expected
+                )
 
     def test_pag_trial_shift_requires_its_distinct_functional_and_record(self) -> None:
         group = groups.Group(
@@ -410,20 +580,31 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
         }
         self.assertFalse(groups.measures_current_protocol(group, legacy))
         self.assertTrue(groups.measures_current_protocol(group, current))
-        self.assertFalse(groups.measures_current_protocol(group, {**current, "id": legacy["id"]}))
         self.assertFalse(
-            groups.measures_current_protocol(group, {**current, "interval_method": "percentile_bootstrap"})
+            groups.measures_current_protocol(group, {**current, "id": legacy["id"]})
+        )
+        self.assertFalse(
+            groups.measures_current_protocol(
+                group, {**current, "interval_method": "percentile_bootstrap"}
+            )
         )
 
-    def test_upgraded_weighted_protocols_require_new_records_despite_old_gate_success(self) -> None:
+    def test_upgraded_weighted_protocols_require_new_records_despite_old_gate_success(
+        self,
+    ) -> None:
         for name, marker in (
             ("weighted_matching_interval", "matching=population_linear"),
             ("weighted_distance_matching_interval", "matching=population_linear"),
-            ("weighted_stratification_interval", "stratification=regression_linear_hc3"),
+            (
+                "weighted_stratification_interval",
+                "stratification=regression_linear_hc3",
+            ),
             ("weighted_ipw_hajek_interval", "weighting=balanced_linear_hc3"),
             ("weighted_ipw_hajek_cluster_interval", "weighting=balanced_linear_hc3"),
         ):
-            group = groups.Group(1, f"weighted_interval_measurement: {name}", False, True)
+            group = groups.Group(
+                1, f"weighted_interval_measurement: {name}", False, True
+            )
             old = {
                 "id": "old",
                 "test": f"crates/antecedent/tests/weighted_interval_measurement.rs::{name}",
@@ -450,7 +631,8 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             ledger = self.root / "weighted-gates.toml"
             ledger.write_text(
                 "".join(
-                    f'[[gate]]\ngroup="{group.safe}.p{point}"\npassed=1\n' for point in range(3)
+                    f'[[gate]]\ngroup="{group.safe}.p{point}"\npassed=1\n'
+                    for point in range(3)
                 ),
                 encoding="utf-8",
             )
@@ -469,7 +651,8 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
                     patch.object(groups, "GATE_REGISTRY", ledger),
                 ):
                     self.assertEqual(
-                        groups.select([group], False, missing_only=True).groups, expected
+                        groups.select([group], False, missing_only=True).groups,
+                        expected,
                     )
             if "weighting=" in marker:
                 self.assertFalse(
@@ -480,19 +663,25 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
                 if name == "weighted_ipw_hajek_interval":
                     self.assertFalse(
                         groups.measures_current_protocol(
-                            group, {**new, "interval_method": "balanced_population_score"}
+                            group,
+                            {**new, "interval_method": "balanced_population_score"},
                         )
-                    )
-                    self.assertFalse(
-                        groups.measures_current_protocol(group, {**new, "se_kind": "homoskedastic"})
                     )
                     self.assertFalse(
                         groups.measures_current_protocol(
-                            group, {**new, "functional": old["functional"] + "+" + marker}
+                            group, {**new, "se_kind": "homoskedastic"}
+                        )
+                    )
+                    self.assertFalse(
+                        groups.measures_current_protocol(
+                            group,
+                            {**new, "functional": old["functional"] + "+" + marker},
                         )
                     )
             else:
-                self.assertFalse(groups.measures_current_protocol(group, {**new, "id": old["id"]}))
+                self.assertFalse(
+                    groups.measures_current_protocol(group, {**new, "id": old["id"]})
+                )
 
     def test_population_aipw_protocol_requires_actual_model_and_corrected_point_identity(
         self,
@@ -502,7 +691,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             "weighted_dml_aipw_population_linear_interval",
             "weighted_dr_learner_population_linear_interval",
         ):
-            group = groups.Group(1, f"weighted_interval_measurement: {name}", False, True)
+            group = groups.Group(
+                1, f"weighted_interval_measurement: {name}", False, True
+            )
             record = {
                 "id": "new",
                 "test": f"crates/antecedent/tests/weighted_interval_measurement.rs::{name}",
@@ -514,21 +705,31 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             for field, value in (
                 ("interval_method", "analytic_se"),
                 ("se_kind", "homoskedastic"),
-                ("functional", "all_observed.mean+point_correction=arm_linear_projection"),
+                (
+                    "functional",
+                    "all_observed.mean+point_correction=arm_linear_projection",
+                ),
                 (
                     "functional",
                     "all_observed.mean+interval_variance=homoskedastic_gaussian_arm_linear_population",
                 ),
             ):
-                self.assertFalse(groups.measures_current_protocol(group, {**record, field: value}))
+                self.assertFalse(
+                    groups.measures_current_protocol(group, {**record, field: value})
+                )
 
-    def test_weighted_split_new_method_requires_current_fraction_and_conflict_rule(self) -> None:
+    def test_weighted_split_new_method_requires_current_fraction_and_conflict_rule(
+        self,
+    ) -> None:
         name = "weighted_split_effect_interval_calibrated"
-        group = groups.Group(1, "sample_split_weighted_effect_measurement: " + name, False, True)
+        group = groups.Group(
+            1, "sample_split_weighted_effect_measurement: " + name, False, True
+        )
         marker = "discovery_fraction_0_75.conflict_resolution_treatment_invariant.variance_hc3"
         old = {
             "id": "old",
-            "test": "crates/antecedent/tests/sample_split_weighted_effect_measurement.rs::" + name,
+            "test": "crates/antecedent/tests/sample_split_weighted_effect_measurement.rs::"
+            + name,
             "functional": "weighted_population_total_effect",
         }
         new = {
@@ -545,27 +746,38 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
         }
         self.assertFalse(groups.measures_current_protocol(group, intermediate))
         self.assertFalse(
-            groups.measures_current_protocol(group, {**new, "se_kind": "hc1_sampling_weighted"})
+            groups.measures_current_protocol(
+                group, {**new, "se_kind": "hc1_sampling_weighted"}
+            )
         )
         self.assertFalse(groups.measures_current_protocol(group, old))
         self.assertTrue(groups.measures_current_protocol(group, new))
         self.assertFalse(groups.measures_current_protocol(group, {**new, "id": "old"}))
         ledger = self.root / "old-weighted-split-gates.toml"
         ledger.write_text(
-            "".join(f'[[gate]]\ngroup="{group.safe}.p{point}"\npassed=1\n' for point in range(3)),
+            "".join(
+                f'[[gate]]\ngroup="{group.safe}.p{point}"\npassed=1\n'
+                for point in range(3)
+            ),
             encoding="utf-8",
         )
         with (
             patch.dict(
-                sys.modules, {"measurement_status": SimpleNamespace(load_records=lambda: [old])}
+                sys.modules,
+                {"measurement_status": SimpleNamespace(load_records=lambda: [old])},
             ),
             patch.object(groups, "GATE_REGISTRY", ledger),
         ):
-            self.assertEqual(groups.select([group], False, missing_only=True).groups, [group])
+            self.assertEqual(
+                groups.select([group], False, missing_only=True).groups, [group]
+            )
         with patch.dict(
-            sys.modules, {"measurement_status": SimpleNamespace(load_records=lambda: [new])}
+            sys.modules,
+            {"measurement_status": SimpleNamespace(load_records=lambda: [new])},
         ):
-            self.assertEqual(groups.select([group], False, missing_only=True).groups, [])
+            self.assertEqual(
+                groups.select([group], False, missing_only=True).groups, []
+            )
 
     def test_actual_cluster_reference_is_a_new_protocol(self) -> None:
         for name in (
@@ -573,7 +785,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             "weighted_dml_cluster_interval",
             "weighted_dr_learner_cluster_interval",
         ):
-            group = groups.Group(1, f"weighted_interval_measurement: {name}", False, True)
+            group = groups.Group(
+                1, f"weighted_interval_measurement: {name}", False, True
+            )
             record = {
                 "test": f"crates/antecedent/tests/weighted_interval_measurement.rs::{name}",
                 "interval_method": "student_analytic",
@@ -611,7 +825,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             ),
             ("functional", "untreated.mean"),
         ):
-            self.assertFalse(groups.measures_current_protocol(group, {**record, field: value}))
+            self.assertFalse(
+                groups.measures_current_protocol(group, {**record, field: value})
+            )
 
     def test_gaussian_study_current_protocol_keeps_fixed_effect_and_requires_distinct_role(
         self,
@@ -621,7 +837,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             "pooled_random_effects_strong_heterogeneity_five_studies",
             "pooled_random_effects_homogeneous_five_studies",
         ):
-            group = groups.Group(1, f"evidence_synthesis_measurement: {name}", False, True)
+            group = groups.Group(
+                1, f"evidence_synthesis_measurement: {name}", False, True
+            )
             old = {
                 "id": "old",
                 "test": f"crates/antecedent/tests/evidence_synthesis_measurement.rs::{name}",
@@ -636,12 +854,19 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             }
             self.assertFalse(groups.measures_current_protocol(group, old))
             self.assertTrue(groups.measures_current_protocol(group, new))
-            self.assertFalse(groups.measures_current_protocol(group, {**new, "role": "point"}))
             self.assertFalse(
-                groups.measures_current_protocol(group, {**new, "interval_method": "hksj_t"})
+                groups.measures_current_protocol(group, {**new, "role": "point"})
+            )
+            self.assertFalse(
+                groups.measures_current_protocol(
+                    group, {**new, "interval_method": "hksj_t"}
+                )
             )
         fixed = groups.Group(
-            1, "evidence_synthesis_measurement: pooled_fixed_effect_five_studies", False, True
+            1,
+            "evidence_synthesis_measurement: pooled_fixed_effect_five_studies",
+            False,
+            True,
         )
         record = {
             "test": "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_fixed_effect_five_studies",
@@ -651,7 +876,11 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
 
     def test_recordless_knn_requires_protocol_marker_at_every_grid_point(self) -> None:
         group = groups.Group(
-            1, "knn_matching_measurement: knn_matching_interval_ci_coverage", False, True, evidence="gate"
+            1,
+            "knn_matching_measurement: knn_matching_interval_ci_coverage",
+            False,
+            True,
+            evidence="gate",
         )
         ledger = self.root / "knn-gates.toml"
         for markers, expected in ((0, [group]), (2, [group]), (3, [])):
@@ -665,11 +894,14 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             )
             with (
                 patch.dict(
-                    sys.modules, {"measurement_status": SimpleNamespace(load_records=list)}
+                    sys.modules,
+                    {"measurement_status": SimpleNamespace(load_records=list)},
                 ),
                 patch.object(groups, "GATE_REGISTRY", ledger),
             ):
-                self.assertEqual(groups.select([group], False, missing_only=True).groups, expected)
+                self.assertEqual(
+                    groups.select([group], False, missing_only=True).groups, expected
+                )
 
     def test_explicit_test_target_and_ambiguous_owner(self) -> None:
         self.member(
@@ -682,7 +914,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             "// explicit integration target\n", encoding="utf-8", newline="\n"
         )
         groups._workspace_packages.cache_clear()
-        self.assertEqual(groups._suite_owner(self.root, "custom_suite"), "custom-package")
+        self.assertEqual(
+            groups._suite_owner(self.root, "custom_suite"), "custom-package"
+        )
         self.member("duplicate", "duplicate-package", ["nested_bayesian"])
         groups._workspace_packages.cache_clear()
         with self.assertRaisesRegex(SystemExit, "ambiguous measurement test target"):
@@ -692,32 +926,60 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
 def _spec(index: int, label: str):
     from measurement_runner import GroupSpec
 
-    return GroupSpec(index, label, "antecedent", label.partition(": ")[0], (),
-                     (label.partition(": ")[2],), True, False)
+    return GroupSpec(
+        index,
+        label,
+        "antecedent",
+        label.partition(": ")[0],
+        (),
+        (label.partition(": ")[2],),
+        True,
+        False,
+    )
 
 
 class AutomaticShardingTest(unittest.TestCase):
     def test_slow_family_is_sharded_even_when_pilot_underestimates_it(self):
-        label = ("grid_mechanism_design_measurement: "
-                 "anomaly_attribution_temporal_dag_given_frequentist_coverage")
+        label = (
+            "grid_mechanism_design_measurement: "
+            "anomaly_attribution_temporal_dag_given_frequentist_coverage"
+        )
         long = groups.Group(1267, label, False, True, _spec(1267, label))
         short = groups.Group(1, "suite: quick", False, True, _spec(1, "suite: quick"))
-        with (patch.object(groups, "CORES", 4),
-              patch.object(groups, "last_durations", return_value={groups.task_label(long, 0): 18.0})):
-            self.assertEqual(groups.automatic_shard_counts([(long, 0), (short, 0)], 4),
-                             {groups.task_label(long, 0): 3})
-            self.assertEqual(groups.automatic_shard_counts([(long, 0)], 4),
-                             {groups.task_label(long, 0): 4})
+        with (
+            patch.object(groups, "CORES", 4),
+            patch.object(
+                groups,
+                "last_durations",
+                return_value={groups.task_label(long, 0): 18.0},
+            ),
+        ):
+            self.assertEqual(
+                groups.automatic_shard_counts([(long, 0), (short, 0)], 4),
+                {groups.task_label(long, 0): 3},
+            )
+            self.assertEqual(
+                groups.automatic_shard_counts([(long, 0)], 4),
+                {groups.task_label(long, 0): 4},
+            )
 
     def test_recorded_long_jobs_are_split_but_whole_and_short_jobs_are_not(self):
         slow = groups.Group(1, "suite: slow", False, False, _spec(1, "suite: slow"))
         short = groups.Group(2, "suite: quick", False, False, _spec(2, "suite: quick"))
-        whole = groups.Group(3, "suite: whole", False, False,
-                             SimpleNamespace(whole=True))
+        whole = groups.Group(
+            3, "suite: whole", False, False, SimpleNamespace(whole=True)
+        )
         durations = {slow.label: 2000.0, short.label: 10.0, whole.label: 2000.0}
-        with patch.object(groups, "CORES", 8), patch.object(groups, "last_durations", return_value=durations):
-            self.assertEqual(groups.automatic_shard_counts([(slow, None), (short, None), (whole, None)], 8),
-                             {slow.label: 4})
+        with (
+            patch.object(groups, "CORES", 8),
+            patch.object(groups, "last_durations", return_value=durations),
+        ):
+            self.assertEqual(
+                groups.automatic_shard_counts(
+                    [(slow, None), (short, None), (whole, None)], 8
+                ),
+                {slow.label: 4},
+            )
             self.assertEqual(groups.automatic_shard_counts([(slow, None)], 1), {})
 
 
@@ -725,7 +987,9 @@ class EvidenceArchiveTest(unittest.TestCase):
     def test_two_runs_keep_evidence_and_console_in_unique_sha_archives(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            logs, consoles, archive = (root / name for name in ("records", "console", "archive"))
+            logs, consoles, archive = (
+                root / name for name in ("records", "console", "archive")
+            )
             sha = "a" * 40
             with (
                 patch.object(groups, "LOG_DIR", logs),
@@ -736,10 +1000,15 @@ class EvidenceArchiveTest(unittest.TestCase):
                     logs.mkdir()
                     consoles.mkdir()
                     (logs / "design.log").write_text(
-                        f"result {index}\nmeasurement-measured-at {sha}\n", encoding="utf-8"
+                        f"result {index}\nmeasurement-measured-at {sha}\n",
+                        encoding="utf-8",
                     )
-                    (logs / "design.tallies.jsonl").write_text(f"tally {index}\n", encoding="utf-8")
-                    (consoles / "design.txt").write_text(f"console {index}\n", encoding="utf-8")
+                    (logs / "design.tallies.jsonl").write_text(
+                        f"tally {index}\n", encoding="utf-8"
+                    )
+                    (consoles / "design.txt").write_text(
+                        f"console {index}\n", encoding="utf-8"
+                    )
                     groups.archive_logs()
                 runs = list((archive / sha).iterdir())
                 self.assertEqual(len(runs), 2)
@@ -751,13 +1020,18 @@ class EvidenceArchiveTest(unittest.TestCase):
                     {"tally 0\n", "tally 1\n"},
                 )
                 self.assertEqual(
-                    {(p / "console/design.txt").read_text(encoding="utf-8") for p in runs},
+                    {
+                        (p / "console/design.txt").read_text(encoding="utf-8")
+                        for p in runs
+                    },
                     {"console 0\n", "console 1\n"},
                 )
                 self.assertFalse(logs.exists())
 
     def test_explicit_replicate_budget_reaches_only_selected_measurement(self) -> None:
-        group = groups.Group(1, "suite: selected", False, False, _spec(1, "suite: selected"))
+        group = groups.Group(
+            1, "suite: selected", False, False, _spec(1, "suite: selected")
+        )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with (
@@ -778,12 +1052,16 @@ class EvidenceArchiveTest(unittest.TestCase):
                 patch.object(groups, "LOG_DIR", root / "records"),
                 patch.object(groups, "TIMINGS", root / "times.tsv"),
             ):
-                self.assertEqual(groups.run(groups.Selection([group], 0, {1: "selected"}), 2, 1), 0)
+                self.assertEqual(
+                    groups.run(groups.Selection([group], 0, {1: "selected"}), 2, 1), 0
+                )
                 self.assertEqual(execute.call_count, 1)
                 tasks = execute.call_args.args[1]
                 self.assertEqual([(t.group.index, t.point) for t in tasks], [(1, None)])
                 kwargs = execute.call_args.kwargs
-                self.assertEqual((kwargs["first_nsim"], kwargs["recheck_nsim"]), (20000, 20001))
+                self.assertEqual(
+                    (kwargs["first_nsim"], kwargs["recheck_nsim"]), (20000, 20001)
+                )
                 self.assertNotIn("ANTECEDENT_PARENT_PROTOCOL_VERSION", kwargs["env"])
                 self.assertNotIn("ANTECEDENT_WEIGHTED_SPLIT_PROTOCOL", kwargs["env"])
 
@@ -796,20 +1074,28 @@ class EvidenceArchiveTest(unittest.TestCase):
                 patch.object(groups, "measurement_source_sha", return_value="a" * 40),
                 patch.object(groups, "formal_decision_environment", return_value={}),
                 patch.object(
-                    groups, "last_durations", return_value={short.label: 1, long.label: 100}
+                    groups,
+                    "last_durations",
+                    return_value={short.label: 1, long.label: 100},
                 ),
                 patch.object(groups, "pilot_timings", return_value={}),
                 patch.object(groups, "archive_logs"),
                 patch("measurement_runner.execute", return_value={}) as execute,
                 patch.object(groups, "LOG_DIR", root / "records"),
             ):
-                selection = groups.Selection([short, long], 0, {1: "missing", 2: "missing"})
+                selection = groups.Selection(
+                    [short, long], 0, {1: "missing", 2: "missing"}
+                )
                 self.assertEqual(groups.run(selection, 2, 2), 0)
-                scheduled = [(t.group.index, t.point) for t in execute.call_args.args[1]]
+                scheduled = [
+                    (t.group.index, t.point) for t in execute.call_args.args[1]
+                ]
                 self.assertEqual(scheduled, [(2, None), (1, None)])
 
     def test_recovered_verdict_keeps_the_earlier_simulation_duration(self) -> None:
-        group = groups.Group(1, "suite: recovered", False, False, _spec(1, "suite: recovered"))
+        group = groups.Group(
+            1, "suite: recovered", False, False, _spec(1, "suite: recovered")
+        )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             timings = root / "times.tsv"
@@ -817,8 +1103,16 @@ class EvidenceArchiveTest(unittest.TestCase):
             timings.write_text(previous, encoding="utf-8")
 
             def execute(_root, tasks, *, on_done, **_kwargs):
-                task, = tasks
-                on_done(task, {"status": 0, "seconds": 0.4, "recovered": True, "rechecked": False})
+                (task,) = tasks
+                on_done(
+                    task,
+                    {
+                        "status": 0,
+                        "seconds": 0.4,
+                        "recovered": True,
+                        "rechecked": False,
+                    },
+                )
 
             with (
                 patch.object(groups, "measurement_source_sha", return_value="a" * 40),
@@ -831,18 +1125,33 @@ class EvidenceArchiveTest(unittest.TestCase):
                 patch("measurement_runner.execute", side_effect=execute),
             ):
                 selection = groups.Selection([group], 0, {1: "selected"})
-                self.assertEqual(groups.run(selection, 1, 1, resume_publications=True), 0)
+                self.assertEqual(
+                    groups.run(selection, 1, 1, resume_publications=True), 0
+                )
                 self.assertEqual(groups.last_durations(), {group.label: 101.5})
             saved = timings.read_text(encoding="utf-8")
             self.assertTrue(saved.startswith(previous))
-            self.assertEqual(saved.splitlines()[-1].split("\t")[:4], [group.label, "", "0", "a" * 40])
+            self.assertEqual(
+                saved.splitlines()[-1].split("\t")[:4], [group.label, "", "0", "a" * 40]
+            )
 
 
 def _record_line(rid: str, point: int, **extra) -> str:
     import json
 
-    return "measurement-record " + json.dumps({"id": rid, "grid_point": point, "smoke": True,
-                                               "interval_method": "wald", **extra}) + "\n"
+    return (
+        "measurement-record "
+        + json.dumps(
+            {
+                "id": rid,
+                "grid_point": point,
+                "smoke": True,
+                "interval_method": "wald",
+                **extra,
+            }
+        )
+        + "\n"
+    )
 
 
 class PreflightTest(unittest.TestCase):
@@ -854,19 +1163,36 @@ class PreflightTest(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.logs = Path(directory.name)
-        self.grid = groups.Group(1, "suite: grid_test", False, True, replace(_spec(1, "suite: grid_test"), grid=True))
-        self.once = groups.Group(2, "suite: once_test", False, False, _spec(2, "suite: once_test"))
-        closure = {"cov.grid": [(self.grid.label, "cov.grid")],
-                   "route:cap/r": [(self.once.label, "cov.once")]}
-        self.selection = groups.Selection([self.grid, self.once], 2, {1: "x", 2: "y"}, closure)
+        self.grid = groups.Group(
+            1,
+            "suite: grid_test",
+            False,
+            True,
+            replace(_spec(1, "suite: grid_test"), grid=True),
+        )
+        self.once = groups.Group(
+            2, "suite: once_test", False, False, _spec(2, "suite: once_test")
+        )
+        closure = {
+            "cov.grid": [(self.grid.label, "cov.grid")],
+            "route:cap/r": [(self.once.label, "cov.once")],
+        }
+        self.selection = groups.Selection(
+            [self.grid, self.once], 2, {1: "x", 2: "y"}, closure
+        )
         self.results = {(1, p): {"status": 0, "problems": []} for p in (0, 1, 2)}
         self.results[2, None] = {"status": 0, "problems": []}
 
     def write(self, group, point, lines):
         suffix = "" if point is None else f".p{point}"
         (self.logs / f"{group.safe}{suffix}.log").write_text(
-            "".join(lines) + "test result: ok. 1 passed; 0 failed; 0 ignored\n"
-            + "measurement-measured-at " + "a" * 40 + "\n", encoding="utf-8")
+            "".join(lines)
+            + "test result: ok. 1 passed; 0 failed; 0 ignored\n"
+            + "measurement-measured-at "
+            + "a" * 40
+            + "\n",
+            encoding="utf-8",
+        )
 
     def problems(self, merged=None):
         import collect_coverage_records as collect
@@ -874,9 +1200,13 @@ class PreflightTest(unittest.TestCase):
         with (
             patch.object(collect, "required_records_at", return_value={}),
             patch.object(collect, "source_assays", return_value={}),
-            patch.object(collect, "merged_records", side_effect=merged or (lambda *a, **k: {})) as call,
+            patch.object(
+                collect, "merged_records", side_effect=merged or (lambda *a, **k: {})
+            ) as call,
         ):
-            found = groups.preflight_problems(self.selection, self.logs, self.results, "a" * 40)
+            found = groups.preflight_problems(
+                self.selection, self.logs, self.results, "a" * 40
+            )
         self.calls = call.call_args_list
         return found
 
@@ -897,19 +1227,31 @@ class PreflightTest(unittest.TestCase):
         self.write(self.grid, 2, [_record_line("cov.grid", 1)])
         self.write(self.once, None, [_record_line("cov.once", 0)])
         found = self.problems()
-        self.assertIn("suite: grid_test [grid point 2]: cov.grid reports grid point 1, not 2", found[self.grid.label])
-        self.assertIn("suite: once_test: cov.once reports grid point 0, not 1", found[self.once.label])
+        self.assertIn(
+            "suite: grid_test [grid point 2]: cov.grid reports grid point 1, not 2",
+            found[self.grid.label],
+        )
+        self.assertIn(
+            "suite: once_test: cov.once reports grid point 0, not 1",
+            found[self.once.label],
+        )
 
     def test_an_expected_record_missing_at_one_point_fails(self):
         self.write_clean()
         self.write(self.grid, 1, [])
         found = self.problems()
-        self.assertEqual(found[self.grid.label],
-                         ["suite: grid_test [grid point 1]: expected record(s) not emitted: ['cov.grid']"])
+        self.assertEqual(
+            found[self.grid.label],
+            [
+                "suite: grid_test [grid point 1]: expected record(s) not emitted: ['cov.grid']"
+            ],
+        )
 
     def test_scoped_point_group_can_pass_before_its_route_interval_group_runs(self):
         self.write_clean()
-        self.write(self.once, None, [_record_line("cov.once", 1, interval_method="none")])
+        self.write(
+            self.once, None, [_record_line("cov.once", 1, interval_method="none")]
+        )
         producers = [(self.once.label, "cov.once"), (self.grid.label, "cov.grid")]
         self.selection.closure["route:cap/r"] = producers
         full = self.selection
@@ -918,28 +1260,53 @@ class PreflightTest(unittest.TestCase):
         self.assertEqual(self.problems(), {})
         self.selection = full
         for point in (0, 1, 2):
-            self.write(self.grid, point, [_record_line("cov.grid", point, interval_method="none")])
-        self.assertIn("route:cap/r: none of its expected records carries an interval",
-                      self.problems()[self.once.label])
+            self.write(
+                self.grid,
+                point,
+                [_record_line("cov.grid", point, interval_method="none")],
+            )
+        self.assertIn(
+            "route:cap/r: none of its expected records carries an interval",
+            self.problems()[self.once.label],
+        )
 
     def test_runner_verdicts_collector_refusals_and_point_records_route_intervals(self):
         self.write_clean()
-        self.results[1, 0] = {"status": 1, "problems": ["cov.grid: scored tally has no matching publication receipt"]}
-        self.write(self.once, None, [_record_line("cov.once", 1, interval_method="none")])
+        self.results[1, 0] = {
+            "status": 1,
+            "problems": ["cov.grid: scored tally has no matching publication receipt"],
+        }
+        self.write(
+            self.once, None, [_record_line("cov.once", 1, interval_method="none")]
+        )
 
         def merged(logs, **kwargs):
             if "grid_test" in logs[0].name:
-                raise SystemExit("record cov.grid was not measured at grid point(s) [2]")
-            kwargs["rejected"]["suite__once_test"] = {"reasons": ["differs from its defining Rust assay"], "ids": set()}
+                raise SystemExit(
+                    "record cov.grid was not measured at grid point(s) [2]"
+                )
+            kwargs["rejected"]["suite__once_test"] = {
+                "reasons": ["differs from its defining Rust assay"],
+                "ids": set(),
+            }
             return {}
 
         found = self.problems(merged)
         grid = "\n".join(found[self.grid.label])
-        self.assertIn("[grid point 0]: cov.grid: scored tally has no matching publication receipt", grid)
-        self.assertIn("collector refuses its lines: record cov.grid was not measured", grid)
+        self.assertIn(
+            "[grid point 0]: cov.grid: scored tally has no matching publication receipt",
+            grid,
+        )
+        self.assertIn(
+            "collector refuses its lines: record cov.grid was not measured", grid
+        )
         once = "\n".join(found[self.once.label])
-        self.assertIn("collector rejects the group: differs from its defining Rust assay", once)
-        self.assertIn("route:cap/r: none of its expected records carries an interval", once)
+        self.assertIn(
+            "collector rejects the group: differs from its defining Rust assay", once
+        )
+        self.assertIn(
+            "route:cap/r: none of its expected records carries an interval", once
+        )
 
     def test_a_job_that_did_not_run_or_left_no_log_fails(self):
         self.write_clean()
@@ -954,7 +1321,9 @@ class PreflightTest(unittest.TestCase):
         with patch.object(groups, "PREFLIGHT", receipt):
             groups.record_preflight("a" * 40, {self.grid.label}, set())
             groups.record_preflight("a" * 40, {self.once.label}, set())
-            self.assertEqual(groups.preflight_passed("a" * 40), {self.grid.label, self.once.label})
+            self.assertEqual(
+                groups.preflight_passed("a" * 40), {self.grid.label, self.once.label}
+            )
             # A failing group loses its earlier pass; another commit has passed nothing.
             groups.record_preflight("a" * 40, set(), {self.once.label})
             self.assertEqual(groups.preflight_passed("a" * 40), {self.grid.label})
@@ -963,18 +1332,30 @@ class PreflightTest(unittest.TestCase):
     def test_formal_earning_can_start_with_no_preflight_receipt(self):
         selected = self.selection.groups
         for extra in ([], ["--capture-first"], ["--resume-publications"]):
-            with (self.subTest(extra=extra),
-                  patch.object(groups, "PREFLIGHT", self.logs / "missing.json"),
-                  patch.object(sys, "argv", ["measurement_groups.py", "run", "--owed", "--jobs", "1", *extra]),
-                  patch.object(groups, "gate_groups", return_value=selected),
-                  patch.object(groups, "select_owed", return_value=self.selection),
-                  patch.object(groups, "print_plan"),
-                  patch.object(groups, "run", return_value=0) as run):
+            with (
+                self.subTest(extra=extra),
+                patch.object(groups, "PREFLIGHT", self.logs / "missing.json"),
+                patch.object(
+                    sys,
+                    "argv",
+                    ["measurement_groups.py", "run", "--owed", "--jobs", "1", *extra],
+                ),
+                patch.object(groups, "gate_groups", return_value=selected),
+                patch.object(groups, "select_owed", return_value=self.selection),
+                patch.object(groups, "print_plan"),
+                patch.object(groups, "run", return_value=0) as run,
+            ):
                 self.assertEqual(groups.main(), 0)
-                run.assert_called_once_with(self.selection, len(selected), 1, shard=False, shard_seconds=None,
-                                            specs=[group.spec for group in selected],
-                                            capture_first="--capture-first" in extra,
-                                            resume_publications="--resume-publications" in extra)
+                run.assert_called_once_with(
+                    self.selection,
+                    len(selected),
+                    1,
+                    shard=False,
+                    shard_seconds=None,
+                    specs=[group.spec for group in selected],
+                    capture_first="--capture-first" in extra,
+                    resume_publications="--resume-publications" in extra,
+                )
 
 
 class ResumeTest(unittest.TestCase):
@@ -986,26 +1367,45 @@ class ResumeTest(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        self.grid = groups.Group(1, "suite: grid_test", False, True, replace(_spec(1, "suite: grid_test"), grid=True))
-        self.once = groups.Group(2, "suite: once_test", False, False, _spec(2, "suite: once_test"))
-        self.patches = [patch.object(groups, "LOG_DIR", self.root / "records"),
-                        patch.object(groups, "TIMINGS", self.root / "timings.tsv")]
+        self.grid = groups.Group(
+            1,
+            "suite: grid_test",
+            False,
+            True,
+            replace(_spec(1, "suite: grid_test"), grid=True),
+        )
+        self.once = groups.Group(
+            2, "suite: once_test", False, False, _spec(2, "suite: once_test")
+        )
+        self.patches = [
+            patch.object(groups, "LOG_DIR", self.root / "records"),
+            patch.object(groups, "TIMINGS", self.root / "timings.tsv"),
+        ]
         for item in self.patches:
             item.start()
             self.addCleanup(item.stop)
         groups.LOG_DIR.mkdir()
-        groups.TIMINGS.write_text("earlier\t1.0\t0\t" + "c" * 40 + "\t1\t400\n", encoding="utf-8")
+        groups.TIMINGS.write_text(
+            "earlier\t1.0\t0\t" + "c" * 40 + "\t1\t400\n", encoding="utf-8"
+        )
 
-    def finish(self, group, point, sha="a" * 40, context="ctx", status=0, recheck=False):
+    def finish(
+        self, group, point, sha="a" * 40, context="ctx", status=0, recheck=False
+    ):
         from measurement_runner import coverage_path, stem_of
 
         stem = stem_of(groups.LOG_DIR, group.spec, point, False)
-        lines = ("measurement-recheck x\n" if recheck else "") + f"measurement-measured-at {sha}\n" \
+        lines = (
+            ("measurement-recheck x\n" if recheck else "")
+            + f"measurement-measured-at {sha}\n"
             + f"measurement-decision-context {context}\n"
+        )
         stem.with_name(stem.name + ".log").write_text(lines, encoding="utf-8")
         coverage_path(stem).write_text("{}", encoding="utf-8")
         with groups.TIMINGS.open("a", encoding="utf-8") as timings:
-            timings.write(f"{groups.task_label(group, point)}\t2.0\t{status}\t{sha}\t1\t400\n")
+            timings.write(
+                f"{groups.task_label(group, point)}\t2.0\t{status}\t{sha}\t1\t400\n"
+            )
 
     def test_only_completed_jobs_of_the_same_commit_and_context_are_kept(self):
         groups.start_run_state("a" * 40, "ctx")
@@ -1015,7 +1415,9 @@ class ResumeTest(unittest.TestCase):
         self.finish(self.grid, 1, status=1)  # failed: rescheduled
         self.finish(self.grid, 2, recheck=True)  # asked for a recheck that never ran
         self.finish(self.once, None)
-        self.assertEqual(groups.completed_tasks([self.grid, self.once], state), {(1, 0), (2, None)})
+        self.assertEqual(
+            groups.completed_tasks([self.grid, self.once], state), {(1, 0), (2, None)}
+        )
         # Another commit, context or replicate count is a new run: its logs are archived.
         self.assertIsNone(groups.resumable_run("b" * 40, "ctx"))
         self.assertIsNone(groups.resumable_run("a" * 40, "other"))
@@ -1043,7 +1445,10 @@ class ResumeTest(unittest.TestCase):
         ):
             self.assertEqual(groups.run(selection, 2, 1), 0)
         archive.assert_not_called()
-        scheduled = sorted((t.group.index, -1 if t.point is None else t.point) for t in execute.call_args.args[1])
+        scheduled = sorted(
+            (t.group.index, -1 if t.point is None else t.point)
+            for t in execute.call_args.args[1]
+        )
         self.assertEqual(scheduled, [(1, 1), (1, 2), (2, -1)])
 
 
@@ -1076,11 +1481,15 @@ class FormalDecisionEnvironmentTest(unittest.TestCase):
 
     def test_direct_run_source_binding_rejects_dirty_source(self):
         with (
-            patch.object(groups.subprocess, "check_output", return_value=" M numerical.rs\n"),
+            patch.object(
+                groups.subprocess, "check_output", return_value=" M numerical.rs\n"
+            ),
             self.assertRaisesRegex(SystemExit, "clean committed source"),
         ):
             groups.measurement_source_sha()
-        with patch.object(groups.subprocess, "check_output", side_effect=["", "a" * 40]):
+        with patch.object(
+            groups.subprocess, "check_output", side_effect=["", "a" * 40]
+        ):
             self.assertEqual(groups.measurement_source_sha(), "a" * 40)
 
     def test_complete_family_overrides_foreign_selected_config(self):
@@ -1089,7 +1498,9 @@ class FormalDecisionEnvironmentTest(unittest.TestCase):
         import measurement_decision as decision
         import measurement_family as family
 
-        config = decision.config_for_manifest({"groups": [{"label": "one"}, {"label": "two"}]})
+        config = decision.config_for_manifest(
+            {"groups": [{"label": "one"}, {"label": "two"}]}
+        )
         with (
             patch.object(family, "current_config", return_value=config) as validate,
             patch.dict(groups.os.environ, {decision.ENV: "foreign small family"}),
@@ -1123,11 +1534,18 @@ class FormalDecisionEnvironmentTest(unittest.TestCase):
 
         current = decision.config_for_manifest({"groups": [{"label": "one"}]})
         retained = decision.config_for_manifest(
-            {"decision_protocol": decision.RETAINED_ID, "groups": [{"label": "one"}]})
-        for config, first, ok in ((current, 1000, True), (retained, 1000, False),
-                                  (retained, 400, True), (current, 400, True)):
-            with patch.object(family, "current_config", return_value=config), \
-                    patch.object(groups, "FIRST_NSIM", first):
+            {"decision_protocol": decision.RETAINED_ID, "groups": [{"label": "one"}]}
+        )
+        for config, first, ok in (
+            (current, 1000, True),
+            (retained, 1000, False),
+            (retained, 400, True),
+            (current, 400, True),
+        ):
+            with (
+                patch.object(family, "current_config", return_value=config),
+                patch.object(groups, "FIRST_NSIM", first),
+            ):
                 if ok:
                     groups.formal_decision_environment()
                 else:
@@ -1140,24 +1558,38 @@ class InterimLookPlanTest(unittest.TestCase):
         import measurement_decision as decision
 
         return decision.canonical_json(
-            decision.config_for_manifest({"decision_protocol": protocol, "groups": [{"label": "one"}]}))
+            decision.config_for_manifest(
+                {"decision_protocol": protocol, "groups": [{"label": "one"}]}
+            )
+        )
 
     def test_the_interim_look_is_the_protocols_own(self):
         import measurement_decision as decision
 
-        with patch.object(groups, "FIRST_NSIM", 400), patch.object(groups, "RECHECK_NSIM", 2000):
+        with (
+            patch.object(groups, "FIRST_NSIM", 400),
+            patch.object(groups, "RECHECK_NSIM", 2000),
+        ):
             self.assertEqual(groups.interim_nsim(self.context(decision.ID)), 1000)
             self.assertEqual(groups.interim_nsim(self.context(decision.RETAINED_ID)), 0)
-        with patch.object(groups, "FIRST_NSIM", 1000), patch.object(groups, "RECHECK_NSIM", 2000):
+        with (
+            patch.object(groups, "FIRST_NSIM", 1000),
+            patch.object(groups, "RECHECK_NSIM", 2000),
+        ):
             self.assertEqual(groups.interim_nsim(self.context(decision.ID)), 0)
-        with patch.object(groups, "FIRST_NSIM", 400), patch.object(groups, "RECHECK_NSIM", 20000):
+        with (
+            patch.object(groups, "FIRST_NSIM", 400),
+            patch.object(groups, "RECHECK_NSIM", 20000),
+        ):
             with self.assertRaisesRegex(SystemExit, "at most one"):
                 groups.interim_nsim(self.context(decision.ID))
         with self.assertRaisesRegex(SystemExit, "cannot read the registered looks"):
             groups.interim_nsim("not json")
         import measurement_family as family
 
-        missing = FileNotFoundError(2, "No such file", str(groups.ROOT / family.MANIFEST_PATH))
+        missing = FileNotFoundError(
+            2, "No such file", str(groups.ROOT / family.MANIFEST_PATH)
+        )
         with patch("measurement_family.current_config", side_effect=missing):
             self.assertEqual(groups.interim_nsim(), 0)
         no_git = FileNotFoundError(2, "No such file or directory", "git")
@@ -1167,17 +1599,32 @@ class InterimLookPlanTest(unittest.TestCase):
         with patch("measurement_family.current_config", side_effect=FileNotFoundError):
             with self.assertRaisesRegex(SystemExit, "cannot read the registered looks"):
                 groups.interim_nsim()
-        with patch("measurement_family.current_config", side_effect=ValueError("bad manifest")):
+        with patch(
+            "measurement_family.current_config", side_effect=ValueError("bad manifest")
+        ):
             with self.assertRaisesRegex(SystemExit, "bad manifest"):
                 groups.interim_nsim()
 
     def test_the_default_looks_come_from_the_registry(self):
         import measurement_decision as decision
 
-        self.assertEqual(groups.FIRST_NSIM, int(os.environ.get("ANTECEDENT_MEASUREMENT_NSIM", decision.LOOKS[0]["planned_replicates"])))
+        self.assertEqual(
+            groups.FIRST_NSIM,
+            int(
+                os.environ.get(
+                    "ANTECEDENT_MEASUREMENT_NSIM",
+                    decision.LOOKS[0]["planned_replicates"],
+                )
+            ),
+        )
         self.assertEqual(
             groups.RECHECK_NSIM,
-            int(os.environ.get("ANTECEDENT_MEASUREMENT_RECHECK_NSIM", decision.LOOKS[2]["planned_replicates"])),
+            int(
+                os.environ.get(
+                    "ANTECEDENT_MEASUREMENT_RECHECK_NSIM",
+                    decision.LOOKS[2]["planned_replicates"],
+                )
+            ),
         )
 
     def registry(self, directory, replicates):
@@ -1198,8 +1645,11 @@ class InterimLookPlanTest(unittest.TestCase):
         grids = [[400, 400, 400], [1000, 400, 400], [2000, 400, 400], [1989, 996, 400]]
         with tempfile.TemporaryDirectory() as directory:
             registry = self.registry(directory, grids)
-            with (patch.object(groups, "REGISTRY", registry), patch.object(groups, "FIRST_NSIM", 400),
-                  patch.object(groups, "RECHECK_NSIM", 2000)):
+            with (
+                patch.object(groups, "REGISTRY", registry),
+                patch.object(groups, "FIRST_NSIM", 400),
+                patch.object(groups, "RECHECK_NSIM", 2000),
+            ):
                 with patch.object(groups, "interim_nsim", return_value=1000):
                     rate = groups.recheck_rates()["suite"]
                     # 12 points: 4 rechecked at least to 1000 (600 extra replicates each), 2 of them

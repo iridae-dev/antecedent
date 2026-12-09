@@ -25,13 +25,25 @@ A shard set is refused, and the job fails naming the merge error
 ranges do not join, two states disagree on a construction, level or decision context, or a
 tally exists in a shard but not in the prior.
 """
+
 from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -61,8 +73,9 @@ class DuplicateTallyKey(ShardError):
     """The tally names cannot identify the separate states of an extension."""
 
 
-def plan_ranges(start: int, end: int, shards: int, tail: int | None = None
-                ) -> tuple[list[tuple[int, int]], tuple[int, int]] | None:
+def plan_ranges(
+    start: int, end: int, shards: int, tail: int | None = None
+) -> tuple[list[tuple[int, int]], tuple[int, int]] | None:
     """Split `start..end` into up to `shards` parallel ranges and a short tail.
 
     The tail is the extension that does the asserting once the others are merged: it is
@@ -106,19 +119,31 @@ def _merge_record(key: str, acc: dict | None, new: dict | None) -> dict | None:
     if acc is None and new is None:
         return None
     if acc is None or new is None:
-        raise ShardError(f"{key}: a record backs the tally in one run and not in another")
+        raise ShardError(
+            f"{key}: a record backs the tally in one run and not in another"
+        )
     for field in ("construction", "validation"):
         a, b = acc.get(field), new.get(field)
         if a is not None and b is not None and a != b:
             raise ShardError(f"{key}: replicates were keyed under different {field}s")
     merged = {
-        "construction": acc.get("construction") if acc.get("construction") is not None else new.get("construction"),
-        "validation": acc.get("validation") if acc.get("validation") is not None else new.get("validation"),
+        "construction": acc.get("construction")
+        if acc.get("construction") is not None
+        else new.get("construction"),
+        "validation": acc.get("validation")
+        if acc.get("validation") is not None
+        else new.get("validation"),
         "n_min": min(acc["n_min"], new["n_min"]),
         "n_max": max(acc["n_max"], new["n_max"]),
-        "replicates_min": _min_opt(acc.get("replicates_min"), new.get("replicates_min")),
-        "posterior_draws_min": _min_opt(acc.get("posterior_draws_min"), new.get("posterior_draws_min")),
-        "unidentified_mass_max": max(acc["unidentified_mass_max"], new["unidentified_mass_max"]),
+        "replicates_min": _min_opt(
+            acc.get("replicates_min"), new.get("replicates_min")
+        ),
+        "posterior_draws_min": _min_opt(
+            acc.get("posterior_draws_min"), new.get("posterior_draws_min")
+        ),
+        "unidentified_mass_max": max(
+            acc["unidentified_mass_max"], new["unidentified_mass_max"]
+        ),
         "bound": acc["bound"] + new["bound"],
     }
     for field in ("units", "observed_units"):
@@ -130,7 +155,9 @@ def _merge_record(key: str, acc: dict | None, new: dict | None) -> dict | None:
     return merged
 
 
-def merge(prior: dict[str, dict] | None, shards: list[tuple[int, int, dict[str, dict]]]) -> dict[str, dict]:
+def merge(
+    prior: dict[str, dict] | None, shards: list[tuple[int, int, dict[str, dict]]]
+) -> dict[str, dict]:
     """The tally states after the shards `(start, end, states)`, in range order, folded onto `prior`.
 
     `prior` is the state of the run that computed replicates `0..first start` (`None` when the
@@ -140,36 +167,66 @@ def merge(prior: dict[str, dict] | None, shards: list[tuple[int, int, dict[str, 
         raise ShardError("no shards to merge")
     first = shards[0][0]
     if prior is None and first != 0:
-        raise ShardError(f"the first shard starts at {first}, not 0, and there is no prior state")
+        raise ShardError(
+            f"the first shard starts at {first}, not 0, and there is no prior state"
+        )
     acc: dict[str, dict] = {}
     for key, state in (prior or {}).items():
         if state.get("map_end") != first:
-            raise ShardError(f"{key}: the prior computed {state.get('map_end')} replicates, not {first}")
-        acc[key] = {**state, "length_sum": state["length_sum"], "event_digests": state.get("event_digests", ""),
-                    "prefix_digests": {}}
+            raise ShardError(
+                f"{key}: the prior computed {state.get('map_end')} replicates, not {first}"
+            )
+        acc[key] = {
+            **state,
+            "length_sum": state["length_sum"],
+            "event_digests": state.get("event_digests", ""),
+            "prefix_digests": {},
+        }
     cursor = first
     expected_keys = set(prior) if prior is not None else set(shards[0][2])
     if not expected_keys:
         raise ShardError("shards have no tally states")
     for start, end, states in shards:
         if start != cursor or end <= start:
-            raise ShardError(f"shard {start}..{end} does not join the previous range ending at {cursor}")
+            raise ShardError(
+                f"shard {start}..{end} does not join the previous range ending at {cursor}"
+            )
         if set(states) != expected_keys:
             raise ShardError(f"shard {start}..{end} has a different set of tally keys")
         for key, state in states.items():
             if state.get("map_end") != end:
-                raise ShardError(f"{key}: the shard {start}..{end} reports map_end {state.get('map_end')}")
+                raise ShardError(
+                    f"{key}: the shard {start}..{end} reports map_end {state.get('map_end')}"
+                )
             if key not in acc:
                 if prior is not None:
-                    raise ShardError(f"{key}: written by a shard but not by the run it extends")
+                    raise ShardError(
+                        f"{key}: written by a shard but not by the run it extends"
+                    )
                 acc[key] = {
-                    "key": key, "level": state["level"], "covered": 0, "scored": 0, "skipped": 0,
-                    "with_interval": 0, "length_sum": 0.0, "map_end": start, "event_digests": "",
-                    "prefix_digests": {}, "decision_context": state.get("decision_context"),
-                    "record": None if state["record"] is None else {
-                        "construction": None, "validation": None, "n_min": 2**64 - 1, "n_max": 0,
-                        "replicates_min": None, "posterior_draws_min": None,
-                        "unidentified_mass_max": 0.0, "bound": 0},
+                    "key": key,
+                    "level": state["level"],
+                    "covered": 0,
+                    "scored": 0,
+                    "skipped": 0,
+                    "with_interval": 0,
+                    "length_sum": 0.0,
+                    "map_end": start,
+                    "event_digests": "",
+                    "prefix_digests": {},
+                    "decision_context": state.get("decision_context"),
+                    "record": None
+                    if state["record"] is None
+                    else {
+                        "construction": None,
+                        "validation": None,
+                        "n_min": 2**64 - 1,
+                        "n_max": 0,
+                        "replicates_min": None,
+                        "posterior_draws_min": None,
+                        "unidentified_mass_max": 0.0,
+                        "bound": 0,
+                    },
                 }
             mine = acc[key]
             if mine["level"] != state["level"]:
@@ -180,13 +237,17 @@ def merge(prior: dict[str, dict] | None, shards: list[tuple[int, int, dict[str, 
                 mine[field] += state[field]
             if "overlap_refusals" in state:
                 if start != 0 and "overlap_refusals" not in mine:
-                    raise ShardError(f"{key}: coverage denominator changed between shards")
+                    raise ShardError(
+                        f"{key}: coverage denominator changed between shards"
+                    )
                 refused = state["overlap_refusals"]
                 if type(refused) is not int or refused < 0:
                     raise ShardError(f"{key}: invalid overlap refusal count")
                 mine["overlap_refusals"] = mine.get("overlap_refusals", 0) + refused
             elif "overlap_refusals" in mine:
-                raise ShardError(f"{key}: conditional coverage shard omitted overlap refusals")
+                raise ShardError(
+                    f"{key}: conditional coverage shard omitted overlap refusals"
+                )
             length_sum = mine["length_sum"]
             for length in state.get("lengths", ()):
                 length_sum += length  # replicate order, as a single run adds them
@@ -210,4 +271,6 @@ def write_states(path: Path, states: dict[str, dict]) -> None:
         if state.get("decision_context") is None:
             state.pop("decision_context", None)
         lines.append(json.dumps(state, sort_keys=True))
-    path.write_text("".join(line + "\n" for line in lines), encoding="utf-8", newline="\n")
+    path.write_text(
+        "".join(line + "\n" for line in lines), encoding="utf-8", newline="\n"
+    )

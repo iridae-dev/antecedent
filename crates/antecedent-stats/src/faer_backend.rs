@@ -828,8 +828,7 @@ impl FactorScratch {
         let child = if let Some(root) = self.root.as_ref() {
             scope.admit_scratch(root, required).map_err(backend_error)?
         } else if let Some(admitted) = antecedent_core::numerical_admission::acquire(bytes) {
-            admitted
-                .map_err(|error| StatsError::Backend(format!("faer scratch admission: {error}")))?
+            admitted.map_err(StatsError::Admission)?
         } else {
             let context = antecedent_core::ExecutionContext::for_tests(0)
                 .with_admission(antecedent_core::execution::AdmissionPool::fixed(0, bytes));

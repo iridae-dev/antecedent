@@ -28,9 +28,20 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -52,9 +63,13 @@ from _repo import parse_toml
 CAPABILITY_RECORDS = "assurance/support/capability_records.toml"
 COMPILED_PATH = "assurance/support/compiled_path.toml"
 PYTHON_PACKAGE = "antecedent"
-_CALL = re.compile(r"(\.\s*)?(?:\b([A-Z]\w*)\s*::\s*)?\b([a-z_]\w*)\s*(?:::\s*<[^>]*>\s*)?\(")
+_CALL = re.compile(
+    r"(\.\s*)?(?:\b([A-Z]\w*)\s*::\s*)?\b([a-z_]\w*)\s*(?:::\s*<[^>]*>\s*)?\("
+)
 _SIGNATURE = re.compile(
-    r"\bfn\s+(\w+)\s*(?:<[^{;]*?>)?\s*\([^{;]*?\)\s*->\s*([^{;]*?)\s*(?:where[^{;]*)?\{", re.S)
+    r"\bfn\s+(\w+)\s*(?:<[^{;]*?>)?\s*\([^{;]*?\)\s*->\s*([^{;]*?)\s*(?:where[^{;]*)?\{",
+    re.S,
+)
 _IMPL = re.compile(r"^\s*impl\b([^{;]*)\{", re.M)
 _SELF_HANDLE_CALL = re.compile(r"\bself\.\w+\.(\w+)\s*\(")
 
@@ -78,9 +93,15 @@ class Code:
     route_units: dict[str, set[tuple[str, str]]]
     capabilities: set[str]
     crates: set[str]
-    python: dict[str, set[str]] = field(default_factory=dict)  # python key -> native names
-    bindings: dict[str, str] = field(default_factory=dict)  # native name -> binding body
-    returns: dict[str, set[str]] = field(default_factory=dict)  # Rust fn name -> types returned
+    python: dict[str, set[str]] = field(
+        default_factory=dict
+    )  # python key -> native names
+    bindings: dict[str, str] = field(
+        default_factory=dict
+    )  # native name -> binding body
+    returns: dict[str, set[str]] = field(
+        default_factory=dict
+    )  # Rust fn name -> types returned
 
 
 @dataclass(frozen=True)
@@ -137,7 +158,9 @@ def narrow(entry: Entry, owners: dict[tuple[str, str], set[str]]) -> Entry:
     if entry.owner and len(entry.targets) > 1:
         kept = entry.targets & owners.get((entry.crate, entry.owner), set())
         if kept:
-            return Entry(entry.crate, entry.module, entry.owner, entry.name, frozenset(kept))
+            return Entry(
+                entry.crate, entry.module, entry.owner, entry.name, frozenset(kept)
+            )
     return entry
 
 
@@ -157,7 +180,11 @@ def rust_matches(name: str, code: Code) -> list[Entry]:
         return []
     owner = parts[-2] if len(parts) > 2 and parts[-2][:1].isupper() else None
     module = "::".join(parts[:-2] if owner else parts[:-1])
-    found = [e for e in code.entries if e.crate == parts[0] and e.name == parts[-1] and e.owner == owner]
+    found = [
+        e
+        for e in code.entries
+        if e.crate == parts[0] and e.name == parts[-1] and e.owner == owner
+    ]
     if owner is None:
         found = [e for e in found if e.module == module] or found
     return found
@@ -172,7 +199,10 @@ def python_natives(name: str, code: Code) -> set[str] | None:
     for split in range(len(parts) - 1, 0, -1):
         module, qualname = parts[1:split], ".".join(parts[split:])
         stem = "/".join(module)
-        for rel in (f"python/{PYTHON_PACKAGE}/{stem}.py", f"python/{PYTHON_PACKAGE}/{stem}/__init__.py"):
+        for rel in (
+            f"python/{PYTHON_PACKAGE}/{stem}.py",
+            f"python/{PYTHON_PACKAGE}/{stem}/__init__.py",
+        ):
             key = f"{rel}::{qualname}"
             if key in code.python:
                 return code.python[key]
@@ -192,7 +222,11 @@ def binding_targets(body: str, code: Code) -> set[str]:
             methods.add((None, name))
         else:
             free.add(name)
-    returned = set().union(*(code.returns.get(name, set()) for name in free)) if free else set()
+    returned = (
+        set().union(*(code.returns.get(name, set()) for name in free))
+        if free
+        else set()
+    )
     owners = owner_targets(code.entries)
     entries = [narrow(e, owners) for e in code.entries]
     targets: set[str] = set()
@@ -201,8 +235,13 @@ def binding_targets(body: str, code: Code) -> set[str]:
         if candidates and len({e.targets for e in candidates}) == 1:
             targets |= candidates[0].targets
     for owner, name in methods:
-        candidates = [e for e in entries if e.owner is not None and e.name == name
-                      and (owner is None or e.owner == owner)]
+        candidates = [
+            e
+            for e in entries
+            if e.owner is not None
+            and e.name == name
+            and (owner is None or e.owner == owner)
+        ]
         kept = [e for e in candidates if e.owner in returned] or candidates
         if kept and len({e.owner for e in kept}) == 1:
             targets |= set().union(*(e.targets for e in kept))
@@ -218,8 +257,16 @@ def resolve(record: str, route: str, lowered: set[str], code: Code) -> Resolutio
         targets = set().union(*(e.targets for e in rust))
         units = units_of(targets, code)
         via = "classified Rust entry " + ", ".join(
-            sorted({f"{e.crate}::{e.owner + '::' if e.owner else ''}{e.name}" for e in rust}))
-        return Resolution(record, route, False, tuple(sorted(targets)), tuple(sorted(units)), via)
+            sorted(
+                {
+                    f"{e.crate}::{e.owner + '::' if e.owner else ''}{e.name}"
+                    for e in rust
+                }
+            )
+        )
+        return Resolution(
+            record, route, False, tuple(sorted(targets)), tuple(sorted(units)), via
+        )
     natives = python_natives(route, code)
     if natives is not None:
         targets = set()
@@ -227,20 +274,43 @@ def resolve(record: str, route: str, lowered: set[str], code: Code) -> Resolutio
             if native in code.bindings:
                 targets |= binding_targets(code.bindings[native], code)
         units = units_of(targets, code)
-        via = ("Python binding " + ", ".join(sorted(natives))) if natives else "Python function with no native call"
-        return Resolution(record, route, False, tuple(sorted(targets)), tuple(sorted(units)), via)
-    return Resolution(record, route, False, (), (), "names no classified Rust entry or Python function")
+        via = (
+            ("Python binding " + ", ".join(sorted(natives)))
+            if natives
+            else "Python function with no native call"
+        )
+        return Resolution(
+            record, route, False, tuple(sorted(targets)), tuple(sorted(units)), via
+        )
+    return Resolution(
+        record,
+        route,
+        False,
+        (),
+        (),
+        "names no classified Rust entry or Python function",
+    )
 
 
-def resolve_all(capability: list[dict], lowered: set[str], code: Code) -> list[Resolution]:
-    return [resolve(str(rec["id"]), str(route.get("name", "")), lowered, code)
-            for rec, route in interval_routes(capability)]
+def resolve_all(
+    capability: list[dict], lowered: set[str], code: Code
+) -> list[Resolution]:
+    return [
+        resolve(str(rec["id"]), str(route.get("name", "")), lowered, code)
+        for rec, route in interval_routes(capability)
+    ]
 
 
-def unresolved_interval_routes(capability: list[dict], lowered: set[str], code: Code) -> list[str]:
+def unresolved_interval_routes(
+    capability: list[dict], lowered: set[str], code: Code
+) -> list[str]:
     """`<record>/<route>` of every interval route that neither belongs to a lowered unit nor
     resolves to the lowered unit that produces it."""
-    return [f"{row.record}/{row.route}" for row in resolve_all(capability, lowered, code) if not row.resolved]
+    return [
+        f"{row.record}/{row.route}"
+        for row in resolve_all(capability, lowered, code)
+        if not row.resolved
+    ]
 
 
 # ---------------------------------------------------------------- reading the checkout
@@ -274,18 +344,24 @@ def _publisher_entries(root: Path) -> list[Entry]:
         by_file[publisher.path, publisher.name] |= publisher.routes
     out = []
     for (path, name), routes in by_file.items():
-        text = rust_items(path)[0].skeleton  # strings and comments blanked, offsets kept
+        text = rust_items(path)[
+            0
+        ].skeleton  # strings and comments blanked, offsets kept
         module = module_of(root, path)
         impls = [(m.start(), _owner(m.group(1))) for m in _IMPL.finditer(text)]
         owners = set()
         for match in re.finditer(rf"\bfn\s+{re.escape(name)}\b", text):
             owners.add(_enclosing_impl(text, impls, match.start()))
         for owner in owners or {None}:
-            out.append(Entry(module.split("::", 1)[0], module, owner, name, frozenset(routes)))
+            out.append(
+                Entry(module.split("::", 1)[0], module, owner, name, frozenset(routes))
+            )
     return out
 
 
-def _manifest_entries(root: Path, route_units: dict, capabilities: set[str]) -> list[Entry]:
+def _manifest_entries(
+    root: Path, route_units: dict, capabilities: set[str]
+) -> list[Entry]:
     from surfaces import _resolve_unit
 
     manifest = parse_toml(read_text(root / COMPILED_PATH))
@@ -294,7 +370,9 @@ def _manifest_entries(root: Path, route_units: dict, capabilities: set[str]) -> 
     for row in manifest.get("row", []):
         if row.get("disposition") not in ("owner", "forwarder"):
             continue
-        targets = frozenset(_resolve_unit(row.get("unit", ""), rows, route_units, capabilities))
+        targets = frozenset(
+            _resolve_unit(row.get("unit", ""), rows, route_units, capabilities)
+        )
         if targets:
             out.append(_path_entry(row["path"], targets))
     return out
@@ -324,20 +402,32 @@ def _python_natives(root: Path, exposed: dict[str, str]) -> dict[str, set[str]]:
                 continue
             held = set()
             for child in ast.walk(node):
-                if (isinstance(child, ast.Attribute) and isinstance(child.value, ast.Name)
-                        and child.value.id in modules and child.attr in methods_of):
+                if (
+                    isinstance(child, ast.Attribute)
+                    and isinstance(child.value, ast.Name)
+                    and child.value.id in modules
+                    and child.attr in methods_of
+                ):
                     held.add(child.attr)
-                elif isinstance(child, ast.Name) and aliases.get(child.id) in methods_of:
+                elif (
+                    isinstance(child, ast.Name) and aliases.get(child.id) in methods_of
+                ):
                     held.add(aliases[child.id])
             if not held:
                 continue
             for member in node.body:
-                if not isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef)) or member.name.startswith("_"):
+                if not isinstance(
+                    member, (ast.FunctionDef, ast.AsyncFunctionDef)
+                ) or member.name.startswith("_"):
                     continue
                 called = set(_SELF_HANDLE_CALL.findall(ast.unparse(member)))
-                natives = {f"{cls}.{m}" for cls in held for m in called if m in methods_of[cls]}
+                natives = {
+                    f"{cls}.{m}" for cls in held for m in called if m in methods_of[cls]
+                }
                 if natives:
-                    out.setdefault(f"{rel}::{node.name}.{member.name}", set()).update(natives)
+                    out.setdefault(f"{rel}::{node.name}.{member.name}", set()).update(
+                        natives
+                    )
     return out
 
 
@@ -358,9 +448,23 @@ def load_code(root: Path = ROOT) -> Code:
     routes, capabilities = route_units(root)
     entries = _manifest_entries(root, routes, capabilities) + _publisher_entries(root)
     bodies, exposed, _ = gate._rust_functions(root)
-    bindings = {python: bodies[rust] for python, rust in exposed.items() if rust in bodies}
-    crates = {path.name.replace("-", "_") for path in (root / "crates").iterdir() if path.is_dir()}
-    return Code(entries, routes, capabilities, crates, _python_natives(root, exposed), bindings, _returns(root))
+    bindings = {
+        python: bodies[rust] for python, rust in exposed.items() if rust in bodies
+    }
+    crates = {
+        path.name.replace("-", "_")
+        for path in (root / "crates").iterdir()
+        if path.is_dir()
+    }
+    return Code(
+        entries,
+        routes,
+        capabilities,
+        crates,
+        _python_natives(root, exposed),
+        bindings,
+        _returns(root),
+    )
 
 
 def load_capability(root: Path = ROOT) -> list[dict]:
@@ -370,16 +474,24 @@ def load_capability(root: Path = ROOT) -> list[dict]:
 def checkout_resolutions(root: Path = ROOT) -> list[Resolution]:
     import derived_units
 
-    return resolve_all(load_capability(root), derived_units.lowered(root), load_code(root))
+    return resolve_all(
+        load_capability(root), derived_units.lowered(root), load_code(root)
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     rows = [row for row in checkout_resolutions() if not row.lowered]
     if args.json:
-        json.dump([{**row.__dict__, "resolved": row.resolved} for row in rows], sys.stdout, indent=2)
+        json.dump(
+            [{**row.__dict__, "resolved": row.resolved} for row in rows],
+            sys.stdout,
+            indent=2,
+        )
         print()
     else:
         for row in rows:
@@ -387,7 +499,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{state}: {row.record} / {row.route}")
             print(f"    via {row.via}")
             if row.targets:
-                print(f"    targets {', '.join(row.targets)}; {len(row.units)} lowered unit(s)")
+                print(
+                    f"    targets {', '.join(row.targets)}; {len(row.units)} lowered unit(s)"
+                )
     return 0
 
 

@@ -176,6 +176,14 @@ pub enum JointLawPropagationArtifactError {
 
 impl From<IoError> for JointLawPropagationArtifactError {
     fn from(error: IoError) -> Self {
+        // A cancelled admission is an interruption, never a verdict on the bytes.
+        if matches!(
+            error,
+            IoError::Admission(antecedent_core::execution::AdmissionError::Cancelled)
+                | IoError::StreamCancelled
+        ) {
+            return Self::Cancelled;
+        }
         Self::Decode(error.to_string())
     }
 }

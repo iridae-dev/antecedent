@@ -9,9 +9,20 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -62,7 +73,9 @@ def validate(receipt: dict, groups: list[dict], domain: str | None = None) -> No
         receipt.get("original_family") != expected_family
         or decision.digest(groups) != ROSTER_DIGEST
     ):
-        raise ValueError("cumulative allocation changed the original roster or risk budget")
+        raise ValueError(
+            "cumulative allocation changed the original roster or risk budget"
+        )
     group = [row for row in groups if row["label"] == GROUP]
     if len(group) != 1 or receipt.get("group") != group[0]:
         raise ValueError("hypothesis slots have a different group owner")
@@ -88,7 +101,9 @@ def validate(receipt: dict, groups: list[dict], domain: str | None = None) -> No
             "look_weight": 0.25,
         }
         if hc3:
-            expected["method_source_commit"] = "ee9233f144eb495979f83ca0ae35070cf824a31e"
+            expected["method_source_commit"] = (
+                "ee9233f144eb495979f83ca0ae35070cf824a31e"
+            )
         else:
             expected["measured_source"] = ORIGINAL_SOURCE
             hashes = row.get("raw_log_sha256_by_point", {})
@@ -99,21 +114,31 @@ def validate(receipt: dict, groups: list[dict], domain: str | None = None) -> No
                 raise ValueError("spent protocol2 lacks all original raw-log receipts")
             expected["raw_log_sha256_by_point"] = hashes
         if row != expected:
-            raise ValueError("hypothesis slot was reused or its identity/look/risk changed")
+            raise ValueError(
+                "hypothesis slot was reused or its identity/look/risk changed"
+            )
     extension = receipt.get("pag_trial_shift_extension")
     if extension is not None and extension != PAG_EXTENSION:
-        raise ValueError("PAG cumulative slot identity, original spending or planned look changed")
+        raise ValueError(
+            "PAG cumulative slot identity, original spending or planned look changed"
+        )
     if domain == decision.PAG_DOMAIN and extension != PAG_EXTENSION:
-        raise ValueError("PAG domain requires its prospective cumulative slot allocation")
+        raise ValueError(
+            "PAG domain requires its prospective cumulative slot allocation"
+        )
     if extension is not None and extension["group"] not in groups:
         raise ValueError("PAG slot is not owned by the original complete roster")
     confidence_set = receipt.get("pag_confidence_set_extension")
     if confidence_set is not None and confidence_set != PAG_CONFIDENCE_SET_EXTENSION:
-        raise ValueError("PAG confidence-set slot identity or cumulative spending changed")
+        raise ValueError(
+            "PAG confidence-set slot identity or cumulative spending changed"
+        )
     if domain == decision.PAG_CONFIDENCE_SET_DOMAIN and (
         extension != PAG_EXTENSION or confidence_set != PAG_CONFIDENCE_SET_EXTENSION
     ):
-        raise ValueError("PAG confidence-set domain requires all cumulative slot allocations")
+        raise ValueError(
+            "PAG confidence-set domain requires all cumulative slot allocations"
+        )
     # Each slot reserves the original (retained protocol) look weights (.5+.25+.25=1), not a new alpha.
     # Two distinct slots per grid are below the original 256-cell allowance.
     if len({row["slot"] for row in rows}) != len(rows) or len(rows) > 256:

@@ -1,9 +1,19 @@
-
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+_assurance_root = (
+    _assurance_here.parents[2]
+    if _assurance_here.parent.name in {"measurement", "verification", "identity"}
+    else _assurance_here.parents[1]
+)
+for _assurance_rel in (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+):
     _assurance_entry = str(_assurance_root / _assurance_rel)
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
@@ -28,7 +38,9 @@ class DecisionLogTests(unittest.TestCase):
             {"groups": self.roster, "validation_domain": decision.LEGACY_DOMAIN}
         )
 
-    def write(self, name="suite__test.p0.log", planned=400, covered=380, record=True, skip=0):
+    def write(
+        self, name="suite__test.p0.log", planned=400, covered=380, record=True, skip=0
+    ):
         log = self.root / name
         value = decision.evaluate(self.config, planned, planned, covered, 0.95, False)
         row = {
@@ -82,16 +94,26 @@ class DecisionLogTests(unittest.TestCase):
         return log
 
     def audit(self, logs):
-        return audit_logs(logs, self.sha, expected_config=self.config, roster=self.roster)
+        return audit_logs(
+            logs, self.sha, expected_config=self.config, roster=self.roster
+        )
 
     def test_exact_comparison_must_match_the_frozen_source_and_grid(self):
         record = {
-            "id": "record", "role": "exact_fixture", "interval_method": "none",
-            "replicates": 1, "bound_replicates": 1, "observed": 1.0, "mcse": 0.0,
-            "boundary": False, "prefix_digests": {"1": "a" * 32},
-            "measured_at": self.sha, "grid_point": 0,
+            "id": "record",
+            "role": "exact_fixture",
+            "interval_method": "none",
+            "replicates": 1,
+            "bound_replicates": 1,
+            "observed": 1.0,
+            "mcse": 0.0,
+            "boundary": False,
+            "prefix_digests": {"1": "a" * 32},
+            "measured_at": self.sha,
+            "grid_point": 0,
         }
         log = self.root / "suite__test.p0.log"
+
         def write(row):
             log.write_text(
                 f"measurement-measured-at {self.sha}\n"
@@ -99,6 +121,7 @@ class DecisionLogTests(unittest.TestCase):
                 f"measurement-record {json.dumps(row)}\n",
                 encoding="utf-8",
             )
+
         write(record)
         self.assertEqual(self.audit([log]), {log.name: []})
         for change in ({"grid_point": 1}, {"measured_at": "b" * 40}):
@@ -106,7 +129,9 @@ class DecisionLogTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "record source/grid differs"):
                 self.audit([log])
 
-    def test_followup_receipt_cannot_collect_another_construction_or_recordless_cell(self):
+    def test_followup_receipt_cannot_collect_another_construction_or_recordless_cell(
+        self,
+    ):
         import measurement_family as family
 
         self.roster = json.loads(
@@ -115,7 +140,10 @@ class DecisionLogTests(unittest.TestCase):
             )
         )["groups"]
         self.config = decision.config_for_manifest(
-            {"groups": self.roster, "validation_domain": decision.PAG_CONFIDENCE_SET_DOMAIN}
+            {
+                "groups": self.roster,
+                "validation_domain": decision.PAG_CONFIDENCE_SET_DOMAIN,
+            }
         )
         label, construction = family.followup_allocation(self.config)
         stem = label.translate(str.maketrans(" /:", "___"))
@@ -165,7 +193,9 @@ class DecisionLogTests(unittest.TestCase):
 
     def test_all_looks_and_recordless_decisions_audited(self):
         first = self.write(record=False, skip=2)
-        second = self.write("suite__test.p0.recheck.log", planned=2000, covered=1900, record=False)
+        second = self.write(
+            "suite__test.p0.recheck.log", planned=2000, covered=1900, record=False
+        )
         self.assertEqual(len(self.audit([first, second])), 2)
 
     def test_incompatible_intermediate_is_not_discarded(self):
@@ -221,15 +251,38 @@ class DecisionLogTests(unittest.TestCase):
             unit = ["matrix", f"query/{variant}"]
             prefix = {"400": "f" * 32}
             raw.append({**source_row, "record_id": variant})
-            records.append({**receipt, "id": variant, "result_unit": unit, "validation": variant,
-                            "bound_replicates": 400, "prefix_digests": prefix})
-            states.append({**state, "prefix_digests": prefix,
-                           "record": {"observed_units": ["\t".join(unit)], "validation": variant, "bound": 400}})
-        sidecar.write_text("".join(json.dumps(item) + "\n" for item in reversed(states)), encoding="utf-8")
+            records.append(
+                {
+                    **receipt,
+                    "id": variant,
+                    "result_unit": unit,
+                    "validation": variant,
+                    "bound_replicates": 400,
+                    "prefix_digests": prefix,
+                }
+            )
+            states.append(
+                {
+                    **state,
+                    "prefix_digests": prefix,
+                    "record": {
+                        "observed_units": ["\t".join(unit)],
+                        "validation": variant,
+                        "bound": 400,
+                    },
+                }
+            )
+        sidecar.write_text(
+            "".join(json.dumps(item) + "\n" for item in reversed(states)),
+            encoding="utf-8",
+        )
 
         def write_variants():
-            lines = [*("measurement-decision " + json.dumps(row) for row in raw),
-                     *("measurement-record " + json.dumps(row) for row in records), *stamps]
+            lines = [
+                *("measurement-decision " + json.dumps(row) for row in raw),
+                *("measurement-record " + json.dumps(row) for row in records),
+                *stamps,
+            ]
             log.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
         write_variants()
@@ -298,8 +351,14 @@ class DecisionLogTests(unittest.TestCase):
 
         scenarios = [
             ("recordless final decision and successor", recordless_final_and_successor),
-            ("qualified test request cannot disappear", qualified_test_request_cannot_disappear),
-            ("successor in the same group may arrive first", successor_in_the_same_group_may_arrive_first),
+            (
+                "qualified test request cannot disappear",
+                qualified_test_request_cannot_disappear,
+            ),
+            (
+                "successor in the same group may arrive first",
+                successor_in_the_same_group_may_arrive_first,
+            ),
         ]
         for name, scenario in scenarios:
             with self.subTest(name):
@@ -348,7 +407,9 @@ class DecisionLogTests(unittest.TestCase):
         log = self.write("suite__test.log", record=False, planned=2000, covered=1900)
         for path in (log, log.with_suffix(".tallies.jsonl")):
             path.write_text(
-                path.read_text(encoding="utf-8").replace('"grid_point": 0', '"grid_point": 1'),
+                path.read_text(encoding="utf-8").replace(
+                    '"grid_point": 0', '"grid_point": 1'
+                ),
                 encoding="utf-8",
             )
         audited = self.audit([log])

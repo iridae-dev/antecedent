@@ -1071,9 +1071,7 @@ class EvidenceLedger(ScientificResult):
         classification = json.loads(_unwrap(self._handle.revalidate_downstream()))
         return {r["result"]: r["class"] for r in classification}
 
-    def pooled_interval(
-        self, result: str, *, execution: Execution | None = None
-    ) -> dict[str, Any]:
+    def pooled_interval(self, result: str, *, execution: Execution | None = None) -> dict[str, Any]:
         """The 95% interval of a pooled result, annotated with its calibration.
 
         Fixed-effect and declared-covariance pooling report the Wald ``z`` interval; random
