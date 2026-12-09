@@ -47,9 +47,18 @@ use derivative::{
 use crate::planner::RouteDefaults;
 use antecedent_core::SupportStatus;
 
-const CONDITIONAL_PRIOR_REFUSAL: &str = "temporal conditional effect uses the isotropic conjugate prior scale; a mapped coefficient prior is not supported";
-const DERIVATIVE_PRIOR_REFUSAL: &str = "temporal derivative uses the isotropic conjugate prior scale; a mapped coefficient prior is not supported";
-const CROSS_WORLD_PRIOR_REFUSAL: &str = "temporal cross-world effect uses the isotropic conjugate prior scale; a mapped coefficient prior is not supported";
+const CONDITIONAL_PRIOR_REFUSAL: &str = concat!(
+    "reason",
+    "=prior_transfer_not_hydrated: temporal conditional effect uses the isotropic conjugate prior scale; a mapped coefficient prior is not supported"
+);
+const DERIVATIVE_PRIOR_REFUSAL: &str = concat!(
+    "reason",
+    "=prior_transfer_not_hydrated: temporal derivative uses the isotropic conjugate prior scale; a mapped coefficient prior is not supported"
+);
+const CROSS_WORLD_PRIOR_REFUSAL: &str = concat!(
+    "reason",
+    "=prior_transfer_not_hydrated: temporal cross-world effect uses the isotropic conjugate prior scale; a mapped coefficient prior is not supported"
+);
 
 /// The identified completions of one envelope whose own regression could not be fit, and the
 /// first cause. Their mass is unevaluable, not lost: it stays in the structural mixture.

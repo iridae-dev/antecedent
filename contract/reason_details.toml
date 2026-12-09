@@ -1128,6 +1128,12 @@ codes = ["quantity_semantics_mismatch"]
 meaning = "A threshold probability is requested on an observational or non-outcome coordinate."
 
 [[detail]]
+id = "analysis_mask.not_applied"
+family = "analysis_mask"
+codes = ["option_not_applicable"]
+meaning = "A route reads positional design arrays and does not apply the table analysis mask, so hidden rows would enter the estimate; select the rows explicitly and rebind the design, or remove the mask."
+
+[[detail]]
 id = "batch_retarget.cancelled"
 family = "batch_retarget"
 codes = ["cancelled_no_claim"]
@@ -1264,6 +1270,18 @@ id = "batch_retarget_posterior.non_positive_scale"
 family = "batch_retarget_posterior"
 codes = ["invalid_argument"]
 meaning = "The prior scale is not finite and positive."
+
+[[detail]]
+id = "bayesian_event_study.periods"
+family = "bayesian_event_study"
+codes = ["invalid_argument"]
+meaning = "A Bayesian event study needs a balanced panel with at least two common periods; supply the periods before and after each adoption, or use the static randomized effect for one period."
+
+[[detail]]
+id = "bayesian_synthetic_control.periods"
+family = "bayesian_synthetic_control"
+codes = ["invalid_argument"]
+meaning = "A Bayesian synthetic control needs at least two pre-periods and one post-period; supply a panel with periods before and at or after the intervention period."
 
 [[detail]]
 id = "bayesian_transport.admission_refused"
@@ -4656,6 +4674,12 @@ codes = ["design_signal_invalid"]
 meaning = "A recomputed or coherence-checked number differs from the stored one."
 
 [[detail]]
+id = "design_ranking.signal_belief_mismatch"
+family = "design_ranking"
+codes = ["invalid_argument"]
+meaning = "A candidate signal names a prior other than the belief the ranking declares."
+
+[[detail]]
 id = "design_ranking.signal_inconsistent"
 family = "design_ranking"
 codes = ["design_signal_invalid"]
@@ -6804,6 +6828,12 @@ codes = ["interface_contract_quantity_mismatch"]
 meaning = "The producer's variable or role is not the consumer's."
 
 [[detail]]
+id = "interference_posterior.unit_schema_mismatch"
+family = "interference_posterior"
+codes = ["route_not_supported"]
+meaning = "An interference query over a graph posterior binds the unit schema, so the posterior's atoms must cover exactly the unit table's variables."
+
+[[detail]]
 id = "intrinsic_influence.correlated_noise"
 family = "intrinsic_influence"
 codes = ["route_not_supported"]
@@ -7932,10 +7962,28 @@ codes = ["execution_cancelled"]
 meaning = "The transfer is cancelled before it runs."
 
 [[detail]]
+id = "mapped_posterior_transfer.coefficient_bijection"
+family = "mapped_posterior_transfer"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The source-to-target map is not a complete bijection over the target coefficients, or the baseline prior does not cover them."
+
+[[detail]]
 id = "mapped_posterior_transfer.coefficient_map"
 family = "mapped_posterior_transfer"
 codes = ["quantity_semantics_mismatch"]
-meaning = "A coefficient lacks a unique named source-to-target mapping or the mapped quantity coordinates differ."
+meaning = "A coefficient lacks a unique named source-to-target mapping."
+
+[[detail]]
+id = "mapped_posterior_transfer.coefficient_reuse"
+family = "mapped_posterior_transfer"
+codes = ["quantity_semantics_mismatch"]
+meaning = "One source or target coefficient identity appears in more than one mapped pair."
+
+[[detail]]
+id = "mapped_posterior_transfer.coordinates_differ"
+family = "mapped_posterior_transfer"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A mapped source and target coefficient differ in units, population, regime, horizon, conditioning, transform or role."
 
 [[detail]]
 id = "mapped_posterior_transfer.parameter_posterior"
@@ -7948,6 +7996,12 @@ id = "mapped_posterior_transfer.residual_variance"
 family = "mapped_posterior_transfer"
 codes = ["prior_transfer_not_hydrated"]
 meaning = "A source and target have incompatible or unverified residual-variance and likelihood semantics."
+
+[[detail]]
+id = "mapped_posterior_transfer.target_identity_required"
+family = "mapped_posterior_transfer"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The target snapshot or causal contract identifier is empty."
 
 [[detail]]
 id = "matched_case_control.absolute_risk_not_identified"
@@ -8002,6 +8056,18 @@ id = "matched_design_sensitivity.reentry"
 family = "matched_design_sensitivity"
 codes = ["public_builder_reentry"]
 meaning = "A compiled matched-design sensitivity analysis is compiled inside the lowered dispatch of another program."
+
+[[detail]]
+id = "matching_posterior.history_setting"
+family = "matching_posterior"
+codes = ["route_not_supported"]
+meaning = "A posterior of the history-matched contrast is refused: a matching rule has no likelihood; declare a Bayesian outcome model on the pre-treatment history and calendar period instead."
+
+[[detail]]
+id = "matching_posterior.static_setting"
+family = "matching_posterior"
+codes = ["route_not_supported"]
+meaning = "A posterior of the nearest-neighbor matching contrast on covariates or a propensity score is refused: a matching rule has no likelihood; declare a Bayesian outcome model on the same covariates instead."
 
 [[detail]]
 id = "measured_inference.artifact_mismatch"
@@ -9148,6 +9214,12 @@ id = "mediation_posterior.external_power_prior"
 family = "mediation_posterior"
 codes = ["route_not_supported"]
 meaning = "An external power prior is requested."
+
+[[detail]]
+id = "mediation_posterior.frequentist_multi_horizon"
+family = "mediation_posterior"
+codes = ["route_not_supported"]
+meaning = "A frequentist DBN-posterior mediation grid has more than one horizon and no joint uncertainty contract."
 
 [[detail]]
 id = "mediation_posterior.mapped_prior"
@@ -14874,6 +14946,12 @@ codes = ["sampling_weights_invalid"]
 meaning = "A declared weight is negative, NaN or infinite (the refusal names the first offending row), every weight is zero, the declaration does not cover the table's rows, no analysed row has a positive weight, or the two rows of a panel subject carry different weights."
 
 [[detail]]
+id = "sampling_weights.query_names_weight_column"
+family = "sampling_weights"
+codes = ["option_not_applicable"]
+meaning = "The table carries observation weights that this route does not read; the route reads only the weight column its query names, so name the weight column in the query and remove the table weights, or drop the weights."
+
+[[detail]]
 id = "sampling_weights.route_unsupported"
 family = "sampling_weights"
 codes = ["option_not_applicable"]
@@ -17250,6 +17328,18 @@ codes = ["route_not_supported"]
 meaning = "Factual and counterfactual histories cannot be paired by the same unit and exogenous draw (a missing, extra or duplicated unit in a world)."
 
 [[detail]]
+id = "temporal_design.dependent_series_arm_only"
+family = "temporal_design"
+codes = ["option_not_applicable"]
+meaning = "A declared dependent time series is read only by the arm designs with the mean functional; declare independent subject trajectories or a clustered panel, or ask for such an arm design."
+
+[[detail]]
+id = "temporal_design.dependent_series_no_posterior"
+family = "temporal_design"
+codes = ["option_not_applicable"]
+meaning = "A declared dependent time series has no posterior: the Bayesian bootstrap reweights independent units; ask for the frequentist Newey-West interval or declare a clustered panel."
+
+[[detail]]
 id = "temporal_interval.consumer_unavailable"
 family = "temporal_interval"
 codes = ["route_not_supported"]
@@ -19330,6 +19420,7 @@ id = "cyclic_component.not_supported"
 family = "cyclic_component"
 codes = ["not_supported"]
 meaning = "A release build refuses the connected feedback decision because its support unit is not supported."
+
 [[detail]]
 id = "z_transport_estimate.combination_atom_limit"
 family = "z_transport_estimate"
@@ -20230,3 +20321,225 @@ id = "mechanism_revision.derivation_not_current"
 family = "mechanism_revision"
 codes = ["claim_revalidation_required"]
 meaning = "A retained identification derivation was made for other premises than the composition a revision starts from; its reuse cannot be judged, so the effect is identified again."
+
+[[detail]]
+id = "analysis_result.support_unadmitted"
+family = "analysis_result"
+codes = ["invalid_argument"]
+meaning = "A rollout result states support, a calibration or a scalar interval that no support row admits."
+
+[[detail]]
+id = "analysis_result.support_count_unrecomputed"
+family = "analysis_result"
+codes = ["invalid_argument"]
+meaning = "A result states support on a count that its stored query and payload do not give when recounted."
+
+[[detail]]
+id = "analysis_result.posterior_row_unadmitted"
+family = "analysis_result"
+codes = ["invalid_argument"]
+meaning = "A design posterior states a graphless support row that does not admit it, or states one without a posterior."
+
+[[detail]]
+id = "analysis_result.support_row_unmet"
+family = "analysis_result"
+codes = ["invalid_argument"]
+meaning = "A result states a graphless support row that its stored query and section do not meet."
+
+[[detail]]
+id = "analysis_result.panel_payload_invalid"
+family = "analysis_result"
+codes = ["invalid_argument"]
+meaning = "A panel difference-in-differences payload is inconsistent with its query, or carries an interval the design does not publish."
+
+[[detail]]
+id = "analysis_result.randomized_payload_invalid"
+family = "analysis_result"
+codes = ["invalid_argument"]
+meaning = "A randomized-effect payload is inconsistent with its query, or carries an interval the design does not publish."
+
+[[detail]]
+id = "survival_effect.treatment_not_binary"
+family = "survival_effect"
+codes = ["invalid_argument"]
+meaning = "A randomized survival treatment column holds a value other than zero or one; recode it to a binary arm indicator."
+
+[[detail]]
+id = "staleness.policy_unknown_field"
+family = "staleness"
+codes = ["invalid_argument"]
+meaning = "A staleness policy document names a field the policy does not define; remove or correct the named field."
+
+[[detail]]
+id = "class_prior.completion_keys_mismatch"
+family = "class_prior"
+codes = ["invalid_argument"]
+meaning = "A caller class prior does not cover exactly the completions of the temporal class envelope: its mass count, keys or per-horizon membership differ; declare one mass for each enumerated completion."
+
+[[detail]]
+id = "temporal_class.sequence_transfer_refused"
+family = "temporal_class"
+codes = ["route_not_supported"]
+meaning = "A prior transfer on a multi-step sequence is refused on an incomplete class; use a complete class or drop the transfer."
+
+[[detail]]
+id = "temporal_class.no_evaluable_completion"
+family = "temporal_class"
+codes = ["route_not_supported"]
+meaning = "No directed completion of the class could be evaluated for the sequence; narrow the class or declare a structure with an evaluable completion."
+
+[[detail]]
+id = "survival.event_codes_invalid"
+family = "survival"
+codes = ["invalid_argument"]
+meaning = "The survival event column holds a value that is not a finite nonnegative integer within the signed 64-bit range."
+
+[[detail]]
+id = "retained_refresh.integer_count"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "A retained least-squares summary takes a weight that is not a nonnegative integer count; supply integer counts or use an estimator whose family keeps real weights."
+
+[[detail]]
+id = "retained_refresh.scatter_no_weights"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "A retained scatter summary carries no weights, so an observation with a weight other than one, or a weight change, is refused; mask the row or use an estimator whose family keeps real weights."
+
+[[detail]]
+id = "retained_refresh.block_required"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "A conjugate posterior keeps one block of rows per label, so a change must name its block with in_block."
+
+[[detail]]
+id = "retained_refresh.block_unexpected"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "Only a conjugate posterior has labelled blocks; a block-labelled change on another family is refused."
+
+[[detail]]
+id = "retained_refresh.summary_only"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "A summary-only retained result keeps no rows or replicates, so an operation that needs them is refused; reload or rebuild from the rows, or keep full reusable retention."
+
+[[detail]]
+id = "retained_refresh.disk_backed"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "A disk-backed retained result serves only reloading; an operation on the resident state is refused until the artifact is reloaded."
+
+[[detail]]
+id = "retained_refresh.not_on_disk"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "A fully resident retained result has no disk artifact to read."
+
+[[detail]]
+id = "retained_refresh.another_prepared_study"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "A retained refresh was started by another prepared study; start a new one from this study."
+
+[[detail]]
+id = "retained_refresh.family_mismatch"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "A retained refresh handle is of another summary family than the prepared study keeps; start a new retained refresh from this study."
+
+[[detail]]
+id = "retained_refresh.admission_budget"
+family = "retained_refresh"
+codes = ["execution_resource_limit"]
+meaning = "Spilling or reloading a retained result needs more bytes than the operation's admission pool holds; raise the memory limit or spill a smaller result."
+
+[[detail]]
+id = "temporal_path.nodes_not_causally_ordered"
+family = "temporal_path"
+codes = ["invalid_argument"]
+meaning = "The nodes of a temporal path-specific query are not listed in causal order, each contemporaneous node reaching the next in the graph; list them from the treatment to the outcome."
+
+[[detail]]
+id = "temporal_pag_mediation.single_horizon_only"
+family = "temporal_pag_mediation"
+codes = ["route_not_supported"]
+meaning = "Mediation under a temporal PAG reads one outcome horizon; run one study per horizon."
+
+[[detail]]
+id = "temporal_response.delayed_feedback_unavailable"
+family = "temporal_response"
+codes = ["invalid_argument"]
+meaning = "The declared feedback delay puts the first delayed input after the decision it would inform within the horizon, so the delayed outcome is not available at the decision; shorten the delay or lengthen the horizon."
+
+[[detail]]
+id = "temporal_effect.query_variables_not_in_graph"
+family = "temporal_effect"
+codes = ["invalid_argument"]
+meaning = "The treatment or the outcome of a temporal query is not a node of the declared temporal graph; declare the graph over the query variables."
+
+[[detail]]
+id = "retained_refresh.row_already_summarized"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "An observation or row identity is already in the retained summary; each observation enters once, so drop the duplicate or evict the earlier one first."
+
+[[detail]]
+id = "transport_exact.catalog_binding_mismatch"
+family = "transport_exact"
+codes = ["transport_missing_provider"]
+meaning = "An exact law's snapshot identity differs from the identity its catalog binding froze for the regime."
+
+[[detail]]
+id = "transport_exact.unknown_evidence_regime"
+family = "transport_exact"
+codes = ["transport_missing_provider"]
+meaning = "An exact law names an evidence regime and population the frozen catalog does not list."
+
+[[detail]]
+id = "interference_observational.cluster_boundary"
+family = "interference_observational"
+codes = ["invalid_argument"]
+meaning = "A network edge of an observational partial-interference design joins units of different clusters, or carries a negative or non-finite weight."
+
+[[detail]]
+id = "external_prior.no_coordinate_mapped"
+family = "external_prior"
+codes = ["quantity_semantics_mismatch"]
+meaning = "No coordinate of a named composed prior names a design column, so the prior maps onto nothing."
+
+[[detail]]
+id = "external_prior.source_lacks_design_column"
+family = "external_prior"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A conflict re-shrink needs every named source to carry a coordinate for every design column, and a source lacks one."
+
+[[detail]]
+id = "study_builder.quantile_estimator"
+family = "study_builder"
+codes = ["route_not_supported"]
+meaning = "A quantile outcome functional is declared on an estimator or query that cannot estimate quantiles."
+
+[[detail]]
+id = "study_builder.unknown_tier_conditional_effect"
+family = "study_builder"
+codes = ["route_not_supported"]
+meaning = "A conditional effect is declared under an unknown within-tier order, whose two-scenario envelope covers the average effect only."
+
+[[detail]]
+id = "study_builder.unknown_tier_single_response"
+family = "study_builder"
+codes = ["route_not_supported"]
+meaning = "A single-treatment response is declared under an unknown within-tier order, whose two-scenario envelope covers the average effect only."
+
+[[detail]]
+id = "class_conditional_grid.unidentified_mass"
+family = "class_conditional_grid"
+codes = ["route_not_supported"]
+meaning = "A class-aware conditional-effect grid is requested while some completions of the graph class are not identified."
+
+[[detail]]
+id = "multiple_imputation.no_variance_to_pool"
+family = "multiple_imputation"
+codes = ["missing_policy_not_applicable"]
+meaning = "A completed table's fit publishes no finite standard error, so the pooled answer has no variance to pool."

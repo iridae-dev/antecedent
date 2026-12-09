@@ -8,12 +8,15 @@
 use std::sync::Arc;
 
 use antecedent::prelude::ExecutionContext;
-use antecedent::{BayesianConfig, InferenceMode, PrimaryEstimate, Study, TemporalDesignEstimate};
+use antecedent::{
+    BayesianConfig, CausalError, InferenceMode, PrimaryEstimate, Study, TemporalDesignEstimate,
+};
 use antecedent_core::{
-    CausalQuery, TemporalAssignment, TemporalDesignFunctional, TemporalDesignQuery,
-    TemporalDoseTarget, VariableId,
+    CausalQuery, QueryError, TemporalAssignment, TemporalDesignFault, TemporalDesignFunctional,
+    TemporalDesignQuery, TemporalDoseTarget, VariableId,
 };
 use antecedent_data::TabularData;
+use antecedent_io::IoError;
 
 #[path = "common/retained_graphless.rs"]
 mod retained_graphless;
@@ -120,8 +123,6 @@ fn section(result: &antecedent::StudyResult) -> &TemporalDesignEstimate {
 
 /// Code of the diagnostic that states a temporal design's support row.
 const DESIGN_ROW: &str = antecedent_io::graphless_support::TEMPORAL_DESIGN_ROW_CODE;
-/// The artifact check's refusal of a stated row the stored section does not meet.
-const ROW_NOT_MET: &str = "states a graphless support row";
 
 /// A coordinate's published estimate and standard error are finite, and the standard error is
 /// not negative. Whether the estimate recovers the planted truth is a repeated-sampling claim,
@@ -213,7 +214,7 @@ fn a_tiny_admission_pool_refuses_the_posterior_and_returns_its_lease() {
         .with_admission(antecedent_core::execution::AdmissionPool::fixed(1, 64));
     let before = tiny.admission.available();
     let error = prepared.estimate(&data, &tiny).unwrap_err();
-    assert!(error.to_string().contains("admission"), "{error}");
+    assert!(matches!(error.peeled(), CausalError::Resource { .. }), "{error}");
     assert_eq!(tiny.admission.available(), before);
 }
 
@@ -227,7 +228,7 @@ fn options_the_design_does_not_read_are_refused_with_the_next_attempt() {
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(1)))
         .unwrap_err();
-    assert!(error.to_string().contains("Next attempt"), "{error}");
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
     let quantile = Study::tabular(data)
         .query(CausalQuery::TemporalDesign(two_arm_query(
             &panel,
@@ -236,7 +237,8 @@ fn options_the_design_does_not_read_are_refused_with_the_next_attempt() {
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(1)))
         .unwrap_err();
-    assert!(quantile.to_string().contains("bootstrap_replicates"), "{quantile}");
+    assert_eq!(quantile.reason_code(), Some("required_option_missing"), "{quantile}");
+    assert_eq!(quantile.detail(), Some("temporal_design.bootstrap_replicates"), "{quantile}");
 }
 
 /// A multi-arm panel at lag 0 with arm effects `0, 0.5, 1.5` and a probability row that moves
@@ -479,7 +481,8 @@ fn the_dose_targets_recover_the_curve_with_a_bias_aware_band() {
         .build()
         .and_then(|study| study.run(&ctx))
         .unwrap_err();
-    assert!(error.to_string().contains("curvature_bound"), "{error}");
+    assert_eq!(error.reason_code(), Some("required_option_missing"), "{error}");
+    assert_eq!(error.detail(), Some("temporal_design.curvature_bound_missing"), "{error}");
 }
 
 /// A two-arm panel at lag 0 whose outcome is a uniform draw plus `2` under treatment, so every
@@ -721,7 +724,7 @@ fn the_exported_artifact_carries_the_section_and_a_fresh_consumer_rejects_forger
         "forged-support",
     )
     .unwrap_err();
-    assert!(error.to_string().contains("claims no support"), "{error}");
+    assert!(matches!(error, IoError::Convert(_)), "{error}");
     let mut reversed = body.clone();
     let section = reversed.temporal_design.as_mut().unwrap();
     section.lower[0] = section.upper[0] + 1.0;
@@ -731,7 +734,7 @@ fn the_exported_artifact_carries_the_section_and_a_fresh_consumer_rejects_forger
         "forged-interval",
     )
     .unwrap_err();
-    assert!(error.to_string().contains("interval is reversed"), "{error}");
+    assert!(matches!(error, IoError::Convert(_)), "{error}");
     let mut stripped = body;
     stripped.temporal_design = None;
     let error = antecedent_io::encode_analysis_result_artifact(
@@ -740,7 +743,7 @@ fn the_exported_artifact_carries_the_section_and_a_fresh_consumer_rejects_forger
         "missing-section",
     )
     .unwrap_err();
-    assert!(error.to_string().contains("missing its section"), "{error}");
+    assert!(matches!(error, IoError::Convert(_)), "{error}");
 }
 
 /// The two-arm support row: a panel that meets its thresholds states `supported` on the retained
@@ -793,21 +796,20 @@ fn supported_two_arm_excursion_interval_round_trips_and_refuses_forgery() {
             "forged-support",
         )
         .unwrap_err()
-        .to_string()
     };
     let mut thin = body.clone();
     thin.temporal_design.as_mut().unwrap().clusters = 149;
-    assert!(refused(&thin).contains(ROW_NOT_MET));
+    assert!(matches!(refused(&thin), IoError::Convert(_)));
     let mut weak = body.clone();
     weak.temporal_design.as_mut().unwrap().minimum_probability = Some(0.3);
-    assert!(refused(&weak).contains(ROW_NOT_MET));
+    assert!(matches!(refused(&weak), IoError::Convert(_)));
     let mut other = body.clone();
     other.temporal_design.as_mut().unwrap().uncertainty = "another_method".to_owned();
-    assert!(refused(&other).contains(ROW_NOT_MET));
+    assert!(matches!(refused(&other), IoError::Convert(_)));
     // The section's own flag is never a statement: a body that sets it is refused.
     let mut flagged = body.clone();
     flagged.temporal_design.as_mut().unwrap().supported = true;
-    assert!(refused(&flagged).contains("claims no support"));
+    assert!(matches!(refused(&flagged), IoError::Convert(_)));
     // A result may state less than its row grants; it then loads as an unsupported result.
     let mut unclaimed = body;
     unclaimed.diagnostics.retain(|diagnostic| diagnostic.code != DESIGN_ROW);
@@ -911,11 +913,9 @@ fn the_observational_excursion_refuses_what_it_cannot_identify_or_resample() {
         .query(CausalQuery::TemporalDesign(query.clone()))
         .build()
         .and_then(|study| study.run(&ctx));
-    let message = missing.unwrap_err().to_string();
-    assert!(
-        message.contains("required_option_missing") && message.contains("Next attempt"),
-        "{message}"
-    );
+    let error = missing.unwrap_err();
+    assert_eq!(error.reason_code(), Some("required_option_missing"), "{error}");
+    assert_eq!(error.detail(), Some("temporal_design.bootstrap_replicates"), "{error}");
     // A treatment column that is not coded 0/1 is refused, not rounded.
     let (zeros, halves) = (vec![0.0; 240], vec![0.5; 240]);
     let wrong =
@@ -925,15 +925,18 @@ fn the_observational_excursion_refuses_what_it_cannot_identify_or_resample() {
         .bootstrap_replicates(99)
         .build()
         .and_then(|study| study.run(&ctx));
-    let message = refused.unwrap_err().to_string();
-    assert!(message.contains("must be coded exactly 0 or 1"), "{message}");
+    let error = refused.unwrap_err();
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
     // The outcome cannot also be a history column.
     let mut bad = query;
     bad.assignment = TemporalAssignment::ObservationalExcursion {
         treatment: VariableId::from_raw(1),
         history: Arc::from([VariableId::from_raw(0)]),
     };
-    assert!(bad.validate().unwrap_err().to_string().contains("must be distinct"));
+    assert_eq!(
+        bad.validate().unwrap_err(),
+        QueryError::InvalidTemporalDesign(TemporalDesignFault::ExcursionColumns)
+    );
 }
 
 /// Two periods with treatment-confounder feedback: the baseline confounder drives the first
@@ -1038,11 +1041,9 @@ fn the_observational_regime_refuses_what_it_cannot_identify_or_resample() {
         .query(CausalQuery::TemporalDesign(query.clone()))
         .build()
         .and_then(|study| study.run(&ctx));
-    let message = missing.unwrap_err().to_string();
-    assert!(
-        message.contains("required_option_missing") && message.contains("Next attempt"),
-        "{message}"
-    );
+    let error = missing.unwrap_err();
+    assert_eq!(error.reason_code(), Some("required_option_missing"), "{error}");
+    assert_eq!(error.detail(), Some("temporal_design.bootstrap_replicates"), "{error}");
     // Identical paths, paths of different length, a lag and a repeated column are invalid.
     let mut bad = query.clone();
     bad.assignment = TemporalAssignment::ObservationalRegime {
@@ -1052,7 +1053,10 @@ fn the_observational_regime_refuses_what_it_cannot_identify_or_resample() {
         reference: Arc::from([true, true]),
         method: TemporalRegimeMethod::GFormula,
     };
-    assert!(bad.validate().unwrap_err().to_string().contains("differ in some period"));
+    assert_eq!(
+        bad.validate().unwrap_err(),
+        QueryError::InvalidTemporalDesign(TemporalDesignFault::RegimeActions)
+    );
     bad.assignment = TemporalAssignment::ObservationalRegime {
         treatment: VariableId::from_raw(1),
         confounders: Arc::from([VariableId::from_raw(2)]),
@@ -1060,10 +1064,16 @@ fn the_observational_regime_refuses_what_it_cannot_identify_or_resample() {
         reference: Arc::from([true, false]),
         method: TemporalRegimeMethod::GFormula,
     };
-    assert!(bad.validate().unwrap_err().to_string().contains("differ in some period"));
+    assert_eq!(
+        bad.validate().unwrap_err(),
+        QueryError::InvalidTemporalDesign(TemporalDesignFault::RegimeActions)
+    );
     let mut lagged = query.clone();
     lagged.lag = 1;
-    assert!(lagged.validate().unwrap_err().to_string().contains("(lag 0)"));
+    assert_eq!(
+        lagged.validate().unwrap_err(),
+        QueryError::InvalidTemporalDesign(TemporalDesignFault::WholeRegimeLag)
+    );
     bad.assignment = TemporalAssignment::ObservationalRegime {
         treatment: VariableId::from_raw(1),
         confounders: Arc::from([VariableId::from_raw(0)]),
@@ -1071,7 +1081,10 @@ fn the_observational_regime_refuses_what_it_cannot_identify_or_resample() {
         reference: Arc::from([false, false]),
         method: TemporalRegimeMethod::GFormula,
     };
-    assert!(bad.validate().unwrap_err().to_string().contains("must be distinct"));
+    assert_eq!(
+        bad.validate().unwrap_err(),
+        QueryError::InvalidTemporalDesign(TemporalDesignFault::WholeRegimeColumns)
+    );
     // A path longer than the follow-up is refused at execution.
     let mut long = query;
     long.assignment = TemporalAssignment::ObservationalRegime {
@@ -1086,8 +1099,9 @@ fn the_observational_regime_refuses_what_it_cannot_identify_or_resample() {
         .bootstrap_replicates(99)
         .build()
         .and_then(|study| study.run(&ctx));
-    let message = refused.unwrap_err().to_string();
-    assert!(message.contains("each regime names one action per period"), "{message}");
+    let error = refused.unwrap_err();
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(error.detail(), Some("temporal_design.regime_actions"), "{error}");
 }
 
 /// A factorial panel: main effects `1.0` and `0.5` and an interaction `0.4`, the factors drawn
@@ -1422,9 +1436,8 @@ fn assert_support_row_round_trips_and_refuses_forgery(label: &'static str, case:
             header.variable_names.clone(),
             "forged-support",
         )
-        .unwrap_err()
-        .to_string();
-        assert!(error.contains(ROW_NOT_MET), "{label} ({what}): {error}");
+        .unwrap_err();
+        assert!(matches!(error, IoError::Convert(_)), "{label} ({what}): {error}");
     }
     // A result may state less than its row grants; it then loads as an unsupported result.
     let mut unclaimed = body;

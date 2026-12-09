@@ -34,7 +34,6 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
 
@@ -779,7 +778,7 @@ fn frequentist_temporal_pag_pulse_envelope_nominal_90_coverage() {
     });
     for (study, result) in &runs {
         let structural = result.structural_response.as_ref().expect("class mixture");
-        assert_eq!(structural.unidentified_mass, PAG_UNIDENTIFIED_MASS);
+        assert_eq!(structural.unidentified_mass.to_bits(), PAG_UNIDENTIFIED_MASS.to_bits());
         tally.record(study, result);
     }
     tally.assert();
@@ -1322,7 +1321,11 @@ fn bayesian_cpdag_class_prior_case(
     for (s, (study, result)) in runs.iter().enumerate() {
         let structural = result.structural_response.as_ref().expect("class mixture");
         assert_eq!(structural.weight_basis, StructuralWeightBasis::CallerSuppliedClassPrior);
-        assert_eq!(structural.unidentified_mass, 0.0, "both completions identify");
+        assert_eq!(
+            structural.unidentified_mass.to_bits(),
+            0.0_f64.to_bits(),
+            "both completions identify"
+        );
         tally.record(u32::try_from(s).unwrap(), study, result);
     }
     tally.assert();

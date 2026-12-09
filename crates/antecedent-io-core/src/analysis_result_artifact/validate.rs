@@ -222,8 +222,9 @@ fn validate_result_body(
             && (result.posterior_artifact.is_none()
                 || !crate::graphless_support::design_posterior_row_stated(&diagnostic.fields))
     }) {
-        return Err(IoError::Convert(
-            "a design posterior states a graphless support row that does not admit it".into(),
+        return Err(super::refusal::refuse(
+            antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_UNADMITTED,
+            "a design posterior states a graphless support row that does not admit it",
         ));
     }
     // A design section states its support row in a coded diagnostic too; the row is

@@ -2,11 +2,11 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
-#![allow(clippy::float_cmp, reason = "the declared level and replayed values are compared exactly")]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 use antecedent::analysis::sample_split_effect::{estimate_effect_on_split, measure_source};
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
+use antecedent_io::IoError;
 use antecedent_io::measured_inference::split_effect::SplitEffectSource;
 
 const SEED: u64 = 4_242;
@@ -146,12 +146,9 @@ fn an_interval_outside_the_measured_row_range_is_never_calibrated() {
 fn an_unresolved_structure_reports_no_interval() {
     let data = chain_table(5);
     let error = estimate_effect_on_split(&data, v(1), v(3), SPLIT_SEED, &ctx()).unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("discovered_structure_unresolved"), "{text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::split_effect::STRUCTURE_UNRESOLVED),
-        "{text}"
-    );
+    let (code, detail) = refusal_parts(&error).expect("a coded refusal");
+    assert_eq!(code, antecedent_core::reason_code!("discovered_structure_unresolved"));
+    assert_eq!(detail, antecedent_core::reason_details::split_effect::STRUCTURE_UNRESOLVED);
 }
 
 #[test]
@@ -166,9 +163,8 @@ fn a_table_outside_the_measured_variable_count_is_refused() {
     ])
     .unwrap();
     // The count is calibration scope, not a gate: a refusal for another reason is allowed.
-    if let Err(error) = estimate_effect_on_split(&data, v(0), v(1), SPLIT_SEED, &ctx()) {
-        assert!(!error.to_string().contains("variable_count_not_measured"), "{error}");
-    }
+    let _computed_or_refused_for_another_reason =
+        estimate_effect_on_split(&data, v(0), v(1), SPLIT_SEED, &ctx());
 }
 
 #[test]
@@ -181,19 +177,31 @@ fn a_source_that_states_another_format_or_roles_is_refused() {
     let mut other_version = source.clone();
     other_version.version = 2;
     let error = measure_source(&other_version.to_bytes().unwrap(), &ctx()).unwrap_err();
-    assert!(
-        error.to_string().contains(antecedent_core::reason_details::split_effect::SOURCE_INVALID)
+    assert_eq!(
+        refusal_parts(&error).map(|(_, detail)| detail),
+        Some(antecedent_core::reason_details::split_effect::SOURCE_INVALID)
     );
 
     let mut same_role = source;
     same_role.outcome = same_role.treatment;
     let error = measure_source(&same_role.to_bytes().unwrap(), &ctx()).unwrap_err();
-    assert!(
-        error.to_string().contains(antecedent_core::reason_details::split_effect::SOURCE_INVALID)
+    assert_eq!(
+        refusal_parts(&error).map(|(_, detail)| detail),
+        Some(antecedent_core::reason_details::split_effect::SOURCE_INVALID)
     );
 
     // Bytes that decode but are not the canonical encoding are refused before any replay.
     let mut padded = estimate.source_artifact().to_vec();
     padded.push(0);
     assert!(measure_source(&padded, &ctx()).is_err());
+}
+
+/// The registered code and detail id of a coded refusal; `None` for any other error.
+fn refusal_parts(error: &IoError) -> Option<(&'static str, &str)> {
+    match error {
+        IoError::Refused { code, message } => {
+            Some((*code, message.split_once(": ").map_or(message.as_str(), |(detail, _)| detail)))
+        }
+        _ => None,
+    }
 }

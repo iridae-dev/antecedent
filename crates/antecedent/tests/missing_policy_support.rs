@@ -3,7 +3,6 @@
 //! route (frequentist Rubin pooling and the Bayesian stacked posterior); the other routes that
 //! execute it are exercised in `missing_imputation_routes`.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with deterministic fixtures and bitwise replays"
@@ -175,9 +174,10 @@ fn run(
     builder.build()?.prepare(ctx)?.estimate(data, ctx)
 }
 
-fn refusal_text(error: &CausalError) -> String {
+/// The registered detail of a `missing_policy_not_applicable` refusal.
+fn refusal_detail(error: &CausalError) -> &str {
     assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{error}");
-    error.to_string()
+    error.detail().unwrap_or_else(|| panic!("a refusal without a registered detail: {error}"))
 }
 
 #[test]
@@ -187,20 +187,19 @@ fn unsupported_policies_are_refused_at_build_with_the_next_attempt() {
         Study::tabular(data.clone()).query(query()).graph(graph()).missing(declaration).build()
     };
     let panel = built(MissingDeclaration::new(MissingPolicy::BalancedPanel)).unwrap_err();
-    let text = refusal_text(&panel);
-    assert!(text.contains("use one of: error, complete_case, multiple_imputation"), "{text}");
-    assert!(text.contains("next attempt: declare `multiple_imputation`"), "{text}");
+    assert_eq!(
+        refusal_detail(&panel),
+        antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE
+    );
 
     let not_at_random = built(imputation(
         ImputationSpec::new().with_assumption(MissingnessAssumption::MissingNotAtRandom),
     ))
     .unwrap_err();
-    let text = refusal_text(&not_at_random);
-    assert!(
-        text.contains(antecedent_core::reason_details::multiple_imputation::NOT_AT_RANDOM),
-        "{text}"
+    assert_eq!(
+        refusal_detail(&not_at_random),
+        antecedent_core::reason_details::multiple_imputation::NOT_AT_RANDOM
     );
-    assert!(text.contains("sensitivity analysis"), "{text}");
 
     let too_few = built(imputation(ImputationSpec::new().with_imputations(1))).unwrap_err();
     assert_eq!(too_few.reason_code(), Some("invalid_argument"), "{too_few}");
@@ -212,9 +211,10 @@ fn unsupported_policies_are_refused_at_build_with_the_next_attempt() {
         .missing(imputation(ImputationSpec::new()))
         .build()
         .unwrap_err();
-    let text = refusal_text(&cross_fitted);
-    assert!(text.contains("dml"), "{text}");
-    assert!(text.contains("next attempt: declare `complete_case`"), "{text}");
+    assert_eq!(
+        refusal_detail(&cross_fitted),
+        antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE
+    );
 
     let clustered = Study::tabular(data.clone())
         .query(query())
@@ -223,10 +223,9 @@ fn unsupported_policies_are_refused_at_build_with_the_next_attempt() {
         .missing(imputation(ImputationSpec::new()))
         .build()
         .unwrap_err();
-    let text = refusal_text(&clustered);
-    assert!(
-        text.contains(antecedent_core::reason_details::multiple_imputation::CLUSTERS_REQUIRED),
-        "{text}"
+    assert_eq!(
+        refusal_detail(&clustered),
+        antecedent_core::reason_details::multiple_imputation::CLUSTERS_REQUIRED
     );
 
     // Covariates are auxiliary variables under imputation, and refused under complete case.
@@ -235,7 +234,10 @@ fn unsupported_policies_are_refused_at_build_with_the_next_attempt() {
             .with_covariates(vec![VariableId::from_raw(3)]),
     )
     .unwrap_err();
-    refusal_text(&covariates);
+    assert_eq!(
+        refusal_detail(&covariates),
+        antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE
+    );
     assert!(
         built(imputation(ImputationSpec::new()).with_covariates(vec![VariableId::from_raw(3)]))
             .is_ok()
@@ -337,5 +339,9 @@ fn a_tiny_admission_pool_refuses_the_imputation() {
         .unwrap()
         .estimate(&data, &tiny)
         .unwrap_err();
-    assert!(error.to_string().contains("admission"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::multiple_imputation::ADMISSION_REFUSED),
+        "{error}"
+    );
 }

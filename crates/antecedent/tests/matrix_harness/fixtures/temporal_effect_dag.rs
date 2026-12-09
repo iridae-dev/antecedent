@@ -222,7 +222,6 @@ fn assert_cheap_refuters(result: &StudyResult) {
         "{:?}",
         skip.fields
     );
-    assert!(skip.message.contains("per-run") && skip.message.contains("not a permanent"));
 }
 
 /// The full suite runs the falsification then the stability group to completion; the
@@ -245,7 +244,12 @@ fn assert_full_refuters(result: &StudyResult) {
         ]
     );
     assert!(
-        !result.diagnostics.iter().any(|d| d.message.contains("treatment_level_undeclared")),
+        !result.diagnostics.iter().any(|d| {
+            d.code.as_ref() == "refute.validator.failed"
+                && d.fields.iter().any(|(key, value)| {
+                    key.as_ref() == "reason" && value.contains("treatment_level_undeclared")
+                })
+        }),
         "no refuter may refuse the dose as an undeclared treatment level"
     );
     for (name, report) in names.iter().zip(result.refutations.iter()) {

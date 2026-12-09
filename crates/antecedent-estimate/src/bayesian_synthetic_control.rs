@@ -202,7 +202,7 @@ fn parse_panel(
     if pre.len() < 2 || post.is_empty() {
         return Err(crate::util::refuse(
             antecedent_core::reason_code!("invalid_argument"),
-            "bayesian_synthetic_control_periods",
+            antecedent_core::reason_details::bayesian_synthetic_control::PERIODS,
             "synthetic control requires at least two pre-periods and one post-period. Next attempt: supply a panel with at least two periods before and one at or after the intervention period, or the static randomized effect for a single-period table",
         ));
     }

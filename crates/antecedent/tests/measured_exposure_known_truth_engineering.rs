@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     reason = "integration test with planted truths and a hand-written reference"
 )]
@@ -13,7 +12,7 @@ mod common;
 
 use antecedent::StudyBuilder;
 use antecedent::measured_exposure::{
-    PreparedMeasuredExposure, consume_exposure_draws, export_exposure_draws,
+    MeasuredExposureError, PreparedMeasuredExposure, consume_exposure_draws, export_exposure_draws,
 };
 use antecedent_core::ExecutionContext;
 use common::measured_exposure_dgp::{Planted, Scenario, plant, request};
@@ -51,7 +50,7 @@ fn the_exposure_draws_export_as_a_posterior_artifact_and_read_back() {
         let study = prepared(&planted, 5);
         let draws = study.draws();
         assert_eq!(draws.draw_count, DRAWS);
-        assert!(draws.draws.iter().all(|&v| v == 0.0 || v == 1.0));
+        assert!(draws.draws.iter().all(|&v| v == 0.0 || v.to_bits() == 1.0_f64.to_bits()));
         assert!(draws.probability.iter().all(|p| (0.0..=1.0).contains(p)));
         let bytes = study.export_draws().unwrap();
         let back = consume_exposure_draws(&bytes, "x", Some(&draws.declaration_identity)).unwrap();
@@ -86,7 +85,13 @@ fn an_unidentified_error_declaration_refuses_before_any_draw() {
     let error =
         StudyBuilder::measured_exposure(&weak, planted.columns.clone(), request(4, 1), &ctx())
             .unwrap_err();
-    assert!(error.to_string().contains("youden_too_small"), "{error}");
+    let MeasuredExposureError::Measurement(refusal) = &error else {
+        panic!("expected a measurement refusal: {error:?}");
+    };
+    assert_eq!(
+        refusal.detail,
+        antecedent_core::reason_details::measurement_model::YOUDEN_TOO_SMALL
+    );
 }
 
 #[test]
@@ -113,5 +118,11 @@ fn an_outcome_specific_error_needs_a_binary_outcome() {
         &ctx(),
     )
     .unwrap_err();
-    assert!(error.to_string().contains("binary_outcome_continuous_error"), "{error}");
+    let MeasuredExposureError::Measurement(refusal) = &error else {
+        panic!("expected a measurement refusal: {error:?}");
+    };
+    assert_eq!(
+        refusal.detail,
+        antecedent_core::reason_details::measurement_model::BINARY_OUTCOME_CONTINUOUS_ERROR
+    );
 }

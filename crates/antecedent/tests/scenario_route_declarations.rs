@@ -25,11 +25,16 @@ use antecedent::{
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ChangeAttributionQuery, ConditionalEffectQuery,
     DeclaredSamplingDesign, ExecutionContext, Intervention, MediationContrast, MediationQuery,
-    ObservationAssumption, PolicyValueQuery, PopulationSelector, SurvivalFunctional, SurvivalQuery,
-    Value, VariableId,
+    ObservationAssumption, PolicyValueQuery, PopulationSelector, QueryError, RandomizedEffectFault,
+    ResamplingRule, SurvivalFunctional, SurvivalQuery, Value, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
+
+#[path = "fixtures_common/typed_query_refusal.rs"]
+mod typed_query_refusal;
+#[path = "fixtures_common/typed_sampling_refusal.rs"]
+mod typed_sampling_refusal;
 
 fn v(raw: u32) -> VariableId {
     VariableId::from_raw(raw)
@@ -672,7 +677,12 @@ fn a_randomized_survival_contrast_refuses_a_three_level_treatment_instead_of_rea
         .build()
         .and_then(|study| study.run(&ctx()))
         .expect_err("a three-level treatment was read as a binary arm");
-    assert!(error.to_string().contains("treatment must be binary zero or one"), "{error}");
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error:?}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::survival_effect::TREATMENT_NOT_BINARY),
+        "{error:?}"
+    );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -718,7 +728,13 @@ fn multi_arm_and_factorial_designs_refuse_outcome_rows_nested_in_one_assignment_
     let effect = fit.randomized_effect().unwrap().effect;
     assert!((effect - 2.0).abs() < 1e-12, "{effect}");
     let error = run(multi(units(&nested))).expect_err("nested rows were treated as independent");
-    assert!(error.to_string().contains("distinct unit identities"), "{error}");
+    assert!(
+        matches!(
+            typed_query_refusal::query_error(&error),
+            Some(QueryError::RandomizedEffectRefused(RandomizedEffectFault::MultiArmAlignment))
+        ),
+        "{error:?}"
+    );
 
     // 2x2 factorial with two rows per assignment unit.
     let outcome = [0.0, 2.0, 2.0, 4.0, 1.0, 3.0, 5.0, 7.0];
@@ -746,7 +762,15 @@ fn multi_arm_and_factorial_designs_refuse_outcome_rows_nested_in_one_assignment_
     assert!((fit.randomized_effect().unwrap().effect - 3.0).abs() < 1e-12);
     let error = run(factorial(units(&[0, 0, 1, 1, 2, 2, 3, 3])))
         .expect_err("nested rows were treated as independent");
-    assert!(error.to_string().contains("one assignment unit per row"), "{error}");
+    assert!(
+        matches!(
+            typed_query_refusal::query_error(&error),
+            Some(QueryError::RandomizedEffectRefused(
+                RandomizedEffectFault::DuplicateAssignmentUnit
+            ))
+        ),
+        "{error:?}"
+    );
 }
 
 #[test]
@@ -792,11 +816,20 @@ fn the_quantile_effect_refuses_a_third_level_and_a_declared_dependence_instead_o
     let error = run(3, None, 99).expect_err("a three-level treatment was read as a dose");
     assert_eq!(error.reason_code(), Some("treatment_level_undeclared"), "{error}");
     for design in DEPENDENT {
-        let text = run(2, Some(design), 99)
+        let refused = run(2, Some(design), 99)
             .err()
-            .unwrap_or_else(|| panic!("{design:?}: a row bootstrap under a declared dependence"))
-            .to_string();
-        assert!(text.contains("does not allow row_iid resampling"), "{design:?}: {text}");
+            .unwrap_or_else(|| panic!("{design:?}: a row bootstrap under a declared dependence"));
+        let allowed = if design == DeclaredSamplingDesign::ClusteredPanel {
+            ResamplingRule::WholeCluster
+        } else {
+            ResamplingRule::ContiguousBlock
+        };
+        typed_sampling_refusal::assert_resampling_refused(
+            &refused,
+            design,
+            ResamplingRule::RowIid,
+            allowed,
+        );
         let text = run(2, Some(design), 0)
             .err()
             .unwrap_or_else(|| panic!("{design:?}: an independent-rows error under a dependence"))

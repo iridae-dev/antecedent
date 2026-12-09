@@ -83,6 +83,7 @@ fn not_applicable(refuter: &str, reason: &str, next: &str) -> Diagnostic {
         "refute.functional.refuter_refused",
         format!("refuter `{refuter}` did not run: {reason}; next attempt: {next}"),
     )
+    .with_fields([("refuter", refuter)])
 }
 
 fn stamp(mut report: RefutationReport, program: Option<[u8; 32]>) -> RefutationReport {

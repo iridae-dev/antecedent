@@ -221,7 +221,12 @@ fn assert_mixture_shape(result: &StudyResult) {
         || {
             result.diagnostics.iter().any(|d| {
                 d.code.as_ref() == "estimate.graph_posterior.envelope"
-                    && d.message.contains("unidentified_mass=0.2")
+                    && d.fields.iter().any(|(key, value)| {
+                        key.as_ref() == "unidentified_mass"
+                            && value
+                                .parse::<f64>()
+                                .is_ok_and(|mass| (mass - WEIGHTS[2]).abs() < 1e-12)
+                    })
             })
         },
         |p| (p.unidentified_mass - WEIGHTS[2]).abs() < 1e-12,

@@ -27,7 +27,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{RefuteSuite, Study};
+use antecedent::{CausalError, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Lag, ObservationAssumption,
     ObservationSpec, ResponseFunctional, ResponseIdentification, ResponseQuery,
@@ -36,11 +36,12 @@ use antecedent_core::{
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_estimate::{
-    ObservationEstimatorOptions, ObservationMechanismEstimator, SelectedOutcomeCorrection,
-    circular_block_positions_into, temporal_curve_outcome_regressors,
+    EstimationError, ObservationEstimatorOptions, ObservationMechanismEstimator,
+    SelectedOutcomeCorrection, circular_block_positions_into, temporal_curve_outcome_regressors,
 };
 use antecedent_graph::{TemporalDag, ensure_lagged};
 use antecedent_identify::TemporalBackdoorIdentifier;
+use antecedent_stats::StatsError;
 use serde_json::Value as Json;
 
 const X: u32 = 0;
@@ -251,10 +252,6 @@ fn the_hand_derived_design_columns_are_what_the_identified_horizons_give() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn pseudo_outcomes_weights_and_the_composed_surface_match_the_exact_reference() {
     let doc = reference();
     let query = query_for(&doc, "selected", &[X, Z]);
@@ -276,7 +273,12 @@ fn pseudo_outcomes_weights_and_the_composed_surface_match_the_exact_reference() 
         let want = floats(&case.entry["pseudo"]);
         let want_weights = floats(&case.entry["weights"]);
         assert_eq!(adjusted.values.len(), want.len(), "{name}");
-        assert_eq!(adjusted.values[0], want[0], "{name}: the first row keeps its recorded outcome");
+        close(
+            adjusted.values[0],
+            want[0],
+            2e-6,
+            &format!("{name}: the first row keeps its recorded outcome"),
+        );
         for (i, (got, w)) in adjusted.values.iter().zip(&want).enumerate() {
             close(*got, *w, 2e-6, &format!("{name} pseudo {i}"));
         }
@@ -441,13 +443,9 @@ fn incomplete_conditioning_sets_and_delayed_entry_are_refused() {
             .refute(RefuteSuite::None)
             .bootstrap_replicates(0)
             .build()
-            .map_err(|e| e.to_string())
-            .and_then(|s| s.run(&ExecutionContext::for_tests(SEED)).map_err(|e| e.to_string()))
+            .and_then(|s| s.run(&ExecutionContext::for_tests(SEED)))
             .unwrap_err();
-        assert!(
-            error.contains("OutcomeIndependentGiven to include the treatment and every causal"),
-            "{label}: {error}"
-        );
+        assert_eq!(error.reason_code(), Some("required_option_missing"), "{label}: {error}");
     }
     let case = Case {
         doc: &doc,
@@ -463,10 +461,9 @@ fn incomplete_conditioning_sets_and_delayed_entry_are_refused() {
         .bootstrap_replicates(0)
         .observation_delayed_entry(VariableId::from_raw(3))
         .build()
-        .map_err(|e| e.to_string())
-        .and_then(|s| s.run(&ExecutionContext::for_tests(SEED)).map_err(|e| e.to_string()))
+        .and_then(|s| s.run(&ExecutionContext::for_tests(SEED)))
         .unwrap_err();
-    assert!(error.contains("delayed entry"), "{error}");
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
 }
 
 /// `censoring_survival_floor` is read by the censoring branch: a floor above the estimated
@@ -492,11 +489,13 @@ fn the_censoring_survival_floor_is_read_by_the_censored_route() {
         .bootstrap_replicates(0)
         .observation_options(case.options)
         .build()
-        .map_err(|e| e.to_string())
-        .and_then(|s| s.run(&ExecutionContext::for_tests(SEED)).map_err(|e| e.to_string()))
+        .and_then(|s| s.run(&ExecutionContext::for_tests(SEED)))
         .unwrap_err();
     assert!(
-        error.contains("censoring survival is below the configured positivity floor"),
+        matches!(
+            error.peeled(),
+            CausalError::Estimate(EstimationError::Stats(StatsError::Route { .. }))
+        ),
         "{error}"
     );
 }

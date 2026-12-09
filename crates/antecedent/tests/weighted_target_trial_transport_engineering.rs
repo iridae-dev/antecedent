@@ -159,7 +159,7 @@ fn the_report_carries_the_declaration_and_the_target_overlap() {
 fn a_target_without_overlap_refuses() {
     let fx = fixture(6_000, 35);
     let error = transport(&fx, &kernel_target(0.2, 7.0), false).unwrap_err();
-    assert!(error.to_string().contains("transport_target_overlap_failed"), "{error}");
+    assert_eq!(error.reason_code(), Some("transport_target_overlap_failed"), "{error}");
 }
 
 // ---------------------------------------------------------------------------
@@ -286,7 +286,7 @@ mod compiled {
         let fx = super::fixture(6_000, 37);
         let z = z_of(&fx);
         let error = study(&fx, &z, Some(declaration(0.2, 7.0))).expect_err("refused at build");
-        assert!(error.to_string().contains("transport_target_overlap_failed"), "{error}");
+        assert_eq!(error.reason_code(), Some("transport_target_overlap_failed"), "{error}");
     }
 
     #[test]

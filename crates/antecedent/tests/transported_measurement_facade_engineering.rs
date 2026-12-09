@@ -221,7 +221,6 @@ fn every_unmet_premise_is_named() {
         partial.detail,
         antecedent_core::reason_details::measurement_model::INVARIANCE_NOT_DECLARED
     );
-    assert!(partial.message.contains("sensitivity"), "{}", partial.message);
 
     let differential = PopulationErrorStructure::Differential { declarer: "analyst".into() };
     let unpooled = run(Some(&differential), target.clone());

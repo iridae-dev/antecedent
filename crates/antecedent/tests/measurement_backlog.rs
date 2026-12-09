@@ -11,10 +11,6 @@
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
 
 mod common;
 

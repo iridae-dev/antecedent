@@ -41,15 +41,13 @@ fn table() -> TabularData {
         .unwrap()
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the bounded reference fixture preserves its exact calculations and local structure"
-)]
 fn count(t: Option<f64>, m: Option<f64>, y: Option<f64>) -> f64 {
     CELLS
         .iter()
         .filter(|(tv, mv, yv, _)| {
-            t.is_none_or(|v| v == *tv) && m.is_none_or(|v| v == *mv) && y.is_none_or(|v| v == *yv)
+            t.is_none_or(|v| v.to_bits() == tv.to_bits())
+                && m.is_none_or(|v| v.to_bits() == mv.to_bits())
+                && y.is_none_or(|v| v.to_bits() == yv.to_bits())
         })
         .map(|(_, _, _, n)| *n as f64)
         .sum()
@@ -238,10 +236,6 @@ fn an_admg_decomposition_is_the_counted_total_direct_and_indirect_effect() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the bounded reference fixture preserves its exact calculations and local structure"
-)]
 fn the_bayesian_bootstrap_pairs_the_component_posteriors() {
     let ctx = ExecutionContext::for_tests(62);
     let inference = InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(400));
@@ -251,7 +245,7 @@ fn the_bayesian_bootstrap_pairs_the_component_posteriors() {
     assert_eq!(posterior.draws.n_draws, 400);
     assert!((result.effect() - counted_direct()).abs() < 0.01, "{}", result.effect());
     let diagnostic = joint(&result).expect("joint disclosure");
-    assert_eq!(field(diagnostic, "draws"), 400.0);
+    assert_eq!(field(diagnostic, "draws").to_bits(), 400.0_f64.to_bits());
     assert!((field(diagnostic, "total_mean") - counted_total()).abs() < 0.015);
     assert!((field(diagnostic, "indirect_mean") - counted_indirect()).abs() < 0.015);
     let (sd_total, sd_direct, _, _) = resampling_reference(4000, true);
@@ -306,11 +300,9 @@ fn a_confounded_treatment_outcome_pair_leaves_the_requested_effect_not_identifie
     let mut admg = latent_free();
     admg.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
     let ctx = ExecutionContext::for_tests(64);
-    let refusal = study(admg, MediationContrast::Total, InferenceMode::Frequentist, 0)
-        .run(&ctx)
-        .unwrap_err()
-        .to_string();
-    assert!(refusal.contains("effect_not_identified"), "{refusal}");
+    let refusal =
+        study(admg, MediationContrast::Total, InferenceMode::Frequentist, 0).run(&ctx).unwrap_err();
+    assert_eq!(refusal.reason_code(), Some("effect_not_identified"), "{refusal}");
 }
 
 #[test]

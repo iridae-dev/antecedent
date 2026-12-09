@@ -20,7 +20,6 @@
 
 #![allow(
     clippy::cast_precision_loss,
-    clippy::float_cmp,
     clippy::too_many_lines,
     reason = "test scaffolding builds deterministic series and compares closed-form constants"
 )]
@@ -345,7 +344,8 @@ fn oriented_class(case: &Case) -> Result<Run, String> {
             assert!(
                 grid.slices[0]
                     .identified_set
-                    .is_some_and(|set| set.lower == ate && set.upper == ate)
+                    .is_some_and(|set| set.lower.to_bits() == ate.to_bits()
+                        && set.upper.to_bits() == ate.to_bits())
             );
         }
     }))
@@ -426,9 +426,11 @@ fn fixture_posterior(
 fn has_structural_aggregation_policy(result: &StudyResult) -> bool {
     result.diagnostics.iter().any(|diagnostic| {
         diagnostic.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-            && diagnostic
-                .message
-                .contains(StructuralAggregationPolicy::SameEstimandWeightedMean.as_str())
+            && diagnostic.fields.iter().any(|(key, value)| {
+                key.as_ref() == "policy"
+                    && value.as_ref()
+                        == StructuralAggregationPolicy::SameEstimandWeightedMean.as_str()
+            })
     })
 }
 

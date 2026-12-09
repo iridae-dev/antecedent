@@ -8,11 +8,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares identical computations and indexes with small literals"
-)]
-
 use antecedent::inference::{KernelFamily, TransportKernel};
 use antecedent::{EstimatorId, RefuteSuite, Study, StudyResult, WeightedTargetDeclaration};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, StreamDomain, VariableId};

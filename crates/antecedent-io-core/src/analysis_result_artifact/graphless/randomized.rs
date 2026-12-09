@@ -777,7 +777,10 @@ pub(in crate::analysis_result_artifact) fn validate_randomized_graphless(
         || !REPLAY_ABSOLUTE_TIGHT
             .close(randomized.minimum_assignment_probability, minimum_probability)
     {
-        return Err(IoError::Convert("invalid randomized payload or fabricated interval".into()));
+        return Err(super::super::refusal::refuse(
+            antecedent_core::reason_details::analysis_result::RANDOMIZED_PAYLOAD_INVALID,
+            "invalid randomized payload or fabricated interval",
+        ));
     }
     Ok(())
 }

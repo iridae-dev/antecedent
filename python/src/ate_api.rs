@@ -483,6 +483,11 @@ pub(crate) fn ate_result_from_analysis(
             .iter()
             .map(|d| format!("{}: {}", d.code, d.message))
             .collect(),
+        diagnostic_fields: result
+            .diagnostics
+            .iter()
+            .map(|d| d.fields.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect())
+            .collect(),
         route_diagnostics: result
             .diagnostics
             .iter()

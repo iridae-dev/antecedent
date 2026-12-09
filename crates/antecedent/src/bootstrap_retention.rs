@@ -39,6 +39,22 @@ pub(crate) fn invalid(message: String) -> CausalError {
     CausalError::State(StateError::InvalidEvent(message))
 }
 
+/// An `invalid_argument` refusal that leads with the registered detail id `detail`, so
+/// [`CausalError::detail`] and [`CausalError::reason_code`] read it back.
+pub(crate) fn invalid_detail(detail: &str, message: impl std::fmt::Display) -> CausalError {
+    invalid(format!("reason=invalid_argument: {detail}: {message}"))
+}
+
+/// The registered detail of a refusal by a retention `mode`.
+pub(crate) fn retention_detail(mode: RetentionMode) -> &'static str {
+    use antecedent_core::reason_details::retained_refresh as detail;
+    match mode {
+        RetentionMode::SummaryOnly => detail::SUMMARY_ONLY,
+        RetentionMode::DiskBacked => detail::DISK_BACKED,
+        _ => detail::NOT_ON_DISK,
+    }
+}
+
 impl RetainedBootstrap {
     /// A result of `estimates` (one per successful replicate) and `failed` replicates that did
     /// not produce an estimate.
@@ -140,9 +156,13 @@ impl RetainedBootstrap {
     /// survived.
     pub fn percentile_interval(&self, level: f64) -> Result<(f64, f64), CausalError> {
         self.retention.require(RetainedOperation::RowReconstruction).map_err(|refusal| {
-            invalid(format!(
-                "{refusal}; rerun the bootstrap, or keep full reusable retention of its replicates"
-            ))
+            invalid_detail(
+                retention_detail(refusal.mode()),
+                format!(
+                    "{refusal}; rerun the bootstrap, or keep full reusable retention of its \
+                     replicates"
+                ),
+            )
         })?;
         if !(level > 0.0 && level < 1.0) {
             return Err(invalid(format!("level {level} is not in (0, 1)")));
@@ -163,7 +183,10 @@ impl RetainedBootstrap {
     /// The replicates are not retained, or the summary disagrees.
     pub fn check_against_fresh(&self) -> Result<(), CausalError> {
         self.retention.require(RetainedOperation::RefitFromRetainedRows).map_err(|refusal| {
-            invalid(format!("{refusal}; rerun the bootstrap to compare against its replicates"))
+            invalid_detail(
+                retention_detail(refusal.mode()),
+                format!("{refusal}; rerun the bootstrap to compare against its replicates"),
+            )
         })?;
         let fresh = Self::from_replicates(self.estimates.clone(), self.failed)?;
         if fresh.count != self.count
@@ -223,7 +246,9 @@ impl Spillable for RetainedBootstrap {
     fn encode(&self) -> Result<Vec<u8>, StateError> {
         self.retention.require(RetainedOperation::RowReconstruction).map_err(|refusal| {
             StateError::InvalidEvent(format!(
-                "{refusal}; rerun the bootstrap, or keep full reusable retention of its replicates"
+                "reason=invalid_argument: {}: {refusal}; rerun the bootstrap, or keep full \
+                 reusable retention of its replicates",
+                retention_detail(refusal.mode())
             ))
         })?;
         let mut encoder = SpillEncoder::new();
@@ -281,7 +306,7 @@ impl SpilledBootstrap {
     /// # Errors
     /// The disk-backed mode cannot serve `operation`.
     pub fn require(&self, operation: RetainedOperation) -> Result<(), CausalError> {
-        Ok(self.handle.require(operation)?)
+        disk_backed_require(&self.handle, operation)
     }
 
     /// Read the artifact back as the resident result, after admitting its frame against the
@@ -293,4 +318,17 @@ impl SpilledBootstrap {
     pub fn reload(&self, ctx: &ExecutionContext) -> Result<RetainedBootstrap, CausalError> {
         reload_admitted(ctx, &self.handle)
     }
+}
+
+/// Refuse `operation` on a spilled handle with the registered disk-backed detail.
+pub(crate) fn disk_backed_require(
+    handle: &SpillHandle,
+    operation: RetainedOperation,
+) -> Result<(), CausalError> {
+    handle.require(operation).map_err(|error| match error {
+        StateError::InvalidEvent(message) => {
+            invalid_detail(antecedent_core::reason_details::retained_refresh::DISK_BACKED, message)
+        }
+        other => CausalError::State(other),
+    })
 }

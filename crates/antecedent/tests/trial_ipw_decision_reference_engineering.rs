@@ -1,11 +1,7 @@
 //! Engineering tests of the surface `trial_ipw_decision_reference.rs` covers. `trial_ipw_decision_reference.rs` keeps the
 //! registered verification assertions and measurement tests of that surface.
 //!
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "fixtures index a few dozen rows, and supplied draws and outcomes are compared exactly"
-)]
+#![allow(clippy::cast_possible_truncation, reason = "fixtures index a few dozen rows")]
 
 use std::sync::Arc;
 

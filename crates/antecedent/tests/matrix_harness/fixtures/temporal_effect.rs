@@ -19,7 +19,6 @@
 
 #![allow(
     clippy::cast_precision_loss,
-    clippy::float_cmp,
     clippy::too_many_lines,
     reason = "test scaffolding builds deterministic series and compares closed-form constants"
 )]

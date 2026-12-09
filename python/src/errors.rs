@@ -285,6 +285,19 @@ pub(crate) fn with_reason_code(err: PyErr, code: &str) -> PyErr {
     })
 }
 
+/// Attach the registered detail id a refusal carries (`detail`).
+///
+/// Additive: set only when the refusal names one, so every other exception reads the
+/// `detail = None` class default registered with the errors.
+pub(crate) fn with_detail(err: PyErr, detail: Option<&str>) -> PyErr {
+    if let Some(detail) = detail {
+        Python::attach(|py| {
+            let _ = err.value(py).setattr("detail", detail);
+        });
+    }
+    err
+}
+
 /// Attach a refusal's structured `remedy` (what the caller can change to proceed).
 ///
 /// Additive: set only when the refusal names one, so every other exception reads the
@@ -554,9 +567,11 @@ impl IntoCausalPyErr for RustCausalError {
         let code = reason_code_of(&self);
         let failure = callback_failure_of(&self).cloned();
         let remedy = self.remedy().map(str::to_owned);
+        let detail = self.detail().map(str::to_owned);
         let fields = self.refusal_fields().map(std::borrow::Cow::into_owned);
         let routes = self.route_diagnostics();
         let err = with_remedy(uncoded_py_err(self), remedy.as_deref());
+        let err = with_detail(err, detail.as_deref());
         let err = preflight_api::with_refusal_fields(err, fields.as_ref());
         let err = with_route_diagnostics(err, &routes);
         let err = match &failure {

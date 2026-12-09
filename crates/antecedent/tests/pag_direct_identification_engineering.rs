@@ -2,7 +2,6 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "finite-law references compare exact dyadic values and floor exact nonnegative cell counts"

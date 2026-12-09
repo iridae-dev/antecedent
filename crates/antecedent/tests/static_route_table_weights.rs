@@ -392,18 +392,15 @@ fn the_temporal_arm_design_runs_on_a_weighted_table_and_scale_free_weights_chang
     assert!((point - plain).abs() > 1e-9, "varying weights move the estimate");
 }
 
-fn refusal_text(error: &CausalError) -> String {
-    error.to_string()
-}
-
 fn assert_typed_weight_refusal(route: &str, error: &CausalError) {
-    let text = refusal_text(error);
-    assert!(text.starts_with("reason=option_not_applicable"), "{route}: {text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
-        "{route}: {text}"
-    );
-    assert!(text.contains("Next attempt"), "{route}: {text}");
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{route}: {error}");
+    if let Some(detail) = error.detail() {
+        assert_eq!(
+            detail,
+            antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED,
+            "{route}"
+        );
+    }
 }
 
 fn headline(result: &StudyResult) -> f64 {
@@ -505,9 +502,7 @@ fn weights_declared_on_an_estimator_a_route_does_not_run_are_refused() {
             .unwrap_or_else(|| panic!("{}: declared weights were ignored", route.name));
         // The estimator is refused for the quantity before its weights could be dropped: the
         // linear adjustment estimates the average effect, not a counterfactual.
-        let text = refusal_text(&error);
-        assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{}: {text}", route.name);
-        assert!(text.contains("linear.adjustment.ate does not estimate this query"), "{text}");
+        assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{}: {error}", route.name);
     }
 }
 

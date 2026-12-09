@@ -160,7 +160,9 @@ pub fn estimate_observational_exposure(
         if neighbors.iter().any(|&(source, weight)| {
             spec.clusters[source] != spec.clusters[unit] || !weight.is_finite() || weight < 0.0
         }) {
-            return Err(EstimationError::unsupported(
+            return Err(EstimationError::refused_detail(
+                antecedent_core::reason_code!("invalid_argument"),
+                antecedent_core::reason_details::interference_observational::CLUSTER_BOUNDARY,
                 "partial-interference assumption violated: network edge crosses cluster boundary",
             ));
         }

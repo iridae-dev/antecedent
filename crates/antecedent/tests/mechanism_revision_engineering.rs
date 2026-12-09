@@ -501,17 +501,12 @@ fn a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_struct
         &other,
     )
     .unwrap_err();
-    assert!(
-        format!("{refused:?}")
-            .contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL),
-        "{refused:?}"
-    );
+    assert_eq!(refused.code(), "external_binding_mismatch", "{refused:?}");
 }
 
 #[test]
 fn consume_mechanism_revision_artifact_expecting_binds_before_reading() {
     use antecedent_io_core::RetainedArtifactIdentity;
-    use antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL;
     let bytes = b"not an artifact".to_vec();
     let retained = RetainedArtifactIdentity::of_bytes(&bytes);
     // The retained bytes pass the binding and reach the decoder, which refuses them as
@@ -519,11 +514,11 @@ fn consume_mechanism_revision_artifact_expecting_binds_before_reading() {
     let admitted =
         consume_mechanism_revision_artifact_expecting(&bytes, None, None, &ctx(), &retained)
             .unwrap_err();
-    assert!(!format!("{admitted:?}").contains(RETAINED_ARTIFACT_REFUSAL), "{admitted:?}");
+    assert_ne!(admitted.code(), "external_binding_mismatch", "{admitted:?}");
     let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
     let refused = consume_mechanism_revision_artifact_expecting(&bytes, None, None, &ctx(), &other)
         .unwrap_err();
-    assert!(format!("{refused:?}").contains(RETAINED_ARTIFACT_REFUSAL), "{refused:?}");
+    assert_eq!(refused.code(), "external_binding_mismatch", "{refused:?}");
 }
 
 fn with_uncertainty(
@@ -1054,8 +1049,11 @@ mod value_of_information {
         let prior = belief(&stacked);
         let wire = rank_wire(&prior, 0.0, &gaussian(), 4, "another-belief");
         let refusal = evaluate(wire, &ctx()).unwrap_err();
-        assert!(
-            format!("{refusal:?}").contains("does not identify the declared belief"),
+        assert_eq!(
+            refusal.refusal().map(|refusal| refusal.detail),
+            Some(
+                antecedent_core::reason_details::design_ranking::SIGNAL_BELIEF_MISMATCH.to_owned()
+            ),
             "{refusal:?}"
         );
     }

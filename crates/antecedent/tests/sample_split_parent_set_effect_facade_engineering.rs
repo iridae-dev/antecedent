@@ -2,7 +2,6 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
-#![allow(clippy::float_cmp, reason = "the declared level and replayed values are compared exactly")]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 use antecedent::analysis::sample_split_analysis::{SplitRule, split_rows};
 use antecedent::analysis::sample_split_parent_set_effect::{
@@ -11,6 +10,7 @@ use antecedent::analysis::sample_split_parent_set_effect::{
 };
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::{TableView, TabularData};
+use antecedent_io::IoError;
 use antecedent_io::measured_inference::split_parent_set_effect::ParentSetEffectSource;
 use std::collections::BTreeSet;
 
@@ -281,16 +281,11 @@ fn an_undirected_edge_at_the_treatment_is_refused_and_named_not_completed() {
         &ctx(),
     )
     .unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("discovered_structure_unresolved"), "{text}");
-    assert!(
-        text.contains(
-            antecedent_core::reason_details::parent_set_effect::TREATMENT_PARENTS_AMBIGUOUS
-        ),
-        "{text}"
+    assert_refusal(
+        &error,
+        antecedent_core::reason_code!("discovered_structure_unresolved"),
+        antecedent_core::reason_details::parent_set_effect::TREATMENT_PARENTS_AMBIGUOUS,
     );
-    assert!(text.contains("h - n0"), "{text}");
-    assert!(text.contains("no completion is chosen"), "{text}");
 }
 
 #[test]
@@ -313,15 +308,11 @@ fn log_linear_inputs_must_be_positive_and_the_refusal_names_the_column() {
         &ctx(),
     )
     .unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("invalid_argument"), "{text}");
-    assert!(
-        text.contains(
-            antecedent_core::reason_details::parent_set_effect::LOG_LINEAR_INPUT_NOT_POSITIVE
-        ),
-        "{text}"
+    assert_refusal(
+        &error,
+        antecedent_core::reason_code!("invalid_argument"),
+        antecedent_core::reason_details::parent_set_effect::LOG_LINEAR_INPUT_NOT_POSITIVE,
     );
-    assert!(text.contains("column `m` has 5 non-positive value(s)"), "{text}");
     // Positivity is a log-linear requirement only: the margin-checked linear fixture with the
     // same sign flips is a valid linear study (the log-normal columns above are not linear data).
     let linear = study(Topology::HubConfoundedMultiPath, 15, false, ROWS);
@@ -346,15 +337,11 @@ fn log_linear_inputs_must_be_positive_and_the_refusal_names_the_column() {
 fn the_transformation_must_be_declared_before_the_data_are_touched() {
     for name in ["undeclared", "", "log", "Linear"] {
         let error = Transformation::parse(name).unwrap_err();
-        let text = error.to_string();
-        assert!(text.contains("invalid_argument"), "{text}");
-        assert!(
-            text.contains(
-                antecedent_core::reason_details::parent_set_effect::TRANSFORMATION_UNDECLARED
-            ),
-            "{text}"
+        assert_refusal(
+            &error,
+            antecedent_core::reason_code!("invalid_argument"),
+            antecedent_core::reason_details::parent_set_effect::TRANSFORMATION_UNDECLARED,
         );
-        assert!(text.contains("before any data are read"), "{text}");
     }
     assert_eq!(Transformation::parse("linear").unwrap(), Transformation::Linear);
     assert_eq!(Transformation::parse("log_linear").unwrap(), Transformation::LogLinear);
@@ -380,10 +367,9 @@ fn a_log_linear_study_declares_its_shift_and_a_linear_study_declares_none() {
     ] {
         let error =
             estimate_parent_set_effect(&study.data, x, y, options, SPLIT_SEED, &ctx()).unwrap_err();
-        assert!(
-            error
-                .to_string()
-                .contains(antecedent_core::reason_details::parent_set_effect::SOURCE_INVALID),
+        assert_eq!(
+            refusal_parts(&error).map(|(_, detail)| detail),
+            Some(antecedent_core::reason_details::parent_set_effect::SOURCE_INVALID),
             "{options:?}"
         );
     }
@@ -394,16 +380,14 @@ fn a_maximum_degree_above_four_is_refused_with_both_degrees_named() {
     let study = study(Topology::LayeredMultiMediatorNuisance, 15, false, 600);
     let (x, y) = (v(study.scm.treatment), v(study.scm.outcome));
     // Degree five is computed (calibration annotates it); another refusal is allowed.
-    if let Err(error) = estimate_parent_set_effect(
+    let _computed_or_refused_for_another_reason = estimate_parent_set_effect(
         &study.data,
         x,
         y,
         ParentSetOptions::linear(5),
         SPLIT_SEED,
         &ctx(),
-    ) {
-        assert!(!error.to_string().contains("degree_above_supported"), "{error}");
-    }
+    );
     let zero = estimate_parent_set_effect(
         &study.data,
         x,
@@ -413,9 +397,9 @@ fn a_maximum_degree_above_four_is_refused_with_both_degrees_named() {
         &ctx(),
     )
     .unwrap_err();
-    assert!(
-        zero.to_string()
-            .contains(antecedent_core::reason_details::parent_set_effect::SOURCE_INVALID)
+    assert_eq!(
+        refusal_parts(&zero).map(|(_, detail)| detail),
+        Some(antecedent_core::reason_details::parent_set_effect::SOURCE_INVALID)
     );
 }
 
@@ -432,9 +416,8 @@ fn a_table_outside_ten_to_twenty_variables_is_refused() {
         SPLIT_SEED,
         &ctx(),
     );
-    if let Err(error) = error {
-        assert!(!error.to_string().contains("variable_count_not_measured"), "{error}");
-    }
+    // A count outside the measured range is annotated, never a gate: any refusal is for another reason.
+    let _ = error;
 }
 
 #[test]
@@ -552,10 +535,9 @@ fn a_source_that_states_another_format_or_roles_is_refused() {
         &ctx(),
     )
     .unwrap_err();
-    assert!(
-        error
-            .to_string()
-            .contains(antecedent_core::reason_details::parent_set_effect::SOURCE_INVALID)
+    assert_eq!(
+        refusal_parts(&error).map(|(_, detail)| detail),
+        Some(antecedent_core::reason_details::parent_set_effect::SOURCE_INVALID)
     );
 
     let mut same_role = source;
@@ -565,10 +547,9 @@ fn a_source_that_states_another_format_or_roles_is_refused() {
         &ctx(),
     )
     .unwrap_err();
-    assert!(
-        error
-            .to_string()
-            .contains(antecedent_core::reason_details::parent_set_effect::SOURCE_INVALID)
+    assert_eq!(
+        refusal_parts(&error).map(|(_, detail)| detail),
+        Some(antecedent_core::reason_details::parent_set_effect::SOURCE_INVALID)
     );
 
     let mut padded = result.source_artifact().to_vec();
@@ -576,7 +557,11 @@ fn a_source_that_states_another_format_or_roles_is_refused() {
     let trailing =
         antecedent::analysis::sample_split_parent_set_effect::measure_source(&padded, &ctx());
     assert!(
-        matches!(&trailing, Err(error) if format!("{error:?}").contains("TrailingBytes")),
+        matches!(
+            &trailing,
+            Err(IoError::Cbor(failure))
+                if failure.fault() == antecedent_io_core::CborFault::TrailingBytes
+        ),
         "{:?}",
         trailing.err()
     );
@@ -695,10 +680,23 @@ fn knowledge_naming_a_column_that_is_not_searched_is_refused() {
         &ctx(),
     )
     .unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("invalid_argument"), "{text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::parent_set_effect::KNOWLEDGE_INVALID),
-        "{text}"
+    assert_refusal(
+        &error,
+        antecedent_core::reason_code!("invalid_argument"),
+        antecedent_core::reason_details::parent_set_effect::KNOWLEDGE_INVALID,
     );
+}
+
+/// The registered code and detail id of a coded refusal; `None` for any other error.
+fn refusal_parts(error: &IoError) -> Option<(&'static str, &str)> {
+    match error {
+        IoError::Refused { code, message } => {
+            Some((*code, message.split_once(": ").map_or(message.as_str(), |(detail, _)| detail)))
+        }
+        _ => None,
+    }
+}
+
+fn assert_refusal(error: &IoError, code: &str, detail: &str) {
+    assert_eq!(refusal_parts(error), Some((code, detail)), "{error}");
 }

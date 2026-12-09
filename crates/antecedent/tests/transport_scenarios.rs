@@ -1287,7 +1287,6 @@ fn empirical_tables_are_fitted_once_and_coverage_is_per_scenario() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[allow(clippy::float_cmp, reason = "weights summing to one leave exactly zero unaccounted mass")]
 fn weights_that_sum_to_one_leave_no_unaccounted_mass_whatever_the_names() {
     // 0.7 + 0.2 + 0.1 is 0.9999999999999999 added left to right and 1.0 right to
     // left: the result must not depend on which order the names put them in.
@@ -1302,7 +1301,7 @@ fn weights_that_sum_to_one_leave_no_unaccounted_mass_whatever_the_names() {
             .unwrap();
         assert!(report.scenarios.iter().all(|s| s.status == "identified"), "{names:?}");
         let weighted = report.weighted.as_ref().unwrap();
-        assert_eq!(weighted.unaccounted_mass, 0.0, "{names:?}");
+        assert_eq!(weighted.unaccounted_mass.to_bits(), 0.0_f64.to_bits(), "{names:?}");
         assert_eq!(report.residual_mass, Some(0.0), "{names:?}");
         let (_, lo, hi) = weighted.ranges.as_ref().unwrap()[0];
         assert_eq!(lo.to_bits(), hi.to_bits(), "a point once every unit of mass is accounted for");

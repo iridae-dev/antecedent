@@ -8,11 +8,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact counts and exact copies of columns"
-)]
-
 use antecedent::{
     BatchStudy, CausalError, ColumnPriority, EstimatorId, FindingSeverity, PreflightInput,
     PropensityOutcome, RankDropPolicy, RefuteSuite, Study, fit_diagnostics_design, plan_rank_drop,
@@ -205,7 +200,6 @@ fn one_column_that_separates_the_arms_is_flagged_without_a_fit() {
     assert_eq!(flags.len(), 1, "{:?}", report.findings);
     assert_eq!(flags[0].columns, vec!["z".to_string()]);
     assert_eq!(flags[0].severity, FindingSeverity::Review);
-    assert!(flags[0].detail.contains("completely"), "{}", flags[0].detail);
     assert!(!report.is_blocked(), "a review flag does not block and changes no set");
 
     let fitted = fit_diagnostics_design(&input, &ctx).unwrap();
@@ -342,7 +336,6 @@ fn leakage_like_columns_are_flagged_for_review_only() {
     assert!(outcome[0].measure.unwrap() >= outcome[0].threshold.unwrap());
     let span = codes(&report, "outcome_near_determined_by_adjustment");
     assert_eq!(span.len(), 1);
-    assert!(span[0].detail.contains("not a causal statement"));
     let treatment = codes(&report, "adjustment_column_tracks_treatment");
     assert_eq!(treatment.len(), 1);
     assert_eq!(treatment[0].columns, vec!["treated_copy".to_string(), "t".to_string()]);
@@ -374,8 +367,8 @@ fn an_empty_arm_is_a_typed_refusal_with_arm_counts() {
     assert_eq!(refusal.reason_code(), Some("arm_not_populated"));
     let fields = refusal.refusal_fields().unwrap();
     assert_eq!(fields.arm_ess.len(), 2);
-    assert_eq!((fields.arm_ess[1].1).0, 0.0);
-    assert_eq!((fields.arm_ess[0].1).0, 120.0);
+    assert_eq!((fields.arm_ess[1].1).0.to_bits(), 0.0_f64.to_bits());
+    assert_eq!((fields.arm_ess[0].1).0.to_bits(), 120.0_f64.to_bits());
     assert!(fields.numerical_rank.is_none(), "rank was not part of this refusal");
 
     let fitted = fit_diagnostics_design(&input, &ctx).unwrap();

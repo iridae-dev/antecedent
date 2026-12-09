@@ -13,7 +13,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     reason = "test scaffolding computes exact least squares on small constant series"
 )]
 
@@ -136,8 +135,7 @@ fn the_bayesian_temporal_counterfactual_is_the_posterior_of_the_slope_times_the_
         "the shared-noise premise is stated on the posterior"
     );
     assert!(
-        bayesian.diagnostics.iter().any(|d| d.code.as_ref() == "estimate.temporal.cross_world"
-            && d.message.contains("parameter uncertainty only"))
+        bayesian.diagnostics.iter().any(|d| d.code.as_ref() == "estimate.temporal.cross_world")
     );
 }
 

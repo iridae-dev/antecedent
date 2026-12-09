@@ -195,7 +195,10 @@ pub(in crate::analysis_result_artifact) fn validate_quasi_rollout(
         || result.interval_lower.is_some()
         || result.interval_upper.is_some()
     {
-        return fail("a rollout result claims no support, calibration or scalar interval");
+        return Err(super::refusal::refuse(
+            antecedent_core::reason_details::analysis_result::SUPPORT_UNADMITTED,
+            "quasi rollout section: a rollout result claims no support, calibration or scalar interval",
+        ));
     }
     if bayesian && rollout.effects.iter().any(|effect| effect.standard_error.is_some()) {
         return fail("a credible interval carries no normal-interval standard error");

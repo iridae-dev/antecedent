@@ -46,9 +46,10 @@ pub fn section_row_stated(result: &AnalysisResultWire, code: &str) -> bool {
 /// the design, the rows and the smallest fitted probability it states must be the section's.
 pub(super) fn validate_stated_section_rows(result: &AnalysisResultWire) -> Result<(), IoError> {
     let refuse = |family: &str| {
-        Err(IoError::Convert(format!(
-            "{family} states a graphless support row its query and section do not meet"
-        )))
+        Err(super::refusal::refuse(
+            antecedent_core::reason_details::analysis_result::SUPPORT_ROW_UNMET,
+            &format!("{family} states a graphless support row its query and section do not meet"),
+        ))
     };
     if section_row_stated(result, ASSOCIATION_SLOPE_ROW_CODE)
         && !matches!(

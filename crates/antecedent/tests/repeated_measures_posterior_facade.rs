@@ -150,8 +150,6 @@ fn an_assignment_that_depends_on_an_unobserved_quantity_is_refused_with_the_next
         refusal.detail,
         antecedent_core::reason_details::adaptive_inference::SELECTION_NOT_IGNORABLE
     );
-    assert!(refusal.message.contains("model the selection jointly"));
-    assert!(refusal.message.contains("randomize"));
 }
 
 #[test]
@@ -160,7 +158,7 @@ fn a_fixed_selection_cannot_be_declared_for_an_adaptive_procedure() {
     request.selection = Some(SelectionMechanism::Fixed);
     let refusal = adaptive_procedure().posterior(&request).expect_err("refused");
     assert_eq!(refusal.code, antecedent_core::reason_code!("invalid_argument"));
-    assert!(refusal.message.contains("adaptive assignment rule"));
+    assert_eq!(refusal.detail, antecedent_core::reason_details::adaptive_inference::INPUT_INVALID);
 }
 
 #[test]
@@ -173,7 +171,6 @@ fn a_contrast_arm_without_a_unit_is_refused_because_a_prior_does_not_identify_it
         refusal.detail,
         antecedent_core::reason_details::adaptive_inference::ARM_NOT_OBSERVED
     );
-    assert!(refusal.message.contains("prior alone does not identify"));
 }
 
 #[test]
@@ -214,13 +211,15 @@ fn an_edited_artifact_a_resealed_forgery_and_another_procedure_are_refused() {
         seal_report_without_validation(&forged).expect("the envelope accepts any finite report");
     let refusal = load_repeated_measures_posterior_report(&resealed, &procedure)
         .expect_err("the forged contrast is refused");
-    assert!(refusal.message.contains("not the posterior of the retained units"));
+    assert_eq!(refusal.code, antecedent_core::reason_code!("invalid_argument"));
+    assert_eq!(refusal.detail, antecedent_core::reason_details::adaptive_inference::INPUT_INVALID);
 
     // The same retained report under a different declared variance is another procedure.
     let other = fixed_procedure(3.0);
     let refusal =
         load_repeated_measures_posterior_report(&text, &other).expect_err("another procedure");
-    assert!(refusal.message.contains("different declared procedure"));
+    assert_eq!(refusal.code, antecedent_core::reason_code!("invalid_argument"));
+    assert_eq!(refusal.detail, antecedent_core::reason_details::adaptive_inference::INPUT_INVALID);
 
     // A claimed support is refused by the envelope.
     let claimed = text.replace("\"supported\":false", "\"supported\":true");

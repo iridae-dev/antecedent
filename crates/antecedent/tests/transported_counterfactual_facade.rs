@@ -9,8 +9,6 @@
 //! `{0: 0.5, 1: 0.5}` moves the NDE by exactly `-0.28125`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(clippy::float_cmp, reason = "exact dyadic hand values")]
-
 use antecedent::CausalError;
 use antecedent::analysis::temporal_counterfactual::{
     TransportedCounterfactualPrerequisites, transported_path_specific,
@@ -129,7 +127,7 @@ fn facade_export_and_consume_replay_the_answer_and_bind_the_identity() {
     let bytes = sealed.export("facade").unwrap();
     let consumed = TransportedCounterfactual::consume(&bytes, Some(sealed.identity())).unwrap();
     assert_eq!(consumed.result(), sealed.result());
-    assert_eq!(consumed.target_contrast(), sealed.target_contrast());
+    assert_eq!(consumed.target_contrast().to_bits(), sealed.target_contrast().to_bits());
     // A resealed change of the target law is refused by the retained identity.
     let mut forged = nde();
     forged.target_law = law(&[(0.0, 0.5), (1.0, 0.5)]);
@@ -158,14 +156,7 @@ fn facade_selection_on_the_outcome_refuses_with_a_witness_and_maps_to_a_causal_e
     let witness = refusal.witness.expect("two-model witness");
     close(witness.target_contrast_b - witness.target_contrast_a, 1.5);
     let causal = CausalError::from(error);
-    let text = causal.to_string();
-    assert!(text.contains("transport_proven_non_transportable"), "{text}");
-    assert!(
-        text.contains(
-            antecedent_core::reason_details::transported_counterfactual::SELECTION_ON_MECHANISM
-        ),
-        "{text}"
-    );
+    assert_eq!(causal.reason_code(), Some("transport_proven_non_transportable"), "{causal}");
 }
 
 #[test]

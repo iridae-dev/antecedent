@@ -13,8 +13,7 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
+    reason = "test scaffolding indexes with small literals"
 )]
 
 use std::sync::Arc;
@@ -127,7 +126,11 @@ fn assert_evalue_fields(result: &StudyResult, ran: bool, label: &str) {
         .diagnostics
         .evalue_threshold
         .expect("threshold must accompany the evalue");
-    assert_eq!(threshold, antecedent_validate::DEFAULT_EVALUE_THRESHOLD, "{label}");
+    assert_eq!(
+        threshold.to_bits(),
+        antecedent_validate::DEFAULT_EVALUE_THRESHOLD.to_bits(),
+        "{label}"
+    );
     assert_eq!(
         report.passed,
         report.comparison >= threshold,
@@ -198,7 +201,7 @@ fn average_effect_dag_frequentist_known_truth_all_structures_and_suites() {
         "../../../assurance/verification/conformance/validate/refuters/expected.json"
     ));
     let bands = &refuters["expected"];
-    assert_eq!(bands["original_ate"].as_f64().unwrap(), truth);
+    assert_eq!(bands["original_ate"].as_f64().unwrap().to_bits(), truth.to_bits());
     for accepted in [false, true] {
         for suite in SUITES {
             let label = format!("accepted={accepted} suite={suite:?}");

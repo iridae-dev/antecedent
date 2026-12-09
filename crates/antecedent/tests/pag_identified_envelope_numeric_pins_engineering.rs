@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::analysis::RetainedOperation;
@@ -150,8 +145,14 @@ fn pag_identified_envelope_completions_match_the_fixture() {
             .unwrap();
         let id = &pin["identification"];
         assert_eq!(env.cases.len() as u64, id["completion_count"].as_u64().unwrap());
-        assert_eq!(env.identified_weight.0, id["identified_mass"].as_f64().unwrap());
-        assert_eq!(env.unidentified_weight.0, id["unidentified_mass"].as_f64().unwrap());
+        assert_eq!(
+            env.identified_weight.0.to_bits(),
+            id["identified_mass"].as_f64().unwrap().to_bits()
+        );
+        assert_eq!(
+            env.unidentified_weight.0.to_bits(),
+            id["unidentified_mass"].as_f64().unwrap().to_bits()
+        );
         let sets: Vec<Vec<String>> = env
             .cases
             .iter()

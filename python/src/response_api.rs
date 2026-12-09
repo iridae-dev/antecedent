@@ -116,6 +116,9 @@ pub(crate) struct ResponseAnalysisResult {
     /// Study-level diagnostic codes (`code: message`), including class envelopes.
     #[pyo3(get)]
     diagnostics: Vec<String>,
+    /// Structured `key=value` fields of each diagnostic, aligned with `diagnostics`.
+    #[pyo3(get)]
+    diagnostic_fields: Vec<Vec<(String, String)>>,
     /// Logical-plan identifier when the result came through Study prepare/estimate.
     #[pyo3(get)]
     identifier: Option<String>,
@@ -857,6 +860,7 @@ pub(crate) fn response_result(
             .unwrap_or_default(),
         evidence_status,
         diagnostics: Vec::new(),
+        diagnostic_fields: Vec::new(),
         identifier: None,
         missing_data_json: None,
         interval_bindings_json: None,
@@ -934,6 +938,7 @@ pub(crate) fn attach_study_response_meta(
     certificate_json: Option<String>,
     identifier: Option<String>,
     diagnostics: Vec<String>,
+    diagnostic_fields: Vec<Vec<(String, String)>>,
     missing_data_json: Option<String>,
     interval_bindings_json: Option<String>,
 ) -> ResponseAnalysisResult {
@@ -942,6 +947,7 @@ pub(crate) fn attach_study_response_meta(
     mapped.certificate_json = certificate_json;
     mapped.identifier = identifier;
     mapped.diagnostics = diagnostics;
+    mapped.diagnostic_fields = diagnostic_fields;
     mapped
 }
 

@@ -257,6 +257,10 @@ pub(super) fn short_series_warning(
                 family.label(),
             ),
         )
+        .with_fields([
+            ("family", family.label().to_owned()),
+            ("effective_rows", effective_rows.to_string()),
+        ])
     })
 }
 
@@ -930,7 +934,12 @@ pub(super) fn push_graph_posterior_structural_aggregation_diagnostic(
                 identified_mass,
             ),
         )
-        .with_fields(mass_fields(Some(identified_mass), unidentified_mass)),
+        .with_fields(
+            mass_fields(Some(identified_mass), unidentified_mass).into_iter().chain([(
+                std::sync::Arc::<str>::from("policy"),
+                std::sync::Arc::<str>::from(policy.as_str()),
+            )]),
+        ),
     );
 }
 

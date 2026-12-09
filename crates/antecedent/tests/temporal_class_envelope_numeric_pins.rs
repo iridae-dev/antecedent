@@ -2,11 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 mod common;
 
 // The pinned temporal-PAG structure, in one owner. This file keeps its own
@@ -481,11 +476,10 @@ fn temporal_pag_identified_multi_completion_pulse_and_sustained() {
     let tol = pin["absolute_tolerance"].as_f64().unwrap();
     let replicates = u32::try_from(pin["bootstrap_replicates"].as_u64().unwrap()).unwrap();
     let id = &pin["identification"];
-    let masses = format!(
-        "identified_mass={}, unidentified_mass={}",
-        id["identified_mass"].as_f64().unwrap(),
-        id["unidentified_mass"].as_f64().unwrap()
-    );
+    let masses = [
+        ("identified_mass", id["identified_mass"].as_f64().unwrap().to_string()),
+        ("unidentified_mass", id["unidentified_mass"].as_f64().unwrap().to_string()),
+    ];
     let horizon = u32::try_from(pin["query"]["horizon_steps"].as_u64().unwrap()).unwrap();
     let mut pulse =
         TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0);
@@ -537,9 +531,13 @@ fn temporal_pag_identified_multi_completion_pulse_and_sustained() {
                     assert!(
                         result.diagnostics.iter().any(|d| {
                             d.code.as_ref() == "identify.temporal_pag.envelope"
-                                && d.message.contains(&masses)
+                                && masses.iter().all(|(key, want)| {
+                                    d.fields
+                                        .iter()
+                                        .any(|(k, v)| k.as_ref() == *key && v.as_ref() == want)
+                                })
                         }),
-                        "{tag}: envelope masses {masses}: {:?}",
+                        "{tag}: envelope masses {masses:?}: {:?}",
                         result.diagnostics
                     );
                     assert!(

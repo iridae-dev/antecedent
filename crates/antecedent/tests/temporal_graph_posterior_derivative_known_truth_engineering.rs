@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use antecedent::support::CellStatus;
-use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
+use antecedent::{BayesianConfig, CausalError, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, IdentificationStatus,
     ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue, TemporalPolicy,
@@ -333,7 +333,12 @@ fn temporal_graph_posterior_planted_off_support_point_is_detected() {
                         assert!(!support.passed, "{label}: off-support point not detected");
                     }
                     Err(error) => assert!(
-                        error.to_string().contains("too little effective weight"),
+                        matches!(
+                            error.peeled(),
+                            CausalError::Estimate(antecedent_estimate::EstimationError::Stats(
+                                antecedent_stats::StatsError::InsufficientLocalWeight { .. }
+                            ))
+                        ),
                         "{label}: {error}"
                     ),
                 }

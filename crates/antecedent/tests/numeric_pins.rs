@@ -2,11 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::{EstimatorId, RefuteSuite, Study};
@@ -247,11 +242,12 @@ fn pag_two_atom_response_coverage_preserves_shared_row_dependence() {
             .unwrap()
             .run(&ctx)
             .unwrap();
-        assert!(
-            mixed.diagnostics.iter().any(
-                |d| d.code.as_ref() == "identify.pag.envelope" && d.message.contains("cases=2")
-            )
-        );
+        assert!(mixed.diagnostics.iter().any(|d| {
+            d.code.as_ref() == "identify.pag.envelope"
+                && d.fields
+                    .iter()
+                    .any(|(key, value)| key.as_ref() == "identified_mass" && value.as_ref() == "2")
+        }));
         // Both completions identify the same observational functional using Z.
         // Their perfectly correlated scores must not be combined as independent.
         assert!(

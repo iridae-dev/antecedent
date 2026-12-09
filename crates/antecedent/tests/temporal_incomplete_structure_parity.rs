@@ -139,13 +139,27 @@ fn assert_completion_or_adjustment_refusal(
         let err = study
             .run(&ctx)
             .expect_err(&format!("{label}/{suite:?}: uncertified adjustment must not estimate"));
-        let msg = err.to_string();
-        let expected = if label.contains("cpdag") {
-            "TemporalCpdagCompletionSampler refuses conflict (x-x) edges"
+        if label.contains("cpdag") {
+            assert!(
+                matches!(
+                    err.peeled(),
+                    antecedent::CausalError::Graph(
+                        antecedent_graph::GraphError::InvalidEndpoints { .. }
+                    ) | antecedent::CausalError::Estimate(
+                        antecedent_estimate::EstimationError::Graph(
+                            antecedent_graph::GraphError::InvalidEndpoints { .. }
+                        )
+                    )
+                ),
+                "{label}/{suite:?}: {err}"
+            );
         } else {
-            "no identified mass in envelope"
-        };
-        assert!(msg.contains(expected), "{label}/{suite:?}: {msg}");
+            assert_eq!(
+                err.reason_code(),
+                Some("effect_not_identified"),
+                "{label}/{suite:?}: {err}"
+            );
+        }
     }
 }
 

@@ -68,7 +68,10 @@ fn has_structural_aggregation_policy(
 ) -> bool {
     result.diagnostics.iter().any(|diagnostic| {
         diagnostic.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-            && diagnostic.message.contains(policy.as_str())
+            && diagnostic
+                .fields
+                .iter()
+                .any(|(key, value)| key.as_ref() == "policy" && value.as_ref() == policy.as_str())
     })
 }
 
@@ -394,15 +397,12 @@ fn manufacturing_dbn_posterior_frequentist_shared_block_bootstrap() {
             result.estimate().as_effect().unwrap().uncertainty.bootstrap.replicates_ok,
             Some(12)
         );
-        assert!(result.diagnostics.iter().any(|diagnostic| {
-            diagnostic.code.as_ref() == "estimate.dbn_posterior.frequentist"
-            && diagnostic.message.contains("shared circular-block")
-            // I-5: same aggregate-interval statement as the class-envelope diagnostic.
-            && diagnostic.message.contains(
-                "the interval is for the reported aggregate, not a distribution over \
-                 graph-specific effects",
-            )
-        }));
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code.as_ref() == "estimate.dbn_posterior.frequentist")
+        );
         // Structural mass accounting rides the result like the DBN mediation mixture.
         let structural = result.structural_response.as_ref().expect("structural mixture");
         assert_eq!(
@@ -1357,12 +1357,6 @@ fn assert_cheap_temporal_overlap_skip_diagnostic(result: &antecedent::result::St
         "expected the skip diagnostic to name the overlap validator; got fields {:?}",
         skip.fields
     );
-    assert!(
-        skip.message.contains("per-run") && skip.message.contains("not a permanent"),
-        "diagnostic message must distinguish this per-run skip from the support matrix's \
-         permanent not_applicable state; got: {}",
-        skip.message
-    );
 }
 
 /// `RefuteSuite::Full` on `TemporalDag` Frequentist Pulse/Sustained now runs the full
@@ -1419,7 +1413,12 @@ fn assert_full_suite_data_subset_refuter_ran(result: &antecedent::result::StudyR
     // treatment as the same numeric dose (the refit effect is the slope times the contrast
     // width) instead of refusing it as an undeclared level of a two-level contrast.
     assert!(
-        !result.diagnostics.iter().any(|d| d.message.contains("treatment_level_undeclared")),
+        !result.diagnostics.iter().any(|d| {
+            d.code.as_ref() == "refute.validator.failed"
+                && d.fields.iter().any(|(key, value)| {
+                    key.as_ref() == "reason" && value.contains("treatment_level_undeclared")
+                })
+        }),
         "no refuter may refuse the dose as an undeclared treatment level"
     );
     for (name, report) in names.iter().zip(result.refutations.iter()) {

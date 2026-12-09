@@ -204,7 +204,14 @@ fn graph_posterior_bayesian_diagnostics(
                 subsample_mass
             ),
         )
-        .with_fields(mass_fields(Some(mix.mixed.mixture.identified_mass), mix.unidentified_mass)),
+        .with_fields(
+            mass_fields(Some(mix.mixed.mixture.identified_mass), mix.unidentified_mass)
+                .into_iter()
+                .chain([(
+                    std::sync::Arc::<str>::from("policy"),
+                    std::sync::Arc::<str>::from(mix.mixed.policy.as_str()),
+                )]),
+        ),
     );
     diagnostics.push(overlap_diagnostic(mix.estimate.provenance.overlap));
     diagnostics.extend(overlap_limit_diagnostic(mix.estimate.diagnostics.overlap_report.as_ref()));
@@ -596,7 +603,14 @@ fn graph_posterior_frequentist_diagnostics(
                 mixed.mixture.identified_mass,
             ),
         )
-        .with_fields(mass_fields(Some(mixed.mixture.identified_mass), unidentified_mass)),
+        .with_fields(
+            mass_fields(Some(mixed.mixture.identified_mass), unidentified_mass).into_iter().chain(
+                [(
+                    std::sync::Arc::<str>::from("policy"),
+                    std::sync::Arc::<str>::from(mixed.policy.as_str()),
+                )],
+            ),
+        ),
     );
     diagnostics.push(overlap_diagnostic(estimate.provenance.overlap));
     diagnostics.extend(overlap_limit_diagnostic(estimate.diagnostics.overlap_report.as_ref()));

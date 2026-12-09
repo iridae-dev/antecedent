@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 mod common;
 
 use antecedent::{AcceptedGraph, RefuteSuite, Study, StudyResult};
@@ -97,7 +92,11 @@ fn temporal_cpdag_mediation_slice_interval_is_the_shared_design_interval() {
     // is measured by group 570 (`temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage`)
     // in `measurement_temporal.rs`.
     assert!(se.is_finite() && se > 0.0 && effect.is_finite(), "{effect} +- {se}");
-    assert_eq!(effect, dag.estimate().as_effect().unwrap().ate, "same contrast");
+    assert_eq!(
+        effect.to_bits(),
+        dag.estimate().as_effect().unwrap().ate.to_bits(),
+        "same contrast"
+    );
     assert_eq!(
         Some(se),
         dag.estimate().as_effect().unwrap().se_bootstrap(),
@@ -115,8 +114,8 @@ fn temporal_cpdag_mediation_class_reports_the_circular_block_interval() {
     let (study, result) = run(data.clone(), false, RefuteSuite::None, 3).unwrap();
     let (effect, se) = slice_effect(&result).expect("block interval on the class slice");
     assert_eq!(
-        result.estimate().as_effect().unwrap().ate,
-        effect,
+        result.estimate().as_effect().unwrap().ate.to_bits(),
+        effect.to_bits(),
         "the shared contrast is the result's estimate"
     );
     assert_eq!(

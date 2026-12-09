@@ -272,6 +272,15 @@ impl Study {
                  declare the weights on the estimator of an average effect \
                  (with_sampling_weights), or drop them from the table"
             };
+            if matches!(self.query, CausalQuery::IvBounds(_) | CausalQuery::HistoryMatch(_)) {
+                return Err(CausalError::Estimate(
+                    antecedent_estimate::EstimationError::refused_detail(
+                        antecedent_core::reason_code!("option_not_applicable"),
+                        antecedent_core::reason_details::sampling_weights::QUERY_NAMES_WEIGHT_COLUMN,
+                        message,
+                    ),
+                ));
+            }
             return Err(CausalError::Estimate(
                 antecedent_estimate::sampling_weights::unsupported_route(message),
             ));
@@ -316,6 +325,7 @@ impl Study {
         }
         Err(crate::unsupported_reason!(
             "option_not_applicable",
+            detail = antecedent_core::reason_details::analysis_mask::NOT_APPLIED,
             "this route does not apply the table analysis mask, so hidden rows would enter the \
              estimate. Next attempt: prepare on explicitly selected rows and rebind the \
              positional design to those rows, or remove the mask"

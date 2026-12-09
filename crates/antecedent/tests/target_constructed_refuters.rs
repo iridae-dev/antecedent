@@ -262,10 +262,6 @@ fn a_single_series_gets_block_bootstrap_placebo_timing_and_a_lagged_placebo() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn a_gathered_block_bootstrap_carries_the_sampling_weights_of_a_weighted_series() {
     let plain = series(600, 5, 0.0);
     // Sampling weights that favour the second half: the weighted target differs from the
@@ -289,14 +285,16 @@ fn a_gathered_block_bootstrap_carries_the_sampling_weights_of_a_weighted_series(
     assert!(bootstrap.passed, "{:?}", bootstrap.failure);
     assert!(bootstrap.replicates >= 12);
     // Replicates differ from the point estimate (the resample is real) and stay near it.
-    assert!(bootstrap.refuted.iter().zip(bootstrap.original.iter()).any(|(r, o)| r != o));
+    assert!(
+        bootstrap
+            .refuted
+            .iter()
+            .zip(bootstrap.original.iter())
+            .any(|(r, o)| r.to_bits() != o.to_bits())
+    );
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn independent_environments_are_perturbed_one_by_one_and_refit_together() {
     let environments = antecedent_data::MultiEnvironmentData::try_new(vec![
         series(400, 41, 0.0),
@@ -341,7 +339,10 @@ fn independent_environments_are_perturbed_one_by_one_and_refit_together() {
         let r = report(&outcome, kind);
         assert!(r.passed, "{kind:?}: {:?}", r.failure);
         // The refits ran on perturbed environments: the refuted value moves off the original.
-        assert!(r.refuted.iter().zip(r.original.iter()).any(|(a, b)| a != b), "{kind:?}");
+        assert!(
+            r.refuted.iter().zip(r.original.iter()).any(|(a, b)| a.to_bits() != b.to_bits()),
+            "{kind:?}"
+        );
     }
 }
 

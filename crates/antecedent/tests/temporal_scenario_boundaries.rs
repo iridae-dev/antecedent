@@ -11,7 +11,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{RefuteSuite, Study};
+use antecedent::{CausalError, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ExecutionContext, Lag, TemporalEffectQuery, TemporalPolicy, VariableId,
 };
@@ -164,20 +164,18 @@ fn static_effect_estimators_refuse_a_temporal_graph() {
             .refute(RefuteSuite::None)
             .bootstrap_replicates(0)
             .build()
-            .map_err(|e| e.to_string())
-            .and_then(|study| {
-                study.run(&ExecutionContext::for_tests(5)).map_err(|e| e.to_string())
-            });
+            .and_then(|study| study.run(&ExecutionContext::for_tests(5)));
         let error = outcome.expect_err(&format!("{estimator:?} must refuse a temporal graph"));
         // A static estimator does not run on a time-indexed graph: a scientific refusal in
         // every build (`strategy_incompatible`), before any support gate. The default route
         // reaches the typed combination refusal.
         match estimator {
-            Some(id) => assert!(
-                error.contains("reason=strategy_incompatible"),
+            Some(id) => assert_eq!(
+                error.reason_code(),
+                Some("strategy_incompatible"),
                 "{id:?} must refuse a temporal graph as strategy_incompatible: {error}"
             ),
-            None => assert!(error.contains("unsupported data/graph/query combination"), "{error}"),
+            None => assert!(matches!(error.peeled(), CausalError::Unsupported { .. }), "{error}"),
         }
     }
 }
@@ -233,15 +231,16 @@ fn a_three_level_treatment_is_refused_by_name_on_every_graph_class_with_or_witho
                 .refute(refute)
                 .bootstrap_replicates(0)
                 .build()
-                .map_err(|e| e.to_string())
-                .and_then(|study| {
-                    study.run(&ExecutionContext::for_tests(5)).map_err(|e| e.to_string())
-                })
+                .and_then(|study| study.run(&ExecutionContext::for_tests(5)))
                 .expect_err(&format!("{class}: a three-level treatment must be refused"));
-            assert!(error.contains("treatment_level_undeclared"), "{class}: {error}");
+            assert_eq!(error.reason_code(), Some("treatment_level_undeclared"), "{class}: {error}");
             assert!(
-                error.contains("0 (54 rows), 1 (53 rows), 2 (53 rows)"),
-                "{class}: the refusal must name the observed levels and counts: {error}"
+                [
+                    antecedent_core::reason_details::treatment_levels::UNDECLARED_LEVEL,
+                    antecedent_core::reason_details::treatment_levels::FULL_POPULATION_UNDECLARED_LEVEL,
+                ]
+                .contains(&error.detail().unwrap_or_default()),
+                "{class}: {error}"
             );
         }
     }

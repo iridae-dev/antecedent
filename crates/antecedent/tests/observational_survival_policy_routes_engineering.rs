@@ -73,32 +73,30 @@ fn survival_runs_under_the_callers_cancelled_context() {
 fn a_missing_horizon_and_an_undeclared_censoring_assumption_are_refused_separately() {
     let mut spec = survival_spec();
     spec.horizon = None;
-    let text = run_survival(&survival_request(300, spec)).unwrap_err().to_string();
-    assert!(
-        text.contains(antecedent_core::reason_details::survival_effect::HORIZON_MISSING),
-        "{text}"
+    let error = run_survival(&survival_request(300, spec)).unwrap_err();
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::survival_effect::HORIZON_MISSING),
+        "{error}"
     );
-    assert!(text.contains("required_option_missing"), "{text}");
+    assert_eq!(error.reason_code(), Some("required_option_missing"), "{error}");
 
     let mut spec = survival_spec();
     spec.censoring = None;
-    let text = run_survival(&survival_request(300, spec)).unwrap_err().to_string();
-    assert!(
-        text.contains(
-            antecedent_core::reason_details::survival_effect::CENSORING_ASSUMPTION_MISSING
-        ),
-        "{text}"
+    let error = run_survival(&survival_request(300, spec)).unwrap_err();
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::survival_effect::CENSORING_ASSUMPTION_MISSING),
+        "{error}"
     );
-    assert!(text.contains("Informative censoring is not identified"), "{text}");
 
     let mut spec = survival_spec();
     spec.censoring = Some("informative".into());
-    let text = run_survival(&survival_request(300, spec)).unwrap_err().to_string();
-    assert!(
-        text.contains(
-            antecedent_core::reason_details::survival_effect::CENSORING_ASSUMPTION_UNKNOWN
-        ),
-        "{text}"
+    let error = run_survival(&survival_request(300, spec)).unwrap_err();
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::survival_effect::CENSORING_ASSUMPTION_UNKNOWN),
+        "{error}"
     );
 }
 
@@ -106,11 +104,12 @@ fn a_missing_horizon_and_an_undeclared_censoring_assumption_are_refused_separate
 fn a_horizon_beyond_follow_up_is_a_positivity_refusal_on_the_public_route() {
     let mut spec = survival_spec();
     spec.horizon = Some(500.0);
-    let text = run_survival(&survival_request(600, spec)).unwrap_err().to_string();
-    assert!(text.contains("positivity_violated"), "{text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::survival_effect::HORIZON_BEYOND_FOLLOW_UP),
-        "{text}"
+    let error = run_survival(&survival_request(600, spec)).unwrap_err();
+    assert_eq!(error.reason_code(), Some("positivity_violated"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::survival_effect::HORIZON_BEYOND_FOLLOW_UP),
+        "{error}"
     );
 }
 
@@ -279,15 +278,16 @@ fn every_undeclared_policy_input_is_refused_with_its_own_detail() {
     for (detail, edit) in cases {
         let mut request = policy_request(policy_spec("prespecified"));
         edit(&mut request.spec);
-        let text = run_policy(&request).unwrap_err().to_string();
-        assert!(text.contains(detail), "{detail}: {text}");
+        let error = run_policy(&request).unwrap_err();
+        assert_eq!(error.detail(), Some(detail), "{detail}: {error}");
     }
     let mut request = policy_request(policy_spec("held_out"));
     request.spec.evaluation_fraction = None;
-    let text = run_policy(&request).unwrap_err().to_string();
-    assert!(
-        text.contains(antecedent_core::reason_details::policy_value::EVALUATION_FRACTION_MISSING),
-        "{text}"
+    let error = run_policy(&request).unwrap_err();
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::policy_value::EVALUATION_FRACTION_MISSING),
+        "{error}"
     );
 }
 
@@ -295,16 +295,17 @@ fn every_undeclared_policy_input_is_refused_with_its_own_detail() {
 fn reusing_the_evaluation_rows_to_learn_the_policy_and_unsupported_actions_are_refused() {
     let mut spec = policy_spec("prespecified");
     spec.policy_origin = Some("learned_on_evaluation_rows".into());
-    let text = run_policy(&policy_request(spec)).unwrap_err().to_string();
-    assert!(text.contains("policy_learned_on_evaluation_rows"), "{text}");
+    let error = run_policy(&policy_request(spec)).unwrap_err();
+    assert_eq!(error.reason_code(), Some("policy_learned_on_evaluation_rows"), "{error}");
 
     let mut request = policy_request(policy_spec("prespecified"));
     request.spec.policy_actions.as_mut().unwrap()[0] = 7.0;
-    let text = run_policy(&request).unwrap_err().to_string();
-    assert!(text.contains("positivity_violated"), "{text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::policy_value::ACTION_OUTSIDE_SUPPORT),
-        "{text}"
+    let error = run_policy(&request).unwrap_err();
+    assert_eq!(error.reason_code(), Some("positivity_violated"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::policy_value::ACTION_OUTSIDE_SUPPORT),
+        "{error}"
     );
 }
 

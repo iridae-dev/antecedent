@@ -109,10 +109,13 @@ impl super::Study {
     ) -> Result<StudyResult, CausalError> {
         let started = Instant::now();
         if query.horizons.len() != 1 {
-            return Err(CausalError::Unsupported {
-                message: "Frequentist DBN-posterior mediation is supported for one horizon; \
-                          multi-horizon grids need their own joint uncertainty contract",
-            });
+            return Err(crate::unsupported_reason!(
+                "route_not_supported",
+                detail =
+                    antecedent_core::reason_details::mediation_posterior::FREQUENTIST_MULTI_HORIZON,
+                "Frequentist DBN-posterior mediation is supported for one horizon; \
+                     multi-horizon grids need their own joint uncertainty contract"
+            ));
         }
         let vars: Vec<VariableId> = data.schema().variables().iter().map(|v| v.id).collect();
         let (identified, identify_cached) = if let Some(cache) = self.dbn_posterior_cache() {

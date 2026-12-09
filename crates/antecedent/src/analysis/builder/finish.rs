@@ -1394,9 +1394,11 @@ fn refuse_outcome_functional(
             };
         let supported = bayesian_quantile || frequentist_supported;
         if !supported {
-            return Err(CausalError::Unsupported {
-                message: "quantiles require Frequentist AllObserved AIPW or randomized-quantile AverageEffect, binary ConditionalEffect, or cell-AIPW joint response; use prepare + retarget for score-table target weights",
-            });
+            return Err(crate::unsupported_reason!(
+                "route_not_supported",
+                detail = antecedent_core::reason_details::study_builder::QUANTILE_ESTIMATOR,
+                "quantiles require Frequentist AllObserved AIPW or randomized-quantile AverageEffect, binary ConditionalEffect, or cell-AIPW joint response; use prepare + retarget for score-table target weights"
+            ));
         }
         if *refute != RefuteSuite::None {
             // An omitted suite is a default the study may drop; a suite the caller
@@ -1603,16 +1605,20 @@ fn settle_refute(mut chosen: ChosenEstimator) -> Result<SettledRefute, CausalErr
         {
             match query {
                 CausalQuery::ConditionalEffect(_) => {
-                    return Err(CausalError::Unsupported {
-                        message: "Unknown-tier ConditionalEffect is not supported; the \
-                              two-scenario envelope is AverageEffect only",
-                    });
+                    return Err(crate::unsupported_reason!(
+                        "route_not_supported",
+                        detail = antecedent_core::reason_details::study_builder::UNKNOWN_TIER_CONDITIONAL_EFFECT,
+                        "Unknown-tier ConditionalEffect is not supported; the \
+                              two-scenario envelope is AverageEffect only"
+                    ));
                 }
                 CausalQuery::Response(q) if q.functional.treatment_ids().len() <= 1 => {
-                    return Err(CausalError::Unsupported {
-                        message: "Unknown-tier single-treatment Response is not supported; the \
-                              two-scenario envelope is AverageEffect only",
-                    });
+                    return Err(crate::unsupported_reason!(
+                        "route_not_supported",
+                        detail = antecedent_core::reason_details::study_builder::UNKNOWN_TIER_SINGLE_RESPONSE,
+                        "Unknown-tier single-treatment Response is not supported; the \
+                              two-scenario envelope is AverageEffect only"
+                    ));
                 }
                 _ => {}
             }

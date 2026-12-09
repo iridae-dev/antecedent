@@ -27,11 +27,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 mod common;
 
 use antecedent::{EstimatorId, RefuteSuite, Study, StudyBuilder, StudyResult};
@@ -146,13 +141,13 @@ fn glm_adjustment_binary_outcome_nominal_coverage() {
                 "the Study default bootstrap"
             );
             assert_eq!(
-                bare.estimate().as_effect().unwrap().ate,
-                est.as_effect().unwrap().ate,
+                bare.estimate().as_effect().unwrap().ate.to_bits(),
+                est.as_effect().unwrap().ate.to_bits(),
                 "same point without bootstrap"
             );
             assert_eq!(
-                bare.estimate().as_effect().unwrap().se_analytic(),
-                est.as_effect().unwrap().se_analytic(),
+                bare.estimate().as_effect().unwrap().se_analytic().to_bits(),
+                est.as_effect().unwrap().se_analytic().to_bits(),
                 "same analytic SE"
             );
         }

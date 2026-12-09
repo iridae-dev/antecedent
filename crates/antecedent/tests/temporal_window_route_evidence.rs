@@ -595,7 +595,16 @@ fn temporal_admg_window_posterior_mixes_by_posterior_weight_and_accounts_for_uni
                 .iter()
                 .find(|d| d.code.as_ref() == "estimate.graph_posterior.temporal_admg_window")
                 .expect("window disclosure");
-            assert!(window.message.contains("3 periods"), "{}", window.message);
+            let periods = window
+                .fields
+                .iter()
+                .find(|(key, _)| key.as_ref() == "window_periods")
+                .map(|(_, value)| value.as_ref());
+            assert!(
+                periods.is_some_and(|value| value.split(',').any(|p| p == "3")),
+                "{:?}",
+                window.fields
+            );
         }
     }
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");

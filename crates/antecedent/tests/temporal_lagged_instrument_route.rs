@@ -9,7 +9,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     reason = "integration test builds deterministic fixtures from small counts"
 )]
@@ -247,7 +246,7 @@ fn both_temporal_iv_estimators_scale_the_declared_contrast_and_its_uncertainty()
                     .iter()
                     .zip(reference.draws.column(reference_column).unwrap())
                 {
-                    assert_eq!(*value, delta * slope_draw);
+                    assert_eq!(value.to_bits(), (delta * slope_draw).to_bits());
                 }
             } else {
                 assert!((estimate.ate - delta * slope).abs() < 1e-8);
@@ -265,10 +264,7 @@ fn a_lagged_confounder_of_the_instrument_is_refused_with_its_next_attempt() {
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(2)))
         .unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("effect_not_identified"), "{text}");
-    assert!(text.contains("exogeneity"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
+    assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
 }
 
 #[test]
@@ -282,13 +278,21 @@ fn the_identifier_and_the_estimators_go_together() {
         .bootstrap_replicates(0)
         .build()
         .unwrap_err();
-    assert!(without_identifier.to_string().contains("option_not_applicable"));
+    assert_eq!(
+        without_identifier.reason_code(),
+        Some("option_not_applicable"),
+        "{without_identifier}"
+    );
     let frequentist_id_under_bayes = builder(&columns, false)
         .estimator(EstimatorId::TemporalLaggedInstrument)
         .inference(InferenceMode::Bayesian(BayesianConfig::conjugate()))
         .build()
         .unwrap_err();
-    assert!(frequentist_id_under_bayes.to_string().contains("estimator_inference_mismatch"));
+    assert_eq!(
+        frequentist_id_under_bayes.reason_code(),
+        Some("estimator_inference_mismatch"),
+        "{frequentist_id_under_bayes}"
+    );
 }
 
 #[test]

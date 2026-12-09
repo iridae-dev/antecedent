@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::{EstimatorId, IdentifierId, InferenceMode, RefuteSuite, Study};
@@ -80,8 +75,8 @@ fn invisible_pag_pin_is_not_identified_by_adjustment() {
     let envelope = antecedent_identify::GeneralizedAdjustmentIdentifier::new()
         .identify_pag_envelope(&pag, &query)
         .unwrap();
-    assert_eq!(envelope.identified_weight.0, 0.0);
-    assert_eq!(envelope.unidentified_weight.0, envelope.cases.len() as f64);
+    assert_eq!(envelope.identified_weight.0.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(envelope.unidentified_weight.0.to_bits(), (envelope.cases.len() as f64).to_bits());
     assert!(envelope.cases.iter().all(|case| case.result.estimands.is_empty()));
 }
 
@@ -133,7 +128,7 @@ fn napkin_population() -> (TabularData, [f64; 2]) {
     // do(X = x) cuts X's mechanism: E[Y | do(x)] = sum_u2 P(u2) P(Y=1 | x, u2).
     for (x, slot) in do_mean.iter_mut().enumerate() {
         for u2 in [0.0, 1.0] {
-            let pu2 = if u2 == 1.0 { 0.25 } else { 0.75 };
+            let pu2 = if u2.to_bits() == 1.0_f64.to_bits() { 0.25 } else { 0.75 };
             *slot += pu2 * (1.0 + x as f64 + x as f64 * u2) / 4.0;
         }
     }

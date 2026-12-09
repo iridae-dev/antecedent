@@ -519,10 +519,14 @@ fn evaluate(
 
 fn check_regimes(panel: &RegimePanel, regimes: StaticRegimes<'_>) -> Result<(), EstimationError> {
     if regimes.active.len() != panel.periods || regimes.reference.len() != panel.periods {
-        return Err(invalid(&format!(
-            "each regime names one action per period: the panel has {} periods",
-            panel.periods
-        )));
+        return Err(refuse(
+            antecedent_core::reason_code!("invalid_argument"),
+            "temporal_design.regime_actions",
+            &format!(
+                "each regime names one action per period: the panel has {} periods",
+                panel.periods
+            ),
+        ));
     }
     if regimes.active == regimes.reference {
         return Err(invalid("the active and reference regimes must differ in some period"));

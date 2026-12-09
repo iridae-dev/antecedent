@@ -9,7 +9,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::needless_range_loop,
     clippy::many_single_char_names,
@@ -319,10 +318,7 @@ fn a_single_dependent_series_is_refused_with_its_next_attempt() {
         .bootstrap_replicates(0)
         .build()
         .unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("single dependent series"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
-    assert!(text.contains("route_not_supported"), "{text}");
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
 }
 
 #[test]
@@ -332,13 +328,13 @@ fn the_link_estimators_name_their_inference_mode() {
         .estimator(EstimatorId::BayesianTemporalGlmLinkContrast)
         .build()
         .unwrap_err();
-    assert!(error.to_string().contains("estimator_inference_mismatch"));
+    assert_eq!(error.reason_code(), Some("estimator_inference_mismatch"));
     let error = builder(&units)
         .estimator(EstimatorId::TemporalGlmLinkContrast)
         .inference(InferenceMode::Bayesian(BayesianConfig::laplace()))
         .build()
         .unwrap_err();
-    assert!(error.to_string().contains("estimator_inference_mismatch"), "{error}");
+    assert_eq!(error.reason_code(), Some("estimator_inference_mismatch"), "{error}");
 }
 
 #[test]

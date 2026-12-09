@@ -331,10 +331,6 @@ fn rollout_imputation_multiplier_interval() {
 
 // ------------------------------------------------------ covariate-adjusted two-period
 
-#[allow(
-    clippy::float_cmp,
-    reason = "The support diagnostics encode exact integer counts and a binary panel flag."
-)]
 fn adjusted_attempt(
     nuisance: DidNuisanceMethod,
     n: usize,
@@ -396,10 +392,10 @@ fn adjusted_attempt(
     let supplied = rollout.diagnostic("rows_supplied").ok_or("missing supplied count")?;
     let otherwise_admitted = overall.standard_error.is_some()
         && units >= 200.0
-        && clusters == units
+        && clusters.to_bits() == units.to_bits()
         && treated >= 85.0
         && control >= 85.0
-        && rows == supplied
+        && rows.to_bits() == supplied.to_bits()
         && rollout.diagnostic("balanced_panel") == Some(1.0)
         && rollout.replicates_ok >= 199;
     if largest.is_finite()

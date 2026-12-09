@@ -242,7 +242,8 @@ pub struct RetainedRefresh {
     bound_to: Option<antecedent_core::SemanticDigest>,
 }
 
-use crate::bootstrap_retention::invalid;
+use crate::bootstrap_retention::{disk_backed_require, invalid, invalid_detail, retention_detail};
+use antecedent_core::reason_details::retained_refresh as detail;
 
 #[allow(
     clippy::cast_possible_truncation,
@@ -254,10 +255,13 @@ fn count_of(weight: f64) -> Result<u32, CausalError> {
     if integral && weight <= f64::from(u32::MAX) {
         return Ok(weight as u32);
     }
-    Err(invalid(format!(
-        "weight {weight} is not a nonnegative integer count; supply integer counts, or use an \
-         estimator whose family keeps real weights"
-    )))
+    Err(invalid_detail(
+        detail::INTEGER_COUNT,
+        format!(
+            "weight {weight} is not a nonnegative integer count; supply integer counts, or use \
+             an estimator whose family keeps real weights"
+        ),
+    ))
 }
 
 fn ols_rows(
@@ -288,11 +292,14 @@ fn covariance_rows(
     rows.into_iter()
         .map(|row| {
             if row.weight.to_bits() != 1.0f64.to_bits() {
-                return Err(invalid(format!(
-                    "observation {} carries weight {}; a scatter carries no weights, so mask the \
-                     row or use an estimator whose family keeps real weights",
-                    row.id, row.weight
-                )));
+                return Err(invalid_detail(
+                    detail::SCATTER_NO_WEIGHTS,
+                    format!(
+                        "observation {} carries weight {}; a scatter carries no weights, so mask \
+                         the row or use an estimator whose family keeps real weights",
+                        row.id, row.weight
+                    ),
+                ));
             }
             Ok(CovarianceRow { id: row.id, z: row.x, masked: row.masked })
         })
@@ -300,16 +307,17 @@ fn covariance_rows(
 }
 
 fn block_required() -> CausalError {
-    invalid(
+    invalid_detail(
+        detail::BLOCK_REQUIRED,
         "a conjugate posterior keeps one block of rows per label; name the block with \
-         RefreshMutation::in_block"
-            .into(),
+         RefreshMutation::in_block",
     )
 }
 
 fn block_unexpected() -> CausalError {
-    invalid(
-        "only a conjugate posterior has labelled blocks; apply the change without in_block".into(),
+    invalid_detail(
+        detail::BLOCK_UNEXPECTED,
+        "only a conjugate posterior has labelled blocks; apply the change without in_block",
     )
 }
 
@@ -433,10 +441,13 @@ impl RetainedRefresh {
     /// The retention cannot serve `operation`.
     pub fn require(&self, operation: RetainedOperation) -> Result<(), CausalError> {
         self.retention().require(operation).map_err(|refusal| {
-            invalid(format!(
-                "{refusal}; reload the rows of this source and rebuild from them, or keep full \
-                 reusable retention"
-            ))
+            invalid_detail(
+                retention_detail(refusal.mode()),
+                format!(
+                    "{refusal}; reload the rows of this source and rebuild from them, or keep \
+                     full reusable retention"
+                ),
+            )
         })
     }
 
@@ -557,9 +568,12 @@ fn rebuilt_conjugate_summary(
     for label in fit.labels() {
         let Some(block) = fit.block(label) else { continue };
         block.retention().require(RetainedOperation::RefitFromRetainedRows).map_err(|refusal| {
-            invalid(format!(
-                "block {label}: {refusal}; reload the rows of this block and rebuild from them"
-            ))
+            invalid_detail(
+                retention_detail(refusal.mode()),
+                format!(
+                    "block {label}: {refusal}; reload the rows of this block and rebuild from them"
+                ),
+            )
         })?;
     }
     Ok(fit.fresh_summary()?)
@@ -807,10 +821,13 @@ impl FlatFamily for CovarianceRefresh {
         CovarianceRefresh::evict_row(self, id)
     }
     fn flat_set_weight(&mut self, id: u64, weight: f64) -> Result<RefreshOutcome, CausalError> {
-        Err(invalid(format!(
-            "observation {id} cannot take weight {weight}; a scatter carries no weights, so \
-             mask the row or use an estimator whose family keeps real weights"
-        )))
+        Err(invalid_detail(
+            detail::SCATTER_NO_WEIGHTS,
+            format!(
+                "observation {id} cannot take weight {weight}; a scatter carries no weights, so \
+                 mask the row or use an estimator whose family keeps real weights"
+            ),
+        ))
     }
     fn flat_set_mask(&mut self, id: u64, masked: bool) -> Result<RefreshOutcome, StateError> {
         CovarianceRefresh::set_mask(self, id, masked)
@@ -944,8 +961,10 @@ pub(crate) fn admit(
         },
         other => CausalError::Resource {
             message: format!(
-                "{what} needs {bytes} bytes of the operation's admission budget: {other}; raise \
-                 the memory limit, or spill a smaller result"
+                "reason=execution_resource_limit: {}: {what} needs {bytes} bytes of the \
+                 operation's admission budget: {other}; raise the memory limit, or spill a \
+                 smaller result",
+                detail::ADMISSION_BUDGET
             ),
         },
     })
@@ -1046,7 +1065,7 @@ impl SpilledRefresh {
     /// # Errors
     /// The disk-backed mode cannot serve `operation`.
     pub fn require(&self, operation: RetainedOperation) -> Result<(), CausalError> {
-        Ok(self.handle.require(operation)?)
+        disk_backed_require(&self.handle, operation)
     }
 
     /// Read the artifact back as a resident summary, after admitting its frame against the

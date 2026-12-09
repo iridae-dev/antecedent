@@ -45,6 +45,11 @@ pub(crate) fn response_from_retained(
         crate::identification_details::analysis_to_json(result, names, ctx)?,
         result.logical_plan.identifier.as_deref().map(str::to_owned),
         result.diagnostics.iter().map(|d| format!("{}: {}", d.code, d.message)).collect(),
+        result
+            .diagnostics
+            .iter()
+            .map(|d| d.fields.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect())
+            .collect(),
         crate::missing_report::report_json(result.missing_data().as_ref()),
         crate::interval_binding_api::bindings_json(result),
     )

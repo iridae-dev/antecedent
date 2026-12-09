@@ -1,6 +1,5 @@
 //! Focused coverage for graphless randomized ITT routing.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_lossless,
     clippy::too_many_lines,
     reason = "integration test asserts exact deterministic estimates and widens small integer fixtures to f64"
@@ -413,7 +412,7 @@ fn multi_arm_retained_study_reports_all_contrasts_and_refuses_missing_support() 
         Study::tabular(data.clone()).query(query.clone()).build().unwrap().prepare(&ctx).unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
     let fit = result.randomized_effect().unwrap();
-    assert_eq!(fit.effect, 2.0);
+    assert_eq!(fit.effect.to_bits(), 2.0_f64.to_bits());
     assert_eq!(fit.estimand.as_ref(), "multi_arm_itt");
     assert_eq!(fit.assignment_design.as_ref(), "multi_arm");
     assert!((fit.minimum_assignment_probability - 0.1).abs() < 1e-12);
@@ -434,7 +433,10 @@ fn multi_arm_retained_study_reports_all_contrasts_and_refuses_missing_support() 
     assert_eq!(prepared.estimate(&data, &ctx).unwrap().randomized_effect().unwrap(), fit);
     let bytes = prepared.encode_contracted_result(&result, "multi-arm", &ctx).unwrap();
     let (_, header, artifact) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(artifact.randomized_effect.as_ref().unwrap().multi_arm_values[2].1, 5.0);
+    assert_eq!(
+        artifact.randomized_effect.as_ref().unwrap().multi_arm_values[2].1.to_bits(),
+        5.0_f64.to_bits()
+    );
     assert!(
         (artifact.randomized_effect.as_ref().unwrap().minimum_assignment_probability - 0.1).abs()
             < 1e-12
@@ -496,10 +498,10 @@ fn graphless_bernoulli_itt_runs_and_retains_design_units() {
     let result = study.run(&ctx).unwrap();
 
     let estimate = result.randomized_effect().unwrap();
-    assert_eq!(estimate.effect, 3.0);
+    assert_eq!(estimate.effect.to_bits(), 3.0_f64.to_bits());
     // For p = 1/2 the observed-arm conservative estimator is 4 Σy² / n².
     let expected_bound = outcomes.iter().map(|y| y * y).sum::<f64>() / 4.0;
-    assert_eq!(estimate.variance_upper_bound, expected_bound);
+    assert_eq!(estimate.variance_upper_bound.to_bits(), expected_bound.to_bits());
     assert_eq!(result.interval().as_ref().unwrap().method, antecedent_core::IntervalMethod::None);
     assert_eq!(
         estimate.assignment_units.iter().map(AsRef::as_ref).collect::<Vec<&str>>(),
@@ -515,8 +517,11 @@ fn graphless_bernoulli_itt_runs_and_retains_design_units() {
     let prepared =
         Study::tabular(data.clone()).query(query).build().unwrap().prepare(&ctx).unwrap();
     let prepared_result = prepared.estimate(&data, &ctx).unwrap();
-    assert_eq!(prepared_result.randomized_effect().unwrap().effect, 3.0);
-    assert_eq!(prepared_result.randomized_effect().unwrap().variance_upper_bound, expected_bound);
+    assert_eq!(prepared_result.randomized_effect().unwrap().effect.to_bits(), 3.0_f64.to_bits());
+    assert_eq!(
+        prepared_result.randomized_effect().unwrap().variance_upper_bound.to_bits(),
+        expected_bound.to_bits()
+    );
     let bytes = prepared
         .encode_contracted_result(&prepared_result, "bernoulli-conservative-bound", &ctx)
         .unwrap();
@@ -526,7 +531,10 @@ fn graphless_bernoulli_itt_runs_and_retains_design_units() {
         current.randomized_effect.as_ref().unwrap().uncertainty,
         "bernoulli_ht_conservative_variance_no_interval"
     );
-    assert_eq!(current.randomized_effect.as_ref().unwrap().variance, expected_bound);
+    assert_eq!(
+        current.randomized_effect.as_ref().unwrap().variance.to_bits(),
+        expected_bound.to_bits()
+    );
     // An old point-only record remains inspectable with its old label and value,
     // but the same stale record cannot be emitted by the current encoder.
     let mut legacy = current;
@@ -556,10 +564,10 @@ fn graphless_bernoulli_itt_runs_and_retains_design_units() {
     let (_, _, old_body) = antecedent_io::decode_analysis_result_artifact(&old_bytes).unwrap();
     let old_fit = old_body.randomized_effect.unwrap();
     assert_eq!(old_fit.uncertainty, "bernoulli_ht_design_variance_no_interval");
-    assert_eq!(old_fit.variance, 3.25);
+    assert_eq!(old_fit.variance.to_bits(), 3.25_f64.to_bits());
 
     let refreshed = prepared.estimate(&data, &ctx).unwrap();
-    assert_eq!(refreshed.randomized_effect().unwrap().effect, 3.0);
+    assert_eq!(refreshed.randomized_effect().unwrap().effect.to_bits(), 3.0_f64.to_bits());
     assert_eq!(refreshed.treatment, None);
 }
 
@@ -586,8 +594,8 @@ fn fixed_cuped_bernoulli_itt_adjusts_in_native_retained_execution() {
         .run(&ExecutionContext::for_tests(47))
         .unwrap();
     let adjusted = result.randomized_effect().unwrap();
-    assert_eq!(adjusted.effect, 2.0);
-    assert_eq!(adjusted.variance_upper_bound, 1.0);
+    assert_eq!(adjusted.effect.to_bits(), 2.0_f64.to_bits());
+    assert_eq!(adjusted.variance_upper_bound.to_bits(), 1.0_f64.to_bits());
     assert_eq!(
         adjusted.uncertainty.as_ref(),
         "bernoulli_fixed_cuped_ht_conservative_variance_no_interval"
@@ -604,8 +612,8 @@ fn fixed_cuped_bernoulli_itt_adjusts_in_native_retained_execution() {
         .run(&ExecutionContext::for_tests(47))
         .unwrap();
     let declared = cupac.randomized_effect().unwrap();
-    assert_eq!(declared.effect, adjusted.effect);
-    assert_eq!(declared.variance_upper_bound, adjusted.variance_upper_bound);
+    assert_eq!(declared.effect.to_bits(), adjusted.effect.to_bits());
+    assert_eq!(declared.variance_upper_bound.to_bits(), adjusted.variance_upper_bound.to_bits());
     let has = |result: &antecedent::StudyResult, needle: &str| {
         result.identification.required_assumptions.entries.iter().any(|record| {
             matches!(
@@ -658,8 +666,8 @@ fn bernoulli_cupac_reuses_the_estimated_cuped_kernel() {
     let cupac = run(RandomizedAdjustment::EstimatedCupac { covariate: VariableId::from_raw(1) });
     let (measured, predicted) =
         (cuped.randomized_effect().unwrap(), cupac.randomized_effect().unwrap());
-    assert_eq!(predicted.effect, measured.effect);
-    assert_eq!(predicted.variance_upper_bound, measured.variance_upper_bound);
+    assert_eq!(predicted.effect.to_bits(), measured.effect.to_bits());
+    assert_eq!(predicted.variance_upper_bound.to_bits(), measured.variance_upper_bound.to_bits());
     assert_eq!(predicted.uncertainty, measured.uncertainty);
     let has = |result: &antecedent::StudyResult, needle: &str| {
         result.identification.required_assumptions.entries.iter().any(|record| {
@@ -759,7 +767,7 @@ fn bernoulli_encouragement_retains_wald_cace_and_refuses_fabricated_interval() {
         Study::tabular(data.clone()).query(query).build().unwrap().prepare(&ctx).unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
     let effect = result.randomized_effect().unwrap();
-    assert_eq!(effect.effect, 4.0);
+    assert_eq!(effect.effect.to_bits(), 4.0_f64.to_bits());
     assert_eq!(effect.intention_to_treat_effect, Some(2.0));
     assert_eq!(effect.first_stage_effect, Some(0.5));
     assert!((effect.variance_upper_bound - 16.0 / 7.0).abs() < 1e-12);
@@ -810,7 +818,7 @@ fn one_sided_treatment_on_treated_is_distinct_and_refuses_two_sided_receipt() {
     let result = prepared.estimate(&data, &ctx).unwrap();
     let section = result.randomized_effect().unwrap();
     assert_eq!(section.estimand.as_ref(), "treatment_on_treated");
-    assert_eq!(section.effect, 4.0);
+    assert_eq!(section.effect.to_bits(), 4.0_f64.to_bits());
     assert_eq!(section.intention_to_treat_effect, Some(2.0));
     assert_eq!(section.first_stage_effect, Some(0.5));
     assert!(section.interval_95.is_none());
@@ -857,7 +865,7 @@ fn complete_randomization_enumerates_fisher_sharp_null_without_interval() {
         .unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
     let effect = result.randomized_effect().unwrap();
-    assert_eq!(effect.effect, -2.0);
+    assert_eq!(effect.effect.to_bits(), (-2.0_f64).to_bits());
     assert_eq!(effect.randomization_allocations, Some(6));
     assert!((effect.randomization_p_value.unwrap() - 1.0 / 3.0).abs() < 1e-12);
     assert_eq!(
@@ -930,10 +938,10 @@ fn fixed_cell_factorial_reports_both_main_effects_and_interaction_without_interv
         Study::tabular(data.clone()).query(query.clone()).build().unwrap().prepare(&ctx).unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
     let factorial = result.randomized_effect().unwrap();
-    assert_eq!(factorial.effect, 3.0);
+    assert_eq!(factorial.effect.to_bits(), 3.0_f64.to_bits());
     assert_eq!(factorial.second_factor_effect, Some(2.0));
     assert_eq!(factorial.factorial_interaction, Some(2.0));
-    assert_eq!(factorial.variance_upper_bound, 1.0);
+    assert_eq!(factorial.variance_upper_bound.to_bits(), 1.0_f64.to_bits());
     assert_eq!(factorial.second_factor_variance, Some(1.0));
     assert_eq!(factorial.factorial_interaction_variance, Some(4.0));
     assert_eq!(factorial.estimand.as_ref(), "factorial_primary_main_effect");
@@ -992,7 +1000,7 @@ fn switchback_itt_retains_periods_and_sequence_variance() {
         Study::tabular(data.clone()).query(query).build().unwrap().prepare(&context).unwrap();
     let result = prepared.estimate(&data, &context).unwrap();
     let estimate = result.randomized_effect().unwrap();
-    assert_eq!(estimate.effect, 2.5);
+    assert_eq!(estimate.effect.to_bits(), 2.5_f64.to_bits());
     assert!((estimate.variance_upper_bound - 5.0 / 12.0).abs() < 1e-12);
     assert_eq!(estimate.assignment_design.as_ref(), "switchback");
     assert_eq!(estimate.periods.as_ref(), periods.as_slice());
@@ -1052,7 +1060,7 @@ fn graphless_complete_and_stratified_itt_use_neyman_variance() {
     let complete_result =
         Study::tabular(data.clone()).query(complete).build().unwrap().run(&context).unwrap();
     let complete_effect = complete_result.randomized_effect().unwrap();
-    assert_eq!(complete_effect.effect, 2.0);
+    assert_eq!(complete_effect.effect.to_bits(), 2.0_f64.to_bits());
     assert!((complete_effect.variance_upper_bound - 10.0 / 3.0).abs() < 1e-12);
     assert_eq!(complete_effect.assignment_design.as_ref(), "complete");
     assert_eq!(complete_effect.control_units, 4);
@@ -1080,7 +1088,7 @@ fn graphless_complete_and_stratified_itt_use_neyman_variance() {
     let prepared = stratified_study.prepare(&context).unwrap();
     let stratified_effect =
         prepared.estimate(&data, &context).unwrap().into_randomized_effect().unwrap();
-    assert_eq!(stratified_effect.effect, 2.0);
+    assert_eq!(stratified_effect.effect.to_bits(), 2.0_f64.to_bits());
     assert!((stratified_effect.variance_upper_bound - 1.0).abs() < 1e-12);
     assert_eq!(stratified_effect.assignment_design.as_ref(), "stratified");
     assert_eq!(stratified_effect.blocks.len(), 8);
@@ -1107,7 +1115,7 @@ fn cluster_randomized_itt_uses_cluster_totals_and_assignment_units() {
     let result =
         Study::tabular(data.clone()).query(query.clone()).build().unwrap().run(&context).unwrap();
     let estimate = result.randomized_effect().unwrap();
-    assert_eq!(estimate.effect, 4.0);
+    assert_eq!(estimate.effect.to_bits(), 4.0_f64.to_bits());
     assert!((estimate.variance_upper_bound - 104.0 / 9.0).abs() < 1e-12);
     assert_eq!(estimate.control_units, 2);
     assert_eq!(estimate.treatment_units, 2);

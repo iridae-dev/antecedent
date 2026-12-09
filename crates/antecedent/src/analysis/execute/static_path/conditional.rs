@@ -240,9 +240,11 @@ impl super::super::Study {
             && (query.inner.outcome_functional.quantile_level().is_some()
                 || query.inner.outcome_functional.thresholds().is_some())
         {
-            return Err(CausalError::Unsupported {
-                message: "class-aware ConditionalEffect grid requires zero unidentified completion mass",
-            });
+            return Err(crate::unsupported_reason!(
+                "route_not_supported",
+                detail = antecedent_core::reason_details::class_conditional_grid::UNIDENTIFIED_MASS,
+                "class-aware ConditionalEffect grid requires zero unidentified completion mass"
+            ));
         }
         if matches!(envelope.status, IdentificationStatus::NotIdentified)
             || envelope.identified_weight.0 <= 0.0

@@ -6,12 +6,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "scenario effects are copied, not recomputed")]
-
 mod common;
 
 use antecedent::{
-    CellStatus, EstimatorId, RefuteSuite, Study, TierDesign, TierDiagnostics, tier_diagnostics,
+    CausalError, CellStatus, EstimatorId, RefuteSuite, Study, SupportRefusal, TierDesign,
+    TierDiagnostics, tier_diagnostics,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_data::{TableView, TabularData};
@@ -174,8 +173,12 @@ fn an_evalue_refuter_value_embeds_an_interval_endpoint_and_is_not_a_point_value(
     } else {
         let refusal = cheap.expect_err("the Cheap suite is not supported on a tiered study");
         assert!(
-            refusal.to_string().starts_with("not_supported")
-                && refusal.to_string().contains("no refuter state is built"),
+            matches!(refusal, CausalError::Support { id: SupportRefusal::NotSupported, .. }),
+            "{refusal}"
+        );
+        assert_eq!(
+            refusal.detail(),
+            Some(antecedent_core::reason_details::support_recipe::TIER_REFUTER_SUITE),
             "{refusal}"
         );
     }
@@ -226,8 +229,8 @@ fn unknown_scenarios_state_the_declared_orientations_and_no_fabricated_diagnosti
     assert_eq!(scenarios[1].method.as_ref(), "tiered.unknown.closure");
     assert_eq!(scenarios[1].adjustment, vec![era, m]);
     let effects = result.estimate().as_effect().unwrap().scenarios.effects.as_ref().unwrap();
-    assert_eq!(scenarios[0].effect, effects[0]);
-    assert_eq!(scenarios[1].effect, effects[1]);
+    assert_eq!(scenarios[0].effect.to_bits(), effects[0].to_bits());
+    assert_eq!(scenarios[1].effect.to_bits(), effects[1].to_bits());
     // Known truths of the generator: the pretreatment scenario (adjust era) recovers the
     // total effect -1 + 2 = 1, the closure scenario (adjust era and m) the direct effect -1.
     assert!((effects[0] - 1.0).abs() < 0.15, "pretreatment scenario effect {}", effects[0]);

@@ -56,7 +56,6 @@ fn fitted_price_model(shift: f64) -> (FittedGcm, TabularData) {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "a replay of retained noise is bit-identical to its sample")]
 fn a_sample_with_its_noise_replays_bit_for_bit_and_accepts_caller_noise() {
     let (fitted, _) = fitted_price_model(0.0);
     let ctx = ExecutionContext::for_tests(3);
@@ -75,7 +74,7 @@ fn a_sample_with_its_noise_replays_bit_for_bit_and_accepts_caller_noise() {
     let free = replay_noise(&fitted.model, &[], &noise, 0, &ctx).unwrap();
     let (price, floored) = (free.column(0).unwrap(), drawn.column(0).unwrap());
     for (free, floored) in price.iter().zip(floored) {
-        assert_eq!(*floored, (0.85 * free).max(10.0));
+        assert_eq!(floored.to_bits(), (0.85 * free).max(10.0).to_bits());
     }
 
     // A noise column of the wrong length or with a non-finite value is refused.
@@ -92,7 +91,6 @@ fn a_sample_with_its_noise_replays_bit_for_bit_and_accepts_caller_noise() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the temporal route replays the static route's noise")]
 fn the_temporal_counterfactual_without_a_lag_read_is_the_static_counterfactual_per_step() {
     let (fitted, first) = fitted_price_model(0.0);
     let (_, second) = fitted_price_model(0.5);
@@ -126,7 +124,11 @@ fn the_temporal_counterfactual_without_a_lag_read_is_the_static_counterfactual_p
             let dense = fitted.model.dense_of(*id).unwrap();
             let column = path.column(t, node).unwrap();
             for (unit, value) in column.iter().enumerate() {
-                assert_eq!(*value, statics.get(0, dense, unit), "step {t} node {node} unit {unit}");
+                assert_eq!(
+                    value.to_bits(),
+                    statics.get(0, dense, unit).to_bits(),
+                    "step {t} node {node} unit {unit}"
+                );
             }
         }
     }
@@ -282,7 +284,6 @@ fn a_policy_value_is_the_paired_difference_against_the_same_noise_with_its_suppo
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the prepared value is the one-shot value, bit for bit")]
 fn a_prepared_policy_reruns_the_one_shot_value_without_compiling_the_program_again() {
     let (fitted, _) = fitted_price_model(0.0);
     let (price, demand) = (VariableId::from_raw(0), VariableId::from_raw(1));

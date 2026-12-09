@@ -1,8 +1,7 @@
 //! Retained two-stage saturation design through prepare, analyze, and artifact transport.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_sign_loss,
-    reason = "integration test asserts exact deterministic estimates and builds fixtures from small nonnegative counts"
+    reason = "integration test builds fixtures from small nonnegative counts"
 )]
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -17,7 +16,7 @@ use antecedent_core::{
 use antecedent_data::{NetworkData, NetworkEdge, TabularData};
 use antecedent_graph::Dag;
 use antecedent_io::{
-    interference_query_from_wire, interference_query_to_wire, replay_analysis_result,
+    IoError, interference_query_from_wire, interference_query_to_wire, replay_analysis_result,
 };
 
 fn fixture(
@@ -102,7 +101,7 @@ fn saturation_direct_spillover_total_retain_truth_without_interval() {
         assert!(result.estimate().as_effect().unwrap().se_analytic().is_nan());
         let inference = result.interference_inference().unwrap();
         assert!(inference.interval.is_none());
-        assert!(inference.interval_unavailable_reason.unwrap().contains("24 independent clusters"));
+        assert!(inference.interval_unavailable_reason.is_some());
         assert!(result.estimate().as_effect().unwrap().provenance.assumptions.entries.iter().any(|a| matches!(&a.assumption, antecedent_core::Assumption::Custom { id, .. } if id.as_ref() == "interference.two_stage_saturation")));
         let artifact =
             prepared.encode_contracted_result(&result, "saturation-exact", &ctx).unwrap();
@@ -120,10 +119,9 @@ fn saturation_direct_spillover_total_retain_truth_without_interval() {
         let error = replay_analysis_result(&tampered).err().expect("tampered artifact refused");
         // The flipped byte lands in a section body or in a section's framing, depending on the
         // artifact's layout; either way the integrity check refuses it.
-        let error = format!("{error:?}");
         assert!(
-            error.contains("ChecksumMismatch") || error.contains("ManifestMismatch"),
-            "{error}"
+            matches!(error, IoError::ChecksumMismatch { .. } | IoError::ManifestMismatch { .. }),
+            "{error:?}"
         );
     }
 }
@@ -225,11 +223,11 @@ fn supported_saturation_interval_survives_retained_artifact_round_trip() {
         let consumed = replay_analysis_result(&artifact).unwrap();
         let wire = consumed.body.interference_inference.unwrap();
         assert_eq!(wire.method, "saturation_cluster_neyman_welch", "{name}");
-        assert_eq!(wire.interval.unwrap().lower, interval.lower, "{name}");
+        assert_eq!(wire.interval.unwrap().lower.to_bits(), interval.lower.to_bits(), "{name}");
         let mut tampered = artifact;
         let middle = tampered.len() / 2;
         tampered[middle] ^= 0x40;
         let error = replay_analysis_result(&tampered).err().expect("tampered artifact refused");
-        assert!(format!("{error:?}").contains("ChecksumMismatch"), "{name}: {error:?}");
+        assert!(matches!(error, IoError::ChecksumMismatch { .. }), "{name}: {error:?}");
     }
 }

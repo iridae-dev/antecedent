@@ -671,8 +671,9 @@ pub fn map_named_composed(
     if selection.mapped.is_empty() {
         let list =
             |items: &[Arc<str>]| items.iter().map(AsRef::as_ref).collect::<Vec<&str>>().join(", ");
-        return Err(CausalError::Estimate(antecedent_estimate::EstimationError::refused(
+        return Err(CausalError::Estimate(antecedent_estimate::EstimationError::refused_detail(
             antecedent_core::reason_code!("quantity_semantics_mismatch"),
+            antecedent_core::reason_details::external_prior::NO_COORDINATE_MAPPED,
             format!(
                 "the composed prior's coordinates [{}] map by name onto none of the design \
                  columns [{}]; name the sources' coefficients as the design columns they inform \
@@ -719,14 +720,14 @@ pub fn project_external_sources(
         .map(AsRef::as_ref)
         .collect();
     if !missing.is_empty() {
-        return Err(CausalError::Compile {
-            message: format!(
-                "conflict re-shrink evaluates each source over the whole design, but the named \
-                 sources have no coordinate for the design columns [{}]; name those coordinates \
-                 on every source, or compose without a conflict policy",
-                missing.join(", ")
-            ),
-        });
+        return Err(crate::compile_reason!(
+            "quantity_semantics_mismatch",
+            "{}: conflict re-shrink evaluates each source over the whole design, but the named \
+             sources have no coordinate for the design columns [{}]; name those coordinates \
+             on every source, or compose without a conflict policy",
+            antecedent_core::reason_details::external_prior::SOURCE_LACKS_DESIGN_COLUMN,
+            missing.join(", ")
+        ));
     }
     let sources = ext
         .sources
@@ -813,14 +814,13 @@ fn require_lag_aware_transfer(
     let source_names = source.coefficient_names();
     let target_list = target_names.iter().map(AsRef::as_ref).collect::<Vec<&str>>().join(", ");
     if source_names.iter().any(Option::is_none) {
-        return Err(CausalError::Compile {
-            message: format!(
-                "temporal prior transfer refused: the source posterior carries no lag-aware \
-                 coefficient names, so its lag structure cannot be checked \
-                 against the target [{target_list}]; refit the source or declare \
-                 PriorMapping::NamedParameters"
-            ),
-        });
+        return Err(crate::compile_reason!(
+            "prior_dimension_mismatch",
+            "temporal prior transfer refused: the source posterior carries no lag-aware \
+             coefficient names, so its lag structure cannot be checked \
+             against the target [{target_list}]; refit the source or declare \
+             PriorMapping::NamedParameters"
+        ));
     }
     let source_names: Vec<&str> = source_names.into_iter().flatten().collect();
     let source_list = source_names.join(", ");
@@ -829,14 +829,13 @@ fn require_lag_aware_transfer(
             if source_names.len() != target_names.len()
                 || source_names.iter().zip(target_names).any(|(s, t)| *s != t.as_ref())
             {
-                return Err(CausalError::Compile {
-                    message: format!(
-                        "temporal prior transfer refused: identical-subspace mapping binds by \
-                         position, but source coefficients [{source_list}] differ from target \
-                         [{target_list}] (lag structure or covariates); declare \
-                         PriorMapping::NamedParameters"
-                    ),
-                });
+                return Err(crate::compile_reason!(
+                    "prior_dimension_mismatch",
+                    "temporal prior transfer refused: identical-subspace mapping binds by \
+                     position, but source coefficients [{source_list}] differ from target \
+                     [{target_list}] (lag structure or covariates); declare \
+                     PriorMapping::NamedParameters"
+                ));
             }
         }
         HydrateMapping::EffectFunctional { .. } => {
@@ -845,14 +844,13 @@ fn require_lag_aware_transfer(
                 .map(AsRef::as_ref)
                 .unwrap_or_default();
             if !source_names.contains(&treatment) {
-                return Err(CausalError::Compile {
-                    message: format!(
-                        "temporal prior transfer refused: effect-functional mapping onto \
-                         `{treatment}` needs a source fitted at the same treatment lag, but the \
-                         source coefficients are [{source_list}]; declare \
-                         PriorMapping::NamedParameters"
-                    ),
-                });
+                return Err(crate::compile_reason!(
+                    "prior_dimension_mismatch",
+                    "temporal prior transfer refused: effect-functional mapping onto \
+                     `{treatment}` needs a source fitted at the same treatment lag, but the \
+                     source coefficients are [{source_list}]; declare \
+                     PriorMapping::NamedParameters"
+                ));
             }
         }
         HydrateMapping::NamedParameters { .. } => {}
@@ -1030,12 +1028,8 @@ fn transfer_refusal(code: &'static str, detail: &str, message: &str) -> CausalEr
     crate::error::io_refused(code, detail, message).into()
 }
 
-fn map_refuse(message: &str) -> CausalError {
-    transfer_refusal(
-        antecedent_core::reason_code!("quantity_semantics_mismatch"),
-        antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_MAP,
-        message,
-    )
+fn map_refuse(detail: &str, message: &str) -> CausalError {
+    transfer_refusal(antecedent_core::reason_code!("quantity_semantics_mismatch"), detail, message)
 }
 
 fn meaning_refuse(message: &str) -> CausalError {
@@ -1070,7 +1064,10 @@ fn check_source_meaning(
     spec: &MappedTransferSpec<'_>,
 ) -> Result<f64, CausalError> {
     if spec.target_snapshot_id.trim().is_empty() || spec.target_contract_id.trim().is_empty() {
-        return Err(map_refuse("mapped transfer requires target snapshot and causal contract IDs"));
+        return Err(map_refuse(
+            antecedent_core::reason_details::mapped_posterior_transfer::TARGET_IDENTITY_REQUIRED,
+            "mapped transfer requires target snapshot and causal contract IDs",
+        ));
     }
     if source.semantic() != DistributionMeaningWire::ParameterPosterior
         || source.metadata().identity.alignment != DrawAlignment::Joint
@@ -1108,14 +1105,20 @@ fn build_coefficient_map(
             .is_none_or(|prior| prior.len() != target_quantities.len())
         || target_quantities.is_empty()
     {
-        return Err(map_refuse("mapped transfer requires a complete coefficient bijection"));
+        return Err(map_refuse(
+            antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_BIJECTION,
+            "mapped transfer requires a complete coefficient bijection",
+        ));
     }
     let mut used_source = std::collections::HashSet::new();
     let mut used_target = std::collections::HashSet::new();
     let mut columns = Vec::with_capacity(target_quantities.len());
     for (source_id, target_id) in spec.source_to_target {
         if !used_source.insert(source_id) || !used_target.insert(target_id) {
-            return Err(map_refuse("mapped transfer reuses a coefficient identity"));
+            return Err(map_refuse(
+                antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_REUSE,
+                "mapped transfer reuses a coefficient identity",
+            ));
         }
         let source_matches: Vec<_> = source
             .quantities()
@@ -1129,7 +1132,10 @@ fn build_coefficient_map(
             .filter(|(_, q)| q.variable_id == *target_id && q.functional_id == "coefficient")
             .collect();
         if source_matches.len() != 1 || target_matches.len() != 1 {
-            return Err(map_refuse("mapped transfer needs unique stable coefficient IDs"));
+            return Err(map_refuse(
+                antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_MAP,
+                "mapped transfer needs unique stable coefficient IDs",
+            ));
         }
         let (source_col, source_q) = source_matches[0];
         let (target_col, target_q) = target_matches[0];
@@ -1141,7 +1147,10 @@ fn build_coefficient_map(
             || source_q.transform_id != target_q.transform_id
             || source_q.role != target_q.role
         {
-            return Err(map_refuse("mapped transfer coefficient coordinates differ"));
+            return Err(map_refuse(
+                antecedent_core::reason_details::mapped_posterior_transfer::COORDINATES_DIFFER,
+                "mapped transfer coefficient coordinates differ",
+            ));
         }
         columns.push(MappedCoefficient {
             source_col,

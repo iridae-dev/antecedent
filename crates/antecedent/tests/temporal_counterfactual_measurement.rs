@@ -137,10 +137,6 @@ fn request() -> TemporalCounterfactualRequestWire {
     }
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
-)]
 #[doc = "antecedent-measurement-group 2032 once"]
 #[doc = "antecedent-measurement-assay capability:temporal.temporal_fixed_population temporal_fixed_population_counterfactual.1 cov.temporal_fixed_population.not_applicable.frequentist.none.l95.paired_histories_match_the_closed_form.v2_validation_not_applicable.shared_noise"]
 #[test]
@@ -200,7 +196,7 @@ fn paired_histories_match_the_closed_form() {
                     && unit[2].abs() <= 1e-9
                     && (unit[3] - CONTRAST).abs() <= 1e-9
             })
-            && returned[17] == 1.0;
+            && returned[17].to_bits() == 1.0_f64.to_bits();
         assert!(matched, "shared noise: {returned:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
         tally.record_exact_fixture(&returned, matched);

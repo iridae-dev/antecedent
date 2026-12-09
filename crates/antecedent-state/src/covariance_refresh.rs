@@ -134,8 +134,9 @@ fn derive(
 
 fn repeated(id: u64) -> StateError {
     StateError::InvalidEvent(format!(
-        "observation {id} is already in the summary; each observation enters once, so drop the \
-         duplicate or evict the earlier one first"
+        "reason=invalid_argument: {}: observation {id} is already in the summary; each observation enters once, so drop the \
+         duplicate or evict the earlier one first",
+        antecedent_core::reason_details::retained_refresh::ROW_ALREADY_SUMMARIZED
     ))
 }
 
@@ -238,8 +239,9 @@ impl CovarianceRefresh {
     fn require(&self, operation: RetainedOperation) -> Result<(), StateError> {
         self.retention.require(operation).map_err(|_| {
             StateError::InvalidEvent(format!(
-                "{} cannot serve {operation}; reload the observations of this source and \
+                "{}{} cannot serve {operation}; reload the observations of this source and \
                  rebuild from them",
+                crate::retention::refusal_head(self.retention),
                 self.retention
             ))
         })

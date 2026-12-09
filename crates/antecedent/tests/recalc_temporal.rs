@@ -442,8 +442,18 @@ fn temporal_history_uncertainty_rejects_not_measured_scope_and_checks_graph() {
             ..DependentIntervalConfig::default()
         })
         .unwrap_err();
-    assert!(
-        unbalanced.to_string().contains("exact unit scores require identical complete binary"),
+    let detail = match &unbalanced {
+        TemporalRunError::Estimation(error) => {
+            error.coded_refusal().and_then(|(_, message)| message.detail()).map(str::to_owned)
+        }
+        TemporalRunError::Io(antecedent_io::IoError::Refused { message, .. }) => {
+            message.split_once(": ").map(|(detail, _)| detail.to_owned())
+        }
+        _ => None,
+    };
+    assert_eq!(
+        detail.as_deref(),
+        Some(antecedent_core::reason_details::temporal_interval::STUDENTIZED_UNBALANCED),
         "{unbalanced}"
     );
     // A request outside the measured protocol is reported, annotated `not_measured`.
@@ -552,10 +562,16 @@ fn checked_response_retired_intervals_refuse_before_resampling() {
         };
         let (result, work) =
             count_static_work(|| session.candidate_interval_internal(&config, &ctx()));
-        assert!(
-            result.unwrap_err().to_string().contains(
-                antecedent_core::reason_details::temporal_interval::RETIRED_RESPONSE_METHOD
-            )
+        let error = result.unwrap_err();
+        let detail = match &error {
+            TemporalRunError::Estimation(error) => {
+                error.coded_refusal().and_then(|(_, message)| message.detail())
+            }
+            _ => None,
+        };
+        assert_eq!(
+            detail,
+            Some(antecedent_core::reason_details::temporal_interval::RETIRED_RESPONSE_METHOD)
         );
         assert_eq!(work.factor_builds, 0);
         assert_eq!(work.factor_evaluations, 0);

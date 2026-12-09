@@ -11,8 +11,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "carried weights are compared bit for bit")]
-
 use std::sync::Arc;
 
 use antecedent::analysis::sample_split_analysis::{

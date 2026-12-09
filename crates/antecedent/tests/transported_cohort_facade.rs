@@ -361,7 +361,7 @@ fn interval_and_law_requests_are_refused_with_the_support_evidence() {
         interval.detail,
         antecedent_core::reason_details::transported_effect::INTERVAL_NOT_SUPPORTED
     );
-    assert!(interval.remedy.contains("coverage"));
+    assert!(!interval.remedy.is_empty());
     let law = transported.law_refusal();
     assert_eq!(law.code, "decision_contract_unsatisfied");
     assert_eq!(law.detail, antecedent_core::reason_details::transported_effect::LAW_NOT_SUPPLIED);

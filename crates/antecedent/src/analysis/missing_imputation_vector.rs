@@ -197,10 +197,14 @@ fn square(covariance: &JointCovariance, p: usize) -> Vec<f64> {
 }
 
 fn no_variance(what: &str) -> CausalError {
-    refused(format!(
-        "{what} publishes no finite standard error to pool; declare `bootstrap_replicates` on \
-         the imputation specification (replicates run inside each completed table), request the \
-         route's own bootstrap, or declare complete_case"
+    CausalError::Estimate(antecedent_estimate::EstimationError::refused_detail(
+        antecedent_core::reason_code!("missing_policy_not_applicable"),
+        antecedent_core::reason_details::multiple_imputation::NO_VARIANCE_TO_POOL,
+        format!(
+            "{what} publishes no finite standard error to pool; declare `bootstrap_replicates` on \
+             the imputation specification (replicates run inside each completed table), request \
+             the route's own bootstrap, or declare complete_case"
+        ),
     ))
 }
 

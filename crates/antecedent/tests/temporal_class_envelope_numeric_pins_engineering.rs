@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 mod common;
 
 // The pinned temporal-PAG structure, in one owner. This file keeps its own
@@ -183,7 +178,7 @@ fn temporal_class_pulse_pins_and_reuses_envelope() {
                 let error = build(&data, &graph, accepted, query.clone())
                     .run(&ExecutionContext::for_tests(1))
                     .unwrap_err();
-                assert!(error.to_string().contains("no identified mass"));
+                assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
             }
             continue;
         }
@@ -430,7 +425,7 @@ fn temporal_class_single_step_sustained_matches_pulse() {
                 let error = build(&data, &graph, false, query)
                     .run(&ExecutionContext::for_tests(1))
                     .unwrap_err();
-                assert!(error.to_string().contains("no identified mass"));
+                assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
             }
             continue;
         }

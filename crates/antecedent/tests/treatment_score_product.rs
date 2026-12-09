@@ -9,8 +9,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "exact sealed copies and exact zero band probabilities")]
-
 #[path = "treatment_score_row_semantics.rs"]
 mod row_semantics;
 
@@ -99,7 +97,7 @@ fn the_product_matches_newton_modes_and_laplace_score_moments() {
     };
     assert_eq!(request.nrows, 200);
     assert_eq!(request.x_colmajor.len(), 400);
-    assert_eq!(request.prior_sd, 2.0);
+    assert_eq!(request.prior_sd.to_bits(), 2.0_f64.to_bits());
 }
 
 #[test]

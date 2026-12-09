@@ -230,8 +230,7 @@ pub(crate) fn validate_exact_laws(
                 break;
             }
         }
-        let regime = selected
-            .ok_or(EvalError::ProviderKind("exact provider names an unknown evidence regime"))?;
+        let regime = selected.ok_or(EvalError::ProviderKind(super::UNKNOWN_EVIDENCE_REGIME))?;
         if !regime.supplies_population_law()
             || !matches!(regime.distribution, DistributionAvailability::Joint)
             || !regime.conditioned_on.is_empty()
@@ -296,9 +295,7 @@ pub(crate) fn validate_exact_laws(
             if binding.regime == regime.id
                 && !checked_text_equal(&binding.snapshot_identity, law.snapshot_identity())?
             {
-                return Err(EvalError::ProviderKind(
-                    "exact provider snapshot does not match catalog binding",
-                ));
+                return Err(EvalError::ProviderKind(super::CATALOG_BINDING_MISMATCH));
             }
         }
         for axis in law.axes() {

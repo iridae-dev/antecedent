@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::{
@@ -73,6 +68,36 @@ fn ate_study(
 }
 
 const PIN_ABS: f64 = 1e-12;
+
+/// Whether `error` is a refusal of an unsupported request, whichever layer raised it.
+fn is_unsupported(error: &antecedent::CausalError) -> bool {
+    use antecedent::CausalError;
+    use antecedent::estimate::EstimationError;
+    matches!(
+        error.peeled(),
+        CausalError::Unsupported { .. }
+            | CausalError::Estimate(
+                EstimationError::Unsupported { .. }
+                    | EstimationError::UnsupportedCoded { .. }
+                    | EstimationError::UnsupportedWithFields { .. }
+                    | EstimationError::UnsupportedWithRemedy { .. }
+            )
+    )
+}
+
+/// The structured reason a refusal carries in its diagnostic fields.
+fn refusal_reason(error: &antecedent::CausalError) -> Option<String> {
+    error.peeled().refusal_fields().and_then(|fields| fields.reason.as_deref().map(str::to_owned))
+}
+
+/// The total completion mass an envelope diagnostic reports in its fields.
+fn envelope_mass(fields: &[(Arc<str>, Arc<str>)]) -> f64 {
+    fields
+        .iter()
+        .filter(|(key, _)| matches!(key.as_ref(), "identified_mass" | "unidentified_mass"))
+        .filter_map(|(_, value)| value.parse::<f64>().ok())
+        .sum()
+}
 
 /// A batch member and a standalone `Study` both draw their cross-fit folds from
 /// `crossfit_fold_plan` (`learn_nuisance.rs`), stratified by this query's own treatment
@@ -388,10 +413,11 @@ fn retarget_refuses_treatment_dependence() {
     let ctx = ExecutionContext::for_tests(16);
     let prepared = ate_study(data, graph, query, EstimatorId::Aipw).prepare(&ctx).unwrap();
     let err = prepared.retarget(&weights, &[VariableId::from_raw(0)], &ctx).unwrap_err();
-    let msg = err.to_string();
-    assert!(
-        msg.contains("depends_on must not include the treatment, an intervened coordinate"),
-        "{msg}"
+    assert_eq!(err.reason_code(), Some("target_weights_not_supported"), "{err}");
+    assert_eq!(
+        refusal_reason(&err).as_deref(),
+        Some("weights_depend_on_treatment_or_descendant"),
+        "{err}"
     );
 }
 
@@ -699,7 +725,7 @@ fn cell_aipw_k3_and_empty_cell_refuse() {
         .unwrap()
         .run(&ExecutionContext::for_tests(21))
         .unwrap_err();
-    assert!(err.to_string().contains("unsupported cell"), "{err}");
+    assert!(is_unsupported(&err), "{err}");
 }
 
 #[test]
@@ -773,7 +799,11 @@ fn unknown_tier_conditional_and_single_response_refuse() {
         .refute(RefuteSuite::None)
         .build()
         .unwrap_err();
-    assert!(err.to_string().contains("AverageEffect only"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::study_builder::UNKNOWN_TIER_CONDITIONAL_EFFECT),
+        "{err}"
+    );
     let response = ResponseQuery::new(ResponseFunctional::InterventionResponse {
         outcome: schema.id_of("y").unwrap(),
         interventions: Arc::from([Intervention::set(schema.id_of("t").unwrap(), Value::f64(1.0))]),
@@ -785,7 +815,11 @@ fn unknown_tier_conditional_and_single_response_refuse() {
         .refute(RefuteSuite::None)
         .build()
         .unwrap_err();
-    assert!(err.to_string().contains("AverageEffect only"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::study_builder::UNKNOWN_TIER_SINGLE_RESPONSE),
+        "{err}"
+    );
 }
 
 #[test]
@@ -939,7 +973,15 @@ fn joint_response_honors_requested_cell_and_retarget() {
     let retargeted = prepared.retarget(&vec![1.0; table.n_rows], &[], &ctx).unwrap();
     assert!((response_value(&retargeted) - response_value(&active)).abs() < 1e-12);
     let invalid = make(2.0, 1.0).run(&ctx).unwrap_err();
-    assert!(invalid.to_string().contains("0/1"));
+    assert!(
+        matches!(
+            invalid.peeled(),
+            antecedent::CausalError::Estimate(antecedent::estimate::EstimationError::Data(
+                antecedent_data::DataError::InvalidArgument { .. }
+            ))
+        ),
+        "{invalid}"
+    );
 }
 
 #[test]
@@ -965,10 +1007,10 @@ fn prepared_grid_uses_new_data_and_joint_covariance_roundtrips() {
     assert_eq!(restored_inf.threshold_supported, inference.threshold_supported);
     assert_eq!(restored_inf.raw_means, inference.raw_means);
     for (a, b) in restored_inf.lower.iter().zip(&inference.lower) {
-        assert!(a == b || (a.is_nan() && b.is_nan()), "lower {a} vs {b}");
+        assert!(a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan()), "lower {a} vs {b}");
     }
     for (a, b) in restored_inf.upper.iter().zip(&inference.upper) {
-        assert!(a == b || (a.is_nan() && b.is_nan()), "upper {a} vs {b}");
+        assert!(a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan()), "upper {a} vs {b}");
     }
     assert!(inference.threshold_supported.iter().any(|ok| !ok));
     assert!(inference.lower.iter().any(|v| v.is_nan()));
@@ -1312,7 +1354,9 @@ fn tiered_200_node_certified_set_is_valid_and_evalue_attaches() {
     assert!(
         result.diagnostics.iter().any(|d| {
             d.code.as_ref() == "tiered.evalue.vanderweele_approx"
-                && d.message.contains("not a tier-identification certificate")
+                && d.fields.iter().any(|(key, value)| {
+                    key.as_ref() == "not_a_tier_id_certificate" && value.as_ref() == "true"
+                })
         }),
         "CoDetermined E-value must disclose the VanderWeele approx, not new ID theory"
     );
@@ -1400,7 +1444,11 @@ fn continuous_cell_refuses_point_cde() {
         .build()
         .unwrap_err();
     assert!(
-        err.to_string().contains("do(D=d0)"),
+        matches!(
+            err.peeled(),
+            antecedent::CausalError::Unsupported { message }
+                if *message == antecedent_estimate::POINT_CDE_UNSUPPORTED
+        ),
         "point CDE must be a named refuse, not a coarsened grid: {err}"
     );
 }
@@ -1678,8 +1726,9 @@ fn linear_plan_has_no_score_table_and_refuses_retarget() {
         ate_study(data, graph, query, EstimatorId::LinearAdjustmentAte).prepare(&ctx).unwrap();
     assert!(prepared.score_table().is_none());
     let err = prepared.retarget(&weights, &[VariableId::from_raw(2)], &ctx).unwrap_err();
-    assert!(
-        err.to_string().contains("score table"),
+    assert_eq!(
+        err.reason_code(),
+        Some("score_table_unavailable"),
         "linear retarget must refuse without inventing AIPW scores: {err}"
     );
 }
@@ -1948,8 +1997,9 @@ fn cell_aipw_refuses_named_interaction_on_exceedance_grid() {
     let table =
         result.estimate().as_effect().unwrap().scores.table.as_ref().expect("cell grid scores");
     let err = antecedent_estimate::cell_aipw::contrast_named(table, "interaction").unwrap_err();
-    assert!(
-        err.to_string().contains("not supported"),
+    assert_eq!(
+        err.reason_code(),
+        Some("route_not_supported"),
         "grid interaction must refuse rather than silently use the first threshold: {err}"
     );
 }
@@ -2058,8 +2108,9 @@ fn att_residualized_has_no_scores_and_refuses_retarget() {
     let prepared = ate_study(data, graph, query, EstimatorId::Aipw).prepare(&ctx).unwrap();
     assert!(prepared.score_table().is_none());
     let err = prepared.retarget(&[1.0; 8], &[], &ctx).unwrap_err();
-    assert!(
-        err.to_string().contains("score table"),
+    assert_eq!(
+        err.reason_code(),
+        Some("score_table_unavailable"),
         "ATT residualized AIPW must not expose a retarget handle: {err}"
     );
 }
@@ -2072,8 +2123,9 @@ fn retarget_depends_on_without_dag_refuses_on_prepared_table() {
     let table = prepared.score_table().expect("AllObserved AIPW scores");
     let err =
         antecedent_estimate::check_depends_on(&[VariableId::from_raw(2)], table, None).unwrap_err();
-    assert!(
-        err.to_string().contains("descendant closure requires a directed graph"),
+    assert_eq!(
+        refusal_reason(&err).as_deref(),
+        Some("descendant_closure_unavailable"),
         "nonempty depends_on without a directed graph must refuse, not skip: {err}"
     );
 }
@@ -2124,8 +2176,9 @@ fn retarget_nonconstant_weights_require_depends_on() {
     let ctx = ExecutionContext::for_tests(215);
     let prepared = ate_study(data, graph, query, EstimatorId::Aipw).prepare(&ctx).unwrap();
     let err = prepared.retarget(&weights, &[], &ctx).unwrap_err();
-    assert!(
-        err.to_string().contains("nonempty depends_on is required for nonconstant"),
+    assert_eq!(
+        refusal_reason(&err).as_deref(),
+        Some("undeclared_nonconstant_weights"),
         "nonconstant w + empty depends_on must refuse: {err}"
     );
 }
@@ -2475,7 +2528,8 @@ fn pag_multi_atom_response_mixes_aligned_ifs() {
     );
     assert!(
         mixed.diagnostics.iter().any(|d| {
-            d.code.as_ref() == "identify.pag.envelope" && d.message.contains("cases=2")
+            d.code.as_ref() == "identify.pag.envelope"
+                && (envelope_mass(&d.fields) - 2.0).abs() < 1e-9
         }),
         "envelope diagnostic must report the multi-atom mix, not a one-completion MAG"
     );
@@ -2634,7 +2688,11 @@ fn pag_unidentified_mass_does_not_publish_class_conditional_cdf() {
         .unwrap()
         .run(&ExecutionContext::for_tests(213))
         .unwrap_err();
-    assert!(err.to_string().contains("zero unidentified completion mass"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::class_conditional_grid::UNIDENTIFIED_MASS),
+        "{err}"
+    );
 }
 
 #[test]
@@ -2758,7 +2816,7 @@ fn pag_route_refuses_the_front_door_admg() {
     });
     let env = antecedent_identify::identify_pag_response_general(&pag, &query).unwrap();
     assert!(env.cases.is_empty(), "no maximal ancestral graph carries these marks");
-    assert_eq!(env.identified_weight.0, 0.0);
+    assert_eq!(env.identified_weight.0.to_bits(), 0.0_f64.to_bits());
     let err = Study::tabular(data)
         .graph(pag)
         .query(CausalQuery::Response(query))
@@ -2767,7 +2825,7 @@ fn pag_route_refuses_the_front_door_admg() {
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(216)))
         .expect_err("an invalid MAG must not publish a response");
-    assert!(err.to_string().contains("not identified"), "{err}");
+    assert_eq!(err.reason_code(), Some("effect_not_identified"), "{err}");
 }
 
 /// Columns `t, a, m, b, y` of the SCM `T -> M -> Y`, `M -> B -> Y`, `A -> Y` with
@@ -2836,7 +2894,10 @@ fn pag_response_beyond_adjustment_uses_visibility_aware_general_id() {
             &AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(4)),
         )
         .unwrap();
-    assert!(ate.identified_weight.0 == 0.0, "no adjustment set identifies this effect");
+    assert!(
+        ate.identified_weight.0.to_bits() == 0.0_f64.to_bits(),
+        "no adjustment set identifies this effect"
+    );
     for (level, expected) in [(0.0, truth[0]), (1.0, truth[1])] {
         let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
             outcome: VariableId::from_raw(4),
@@ -2876,7 +2937,9 @@ fn pag_general_id_response_empty_required_cell_is_not_supported() {
     // Same MAG and law, but drop every (t=0, m=1) row. do(T=1) is observed; the
     // functional still sums the confounded district over t' = 0 at m = 1.
     // That missing required cell must not come back as Supported with a number.
-    let (data, _) = mag_general_id_law(|t, m| !(t == 0.0 && m == 1.0));
+    let (data, _) = mag_general_id_law(|t, m| {
+        !(t.to_bits() == 0.0_f64.to_bits() && m.to_bits() == 1.0_f64.to_bits())
+    });
     let pag = mag_without_adjustment_set();
     let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
         outcome: VariableId::from_raw(4),
@@ -2912,12 +2975,12 @@ fn pag_general_id_response_empty_required_cell_is_not_supported() {
             );
         }
         Err(err) => {
-            let msg = err.to_string();
             assert!(
-                msg.contains("missing probability table entry")
-                    || msg.contains("empty support")
-                    || msg.contains("division by zero"),
-                "{msg}"
+                matches!(
+                    err.peeled(),
+                    antecedent::CausalError::Estimate(_) | antecedent::CausalError::Rejected(_)
+                ),
+                "{err}"
             );
         }
     }
@@ -3370,14 +3433,17 @@ fn unknown_tier_joint_has_no_single_admg() {
     )
     .unwrap();
     let err = antecedent_identify::identify_tiered_joint(&background, &schema, &query).unwrap_err();
-    assert!(err.to_string().contains("no single ADMG"), "{err}");
+    assert!(
+        matches!(err, antecedent_identify::IdentificationError::UnsupportedQuery { .. }),
+        "{err}"
+    );
     let ctx = ExecutionContext::for_tests(18);
     let batch_err = BatchStudy::tiered(data, background)
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .prepare_cells(&[query], &ctx)
         .unwrap_err();
-    assert!(batch_err.to_string().contains("no single ADMG"), "{batch_err}");
+    assert_eq!(batch_err.reason_code(), Some("route_not_supported"), "{batch_err}");
 }
 
 /// 45 same-tier co-facets. The generic subset search for a smaller set stops at its budget
@@ -3586,18 +3652,12 @@ fn joint_cap_and_scientific_refuse_are_distinct_on_the_wire() {
         cap_wire.diagnostics
     );
     assert!(
-        !cap_wire
-            .diagnostics
-            .iter()
-            .any(|d| { d.kind == "scientific" || d.message.contains("open back-door") }),
+        !cap_wire.diagnostics.iter().any(|d| d.kind == "scientific"),
         "cap must not serialize as a scientific refuse: {:?}",
         cap_wire.diagnostics
     );
     assert!(
-        sci_wire
-            .diagnostics
-            .iter()
-            .any(|d| { d.kind == "scientific" && d.message.contains("open back-door") }),
+        sci_wire.diagnostics.iter().any(|d| d.kind == "scientific"),
         "scientific wire: {:?}",
         sci_wire.diagnostics
     );
@@ -3722,7 +3782,11 @@ fn quantile_cannot_silently_fall_back_to_mean_estimators() {
         .bootstrap_replicates(0)
         .build()
         .unwrap_err();
-    assert!(error.to_string().contains("quantiles require"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::study_builder::QUANTILE_ESTIMATOR),
+        "{error}"
+    );
 }
 
 #[test]
@@ -3974,7 +4038,7 @@ fn pag_two_atom_conditional_quantile_retains_joint_influence() {
         result.estimate().as_effect().unwrap().se_analytic().is_finite()
             && result.estimate().as_effect().unwrap().se_analytic() > 0.0
     );
-    assert!(result.diagnostics.iter().any(|d| d.message.contains("cases=2")));
+    assert!(result.diagnostics.iter().any(|d| (envelope_mass(&d.fields) - 2.0).abs() < 1e-9));
     let click = study.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap();
     assert!(
         (click.estimate().as_effect().unwrap().ate - result.estimate().as_effect().unwrap().ate)

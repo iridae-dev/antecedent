@@ -594,6 +594,10 @@ pub(crate) struct AteAnalysisResult {
     /// Human-readable diagnostic messages from the analysis.
     #[pyo3(get)]
     diagnostics: Vec<String>,
+    /// Structured `key=value` fields of each diagnostic, aligned with `diagnostics`
+    /// (an empty list for a diagnostic that carries none).
+    #[pyo3(get)]
+    diagnostic_fields: Vec<Vec<(String, String)>>,
     /// Route-native diagnostics on the result, one `(route, outcome, failed, unevaluable_mass)`
     /// row per route record (passed or failed, whatever the diagnostic's code); the mass is `None` when the route did not report one.
     #[pyo3(get)]

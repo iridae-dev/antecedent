@@ -45,10 +45,13 @@ impl super::super::Study {
             "DBN graph-posterior mediation",
         )?;
         if query.horizons.len() > 1 && self.settings.inference.is_frequentist() {
-            return Err(CausalError::Unsupported {
-                message: "Frequentist DBN-posterior mediation is supported for one horizon; \
-                          multi-horizon grids need their own joint uncertainty contract",
-            });
+            return Err(crate::unsupported_reason!(
+                "route_not_supported",
+                detail =
+                    antecedent_core::reason_details::mediation_posterior::FREQUENTIST_MULTI_HORIZON,
+                "Frequentist DBN-posterior mediation is supported for one horizon; \
+                     multi-horizon grids need their own joint uncertainty contract"
+            ));
         }
         if query.horizons.len() > 1 {
             return self

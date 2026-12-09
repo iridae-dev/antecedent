@@ -1,7 +1,6 @@
 //! Engineering tests of the surface `patient_surrogate.rs` covers. `patient_surrogate.rs` keeps the
 //! registered verification assertions and measurement tests of that surface.
 //!
-#![allow(clippy::float_cmp, reason = "fixtures intentionally pin exact replay and declared values")]
 
 use antecedent::Study;
 use antecedent::analysis::composition::{self, BundleBuilder, SuppliedSources};
@@ -128,7 +127,7 @@ fn empirical_joint_counts_cannot_license_a_population_point_or_decision() {
     let mut sample = law([0, 4, 0, 0], [0, 0, 0, 4]);
     let point =
         Study::compile_patient_surrogate(sample.clone(), &ctx).unwrap().execute(&ctx).unwrap();
-    assert_eq!(point.point().unwrap(), 0.0);
+    assert_eq!(point.point().unwrap().to_bits(), 0.0_f64.to_bits());
     sample.evidence = Input::CompletePatientSample {
         patients: vec![
             ObservedSurrogatePatient {

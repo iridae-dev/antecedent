@@ -119,7 +119,12 @@ fn a_named_prior_with_no_coordinate_of_the_design_is_refused_with_the_next_attem
         Some(names(&["a", "b", "c"])),
     )
     .unwrap_err();
-    assert!(refused.to_string().contains("coefficient_names"), "{refused}");
+    assert_eq!(refused.reason_code(), Some("quantity_semantics_mismatch"), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::external_prior::NO_COORDINATE_MAPPED),
+        "{refused}"
+    );
 }
 
 #[test]
@@ -238,6 +243,10 @@ mod conflict {
             &fill,
         )
         .unwrap_err();
-        assert!(refused.to_string().contains("[coef_w]"), "{refused}");
+        assert_eq!(
+            refused.detail(),
+            Some(antecedent_core::reason_details::external_prior::SOURCE_LACKS_DESIGN_COLUMN),
+            "{refused}"
+        );
     }
 }

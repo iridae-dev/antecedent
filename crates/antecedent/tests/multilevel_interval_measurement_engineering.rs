@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::needless_range_loop,
     reason = "the interval is compared with its own arithmetic; the fixture indexes columns"
 )]
@@ -94,8 +93,8 @@ fn the_design_construction_is_the_one_the_route_keys() {
     assert_eq!(key.posterior, design.posterior);
     assert_eq!(key.functional, design.functional);
     assert_eq!(key.identification, design.identification);
-    assert_eq!(key.level, REPORTED_SE_INTERVAL_LEVEL);
-    assert_eq!(design.reported_level, REPORTED_SE_INTERVAL_LEVEL);
+    assert_eq!(key.level.to_bits(), REPORTED_SE_INTERVAL_LEVEL.to_bits());
+    assert_eq!(design.reported_level.to_bits(), REPORTED_SE_INTERVAL_LEVEL.to_bits());
     assert_eq!(basis.scope.row_count, 3000);
 }
 

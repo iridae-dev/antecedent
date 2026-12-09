@@ -60,8 +60,11 @@ fn assert_not_applicable(
         matches!(&error, CausalError::Support { id: SupportRefusal::NotApplicable, .. }),
         "{what}: {error}"
     );
-    let text = error.to_string();
-    assert!(text.contains("time index") || text.contains("temporal"), "{what}: {text}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::support_recipe::TEMPORAL_CONTRAST_ON_STATIC_GRAPH),
+        "{what}: {error}"
+    );
 }
 
 #[test]

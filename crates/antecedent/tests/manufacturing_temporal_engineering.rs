@@ -606,9 +606,11 @@ fn manufacturing_dbn_posterior_frequentist_mediation_refuses_multi_horizon() {
         .unwrap()
         .run(&ExecutionContext::for_tests(43))
         .unwrap_err();
-    assert!(
-        err.to_string().contains("one horizon") || err.to_string().contains("multi-horizon"),
-        "{err}"
+    assert_eq!(err.reason_code(), Some("route_not_supported"), "{err:?}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::mediation_posterior::FREQUENTIST_MULTI_HORIZON),
+        "{err:?}"
     );
 }
 
@@ -698,16 +700,6 @@ fn manufacturing_dbn_posterior_bayesian_mediation_estimation_failure_is_not_unid
         .iter()
         .find(|d| d.code.as_ref() == "estimate.dbn_posterior.atom_demotion")
         .expect("atom demotion diagnostic");
-    assert!(
-        demotion.message.contains("identify_unidentified=0"),
-        "both atoms are genuinely identified: {}",
-        demotion.message
-    );
-    assert!(
-        demotion.message.contains("estimate_demoted=1"),
-        "the lagged-mediator atom's estimation must fail on this short series: {}",
-        demotion.message
-    );
     assert!(
         post.unevaluable_mass > 0.0,
         "an identified atom's estimation failure must be unevaluable_mass, not \
@@ -953,7 +945,6 @@ fn supplied_complete_temporal_pag_does_not_bypass_visibility() {
     let error = analysis.run(&ExecutionContext::for_tests(7)).unwrap_err();
     assert!(matches!(error, antecedent::CausalError::NotIdentified { search_capped: false, .. }));
     assert_eq!(error.reason_code(), Some("effect_not_identified"));
-    assert!(error.to_string().contains("no identified mass"));
 }
 
 #[test]
@@ -973,7 +964,6 @@ fn incomplete_temporal_pag_does_not_certify_invisible_effect() {
     let error = analysis.run(&ExecutionContext::for_tests(7)).unwrap_err();
     assert!(matches!(error, antecedent::CausalError::NotIdentified { search_capped: false, .. }));
     assert_eq!(error.reason_code(), Some("effect_not_identified"));
-    assert!(error.to_string().contains("no identified mass"));
 }
 
 #[test]

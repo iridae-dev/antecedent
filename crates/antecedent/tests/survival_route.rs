@@ -1,9 +1,5 @@
 //! End-to-end retained randomized survival and competing-risk execution.
-#![allow(
-    clippy::float_cmp,
-    clippy::redundant_locals,
-    reason = "integration test asserts exact deterministic estimates; a rebinding keeps the fixture readable"
-)]
+#![allow(clippy::redundant_locals, reason = "a rebinding keeps the fixture readable")]
 
 use antecedent::Study;
 use antecedent::prelude::ExecutionContext;
@@ -24,20 +20,25 @@ fn contrast_at(result: &antecedent::StudyResult, time: f64) -> f64 {
 // This independent two-jump product limit keeps delayed entry and the population
 // mixture but omits the censoring weights.
 fn conditional_survival_without_censoring_weights(rows: &[[f64; 6]], delayed: bool) -> f64 {
-    let [control, treated] = [0.0, 1.0].map(|arm| {
-        [0.0, 1.0]
+    let [control, treated] = [0.0_f64, 1.0].map(|arm| {
+        [0.0_f64, 1.0]
             .iter()
             .map(|&entry_stratum| {
-                let step = |time| {
+                let step = |time: f64| {
                     let at_risk = rows.iter().filter(|row| {
-                        row[2] == arm
-                            && row[4] == entry_stratum
+                        row[2].to_bits() == arm.to_bits()
+                            && row[4].to_bits() == entry_stratum.to_bits()
                             && row[0] >= time
                             && (!delayed || row[3] < time)
                     });
                     let risk = u32::try_from(at_risk.clone().count()).unwrap();
                     let events = u32::try_from(
-                        at_risk.filter(|row| row[0] == time && row[1] == 1.0).count(),
+                        at_risk
+                            .filter(|row| {
+                                row[0].to_bits() == time.to_bits()
+                                    && row[1].to_bits() == 1.0_f64.to_bits()
+                            })
+                            .count(),
                     )
                     .unwrap();
                     assert!(risk > 0);

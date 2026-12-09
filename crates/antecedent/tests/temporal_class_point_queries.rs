@@ -6,7 +6,9 @@
 
 use std::sync::Arc;
 
-use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyBuilder};
+use antecedent::{
+    AcceptedGraph, BayesianConfig, CausalError, InferenceMode, RefuteSuite, Study, StudyBuilder,
+};
 use antecedent_core::{
     CausalQuery, CounterfactualQuery, DerivativeScale, DerivativeWeighting, ExecutionContext,
     Intervention, InterventionalDistributionQuery, Lag, NestedCounterfactualQuery, NodeRef,
@@ -369,8 +371,17 @@ fn temporal_class_conditional_pulse_and_sustained_publish_the_marginal_point() {
         .prepare(&ExecutionContext::for_tests(11))
         .unwrap()
         .estimate_retained(&ExecutionContext::for_tests(11));
-    let text = err.expect_err("a modifier that is not a series variable is refused").to_string();
-    assert!(text.contains("unknown variable V9"), "{text}");
+    let error = err.expect_err("a modifier that is not a series variable is refused");
+    assert!(
+        matches!(
+            error.peeled(),
+            CausalError::Data(antecedent_data::DataError::UnknownVariable { id })
+                | CausalError::Estimate(antecedent_estimate::EstimationError::Data(
+                    antecedent_data::DataError::UnknownVariable { id }
+                )) if *id == VariableId::from_raw(9)
+        ),
+        "{error}"
+    );
     let mapped = Study::series(data)
         .query(CausalQuery::TemporalEffect(conditional_query(false)))
         .graph(TemporalCpdag::from_temporal_dag(&dag))
@@ -382,11 +393,10 @@ fn temporal_class_conditional_pulse_and_sustained_publish_the_marginal_point() {
         .unwrap()
         .prepare(&ExecutionContext::for_tests(11))
         .unwrap();
-    let text = mapped
+    let error = mapped
         .estimate_retained(&ExecutionContext::for_tests(11))
-        .expect_err("a mapped coefficient prior is refused")
-        .to_string();
-    assert!(text.contains("a mapped coefficient prior is not supported"), "{text}");
+        .expect_err("a mapped coefficient prior is refused");
+    assert_eq!(error.reason_code(), Some("prior_transfer_not_hydrated"), "{error}");
 }
 
 fn attach(functional: ResponseFunctional) -> ResponseQuery {

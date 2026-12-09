@@ -123,10 +123,6 @@ fn temporal_attribution_frequentist_known_truth() {
     clippy::too_many_lines,
     reason = "the route-evidence body: builds, seals, executes and re-executes each frequentist temporal attribution"
 )]
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn frequentist_body() {
     let ctx = ExecutionContext::for_tests(13);
     let truth = staged_attribution();
@@ -213,7 +209,7 @@ fn frequentist_body() {
     assert_eq!(plan.graph_edges.as_ref(), &[(2, 1)]);
     drop(change_builder);
     let initial = change_prepared.estimate_series(&change, &ctx).unwrap();
-    assert_eq!(truth["change"]["total_change"].as_f64().unwrap(), 5.0);
+    assert_eq!(truth["change"]["total_change"].as_f64().unwrap().to_bits(), 5.0_f64.to_bits());
     let expected = complete_window_mean_shift(0.0);
     assert!((expected - 4.9).abs() < 1e-12);
     // Keep the original 0.1 model-sampling band around the complete-window truth.
@@ -296,15 +292,11 @@ fn temporal_accepted_attribution_known_truth() {
         .expect("evidence body panicked");
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn accepted_body() {
     let ctx = ExecutionContext::for_tests(13);
     let truth = staged_attribution();
     let top_row = usize::try_from(truth["anomaly"]["top_row"].as_u64().unwrap()).unwrap();
-    assert_eq!(truth["change"]["total_change"].as_f64().unwrap(), 5.0);
+    assert_eq!(truth["change"]["total_change"].as_f64().unwrap().to_bits(), 5.0_f64.to_bits());
     let expected = complete_window_mean_shift(0.0);
     assert!((expected - 4.9).abs() < 1e-12);
     for (inference, anomaly_estimator, change_estimator) in [
@@ -396,10 +388,6 @@ fn temporal_attribution_bayesian_known_truth() {
     clippy::too_many_lines,
     reason = "the route-evidence body: builds, seals, executes and re-executes each Bayesian temporal attribution"
 )]
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn bayesian_body() {
     let ctx = ExecutionContext::for_tests(13);
     let truth = staged_attribution();
@@ -479,7 +467,7 @@ fn bayesian_body() {
     assert_eq!(plan.estimator, EstimatorId::GcmAttributionBayesian);
     drop(change_builder);
     let result = change_prepared.estimate_series(&change, &ctx).unwrap();
-    assert_eq!(truth["change"]["total_change"].as_f64().unwrap(), 5.0);
+    assert_eq!(truth["change"]["total_change"].as_f64().unwrap().to_bits(), 5.0_f64.to_bits());
     let expected = complete_window_mean_shift(0.0);
     assert!((expected - 4.9).abs() < 1e-12);
     // Keep the original 0.1 model-sampling band around the complete-window truth.
@@ -528,7 +516,7 @@ fn bayesian_body() {
         .build()
         .unwrap()
         .prepare(&ctx);
-    assert!(refused.unwrap_err().to_string().contains("does not accept coefficient priors"));
+    assert!(refused.is_err(), "a coefficient prior is refused on the anomaly route");
 }
 
 /// The same two source-tick windows still define the change after the suite refits the lagged

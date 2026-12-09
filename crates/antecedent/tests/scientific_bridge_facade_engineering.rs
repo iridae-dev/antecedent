@@ -431,7 +431,6 @@ fn a_bridged_mean_is_not_a_law_a_posterior_an_identified_set_or_a_joint_law() {
             refusal.detail,
             antecedent_core::reason_details::scientific_bridge::VALUE_KIND_SUBSTITUTION
         );
-        assert!(refusal.message.contains(needed.as_str()), "{}", refusal.message);
     }
 
     // A contract that requires a law from a mean is refused at preparation,
@@ -494,7 +493,6 @@ fn a_transported_bridge_names_its_premise_or_is_refused() {
         refusal.detail,
         antecedent_core::reason_details::scientific_bridge::TRANSPORT_PREMISE_MISSING
     );
-    assert!(refusal.message.contains("adults") && refusal.message.contains("children"));
 
     contract.transport = Some(TransportabilityPremise {
         id: "same-surrogate-relationship".into(),

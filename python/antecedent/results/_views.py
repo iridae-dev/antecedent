@@ -1277,6 +1277,9 @@ class AnalysisResult(ResultModel, ResultAPI):
     #: record with ``route``, ``outcome``, ``failed`` and ``unevaluable_mass`` (``None`` when
     #: the route did not report a mass). The same shape as ``CausalError.route_diagnostics``.
     route_diagnostics: Sequence[Mapping[str, Any]] = ()
+    #: Structured ``key=value`` fields of each diagnostic, aligned with ``diagnostics`` (an
+    #: empty mapping for a diagnostic that carries none).
+    diagnostic_fields: Sequence[Mapping[str, str]] = ()
     #: Current standing of the declared performance assay. Deprecated until 4.0: read
     #: ``measurement``, which names each product, its record and whether that record is current.
     performance_evidence: Literal[

@@ -14,7 +14,7 @@
 mod common;
 
 use antecedent::analysis::RetainedOperation;
-use antecedent::{AcceptedGraph, InferenceMode, RefuteSuite, Study, StudyResult};
+use antecedent::{AcceptedGraph, CausalError, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     Assumption, CausalQuery, ExecutionContext, IdentificationStatus, Lag, TemporalEffectQuery,
     TemporalPolicy, VariableId,
@@ -43,6 +43,24 @@ fn study(data: TimeSeriesData, graph: AcceptedGraph, query: TemporalEffectQuery)
         .unwrap()
 }
 
+/// Whether the identifier declined to certify, or the class envelope found no identified mass.
+fn is_certification_refusal(error: &CausalError) -> bool {
+    matches!(
+        error.peeled(),
+        CausalError::Identify(antecedent_identify::IdentificationError::NotCertified { .. })
+    ) || error.reason_code() == Some("effect_not_identified")
+}
+
+/// Whether the identifier declined to certify with exactly `message`.
+fn refused_with(error: &CausalError, message: &str) -> bool {
+    matches!(
+        error.peeled(),
+        CausalError::Identify(antecedent_identify::IdentificationError::NotCertified {
+            message: refused
+        }) if *refused == message
+    )
+}
+
 fn rules(result: &StudyResult) -> Vec<String> {
     result.identification.derivation.steps.iter().map(|step| step.rule.to_string()).collect()
 }
@@ -51,12 +69,11 @@ fn rules(result: &StudyResult) -> Vec<String> {
 fn autoregressive_pulse_was_refused_and_is_now_identified_by_parent_adjustment() {
     let graph = autoregressive_pulse_dag(true, false);
     // Unfolding alone (the behaviour before the fallback) cannot certify.
-    let Err(IdentificationError::NotCertified { message }) =
+    let Err(IdentificationError::NotCertified { .. }) =
         TemporalBackdoorIdentifier::new().identify_temporal(&graph, &pulse())
     else {
         panic!("unfolding must not certify an autoregressive treatment");
     };
-    assert!(message.contains("lagged cycle"), "{message}");
 
     let data = autoregressive_pulse_series(N, AR_PHI, false, 7);
     let ctx = ExecutionContext::for_tests(7);
@@ -261,8 +278,7 @@ fn multi_step_sustained_on_the_autoregressive_graph_still_refuses() {
     let error = study(data, autoregressive_pulse_dag(true, false).into(), sustained)
         .run(&ExecutionContext::for_tests(1))
         .expect_err("multi-step sustained must not use parent adjustment");
-    let message = error.to_string();
-    assert!(message.contains("lagged cycle"), "{message}");
+    assert!(refused_with(&error, antecedent_identify::LAGGED_CYCLE_REFUSAL), "{error}");
 }
 
 #[test]
@@ -275,7 +291,10 @@ fn treatment_parent_outside_max_history_lag_still_refuses() {
     )
     .run(&ExecutionContext::for_tests(1))
     .expect_err("a parent two slices back is not observed within a one-slice history");
-    assert!(error.to_string().contains("beyond max_history_lag"), "{error}");
+    assert!(
+        refused_with(&error, antecedent_identify::PARENT_BEYOND_HISTORY_LAG_REFUSAL),
+        "{error}"
+    );
 }
 
 /// `t@1 → t@0`, `t@1 → y@0`, `z@1 → y@0`, and `z@0 — t@0` unoriented: the
@@ -305,8 +324,7 @@ fn temporal_cpdag_with_an_unoriented_treatment_edge_still_refuses() {
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(1)))
         .expect_err("an unoriented treatment edge must not identify by parent adjustment");
-    let message = error.to_string();
-    assert!(message.contains("lagged cycle"), "{message}");
+    assert!(is_certification_refusal(&error), "{error}");
 }
 
 /// Coverage record whose construction is exactly `key` over `n_min..=n_max`.

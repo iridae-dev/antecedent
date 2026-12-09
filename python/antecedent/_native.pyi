@@ -192,6 +192,7 @@ class CausalError(Exception):
     :class:`~antecedent.errors.EffectNotIdentified`.
 
     * ``remedy`` -- what the caller can change to get past a refusal, or ``None``.
+    * ``detail`` -- the registered detail id of a refusal that names one, or ``None``.
     * ``refusal_fields`` -- structured refusal fields (stage, subject, counts, implicated
       columns, remedy), or ``None``.
     * ``route_diagnostics`` -- route-native diagnostics the refusal carries, one mapping per
@@ -201,6 +202,8 @@ class CausalError(Exception):
     # What the caller can change to get past a refusal, when it names one;
     # ``None`` otherwise (a class default every subclass inherits).
     remedy: str | None
+    # Registered detail id (``family.slot``) of a refusal that names one; ``None`` otherwise.
+    detail: str | None
     # Structured refusal fields (stage, subject, counts, implicated columns, remedy)
     # when the refusal carries them; ``None`` otherwise.
     refusal_fields: dict[str, object] | None
@@ -429,6 +432,8 @@ class AteAnalysisResult:
     posterior_backend: str | None
     posterior_artifact: list[int] | None
     diagnostics: list[str]
+    # Structured key/value fields of each diagnostic, aligned with ``diagnostics``.
+    diagnostic_fields: list[list[tuple[str, str]]]
     # One ``(route, outcome, failed, unevaluable_mass)`` row per ``route.*`` diagnostic; the
     # mass is ``None`` when the route did not report one.
     route_diagnostics: list[tuple[str, str, bool, float | None]]
@@ -589,6 +594,7 @@ class ResponseAnalysisResult:
     atom_values: list[list[float]]
     evidence_status: str | None
     diagnostics: list[str]
+    diagnostic_fields: list[list[tuple[str, str]]]
     identifier: str | None
     def response_coordinates(
         self, outcome_units: str, population: str = "target", transform: str = "identity"

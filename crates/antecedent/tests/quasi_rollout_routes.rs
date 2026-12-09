@@ -352,7 +352,6 @@ fn a_discontinuity_in_time_uses_a_block_bootstrap_and_respects_the_sampling_desi
         .sampling_design(antecedent_core::DeclaredSamplingDesign::ClusteredPanel)
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(3)))
-        .unwrap_err()
-        .to_string();
-    assert!(refused.contains("Next attempt"), "{refused}");
+        .unwrap_err();
+    assert_eq!(refused.reason_code(), Some("option_not_applicable"), "{refused}");
 }

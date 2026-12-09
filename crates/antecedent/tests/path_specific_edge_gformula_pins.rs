@@ -241,6 +241,6 @@ fn recanting_witness_still_refuses() {
             .unwrap()
             .run(&ExecutionContext::for_tests(1))
             .expect_err("recanting witness must refuse");
-        assert!(err.to_string().to_lowercase().contains("not identified"), "{err}");
+        assert!(err.is_identification_refusal(), "{err}");
     }
 }

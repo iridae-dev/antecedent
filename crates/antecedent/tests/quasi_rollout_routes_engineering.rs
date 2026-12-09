@@ -748,7 +748,6 @@ fn multi_unit_synthetic_control_round_trips_through_its_artifact() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the artifact must carry every estimate exactly")]
 fn the_rollout_section_round_trips_through_the_result_artifact_and_re_derives_its_summary() {
     let (data, units, periods, cohorts) = staggered(13, 60, 0.0);
     let query = rollout_query(
@@ -772,7 +771,7 @@ fn the_rollout_section_round_trips_through_the_result_artifact_and_re_derives_it
     assert_eq!(section.effects.len(), rollout.effects.len());
     for (wire, effect) in section.effects.iter().zip(rollout.effects.iter()) {
         assert_eq!(wire.kind, effect.kind.as_str());
-        assert_eq!(wire.estimate, effect.estimate);
+        assert_eq!(wire.estimate.to_bits(), effect.estimate.to_bits());
         assert_eq!(wire.interval, effect.interval);
         assert_eq!(wire.band, effect.band);
     }

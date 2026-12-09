@@ -155,7 +155,12 @@ fn a_confounded_treatment_a_mean_functional_and_a_continuous_treatment_are_refus
         confounded.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
     }
     let error = run(data, confounded, quantile_query(0.5)).unwrap_err();
-    assert!(error.to_string().contains("adjustment set"), "{error}");
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::randomized_quantile_effect::ADJUSTMENT_NOT_SUPPORTED),
+        "{error}"
+    );
 
     // The estimator answers the quantile functional only.
     let (data, graph) = unconfounded();

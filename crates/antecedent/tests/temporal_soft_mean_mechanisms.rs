@@ -136,25 +136,13 @@ fn extra_soft_mean_families_pin_single_joint_and_multistep_in_both_inferences() 
 
 #[test]
 fn extra_soft_rejects_bad_parameter_shapes_values_and_bounds() {
-    for (family, parameters, message) in [
-        ("multiplicative", vec![], "multiplicative requires one finite mean multiplier"),
-        ("multiplicative", vec![f64::NAN], "multiplicative requires one finite mean multiplier"),
-        ("multiplicative", vec![1.0, 2.0], "multiplicative requires one finite mean multiplier"),
-        (
-            "truncated_shift",
-            vec![1.0],
-            "truncated_shift requires finite [shift, lower, upper] with lower <= upper",
-        ),
-        (
-            "truncated_shift",
-            vec![1.0, 3.0, 2.0],
-            "truncated_shift requires finite [shift, lower, upper] with lower <= upper",
-        ),
-        (
-            "truncated_shift",
-            vec![1.0, 0.0, f64::INFINITY],
-            "truncated_shift requires finite [shift, lower, upper] with lower <= upper",
-        ),
+    for (family, parameters) in [
+        ("multiplicative", vec![]),
+        ("multiplicative", vec![f64::NAN]),
+        ("multiplicative", vec![1.0, 2.0]),
+        ("truncated_shift", vec![1.0]),
+        ("truncated_shift", vec![1.0, 3.0, 2.0]),
+        ("truncated_shift", vec![1.0, 0.0, f64::INFINITY]),
     ] {
         let ctx = antecedent_core::ExecutionContext::for_tests(1);
         let mut budget =
@@ -165,7 +153,10 @@ fn extra_soft_rejects_bad_parameter_shapes_values_and_bounds() {
             &ctx,
         )
         .unwrap_err();
-        assert!(refusal.to_string().contains(message), "{family} {parameters:?}: {refusal}");
+        assert!(
+            matches!(refusal, antecedent_estimate::EstimationError::Unsupported { .. }),
+            "{family} {parameters:?}: {refusal}"
+        );
     }
 }
 

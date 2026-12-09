@@ -196,24 +196,24 @@ fn report<'a>(result: &'a StudyResult, refuter: &str) -> Option<&'a RefutationRe
 
 fn required<'a>(result: &'a StudyResult, refuter: &str) -> &'a RefutationReport {
     report(result, refuter).unwrap_or_else(|| {
-        let refused: Vec<String> = result
-            .diagnostics
-            .iter()
-            .filter(|d| d.code.as_ref() == "refute.functional.refuter_refused")
-            .map(|d| d.message.to_string())
-            .collect();
+        let refused = refused_refuters(result);
         panic!("no `{refuter}` ran: {refused:?}")
     })
 }
 
-fn refused_refuters(result: &StudyResult) -> String {
+/// The refuters a result reports as not run, read from the typed `refuter` field.
+fn refused_refuters(result: &StudyResult) -> Vec<String> {
     result
         .diagnostics
         .iter()
         .filter(|d| d.code.as_ref() == "refute.functional.refuter_refused")
-        .map(|d| d.message.to_string())
-        .collect::<Vec<_>>()
-        .join(" | ")
+        .flat_map(|d| {
+            d.fields
+                .iter()
+                .filter(|(key, _)| key.as_ref() == "refuter")
+                .map(|(_, value)| value.to_string())
+        })
+        .collect()
 }
 
 /// Seeded standard-normal stream (xorshift64* uniforms, Box-Muller).
@@ -784,12 +784,18 @@ fn assert_class_refuters(case: &Case, result: &StudyResult, class: G, is_nested:
         assert!(required(result, "target.cross_world_sensitivity").passed, "{label}");
     } else {
         assert!(report(result, "target.cross_world_sensitivity").is_none(), "{label}");
-        assert!(refused_refuters(result).contains("cross_world_sensitivity"), "{label}");
+        assert!(
+            refused_refuters(result).iter().any(|name| name.contains("cross_world_sensitivity")),
+            "{label}"
+        );
         // The mediator placebo reads one supplied Dag or Admg too: a class or temporal graph is
         // refused before either of its mediator guards.
         if is_nested {
             assert!(report(result, "target.cross_world_placebo").is_none(), "{label}");
-            assert!(refused_refuters(result).contains("target.cross_world_placebo"), "{label}");
+            assert!(
+                refused_refuters(result).iter().any(|name| name.contains("cross_world_placebo")),
+                "{label}"
+            );
         }
     }
 }

@@ -17,7 +17,6 @@
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::many_single_char_names,
@@ -492,10 +491,10 @@ impl Regime {
         for _ in 0..n {
             let first = s.normal();
             let p1 = logistic(0.8 * first);
-            let a1 = s.bernoulli(p1) == 1.0;
+            let a1 = s.bernoulli(p1).to_bits() == 1.0_f64.to_bits();
             let second = 0.5 * f64::from(a1) + s.normal();
             let p2 = logistic(0.8 * second);
-            let a2 = s.bernoulli(p2) == 1.0;
+            let a2 = s.bernoulli(p2).to_bits() == 1.0_f64.to_bits();
             y.push(
                 1.0 + MSM_TRUTH[0] * f64::from(a1)
                     + MSM_TRUTH[1] * f64::from(a2)
@@ -649,7 +648,7 @@ fn retained_evalue_is_the_closed_form_of_the_standardized_effect() {
         let s = effect.se_bootstrap().unwrap_or(effect.se_analytic()) / sd;
         let (low, high) = ((0.91 * d - 1.78 * s).exp(), (0.91 * d + 1.78 * s).exp());
         let nearest = if d >= 0.0 { low.max(1.0) } else { high.min(1.0) };
-        let limit = if nearest == 1.0 { 1.0 } else { evalue(nearest) };
+        let limit = if nearest.to_bits() == 1.0_f64.to_bits() { 1.0 } else { evalue(nearest) };
         check(bounds.limit.unwrap(), limit, 1e-9, "limit E-value");
         check(range.break_even.unwrap(), point, 1e-12, "break-even");
         score(
@@ -705,7 +704,12 @@ fn retained_omitted_variable_bias_is_the_short_long_gap() {
         let rv = robustness_value(tstat, dof);
         check(range.break_even.unwrap(), rv, 1e-9, "robustness value");
         // The extreme-scenario curve at R²dz = 0.5 and R²yz = 1: estimate minus se sqrt(dof).
-        let at_half = range.tested.iter().find(|p| p.parameter == 0.5).unwrap().target;
+        let at_half = range
+            .tested
+            .iter()
+            .find(|p| p.parameter.to_bits() == 0.5_f64.to_bits())
+            .unwrap()
+            .target;
         let se = short / tstat;
         check(at_half, short - se * dof.sqrt(), 1e-9, "adjusted estimate at 0.5");
         score(
@@ -936,7 +940,7 @@ fn retained_evalue_vector_is_the_weakest_closed_form() {
             let s = effect.se_bootstrap().unwrap_or(effect.se_analytic()) / sd;
             let (low, high) = ((0.91 * d - 1.78 * s).exp(), (0.91 * d + 1.78 * s).exp());
             let nearest = if d >= 0.0 { low.max(1.0) } else { high.min(1.0) };
-            let limit = if nearest == 1.0 { 1.0 } else { evalue(nearest) };
+            let limit = if nearest.to_bits() == 1.0_f64.to_bits() { 1.0 } else { evalue(nearest) };
             check(bounds[k].limit.unwrap(), limit, 1e-9, "limit E-value");
             weakest_point = weakest_point.min(point);
             weakest_limit = weakest_limit.min(limit);
@@ -1119,7 +1123,12 @@ fn retained_omitted_variable_bias_vector_is_the_weakest_short_model() {
             values.push(summaries[k].estimate);
         }
         check(range.break_even.unwrap(), weakest_value, 1e-9, "smallest robustness value");
-        let at_half = range.tested.iter().find(|p| p.parameter == 0.5).unwrap().target;
+        let at_half = range
+            .tested
+            .iter()
+            .find(|p| p.parameter.to_bits() == 0.5_f64.to_bits())
+            .unwrap()
+            .target;
         check(at_half, weakest_share, 1e-9, "weakest share left at 0.5");
         values.extend([range.break_even.unwrap(), at_half]);
         score(
@@ -1165,7 +1174,7 @@ fn retained_empirical_msm_at_lambda_one_is_the_stratified_contrast() {
         }
         check(bounds.identified, contrast, 1e-12, "identified contrast");
         let first = bounds.grid[0];
-        assert_eq!(first.lambda, 1.0);
+        assert_eq!(first.lambda.to_bits(), 1.0_f64.to_bits());
         check(first.lower, contrast, 1e-12, "lower bound at Lambda = 1");
         check(first.upper, contrast, 1e-12, "upper bound at Lambda = 1");
         assert!(
@@ -1225,7 +1234,7 @@ fn retained_evalue_posterior_matches_the_draw_quantiles() {
         // At strength 1 the bounding factor is 1: the posterior probability of the median's side.
         let side = ratios.iter().filter(|rr| if centre >= 1.0 { **rr > 1.0 } else { **rr < 1.0 });
         let probability = side.count() as f64 / ratios.len() as f64;
-        assert_eq!(summary.retention[0].0, 1.0);
+        assert_eq!(summary.retention[0].0.to_bits(), 1.0_f64.to_bits());
         check(summary.retention[0].1, probability, 1e-12, "retention at strength 1");
         score(
             "design_based.retained_sensitivity_e_value_posterior",
@@ -1289,7 +1298,8 @@ fn retained_omitted_variable_bias_posterior_matches_the_hand_bias_scale() {
         let kept = coefficients.iter().filter(|b| direction * **b > 0.0).count() as f64;
         check(at_zero.test.unwrap(), kept / coefficients.len() as f64, 1e-12, "probability at 0");
         // At R²dz = 0.5 and R²yz = 1 every draw moves toward zero by its whole bias scale.
-        let at_half = range.tested.iter().find(|p| p.parameter == 0.5).unwrap();
+        let at_half =
+            range.tested.iter().find(|p| p.parameter.to_bits() == 0.5_f64.to_bits()).unwrap();
         let moved: Vec<f64> =
             coefficients.iter().zip(&hand_scale).map(|(b, scale)| direction * b - scale).collect();
         check(at_half.target, median(&moved) / centre.abs(), 1e-9, "share left at 0.5");
@@ -1351,7 +1361,7 @@ fn retained_mediation_correlation_posterior_matches_the_draw_formula() {
                 direction * scale * (r - rho * ((1.0 - r * r) / (1.0 - rho * rho)).sqrt())
             })
             .collect();
-        let at_rho = range.tested.iter().find(|p| p.parameter == rho).unwrap();
+        let at_rho = range.tested.iter().find(|p| p.parameter.to_bits() == rho.to_bits()).unwrap();
         check(at_rho.target, median(&moved) / centre.abs(), 1e-9, "share left at rho = 0.3");
         score(
             "design_based.retained_sensitivity_mediation_correlation_posterior",
@@ -1440,7 +1450,8 @@ fn retained_mediation_component_ovb_posterior_matches_the_hand_mediator_scale() 
         let at_zero = range.tested.iter().find(|p| p.parameter == 0.0).unwrap();
         let kept = coefficients.iter().filter(|b| direction * **b > 0.0).count() as f64;
         check(at_zero.test.unwrap(), kept / draws, 1e-12, "probability at 0");
-        let at_half = range.tested.iter().find(|p| p.parameter == 0.5).unwrap();
+        let at_half =
+            range.tested.iter().find(|p| p.parameter.to_bits() == 0.5_f64.to_bits()).unwrap();
         let moved: Vec<f64> =
             coefficients.iter().zip(&scale).map(|(b, s)| direction * b - s).collect();
         check(at_half.target, median(&moved) / centre.abs(), 1e-9, "share left at 0.5");
@@ -1705,7 +1716,8 @@ fn retained_msm_parameters_ovb_posterior_matches_the_exposure_scale() {
         let at_zero = range.tested.iter().find(|p| p.parameter == 0.0).unwrap();
         let probability = kept.iter().filter(|flag| **flag).count() as f64 / draws as f64;
         check(at_zero.test.unwrap(), probability, 1e-12, "joint probability at 0");
-        let at_half = range.tested.iter().find(|p| p.parameter == 0.5).unwrap();
+        let at_half =
+            range.tested.iter().find(|p| p.parameter.to_bits() == 0.5_f64.to_bits()).unwrap();
         check(at_half.target, share, 1e-9, "smallest share left at 0.5");
         score(
             "design_based.retained_sensitivity_msm_parameters_ovb_posterior",

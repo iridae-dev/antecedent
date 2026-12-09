@@ -313,7 +313,7 @@ fn refresh_keeps_the_proof_and_refuses_changed_evidence_identity() {
     assert!(
         matches!(&error, IoError::Refused { code, message }
             if *code == "transport_missing_provider"
-                && message.contains("does not match catalog binding")),
+                && message.starts_with(antecedent_core::reason_details::transport_exact::CATALOG_BINDING_MISMATCH)),
         "{error:?}"
     );
     // A law for another regime is not evidence the frozen catalog bound either.
@@ -334,7 +334,7 @@ fn refresh_keeps_the_proof_and_refuses_changed_evidence_identity() {
     assert!(
         matches!(&error, IoError::Refused { code, message }
             if *code == "transport_missing_provider"
-                && message.contains("names an unknown evidence regime")),
+                && message.starts_with(antecedent_core::reason_details::transport_exact::UNKNOWN_EVIDENCE_REGIME)),
         "{error:?}"
     );
 }

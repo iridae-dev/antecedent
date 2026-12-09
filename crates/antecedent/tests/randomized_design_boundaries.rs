@@ -201,17 +201,17 @@ fn outcomes_of(case: &Case) -> Vec<f64> {
     }
 }
 
-fn effect_of(query: &RandomizedEffectQuery, outcomes: &[f64]) -> Result<(f64, f64), String> {
+fn effect_of(
+    query: &RandomizedEffectQuery,
+    outcomes: &[f64],
+) -> Result<(f64, f64), antecedent::CausalError> {
     let data = TabularData::from_f64_columns([("outcome", outcomes)]).unwrap();
-    Study::tabular(data)
-        .query(query.clone())
-        .build()
-        .and_then(|study| study.run(&ctx()))
-        .map(|result| {
+    Study::tabular(data).query(query.clone()).build().and_then(|study| study.run(&ctx())).map(
+        |result| {
             let fit = result.randomized_effect().unwrap();
             (fit.effect, fit.variance_upper_bound)
-        })
-        .map_err(|error| error.to_string())
+        },
+    )
 }
 
 #[test]
@@ -239,10 +239,6 @@ fn every_design_gives_its_closed_form_effect_and_is_invariant_to_the_order_of_ro
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the bounded reference fixture preserves its exact calculations and local structure"
-)]
 fn a_constant_outcome_has_exactly_zero_effect_and_no_variance_in_every_design() {
     for case in cases() {
         let constant = vec![4.25; outcomes_of(&case).len()];
@@ -264,7 +260,13 @@ fn an_outcome_with_a_missing_value_is_refused_by_every_design_without_a_policy()
         let mut outcomes = outcomes_of(&case);
         outcomes[2] = f64::NAN;
         let error = effect_of(&case.query, &outcomes).unwrap_err();
-        assert!(error.starts_with("reason="), "{}: {error}", case.name);
+        assert_eq!(error.reason_code(), Some("missing_policy_required"), "{}: {error}", case.name);
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::missing_data::POLICY_REQUIRED),
+            "{}: {error}",
+            case.name
+        );
     }
 }
 
@@ -327,10 +329,6 @@ fn a_design_with_no_unit_in_an_arm_it_declares_is_refused_not_extrapolated() {
             };
         }
         let error = effect_of(&query, &outcomes).expect_err(case.name);
-        assert!(
-            error.starts_with("reason=") || error.contains("invalid randomized-effect query"),
-            "{}: {error}",
-            case.name
-        );
+        assert!(error.reason_code().is_some(), "{}: {error}", case.name);
     }
 }

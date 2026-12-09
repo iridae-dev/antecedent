@@ -762,7 +762,7 @@ fn interference_posterior_over_other_variables_than_the_unit_table_is_refused() 
             sampling("graph_posterior_interference_wide"),
         )
         .unwrap();
-        let text = Study::tabular(pin.data.clone())
+        let error = Study::tabular(pin.data.clone())
             .graph_posterior(wide)
             .query(CausalQuery::Interference(bernoulli_query()))
             .interference(pin.spec.clone())
@@ -770,11 +770,12 @@ fn interference_posterior_over_other_variables_than_the_unit_table_is_refused() 
             .build()
             .and_then(|study| study.run(&ExecutionContext::for_tests(8_411)))
             .err()
-            .map(|e| e.to_string())
             .expect("the run must be refused");
-        assert!(
-            text.contains("the posterior's atoms must cover exactly the unit table's variables"),
-            "{text}"
+        assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::interference_posterior::UNIT_SCHEMA_MISMATCH),
+            "{error}"
         );
     });
 }

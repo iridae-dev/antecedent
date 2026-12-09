@@ -139,9 +139,9 @@ pub fn report<'a>(result: &'a StudyResult, name: &str) -> Option<&'a RefutationR
 }
 
 /// The predictive checks of a Bayesian coordinate: the posterior predictive check passes; the
-/// prior predictive check passes, or (when `lenient_prior`) fails only by saying that the weakly
-/// informative default prior is diffuse relative to the data, which its message calls a
-/// statement about the prior. Prior sensitivity runs under the full suite when `sensitivity`.
+/// prior predictive check passes, or (when `lenient_prior`) fails only on dispersion, the prior
+/// predictive spread exceeding the observed spread (the weakly informative default prior is
+/// diffuse relative to the data). Prior sensitivity runs under the full suite when `sensitivity`.
 pub fn assert_predictive_checks(
     result: &StudyResult,
     label: &str,
@@ -157,10 +157,10 @@ pub fn assert_predictive_checks(
     assert!(
         prior.passed
             || (lenient_prior
-                && prior
-                    .failure_condition
-                    .as_deref()
-                    .is_some_and(|reason| reason.contains("a statement about the prior"))),
+                && result.predictive_checks.iter().any(|check| {
+                    check.kind == antecedent_validate::PredictiveCheckKind::Prior
+                        && check.dispersion_tails[0] <= check.dispersion_tails[1]
+                })),
         "{label}: {:?}",
         prior.failure_condition
     );

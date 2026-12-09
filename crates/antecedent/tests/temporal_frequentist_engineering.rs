@@ -62,6 +62,10 @@ fn has_diagnostic(result: &StudyResult, code: &str) -> bool {
     result.diagnostics.iter().any(|d| d.code.as_ref() == code)
 }
 
+fn field<'a>(diagnostic: &'a antecedent_core::Diagnostic, key: &str) -> Option<&'a str> {
+    diagnostic.fields.iter().find(|(k, _)| k.as_ref() == key).map(|(_, v)| v.as_ref())
+}
+
 const SHORT_SERIES: &str = "estimate.temporal.circular_block_se.short_series";
 
 /// AR(1) ρ = 0.9 residuals at n = 60 and 160 on the MA(3)-treatment designs:
@@ -96,8 +100,8 @@ fn temporal_dag_pulse_publishes_circular_block_se_only() {
         .find(|d| d.code.as_ref() == "estimate.temporal.circular_block_se")
         .expect("the single-window Frequentist path must record its circular-block SE");
     // 159 lag-aligned rows: ⌈159^(1/3)⌉ = 6 beats the two-slice unfolded window.
-    assert!(diag.message.contains("circular-block length 6"), "{}", diag.message);
-    assert!(diag.message.contains("n=159 lag-aligned rows"), "{}", diag.message);
+    assert_eq!(field(diag, "block_length"), Some("6"), "{:?}", diag.fields);
+    assert_eq!(field(diag, "rows"), Some("159"), "{:?}", diag.fields);
     let est = &result.estimate();
     assert!(est.as_effect().unwrap().se_bootstrap().is_some_and(|se| se.is_finite() && se > 0.0));
     assert!(
@@ -129,7 +133,7 @@ fn temporal_dag_pulse_publishes_circular_block_se_only() {
         .iter()
         .find(|d| d.code.as_ref() == "estimate.temporal.circular_block_se")
         .unwrap();
-    assert!(bare_diag.message.contains("request bootstrap_replicates"), "{}", bare_diag.message);
+    assert_eq!(field(bare_diag, "dependence_aware"), Some("false"), "{:?}", bare_diag.fields);
 }
 
 #[test]
@@ -189,16 +193,18 @@ fn temporal_mediation_shares_one_block_replicate_across_contrasts() {
 /// The effective rows printed by the `estimate.temporal.circular_block_se`
 /// provenance, and whether the short-series warning fired.
 fn short_series_state(result: &StudyResult) -> (f64, bool) {
-    const KEY: &str = "score effective rows ";
-    let message = &result
+    let provenance = result
         .diagnostics
         .iter()
         .find(|d| d.code.as_ref() == "estimate.temporal.circular_block_se")
-        .expect("circular-block provenance")
-        .message;
-    let rest = &message[message.find(KEY).expect("effective rows") + KEY.len()..];
-    let end = rest.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(rest.len());
-    (rest[..end].parse().expect("a number"), has_diagnostic(result, SHORT_SERIES))
+        .expect("circular-block provenance");
+    (
+        field(provenance, "effective_rows")
+            .expect("effective rows field")
+            .parse()
+            .expect("a number"),
+        has_diagnostic(result, SHORT_SERIES),
+    )
 }
 
 /// The warning fires exactly below the family threshold, and on this fixed
@@ -218,7 +224,7 @@ fn assert_threshold(result: &StudyResult, family: CircularBlockFamily, expect_wa
     if warned {
         let warning = result.diagnostics.iter().find(|d| d.code.as_ref() == SHORT_SERIES).unwrap();
         assert_eq!(warning.severity, DiagnosticSeverity::Warning);
-        assert!(warning.message.contains(family.label()), "{}", warning.message);
+        assert_eq!(field(warning, "family"), Some(family.label()), "{:?}", warning.fields);
     }
 }
 

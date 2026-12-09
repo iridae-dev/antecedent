@@ -18,7 +18,6 @@
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
 #![allow(
-    clippy::float_cmp,
     clippy::needless_range_loop,
     reason = "the interval is compared with its own arithmetic; the fixture indexes columns"
 )]
@@ -140,7 +139,7 @@ fn a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withh
     // The interval is always reported; calibration annotates it.
     let interval = report.interval.as_ref().expect("the interval is always reported");
     assert_eq!((interval.lower, interval.upper), candidate);
-    assert_eq!(interval.level, REPORTED_SE_INTERVAL_LEVEL);
+    assert_eq!(interval.level.to_bits(), REPORTED_SE_INTERVAL_LEVEL.to_bits());
     if report.interval_status == "calibrated" {
         assert!(interval.coverage_record.as_deref().is_some_and(|id| !id.is_empty()));
         assert_eq!(report.calibration, "calibrated");

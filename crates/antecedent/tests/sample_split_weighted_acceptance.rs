@@ -9,10 +9,9 @@
 //! the coefficients alone; the effective sample size is the Kish size of the rows used.
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "carried weights are compared bit for bit; bounded simulation sizes and small indices"
+    reason = "bounded simulation sizes and small indices"
 )]
 
 use std::sync::Arc;
@@ -211,7 +210,9 @@ fn weighted_discovery_and_downstream_estimation_equal_the_weighted_population_or
     let columns = analysis_columns(analysis);
     let analysis_weights = split.analysis_weights().unwrap().to_vec();
     let ids = split.analysis_row_ids();
-    assert!(ids.iter().zip(&analysis_weights).all(|(&row, &w)| weights[row] == w));
+    assert!(
+        ids.iter().zip(&analysis_weights).all(|(&row, &w)| weights[row].to_bits() == w.to_bits())
+    );
     let adjustment: Vec<Vec<f64>> = parents.iter().map(|&p| columns[p].clone()).collect();
     let (slope, se) = weighted_ols(
         &columns[study.scm.treatment],
@@ -303,7 +304,9 @@ fn zero_weight_rows_are_excluded_and_counted_and_unequal_weights_are_carried() {
     // Unequal weights are carried by gather, unnormalized, with the zeros in place.
     let ids = split.analysis_row_ids();
     let analysis_weights = split.analysis_weights().unwrap().to_vec();
-    assert!(ids.iter().zip(&analysis_weights).all(|(&row, &w)| weights[row] == w));
+    assert!(
+        ids.iter().zip(&analysis_weights).all(|(&row, &w)| weights[row].to_bits() == w.to_bits())
+    );
     let positive: Vec<f64> = analysis_weights.iter().copied().filter(|w| *w > 0.0).collect();
     let zero_rows = analysis_weights.len() - positive.len();
     assert!(zero_rows > 0 && zero_rows < 150, "the zeros are split between the parts");

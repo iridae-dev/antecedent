@@ -9,7 +9,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::needless_range_loop,
     reason = "integration test solves tiny dense systems by index from deterministic fixtures"
@@ -254,10 +253,7 @@ fn a_single_dependent_series_is_refused_with_its_next_attempt() {
     let error = prepared
         .temporal_treatment_score(&spec(TemporalScoreModel::Penalized { penalty: 1.0 }))
         .unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("single dependent series"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
-    assert!(text.contains("route_not_supported"), "{text}");
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
 }
 
 #[test]

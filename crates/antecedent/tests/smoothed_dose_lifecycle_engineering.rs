@@ -3,11 +3,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::needless_range_loop,
-    reason = "integration test: exact replays compare bits and fixture counts are small"
+    reason = "integration test: fixture counts are small"
 )]
 
 #[path = "smoothed_dose_dgp/mod.rs"]

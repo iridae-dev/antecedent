@@ -3,11 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
+#![allow(clippy::cast_possible_truncation, reason = "test scaffolding indexes with small literals")]
 
 use std::fmt::Write as _;
 use std::sync::Arc;

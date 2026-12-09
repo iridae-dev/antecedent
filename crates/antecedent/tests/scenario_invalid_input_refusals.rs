@@ -10,13 +10,17 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{LocalPolynomialRatioQuery, RefuteSuite, Study};
+use antecedent::{CausalError, LocalPolynomialRatioQuery, RefuteSuite, Study};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ContinuousDomain, ExecutionContext, GridSpec,
-    ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
+    IdentificationStatus, LocalPolynomialRatioFault, QueryError, ResponseFault, ResponseFunctional,
+    ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{Admg, Dag, DenseNodeId};
+
+#[path = "fixtures_common/typed_query_refusal.rs"]
+mod typed_query_refusal;
 
 fn v(raw: u32) -> VariableId {
     VariableId::from_raw(raw)
@@ -96,8 +100,13 @@ fn the_local_ratio_recovers_its_effect_and_refuses_an_invalid_bandwidth_cutoff_o
         let error = refusal(ratio_run(cutoff, bandwidth), label);
         assert_eq!(error.reason_code(), Some("invalid_argument"), "{label}: {error}");
         assert!(
-            error.to_string().contains("cutoff must be finite and bandwidth positive"),
-            "{label}: {error}"
+            matches!(
+                typed_query_refusal::query_error(&error),
+                Some(QueryError::InvalidLocalPolynomialRatio(
+                    LocalPolynomialRatioFault::CutoffOrBandwidth
+                ))
+            ),
+            "{label}: {error:?}"
         );
     }
     let error = refusal(ratio_run(5.0, 1.0), "a cutoff outside the data");
@@ -153,15 +162,22 @@ fn the_mean_curve_rises_by_its_slope_and_refuses_an_invalid_grid() {
     assert!((mean[1] - mean[0] - 3.0).abs() < 0.05, "{mean:?}");
     let error = refusal(curve_run(vec![]), "an empty grid");
     assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
-    assert!(error.to_string().contains("a response grid requires at least two points"), "{error}");
+    assert!(
+        matches!(
+            typed_query_refusal::query_error(&error),
+            Some(QueryError::InvalidResponse(ResponseFault::GridTooShort))
+        ),
+        "{error:?}"
+    );
     for (label, grid) in [("non-finite", vec![0.0, f64::NAN]), ("repeated", vec![0.5, 0.5])] {
         let error = refusal(curve_run(grid), label);
         assert_eq!(error.reason_code(), Some("invalid_argument"), "{label}: {error}");
         assert!(
-            error
-                .to_string()
-                .contains("response-grid values must be finite and strictly increasing"),
-            "{label}: {error}"
+            matches!(
+                typed_query_refusal::query_error(&error),
+                Some(QueryError::InvalidResponse(ResponseFault::GridValuesOrder))
+            ),
+            "{label}: {error:?}"
         );
     }
 }
@@ -186,5 +202,11 @@ fn an_admg_with_an_unmeasured_treatment_outcome_confounder_is_refused_as_not_ide
         "a bow-arc effect",
     );
     assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
-    assert!(error.to_string().contains("identification status not_identified"), "{error}");
+    assert!(
+        matches!(
+            error.peeled(),
+            CausalError::NotIdentified { status: IdentificationStatus::NotIdentified, .. }
+        ),
+        "{error:?}"
+    );
 }

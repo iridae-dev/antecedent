@@ -1,7 +1,6 @@
 //! Prepared timestamped histories against hand-computed values: the retention-weighted regime
 //! value and its pointwise interval, and the compiler's refusal of altered observation processes.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(clippy::float_cmp, reason = "hand values are exact in binary floating point")]
 
 use std::sync::Arc;
 
@@ -118,7 +117,7 @@ fn retention_weighted_regime_value_equals_the_hand_value_and_refuses_altered_obs
         .unwrap();
     // u1 and u2 follow the regime and are observed, each weighted 1 / (0.5 * 0.5):
     // (4 + 2) * 4 / 4 units = 6.
-    assert_eq!(result.longitudinal_regime().unwrap().value, 6.0);
+    assert_eq!(result.longitudinal_regime().unwrap().value.to_bits(), 6.0_f64.to_bits());
 
     for altered in [regime_query([true; 4], 0.5), regime_query(observed, 1.0)] {
         let error = Study::tabular(data.clone())
@@ -127,7 +126,11 @@ fn retention_weighted_regime_value_equals_the_hand_value_and_refuses_altered_obs
             .unwrap()
             .prepare(&ctx)
             .expect_err("an altered observation process must refuse");
-        assert!(error.to_string().contains("do not match"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::temporal_panel::LONGITUDINAL_HISTORIES_MISMATCH),
+            "{error}"
+        );
     }
 }
 

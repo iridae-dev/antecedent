@@ -4,7 +4,6 @@
 //! The table is the stratified example of the validate suite: a binary covariate `w`, 20
 //! treated and 20 control rows, missing outcomes `NaN`. Every adjusted estimator equals
 //! `1.5 + 0.25 delta` under a treated-only shift.
-#![allow(clippy::float_cmp, reason = "exact grid endpoints and identical computations")]
 
 use antecedent::analysis::mnar_sensitivity::{
     ArmLoading, MnarEstimator, MnarMechanism, MnarModel, MnarSensitivitySpec,

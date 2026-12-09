@@ -254,11 +254,6 @@ fn the_measurement_parameter_uncertainty_is_in_the_variance_and_the_functional()
     let refusal = uncertain.downstream_linear_functional(&[1.0]).unwrap_err();
     assert_eq!(refusal.code, "invalid_argument");
     assert_eq!(refusal.detail, antecedent_core::reason_details::measurement_model::INPUT_INVALID);
-    assert!(
-        refusal.message.contains("functional weights do not match the design"),
-        "{}",
-        refusal.message
-    );
 }
 
 #[test]
@@ -664,7 +659,6 @@ fn binary_prevalence_inverts_the_misclassification_algebra() {
         refusal.detail,
         antecedent_core::reason_details::measurement_model::OPERATION_NOT_SUPPORTED
     );
-    assert!(refusal.message.contains("not an operation this route enters"), "{}", refusal.message);
 }
 
 #[test]
@@ -1065,7 +1059,6 @@ fn refresh_keeps_the_model_recomputes_the_numbers_and_refuses_other_questions() 
     let refusal = prepared.refresh(classical_input(&tiny), &ctx()).unwrap_err();
     assert_eq!(refusal.code, "invalid_argument");
     assert_eq!(refusal.detail, antecedent_core::reason_details::measurement_model::INPUT_INVALID);
-    assert!(refusal.message.contains("too few rows: 3"), "{}", refusal.message);
     assert_eq!(prepared.estimate(&ctx()).unwrap().record(), before.record());
 }
 
@@ -1193,7 +1186,6 @@ fn artifact_replays_independently_and_refuses_semantic_mutation() {
         refusal.detail,
         antecedent_core::reason_details::measurement_model::ARTIFACT_INVALID
     );
-    assert!(refusal.message.contains("checksum mismatch"), "{}", refusal.message);
     // A malformed retained identity is refused, not ignored.
     let refusal = consume_measurement_model_artifact(&bytes, "not-an-identity").unwrap_err();
     assert_eq!(refusal.code, "invalid_argument");
@@ -1201,7 +1193,6 @@ fn artifact_replays_independently_and_refuses_semantic_mutation() {
         refusal.detail,
         antecedent_core::reason_details::measurement_model::ARTIFACT_INVALID
     );
-    assert!(refusal.message.contains("64 hexadecimal characters"), "{}", refusal.message);
 }
 
 #[test]

@@ -556,17 +556,20 @@ fn validate(
             result.view.diagnostics.push(super::execute::prior_sensitivity_not_applicable());
             continue;
         }
-        result.view.diagnostics.push(Diagnostic::new(
-            "refute.functional.refuter_refused",
-            DiagnosticKind::Scientific,
-            DiagnosticSeverity::Info,
-            format!(
-                "refuter `{}` did not run: {}; next attempt: {}",
-                refusal.kind.as_str(),
-                refusal.reason,
-                refusal.next_attempt
-            ),
-        ));
+        result.view.diagnostics.push(
+            Diagnostic::new(
+                "refute.functional.refuter_refused",
+                DiagnosticKind::Scientific,
+                DiagnosticSeverity::Info,
+                format!(
+                    "refuter `{}` did not run: {}; next attempt: {}",
+                    refusal.kind.as_str(),
+                    refusal.reason,
+                    refusal.next_attempt
+                ),
+            )
+            .with_fields([("refuter", refusal.kind.as_str())]),
+        );
     }
     let supported = matches!(study.support_status(), Some(crate::support::CellStatus::Supported));
     result.view.diagnostics.push(Diagnostic::new(

@@ -275,7 +275,8 @@ pub use result::{
     IdentificationStatus, IdentifiedEstimand,
 };
 pub use temporal_backdoor::{
-    PARENT_ADJUSTMENT_RULE, TemporalBackdoorIdentifier, TemporalIdentificationResult,
+    HISTORY_LIMIT_REFUSAL, LAGGED_CYCLE_REFUSAL, PARENT_ADJUSTMENT_RULE,
+    PARENT_BEYOND_HISTORY_LAG_REFUSAL, TemporalBackdoorIdentifier, TemporalIdentificationResult,
 };
 pub use temporal_generalized::{TemporalClassEnvelope, TemporalCompletionGraph};
 pub use temporal_iv::{TemporalIvIdentifier, TemporalIvResult};

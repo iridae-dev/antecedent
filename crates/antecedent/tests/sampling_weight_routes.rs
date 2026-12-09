@@ -30,7 +30,7 @@ use antecedent_core::{
     MediationQuery, RandomizationDesign, ResponseFunctional, ResponseQuery, StreamDomain,
     TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, VariableId,
 };
-use antecedent_data::{TabularData, TimeSeriesData};
+use antecedent_data::{DataError, TabularData, TimeSeriesData};
 use antecedent_graph::{TemporalCpdag, TemporalDag, ensure_lagged};
 use antecedent_kernels::{kish_ess, sigmoid, standard_normal};
 
@@ -271,9 +271,11 @@ fn invalid_trial_weights_are_refused_by_the_table_naming_the_first_row() {
     let error = TabularData::from_f64_columns([("outcome", outcome.as_slice())])
         .unwrap()
         .with_weights(Arc::from(vec![1.0, -2.0, 1.0, 1.0]))
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("row 1") && error.contains("negative"), "{error}");
+        .unwrap_err();
+    assert!(
+        matches!(error, DataError::InvalidWeights { index: Some(1), reason: "negative" }),
+        "{error:?}"
+    );
 }
 
 /// The population effect is exactly `1`: weighted, the trial recovers it within four standard
@@ -480,8 +482,13 @@ fn a_subject_whose_two_rows_carry_different_weights_is_refused() {
     let data = weighted_table(&panel.outcome, &weights);
     let prepared =
         Study::tabular(data.clone()).query(query).build().unwrap().prepare(&ctx()).unwrap();
-    let error = prepared.estimate(&data, &ctx()).unwrap_err().to_string();
-    assert!(error.contains("same sampling weight"), "{error}");
+    let error = prepared.estimate(&data, &ctx()).unwrap_err();
+    assert_eq!(error.reason_code(), Some("sampling_weights_invalid"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::sampling_weights::INVALID),
+        "{error}"
+    );
 }
 
 #[test]

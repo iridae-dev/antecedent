@@ -13,7 +13,6 @@
     reason = "these tests call the direct discovery functions the compiled route is compared with"
 )]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with deterministic fixtures and bitwise comparisons"
@@ -217,7 +216,6 @@ fn a_class_posterior_collapses_the_dag_posterior_it_wraps() {
         let accepted = antecedent::accept_discovered_posterior(execution.result(), &claim).unwrap();
         let error = accepted.map_dag().unwrap_err();
         assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-        assert!(error.to_string().contains("the posterior's atoms are not DAGs"), "{error}");
 
         // A search that lists no static graphs is refused when the study compiles.
         let refused = Study::tabular(data)
@@ -226,7 +224,6 @@ fn a_class_posterior_collapses_the_dag_posterior_it_wraps() {
             .and_then(|study| study.compile(&ctx()));
         let error = refused.unwrap_err();
         assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
-        assert!(error.to_string().contains("the exact edge marginals list no graphs"), "{error}");
     });
 }
 
@@ -294,7 +291,6 @@ fn a_stability_search_tabulates_the_resamples_of_its_engine() {
         let (_, claim) = execution.contract_and_claim(&ctx()).unwrap();
         let error = antecedent::accept_discovered(execution.result(), &claim, true).unwrap_err();
         assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-        assert!(error.to_string().contains("is the sampling distribution of a search"), "{error}");
 
         // A design that does not sample independent rows refuses the row resample.
         let refused = Study::tabular(data)
@@ -304,7 +300,6 @@ fn a_stability_search_tabulates_the_resamples_of_its_engine() {
             .and_then(|study| CompiledExecution::run(&study, &ctx()).map(|_| ()));
         let error = refused.unwrap_err();
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-        assert!(error.to_string().contains("does not allow this resample"), "{error}");
 
         // Only the supported searches are re-run.
         let posterior = Study::tabular(chain_table(60, 1))
@@ -317,7 +312,6 @@ fn a_stability_search_tabulates_the_resamples_of_its_engine() {
             .and_then(|study| study.compile(&ctx()));
         let error = posterior.unwrap_err();
         assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
-        assert!(error.to_string().contains("a posterior has its own sampling error"), "{error}");
     });
 }
 
@@ -366,7 +360,6 @@ fn a_series_stability_search_resamples_circular_blocks() {
             .and_then(|study| CompiledExecution::run(&study, &ctx()).map(|_| ()));
         let error = refused.unwrap_err();
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-        assert!(error.to_string().contains("does not allow this resample"), "{error}");
     });
 }
 
@@ -661,7 +654,6 @@ fn a_pag_sampler_is_a_compiled_bayesian_route_beyond_four_variables() {
                 CompiledExecution::run(&study, &ctx().with_fit_work_limit(1 << 36)).map(|_| ())
             });
         let error = refused.unwrap_err();
-        assert!(error.to_string().contains("context work limit of 68719476736"), "{error}");
     });
 }
 

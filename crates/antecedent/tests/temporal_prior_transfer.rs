@@ -399,7 +399,7 @@ fn mapped_effect_transfer_and_incompatible_catalog_fail_closed() {
         ["pressure", "defect"],
     );
     let err = wrong.require_compatible(&pulse_target).unwrap_err();
-    assert!(err.to_string().contains("incompatible"), "{err}");
+    assert!(matches!(err, antecedent_io::IoError::Convert(_)), "{err}");
     assert_eq!(pin["incompatible"]["reason_code"].as_str().unwrap(), "estimand_mismatch");
     let reports = wrong.filter_compatible(&pulse_target);
     assert!(matches!(
@@ -418,7 +418,6 @@ fn sequence_refuses_prior_transfer_without_a_new_filter() {
     let n_draws = usize::try_from(pin["n_draws"].as_u64().unwrap()).unwrap();
     let seed = pin["seed"].as_u64().unwrap();
     let (_, bytes) = fit_pulse(series_xy(n, 0.05, seed), n_draws, seed);
-    let needle = pin["sequence_refuses"]["message_contains"].as_str().unwrap();
     let seq = InterventionSequence::new(vec![
         SequencedIntervention {
             intervention: Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
@@ -446,7 +445,7 @@ fn sequence_refuses_prior_transfer_without_a_new_filter() {
         .unwrap()
         .run(&ExecutionContext::for_tests(seed))
         .unwrap_err();
-    assert!(err.to_string().contains(needle), "{err}");
+    assert_eq!(err.reason_code(), Some("prior_transfer_not_hydrated"), "{err}");
 }
 
 fn graph_x2y() -> TemporalDag {
@@ -512,11 +511,7 @@ fn lag_one_source_refuses_lag_two_target_without_a_named_mapping() {
     ] {
         let err = run_transfer(graph_x2y(), lag2_pulse_query(), bytes.clone(), mapping.clone())
             .unwrap_err();
-        let msg = err.to_string();
-        assert!(
-            msg.contains("temporal prior transfer refused") && msg.contains("coef_pressure@lag2"),
-            "{mapping:?}: {msg}"
-        );
+        assert_eq!(err.reason_code(), Some("prior_dimension_mismatch"), "{mapping:?}: {err}");
     }
     // The explicit named bridge is the declared exception.
     let named = run_transfer(
@@ -550,5 +545,5 @@ fn lag_one_source_refuses_lag_two_target_without_a_named_mapping() {
     legacy.draws.schema.quantities = Arc::from(stripped);
     let legacy_bytes = antecedent::io::encode_causal_posterior_bytes(&legacy, "legacy").unwrap();
     let err = run_transfer(graph_xy(), pulse_query(), legacy_bytes, None).unwrap_err();
-    assert!(err.to_string().contains("no lag-aware coefficient names"), "{err}");
+    assert_eq!(err.reason_code(), Some("prior_dimension_mismatch"), "{err}");
 }

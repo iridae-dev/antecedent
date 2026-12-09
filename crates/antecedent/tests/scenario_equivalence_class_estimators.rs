@@ -47,14 +47,14 @@ fn table() -> TabularData {
         .unwrap()
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn count(z: Option<f64>, t: f64, y: Option<f64>) -> f64 {
     CELLS
         .iter()
-        .filter(|c| z.is_none_or(|z| c.0 == z) && c.1 == t && y.is_none_or(|y| c.2 == y))
+        .filter(|c| {
+            z.is_none_or(|z| c.0.to_bits() == z.to_bits())
+                && c.1.to_bits() == t.to_bits()
+                && y.is_none_or(|y| c.2.to_bits() == y.to_bits())
+        })
         .map(|c| c.3 as f64)
         .sum()
 }

@@ -1,6 +1,5 @@
 //! Retained supplied-propensity observational network exposure through the study lifecycle.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_sign_loss,
     clippy::cast_lossless,
     reason = "integration test asserts exact deterministic estimates and builds fixtures from small nonnegative counts"
@@ -80,13 +79,7 @@ fn observational_network_contrast_retains_truth_assumptions_and_artifact() {
     );
     assert!(result.interference_inference().unwrap().interval.is_none());
     assert!(
-        result
-            .interference_inference()
-            .as_ref()
-            .unwrap()
-            .interval_unavailable_reason
-            .unwrap()
-            .contains("known, fixed")
+        result.interference_inference().as_ref().unwrap().interval_unavailable_reason.is_some()
     );
     assert!(result.estimate().as_effect().unwrap().provenance.assumptions.entries.iter().any(|entry| matches!(&entry.assumption, antecedent_core::Assumption::Custom { id, .. } if id.as_ref() == "interference.network_exchangeability")));
     assert!(result.diagnostics.iter().any(|d| {
@@ -164,7 +157,7 @@ fn known_probabilities_retain_pointwise_interval_and_artifact() {
     let point = result.estimate().as_effect().unwrap().ate;
     assert!((point - (2.0 + odd - even)).abs() < 1e-9, "{point} vs {}", 2.0 + odd - even);
     assert!((0.5 * (interval.lower + interval.upper) - point).abs() < 1e-9);
-    assert_eq!(interval.degrees_of_freedom, 59.0);
+    assert_eq!(interval.degrees_of_freedom.to_bits(), 59.0_f64.to_bits());
     assert_eq!(interval.first_stage_arm_clusters, [30, 30]);
     let artifact = prepared.encode_contracted_result(&result, "known-network", &ctx).unwrap();
     let consumed = replay_analysis_result(&artifact).unwrap();
@@ -183,7 +176,12 @@ fn observational_network_refuses_missing_assumption_and_cross_cluster_edge() {
         *assume_network_exchangeability = false;
     }
     let invalid = query.validate().unwrap_err();
-    assert_eq!(format!("{invalid:?}"), "InvalidInterference(ObservedExposure)");
+    assert_eq!(
+        invalid,
+        antecedent_core::QueryError::InvalidInterference(
+            antecedent_core::InterferenceFault::ObservedExposure
+        )
+    );
     let (_, _, query, _) = fixture();
     edges.push(NetworkEdge::new(0, 2, 1.0));
     let network = NetworkData::try_new(data.clone(), edges).unwrap();
@@ -196,7 +194,8 @@ fn observational_network_refuses_missing_assumption_and_cross_cluster_edge() {
         .unwrap();
     let refusal = study.prepare(&ExecutionContext::for_tests(352)).unwrap_err();
     assert_eq!(
-        format!("{refusal:?}"),
-        "Estimate(Unsupported { message: \"partial-interference assumption violated: network edge crosses cluster boundary\" })"
+        refusal.detail(),
+        Some(antecedent_core::reason_details::interference_observational::CLUSTER_BOUNDARY),
+        "{refusal}"
     );
 }

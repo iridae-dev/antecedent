@@ -392,9 +392,11 @@ pub(super) fn fit_class_sequential(
         inputs.class_prior.map(|prior| prior.masses_for_envelope(&bundle.envelope)).transpose()?;
     let bayes = if let InferenceMode::Bayesian(cfg) = inputs.inference {
         if cfg.has_transfer() {
-            return Err(CausalError::Unsupported {
-                message: "multi-step Sequence transfer stays refused on incomplete classes",
-            });
+            return Err(crate::unsupported_reason!(
+                "route_not_supported",
+                detail = antecedent_core::reason_details::temporal_class::SEQUENCE_TRANSFER_REFUSED,
+                "multi-step Sequence transfer stays refused on incomplete classes"
+            ));
         }
         Some(bayesian_gcomp(cfg, ctx))
     } else {
@@ -422,10 +424,11 @@ pub(super) fn fit_class_sequential(
         )?;
     }
     if run.seq_atoms.is_empty() {
-        return Err(CausalError::Compile {
-            message: "temporal class sequential envelope has no evaluable directed completions"
-                .into(),
-        });
+        return Err(crate::compile_reason!(
+            "route_not_supported",
+            "{}: temporal class sequential envelope has no evaluable directed completions",
+            antecedent_core::reason_details::temporal_class::NO_EVALUABLE_COMPLETION
+        ));
     }
     let estimand = run.primary_estimand.take().ok_or_else(|| CausalError::Compile {
         message: "temporal class sequential envelope has no primary estimand".into(),

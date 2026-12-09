@@ -11,8 +11,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "masses are compared to exact sums of the same weights")]
-
 use std::sync::Arc;
 
 use antecedent::analysis::planning::compile_planning;

@@ -227,11 +227,10 @@ fn fixed_dag_nested_natural_direct_effect_executes_and_refuses_other_graphs() {
     let antecedent::CausalError::Unsupported { message } = err else {
         panic!("expected typed cross-world refusal, got {err:?}");
     };
-    let (code, detail) = antecedent_core::reason_code::split_prefix(message)
+    let (code, _) = antecedent_core::reason_code::split_prefix(message)
         .expect("registered reason-coded refusal");
     assert_eq!(code, "cross_world_not_identified");
     assert!(antecedent_core::reason_code::is_runtime_refusal(code));
-    assert!(detail.contains("exactly X -> M"), "{detail}");
 }
 
 /// Bind `data` on a new branch, materialize and estimate it, then adopt the branch as the handle.

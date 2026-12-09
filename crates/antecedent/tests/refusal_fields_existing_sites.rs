@@ -13,7 +13,6 @@
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     reason = "fixtures convert small row counts to f64, index with ranks, and compare exact copies"
 )]
 
@@ -100,13 +99,12 @@ fn the_aipw_refusal_at_rank_174_of_175_carries_rank_and_column_count() {
     let (data, graph, query) = wide(covariates, t, y);
     let error = prepare_aipw(data, graph, query, 1).expect_err("a duplicate column refuses");
 
-    // Same class and message as before the fields: the plain stats-layer text.
-    // The facade names the cell and wraps the refusal; peeled, it is the stats-layer error.
+    // Same class as before the fields. The facade names the cell and wraps the refusal;
+    // peeled, it is the stats-layer error.
     assert!(
         matches!(error.peeled(), CausalError::Estimate(EstimationError::Stats(_))),
         "{error:?}"
     );
-    assert_eq!(error.to_string(), "rank deficient: rank=174 ncols=175");
     assert_eq!(error.reason_code(), Some("design_rank_deficient"));
 
     let fields = error.refusal_fields().expect("the AIPW refusal carries structured fields");
@@ -155,19 +153,10 @@ fn the_aipw_refusal_under_joint_separation_carries_the_fit_facts() {
     match fields.stage.as_deref() {
         Some("glm_fit") => {
             let reason = fields.reason.as_deref().unwrap();
-            let text = match reason {
-                "non_converged" => {
-                    "backend error: GLM IRLS did not converge; refuse propensity/outcome scores"
-                }
-                "separated" => {
-                    "backend error: GLM indicates (quasi-)complete separation; refuse propensity/outcome scores"
-                }
-                "boundary_saturated" => {
-                    "backend error: GLM fitted probabilities lie within 1e-8 of 0 or 1 (extreme scores, not necessarily separation); refuse propensity/outcome scores"
-                }
-                other => panic!("unexpected GLM reason {other}"),
-            };
-            assert_eq!(error.to_string(), text);
+            assert!(
+                matches!(reason, "non_converged" | "separated" | "boundary_saturated"),
+                "unexpected GLM reason {reason}"
+            );
             assert!(fields.glm_iterations.is_some_and(|k| k >= 1));
             let margin = fields.boundary_margin.expect("a binomial fit measures the margin").0;
             assert!((0.0..=0.5).contains(&margin), "{margin}");
@@ -178,7 +167,6 @@ fn the_aipw_refusal_under_joint_separation_carries_the_fit_facts() {
             let (rank, columns) = (fields.numerical_rank.unwrap(), fields.design_columns.unwrap());
             assert_eq!(columns, 175);
             assert!(rank < columns, "{rank} of {columns}");
-            assert_eq!(error.to_string(), format!("rank deficient: rank={rank} ncols={columns}"));
             assert!(fields.glm_iterations.is_none() && fields.boundary_margin.is_none());
         }
         other => panic!("unexpected stage {other:?}"),
@@ -216,10 +204,6 @@ fn a_retarget_onto_unsupported_rows_reports_arm_sizes_and_the_propensity_range()
     let error = prepared.retarget(&w, &[VariableId::from_raw(2)], &ctx).unwrap_err();
 
     assert!(matches!(error.peeled(), CausalError::Unsupported { .. }), "{error:?}");
-    assert_eq!(
-        error.to_string(),
-        "reason=positivity_violated: retarget refused: weighted overlap failed under the declared target weights"
-    );
     assert_eq!(error.reason_code(), Some("positivity_violated"));
     assert!(error.blocker_id().is_none(), "a positivity refusal is not a support blocker");
 
@@ -258,8 +242,8 @@ fn a_retarget_onto_unsupported_rows_reports_arm_sizes_and_the_propensity_range()
         let rank = ((level * scores.len() as f64).ceil() as usize).clamp(1, scores.len());
         assert_eq!((p.0, value.0), (level, scores[rank - 1]));
     }
-    assert_eq!(scores[0], lo);
-    assert_eq!(scores[scores.len() - 1], hi);
+    assert_eq!(scores[0].to_bits(), lo.to_bits());
+    assert_eq!(scores[scores.len() - 1].to_bits(), hi.to_bits());
     assert!(fields.cluster_count.is_none() && fields.numerical_rank.is_none());
     assert!(fields.glm_iterations.is_none() && fields.boundary_margin.is_none());
 }
@@ -272,10 +256,6 @@ fn a_dependence_refusal_before_any_support_is_computed_has_no_numbers() {
     let ctx = ExecutionContext::for_tests(14);
     // Weights that depend on the treatment are refused before any weighted support exists.
     let error = prepared.retarget(&w, &[VariableId::from_raw(0)], &ctx).unwrap_err();
-    assert_eq!(
-        error.to_string(),
-        "retarget depends_on must not include the treatment, an intervened coordinate, or a descendant"
-    );
     assert!(matches!(
         error.peeled(),
         CausalError::Estimate(EstimationError::UnsupportedWithFields { .. })
@@ -476,11 +456,6 @@ fn the_estimator_setting_conflict_names_the_setting() {
         .bootstrap_replicates(100)
         .build()
         .expect_err("both set the replicate count");
-    assert_eq!(
-        error.to_string(),
-        "conflicting configuration for bootstrap_replicates: set on both the builder and the \
-         configured estimator; set it in one place (prefer the estimator)"
-    );
     assert!(matches!(error.peeled(), CausalError::Conflict { what: "bootstrap_replicates", .. }));
     let fields = error.refusal_fields().unwrap();
     assert_eq!(fields.stage.as_deref(), Some("study_build"));
@@ -528,7 +503,6 @@ fn a_linear_adjustment_rank_refusal_names_the_effect_and_the_dependent_column() 
     let ctx = ExecutionContext::for_tests(21);
 
     let named = |error: CausalError| {
-        assert!(error.to_string().contains("rank deficient"), "{error}");
         assert!(
             matches!(error.peeled(), CausalError::Estimate(EstimationError::Stats(_))),
             "{error:?}"

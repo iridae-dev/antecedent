@@ -58,9 +58,11 @@ pub(super) fn collect_class_cross_world<'a>(
                     for pair in path.path_nodes.windows(2) {
                         if !matches!((dense(pair[0]), dense(pair[1])), (Some(a), Some(b)) if graph.reaches_directed(a, b))
                         {
-                            return Err(CausalError::Unsupported {
-                                message: "temporal path-specific path nodes must be listed in causal order, each contemporaneous node reaching the next in the graph",
-                            });
+                            return Err(crate::unsupported_reason!(
+                                "invalid_argument",
+                                detail = antecedent_core::reason_details::temporal_path::NODES_NOT_CAUSALLY_ORDERED,
+                                "temporal path-specific path nodes must be listed in causal order, each contemporaneous node reaching the next in the graph"
+                            ));
                         }
                     }
                 }

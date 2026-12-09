@@ -410,7 +410,8 @@ impl Spillable for ConjugateBlockRefresh {
         for (label, block) in &self.blocks {
             block.retention().require(RetainedOperation::RowReconstruction).map_err(|_| {
                 StateError::InvalidEvent(format!(
-                    "block {label} does not retain rows, so it cannot be spilled"
+                    "{}block {label} does not retain rows, so it cannot be spilled",
+                    crate::retention::refusal_head(block.retention())
                 ))
             })?;
             encoder.text(label).text(block.source()).word(block.rows().len() as u64);

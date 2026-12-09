@@ -1,7 +1,5 @@
 //! Bayesian quadratic-basis g-computation through the public prepared Study route.
 
-#![allow(clippy::float_cmp, reason = "plan pins compare exact literal constants")]
-
 use antecedent::analysis::RetainedOperation;
 use antecedent::{BayesianConfig, EstimatorId, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::SlotAvailability;
@@ -148,7 +146,7 @@ fn bayesian_basis_ate_executes_from_the_retained_plan_and_refreshes() {
     assert_eq!(plan.query, query);
     assert_eq!(plan.adjustment_set.as_ref(), &[v(2)]);
     assert_eq!(plan.posterior_draws, 192);
-    assert_eq!(plan.prior_scale, 20.0);
+    assert_eq!(plan.prior_scale.to_bits(), 20.0_f64.to_bits());
     assert_eq!(prepared.plan().logical.record.estimator.as_deref(), Some("bayesian.basis.gcomp"));
     assert_eq!(prepared.support_status(), Some(antecedent::CellStatus::Supported));
     match &prepared.contract().unwrap().reasoning.support {

@@ -53,9 +53,10 @@ const TEMPORAL_BLOCK_BOOTSTRAP: &str =
 /// stated count below its row is refused there first.
 pub(super) fn validate_recomputed_support(result: &AnalysisResultWire) -> Result<(), IoError> {
     let refuse = |what: &str| {
-        Err(IoError::Convert(format!(
-            "{what} states support on a count its stored query and payload do not give"
-        )))
+        Err(super::refusal::refuse(
+            antecedent_core::reason_details::analysis_result::SUPPORT_COUNT_UNRECOMPUTED,
+            &format!("{what} states support on a count its stored query and payload do not give"),
+        ))
     };
     if result.diagnostics.iter().any(|diagnostic| diagnostic.code == DESIGN_POSTERIOR_ROW_CODE)
         && !design_posterior_draws_hold(result)?

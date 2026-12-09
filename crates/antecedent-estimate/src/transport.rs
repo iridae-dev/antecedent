@@ -749,6 +749,12 @@ pub(crate) const fn is_support_failure(error: &antecedent_expr::EvalError) -> bo
     matches!(transport_outcome_kind(error), TransportOutcomeKind::SupportFailure)
 }
 
+/// Text of the exact provider's refusal of a law whose regime the catalog does not list.
+pub(crate) const UNKNOWN_EVIDENCE_REGIME: &str = "exact provider names an unknown evidence regime";
+/// Text of the exact provider's refusal of a law whose snapshot differs from its catalog binding.
+pub(crate) const CATALOG_BINDING_MISMATCH: &str =
+    "exact provider snapshot does not match catalog binding";
+
 /// The registered refusal for an exact-evaluation failure.
 #[must_use]
 pub fn refuse_eval(error: &antecedent_expr::EvalError) -> EstimationError {
@@ -768,7 +774,19 @@ pub fn refuse_eval(error: &antecedent_expr::EvalError) -> EstimationError {
         }
         _ => antecedent_core::reason_code!("transport_numerical_failure"),
     };
-    EstimationError::refused(code, error.to_string())
+    let detail = match error {
+        antecedent_expr::EvalError::ProviderKind(UNKNOWN_EVIDENCE_REGIME) => {
+            Some(antecedent_core::reason_details::transport_exact::UNKNOWN_EVIDENCE_REGIME)
+        }
+        antecedent_expr::EvalError::ProviderKind(CATALOG_BINDING_MISMATCH) => {
+            Some(antecedent_core::reason_details::transport_exact::CATALOG_BINDING_MISMATCH)
+        }
+        _ => None,
+    };
+    match detail {
+        Some(detail) => EstimationError::refused_detail(code, detail, error.to_string()),
+        None => EstimationError::refused(code, error.to_string()),
+    }
 }
 
 /// The registered refusal when a transport budget is exhausted.
