@@ -377,7 +377,12 @@ class Edge:
     at_b: str
     middle: int
     unresolved_reason: str | None
-    settled: bool
+
+    @property
+    def settled(self) -> bool:
+        """Whether the search settled the adjacency (a definite edge, not a search state); the
+        library decides it from the edge's middle state."""
+        return bool(_native.selective_edge_middle_settled(self.middle))
 
     @property
     def is_directed(self) -> bool:
@@ -501,7 +506,6 @@ def _edge(wire: Mapping[str, Any], names: Sequence[str]) -> Edge:
         str(wire["at_b"]),
         int(wire.get("middle", 4)),
         wire.get("unresolved_reason", wire.get("reason")),
-        bool(wire["settled"]),
     )
 
 

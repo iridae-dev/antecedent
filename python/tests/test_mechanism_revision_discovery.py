@@ -162,24 +162,18 @@ def test_an_edge_in_a_search_state_proposes_nothing_however_its_marks_read():
 
     world = World()
 
-    def structure(settled: bool) -> ns:
-        edge = ns(
-            a=ns(variable="Z", lag=None),
-            b=ns(variable="Y", lag=None),
-            at_a="tail",
-            at_b="arrow",
-            settled=settled,
-        )
+    def structure(middle: int) -> ns:
+        edge = sd.Edge(sd.Node("Z", None), sd.Node("Y", None), "tail", "arrow", middle, None)
         nodes = [ns(variable=v, lag=None) for v in ("X", "Z", "Y")]
         return ns(nodes=nodes, edges=[edge], search_incomplete=False, orientation_conflict=False)
 
     # The marks read Z -> Y either way; only the search's definite adjacency makes it a statement.
     settled = world.session.propose_from_discovery(
-        structure(True), sources=[world.discovery], ledger=world.ledger
+        structure(4), sources=[world.discovery], ledger=world.ledger
     )
     assert [p.kind for p in settled.proposals] == ["added_parent"]
     open_edge = world.session.propose_from_discovery(
-        structure(False), sources=[world.discovery], ledger=world.ledger
+        structure(1), sources=[world.discovery], ledger=world.ledger
     )
     assert open_edge.proposals == ()
 

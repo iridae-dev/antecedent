@@ -424,7 +424,6 @@ fn structure_json(structure: &DiscoveredStructure) -> Json {
                 "at_a": e.at_a.as_str(),
                 "at_b": e.at_b.as_str(),
                 "middle": e.middle,
-                "settled": e.is_settled(),
                 "unresolved_reason": e.unresolved_reason(),
             })
         })
@@ -1334,7 +1333,14 @@ fn selective_discovery_graph_source(label: &str, data_sources: Vec<String>) -> P
     Ok(declaration_text(&discovered_graph_source(label, ids)))
 }
 
+/// Whether the search settled an edge whose middle state is `middle`.
+#[pyfunction]
+fn selective_edge_middle_settled(middle: u8) -> bool {
+    antecedent::discovery::selective::StructureEdge::middle_is_settled(middle)
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(selective_edge_middle_settled, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_data_source, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_rows_source, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_graph_source, module)?)?;

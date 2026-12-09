@@ -200,7 +200,14 @@ impl StructureEdge {
     #[doc(hidden)]
     #[must_use]
     pub const fn is_settled(&self) -> bool {
-        self.middle == 4
+        Self::middle_is_settled(self.middle)
+    }
+
+    /// Whether a middle state is the definite adjacency the search settles on.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn middle_is_settled(middle: u8) -> bool {
+        middle == 4
     }
 
     /// Why the edge is not resolved, or `None` when it is.

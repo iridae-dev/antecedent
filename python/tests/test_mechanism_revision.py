@@ -994,6 +994,11 @@ def test_structural_scenarios_carry_the_structures_without_a_weight():
 
 
 def test_a_declared_class_measure_splits_the_weight_of_indistinguishable_candidates():
+    # The stack scores each candidate by its predictive density of Y at the held-out rows. At
+    # X = 0 both candidates predict Y ~ N(0, 1) (the slope multiplies X, so neither its value nor
+    # its variance enters), so their log densities agree on every scored unit: the stacking fit
+    # lists them as one indistinguishable group and returns the symmetric limit from the uniform
+    # start, 1/2 each.
     # Held-out rows at X = 0 cannot tell the slopes +1 and -1 apart, yet the action `A` (do X =
     # 1) is worth +1 under one and -1 under the other: the split of weight is an undeclared
     # measure and the decision is refused. A measure declared under a named assumption supplies
@@ -1070,6 +1075,72 @@ def test_every_structural_weight_basis_the_library_names_is_typed():
     assert "predictive_stacking" in typing.get_args(StructuralWeightBasis)
 
 
+def test_a_stacks_declared_structure_is_read_by_an_events_question():
+    from test_events import _question
+
+    from antecedent import events
+
+    evidence = Evidence()
+
+    def linear(slope: float, source: str, artifact: str) -> mc.Mechanism:
+        def q(name: str, role: str) -> mc.Quantity:
+            return mc.Quantity(name, units="u", population_id="pop", role=role)
+
+        return mc.Mechanism.declared_linear(
+            mc.MechanismDeclaration(
+                output=q("activity", "outcome"),
+                parents=(q("release", "treatment"),),
+                artifact_id=artifact,
+                evidence_id=source,
+            ),
+            intercept=0.0,
+            sigma=1.0,
+            coefficients={"release": slope},
+        )
+
+    root = mc.Mechanism.declared_linear(
+        mc.MechanismDeclaration(
+            output=mc.Quantity("release", units="u", population_id="pop", role="treatment"),
+            parents=(),
+            artifact_id="fit:release",
+            evidence_id=evidence.fit_x,
+        ),
+        intercept=0.0,
+        sigma=1.0,
+        coefficients={},
+    )
+    session = mr.introduce(compose([root, linear(1.0, evidence.fit0, "fit:activity")]))
+    current = session.version_of("activity")
+    alternative = session.add_alternative(
+        "activity", linear(-1.0, evidence.fit1, "fit:activity:negative")
+    ).versions[0]
+    stacked = session.stack(
+        [
+            mr.StackCandidate("positive", session.composition(), current),
+            mr.StackCandidate("negative", session.composition_with([alternative]), alternative),
+        ],
+        mr.StackValidation.gaussian(
+            {"release": [1.0, 1.0, 1.0], "activity": [1.0, -1.0, 1.0]}
+        ),
+        memberships=memberships(evidence),
+        ledger=evidence.ledger,
+        replicates=0,
+    )
+
+    plan = events.prepare(_question(), graph=stacked.declared_structure)
+    inspected = plan.inspect()
+    structure = inspected["structure"]
+    # One member per candidate, each carrying its stacking weight.
+    assert structure["form"] == "candidates" and structure["weighted"] is True
+    assert [m["weight"] for m in structure["members"]] == pytest.approx(
+        stacked.weights.weights, abs=TOL
+    )
+    assert inspected["evidence"] == structure["identity"]
+    # The stack's own weights are the structure's: another set of weights is refused.
+    with pytest.raises(ValueError, match="weights"):
+        events.prepare(_question(), graph=stacked.declared_structure, weights=[1.0, 1.0])
+
+
 # --------------------------------------------------------------------------- derivation claims
 
 
@@ -1081,22 +1152,24 @@ def test_a_derivation_exposes_its_premises_and_founds_a_claim_on_its_identificat
     assert derivation.premises_digest == derivation.to_wire()["premises"]
     assert len(derivation.premises_digest) == 64
 
-    # The route is read from the identification: a graph-identified product rests on no version
-    # and a model-conditional one rests on some, so exactly one of the two declarations stands.
-    found = []
-    for versions in ((), (session.version_of("Y"),)):
-        try:
-            found.append(
-                session.claim_from_derivation(
-                    "effect", derivation, identity=DIGEST[0], quantity=DIGEST[1], versions=versions
-                )
-            )
-        except mr.MechanismRevisionRefusal as refusal:
-            assert DETAIL.CLAIM_ROUTE_UNFOUNDED in refusal.details
-    assert len(found) == 1
-    claim = found[0]
+    # The route is read from the identification. The declared graph X -> Y has no confounder, so
+    # the effect is nonparametrically identified from the graph alone and the retained product's
+    # class is an identified claim, not model-conditional: the claim is graph-identified and
+    # rests on no version. Naming a version for it is refused as an unfounded route.
+    claim = session.claim_from_derivation(
+        "effect", derivation, identity=DIGEST[0], quantity=DIGEST[1]
+    )
+    assert claim.route == "graph_identified" and claim.versions == ()
+    with pytest.raises(mr.MechanismRevisionRefusal) as caught:
+        session.claim_from_derivation(
+            "effect",
+            derivation,
+            identity=DIGEST[0],
+            quantity=DIGEST[1],
+            versions=[session.version_of("Y")],
+        )
+    assert DETAIL.CLAIM_ROUTE_UNFOUNDED in caught.value.details
     assert claim.derivation is not None and len(claim.derivation) == 64
-    assert (claim.route == "model_conditional") == bool(claim.versions)
     assert claim.to_wire()["derivation"] == claim.derivation
 
     # The derivation identity travels with the claim through a scene and its revalidation.
