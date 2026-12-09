@@ -554,10 +554,7 @@ impl GaussianKnownTarget<'_> {
     ///
     /// The same failures as the density-difference kernel, or a prior precision
     /// whose log determinant is not finite.
-    #[allow(
-        dead_code,
-        reason = "the HMC kernel stays the density difference; tests call the normalized joint"
-    )]
+    #[cfg(test)]
     pub(crate) fn log_evidence(&mut self, q: &[f64], grad: &mut [f64]) -> Result<f64, ProbError> {
         let kernel = self.logp_and_grad(q, grad)?;
         let offset = known_evidence_offset(
@@ -705,10 +702,7 @@ impl GaussianInvGammaTarget<'_> {
     ///
     /// The same failures as the density-difference kernel, or a prior precision
     /// or inverse-gamma term whose constant is not finite.
-    #[allow(
-        dead_code,
-        reason = "the HMC kernel stays the density difference; tests call the normalized joint"
-    )]
+    #[cfg(test)]
     pub(crate) fn log_evidence(&mut self, q: &[f64], grad: &mut [f64]) -> Result<f64, ProbError> {
         let kernel = self.logp_and_grad(q, grad)?;
         let shape = self.a_const - 0.5 * (self.stats.n_eff + self.stats.p as f64);
@@ -794,10 +788,7 @@ impl GaussianTarget<'_> {
     /// # Errors
     ///
     /// Propagates the kernel and the normalizing-constant failures.
-    #[allow(
-        dead_code,
-        reason = "the HMC kernel stays the density difference; tests call the normalized joint"
-    )]
+    #[cfg(test)]
     pub(crate) fn log_evidence(&mut self, q: &[f64], grad: &mut [f64]) -> Result<f64, ProbError> {
         match self {
             Self::Known(t) => t.log_evidence(q, grad),
@@ -807,10 +798,7 @@ impl GaussianTarget<'_> {
 }
 
 /// `log det V0` from a precision `V0⁻¹`.
-#[allow(
-    dead_code,
-    reason = "the HMC kernel stays the density difference; tests call the normalized joint"
-)]
+#[cfg(test)]
 fn log_det_v0(prec: &CoefficientPrecision) -> Result<f64, ProbError> {
     let det = match prec {
         CoefficientPrecision::Diagonal(diag) => {
@@ -839,10 +827,7 @@ fn log_det_v0(prec: &CoefficientPrecision) -> Result<f64, ProbError> {
     Ok(det)
 }
 
-#[allow(
-    dead_code,
-    reason = "the HMC kernel stays the density difference; tests call the normalized joint"
-)]
+#[cfg(test)]
 fn known_evidence_offset(
     n_eff: f64,
     p: usize,
@@ -854,10 +839,7 @@ fn known_evidence_offset(
     finite_offset(offset)
 }
 
-#[allow(
-    dead_code,
-    reason = "the HMC kernel stays the density difference; tests call the normalized joint"
-)]
+#[cfg(test)]
 fn invgamma_evidence_offset(
     n_eff: f64,
     p: usize,
@@ -871,10 +853,7 @@ fn invgamma_evidence_offset(
     finite_offset(offset)
 }
 
-#[allow(
-    dead_code,
-    reason = "the HMC kernel stays the density difference; tests call the normalized joint"
-)]
+#[cfg(test)]
 fn finite_offset(offset: f64) -> Result<f64, ProbError> {
     if !offset.is_finite() {
         return Err(ProbError::Numerical {
