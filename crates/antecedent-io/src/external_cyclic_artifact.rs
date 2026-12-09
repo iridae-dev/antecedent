@@ -280,6 +280,10 @@ impl ExternalCyclicRequest {
     }
 
     /// Execute and encode in the bounded, checksummed section container.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use Study::compile_external_feedback(request, ctx)?.export(artifact_id, resolver, ctx) for the ExternalFeedbackEquilibrium route"
+    )]
     pub fn export(
         &self,
         artifact_id: &str,
@@ -427,6 +431,7 @@ pub fn consume_external_cyclic_artifact_expecting(
 }
 
 #[cfg(test)]
+#[allow(deprecated)]
 mod tests {
     use super::*;
     use antecedent_model::external_mechanism::{

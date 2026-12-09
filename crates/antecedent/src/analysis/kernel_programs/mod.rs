@@ -39,6 +39,7 @@ pub mod discretized_bridge;
 pub mod exposure_measurement;
 pub mod external_feedback;
 pub mod fitted_mechanism_transport;
+pub mod gcm_mechanism_selection;
 pub mod learned_joint_transport;
 pub mod measured_exposure_effect;
 pub mod nested_markov;

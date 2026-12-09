@@ -1031,6 +1031,10 @@ impl FiniteScmExecutor {
     /// # Errors
     /// A typed refusal for an empty set, a member of different structure, a reading other than
     /// the envelope, or any refusal of the member executions.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use Study::compile_cross_world_envelope(&request, &alternatives, ctx)?.execute(ctx) for the CrossWorldFiniteExecution route"
+    )]
     pub fn execute_envelope(
         &mut self,
         request: &FiniteExecutionRequest,

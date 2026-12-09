@@ -61,13 +61,14 @@ pub use super::mechanism_exports::counterfactual_crate::selective::whole_path_un
 };
 pub use super::mechanism_exports::counterfactual_crate::selective::{
     CapabilityStatus, ConditioningKind, CouplingKind, CrossWorldExecutionError, CrossWorldRefusal,
-    EvidenceKind, ExecutionReceipt, ExecutionStage, ExogenousInference, ExogenousVariable,
-    FactualUnit, FiniteExecutionRequest, FiniteExecutionResult, FiniteQuantity, FiniteScm,
-    FiniteScmExecutor, FiniteVariable, FiniteWorld, HistoryKind, InterventionKind, MatrixDecision,
-    MatrixRefusal, MatrixRequest, MatrixRow, ModelClass, NoiseCoupling, PopulationKind,
-    QuantityClass, RetainedAbduction, StageReceipt, StageStatus, TemporalExecution,
-    TemporalExecutor, UnitAnswer, WorkCounters, WorldAtom, WorldRoute, decide as decide_capability,
-    rows as capability_matrix, stream_identity,
+    EnvelopeMember, EvidenceKind, ExecutionReceipt, ExecutionStage, ExogenousInference,
+    ExogenousVariable, FactualUnit, FiniteEnvelopeResult, FiniteExecutionRequest,
+    FiniteExecutionResult, FiniteQuantity, FiniteScm, FiniteScmExecutor, FiniteVariable,
+    FiniteWorld, HistoryKind, InterventionKind, MatrixDecision, MatrixRefusal, MatrixRequest,
+    MatrixRow, ModelClass, NoiseCoupling, PopulationKind, QuantityClass, RetainedAbduction,
+    StageReceipt, StageStatus, TemporalExecution, TemporalExecutor, UnitAnswer, UnitEnvelope,
+    WorkCounters, WorldAtom, WorldRoute, decide as decide_capability, rows as capability_matrix,
+    stream_identity,
 };
 pub use antecedent_io::cross_world_execution_artifact::{
     CROSS_WORLD_EXECUTION_ARTIFACT_VERSION, CrossWorldExecutionArtifact,

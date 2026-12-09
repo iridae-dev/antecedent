@@ -334,7 +334,7 @@ impl CheckedBayesianConditionalOperation {
             predictive_checks.push(prior_rep);
             let posterior_rep = PosteriorPredictiveCheck::for_estimator(fitter, ctx)
                 .with_n_sims(sims)
-                .check(prepared, &posterior)
+                .check_with_context(prepared, &posterior, ctx)
                 .map_err(CausalError::from)?;
             refutations.push(posterior_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(posterior_rep);

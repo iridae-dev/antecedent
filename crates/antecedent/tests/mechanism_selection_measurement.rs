@@ -15,7 +15,8 @@ mod common;
 
 use std::sync::Arc;
 
-use antecedent::gcm::{MechanismFamily, fit_gcm_polled};
+use antecedent::Study;
+use antecedent::gcm::MechanismFamily;
 use antecedent_core::{
     CausalSchemaBuilder, ExecutionContext, MeasurementSpec, RoleHint, SmallRoleSet, ValueType,
     VariableId,
@@ -93,8 +94,11 @@ fn constant_tie_matches_the_fixture() {
     };
     let data = constant_column();
     for returned in map_replicates(1, |_| -> Vec<f64> {
+        let ctx = ExecutionContext::for_tests(1);
         let fitted =
-            fit_gcm_polled(Dag::with_variables(1), &data, None, &ExecutionContext::for_tests(1))
+            Study::compile_gcm_mechanism_selection(Dag::with_variables(1), &data, None, &ctx)
+                .unwrap()
+                .fit(&ctx)
                 .unwrap();
         let assignment = &fitted.assignments[0];
         let flag =

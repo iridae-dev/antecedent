@@ -257,7 +257,9 @@ impl Selection {
         let selection =
             if self.is_standard() { None } else { Some((&self.registry, &self.options)) };
         let fitted =
-            antecedent::gcm::fit_gcm_polled(graph, &data, selection, ctx).map_err(py_err)?;
+            antecedent::Study::compile_gcm_mechanism_selection(graph, &data, selection, ctx)
+                .and_then(|compiled| compiled.fit(ctx))
+                .map_err(py_err)?;
         Ok(PyFittedGcm::new(fitted, names, data, self.program()?, accepted))
     }
 }

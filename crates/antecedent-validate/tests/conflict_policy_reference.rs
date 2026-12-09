@@ -6,6 +6,8 @@
 //! threshold/scale settings; end-to-end shrink-then-compose for one-parameter Gaussian priors;
 //! and the divergence for variance ratios from 1e-9 to 1e9 and relative differences near 1e-16.
 
+#![allow(deprecated, reason = "the released direct composition is the reference path under test")]
+
 use std::sync::Arc;
 
 use antecedent_prob::{

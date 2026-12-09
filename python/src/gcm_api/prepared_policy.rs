@@ -168,12 +168,13 @@ impl PyPreparedPolicyAnalysis {
                     } else {
                         Some((&self.selection.registry, &self.selection.options))
                     };
-                    let fitted = antecedent::gcm::fit_gcm_polled(
+                    let fitted = antecedent::Study::compile_gcm_mechanism_selection(
                         self.graph.clone(),
                         &self.data,
                         selection,
                         &ctx,
                     )
+                    .and_then(|compiled| compiled.fit(&ctx))
                     .map_err(py_err)?;
                     let _completed =
                         antecedent::execution::retain_bounded(&ctx, 0, std::time::Duration::ZERO)

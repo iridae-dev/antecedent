@@ -6,6 +6,7 @@
 //! calls the code under test. The public interval route is not supported; nothing here
 //! asserts coverage.
 #![allow(
+    deprecated,
     clippy::cast_precision_loss,
     clippy::needless_range_loop,
     reason = "small dense closed-form algebra with short symbol names"

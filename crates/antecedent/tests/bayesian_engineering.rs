@@ -315,6 +315,12 @@ fn ppc() {
         .unwrap();
     assert_eq!(post_rep.kind, PredictiveCheckKind::Posterior);
     assert!(post_rep.p_value.is_finite());
+    // The study routes run the context-aware check (kernel policy and memory admission of the
+    // execution context); under the default context it is the same check.
+    let in_context = PosteriorPredictiveCheck { n_sims: 50, ..PosteriorPredictiveCheck::new() }
+        .check_with_context(&prep, &post, &ctx)
+        .unwrap();
+    assert_eq!(in_context.p_value.to_bits(), post_rep.p_value.to_bits());
     assert!((0.0..=1.0).contains(&prior_rep.p_value), "prior p = {}", prior_rep.p_value);
     assert!((0.0..=1.0).contains(&post_rep.p_value), "posterior p = {}", post_rep.p_value);
 

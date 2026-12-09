@@ -597,3 +597,79 @@ fn equal_beta_power_prior_declarations_share_a_program_identity_and_a_different_
     assert_eq!(beta.lowered().identity(), again.lowered().identity());
     assert_ne!(beta.lowered().identity(), other.lowered().identity());
 }
+
+#[test]
+fn the_conflict_shrunk_composition_equals_the_direct_path_and_binds_its_policy_and_signals() {
+    use antecedent_validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose};
+    let ctx = ctx();
+    let sources = vec![
+        source("near", &[0.5], &[0.5], power(1.0), None),
+        source("far", &[50.0], &[0.25], power(0.8), None),
+    ];
+    let baseline = gaussian(&[0.0], &[4.0]);
+    let policy = ConflictPolicy::new();
+    let signals = vec![
+        ConflictSignals { p_value: Some(0.6), kl: Some(0.01) },
+        ConflictSignals { p_value: Some(0.001), kl: Some(2.0) },
+    ];
+    let compiled = Study::compile_conflict_prior_composition(
+        sources.clone(),
+        baseline.clone(),
+        policy,
+        signals.clone(),
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(compiled.plan_view().route(), PlanRoute::ExternalPriorComposition);
+    #[allow(deprecated)]
+    let (direct, direct_summary) =
+        apply_conflict_and_compose(&sources, &baseline, &policy, &signals).unwrap();
+    let (twin, twin_summary) = compiled.compose(&ctx).unwrap();
+    same_composed(&direct, &twin);
+    assert_eq!(bits(&direct_summary.alphas_applied), bits(&twin_summary.alphas_applied));
+    assert_eq!(bits(&direct_summary.alphas_requested), bits(&twin_summary.alphas_requested));
+    assert!(
+        twin_summary.alphas_applied[1] < twin_summary.alphas_requested[1],
+        "far source shrinks"
+    );
+    // A different policy, a different signal and the plain composition are different programs.
+    let identity = |policy, signals| {
+        Study::compile_conflict_prior_composition(
+            sources.clone(),
+            baseline.clone(),
+            policy,
+            signals,
+            &ctx,
+        )
+        .unwrap()
+        .lowered()
+        .identity()
+    };
+    let mut changed = signals.clone();
+    changed[1].kl = Some(2.5);
+    assert_eq!(compiled.lowered().identity(), identity(policy, signals.clone()));
+    assert_ne!(
+        compiled.lowered().identity(),
+        identity(ConflictPolicy::try_new(0.1, 1.0).unwrap(), signals)
+    );
+    assert_ne!(compiled.lowered().identity(), identity(policy, changed));
+    let plain =
+        Study::compile_external_prior_composition(sources.clone(), baseline.clone(), &ctx).unwrap();
+    assert_ne!(compiled.lowered().identity(), plain.lowered().identity());
+    // An invalid policy is refused as the direct path refuses it.
+    let invalid = ConflictPolicy { p_min: 2.0, kl_scale: 1.0 };
+    let refused = Study::compile_conflict_prior_composition(
+        sources.clone(),
+        baseline.clone(),
+        invalid,
+        vec![],
+        &ctx,
+    )
+    .unwrap()
+    .compose(&ctx)
+    .unwrap_err();
+    #[allow(deprecated)]
+    let direct_refusal =
+        apply_conflict_and_compose(&sources, &baseline, &invalid, &[]).unwrap_err();
+    assert_eq!(refused.to_string(), direct_refusal.to_string());
+}

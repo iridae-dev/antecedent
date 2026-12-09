@@ -250,6 +250,31 @@ impl CompiledJointBayesianTransport {
         self.program.program_layers()
     }
 
+    /// Pass the support gate and fit the model into its candidate artifact, as
+    /// `JointBayesianArtifactWire::build` does.
+    ///
+    /// # Errors
+    ///
+    /// The support refusal (`not_supported`) in a release build when the unit is not supported,
+    /// and the refusals of the producer.
+    pub fn fit(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(JointBayesianArtifactWire, JointTransportFit), IoError> {
+        let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
+        let input = self.program.input();
+        #[allow(deprecated)]
+        let fitted = JointBayesianArtifactWire::build(
+            &input.identification,
+            &input.model,
+            &input.sources,
+            &input.target,
+            input.options,
+            ctx,
+        );
+        publication.finish(fitted)
+    }
+
     /// Pass the support gate, fit the model and authorize the target-effect scalar at
     /// `level` from the coverage records, as `JointBayesianArtifactWire::build_measured` does.
     ///

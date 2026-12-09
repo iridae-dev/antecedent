@@ -468,6 +468,7 @@ impl CompiledJointTransportEffectDecision {
         ) -> Result<ChainDecisionResult, ChainDecisionError>,
     ) -> Result<JointTransportEffectDecisionResult, JointTransportEffectDecisionError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        #[allow(deprecated)]
         let (producer, fit) = JointBayesianArtifactWire::build(
             &self.identification,
             &self.request.model,
