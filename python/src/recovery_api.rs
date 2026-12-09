@@ -334,12 +334,7 @@ impl ObservationRecoveryStage {
             ));
         }
         let (k, m) = (partial.len(), fully.len());
-        if k + m > 6 || rows.len() > 100_000 {
-            return Err(crate::value_err(
-                "sampled_recovery.bounds_exceeded: candidate accepts at most six binary variables and 100000 rows",
-            ));
-        }
-        let mask = |n: usize| (1u8 << n) - 1;
+        let mask = |n: usize| u8::MAX >> (8 - n.min(8));
         if rows.iter().any(|(_, r, p, f)| r & !mask(k) != 0 || p & !r != 0 || f & !mask(m) != 0) {
             return Err(crate::value_err(
                 "sampled_recovery.invalid_input: bits outside declared observation roles",
@@ -374,7 +369,11 @@ impl ObservationRecoveryStage {
             })
             .collect::<PyResult<Vec<_>>>()?;
         let remap = |bits: u8, order: &[usize]| {
-            order.iter().enumerate().fold(0u8, |v, (dst, src)| v | (((bits >> src) & 1) << dst))
+            order.iter().enumerate().fold(0u8, |v, (dst, src)| {
+                v | ((bits.checked_shr(*src as u32).unwrap_or(0) & 1)
+                    .checked_shl(dst as u32)
+                    .unwrap_or(0))
+            })
         };
         let input = SampledObservationInput {
             snapshot_id: snapshot,

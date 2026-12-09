@@ -226,21 +226,12 @@ def test_candidate_authority_is_refused_without_the_original_native_stage(attemp
         attempt()
 
 
-def test_oversized_row_sequence_refuses_before_materializing_patterns():
-    reads = []
-
-    class OversizedRows(Sequence):
-        def __len__(self):
-            return 100001
-
-        def __getitem__(self, index):
-            reads.append(index)
-            raise IndexError(index)
-
+def test_row_volume_beyond_the_engine_bound_is_refused_by_the_engine():
+    template = rows()[0]
+    oversized = [(i, *template[1:]) for i in range(1_000_001)]
     with pytest.raises(CausalValueError, match="bounds_exceeded") as caught:
-        produce(sample=OversizedRows())
+        produce(sample=oversized)
     assert caught.value.reason_code == "invalid_argument"
-    assert reads == []
 
 
 @pytest.mark.parametrize("change", ["duplicate_ids", "invalid_proxy", "oversized_id", "boolean_id"])

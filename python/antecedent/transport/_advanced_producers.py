@@ -589,11 +589,6 @@ def _sampled_recovery_entry(
         raise CausalValueError("snapshot must name the rows' snapshot")
     if isinstance(rows, (str, bytes)) or not isinstance(rows, Sequence):
         raise CausalTypeError("rows must be a sequence of (id, responses, proxies, fully)")
-    if len(rows) > 100_000:
-        raise CausalValueError(
-            "sampled_recovery.bounds_exceeded: candidate accepts at most 100000 rows",
-            reason_code="invalid_argument",
-        )
     _non_negative("replicates", replicates)
     if replicates < 2:
         raise CausalValueError("BCa requires at least 2 whole-row bootstrap replicates")
