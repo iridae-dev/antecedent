@@ -130,6 +130,7 @@ impl Ges {
 
     /// Score the search with `family` instead of Gaussian BIC.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn with_score_family(mut self, family: GraphScoreFamily) -> Self {
         self.score_family = family;
         self

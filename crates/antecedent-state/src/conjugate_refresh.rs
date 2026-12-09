@@ -172,6 +172,7 @@ pub struct ConjugateOlsSummary {
 impl ConjugateOlsSummary {
     /// Posterior mean of `σ²`, `rate / (shape − 1)`, when `shape > 1`.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn residual_variance_mean(&self) -> Option<f64> {
         (self.shape > 1.0).then(|| self.rate / (self.shape - 1.0))
     }

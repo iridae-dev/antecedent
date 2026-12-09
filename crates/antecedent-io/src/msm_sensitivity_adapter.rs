@@ -224,6 +224,7 @@ pub fn msm_sensitivity_artifact_from_bytes_within(
 ///
 /// As [`msm_sensitivity_artifact_from_bytes`], and `external_binding_mismatch` when the bytes
 /// are not the retained artifact.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn msm_sensitivity_artifact_from_bytes_expecting(
     bytes: &[u8],
     expected: Option<&SensitivityIdentity>,
@@ -242,6 +243,7 @@ pub fn msm_sensitivity_artifact_from_bytes_expecting(
 ///
 /// As [`msm_sensitivity_artifact_from_bytes_within`], and `external_binding_mismatch` when the
 /// bytes are not the retained artifact.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn msm_sensitivity_artifact_from_bytes_within_expecting(
     bytes: &[u8],
     expected: Option<&SensitivityIdentity>,

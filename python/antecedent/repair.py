@@ -104,18 +104,6 @@ SensitivityMethod = Literal["e_value", "omitted_variable_bias", "tipping"]
 SearchStop = Literal["search.operations", "search.depth", "search.memory", "search.cancelled"]
 
 
-class CancelToken(Protocol):
-    """A cancellation token (for example :class:`antecedent.CancellationToken`)."""
-
-    def cancel(self) -> None:
-        """Request cancellation."""
-        ...
-
-    def is_cancelled(self) -> bool:
-        """Whether cancellation was requested."""
-        ...
-
-
 class FailedIdentification(Protocol):
     """A failed identification stage: it exposes its ``graph``, ``query`` and ``status``."""
 

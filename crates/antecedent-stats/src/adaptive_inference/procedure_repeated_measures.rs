@@ -97,6 +97,7 @@ const HIERARCHICAL: &str = "hierarchical_clustered";
 /// Registered reason code of every declaration refusal for an element that
 /// is not stated, by the detail it carries.
 #[must_use]
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn incomplete_reason_code() -> &'static str {
     antecedent_core::reason_code!("adaptive_contract_incomplete")
 }

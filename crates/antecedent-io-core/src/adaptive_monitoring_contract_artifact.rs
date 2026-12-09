@@ -1544,6 +1544,7 @@ impl AdaptiveMonitoringContractArtifact {
     ///
     /// # Errors
     /// As [`Self::from_bytes_with_source`], or a retained-byte identity mismatch.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn from_bytes_with_source_expecting(
         bytes: &[u8],
         expected_identity: &str,

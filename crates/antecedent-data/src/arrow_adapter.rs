@@ -194,6 +194,7 @@ impl ArrowFrameView {
     /// # Errors
     ///
     /// As [`Self::from_stream`], or when the batches read so far retain more than `max_bytes`.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn from_stream_within(stream: ArrowCStream, max_bytes: u64) -> Result<Self, DataError> {
         let (schema, batches) = stream.into_batches_within(max_bytes)?;
         Self::from_schema_batches(&schema, batches)

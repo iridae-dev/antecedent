@@ -50,6 +50,7 @@ impl CallbackPhase {
 
     /// Whether a provider may be invoked in this phase.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn may_invoke(self) -> bool {
         matches!(self, Self::Execution)
     }
@@ -175,6 +176,7 @@ pub enum CallbackPlan {
 impl CallbackPlan {
     /// Whether the stored result is reused.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn is_reuse(&self) -> bool {
         matches!(self, Self::Reuse)
     }

@@ -160,6 +160,7 @@ impl<'a> F64MatrixView<'a> {
 
     /// Contiguous column-major storage when this view is packed that way.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn as_column_major_slice(self) -> Option<&'a [f64]> {
         if self.row_stride == 1 && self.col_stride == self.nrows {
             let need = self.nrows.saturating_mul(self.ncols);

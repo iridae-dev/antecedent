@@ -68,6 +68,7 @@ impl VectorVariableGroups {
 
     /// Logical discovery nodes (first component of each group).
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn logical_ids(&self) -> Vec<VariableId> {
         self.groups.iter().filter_map(|g| g.first().copied()).collect()
     }

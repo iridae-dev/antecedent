@@ -1675,6 +1675,7 @@ impl RecoveredEstimate {
     }
 
     /// The law, consuming the record.
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn into_law(self) -> RecoveredCoefficientUncertainty {
         self.law
     }

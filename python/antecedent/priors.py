@@ -1896,12 +1896,6 @@ def count_prior_wire(
     return {**_count_hyper_dict(prior), "assumption_ids": []}
 
 
-def _check_discount(alpha: float) -> float:
-    if not 0.0 <= alpha <= 1.0:
-        raise CausalValueError(f"a power-prior discount is in [0, 1], got {alpha!r}")
-    return float(alpha)
-
-
 def compose_count_priors(
     base: BetaHyperparameters | GammaHyperparameters,
     sources: Sequence[BetaSource | GammaSource],

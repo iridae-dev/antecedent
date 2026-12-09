@@ -437,6 +437,7 @@ impl EstimatorLaw {
     /// Unconditional probability that the statistic is defined and at most
     /// `x`.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn probability_at_most(&self, x: f64) -> f64 {
         self.support.iter().filter(|(v, _)| *v <= x + TIE_TOLERANCE).map(|s| s.1).sum()
     }

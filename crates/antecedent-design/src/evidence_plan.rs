@@ -54,6 +54,7 @@ pub fn plan_calibration() -> &'static str {
 /// The unit an evidence plan runs under.
 const PLAN_UNIT: &str = "planning.evidence_plan_over_routes";
 /// What a stopped search does and does not say.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub const PLAN_BUDGET_STATEMENT: &str = "the search stopped on a declared budget; subsets left \
 unexamined are unknown, not impossible, and no scientific conclusion follows from the stop";
 /// Why a subset has no value of its own.

@@ -382,6 +382,7 @@ impl TransitionFit {
 
     /// Weighted contemporaneous action coefficient.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn action_effect(&self, lag: u32) -> Option<f64> {
         (lag <= self.depth).then(|| self.coefficients[1 + self.depth as usize + lag as usize])
     }

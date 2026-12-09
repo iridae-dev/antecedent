@@ -440,6 +440,7 @@ pub struct TransportClaimRevalidation {
 impl TransportClaimRevalidation {
     /// The classification of the underlying graph node.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn graph_claim(&self) -> &ClaimRevalidation {
         &self.inner
     }

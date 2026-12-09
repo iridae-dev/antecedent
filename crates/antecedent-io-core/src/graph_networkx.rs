@@ -129,6 +129,7 @@ pub fn dag_to_networkx_node_link(dag: &Dag, names: Option<&[String]>) -> Result<
 /// # Errors
 ///
 /// Undirected or parse errors.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn dag_wire_from_networkx_node_link(json: &str) -> Result<DagWire, IoError> {
     dag_wire_and_names_from_networkx_node_link(json).map(|(wire, _names)| wire)
 }

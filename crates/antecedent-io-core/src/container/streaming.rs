@@ -66,6 +66,7 @@ impl<'a> StreamWork<'a> {
 
     /// The same work accepting Zstandard windows up to `2^decoder_window_log_max` bytes.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub const fn with_decoder_window_log_max(self, decoder_window_log_max: u32) -> Self {
         Self { decoder_window_log_max, ..self }
     }

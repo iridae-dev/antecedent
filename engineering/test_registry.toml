@@ -13871,13 +13871,6 @@ path = "crates/antecedent-core/src/query/tests.rs"
 gates = ["inventory", "named"]
 
 [[test]]
-id = "engineering-crates-antecedent-core-src-query-attribute-tests-rs"
-crate = "antecedent-core"
-cargo_target = "lib"
-path = "crates/antecedent-core/src/query/attribute_tests.rs"
-gates = ["inventory", "named"]
-
-[[test]]
 id = "engineering-crates-antecedent-core-src-query-simulate-tests-rs"
 crate = "antecedent-core"
 cargo_target = "lib"

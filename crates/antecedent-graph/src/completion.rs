@@ -999,6 +999,7 @@ impl Iterator for CompletionSampler {
 /// `Some(false)` when a graph is not a MAG over the same nodes; `None` only for an empty
 /// slice. This certifies only the supplied finite graphs, not an infinite temporal model.
 #[must_use]
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn audit_finite_mag_equivalence(graphs: &[Pag]) -> Option<bool> {
     let refs: Vec<&Pag> = graphs.iter().collect();
     audit_finite_mag_equivalence_refs(&refs)

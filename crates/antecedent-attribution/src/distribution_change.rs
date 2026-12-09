@@ -441,6 +441,7 @@ pub struct PreparedChangeRefit<'a> {
 }
 
 #[doc(hidden)]
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub type PreparedFrequencyChangeRefit<'a> = PreparedChangeRefit<'a>;
 
 impl<'a> PreparedChangeRefit<'a> {

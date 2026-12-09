@@ -20,6 +20,7 @@
 #![deny(missing_docs)]
 #![warn(clippy::missing_errors_doc, clippy::missing_panics_doc)]
 
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub mod aligned_buffer;
 #[cfg(feature = "arrow")]
 pub mod arrow_adapter;

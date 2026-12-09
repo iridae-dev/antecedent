@@ -202,6 +202,7 @@ pub fn uniform_index(rng: &mut CausalRng, n: usize) -> usize {
 /// Start indices of a moving-block resample of a series of `length` points in blocks of
 /// `block` consecutive points; the concatenated blocks are truncated to `length`.
 #[must_use]
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn moving_block_starts(length: usize, block: usize, rng: &mut CausalRng) -> Vec<usize> {
     let block = block.clamp(1, length.max(1));
     let starts = length + 1 - block;

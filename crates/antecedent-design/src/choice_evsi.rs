@@ -26,6 +26,7 @@ pub const MONTE_CARLO_DRAWS: usize = 20_000;
 
 /// Historical Monte Carlo study size. Not enforced: a study whose compositions exceed
 /// [`MAX_EXACT_COMPOSITIONS`] is Monte Carlo when the quote fits the execution.
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub const MAX_MONTE_CARLO_STUDY: u32 = 10_000;
 
 /// Why a ranking request is refused.
@@ -125,6 +126,7 @@ pub struct StudyRank {
 
 /// The calibration state of the choice study-ranking unit.
 #[must_use]
+#[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
 pub fn study_rank_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("planning.choice_study_ranking")
 }

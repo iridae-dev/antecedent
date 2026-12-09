@@ -169,6 +169,7 @@ impl CompiledCausalModel {
     /// View the existing DAG compiler as single-mechanism execution blocks. This
     /// retains its fitted store/topological fast path and callback portability.
     #[must_use]
+    #[deprecated(since = "3.1.0", note = "no supported use; removed in 4.0")]
     pub fn execution_plan(&self) -> CompiledSystemPlan {
         CompiledSystemPlan {
             semantics: SystemSemantics::AcyclicScm,
