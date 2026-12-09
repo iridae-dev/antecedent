@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::graphless::{
-    graphless_status_ok, validate_continuous_dose_graphless, validate_did_graphless,
-    validate_history_match_graphless, validate_longitudinal_graphless, validate_policy_graphless,
-    validate_randomized_graphless, validate_ratio_graphless,
+    StatusAdmission, graphless_status_ok, validate_continuous_dose_graphless,
+    validate_did_graphless, validate_history_match_graphless, validate_longitudinal_graphless,
+    validate_policy_graphless, validate_randomized_graphless, validate_ratio_graphless,
     validate_sequential_contrast_graphless, validate_survival_graphless,
 };
 use super::{
@@ -72,14 +72,14 @@ fn distribution_atom_counts(
 pub(super) fn validate_result(
     result: &AnalysisResultWire,
     variable_names: &[String],
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     // Each graphless output verifies through the route the result recorded; a recorded id the
     // compiler's route table does not hold is refused.
     let routes =
         crate::graphless_support::recorded_routes(&result.diagnostics).map_err(IoError::Convert)?;
     crate::graphless_support::with_recorded_routes(routes, || {
-        validate_result_body(result, variable_names, allow_legacy_graphless_missing)
+        validate_result_body(result, variable_names, status_admission)
     })
 }
 
@@ -91,7 +91,7 @@ pub(super) fn validate_result(
 fn validate_result_body(
     result: &AnalysisResultWire,
     variable_names: &[String],
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     use crate::causal_artifact::{
         validate_query_ids, validate_response_result, validate_variable_names,
@@ -197,7 +197,7 @@ fn validate_result_body(
         if !graphless_status_ok(
             inference.graphless_support_status.as_deref(),
             graphless_supported,
-            allow_legacy_graphless_missing,
+            status_admission,
         ) {
             return Err(IoError::Convert(
                 "interference graphless support does not match the published interval support"
@@ -214,7 +214,7 @@ fn validate_result_body(
             "switchback artifact is missing its randomized result section".into(),
         ));
     }
-    validate_randomized_graphless(result, allow_legacy_graphless_missing)?;
+    validate_randomized_graphless(result, status_admission)?;
     // A Bayesian design posterior states its support row in a coded diagnostic. The stated row
     // must admit the support stated with it, and only a result with a posterior can state one.
     if result.diagnostics.iter().any(|diagnostic| {
@@ -340,7 +340,7 @@ fn validate_result_body(
             "longitudinal regime artifact is missing its value section".into(),
         ));
     }
-    validate_longitudinal_graphless(result, allow_legacy_graphless_missing)?;
+    validate_longitudinal_graphless(result, status_admission)?;
     validate_sequential_contrast_graphless(result)?;
     super::stated_section_rows::validate_history_match_section(
         result,
@@ -403,7 +403,7 @@ fn validate_result_body(
             "continuous-dose query and result section must appear together".into(),
         ));
     }
-    validate_continuous_dose_graphless(result, allow_legacy_graphless_missing)?;
+    validate_continuous_dose_graphless(result, status_admission)?;
     validate_policy_graphless(result)?;
     validate_did_graphless(result)?;
     if let Some(fit) = &result.synthetic_control {

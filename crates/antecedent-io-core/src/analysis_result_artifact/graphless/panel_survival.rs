@@ -5,8 +5,8 @@
 use super::{
     AnalysisResultWire, GraphlessAssignmentSupport, GraphlessSupportKey, INTERVAL_BOUND_RELATIVE,
     INTERVAL_BOUND_RELATIVE_LOOSE, IoError, REPLAY_ABSOLUTE, ReplayNonFinite, ReplayScale,
-    ReplayTolerance, SAMPLING_WEIGHTED_DID_UNCERTAINTY, graphless_admits, graphless_status_ok,
-    interval_bound_replay,
+    ReplayTolerance, SAMPLING_WEIGHTED_DID_UNCERTAINTY, StatusAdmission, graphless_admits,
+    graphless_status_ok, interval_bound_replay,
 };
 use crate::graphless_support::{
     GraphlessResampleSupport, delayed_entry_incidence_support_profile, graphless_admits_resampled,
@@ -400,7 +400,11 @@ pub(in crate::analysis_result_artifact) fn validate_did_graphless(
         || !event_intervals_valid
         || !augmented_valid
         || (query.augmented.is_none() && did.replicates_ok.is_some())
-        || !graphless_status_ok(did.graphless_support_status.as_deref(), did_supported, true)
+        || !graphless_status_ok(
+            did.graphless_support_status.as_deref(),
+            did_supported,
+            StatusAdmission::LegacyMissingStatus,
+        )
         || (query.repeated_cross_section
             && (duplicate_subject
                 || cell_clusters.iter().flatten().any(|members| members.len() < 2)))
@@ -645,7 +649,11 @@ pub(in crate::analysis_result_artifact) fn validate_survival_graphless(
         || !graphless_status_ok(
             curve.graphless_support_status.as_deref(),
             scalar_supported,
-            query.target_cause.is_some(),
+            if query.target_cause.is_some() {
+                StatusAdmission::LegacyMissingStatus
+            } else {
+                StatusAdmission::Current
+            },
         )
         || !graphless_status_ok(
             curve
@@ -653,7 +661,7 @@ pub(in crate::analysis_result_artifact) fn validate_survival_graphless(
                 .as_ref()
                 .and_then(|band| band.graphless_support_status.as_deref()),
             band_supported,
-            false,
+            StatusAdmission::Current,
         )
         || (curve.assignment_counts.is_some_and(|counts| counts.contains(&0)))
         || !band_valid

@@ -11,7 +11,8 @@
 
 use super::{
     AnalysisResultWire, GraphlessAssignmentSupport, IoError, REPLAY_ABSOLUTE,
-    REPLAY_ABSOLUTE_LOOSE, REPLAY_ABSOLUTE_TIGHT, graphless_admits, graphless_status_ok,
+    REPLAY_ABSOLUTE_LOOSE, REPLAY_ABSOLUTE_TIGHT, StatusAdmission, graphless_admits,
+    graphless_status_ok,
 };
 use crate::analysis_result_artifact::RandomizedEffectWire;
 use crate::graphless_support::{
@@ -36,7 +37,7 @@ pub(in crate::analysis_result_artifact) fn validate_factorial_bernoulli(
     result: &AnalysisResultWire,
     randomized: &RandomizedEffectWire,
     query: &crate::query_wire::RandomizedEffectQueryWire,
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     let invalid = || {
         Err(IoError::Convert(
@@ -176,7 +177,7 @@ pub(in crate::analysis_result_artifact) fn validate_factorial_bernoulli(
         || !graphless_status_ok(
             randomized.graphless_support_status.as_deref(),
             supported,
-            allow_legacy_graphless_missing,
+            status_admission,
         )
     {
         return invalid();

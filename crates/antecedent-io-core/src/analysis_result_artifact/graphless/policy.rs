@@ -4,8 +4,8 @@
 
 use super::{
     AnalysisResultWire, GraphlessAssignmentSupport, GraphlessSupportKey, INTERVAL_BOUND_RELATIVE,
-    IoError, REPLAY_ABSOLUTE, REPLAY_ABSOLUTE_LOOSE, REPLAY_PAIR, graphless_admits,
-    graphless_status_ok, interval_bound_replay,
+    IoError, REPLAY_ABSOLUTE, REPLAY_ABSOLUTE_LOOSE, REPLAY_PAIR, StatusAdmission,
+    graphless_admits, graphless_status_ok, interval_bound_replay,
 };
 use antecedent_stats::longitudinal_regime::{
     common_regime_schedule, four_period_sequential_dr_support,
@@ -18,7 +18,7 @@ use antecedent_stats::longitudinal_regime::{
 )]
 pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
     result: &AnalysisResultWire,
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     let Some(regime) = &result.longitudinal_regime else {
         return Ok(());
@@ -351,7 +351,7 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
     if !graphless_status_ok(
         regime.graphless_support_status.as_deref(),
         graphless_supported,
-        allow_legacy_graphless_missing,
+        status_admission,
     ) {
         return Err(IoError::Convert(
             "longitudinal regime graphless support does not match evidenced support".into(),
@@ -504,7 +504,7 @@ fn validate_schedule_family(
 )]
 pub(in crate::analysis_result_artifact) fn validate_continuous_dose_graphless(
     result: &AnalysisResultWire,
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     let Some(fit) = &result.continuous_dose_response else {
         return Ok(());
@@ -574,13 +574,7 @@ pub(in crate::analysis_result_artifact) fn validate_continuous_dose_graphless(
             ));
         }
     }
-    validate_fixed_dose_policy(
-        fit,
-        query,
-        &groups,
-        policy_interval,
-        allow_legacy_graphless_missing,
-    )?;
+    validate_fixed_dose_policy(fit, query, &groups, policy_interval, status_admission)?;
     Ok(())
 }
 
@@ -590,7 +584,7 @@ fn validate_fixed_dose_policy(
     query: &crate::query_wire::ContinuousDoseResponseQueryWire,
     groups: &std::collections::BTreeSet<&str>,
     policy_interval: bool,
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     if let Some(value) = &fit.fixed_policy {
         let Some((policy_doses, reference_doses)) = &query.fixed_policy else {
@@ -655,7 +649,7 @@ fn validate_fixed_dose_policy(
             || !graphless_status_ok(
                 fit.graphless_support_status.as_deref(),
                 supported,
-                allow_legacy_graphless_missing,
+                status_admission,
             )
             || intervals.iter().any(|interval| interval.is_some() != policy_interval)
             || intervals.iter().zip(centers).zip(variances).any(|((interval, center), variance)| {
@@ -1128,7 +1122,11 @@ pub(in crate::analysis_result_artifact) fn validate_policy_graphless(
             ..GraphlessAssignmentSupport::default()
         },
     );
-    if !graphless_status_ok(policy.graphless_support_status.as_deref(), supported, true) {
+    if !graphless_status_ok(
+        policy.graphless_support_status.as_deref(),
+        supported,
+        StatusAdmission::LegacyMissingStatus,
+    ) {
         return Err(IoError::Convert(
             "policy graphless support status does not match exact design and interval evidence"
                 .into(),

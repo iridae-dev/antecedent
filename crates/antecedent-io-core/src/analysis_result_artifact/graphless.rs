@@ -68,19 +68,31 @@ const MIN_SMALL_ARM_UNITS: usize = 2;
 /// a stored interval claiming it below the boundary is a forgery whatever its bytes.
 const MIN_SMALL_ARM_ROWS: usize = 100;
 
+/// How a stored graphless support status is read against the independently recomputed support.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in crate::analysis_result_artifact) enum StatusAdmission {
+    /// The stored status must be `supported` exactly when the recomputed support holds, and
+    /// absent otherwise. A freshly built result is verified this way.
+    Current,
+    /// As [`Self::Current`], and an absent status also stands in for an unsupported row: a
+    /// decoded artifact may have been written before the field existed.
+    LegacyMissingStatus,
+}
+
 /// Whether a stored graphless support status matches the independently
 /// recomputed support for a row. This is only the status comparison shared
 /// across the families; each family's eligibility recompute (`*_supported`) is
 /// deliberately kept self-contained as a forgery check across the trust
 /// boundary and is never routed through the execute/contract classifier.
-/// `allow_legacy_missing` permits a `None` status to stand in for an
-/// unsupported row on artifacts written before the field existed.
+/// [`StatusAdmission::LegacyMissingStatus`] permits a `None` status to stand in
+/// for an unsupported row on artifacts written before the field existed.
 pub(in crate::analysis_result_artifact) fn graphless_status_ok(
     actual: Option<&str>,
     supported: bool,
-    allow_legacy_missing: bool,
+    admission: StatusAdmission,
 ) -> bool {
-    actual == supported.then_some("supported") || (allow_legacy_missing && actual.is_none())
+    actual == supported.then_some("supported")
+        || (admission == StatusAdmission::LegacyMissingStatus && actual.is_none())
 }
 
 /// `C(n, k)` with the same multiply-then-divide recurrence the artifact
