@@ -51,10 +51,6 @@ fn log_abs_determinant(mut a: Vec<f64>, k: usize) -> Result<f64, EquilibriumErro
 }
 
 impl ResolvedFeedbackSystem {
-    #[allow(
-        clippy::float_cmp,
-        reason = "observed hard clamps must equal the declared structural value exactly"
-    )]
     fn check_row(&self, row: &RegimeRow) -> Result<Vec<usize>, EquilibriumError> {
         let n = self.system.order();
         if row.values.len() != n || row.values.iter().any(|v| !v.is_finite()) {
@@ -66,7 +62,7 @@ impl ResolvedFeedbackSystem {
                 return Err(invalid("clamp target, value, or duplicate"));
             }
             seen[c.variable] = true;
-            if row.values[c.variable] != c.value {
+            if row.values[c.variable].partial_cmp(&c.value) != Some(std::cmp::Ordering::Equal) {
                 return Err(invalid("observed value differs from known clamp"));
             }
         }

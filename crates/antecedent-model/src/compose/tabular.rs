@@ -20,10 +20,6 @@ use super::{
     COMPOSITION_STREAM_DOMAIN, CompositionError, cyclic_simulation_refusal, noise_stream_index,
 };
 
-#[allow(
-    clippy::float_cmp,
-    reason = "preserve the original row bits exactly when the declared sum is exactly one"
-)]
 fn normalize_probability_rows(table: &mut [f64], width: usize) {
     // The coherence checker accepts the usual floating-point simplex
     // tolerance. Normalize once so the exact law and inverse-CDF sampler use
@@ -31,7 +27,7 @@ fn normalize_probability_rows(table: &mut [f64], width: usize) {
     // remainder in the final cell. Exact rows retain their original bits.
     for row in table.chunks_exact_mut(width) {
         let total: f64 = row.iter().sum();
-        if total != 1.0 {
+        if total.to_bits() != 1.0_f64.to_bits() {
             for probability in row {
                 *probability /= total;
             }

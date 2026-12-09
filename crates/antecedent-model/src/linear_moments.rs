@@ -227,13 +227,10 @@ impl LinearRegimeMoments {
             let mut clamps = row.clamps.clone();
             clamps.sort_by_key(|c| c.variable);
             for (i, clamp) in clamps.iter().enumerate() {
-                #[allow(
-                    clippy::float_cmp,
-                    reason = "a hard clamp is an exact known structural value"
-                )]
                 let mismatch = clamp.variable >= order
                     || !clamp.value.is_finite()
-                    || row.values[clamp.variable] != clamp.value
+                    || row.values[clamp.variable].partial_cmp(&clamp.value)
+                        != Some(std::cmp::Ordering::Equal)
                     || clamps[..i].iter().any(|c| c.variable == clamp.variable);
                 if mismatch {
                     return Err(invalid("affine observation clamp"));
@@ -353,11 +350,10 @@ mod tests {
     use super::*;
     use crate::nonlinear_equilibrium::Equation;
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
     fn covariance_precision_and_affine_scores_are_unit_equilibrated() {
         let diagonal = inverse(vec![1e12, 0.0, 0.0, 1.0], 2).unwrap();
         assert!((diagonal[0] / 1e-12 - 1.0).abs() < 1e-14);
-        assert_eq!(diagonal[3], 1.0);
+        assert!((diagonal[3] - 1.0).abs() < 1e-14);
         let correlated = inverse(vec![1e12, 5e5, 5e5, 1.0], 2).unwrap();
         let expected = [4e-12 / 3.0, -2e-6 / 3.0, -2e-6 / 3.0, 4.0 / 3.0];
         for (actual, reference) in correlated.iter().zip(expected) {

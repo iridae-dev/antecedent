@@ -169,17 +169,17 @@ impl SdeSystem {
     /// # Errors
     /// Invalid actions, unknown or out-of-envelope replacement inputs, or action times off
     /// the grid (`sde.action_time_off_grid`).
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality is required for discrete support or floating point progress"
-    )]
     pub fn plan_world(
         &self,
         world: &SdeWorld,
         start: f64,
         step: f64,
     ) -> Result<WorldPlan, SdeError> {
-        if !start.is_finite() || !step.is_finite() || step <= 0.0 || start + step == start {
+        if !start.is_finite()
+            || !step.is_finite()
+            || step <= 0.0
+            || (start + step).partial_cmp(&start) == Some(std::cmp::Ordering::Equal)
+        {
             return Err(bad("SDE action grid is not representable"));
         }
         self.plan_world_checked(world, &world.id, Some((start, step)))

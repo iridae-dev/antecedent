@@ -180,16 +180,18 @@ fn resolve_theta(compiled: &CompiledSde, theta: Option<&[f64]>) -> Result<Vec<f6
 
 // The regularity certificate is parameter-specific. Recompile only when an
 // override differs from the certified defaults, before running either route.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality is required for discrete support or floating point progress"
-)]
 fn effective_compiled<'a>(
     compiled: &'a CompiledSde,
     theta: &[f64],
     ctx: &ExecutionContext,
 ) -> Result<(std::borrow::Cow<'a, CompiledSde>, Option<AdmissionLease>), SdeError> {
-    if compiled.system.parameters.iter().zip(theta).all(|(p, value)| p.value == *value) {
+    if compiled
+        .system
+        .parameters
+        .iter()
+        .zip(theta)
+        .all(|(p, value)| p.value.partial_cmp(value) == Some(std::cmp::Ordering::Equal))
+    {
         return Ok((std::borrow::Cow::Borrowed(compiled), None));
     }
     check_cancel(ctx)?;

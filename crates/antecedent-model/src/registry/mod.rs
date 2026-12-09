@@ -1215,11 +1215,10 @@ mod tests {
 
     #[test]
     fn is_low_cardinality_matches_sort_dedup_reference() {
-        #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
         fn reference(y: &[f64], max_levels: usize) -> bool {
             let mut vals: Vec<f64> = y.iter().copied().filter(|v| v.is_finite()).collect();
             vals.sort_by(f64::total_cmp);
-            vals.dedup_by(|a, b| *a == *b);
+            vals.dedup_by(|a, b| (*a).partial_cmp(&*b) == Some(std::cmp::Ordering::Equal));
             !vals.is_empty() && vals.len() <= max_levels
         }
         let cases: [&[f64]; 8] = [

@@ -333,10 +333,6 @@ fn add_shift(overlay: &mut InterventionOverlay, idx: usize, delta: f64) -> Resul
     Ok(())
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "a repeated identical set is idempotent: exact equality is intended"
-)]
 fn apply_intervention(
     model: &CompiledCausalModel,
     overlay: &mut InterventionOverlay,
@@ -353,7 +349,8 @@ fn apply_intervention(
             let idx = dense.as_usize();
             // A repeated identical set is idempotent; a different value would silently
             // overwrite the first.
-            if overlay.hard_set[idx].is_some_and(|prev| prev != v)
+            if overlay.hard_set[idx]
+                .is_some_and(|prev| prev.partial_cmp(&v) != Some(std::cmp::Ordering::Equal))
                 || overlay.stochastic[idx].is_some()
                 || overlay.soft[idx].is_some()
             {

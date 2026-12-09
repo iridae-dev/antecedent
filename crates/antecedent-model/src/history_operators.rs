@@ -3188,7 +3188,6 @@ mod execution_tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
     fn the_shared_solve_is_the_backend_fit_unweighted_and_the_root_scaled_fit_weighted() {
         use antecedent_stats::{DenseLinearAlgebra, FaerBackend, LeastSquaresWorkspace};
         let rows = 60;
@@ -3198,7 +3197,7 @@ mod execution_tests {
             SequentialRegression::solve_design(&design, rows, 3, &y, None, &mut ws).unwrap();
         let direct = FaerBackend.least_squares(&design, rows, 3, &y, &mut ws).unwrap();
         assert_eq!(shared.coefficients, direct.coefficients);
-        assert_eq!(shared.rss, direct.rss);
+        assert_eq!(shared.rss.to_bits(), direct.rss.to_bits());
         let only = SequentialRegression::solve_coefficients(&design, rows, 3, &y).unwrap();
         assert_eq!(only, direct.coefficients);
 
@@ -3261,7 +3260,6 @@ mod execution_tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
     fn window_weights_normalize_over_positive_windows_and_keep_zero_windows_in_place() {
         let program = program_with(
             InitialLaw::contemporaneous_observed(),

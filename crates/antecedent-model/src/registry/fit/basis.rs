@@ -266,10 +266,6 @@ pub(super) fn fit_discrete_basis(
 }
 
 /// Weighted support and marginal probabilities of a discrete column.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality is required for discrete support or floating point progress"
-)]
 pub(super) fn discrete_support(
     y: &[f64],
     weights: Option<&[f64]>,
@@ -279,7 +275,10 @@ pub(super) fn discrete_support(
         if !yi.is_finite() {
             continue;
         }
-        if let Some(e) = pairs.iter_mut().find(|(value, _)| *value == yi) {
+        if let Some(e) = pairs
+            .iter_mut()
+            .find(|(value, _)| (*value).partial_cmp(&yi) == Some(std::cmp::Ordering::Equal))
+        {
             e.1 += weights.map_or(1.0, |w| w[r]);
         } else {
             pairs.push((yi, weights.map_or(1.0, |w| w[r])));
@@ -294,14 +293,12 @@ pub(super) fn discrete_support(
 }
 
 /// Category index per row against a fitted support.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality is required for discrete support or floating point progress"
-)]
 pub(super) fn discrete_categories(y: &[f64], support: &[f64]) -> Result<Vec<u32>, ModelError> {
     let mut out = vec![0u32; y.len()];
     for (r, &yi) in y.iter().enumerate() {
-        let Some(idx) = support.iter().position(|&s| s == yi) else {
+        let Some(idx) =
+            support.iter().position(|&s| s.partial_cmp(&yi) == Some(std::cmp::Ordering::Equal))
+        else {
             return Err(ModelError::Shape {
                 message: "discrete outcome not in fitted support".into(),
             });

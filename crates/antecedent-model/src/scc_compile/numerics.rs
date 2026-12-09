@@ -358,7 +358,6 @@ pub(super) fn solve_row_major(
 /// to the largest entry of `Σ`. A variance that is negative beyond a relative tolerance of
 /// its own row is refused, so `diag(1e6, -1e-9)` is not hidden by the `1e6` entry. A
 /// variable of zero variance must have a zero row.
-#[allow(clippy::float_cmp, reason = "a zero-variance row must be exactly zero off the diagonal")]
 pub(crate) fn require_psd(covariance: &[f64], n: usize) -> Result<(), SccCompileError> {
     let tolerance = antecedent_kernels::EQUILIBRATED_PIVOT_FLOOR;
     let mut scale = vec![0.0_f64; n];

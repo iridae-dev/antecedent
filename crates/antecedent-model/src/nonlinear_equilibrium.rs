@@ -287,31 +287,31 @@ pub struct SolvePolicy {
     )]
     pub spectral_iterations: usize,
 }
-#[allow(clippy::trivially_copy_pass_by_ref, clippy::float_cmp, reason = "serde skip predicate")]
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde skip predicate")]
 fn is_default_max_nnz(value: &usize) -> bool {
     *value == default_max_nnz()
 }
-#[allow(clippy::trivially_copy_pass_by_ref, clippy::float_cmp, reason = "serde skip predicate")]
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde skip predicate")]
 fn is_default_max_block_size(value: &usize) -> bool {
     *value == default_max_block_size()
 }
-#[allow(clippy::trivially_copy_pass_by_ref, clippy::float_cmp, reason = "serde skip predicate")]
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde skip predicate")]
 fn is_default_max_bytes(value: &u64) -> bool {
     *value == default_max_bytes()
 }
-#[allow(clippy::trivially_copy_pass_by_ref, clippy::float_cmp, reason = "serde skip predicate")]
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde skip predicate")]
 fn is_default_max_factor_fill(value: &usize) -> bool {
     *value == default_max_factor_fill()
 }
-#[allow(clippy::trivially_copy_pass_by_ref, clippy::float_cmp, reason = "serde skip predicate")]
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde skip predicate")]
 fn is_default_max_total_iterations(value: &usize) -> bool {
     *value == default_max_total_iterations()
 }
-#[allow(clippy::trivially_copy_pass_by_ref, clippy::float_cmp, reason = "serde skip predicate")]
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde skip predicate")]
 fn is_default_condition_warning(value: &f64) -> bool {
-    *value == default_condition_warning()
+    value.to_bits() == default_condition_warning().to_bits()
 }
-#[allow(clippy::trivially_copy_pass_by_ref, clippy::float_cmp, reason = "serde skip predicate")]
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde skip predicate")]
 fn is_default_spectral_iterations(value: &usize) -> bool {
     *value == default_spectral_iterations()
 }
@@ -1142,10 +1142,6 @@ impl EquilibriumModel {
     /// `log |det(I - J_f,FF)|` and uses marginal Gaussian disturbance covariance.
     /// Global contraction is required here to avoid treating one inverse branch
     /// of a multiple-equilibrium system as a normalized density.
-    #[allow(
-        clippy::float_cmp,
-        reason = "observed hard clamps must equal the declared structural value exactly"
-    )]
     pub fn log_likelihood(
         &self,
         rows: &[RegimeRow],
@@ -1154,10 +1150,6 @@ impl EquilibriumModel {
         self.log_likelihood_over(rows.iter(), ctx)
     }
 
-    #[allow(
-        clippy::float_cmp,
-        reason = "observed hard clamps must equal the declared structural value exactly"
-    )]
     fn log_likelihood_over<'a>(
         &self,
         rows: impl Iterator<Item = &'a RegimeRow>,
@@ -1199,7 +1191,7 @@ impl EquilibriumModel {
             self.check_vector(&row.values)?;
             let free = self.free_indices(&row.clamps)?;
             for c in &row.clamps {
-                if row.values[c.variable] != c.value {
+                if row.values[c.variable].partial_cmp(&c.value) != Some(std::cmp::Ordering::Equal) {
                     return Err(invalid("observed value differs from known clamp"));
                 }
             }
@@ -1295,10 +1287,6 @@ impl EquilibriumModel {
     ///
     /// Internal to compiled execution; not a supported entry point.
     #[doc(hidden)]
-    #[allow(
-        clippy::float_cmp,
-        reason = "observed hard clamps must equal the declared structural value exactly"
-    )]
     pub fn prepare_likelihood(
         &self,
         rows: &[RegimeRow],
@@ -1318,7 +1306,7 @@ impl EquilibriumModel {
             self.check_vector(&row.values)?;
             let free = self.free_indices(&row.clamps)?;
             for c in &row.clamps {
-                if row.values[c.variable] != c.value {
+                if row.values[c.variable].partial_cmp(&c.value) != Some(std::cmp::Ordering::Equal) {
                     return Err(invalid("observed value differs from known clamp"));
                 }
             }

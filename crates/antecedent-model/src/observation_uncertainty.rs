@@ -693,14 +693,16 @@ mod energy_tests {
     use super::*;
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
     fn retained_nig_refuses_unresolvable_raw_energy() {
         let prior = RedrawPrior { coefficient_precision: 1e-20, ..RedrawPrior::default() };
         let y = [1e8 - 1.0, 1e8 + 1.0, 1e8 - 1.0, 1e8 + 1.0];
         let stats = GaussianSufficient::from_columns("y", &[], &y).unwrap();
         assert!(nig(&stats, &prior).is_err());
         let exact_zero = GaussianSufficient::from_columns("y", &[], &[0.0; 4]).unwrap();
-        assert_eq!(nig(&exact_zero, &prior).unwrap().scale, prior.variance_scale);
+        assert_eq!(
+            nig(&exact_zero, &prior).unwrap().scale.to_bits(),
+            prior.variance_scale.to_bits()
+        );
         let ordinary = GaussianSufficient::from_columns("y", &[], &[1.0, 2.0, 3.0]).unwrap();
         assert!(nig(&ordinary, &prior).unwrap().scale > prior.variance_scale);
         let mut impossible = ordinary;

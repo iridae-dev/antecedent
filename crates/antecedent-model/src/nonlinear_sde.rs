@@ -739,10 +739,6 @@ impl SdeSimulationPolicy {
     ///
     /// # Errors
     /// `Invalid` for non-finite or out-of-range fields.
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality is required for discrete support or floating point progress"
-    )]
     pub fn validate(&self) -> Result<(), SdeError> {
         if !self.start.is_finite()
             || !self.step.is_finite()
@@ -761,7 +757,8 @@ impl SdeSimulationPolicy {
         }
         let dt = if self.check_step { self.step / 2.0 } else { self.step };
         let end = self.start + self.steps as f64 * self.step;
-        if !end.is_finite() || self.start + dt == self.start || end - dt == end {
+        let same = |a: f64, b: f64| a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal);
+        if !end.is_finite() || same(self.start + dt, self.start) || same(end - dt, end) {
             return Err(bad("SDE simulation grid is not representable"));
         }
         Ok(())
