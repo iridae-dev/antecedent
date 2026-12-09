@@ -306,23 +306,27 @@ pub(super) fn refute_curve_run<D>(
     };
     let _admitted =
         super::gcm_bootstrap::admit_replicates(ctx, replicates, 1, run.published.len())?;
-    let mut checks = vec![placebo_treatment(&problem, ctx)?];
+    let mut checks = vec![("placebo_treatment", placebo_treatment(&problem, ctx)?)];
     match run.common_cause {
-        Ok(_) => checks.push(random_common_cause(&problem, ctx)?),
-        Err(reason) => checks.push(Err(format!("curve random common cause: {reason}"))),
+        Ok(_) => checks.push(("random_common_cause", random_common_cause(&problem, ctx)?)),
+        Err(reason) => checks
+            .push(("random_common_cause", Err(format!("curve random common cause: {reason}")))),
     }
     if matches!(run.suite, RefuteSuite::Full) {
-        checks.push(data_subset(&problem, ctx)?);
+        checks.push(("data_subset", data_subset(&problem, ctx)?));
     }
-    for check in checks {
+    for (name, check) in checks {
         match check {
             Ok(report) => reports.push(report),
-            Err(reason) => diagnostics.push(Diagnostic::new(
-                "refute.curve.check_not_applicable",
-                DiagnosticKind::Scientific,
-                DiagnosticSeverity::Info,
-                reason,
-            )),
+            Err(reason) => diagnostics.push(
+                Diagnostic::new(
+                    "refute.curve.check_not_applicable",
+                    DiagnosticKind::Scientific,
+                    DiagnosticSeverity::Info,
+                    reason,
+                )
+                .with_fields([("check", name)]),
+            ),
         }
     }
     diagnostics.push(Diagnostic::new(

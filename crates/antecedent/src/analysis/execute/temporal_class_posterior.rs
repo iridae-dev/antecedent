@@ -196,7 +196,14 @@ impl super::Study {
                     mixture.unidentified_mass
                 ),
             )
-            .with_fields(mass_fields(Some(mixture.identified_mass), mixture.unidentified_mass)),
+            .with_fields(
+                mass_fields(Some(mixture.identified_mass), mixture.unidentified_mass)
+                    .into_iter()
+                    .chain([(
+                        std::sync::Arc::<str>::from("policy"),
+                        std::sync::Arc::<str>::from(policy.as_str()),
+                    )]),
+            ),
         );
         diagnostics.push(overlap_diagnostic(estimate.provenance.overlap));
         diagnostics.extend(overlap_limit_diagnostic(estimate.diagnostics.overlap_report.as_ref()));

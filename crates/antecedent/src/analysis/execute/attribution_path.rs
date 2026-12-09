@@ -215,6 +215,19 @@ fn mechanism_audit(assignments: &[crate::gcm::MechanismAssignment]) -> String {
         .join(" | ")
 }
 
+/// The selected family of each fitted mechanism as structured diagnostic fields, keyed by the
+/// variable's raw id (`selected.<variable>` = family id), so readers never parse the audit text.
+fn mechanism_audit_fields(
+    assignments: &[crate::gcm::MechanismAssignment],
+) -> Vec<(String, &'static str)> {
+    assignments
+        .iter()
+        .map(|assignment| {
+            (format!("selected.{}", assignment.variable.raw()), assignment.selected.id())
+        })
+        .collect()
+}
+
 /// One diagnostic per fitted mechanism whose fitting route was an approximation, so an
 /// inducing-point Gaussian process is reported wherever the fit's results are.
 pub(crate) fn mechanism_fit_diagnostics(
@@ -325,7 +338,8 @@ fn execute_checked_counterfactual_plan(
             DiagnosticKind::Scientific,
             DiagnosticSeverity::Info,
             assignments,
-        ),
+        )
+        .with_fields(mechanism_audit_fields(&fitted.assignments)),
         Diagnostic::new(
             "gcm.counterfactual",
             DiagnosticKind::Scientific,

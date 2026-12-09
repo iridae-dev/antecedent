@@ -18,8 +18,8 @@ use super::{
     StudyResult, TableView, TabularData, UnitSupport, VariableId, counterfactual_posterior_columns,
     counterfactual_uncertainty_diagnostic, elapsed_ns, finish_identified_execute_with_context,
     homogeneity_diagnostics, homogeneity_verdict_over, map_mechanism_fit, mechanism_audit,
-    mechanism_fit_diagnostics, noise_inference_label, observed_range, path_assignments_over,
-    provenance_ids, unit_effect_posterior_summary,
+    mechanism_audit_fields, mechanism_fit_diagnostics, noise_inference_label, observed_range,
+    path_assignments_over, provenance_ids, unit_effect_posterior_summary,
 };
 use crate::gcm::{
     ContrastSetResult, ContrastTarget, ContrastedOutcome, CounterfactualContrasts, TreatmentLevels,
@@ -142,7 +142,8 @@ pub(super) fn execute_contrast_set_plan(
             DiagnosticKind::Scientific,
             DiagnosticSeverity::Info,
             assignments,
-        ),
+        )
+        .with_fields(mechanism_audit_fields(&fitted.assignments)),
         Diagnostic::new(
             "gcm.counterfactual",
             DiagnosticKind::Scientific,
@@ -155,10 +156,7 @@ pub(super) fn execute_contrast_set_plan(
                 target.outcomes.len(),
             ),
         )
-        .with_fields([(
-            "noise_inference",
-            noise_inference_label(set.noise_inference).to_string(),
-        )]),
+        .with_fields([("noise_inference", noise_inference_label(set.noise_inference).to_string())]),
     ];
     diagnostics.extend(support_diagnostics);
     diagnostics.push(counterfactual_uncertainty_diagnostic(estimates.posterior.is_some()));
