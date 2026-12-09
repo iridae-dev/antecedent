@@ -528,6 +528,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "AnalysisResult": {
         "would_refuse",
+        "statement_units",
         "measurement",
         "performance_assays",
         "performance_evidence",

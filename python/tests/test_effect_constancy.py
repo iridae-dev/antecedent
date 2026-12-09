@@ -70,6 +70,14 @@ def test_frozen_acceptance_one_versus_two_has_statistic_two() -> None:
     assert not contrast.rejected
 
 
+def test_the_result_reads_the_measurement_of_the_unit_it_ran_under() -> None:
+    result = run([("p1", 1.0, 0.5), ("p2", 2.0, 0.5)])
+    assert result.measurement.unit is not None
+    # The recomputed result is the same capability, so it reads the same unit.
+    consumed = consume_effect_constancy_artifact(bytes(result.export()))
+    assert consumed.measurement.unit == result.measurement.unit
+
+
 def test_calibration_is_not_measured_and_non_rejection_is_not_proof() -> None:
     result = run([("p1", 1.0, 0.5), ("p2", 1.0, 0.5)])
     assert result.calibration == "not_measured"
