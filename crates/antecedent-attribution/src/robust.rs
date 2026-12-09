@@ -122,6 +122,13 @@ fn robust_impl(
 
     let (baseline_data, comparison_data) = resolve_change_populations(data, query)?;
 
+    // The mechanism fits regress every node on its parents over both populations: rows times
+    // nodes times (at most) nodes parents. The size refusal names the limit to raise.
+    check_fit_work(
+        baseline_data.row_count().saturating_add(comparison_data.row_count()),
+        graph_model.n_nodes(),
+        ctx,
+    )?;
     // The two populations' columns are what the fits read; admit them against the memory limit
     // (a refusal names the budget) instead of capping the row count.
     let _row_lease = admit_population_rows(
@@ -469,6 +476,25 @@ struct McSampling {
     seed: u64,
 }
 
+/// Refuse a robust change attribution whose regression work exceeds the execution's fit work
+/// limit.
+fn check_fit_work(
+    rows: usize,
+    n_nodes: usize,
+    ctx: &ExecutionContext,
+) -> Result<(), AttributionError> {
+    let work = (rows as u128).saturating_mul((n_nodes as u128).saturating_mul(n_nodes as u128));
+    let limit = ctx.fit_work_limit();
+    if work > u128::from(limit) {
+        return Err(AttributionError::SizeLimit {
+            kind: "robust change fit work (raise the execution's fit_work_limit)",
+            requested: usize::try_from(work).unwrap_or(usize::MAX),
+            max: usize::try_from(limit).unwrap_or(usize::MAX),
+        });
+    }
+    Ok(())
+}
+
 /// Lease the dense columns of both populations before any fit reads them.
 fn admit_population_rows(
     ctx: &ExecutionContext,
@@ -600,6 +626,19 @@ impl CoalitionPayoff for RobustMechanismPayoff<'_> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn regression_work_is_bounded_by_the_fit_work_limit() {
+        let ctx = ExecutionContext::for_tests(1);
+        assert!(check_fit_work(1_000_000, 100, &ctx).is_ok());
+        let tight = ctx.with_fit_work_limit(1_000);
+        let error = check_fit_work(100, 4, &tight).unwrap_err();
+        assert!(
+            matches!(&error, AttributionError::SizeLimit { kind, requested: 1_600, max: 1_000 }
+                if kind.contains("fit_work_limit")),
+            "{error:?}"
+        );
+    }
+
     use super::*;
     use crate::change_common::DifferenceMeasure;
     use crate::distribution_change::{DistributionChangeOptions, distribution_change};

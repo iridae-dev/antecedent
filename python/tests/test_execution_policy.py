@@ -74,3 +74,39 @@ def test_concurrent_callers_do_not_inherit_each_others_resource_policy():
 def test_execution_rejects_ambiguous_or_out_of_range_integers(kwargs):
     with pytest.raises((TypeError, ValueError), match="integer|range"):
         Execution(**kwargs)
+
+
+def test_work_limits_are_validated_and_leave_positional_fields_in_place():
+    from antecedent.errors import CausalTypeError, CausalValueError
+
+    execution = Execution(
+        composition_work_limit=10, fit_work_limit=20, exact_fit_work_limit=30
+    )
+    assert (
+        execution.composition_work_limit,
+        execution.fit_work_limit,
+        execution.exact_fit_work_limit,
+    ) == (10, 20, 30)
+    for name in ("composition_work_limit", "fit_work_limit", "exact_fit_work_limit"):
+        with pytest.raises(CausalTypeError):
+            Execution(**{name: 1.5})
+        with pytest.raises(CausalValueError):
+            Execution(**{name: -1})
+    # The fields existing callers pass positionally keep their positions.
+    fields = [f for f in Execution.__dataclass_fields__ if not f.startswith("_")]
+    assert fields[:14] == [
+        "seed",
+        "threads",
+        "limits",
+        "cache",
+        "kernels",
+        "cancel",
+        "on_progress",
+        "on_stage",
+        "callback_failure_capacity",
+        "pulse_extrapolation_ranges",
+        "exposure_probability_work_limit",
+        "hmc_work_limit",
+        "temporal_materialization",
+        "randomization_test",
+    ]

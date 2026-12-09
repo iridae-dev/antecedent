@@ -195,6 +195,11 @@ pub(crate) fn stats_error(error: &MeasurementErrorError) -> MeasurementError {
             antecedent_core::reason_details::measurement_model::DESIGN_SINGULAR,
             "the observed design is rank deficient; no correction is formed",
         ),
+        MeasurementErrorError::WorkLimit { .. } => MeasurementError::new(
+            antecedent_core::reason_code!("execution_resource_limit"),
+            antecedent_core::reason_details::measurement_model::ADMISSION_REFUSED,
+            error.to_string(),
+        ),
         MeasurementErrorError::NonPositiveVariance(what) => MeasurementError::new(
             antecedent_core::reason_code!("measurement_not_identified"),
             antecedent_core::reason_details::measurement_model::VARIANCE_NOT_POSITIVE,
