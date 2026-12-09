@@ -177,5 +177,10 @@ fn longitudinal_reader_checks_artifact_size_before_decoding() {
     let read = |body: &[u8]| consume_longitudinal_joint_sensitivity(body, expected, expected, &ctx);
     // A malformed body within the limit reaches the codec. One past the limit stops before decode.
     assert!(matches!(read(&bytes[..limit / 2]), Err(JointSensitivityError::Wire(_))));
-    assert!(matches!(read(&bytes), Err(JointSensitivityError::Resource(_))));
+    assert!(matches!(
+        read(&bytes),
+        Err(JointSensitivityError::Resource(reason)) if reason.starts_with(
+            antecedent_core::reason_details::longitudinal_joint_sensitivity::ARTIFACT_EXCEEDS_BYTE_BOUND
+        )
+    ));
 }

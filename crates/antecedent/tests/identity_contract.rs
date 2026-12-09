@@ -151,7 +151,7 @@ fn prepared_contract_uses_cached_identification() {
         SlotAvailability::Available(slot) => {
             assert_eq!(slot.status, IdentificationStatus::NonparametricallyIdentified);
             assert_eq!(slot.identified_mass.to_bits(), 1.0_f64.to_bits());
-            assert_eq!(slot.unidentified_mass.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(slot.unidentified_mass.abs().to_bits(), 0);
             assert!(!slot.search_capped);
         }
         _ => panic!("prepared identification must be available"),
@@ -569,7 +569,7 @@ fn admg_latent_confounding_does_not_upgrade_identification() {
             match &contract.reasoning.identification {
                 SlotAvailability::Available(slot) => {
                     assert_eq!(slot.status, IdentificationStatus::NotIdentified);
-                    assert_eq!(slot.identified_mass.to_bits(), 0.0_f64.to_bits());
+                    assert_eq!(slot.identified_mass.abs().to_bits(), 0);
                 }
                 other => panic!("expected available NotIdentified, got {other:?}"),
             }
@@ -577,7 +577,15 @@ fn admg_latent_confounding_does_not_upgrade_identification() {
                 assert_eq!(result.claim(&contract, &ctx).unwrap().kind, ClaimKind::Incomplete);
             }
         }
-        Err(err) => assert!(refuses_without_identification(&err), "{err}"),
+        Err(err) => assert!(
+            err.is_identification_refusal()
+                || matches!(
+                    err.peeled(),
+                    antecedent::CausalError::Unsupported { .. }
+                        | antecedent::CausalError::Support { .. }
+                ),
+            "{err}"
+        ),
     }
 }
 
@@ -765,7 +773,11 @@ fn apply_refresh_requires_a_bound_preview() {
     let preview = prepared.preview_transform(TransformIntent::CompatibleDataReplace).unwrap();
     let stale = prepared.preview_transform(TransformIntent::ChangeGraph).unwrap();
     let refused = prepared.apply_refresh(&stale, data.clone(), &ctx).expect_err("a stale preview");
-    assert!(matches!(refused.peeled(), antecedent::CausalError::Compile { .. }), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::prepared_refresh::PREVIEW_NOT_BOUND),
+        "{refused}"
+    );
     let refreshed = prepared.apply_refresh(&preview, data, &ctx).unwrap();
     assert!(refreshed.effect().is_finite());
 }
@@ -844,22 +856,11 @@ fn apply_retarget_rejects_a_stale_preview() {
     let prepared = study(data, dag, query).prepare(&ctx).unwrap();
     let stale = prepared.preview_transform(TransformIntent::ChangeGraph).unwrap();
     let err = prepared.apply_retarget(&stale, &[1.0, 1.0], &[], &ctx).unwrap_err();
-    assert!(matches!(err.peeled(), antecedent::CausalError::Compile { .. }), "{err}");
-}
-
-/// A refusal that names no estimate: an identification, support, option or estimation refusal,
-/// never an invented identification.
-fn refuses_without_identification(err: &antecedent::CausalError) -> bool {
-    use antecedent::CausalError;
-    err.is_identification_refusal()
-        || matches!(
-            err.peeled(),
-            CausalError::Unsupported { .. }
-                | CausalError::Support { .. }
-                | CausalError::Estimate(_)
-                | CausalError::Compile { .. }
-                | CausalError::Rejected(_)
-        )
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::prepared_refresh::PREVIEW_NOT_BOUND),
+        "{err}"
+    );
 }
 
 fn schema_names(data: &TabularData) -> Vec<String> {
@@ -1798,9 +1799,18 @@ fn assert_class_publishes_envelope_not_a_bare_point(
         "the summary is not any single completion's effect"
     );
     assert!(set.lower[0] < result.effect() && result.effect() < set.upper[0]);
+    let masses = [
+        ("identified_mass", mixture.identified_mass.to_string()),
+        ("unidentified_mass", mixture.unidentified_mass.to_string()),
+    ];
     assert!(
-        result.diagnostics.iter().any(|d| d.code.contains("identified_set")),
-        "the identified-set label travels with the scalar"
+        result.diagnostics.iter().any(|d| {
+            d.code.contains("identified_set")
+                && masses.iter().all(|(key, value)| {
+                    d.fields.iter().any(|(name, v)| name.as_ref() == *key && v.as_ref() == value)
+                })
+        }),
+        "the identified-set label travels with the scalar, carrying the mixture's masses"
     );
 }
 
@@ -2346,8 +2356,10 @@ fn composition_prior_transfer_keeps_identification_and_refuses_mismatch() {
         iso_pulse.contract().unwrap().identities.identification
     );
     let err = prepared_bad.estimate_series(&series, &ctx).unwrap_err();
-    assert!(
-        matches!(err.peeled(), antecedent::CausalError::Estimate(_)),
+    assert_eq!(err.reason_code(), Some("quantity_semantics_mismatch"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_MAP),
         "mapping mismatch must refuse at hydrate, got {err}"
     );
 
@@ -2414,7 +2426,8 @@ fn composition_adversarial_boundaries_refuse_stronger_claims() {
     rebind_estimate(&mut prepared, changed.clone(), &ctx).unwrap();
     let stale = prepared.apply_refresh(&preview, changed, &ctx);
     assert!(
-        stale.is_err_and(|err| matches!(err.peeled(), antecedent::CausalError::Compile { .. })),
+        stale.is_err_and(|err| err.detail()
+            == Some(antecedent_core::reason_details::prepared_refresh::PREVIEW_NOT_BOUND)),
         "stale preview must refuse, not refresh"
     );
 
@@ -2774,7 +2787,7 @@ fn supported_family_temporal_sequence_consumes() {
             || expected
                 .iter()
                 .zip(&last_step)
-                .any(|(a, b)| !antecedent_test_support::bits_eq(*a, *b))
+                .any(|(a, b)| !antecedent_test_support::within(*a, *b, 0.0))
     );
     let sequence = Intervention::Sequence(InterventionSequence::new(
         [1.0, 1.0]
@@ -3256,7 +3269,7 @@ fn supported_family_prior_bank_does_not_create_identification() {
         .as_ref()
         .and_then(|section| section.reasoning.identification.value.as_ref())
         .expect("consumed identification slot");
-    assert_eq!(slot.unidentified_mass.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(slot.unidentified_mass.abs().to_bits(), 0);
 }
 
 fn lag1_temporal_cpdag() -> TemporalCpdag {
@@ -3673,9 +3686,10 @@ fn supported_family_temporal_pag_pulse_inspects_without_identified_mass() {
         .and_then(|prepared| prepared.estimate_series(&series, &ctx))
         .unwrap_err();
     assert!(
-        refuses_without_identification(&err),
+        matches!(err.peeled(), antecedent::CausalError::NotIdentified { .. }),
         "directed-only TemporalPag Pulse must refuse without inventing identification, got {err}"
     );
+    assert_eq!(err.reason_code(), Some("effect_not_identified"), "{err}");
     assert!(matches!(
         built.inspect().unwrap().reasoning.identification,
         SlotAvailability::Unavailable { .. }
@@ -3722,8 +3736,11 @@ fn supported_family_temporal_cpdag_response_curve_consumes() {
             assert!(
                 matches!(
                     err.peeled(),
-                    antecedent::CausalError::Rejected(_)
-                        | antecedent::CausalError::Serialization(_)
+                    antecedent::CausalError::Serialization(io)
+                        if io.reason_detail()
+                            == Some(
+                                antecedent_core::reason_details::causal_artifact::VARIABLE_ID_OUT_OF_BOUNDS
+                            )
                 ),
                 "TemporalCpdag response must consume or refuse lagged-node products, got {err}"
             );
@@ -3756,7 +3773,8 @@ fn supported_family_temporal_pag_response_curve_inspects() {
         Ok(result) => assert!(result.response().is_some()),
         Err(err) => {
             assert!(
-                refuses_without_identification(&err),
+                err.is_identification_refusal()
+                    || matches!(err.peeled(), antecedent::CausalError::Compile { .. }),
                 "non-identifying TemporalPag response must refuse without inventing identification, got {err}"
             );
         }
@@ -3982,7 +4000,11 @@ fn supported_family_response_structural_observation_inspect() {
         }
         Err(err) => {
             assert!(
-                refuses_without_identification(&err),
+                matches!(
+                    err.peeled(),
+                    antecedent::CausalError::Unsupported { .. }
+                        | antecedent::CausalError::Support { .. }
+                ),
                 "structural pair must refuse structurally, got {err}"
             );
         }
@@ -4451,7 +4473,7 @@ fn supported_family_prior_catalog_does_not_create_identification() {
         .as_ref()
         .and_then(|section| section.reasoning.identification.value.as_ref())
         .expect("consumed identification slot");
-    assert_eq!(slot.unidentified_mass.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(slot.unidentified_mass.abs().to_bits(), 0);
 }
 
 fn xy_series_len(n: usize) -> TimeSeriesData {
@@ -4575,7 +4597,7 @@ fn temporal_state_events_keep_lineage_and_refuse_stale_publish() {
     assert!(
         matches!(
             stale_publish.peeled(),
-            antecedent::CausalError::State(antecedent_state::StateError::InvalidEvent(_))
+            antecedent::CausalError::State(antecedent_state::StateError::StaleCommit { .. })
         ),
         "{stale_publish}"
     );
@@ -4645,7 +4667,9 @@ fn temporal_state_events_keep_lineage_and_refuse_stale_publish() {
     assert!(
         matches!(
             not_recomputed.peeled(),
-            antecedent::CausalError::State(antecedent_state::StateError::InvalidEvent(_))
+            antecedent::CausalError::State(
+                antecedent_state::StateError::RepublishedBeforeDataEvent { .. }
+            )
         ),
         "{not_recomputed}"
     );
@@ -5089,6 +5113,11 @@ fn design_rank_pulse_window_refuses_incomparable_width() {
         )
         .unwrap_err();
     assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::design_ranking::INCOMPARABLE_TARGETS),
+        "{err}"
+    );
 }
 
 #[test]
@@ -5898,7 +5927,11 @@ fn encoder_refuses_result_population_mismatch() {
     let refused = treated
         .encode_contracted_result(&retargeted, "mismatch", &ctx)
         .expect_err("a retargeted result is not the treated handle's");
-    assert!(matches!(refused.peeled(), antecedent::CausalError::Unsupported { .. }), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::prepared_score_retarget::SCORE_TABLE_REQUIRED),
+        "{refused}"
+    );
     assert!(treated.encode_contracted_result(&treated_result, "ok", &ctx).is_ok());
 }
 
@@ -6541,6 +6574,11 @@ fn claim_id_binds_the_data_snapshot_and_the_whole_result() {
     )
     .expect_err("a standard error without its estimate");
     assert!(matches!(forged, antecedent_io::IoError::Convert(_)), "{forged}");
+    assert_eq!(
+        forged.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::STANDARD_ERROR_REQUIRES_ESTIMATE),
+        "{forged}"
+    );
     let edits: [fn(&mut antecedent_io::AnalysisResultWire); 3] = [
         |body| {
             body.estimate = Some(0.0);
@@ -6649,6 +6687,14 @@ fn a_tampered_verified_artifact_is_refused() {
     )
     .expect_err("a tampered section");
     assert!(matches!(rewritten, antecedent_io::IoError::Convert(_)), "{rewritten}");
+    assert!(
+        [
+            antecedent_core::reason_details::contract_section::PAYLOADS_DO_NOT_REHASH,
+            antecedent_core::reason_details::contract_section::BODY_DOES_NOT_VERIFY,
+        ]
+        .contains(&rewritten.reason_detail().unwrap_or_default()),
+        "{rewritten}"
+    );
 }
 
 #[test]

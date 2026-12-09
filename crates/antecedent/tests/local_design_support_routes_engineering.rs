@@ -118,13 +118,20 @@ fn artifact(
     (header.variable_names, body)
 }
 
-/// Whether the loader refused a forged body as a conversion refusal.
-fn refused(names: &[String], forged: &AnalysisResultWire) -> bool {
-    matches!(
-        antecedent_io::encode_analysis_result_artifact(forged, names.to_vec(), "forged-support"),
-        Err(antecedent_io::IoError::Convert(_))
-    )
+/// The registered detail of the loader's conversion refusal of a forged body, or `None` when
+/// the body was accepted or refused otherwise.
+fn refused(names: &[String], forged: &AnalysisResultWire) -> Option<String> {
+    match antecedent_io::encode_analysis_result_artifact(forged, names.to_vec(), "forged-support") {
+        Err(
+            error @ (antecedent_io::IoError::Convert(_) | antecedent_io::IoError::Refused { .. }),
+        ) => error.reason_detail().map(str::to_owned),
+        _ => None,
+    }
 }
+
+/// The detail of a rollout section that claims support its row does not earn.
+const NO_ROW: Option<&str> =
+    Some(antecedent_core::reason_details::analysis_result::SUPPORT_UNADMITTED);
 
 fn section(body: &mut AnalysisResultWire) -> &mut QuasiRolloutWire {
     body.quasi_rollout.as_mut().expect("the rollout section is exported")
@@ -315,18 +322,18 @@ fn supported_design_layer_local_ratio_round_trips_and_refuses_forgery() {
     );
     let mut thin = body.clone();
     set_diagnostic(&mut thin, "rows_left", 100.0);
-    assert!(refused(&names, &thin));
+    assert_eq!(refused(&names, &thin).as_deref(), NO_ROW);
     let mut few = body.clone();
     set_diagnostic(&mut few, "rows", 500.0);
-    assert!(refused(&names, &few));
+    assert_eq!(refused(&names, &few).as_deref(), NO_ROW);
     // A first stage four standard errors from zero is below the row's strength.
     let mut weak = body.clone();
     let first_stage = section(&mut weak).diagnostic("first_stage").unwrap();
     set_diagnostic(&mut weak, "first_stage_standard_error", first_stage.abs() / 4.0);
-    assert!(refused(&names, &weak));
+    assert_eq!(refused(&names, &weak).as_deref(), NO_ROW);
     let mut other = body.clone();
     section(&mut other).uncertainty = "rbc_hc0_delta_normal_fixed_bandwidth".to_owned();
-    assert!(refused(&names, &other));
+    assert_eq!(refused(&names, &other).as_deref(), NO_ROW);
     // A section may state less than its row grants; it then loads as an unsupported result.
     let mut unclaimed = body;
     section(&mut unclaimed).supported = false;
@@ -412,15 +419,15 @@ fn supported_temporal_local_ratio_round_trips_and_refuses_forgery() {
     );
     let mut thin = body.clone();
     set_diagnostic(&mut thin, "rows_left", 120.0);
-    assert!(refused(&names, &thin));
+    assert_eq!(refused(&names, &thin).as_deref(), NO_ROW);
     let mut few = body.clone();
     section(&mut few).replicates_requested = 150;
     section(&mut few).replicates_ok = 150;
-    assert!(refused(&names, &few));
+    assert_eq!(refused(&names, &few).as_deref(), NO_ROW);
     // The jump's row is a sharp first stage: one with a standard error is outside it.
     let mut fuzzy = body.clone();
     set_diagnostic(&mut fuzzy, "first_stage_standard_error", 0.01);
-    assert!(refused(&names, &fuzzy));
+    assert_eq!(refused(&names, &fuzzy).as_deref(), NO_ROW);
     let mut unclaimed = body;
     section(&mut unclaimed).supported = false;
     antecedent_io::encode_analysis_result_artifact(&unclaimed, names, "unclaimed-support").unwrap();
@@ -440,7 +447,7 @@ fn supported_temporal_local_ratio_round_trips_and_refuses_forgery() {
     let mut weak = body;
     let first_stage = section(&mut weak).diagnostic("first_stage").unwrap();
     set_diagnostic(&mut weak, "first_stage_standard_error", first_stage.abs() / 10.0);
-    assert!(refused(&names, &weak));
+    assert_eq!(refused(&names, &weak).as_deref(), NO_ROW);
 
     // Outside the rows the route runs and states no support: fewer replicates, a jump whose
     // first stage has error, and a window below the measured rows.
@@ -493,10 +500,10 @@ fn supported_bayesian_temporal_local_ratio_round_trips_and_refuses_forgery() {
         let mut few = body.clone();
         section(&mut few).replicates_requested = 400;
         section(&mut few).replicates_ok = 400;
-        assert!(refused(&names, &few), "{label}");
+        assert_eq!(refused(&names, &few).as_deref(), NO_ROW, "{label}");
         let mut thin = body.clone();
         set_diagnostic(&mut thin, "rows_right", 100.0);
-        assert!(refused(&names, &thin), "{label}");
+        assert_eq!(refused(&names, &thin).as_deref(), NO_ROW, "{label}");
         let mut unclaimed = body;
         section(&mut unclaimed).supported = false;
         antecedent_io::encode_analysis_result_artifact(&unclaimed, names, "unclaimed-support")
@@ -591,7 +598,11 @@ fn assert_supported_posterior(label: &str, kink: bool, design: &str) {
         ("first_stage_t", "3.0"),
         ("method", "another_method"),
     ] {
-        assert!(forge(name, value), "{label}: a forged {name} must be refused");
+        assert_eq!(
+            forge(name, value).as_deref(),
+            Some(antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_UNADMITTED),
+            "{label}: a forged {name} must be refused"
+        );
     }
 
     // Outside the row the route runs, publishes its interval and states nothing.

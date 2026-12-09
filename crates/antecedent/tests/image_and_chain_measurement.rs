@@ -512,7 +512,7 @@ fn bridge_interval_threshold_reads_the_endpoints_strictly() {
                     .endpoints
                     .iter()
                     .zip(&endpoints)
-                    .all(|(a, b)| antecedent_test_support::bits_eq(*a, *b))
+                    .all(|(a, b)| antecedent_test_support::within(*a, *b, 0.0))
                 && (decision.attained_mass.unwrap() - mass).abs() < 1e-12,
             "cutoff {threshold}: {:?} on {:?}",
             decision.verdict,

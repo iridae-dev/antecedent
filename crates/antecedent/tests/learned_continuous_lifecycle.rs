@@ -789,6 +789,11 @@ fn estimate_reuses_the_prepared_certificate_and_refresh_keeps_it() {
     nested.sampling = antecedent_estimate::TrialSampling::NestedCohort;
     let error = prepared.refresh(nested, &ctx).err().expect("a changed design is refused");
     assert!(matches!(error, IoError::Convert(_)), "{error}");
+    assert_eq!(
+        error.reason_detail(),
+        Some(antecedent_core::reason_details::transport::REPREPARE_REQUIRED),
+        "{error}"
+    );
     let mut bad = fresh;
     bad.randomization.fill(0.0);
     let (code, message) = refused_code(

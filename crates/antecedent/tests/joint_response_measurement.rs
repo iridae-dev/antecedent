@@ -1978,6 +1978,11 @@ fn selected_value_readings_are_the_heldout_normal_interval() {
         matches!(refusal, antecedent::analysis::joint_panel::JointPanelError::Compile(_)),
         "{refusal}"
     );
+    assert_eq!(
+        refusal.detail(),
+        Some(antecedent_core::reason_details::joint_response::READING_LEVEL_INVALID),
+        "{refusal}"
+    );
     let bytes = result.export().unwrap();
     assert_eq!(prepared.consume_current(&bytes, &ctx).unwrap().report(), result.report());
 
@@ -2086,6 +2091,11 @@ fn updated_contrast_reading_is_the_weighted_equal_tailed_interval() {
         .unwrap_err();
     assert!(
         matches!(refusal, antecedent::analysis::joint_panel::JointPanelError::Compile(_)),
+        "{refusal}"
+    );
+    assert_eq!(
+        refusal.detail(),
+        Some(antecedent_core::reason_details::joint_response::READING_LEVEL_INVALID),
         "{refusal}"
     );
     // The updated law and its source design replay for a current consumer.

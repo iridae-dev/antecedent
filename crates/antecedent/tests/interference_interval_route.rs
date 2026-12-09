@@ -95,6 +95,11 @@ fn assert_support_round_trips_and_refuses_forgery(
         matches!(error, antecedent_io::IoError::Convert(_)),
         "{label}: forged support on a withheld interval must be refused: {error:?}",
     );
+    assert_eq!(
+        error.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::INTERFERENCE_SUPPORT_MISMATCH),
+        "{label}: {error:?}"
+    );
 }
 
 #[test]
@@ -199,6 +204,11 @@ fn thin_cluster_total_cannot_forge_a_support() {
     )
     .unwrap_err();
     assert!(matches!(error, antecedent_io::IoError::Convert(_)), "{error:?}");
+    assert_eq!(
+        error.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::INTERFERENCE_SUPPORT_MISMATCH),
+        "{error:?}"
+    );
 }
 
 #[test]
@@ -377,7 +387,10 @@ fn externally_estimated_observational_stays_point_only() {
     let inference = result.interference_inference().unwrap();
     assert!(inference.interval.is_none());
     assert_eq!(inference.graphless_support_status, None);
-    assert!(inference.interval_unavailable_reason.is_some());
+    assert_eq!(
+        inference.interval_unavailable_reason,
+        Some(antecedent_estimate::PROPENSITY_NOT_KNOWN_REASON)
+    );
     // A forged support on the externally-fitted point result is refused.
     let bytes = prepared.encode_contracted_result(&result, "external-obs", &ctx).unwrap();
     let (_, header, mut body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
@@ -390,6 +403,11 @@ fn externally_estimated_observational_stays_point_only() {
     )
     .unwrap_err();
     assert!(matches!(error, antecedent_io::IoError::Convert(_)), "{error:?}");
+    assert_eq!(
+        error.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::INTERFERENCE_SUPPORT_MISMATCH),
+        "{error:?}"
+    );
 }
 
 /// Sixteen two-unit clusters, eight treated, with a constant cluster total effect of 3.
@@ -496,5 +514,11 @@ fn cluster_bayesian_bootstrap_refuses_a_thin_arm_at_prepare() {
         .refute(RefuteSuite::None)
         .build()
         .and_then(|study| study.prepare(&ctx));
-    outcome.err().expect("a thin arm must be refused at prepare");
+    let error = outcome.err().expect("a thin arm must be refused at prepare");
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::interference::CLUSTER_ARM_TOO_THIN),
+        "{error}"
+    );
 }

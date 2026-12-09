@@ -83,7 +83,9 @@ fn true_utilities(structure: ScheduleStructure, costs: [f64; 4]) -> [f64; 4] {
 fn true_optima(structure: ScheduleStructure, costs: [f64; 4]) -> Vec<u8> {
     let utilities = true_utilities(structure, costs);
     let best = utilities.into_iter().fold(f64::NEG_INFINITY, f64::max);
-    (0_u8..4).filter(|&i| antecedent_test_support::bits_eq(utilities[i as usize], best)).collect()
+    (0_u8..4)
+        .filter(|&i| antecedent_test_support::within(utilities[i as usize], best, 0.0))
+        .collect()
 }
 
 #[allow(
@@ -121,12 +123,11 @@ fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
     for world in &built.decision.scenarios {
         let costs = problem.preference_costs[world.preference_state];
         let expected = true_utilities(world.structure, costs);
-        assert!(
-            world
-                .point_utilities
-                .iter()
-                .all(|&(c, u)| antecedent_test_support::bits_eq(u, expected[c as usize]))
-        );
+        assert!(world.point_utilities.iter().all(|&(c, u)| antecedent_test_support::within(
+            u,
+            expected[c as usize],
+            0.0
+        )));
         assert!(
             true_optima(world.structure, costs).iter().all(|c| world.compatible_optima.contains(c))
         );

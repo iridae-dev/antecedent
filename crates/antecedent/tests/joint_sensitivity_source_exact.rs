@@ -253,7 +253,13 @@ fn the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law() {
         let loaded =
             SourceBackedSensitivity::consume(&checked.export().unwrap(), &context).unwrap();
         let quantity = &loaded.surface().quantities()[0];
-        antecedent_test_support::assert_all_bits_eq(loaded.surface().grid(), &[0.0, 1.0]);
+        let grid = loaded.surface().grid();
+        assert!(
+            grid.len() == 2
+                && antecedent_test_support::within(grid[0], 0.0, 0.0)
+                && antecedent_test_support::within(grid[1], 1.0, 0.0),
+            "{grid:?}"
+        );
         assert!(near(quantity.lower[0], psi) && near(quantity.upper[0], psi), "{shift}");
         assert!(near(quantity.lower[1], lower), "{shift}: {}", quantity.lower[1]);
         assert!(near(quantity.upper[1], upper), "{shift}: {}", quantity.upper[1]);

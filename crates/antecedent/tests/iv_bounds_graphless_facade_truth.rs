@@ -199,7 +199,7 @@ fn rank_quantile(values: &[f64], p: f64) -> f64 {
     let below = rank.floor();
     let fraction = rank - below;
     let index = below as usize;
-    if antecedent_test_support::bits_eq(fraction, 0.0) {
+    if fraction.abs().to_bits() == 0 {
         sorted[index]
     } else {
         sorted[index] + fraction * (sorted[index + 1] - sorted[index])

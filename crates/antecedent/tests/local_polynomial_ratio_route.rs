@@ -147,6 +147,11 @@ fn retained_fuzzy_rd_recovers_truth_and_round_trips_calibrated_interval() {
     )
     .unwrap_err();
     assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
+    assert_eq!(
+        refused.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::LOCAL_RATIO_SUPPORT_INVALID),
+        "{refused}"
+    );
     let mut mismatched = body.clone();
     mismatched.local_polynomial_ratio.as_mut().unwrap().bandwidth = 0.5;
     let refused = antecedent_io::encode_analysis_result_artifact(
@@ -156,6 +161,11 @@ fn retained_fuzzy_rd_recovers_truth_and_round_trips_calibrated_interval() {
     )
     .unwrap_err();
     assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
+    assert_eq!(
+        refused.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::LOCAL_RATIO_SUPPORT_INVALID),
+        "{refused}"
+    );
     let mut forged_support = body.clone();
     forged_support.local_polynomial_ratio.as_mut().unwrap().graphless_support_status =
         Some("not_supported".into());
@@ -166,6 +176,11 @@ fn retained_fuzzy_rd_recovers_truth_and_round_trips_calibrated_interval() {
     )
     .unwrap_err();
     assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
+    assert_eq!(
+        refused.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::LOCAL_RATIO_SUPPORT_INVALID),
+        "{refused}"
+    );
 }
 
 #[test]
@@ -201,6 +216,11 @@ fn retained_regression_kink_recovers_truth_and_round_trips_calibrated_interval()
     )
     .unwrap_err();
     assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
+    assert_eq!(
+        refused.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::LOCAL_RATIO_SUPPORT_INVALID),
+        "{refused}"
+    );
     let mut fabricated = body.clone();
     fabricated.local_polynomial_ratio.as_mut().unwrap().ci_upper = Some(fit.effect + 50.0);
     let refused = antecedent_io::encode_analysis_result_artifact(
@@ -210,6 +230,11 @@ fn retained_regression_kink_recovers_truth_and_round_trips_calibrated_interval()
     )
     .unwrap_err();
     assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
+    assert_eq!(
+        refused.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::LOCAL_RATIO_SUPPORT_INVALID),
+        "{refused}"
+    );
     let (mut data, query) = fixture(false);
     let y = match data.column(VariableId::from_raw(2)).unwrap() {
         antecedent_data::ColumnView::Float64(column) => column.values.clone(),
@@ -228,4 +253,11 @@ fn retained_regression_kink_recovers_truth_and_round_trips_calibrated_interval()
     .unwrap();
     let refused = Study::tabular(data).query(query).build().unwrap().run(&ctx).unwrap_err();
     assert!(matches!(refused, antecedent::CausalError::Compile { .. }), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(
+            antecedent_core::reason_details::local_polynomial_ratio::TREATMENT_DISCONTINUITY_TOO_SMALL
+        ),
+        "{refused}"
+    );
 }

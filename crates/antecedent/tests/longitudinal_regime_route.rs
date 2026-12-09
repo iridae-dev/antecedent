@@ -438,7 +438,7 @@ fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstrap
             for &i in &groups[eval_fold] {
                 let matching = training.iter().copied().filter(|&j| {
                     original_index[j] % 4 == 3
-                        && antecedent_test_support::bits_eq(baseline[j], baseline[i])
+                        && antecedent_test_support::within(baseline[j], baseline[i], 0.0)
                 });
                 let (sum, count) =
                     matching.fold((0.0, 0), |(sum, count), j| (sum + outcomes[j], count + 1));

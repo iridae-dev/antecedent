@@ -243,7 +243,7 @@ mod compiled_programs {
         let prepared = Study::prepare_excitation_challenge(stepped_challenge(0.05), &ctx).unwrap();
         assert_eq!(prepared.plan_view().route().as_str(), "HawkesExcitation");
         let reading = prepared.execute(&ctx).unwrap();
-        assert_eq!(reading.alternative_direct.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(reading.alternative_direct.abs().to_bits(), 0);
         assert_eq!(reading.status, DiagnosticStatus::Withheld);
         assert_eq!(reading.reason, Some("immigrant alternative moved the horizon mass"));
         let ExcitationSubject::Catalog { parameters, .. } = prepared.kernel(&ctx).unwrap() else {

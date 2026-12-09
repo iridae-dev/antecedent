@@ -242,7 +242,7 @@ fn static_full_procedure_bootstrap_decomposition_executes_and_replays_publicly()
         fit.draws.iter().any(Option::is_some),
         "full-procedure bootstrap needs successful refits"
     );
-    assert!(!fit.diagnostics.uncertainty.is_empty());
+    assert!(fit.diagnostics.uncertainty.contains("parametric bootstrap"));
     exercise_reference_decomposition(&result, &ctx);
 }
 
@@ -321,13 +321,9 @@ fn a_panel_whose_channels_never_move_apart_is_refused_as_collinear() {
     )
     .err()
     .expect("channels that never move separately are refused");
-    assert!(
-        matches!(
-            refusal,
-            antecedent::analysis::joint_panel::JointPanelError::Engine(
-                antecedent_estimate::joint_panel::PanelError::Invalid(_)
-            ) | antecedent::analysis::joint_panel::JointPanelError::Compile(_)
-        ),
+    assert_eq!(
+        refusal.detail(),
+        Some(antecedent_core::reason_details::joint_panel::CHANNEL_COLLINEAR),
         "{refusal}"
     );
 }
@@ -357,6 +353,10 @@ fn confounded_panel_does_not_acquire_a_causal_support_from_a_finite_mechanism() 
         .find(|attempt| attempt.id == "joint_adjustment.observational")
         .unwrap();
     assert!(matches!(observational.outcome, JointPanelDesignOutcome::Unsupported));
+    assert_eq!(
+        observational.detail_id(),
+        Some(antecedent_core::reason_details::joint_panel::OBSERVATIONAL_NOT_IDENTIFIED)
+    );
     // The fit runs, and a fitted mechanism earns no causal support.
     let fitted = prepared.estimate(&ctx).unwrap();
     assert!(fitted.require_identified().is_err());
@@ -401,6 +401,10 @@ fn period_randomization_does_not_certify_the_held_out_whole_program() {
         antecedent::analysis::joint_panel::JointPanelDesignOutcome::Rejected
     ));
     assert!(attempt.next_attempt.is_some());
+    assert_eq!(
+        attempt.detail_id(),
+        Some(antecedent_core::reason_details::joint_panel::RANDOMIZATION_UNITS_NOT_COVERING)
+    );
     assert_eq!(inspection.fits_performed, 0);
 }
 
@@ -774,6 +778,11 @@ fn programmable_feature_constant_semantics_and_forbidden_reads_are_checked_befor
         let refusal = Study::prepare_joint_panel(data.clone(), request.clone(), &ctx)
             .err()
             .expect("a feature that reads outside the lagged saturated channels is refused");
+        let expected = if position == 0 {
+            antecedent_core::reason_details::joint_panel::FEATURE_VARIABLE_NOT_IN_MODEL
+        } else {
+            antecedent_core::reason_details::joint_panel::FEATURE_INVALID
+        };
         assert!(
             matches!(
                 refusal,
@@ -783,6 +792,7 @@ fn programmable_feature_constant_semantics_and_forbidden_reads_are_checked_befor
             ),
             "expression {position}: {refusal}"
         );
+        assert_eq!(refusal.detail(), Some(expected), "expression {position}: {refusal}");
     }
 }
 
@@ -812,6 +822,11 @@ fn recoverable_callback_feature_is_refused_by_public_panel_compilation() {
         .expect("a callback feature cannot be compiled into a retained panel");
     assert!(
         matches!(refusal, antecedent::analysis::joint_panel::JointPanelError::Compile(_)),
+        "{refusal}"
+    );
+    assert_eq!(
+        refusal.detail(),
+        Some(antecedent_core::reason_details::joint_panel::CALLBACK_FEATURE_REFUSED),
         "{refusal}"
     );
 }
@@ -1202,6 +1217,10 @@ mod gaussian_restriction {
             .find(|attempt| attempt.id == "joint_adjustment.gaussian_restriction")
             .unwrap();
         assert_eq!(attempt.outcome, JointPanelDesignOutcome::Identified);
+        assert_eq!(
+            attempt.detail_id(),
+            Some(antecedent_core::reason_details::joint_panel::RESTRICTION_IDENTIFIED_WITHIN_MODEL)
+        );
         assert!(attempt.worlds.iter().all(|world| world.identified));
 
         let result = bound.estimate(&ctx).unwrap();
@@ -1212,6 +1231,10 @@ mod gaussian_restriction {
             .find(|attempt| attempt.id == "joint_adjustment.gaussian_restriction")
             .unwrap();
         assert_eq!(attempt.outcome, JointPanelDesignOutcome::Identified);
+        assert_eq!(
+            attempt.detail_id(),
+            Some(antecedent_core::reason_details::joint_panel::RESTRICTION_IDENTIFIED_WITHIN_MODEL)
+        );
         // That the fitted joint response change recovers the closed form is a repeated-sampling
         // claim, measured by `joint_panel_response_draw_interval_covers_the_planted_joint_change`
         // in `joint_panel_producers_measurement.rs`. Here the joint world must differ from the
@@ -1251,6 +1274,8 @@ mod gaussian_restriction {
         assert!(bound.inspect().design_attempts.iter().any(|attempt| {
             attempt.id == "joint_adjustment.observational"
                 && attempt.outcome != JointPanelDesignOutcome::Identified
+                && attempt.detail_id()
+                    == Some(antecedent_core::reason_details::joint_panel::OBSERVATIONAL_HEDGE)
         }));
         assert!(matches!(
             bound.estimate(&ctx).unwrap().require_identified(),
@@ -1273,10 +1298,22 @@ mod gaussian_restriction {
         };
         let feedback = refused(UnrolledPanelSpec { history_feedback: true, ..spec(vec![]) });
         assert!(matches!(&feedback, JointPanelError::Unsupported(_)));
+        assert_eq!(
+            feedback.detail(),
+            Some(antecedent_core::reason_details::joint_panel::RESTRICTION_HISTORY_FEEDBACK)
+        );
         let carryover = refused(UnrolledPanelSpec { carryover_reach: 2, ..spec(vec![]) });
         assert!(matches!(&carryover, JointPanelError::Unsupported(_)));
+        assert_eq!(
+            carryover.detail(),
+            Some(antecedent_core::reason_details::joint_panel::RESTRICTION_CARRYOVER_MISMATCH)
+        );
         let serial = refused(UnrolledPanelSpec { outcome_persistence: true, ..spec(vec![]) });
         assert!(matches!(&serial, JointPanelError::Unsupported(_)));
+        assert_eq!(
+            serial.detail(),
+            Some(antecedent_core::reason_details::joint_panel::RESTRICTION_SERIAL_MISMATCH)
+        );
     }
 
     #[test]
@@ -1301,6 +1338,10 @@ mod gaussian_restriction {
             .find(|attempt| attempt.id == "joint_adjustment.gaussian_restriction")
             .unwrap();
         assert_eq!(attempt.outcome, JointPanelDesignOutcome::Rejected);
+        assert_eq!(
+            attempt.detail_id(),
+            Some(antecedent_core::reason_details::joint_panel::RESTRICTION_MEAN_NOT_REPRESENTED)
+        );
         assert!(attempt.worlds.iter().all(|world| !world.identified));
     }
 
@@ -1322,5 +1363,11 @@ mod gaussian_restriction {
             .find(|attempt| attempt.id == "joint_adjustment.gaussian_restriction")
             .unwrap();
         assert_eq!(attempt.outcome, JointPanelDesignOutcome::Rejected);
+        assert_eq!(
+            attempt.detail_id(),
+            Some(
+                antecedent_core::reason_details::joint_panel::RESTRICTION_INNOVATIONS_NOT_GAUSSIAN
+            )
+        );
     }
 }
