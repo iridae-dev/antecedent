@@ -12,6 +12,7 @@
 #[deprecated(since = "3.1.0")] pub const antecedent_design::decision_robust_artifact::MAX_SCENARIO_CARRIER_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_design::evidence_plan::PLAN_BUDGET_STATEMENT: &str
 #[deprecated(since = "3.1.0")] pub const antecedent_design::planning::MAX_SIMULATION_REPLICATES: u32
+#[deprecated(since = "3.1.0")] pub const antecedent_design::preference_set_learning::SMALLEST_CONFLICT_SUBSET_BUDGET: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_design::repair::REPAIR_MAX_MEMORY_BYTES: u64
 #[deprecated(since = "3.1.0")] pub const antecedent_design::repair::REPAIR_MAX_OPERATIONS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_design::sequential_evaluation::MAX_ACTIONS: usize
@@ -10810,7 +10811,6 @@ pub const antecedent_design::preference_set_learning::ASSUMPTION_CHOICES_OPTIMAL
 pub const antecedent_design::preference_set_learning::COEFFICIENT_RELATIVE_THRESHOLD: f64
 pub const antecedent_design::preference_set_learning::DEFAULT_MAX_SHAPE_BOXES: usize
 pub const antecedent_design::preference_set_learning::DEFAULT_MIN_SHAPE_WIDTH_FRACTION: f64
-pub const antecedent_design::preference_set_learning::SMALLEST_CONFLICT_SUBSET_BUDGET: usize
 pub const antecedent_design::program_search::selection::procedure::MAX_SELECTION_REPETITIONS: usize
 pub const antecedent_design::repair::REPAIR_DEFAULT_DEPTH: usize
 pub const antecedent_design::rollout_artifact::MAX_ROLLOUT_BYTES: usize
@@ -16135,7 +16135,7 @@ pub trait fn fn antecedent_design::RepairFamily::contract_id(&self) -> alloc::st
 pub trait fn fn antecedent_design::RepairFamily::family_id(&self) -> &'static str
 pub trait fn fn antecedent_design::RepairFamily::hypothetical_regimes(&self, studies: &[&antecedent_design::DurableStudyCandidate]) -> core::result::Result<alloc::vec::Vec<antecedent_core::query::transport_catalog::EvidenceRegime>, alloc::vec::Vec<alloc::string::String>>
 pub trait fn fn antecedent_design::RepairFamily::unresolved_obligations(&self) -> alloc::vec::Vec<antecedent_contract::evidence_obligation::EvidenceObligation>
-pub trait fn fn antecedent_design::Utility::affine_in_state(&self, actions: &[A]) -> core::option::Option<alloc::vec::Vec<(f64, f64)>> {default}
+pub trait fn fn antecedent_design::Utility::affine_in_state(&self, _actions: &[A]) -> core::option::Option<alloc::vec::Vec<(f64, f64)>> {default}
 pub trait fn fn antecedent_design::Utility::evaluate_batch(&self, actions: &[A], outcomes: &[O], out: &mut [f64]) -> core::result::Result<(), antecedent_design::DesignError>
 pub trait fn fn antecedent_design::adaptive_policy_search::PolicyRolloutSource::heldout_design(&self) -> antecedent_design::adaptive_policy_search::HeldOutDesign
 pub trait fn fn antecedent_design::adaptive_policy_search::PolicyRolloutSource::horizon(&self) -> usize

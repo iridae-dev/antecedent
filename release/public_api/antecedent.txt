@@ -4,6 +4,7 @@
 #[deprecated(since = "3.1.0")] pub const antecedent::analysis::propagation_chain_robust_decision::MAX_CHAIN_ROBUST_DECISION_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent::analysis::proposal_arrival::MAX_ARRIVAL_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent::analysis::sensitivity_source::MAX_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent::analysis::structure_members::MAX_MEMBERS: usize
 #[deprecated(since = "3.1.0")] pub fn <antecedent::AdaptiveInferenceSession>::fn measured_interval(&self, request: &antecedent_io::adaptive_inference_result_artifact::AdaptiveResultSpec, artifact_id: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent::AdaptiveInferenceRefusal>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::BoundDecisionContract>::fn evaluate_claims(&self, adapted: &antecedent_design::decision_adapters::AdaptedClaims) -> core::result::Result<antecedent_design::decision_adapters::AdaptedDecision, antecedent::DecisionFacadeRefusal>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::BoundDecisionContract>::fn evaluate_identified_sets(&self, utilities: &[antecedent_design::decision_adapters::IdentifiedUtility]) -> core::result::Result<antecedent_design::decision_adapters::IdentifiedSetDecision, antecedent::DecisionFacadeRefusal>
@@ -49,6 +50,11 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::PropagationClaim>::fn check_composed_interval(&self, construction: &str, evidence_rows: u64) -> core::result::Result<antecedent::analysis::ComposedInterval, antecedent::analysis::JointLawPropagationRefusal>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::SmoothedDoseInterval>::const fn calibration(&self) -> &antecedent_io_core::contract_section::CalibrationSlotWire
 #[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn evaluate(request: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalTreatmentRequest) -> core::result::Result<Self, antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_sequential_decision_draws(&mut self, id: &str, draws: &antecedent_design::decision_reliability::draws::DecisionDraws) -> core::result::Result<(), antecedent::analysis::composition::SequentialReliabilityBundleError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn consume(bytes: &[u8], session: &antecedent::analysis::recalc_composite::CompositeSession, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn execute(session: &antecedent::analysis::recalc_composite::CompositeSession, policy: antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn inspect_retained(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn to_bytes(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::fn calibrated_probability(&self, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent::analysis::observation_query::ObservationQueryRefusal>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::fn interval(&self, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent::analysis::observation_query::ObservationQueryRefusal>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::cross_world_execution::CrossWorldExecution>::fn seal(request: &antecedent_counterfactual::selective::finite_executor::FiniteExecutionRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
@@ -386,6 +392,7 @@
 #[doc(hidden)] #[non_exhaustive] pub enum antecedent::support::GraphlessRoute
 #[doc(hidden)] #[non_exhaustive] pub enum antecedent::support::RecipeRefusal
 #[doc(hidden)] pub const <antecedent::StructuralWeightBasis>::ALL: [Self; 6]
+#[doc(hidden)] pub const <antecedent::planner::RouteFamily>::ALL: [Self; 14]
 #[doc(hidden)] pub const fn antecedent::error::is_runtime_refusal_code(code: &str) -> bool
 #[doc(hidden)] pub enum antecedent::analysis::adaptive_arrival_adapter::AdaptiveReplayError
 #[doc(hidden)] pub enum antecedent::analysis::adaptive_choice_arrival::AdaptiveChoiceReplayError
@@ -394,6 +401,7 @@
 #[doc(hidden)] pub enum antecedent::analysis::kernel_programs::nested_markov::PosteriorStep
 #[doc(hidden)] pub enum antecedent::analysis::kernel_programs::scenario_covariance::CovarianceStep
 #[doc(hidden)] pub enum antecedent::analysis::kernel_programs::sequential_evaluation::RolloutStep
+#[doc(hidden)] pub enum antecedent::analysis::structure_route::RolloutQuantity
 #[doc(hidden)] pub enum antecedent::support::AxisScope<T: 'static>
 #[doc(hidden)] pub fn <antecedent::EvidenceLedgerSession>::fn pooled_interval_candidate(&self, result: antecedent_contract::evidence_ledger::ids::ResultId) -> core::result::Result<antecedent::analysis::evidence_ledger::PooledIntervalCandidate, antecedent::EvidenceLedgerRefusal>
 #[doc(hidden)] pub fn <antecedent::ExactStudyResult>::fn publication_unit(&self) -> core::option::Option<&'static str>
@@ -2077,6 +2085,7 @@ impl core::clone::Clone for antecedent::analysis::structure_members::MemberSumma
 impl core::clone::Clone for antecedent::analysis::structure_members::StructureForm
 impl core::clone::Clone for antecedent::analysis::structure_members::StructureMember
 impl core::clone::Clone for antecedent::analysis::structure_members::StructureMembers
+impl core::clone::Clone for antecedent::analysis::structure_route::RolloutQuantity
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::MatchedDesign
@@ -2529,6 +2538,7 @@ impl core::cmp::Eq for antecedent::analysis::structure_members::CyclicReading
 impl core::cmp::Eq for antecedent::analysis::structure_members::DirectRelation
 impl core::cmp::Eq for antecedent::analysis::structure_members::MemberStatus
 impl core::cmp::Eq for antecedent::analysis::structure_members::StructureForm
+impl core::cmp::Eq for antecedent::analysis::structure_route::RolloutQuantity
 impl core::cmp::Eq for antecedent::analysis::target_validation::WithinClassDistribution
 impl core::cmp::Eq for antecedent::analysis::temporal_path_transport::TemporalPathSpec
 impl core::cmp::Eq for antecedent::analysis::transport_handoff::TransportHandoffRefusal
@@ -3233,6 +3243,7 @@ impl core::cmp::PartialEq for antecedent::analysis::structure_members::DirectRel
 impl core::cmp::PartialEq for antecedent::analysis::structure_members::MemberStatus
 impl core::cmp::PartialEq for antecedent::analysis::structure_members::MemberSummary
 impl core::cmp::PartialEq for antecedent::analysis::structure_members::StructureForm
+impl core::cmp::PartialEq for antecedent::analysis::structure_route::RolloutQuantity
 impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::MatchedDesign
 impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::MatchedSensitivityOutcome
 impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedEValueOutcome
@@ -5135,6 +5146,7 @@ impl core::fmt::Debug for antecedent::analysis::structure_members::MemberSummary
 impl core::fmt::Debug for antecedent::analysis::structure_members::StructureForm
 impl core::fmt::Debug for antecedent::analysis::structure_members::StructureMember
 impl core::fmt::Debug for antecedent::analysis::structure_members::StructureMembers
+impl core::fmt::Debug for antecedent::analysis::structure_route::RolloutQuantity
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::MatchedDesign
@@ -5748,6 +5760,7 @@ impl core::marker::Copy for antecedent::analysis::structure_members::DirectRelat
 impl core::marker::Copy for antecedent::analysis::structure_members::MemberStatus
 impl core::marker::Copy for antecedent::analysis::structure_members::MemberSummary
 impl core::marker::Copy for antecedent::analysis::structure_members::StructureForm
+impl core::marker::Copy for antecedent::analysis::structure_route::RolloutQuantity
 impl core::marker::Copy for antecedent::analysis::target_validation::WithinClassDistribution
 impl core::marker::Copy for antecedent::analysis::transport_supplied_nuisance::TransportOutcomeRegressions
 impl core::marker::Copy for antecedent::class_prior::ClassSamplingRequest
@@ -9651,6 +9664,7 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::structure_membe
 impl core::marker::StructuralPartialEq for antecedent::analysis::structure_members::MemberStatus
 impl core::marker::StructuralPartialEq for antecedent::analysis::structure_members::MemberSummary
 impl core::marker::StructuralPartialEq for antecedent::analysis::structure_members::StructureForm
+impl core::marker::StructuralPartialEq for antecedent::analysis::structure_route::RolloutQuantity
 impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::MatchedDesign
 impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::MatchedSensitivityOutcome
 impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedEValueOutcome
@@ -17096,6 +17110,7 @@ pub const antecedent::analysis::multi_level_treatment::MULTI_LEVEL_TREATMENT_CAL
 pub const antecedent::analysis::planning::STANDALONE_PLANNING: antecedent_core::refusal::NextAttempt
 pub const antecedent::analysis::preference_decision::GRAPH_ATOM_PREFIX: &str
 pub const antecedent::analysis::preference_decision::SAMPLED_MASS_LEVEL: f64
+pub const antecedent::analysis::propagation_chain::DEFAULT_FAMILY_TABLE_ROWS: usize
 pub const antecedent::analysis::propagation_chain::MAX_FAMILY_TABLE_CELLS: usize
 pub const antecedent::analysis::recalc_external::DEFAULT_ATTEMPT_LIMIT: usize
 pub const antecedent::analysis::recalc_update::DEFAULT_REWEIGHTED_DRAWS: usize
@@ -17104,7 +17119,6 @@ pub const antecedent::analysis::repeated_measures_posterior_report::REPEATED_MEA
 pub const antecedent::analysis::repeated_measures_posterior_report::REPEATED_MEASURES_POSTERIOR_ARTIFACT_VERSION: u32
 pub const antecedent::analysis::repeated_measures_posterior_report::REPEATED_MEASURES_POSTERIOR_ESTIMATOR_ID: &str
 pub const antecedent::analysis::sensitivity_range::MSM_POSTERIOR_STREAM: u64
-pub const antecedent::analysis::structure_members::MAX_MEMBERS: usize
 pub const antecedent::analysis::supplied_sensitivity_programs::EVALUE_REENTRY_DETAIL: &str
 pub const antecedent::analysis::supplied_sensitivity_programs::MATCHED_REENTRY_DETAIL: &str
 pub const antecedent::analysis::temporal_counterfactual::STAGE_TEMPORAL_COUNTERFACTUAL: &str
@@ -23644,6 +23658,7 @@ pub fn <antecedent::analysis::ResolvedLatencyBudget>::const fn with_overrides(se
 pub fn <antecedent::analysis::RetainedOperation<'_>>::const fn name(&self) -> &'static str
 pub fn <antecedent::analysis::SmoothedDoseInterval>::const fn point(&self) -> &antecedent_estimate::smoothed_dose::SmoothedDoseEstimate
 pub fn <antecedent::analysis::SmoothedDoseInterval>::const fn unit(&self) -> antecedent::support::UnitId
+pub fn <antecedent::analysis::SmoothedDoseInterval>::fn failure_reasons(&self) -> &[(u32, alloc::string::String)]
 pub fn <antecedent::analysis::SmoothedDoseInterval>::fn intervals(&self) -> &[core::option::Option<(f64, f64)>]
 pub fn <antecedent::analysis::SmoothedDoseInterval>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::SmoothedDoseInterval>::fn replicates(&self) -> &[(u32, alloc::vec::Vec<f64>)]
@@ -23962,7 +23977,7 @@ pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_joint_transpor
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_predictive_chain_decision(&mut self, id: &str, artifact: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::PredictiveFitDecisionBundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_producer_reference(&mut self, node_id: &str, role: &str, bytes: &[u8]) -> core::result::Result<(), antecedent_design::composition_bundle::BundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_reference(&mut self, node_id: &str, kind: antecedent_design::composition_bundle::vocabulary::NodeKind, identity: &str, requires: antecedent_design::composition_bundle::vocabulary::ProviderOrData) -> core::result::Result<(), antecedent_design::composition_bundle::BundleError>
-pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_sequential_decision_draws(&mut self, id: &str, draws: &antecedent_design::decision_reliability::draws::DecisionDraws) -> core::result::Result<(), antecedent::analysis::composition::SequentialReliabilityBundleError>
+pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_sequential_decision_draws_in(&mut self, id: &str, draws: &antecedent_design::decision_reliability::draws::DecisionDraws, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::SequentialReliabilityBundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_sequential_policy_reliability_fit(&mut self, id: &str, artifact: &[u8], program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::SequentialReliabilityBundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_sequential_reliability_diagnostic(&mut self, id: &str, draws: &antecedent_design::decision_reliability::draws::DecisionDraws, report: &antecedent_design::decision_reliability::report::ReliabilityReport, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::SequentialReliabilityBundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_trial_ipw_predictive_fit(&mut self, id: &str, artifact: &[u8], program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::PredictiveFitDecisionBundleError>
@@ -24028,16 +24043,19 @@ pub fn <antecedent::analysis::composition_integrated_schedule::CompiledIntegrate
 pub fn <antecedent::analysis::composition_integrated_schedule::CompiledIntegratedScheduleDecision>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::intervention_schedule_decision::artifact::IntegratedScheduleBundle, antecedent_design::intervention_schedule_decision::artifact::ScheduleBundleError>
 pub fn <antecedent::analysis::composition_integrated_schedule::CompiledIntegratedScheduleDecision>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::composition_integrated_schedule::CompiledIntegratedScheduleDecision>::fn plan_view(&self) -> antecedent::planner::PlanView
-pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn consume(bytes: &[u8], session: &antecedent::analysis::recalc_composite::CompositeSession, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+pub fn <antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits>::fn in_context(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
+pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn consume_expecting_in(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, session: &antecedent::analysis::recalc_composite::CompositeSession, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn consume_in(bytes: &[u8], session: &antecedent::analysis::recalc_composite::CompositeSession, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn consume_with_limits(bytes: &[u8], session: &antecedent::analysis::recalc_composite::CompositeSession, expected_identity: core::option::Option<&str>, limits: antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn entries(&self) -> &[antecedent::analysis::conditional_study_ranking::ConditionalRankingEntry]
-pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn execute(session: &antecedent::analysis::recalc_composite::CompositeSession, policy: antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn execute_in(session: &antecedent::analysis::recalc_composite::CompositeSession, policy: antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn execute_with_limits(session: &antecedent::analysis::recalc_composite::CompositeSession, policy: antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy, limits: antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn identity(&self) -> &str
-pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn inspect_retained(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn inspect_retained_expecting_in(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn inspect_retained_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn inspect_retained_with_limits(bytes: &[u8], expected_identity: core::option::Option<&str>, limits: antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn selected_action(&self) -> &str
-pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn to_bytes(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn to_bytes_in(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn to_bytes_with_limits(&self, limits: antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::const fn source(&self) -> &antecedent_io::measured_inference::count_fitted_interval::CountFittedIntervalArtifactWire
 pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::fn from_source(wire: antecedent_io::measured_inference::count_fitted_interval::CountFittedIntervalArtifactWire) -> core::result::Result<Self, antecedent::analysis::observation_query::ObservationQueryRefusal>
@@ -25617,6 +25635,8 @@ pub fn <antecedent::analysis::structure_members::StructureMembers>::fn any_ident
 pub fn <antecedent::analysis::structure_members::StructureMembers>::fn members(&self) -> &[antecedent::analysis::structure_members::StructureMember]
 pub fn <antecedent::analysis::structure_members::StructureMembers>::fn mixing_weight(&self, member: &antecedent::analysis::structure_members::StructureMember) -> f64
 pub fn <antecedent::analysis::structure_members::StructureMembers>::fn summarize(&self, value: impl core::ops::function::Fn(&antecedent::analysis::structure_members::StructureMember) -> f64) -> antecedent::analysis::structure_members::MemberSummary
+pub fn <antecedent::analysis::structure_route::RolloutQuantity>::fn from_se_field(field: &str) -> core::option::Option<Self>
+pub fn <antecedent::analysis::structure_route::RolloutQuantity>::fn key(self) -> alloc::string::String
 pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity>::const fn design(&self) -> &antecedent::analysis::supplied_sensitivity_programs::MatchedDesign
 pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::MatchedSensitivityOutcome, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_validate::error::ValidationError>>
 pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
@@ -33025,6 +33045,7 @@ pub use antecedent::estimate::InnovationWhitenessGate = antecedent_estimate::whi
 pub use antecedent::estimate::InnovationWhitenessReport = antecedent_estimate::white_innovation_posterior::InnovationWhitenessReport
 pub use antecedent::estimate::InterferenceEstimate = antecedent_estimate::InterferenceEstimate
 pub use antecedent::estimate::IntervalConstruction = antecedent_estimate::IntervalConstruction
+pub use antecedent::estimate::IntervalEstimator = antecedent_estimate::IntervalEstimator
 pub use antecedent::estimate::IntervalRequest = antecedent_estimate::IntervalRequest
 pub use antecedent::estimate::InterventionAssignment = antecedent_expr::InterventionAssignment
 pub use antecedent::estimate::InterventionalDistributionEstimate = antecedent_estimate::InterventionalDistributionEstimate
@@ -33317,7 +33338,9 @@ pub use antecedent::execution::CausalRng = antecedent_core::CausalRng
 pub use antecedent::execution::CheckpointBinding = antecedent_core::execution::CheckpointBinding
 pub use antecedent::execution::CheckpointEligibility = antecedent_core::execution::CheckpointEligibility
 pub use antecedent::execution::CheckpointRefusal = antecedent_core::execution::CheckpointRefusal
+pub use antecedent::execution::DEFAULT_SEARCH_MEMORY_BYTES = antecedent_core::DEFAULT_SEARCH_MEMORY_BYTES
 pub use antecedent::execution::Delivery = antecedent_core::execution::Delivery
+pub use antecedent::execution::DeviceAccess = antecedent_core::DeviceAccess
 pub use antecedent::execution::KernelPolicy = antecedent_core::KernelPolicy
 pub use antecedent::execution::PhysicalEffect = antecedent_core::PhysicalEffect
 pub use antecedent::execution::PhysicalOperator = antecedent_core::PhysicalOperator
@@ -36128,6 +36151,8 @@ pub variant antecedent::analysis::structure_members::StructureForm::Candidates
 pub variant antecedent::analysis::structure_members::StructureForm::Cyclic
 pub variant antecedent::analysis::structure_members::StructureForm::Graph
 pub variant antecedent::analysis::structure_members::StructureForm::Posterior
+pub variant antecedent::analysis::structure_route::RolloutQuantity::Mean { step: usize, node: usize }
+pub variant antecedent::analysis::structure_route::RolloutQuantity::Path { step: usize, node: usize }
 pub variant antecedent::analysis::supplied_sensitivity_programs::MatchedDesign::PairVector { target: antecedent_validate::target_native::RefutationTarget, differences: alloc::vec::Vec<alloc::vec::Vec<f64>>, gammas: alloc::vec::Vec<f64>, alpha: f64 }
 pub variant antecedent::analysis::supplied_sensitivity_programs::MatchedDesign::Pairs { target: antecedent_validate::target_native::RefutationTarget, differences: alloc::vec::Vec<f64>, gammas: alloc::vec::Vec<f64>, alpha: f64 }
 pub variant antecedent::analysis::supplied_sensitivity_programs::MatchedDesign::Sets { sets: alloc::vec::Vec<antecedent_validate::rosenbaum::MatchedSet>, score: antecedent_validate::rosenbaum::MatchedSetScore, gammas: alloc::vec::Vec<f64>, alpha: f64 }

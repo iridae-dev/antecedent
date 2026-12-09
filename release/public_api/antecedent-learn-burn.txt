@@ -7,6 +7,7 @@
 #[non_exhaustive] pub enum antecedent_learn_burn::policy::PolicyError
 #[non_exhaustive] pub enum antecedent_learn_burn::policy::PolicyParseError
 impl !core::marker::Freeze for antecedent_learn_burn::admission::FitAdmission [auto]
+impl antecedent_learn_burn::policy::DeviceProbe for antecedent_learn_burn::policy::DisabledProbe
 impl antecedent_learn_burn::policy::DeviceProbe for antecedent_learn_burn::policy::SystemProbe
 impl core::clone::Clone for antecedent_learn_burn::LearnBurnError
 impl core::clone::Clone for antecedent_learn_burn::MlpSpec
@@ -41,6 +42,7 @@ impl core::clone::Clone for antecedent_learn_burn::policy::AdapterError
 impl core::clone::Clone for antecedent_learn_burn::policy::AdapterSummary
 impl core::clone::Clone for antecedent_learn_burn::policy::AutoPolicy
 impl core::clone::Clone for antecedent_learn_burn::policy::ComputePolicy
+impl core::clone::Clone for antecedent_learn_burn::policy::DisabledProbe
 impl core::clone::Clone for antecedent_learn_burn::policy::Dtype
 impl core::clone::Clone for antecedent_learn_burn::policy::FallbackReason
 impl core::clone::Clone for antecedent_learn_burn::policy::FitRequest
@@ -128,6 +130,7 @@ impl core::convert::From<antecedent_learn_burn::LearnBurnError> for antecedent_l
 impl core::default::Default for antecedent_learn_burn::device::LeaseScheduler
 impl core::default::Default for antecedent_learn_burn::policy::AutoPolicy
 impl core::default::Default for antecedent_learn_burn::policy::ComputePolicy
+impl core::default::Default for antecedent_learn_burn::policy::DisabledProbe
 impl core::default::Default for antecedent_learn_burn::policy::SystemProbe
 impl core::default::Default for antecedent_learn_burn::staged::StageTimings
 impl core::error::Error for antecedent_learn_burn::LearnBurnError
@@ -172,6 +175,7 @@ impl core::fmt::Debug for antecedent_learn_burn::policy::AdapterError
 impl core::fmt::Debug for antecedent_learn_burn::policy::AdapterSummary
 impl core::fmt::Debug for antecedent_learn_burn::policy::AutoPolicy
 impl core::fmt::Debug for antecedent_learn_burn::policy::ComputePolicy
+impl core::fmt::Debug for antecedent_learn_burn::policy::DisabledProbe
 impl core::fmt::Debug for antecedent_learn_burn::policy::Dtype
 impl core::fmt::Debug for antecedent_learn_burn::policy::FallbackReason
 impl core::fmt::Debug for antecedent_learn_burn::policy::FitRequest
@@ -222,6 +226,7 @@ impl core::marker::Copy for antecedent_learn_burn::device::RuntimeOwnership
 impl core::marker::Copy for antecedent_learn_burn::device::TransferStep
 impl core::marker::Copy for antecedent_learn_burn::policy::AutoPolicy
 impl core::marker::Copy for antecedent_learn_burn::policy::ComputePolicy
+impl core::marker::Copy for antecedent_learn_burn::policy::DisabledProbe
 impl core::marker::Copy for antecedent_learn_burn::policy::Dtype
 impl core::marker::Copy for antecedent_learn_burn::policy::FitRequest
 impl core::marker::Copy for antecedent_learn_burn::policy::OperatorKind
@@ -265,6 +270,7 @@ impl core::marker::Freeze for antecedent_learn_burn::policy::AdapterError [auto]
 impl core::marker::Freeze for antecedent_learn_burn::policy::AdapterSummary [auto]
 impl core::marker::Freeze for antecedent_learn_burn::policy::AutoPolicy [auto]
 impl core::marker::Freeze for antecedent_learn_burn::policy::ComputePolicy [auto]
+impl core::marker::Freeze for antecedent_learn_burn::policy::DisabledProbe [auto]
 impl core::marker::Freeze for antecedent_learn_burn::policy::Dtype [auto]
 impl core::marker::Freeze for antecedent_learn_burn::policy::FallbackReason [auto]
 impl core::marker::Freeze for antecedent_learn_burn::policy::FitRequest [auto]
@@ -318,6 +324,7 @@ impl core::marker::Send for antecedent_learn_burn::policy::AdapterError [auto]
 impl core::marker::Send for antecedent_learn_burn::policy::AdapterSummary [auto]
 impl core::marker::Send for antecedent_learn_burn::policy::AutoPolicy [auto]
 impl core::marker::Send for antecedent_learn_burn::policy::ComputePolicy [auto]
+impl core::marker::Send for antecedent_learn_burn::policy::DisabledProbe [auto]
 impl core::marker::Send for antecedent_learn_burn::policy::Dtype [auto]
 impl core::marker::Send for antecedent_learn_burn::policy::FallbackReason [auto]
 impl core::marker::Send for antecedent_learn_burn::policy::FitRequest [auto]
@@ -405,6 +412,7 @@ impl core::marker::Sync for antecedent_learn_burn::policy::AdapterError [auto]
 impl core::marker::Sync for antecedent_learn_burn::policy::AdapterSummary [auto]
 impl core::marker::Sync for antecedent_learn_burn::policy::AutoPolicy [auto]
 impl core::marker::Sync for antecedent_learn_burn::policy::ComputePolicy [auto]
+impl core::marker::Sync for antecedent_learn_burn::policy::DisabledProbe [auto]
 impl core::marker::Sync for antecedent_learn_burn::policy::Dtype [auto]
 impl core::marker::Sync for antecedent_learn_burn::policy::FallbackReason [auto]
 impl core::marker::Sync for antecedent_learn_burn::policy::FitRequest [auto]
@@ -458,6 +466,7 @@ impl core::marker::Unpin for antecedent_learn_burn::policy::AdapterError [auto]
 impl core::marker::Unpin for antecedent_learn_burn::policy::AdapterSummary [auto]
 impl core::marker::Unpin for antecedent_learn_burn::policy::AutoPolicy [auto]
 impl core::marker::Unpin for antecedent_learn_burn::policy::ComputePolicy [auto]
+impl core::marker::Unpin for antecedent_learn_burn::policy::DisabledProbe [auto]
 impl core::marker::Unpin for antecedent_learn_burn::policy::Dtype [auto]
 impl core::marker::Unpin for antecedent_learn_burn::policy::FallbackReason [auto]
 impl core::marker::Unpin for antecedent_learn_burn::policy::FitRequest [auto]
@@ -511,6 +520,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn_burn::policy::
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn_burn::policy::AdapterSummary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn_burn::policy::AutoPolicy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn_burn::policy::ComputePolicy [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn_burn::policy::DisabledProbe [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn_burn::policy::Dtype [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn_burn::policy::FallbackReason [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn_burn::policy::FitRequest [auto]
@@ -564,6 +574,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_learn_burn::policy::Ada
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn_burn::policy::AdapterSummary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn_burn::policy::AutoPolicy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn_burn::policy::ComputePolicy [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn_burn::policy::DisabledProbe [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn_burn::policy::Dtype [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn_burn::policy::FallbackReason [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn_burn::policy::FitRequest [auto]
@@ -819,6 +830,7 @@ pub struct antecedent_learn_burn::device::RngLease
 pub struct antecedent_learn_burn::device::RuntimeOwnership
 pub struct antecedent_learn_burn::policy::AdapterSummary
 pub struct antecedent_learn_burn::policy::AutoPolicy
+pub struct antecedent_learn_burn::policy::DisabledProbe
 pub struct antecedent_learn_burn::policy::FitRequest
 pub struct antecedent_learn_burn::policy::Plan
 pub struct antecedent_learn_burn::policy::PolicyContext<'a>

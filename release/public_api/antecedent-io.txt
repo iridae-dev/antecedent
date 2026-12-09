@@ -2,6 +2,7 @@
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
 #[deprecated(since = "3.1.0")] pub const antecedent_io::adaptive_inference_result_artifact::MAX_ADAPTIVE_INFERENCE_RESULT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_MAX_LEVELS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_io::categorical_treatment_artifact::MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_io::effect_constancy_artifact::MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_io::joint_panel_artifact::MAX_JOINT_PANEL_ARTIFACT_BYTES: usize
@@ -11,6 +12,7 @@
 #[deprecated(since = "3.1.0")] pub const antecedent_io::nonlinear_mediation_artifact::MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_io::predictive_assessment_artifact::MAX_PREDICTIVE_ASSESSMENT_ARTIFACT_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_io::vector_treatment_artifact::MAX_VECTOR_TREATMENT_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io::vector_treatment_artifact::VECTOR_TREATMENT_MAX_ADJUSTMENT: usize
 #[deprecated(since = "3.1.0")] pub const fn antecedent_io::array_fit_artifact::array_fit_calibration(_estimator_id: &str) -> &'static str
 #[deprecated(since = "3.1.0")] pub fn <antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact>::fn measure_interval(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact>::fn measure_interval(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
@@ -6322,7 +6324,6 @@ pub const antecedent_io::bridge_interval::BRIDGE_INTERVAL_QUERY: &str
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_DECLARED_ROWS_FORMAT: &str
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_HC_ROW_CAP: usize
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_INFERENCE_CAVEAT: &str
-pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_MAX_LEVELS: usize
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_MONOTONICITY_CAVEAT: &str
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_TREATMENT_ARTIFACT_FEATURE: &str
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_TREATMENT_ARTIFACT_VERSION: u16
@@ -6479,7 +6480,6 @@ pub const antecedent_io::vector_treatment_artifact::VECTOR_TREATMENT_ARTIFACT_FE
 pub const antecedent_io::vector_treatment_artifact::VECTOR_TREATMENT_ARTIFACT_VERSION: u16
 pub const antecedent_io::vector_treatment_artifact::VECTOR_TREATMENT_HC_ROW_CAP: usize
 pub const antecedent_io::vector_treatment_artifact::VECTOR_TREATMENT_INFERENCE_CAVEAT: &str
-pub const antecedent_io::vector_treatment_artifact::VECTOR_TREATMENT_MAX_ADJUSTMENT: usize
 pub const antecedent_io::z_transport_artifact::Z_TRANSPORT_ARTIFACT_FEATURE: &str
 pub const antecedent_io::z_transport_artifact::Z_TRANSPORT_ARTIFACT_VERSION: u32
 pub const antecedent_io::z_transport_artifact::Z_TRANSPORT_NO_INTERVAL: &str

@@ -3,14 +3,19 @@
 # One line per public item; do not edit by hand.
 #[deprecated(since = "3.1.0")] pub const antecedent_model::compose::MAX_COMPOSED_MECHANISMS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::cyclic_world::NONLINEAR_WORLD_MAX_WORK: u64
+#[deprecated(since = "3.1.0")] pub const antecedent_model::do_sampler::MAX_MCMC_ITERATIONS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::do_sampler::MAX_MCMC_KDE_EVALUATIONS: u64
 #[deprecated(since = "3.1.0")] pub const antecedent_model::falsify::MAX_FALSIFICATION_WORK: u128
 #[deprecated(since = "3.1.0")] pub const antecedent_model::linear_moments::MAX_AFFINE_MOMENT_ORDER: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::linear_moments::MAX_AFFINE_MOMENT_WORK: u64
 #[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_equilibrium::MAX_DENSE_MATRIX_BYTES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_equilibrium::MAX_ORDER: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_INPUTS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_KNOTS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_PARAMETERS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_PATHS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_RETAINED_CELLS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_STATE: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_STEPS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::nonlinear_sde::MAX_SDE_STEP_EVALUATIONS: u64
 #[deprecated(since = "3.1.0")] pub const antecedent_model::observation_query::MAX_BAYES_HYPOTHESES: usize
@@ -22,6 +27,9 @@
 #[deprecated(since = "3.1.0")] pub const antecedent_model::observation_uncertainty::MAX_REDRAW_CELLS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::observation_uncertainty::MAX_REDRAW_QUANTITIES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_model::observation_uncertainty::MAX_RETAINED_REGRESSORS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::typed_mechanism_transport::MAX_POLYNOMIAL_DEGREE: u8
+#[deprecated(since = "3.1.0")] pub const antecedent_model::typed_mechanism_transport::MAX_TYPED_DRAWS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_model::typed_mechanism_transport::MAX_TYPED_PARENTS: usize
 #[deprecated(since = "3.1.0")] pub fn <antecedent_model::CompiledCausalModel>::fn execution_plan(&self) -> antecedent_model::compile::CompiledSystemPlan
 #[deprecated(since = "3.1.0")] pub fn <antecedent_model::KdeDoSampler>::fn sample(&self, model: &antecedent_model::CompiledCausalModel, interventions: &[antecedent_core::intervention::Intervention], n_draws: usize, rng: &mut antecedent_core::execution::rng::CausalRng, ws: &mut antecedent_model::MechanismWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::DoSampleResult, antecedent_model::ModelError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_model::McmcDoSampler>::fn sample(&self, model: &antecedent_model::CompiledCausalModel, interventions: &[antecedent_core::intervention::Intervention], n_samples: usize, rng: &mut antecedent_core::execution::rng::CausalRng, ws: &mut antecedent_model::MechanismWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::DoSampleResult, antecedent_model::ModelError>
@@ -4275,8 +4283,6 @@ pub const antecedent_model::discretized_scm_artifact::DETAIL_NOT_EXPORTABLE: &st
 pub const antecedent_model::discretized_scm_artifact::DETAIL_REDERIVATION_REFUSED: &str
 pub const antecedent_model::discretized_scm_artifact::DETAIL_VERSION_UNSUPPORTED: &str
 pub const antecedent_model::discretized_scm_artifact::DISCRETIZED_SCM_ARTIFACT_VERSION: u32
-pub const antecedent_model::do_sampler::MAX_MCMC_ITERATIONS: usize
-pub const antecedent_model::do_sampler::MAX_MCMC_KDE_EVALUATIONS: u64
 pub const antecedent_model::external_mechanism::MAX_EXTERNAL_ARITY: usize
 pub const antecedent_model::external_mechanism::MAX_EXTERNAL_DEPENDENCIES: usize
 pub const antecedent_model::linear_solution::NONZERO_DIAGONAL_NEXT_ATTEMPT: &str
@@ -4292,9 +4298,6 @@ pub const antecedent_model::mechanism_transport::DETAIL_TARGET_NOT_NATIVE: &str
 pub const antecedent_model::mechanism_transport::MECHANISM_TRANSPORT_VERSION: u32
 pub const antecedent_model::mechanism_transport::UNCERTAINTY_SCOPE: &str
 pub const antecedent_model::nonlinear_sde::BASELINE_WORLD: &str
-pub const antecedent_model::nonlinear_sde::MAX_SDE_INPUTS: usize
-pub const antecedent_model::nonlinear_sde::MAX_SDE_PARAMETERS: usize
-pub const antecedent_model::nonlinear_sde::MAX_SDE_STATE: usize
 pub const antecedent_model::observation_query::LEVEL_TOLERANCE: f64
 pub const antecedent_model::observation_query::SIMPLEX_TOLERANCE: f64
 pub const antecedent_model::observation_uncertainty::CONDITIONAL_MEAN: &str
@@ -4316,9 +4319,6 @@ pub const antecedent_model::typed_mechanism_transport::DETAIL_SHIFTED_WITHOUT_TA
 pub const antecedent_model::typed_mechanism_transport::DETAIL_TARGET_SPEC_DIFFERS: &str
 pub const antecedent_model::typed_mechanism_transport::DETAIL_UNKNOWN_VARIABLE: &str
 pub const antecedent_model::typed_mechanism_transport::MAX_EXPRESSION_PARAMETERS: usize
-pub const antecedent_model::typed_mechanism_transport::MAX_POLYNOMIAL_DEGREE: u8
-pub const antecedent_model::typed_mechanism_transport::MAX_TYPED_DRAWS: usize
-pub const antecedent_model::typed_mechanism_transport::MAX_TYPED_PARENTS: usize
 pub const antecedent_model::typed_mechanism_transport::TYPED_TRANSPORT_STREAM_DOMAIN: antecedent_core::execution::rng::StreamDomain
 pub const antecedent_model::typed_mechanism_transport::TYPED_TRANSPORT_VERSION: u32
 pub const fn antecedent_model::mechanism::reference_noise(slot: &antecedent_model::MechanismSlot) -> f64
@@ -5146,7 +5146,7 @@ pub fn <antecedent_model::HardClamp>::fn indices(&self) -> &[usize]
 pub fn <antecedent_model::HardClamp>::fn none(dimension: usize) -> core::result::Result<Self, antecedent_model::LinearSolutionError>
 pub fn <antecedent_model::HardClamp>::fn try_new(dimension: usize, nodes: &[usize]) -> core::result::Result<Self, antecedent_model::LinearSolutionError>
 pub fn <antecedent_model::InterventionOverlay>::fn from_declared(model: &antecedent_model::CompiledCausalModel, intervention: &antecedent_core::intervention::Intervention, temporal: core::option::Option<&antecedent_core::intervention::TemporalPolicy>) -> core::result::Result<Self, antecedent_model::ModelError>
-pub fn <antecedent_model::InterventionOverlay>::fn from_initial_state(model: &antecedent_model::CompiledCausalModel, law_name: &str, level: f64) -> core::result::Result<Self, antecedent_model::ModelError>
+pub fn <antecedent_model::InterventionOverlay>::fn from_initial_state(_model: &antecedent_model::CompiledCausalModel, law_name: &str, level: f64) -> core::result::Result<Self, antecedent_model::ModelError>
 pub fn <antecedent_model::InterventionOverlay>::fn from_interventions(model: &antecedent_model::CompiledCausalModel, interventions: &[antecedent_core::intervention::Intervention]) -> core::result::Result<Self, antecedent_model::ModelError>
 pub fn <antecedent_model::InterventionOverlay>::fn from_sequence_at(model: &antecedent_model::CompiledCausalModel, seq: &antecedent_core::intervention::InterventionSequence, t: i32) -> core::result::Result<Self, antecedent_model::ModelError>
 pub fn <antecedent_model::InterventionOverlay>::fn from_sequence_with_history(model: &antecedent_model::CompiledCausalModel, seq: &antecedent_core::intervention::InterventionSequence, t: i32, window: u32) -> core::result::Result<Self, antecedent_model::ModelError>
@@ -5481,7 +5481,7 @@ pub fn <antecedent_model::discretized_scm::DiscretizedLinearGaussian>::fn level_
 pub fn <antecedent_model::discretized_scm::DiscretizedLinearGaussian>::fn mechanism_mean_error(&self, variable: &str) -> core::option::Option<f64>
 pub fn <antecedent_model::discretized_scm::DiscretizedLinearGaussian>::fn method(&self) -> antecedent_model::discretized_scm::DiscretizationMethod
 pub fn <antecedent_model::discretized_scm::DiscretizedLinearGaussian>::fn source_model(&self) -> &antecedent_model::compose::ComposedLinearGaussian
-pub fn <antecedent_model::discretized_scm::DiscretizedLinearGaussian>::fn uncertainty_refusal(&self, paradigm: antecedent_model::discretized_scm::InferenceParadigm) -> antecedent_model::discretized_scm::BridgeRefusal
+pub fn <antecedent_model::discretized_scm::DiscretizedLinearGaussian>::fn uncertainty_refusal(&self, _paradigm: antecedent_model::discretized_scm::InferenceParadigm) -> antecedent_model::discretized_scm::BridgeRefusal
 pub fn <antecedent_model::discretized_scm::DiscretizedLinearGaussian>::fn variables(&self) -> alloc::vec::Vec<&str>
 pub fn <antecedent_model::discretized_scm::InferenceParadigm>::const fn as_str(self) -> &'static str
 pub fn <antecedent_model::discretized_scm::ParityRoute>::const fn as_str(self) -> &'static str

@@ -31,6 +31,8 @@
 #[doc(hidden)] pub fn antecedent_identify::counterfactual_transport_consumer_search(ctx: &antecedent_core::execution::context::ExecutionContext, operations: core::option::Option<usize>, depth: core::option::Option<usize>) -> antecedent_core::search::SearchLimits
 #[doc(hidden)] pub fn antecedent_identify::counterfactual_transport_refusal(error: &antecedent_identify::IdentificationError) -> core::option::Option<(&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent_identify::cross_world::check_cross_world_edges(node_count: usize, edges: &[(u32, u32)], query: &antecedent_core::query::cross_world::CrossWorldQuery) -> core::result::Result<antecedent_identify::cross_world::CrossWorldWitness, antecedent_identify::cross_world::CrossWorldRefusal>
+#[doc(hidden)] pub fn antecedent_identify::cross_world::check_cross_world_edges_named(node_count: usize, edges: &[(u32, u32)], query: &antecedent_core::query::cross_world::CrossWorldQuery) -> core::result::Result<antecedent_identify::cross_world::CrossWorldWitness, antecedent_identify::cross_world::NamedCrossWorldRefusal>
+#[doc(hidden)] pub fn antecedent_identify::cross_world::check_cross_world_named(graph: &antecedent_graph::dag::Dag, query: &antecedent_core::query::cross_world::CrossWorldQuery) -> core::result::Result<antecedent_identify::cross_world::CrossWorldWitness, antecedent_identify::cross_world::NamedCrossWorldRefusal>
 #[doc(hidden)] pub fn antecedent_identify::id::rebind_set_level(result: &antecedent_identify::IdentificationResult, variable: antecedent_core::ids::VariableId, level: &antecedent_core::value::Value, query: antecedent_core::query::variants::CausalQuery) -> core::option::Option<antecedent_identify::IdentificationResult>
 #[doc(hidden)] pub fn antecedent_identify::mixed_source_rule_names() -> alloc::vec::Vec<&'static str>
 #[doc(hidden)] pub fn antecedent_identify::mz_transport_refusal(error: &antecedent_identify::IdentificationError) -> core::option::Option<(&'static str, &'static str)>
@@ -41,6 +43,7 @@
 #[doc(hidden)] pub fn antecedent_identify::sid::scenarios::unaccounted_after(identified: f64) -> f64
 #[doc(hidden)] pub fn antecedent_identify::sid::validate_mz_transport_query(graph: &antecedent_graph::admg::Admg, query: &antecedent_identify::MzTransportQuery, catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog) -> core::result::Result<antecedent_identify::ValidatedMzTransportQuery, antecedent_identify::IdentificationError>
 #[doc(hidden)] pub struct antecedent_identify::counterfactual_id::CompiledCounterfactualDerivation<'d>
+#[doc(hidden)] pub struct antecedent_identify::cross_world::NamedCrossWorldRefusal
 #[non_exhaustive] pub enum antecedent_identify::EstimandSelectionError
 #[non_exhaustive] pub enum antecedent_identify::IdentificationBudget
 #[non_exhaustive] pub enum antecedent_identify::IdentificationError
@@ -323,6 +326,7 @@ impl core::clone::Clone for antecedent_identify::counterfactual_id::Counterfactu
 impl core::clone::Clone for antecedent_identify::cross_world::CounterfactualNode
 impl core::clone::Clone for antecedent_identify::cross_world::CrossWorldRefusal
 impl core::clone::Clone for antecedent_identify::cross_world::CrossWorldWitness
+impl core::clone::Clone for antecedent_identify::cross_world::NamedCrossWorldRefusal
 impl core::clone::Clone for antecedent_identify::cyclic_calculus::CyclicCalculusRule
 impl core::clone::Clone for antecedent_identify::cyclic_calculus::CyclicCalculusStatus
 impl core::clone::Clone for antecedent_identify::cyclic_id::CyclicIdPremises
@@ -566,6 +570,7 @@ impl core::cmp::Eq for antecedent_identify::counterfactual_id::CounterfactualNod
 impl core::cmp::Eq for antecedent_identify::cross_world::CounterfactualNode
 impl core::cmp::Eq for antecedent_identify::cross_world::CrossWorldRefusal
 impl core::cmp::Eq for antecedent_identify::cross_world::CrossWorldWitness
+impl core::cmp::Eq for antecedent_identify::cross_world::NamedCrossWorldRefusal
 impl core::cmp::Eq for antecedent_identify::cyclic_calculus::CyclicCalculusRule
 impl core::cmp::Eq for antecedent_identify::cyclic_calculus::CyclicCalculusStatus
 impl core::cmp::Eq for antecedent_identify::cyclic_id::CyclicIdPremises
@@ -806,6 +811,7 @@ impl core::cmp::PartialEq for antecedent_identify::counterfactual_id::Counterfac
 impl core::cmp::PartialEq for antecedent_identify::cross_world::CounterfactualNode
 impl core::cmp::PartialEq for antecedent_identify::cross_world::CrossWorldRefusal
 impl core::cmp::PartialEq for antecedent_identify::cross_world::CrossWorldWitness
+impl core::cmp::PartialEq for antecedent_identify::cross_world::NamedCrossWorldRefusal
 impl core::cmp::PartialEq for antecedent_identify::cyclic_calculus::CyclicCalculusRule
 impl core::cmp::PartialEq for antecedent_identify::cyclic_calculus::CyclicCalculusStatus
 impl core::cmp::PartialEq for antecedent_identify::cyclic_id::CyclicIdPremises
@@ -899,6 +905,7 @@ impl core::convert::From<antecedent_identify::ClassicalTransportQuery> for antec
 impl core::convert::From<antecedent_identify::ConditionalTransportQuery> for antecedent_identify::sid::scenarios::ScenarioQuestion
 impl core::convert::From<antecedent_identify::IdentificationError> for antecedent_identify::sid::cpdag_completion::CpdagScenarioError
 impl core::convert::From<antecedent_identify::IdentificationError> for antecedent_identify::sid::temporal_sequence::TemporalSequenceError
+impl core::convert::From<antecedent_identify::cross_world::CrossWorldRefusal> for antecedent_identify::cross_world::NamedCrossWorldRefusal
 impl core::convert::From<antecedent_identify::sid::scenarios::ScenarioSetRefusal> for antecedent_identify::IdentificationError
 impl core::convert::From<antecedent_identify::sid::scenarios::ScenarioSetRefusal> for antecedent_identify::sid::cpdag_completion::CpdagScenarioError
 impl core::convert::From<antecedent_identify::sid::temporal_sequence::TemporalRefusal> for antecedent_identify::IdentificationError
@@ -1199,6 +1206,7 @@ impl core::fmt::Debug for antecedent_identify::counterfactual_id::Counterfactual
 impl core::fmt::Debug for antecedent_identify::cross_world::CounterfactualNode
 impl core::fmt::Debug for antecedent_identify::cross_world::CrossWorldRefusal
 impl core::fmt::Debug for antecedent_identify::cross_world::CrossWorldWitness
+impl core::fmt::Debug for antecedent_identify::cross_world::NamedCrossWorldRefusal
 impl core::fmt::Debug for antecedent_identify::cyclic_calculus::CyclicCalculusRule
 impl core::fmt::Debug for antecedent_identify::cyclic_calculus::CyclicCalculusStatus
 impl core::fmt::Debug for antecedent_identify::cyclic_id::CyclicIdError
@@ -2311,6 +2319,7 @@ impl core::marker::StructuralPartialEq for antecedent_identify::counterfactual_i
 impl core::marker::StructuralPartialEq for antecedent_identify::cross_world::CounterfactualNode
 impl core::marker::StructuralPartialEq for antecedent_identify::cross_world::CrossWorldRefusal
 impl core::marker::StructuralPartialEq for antecedent_identify::cross_world::CrossWorldWitness
+impl core::marker::StructuralPartialEq for antecedent_identify::cross_world::NamedCrossWorldRefusal
 impl core::marker::StructuralPartialEq for antecedent_identify::cyclic_calculus::CyclicCalculusRule
 impl core::marker::StructuralPartialEq for antecedent_identify::cyclic_calculus::CyclicCalculusStatus
 impl core::marker::StructuralPartialEq for antecedent_identify::cyclic_id::CyclicIdPremises
@@ -4784,6 +4793,8 @@ pub field antecedent_identify::cross_world::CrossWorldWitness::outcome: u32
 pub field antecedent_identify::cross_world::CrossWorldWitness::query_text: alloc::string::String
 pub field antecedent_identify::cross_world::CrossWorldWitness::rerouted_edges: alloc::vec::Vec<(u32, u32, u8)>
 pub field antecedent_identify::cross_world::CrossWorldWitness::treatment: u32
+pub field antecedent_identify::cross_world::NamedCrossWorldRefusal::refusal: antecedent_identify::cross_world::CrossWorldRefusal
+pub field antecedent_identify::cross_world::NamedCrossWorldRefusal::variable: core::option::Option<u32>
 pub field antecedent_identify::cyclic_calculus::CyclicCalculusApplication::derivation: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_identify::cyclic_calculus::CyclicCalculusApplication::program: core::option::Option<antecedent_expr::program::FunctionalProgram>
 pub field antecedent_identify::cyclic_calculus::CyclicCalculusApplication::sigma_checks: usize
@@ -5469,6 +5480,7 @@ pub fn <antecedent_identify::counterfactual_id::CounterfactualIdRefusal>::fn inv
 pub fn <antecedent_identify::counterfactual_id::CounterfactualIdRefusal>::fn positivity(message: impl core::convert::Into<alloc::string::String>) -> Self
 pub fn <antecedent_identify::counterfactual_id::CounterfactualObstruction>::fn verify(&self) -> core::result::Result<(), alloc::string::String>
 pub fn <antecedent_identify::cross_world::CrossWorldWitness>::fn verify(&self, node_count: usize, query: &antecedent_core::query::cross_world::CrossWorldQuery) -> core::result::Result<(), alloc::string::String>
+pub fn <antecedent_identify::cross_world::NamedCrossWorldRefusal>::fn message_naming(&self, name: impl core::ops::function::Fn(u32) -> core::option::Option<alloc::string::String>) -> alloc::string::String
 pub fn <antecedent_identify::discovered_transport::StructuralTransportEnvelope>::const fn enumeration_complete(&self) -> bool
 pub fn <antecedent_identify::discovered_transport::StructuralTransportEnvelope>::const fn kind(&self) -> &'static str
 pub fn <antecedent_identify::discovered_transport::StructuralTransportEnvelope>::const fn member_bound(&self) -> usize

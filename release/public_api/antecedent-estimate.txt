@@ -41,6 +41,7 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::FunctionalDistribution>::const fn with_confidence_level(self, level: f64) -> Self
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::GlmAdjustmentAte>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedGlmProblem, workspace: &mut antecedent_estimate::GlmAdjustmentWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::GlmAdjustmentAte>::fn fit(&self, problem: &antecedent_estimate::PreparedGlmProblem, workspace: &mut antecedent_estimate::GlmAdjustmentWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::IntervalConstruction>::fn is_formed_by(self, estimator: &str) -> bool
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_adjustment::StreamedAdjustmentEstimate, antecedent_estimate::EstimationError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
@@ -88,6 +89,11 @@
 #[deprecated] pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_UNITS: usize
 #[deprecated] pub const antecedent_estimate::temporal_design::MAX_BAND_REPLICATES: usize
 #[deprecated] pub const antecedent_estimate::temporal_design::MAX_BAND_WORK: u128
+#[doc(hidden)] pub const antecedent_estimate::randomized_scores::MIN_ACTION_PROBABILITY_FOR_INTERVAL: f64
+#[doc(hidden)] pub const antecedent_estimate::randomized_scores::MIN_ACTION_ROWS_FOR_INTERVAL: usize
+#[doc(hidden)] pub const antecedent_estimate::randomized_scores::MIN_ROWS_FOR_INTERVAL: usize
+#[doc(hidden)] pub const antecedent_estimate::switchback::MIN_ARM_PROBABILITY_FOR_INTERVAL: f64
+#[doc(hidden)] pub const antecedent_estimate::switchback::MIN_SEQUENCES_FOR_INTERVAL: usize
 #[doc(hidden)] pub const fn antecedent_estimate::categorical_treatment_posterior::categorical_candidate_prior() -> antecedent_estimate::categorical_treatment_posterior::CategoricalPosteriorPrior
 #[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn attach_bootstrap_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn estimate_streamed_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, fold_seed: u64, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_aipw::StreamedAipwEstimate, antecedent_estimate::EstimationError>
@@ -211,8 +217,10 @@
 #[non_exhaustive] #[doc(hidden)] pub struct antecedent_estimate::forward_external::ForwardEffect
 #[non_exhaustive] #[doc(hidden)] pub struct antecedent_estimate::forward_external::OriginWindow
 #[non_exhaustive] pub enum antecedent_estimate::CapacityFaultKind
+#[non_exhaustive] pub enum antecedent_estimate::CellContrastSpec
 #[non_exhaustive] pub enum antecedent_estimate::EstimationError
 #[non_exhaustive] pub enum antecedent_estimate::IntervalConstruction
+#[non_exhaustive] pub enum antecedent_estimate::IntervalEstimator
 #[non_exhaustive] pub enum antecedent_estimate::IvBoundsIntervalMethod
 #[non_exhaustive] pub enum antecedent_estimate::ResampleBufferFault
 #[non_exhaustive] pub enum antecedent_estimate::TemporalMediationUncertainty
@@ -320,6 +328,7 @@ impl core::clone::Clone for antecedent_estimate::CapacityFaultKind
 impl core::clone::Clone for antecedent_estimate::CateProfile
 impl core::clone::Clone for antecedent_estimate::CausalForest
 impl core::clone::Clone for antecedent_estimate::CausalPosterior
+impl core::clone::Clone for antecedent_estimate::CellContrastSpec
 impl core::clone::Clone for antecedent_estimate::CellCounts
 impl core::clone::Clone for antecedent_estimate::CellDispersion
 impl core::clone::Clone for antecedent_estimate::CellEstimate
@@ -412,6 +421,7 @@ impl core::clone::Clone for antecedent_estimate::InferenceSpec
 impl core::clone::Clone for antecedent_estimate::InterferenceEstimate
 impl core::clone::Clone for antecedent_estimate::InterferenceExposureProbabilities
 impl core::clone::Clone for antecedent_estimate::IntervalConstruction
+impl core::clone::Clone for antecedent_estimate::IntervalEstimator
 impl core::clone::Clone for antecedent_estimate::IntervalRequest
 impl core::clone::Clone for antecedent_estimate::InterventionalDistributionEstimate
 impl core::clone::Clone for antecedent_estimate::IpwTarget
@@ -1441,6 +1451,7 @@ impl core::cmp::Eq for antecedent_estimate::HistoryOperatorFault
 impl core::cmp::Eq for antecedent_estimate::HydrateMapping
 impl core::cmp::Eq for antecedent_estimate::IndependenceUnit
 impl core::cmp::Eq for antecedent_estimate::IntervalConstruction
+impl core::cmp::Eq for antecedent_estimate::IntervalEstimator
 impl core::cmp::Eq for antecedent_estimate::IpwTarget
 impl core::cmp::Eq for antecedent_estimate::IvBoundsIntervalMethod
 impl core::cmp::Eq for antecedent_estimate::JointContrast
@@ -1722,6 +1733,7 @@ impl core::cmp::PartialEq for antecedent_estimate::CapacityFault
 impl core::cmp::PartialEq for antecedent_estimate::CapacityFaultKind
 impl core::cmp::PartialEq for antecedent_estimate::CateProfile
 impl core::cmp::PartialEq for antecedent_estimate::CausalForest
+impl core::cmp::PartialEq for antecedent_estimate::CellContrastSpec
 impl core::cmp::PartialEq for antecedent_estimate::CellCounts
 impl core::cmp::PartialEq for antecedent_estimate::CellDispersion
 impl core::cmp::PartialEq for antecedent_estimate::CellEstimate
@@ -1780,6 +1792,7 @@ impl core::cmp::PartialEq for antecedent_estimate::IndependenceUnit
 impl core::cmp::PartialEq for antecedent_estimate::InterferenceEstimate
 impl core::cmp::PartialEq for antecedent_estimate::InterferenceExposureProbabilities
 impl core::cmp::PartialEq for antecedent_estimate::IntervalConstruction
+impl core::cmp::PartialEq for antecedent_estimate::IntervalEstimator
 impl core::cmp::PartialEq for antecedent_estimate::IntervalRequest
 impl core::cmp::PartialEq for antecedent_estimate::IpwTarget
 impl core::cmp::PartialEq for antecedent_estimate::IvBoundsEstimate
@@ -2900,6 +2913,7 @@ impl core::fmt::Debug for antecedent_estimate::CapacityFaultKind
 impl core::fmt::Debug for antecedent_estimate::CateProfile
 impl core::fmt::Debug for antecedent_estimate::CausalForest
 impl core::fmt::Debug for antecedent_estimate::CausalPosterior
+impl core::fmt::Debug for antecedent_estimate::CellContrastSpec
 impl core::fmt::Debug for antecedent_estimate::CellCounts
 impl core::fmt::Debug for antecedent_estimate::CellDispersion
 impl core::fmt::Debug for antecedent_estimate::CellEstimate
@@ -2993,6 +3007,7 @@ impl core::fmt::Debug for antecedent_estimate::InferenceSpec
 impl core::fmt::Debug for antecedent_estimate::InterferenceEstimate
 impl core::fmt::Debug for antecedent_estimate::InterferenceExposureProbabilities
 impl core::fmt::Debug for antecedent_estimate::IntervalConstruction
+impl core::fmt::Debug for antecedent_estimate::IntervalEstimator
 impl core::fmt::Debug for antecedent_estimate::IntervalRequest
 impl core::fmt::Debug for antecedent_estimate::InterventionalDistributionEstimate
 impl core::fmt::Debug for antecedent_estimate::IpwTarget
@@ -4038,6 +4053,7 @@ impl core::hash::Hash for antecedent_estimate::ClusterDml
 impl core::hash::Hash for antecedent_estimate::HydrateMapping
 impl core::hash::Hash for antecedent_estimate::IndependenceUnit
 impl core::hash::Hash for antecedent_estimate::IntervalConstruction
+impl core::hash::Hash for antecedent_estimate::IntervalEstimator
 impl core::hash::Hash for antecedent_estimate::Modality
 impl core::hash::Hash for antecedent_estimate::ObservationPattern
 impl core::hash::Hash for antecedent_estimate::OutcomeKind
@@ -4120,6 +4136,7 @@ impl core::marker::Copy for antecedent_estimate::FrontDoorOutcomeModel
 impl core::marker::Copy for antecedent_estimate::HeldOutCase
 impl core::marker::Copy for antecedent_estimate::IndependenceUnit
 impl core::marker::Copy for antecedent_estimate::IntervalConstruction
+impl core::marker::Copy for antecedent_estimate::IntervalEstimator
 impl core::marker::Copy for antecedent_estimate::IntervalRequest
 impl core::marker::Copy for antecedent_estimate::IpwTarget
 impl core::marker::Copy for antecedent_estimate::IvBoundsInterval
@@ -4475,6 +4492,7 @@ impl core::marker::Freeze for antecedent_estimate::CapacityFaultKind [auto]
 impl core::marker::Freeze for antecedent_estimate::CateProfile [auto]
 impl core::marker::Freeze for antecedent_estimate::CausalForest [auto]
 impl core::marker::Freeze for antecedent_estimate::CausalPosterior [auto]
+impl core::marker::Freeze for antecedent_estimate::CellContrastSpec [auto]
 impl core::marker::Freeze for antecedent_estimate::CellDispersion [auto]
 impl core::marker::Freeze for antecedent_estimate::CellEstimate [auto]
 impl core::marker::Freeze for antecedent_estimate::CellOrderingSpread [auto]
@@ -4566,6 +4584,7 @@ impl core::marker::Freeze for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Freeze for antecedent_estimate::InterferenceEstimate [auto]
 impl core::marker::Freeze for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::marker::Freeze for antecedent_estimate::IntervalConstruction [auto]
+impl core::marker::Freeze for antecedent_estimate::IntervalEstimator [auto]
 impl core::marker::Freeze for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Freeze for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Freeze for antecedent_estimate::IpwTarget [auto]
@@ -5607,6 +5626,7 @@ impl core::marker::Send for antecedent_estimate::CapacityFaultKind [auto]
 impl core::marker::Send for antecedent_estimate::CateProfile [auto]
 impl core::marker::Send for antecedent_estimate::CausalForest [auto]
 impl core::marker::Send for antecedent_estimate::CausalPosterior [auto]
+impl core::marker::Send for antecedent_estimate::CellContrastSpec [auto]
 impl core::marker::Send for antecedent_estimate::CellDispersion [auto]
 impl core::marker::Send for antecedent_estimate::CellEstimate [auto]
 impl core::marker::Send for antecedent_estimate::CellOrderingSpread [auto]
@@ -5699,6 +5719,7 @@ impl core::marker::Send for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Send for antecedent_estimate::InterferenceEstimate [auto]
 impl core::marker::Send for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::marker::Send for antecedent_estimate::IntervalConstruction [auto]
+impl core::marker::Send for antecedent_estimate::IntervalEstimator [auto]
 impl core::marker::Send for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Send for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Send for antecedent_estimate::IpwTarget [auto]
@@ -6734,6 +6755,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::CapacityFault
 impl core::marker::StructuralPartialEq for antecedent_estimate::CapacityFaultKind
 impl core::marker::StructuralPartialEq for antecedent_estimate::CateProfile
 impl core::marker::StructuralPartialEq for antecedent_estimate::CausalForest
+impl core::marker::StructuralPartialEq for antecedent_estimate::CellContrastSpec
 impl core::marker::StructuralPartialEq for antecedent_estimate::CellCounts
 impl core::marker::StructuralPartialEq for antecedent_estimate::CellDispersion
 impl core::marker::StructuralPartialEq for antecedent_estimate::CellEstimate
@@ -6790,6 +6812,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::IndependenceUnit
 impl core::marker::StructuralPartialEq for antecedent_estimate::InterferenceEstimate
 impl core::marker::StructuralPartialEq for antecedent_estimate::InterferenceExposureProbabilities
 impl core::marker::StructuralPartialEq for antecedent_estimate::IntervalConstruction
+impl core::marker::StructuralPartialEq for antecedent_estimate::IntervalEstimator
 impl core::marker::StructuralPartialEq for antecedent_estimate::IntervalRequest
 impl core::marker::StructuralPartialEq for antecedent_estimate::IpwTarget
 impl core::marker::StructuralPartialEq for antecedent_estimate::IvBoundsEstimate
@@ -7693,6 +7716,7 @@ impl core::marker::Sync for antecedent_estimate::CapacityFaultKind [auto]
 impl core::marker::Sync for antecedent_estimate::CateProfile [auto]
 impl core::marker::Sync for antecedent_estimate::CausalForest [auto]
 impl core::marker::Sync for antecedent_estimate::CausalPosterior [auto]
+impl core::marker::Sync for antecedent_estimate::CellContrastSpec [auto]
 impl core::marker::Sync for antecedent_estimate::CellDispersion [auto]
 impl core::marker::Sync for antecedent_estimate::CellEstimate [auto]
 impl core::marker::Sync for antecedent_estimate::CellOrderingSpread [auto]
@@ -7785,6 +7809,7 @@ impl core::marker::Sync for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Sync for antecedent_estimate::InterferenceEstimate [auto]
 impl core::marker::Sync for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::marker::Sync for antecedent_estimate::IntervalConstruction [auto]
+impl core::marker::Sync for antecedent_estimate::IntervalEstimator [auto]
 impl core::marker::Sync for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Sync for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Sync for antecedent_estimate::IpwTarget [auto]
@@ -8832,6 +8857,7 @@ impl core::marker::Unpin for antecedent_estimate::CapacityFaultKind [auto]
 impl core::marker::Unpin for antecedent_estimate::CateProfile [auto]
 impl core::marker::Unpin for antecedent_estimate::CausalForest [auto]
 impl core::marker::Unpin for antecedent_estimate::CausalPosterior [auto]
+impl core::marker::Unpin for antecedent_estimate::CellContrastSpec [auto]
 impl core::marker::Unpin for antecedent_estimate::CellDispersion [auto]
 impl core::marker::Unpin for antecedent_estimate::CellEstimate [auto]
 impl core::marker::Unpin for antecedent_estimate::CellOrderingSpread [auto]
@@ -8924,6 +8950,7 @@ impl core::marker::Unpin for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Unpin for antecedent_estimate::InterferenceEstimate [auto]
 impl core::marker::Unpin for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::marker::Unpin for antecedent_estimate::IntervalConstruction [auto]
+impl core::marker::Unpin for antecedent_estimate::IntervalEstimator [auto]
 impl core::marker::Unpin for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Unpin for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Unpin for antecedent_estimate::IpwTarget [auto]
@@ -9974,6 +10001,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CapacityFa
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CateProfile [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CausalForest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CausalPosterior [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CellContrastSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CellDispersion [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CellEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CellOrderingSpread [auto]
@@ -10066,6 +10094,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InferenceS
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InterferenceEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IntervalConstruction [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IntervalEstimator [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IntervalRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IpwTarget [auto]
@@ -11112,6 +11141,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CapacityFault
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CateProfile [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CausalForest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CausalPosterior [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CellContrastSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CellDispersion [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CellEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CellOrderingSpread [auto]
@@ -11204,6 +11234,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InferenceSpec
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InterferenceEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IntervalConstruction [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IntervalEstimator [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IntervalRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IpwTarget [auto]
@@ -15134,6 +15165,7 @@ pub field antecedent_estimate::SmoothedDoseInput::sampling: antecedent_estimate:
 pub field antecedent_estimate::SmoothedDoseInput::sampling_weights: core::option::Option<alloc::vec::Vec<f64>>
 pub field antecedent_estimate::SmoothedDoseInput::serial_lag: core::option::Option<u32>
 pub field antecedent_estimate::SmoothedDoseInput::source: alloc::vec::Vec<bool>
+pub field antecedent_estimate::SmoothedDoseIntervalRun::failure_reasons: alloc::vec::Vec<(u32, alloc::string::String)>
 pub field antecedent_estimate::SmoothedDoseIntervalRun::failures: u32
 pub field antecedent_estimate::SmoothedDoseIntervalRun::intervals: alloc::vec::Vec<core::option::Option<(f64, f64)>>
 pub field antecedent_estimate::SmoothedDoseIntervalRun::point: antecedent_estimate::SmoothedDoseEstimate
@@ -18811,6 +18843,7 @@ pub fn <antecedent_estimate::CausalForest>::fn with_source_cluster_ids(self, lab
 pub fn <antecedent_estimate::CausalPosterior>::fn effect_column(&self) -> core::option::Option<usize>
 pub fn <antecedent_estimate::CausalPosterior>::fn probability_below(&self, threshold: f64) -> core::result::Result<f64, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CausalPosterior>::fn with_preparation(self, preparation: core::option::Option<alloc::sync::Arc<antecedent_estimate::PreparationSummary>>) -> Self
+pub fn <antecedent_estimate::CellContrastSpec>::fn parse(spec: &str) -> core::result::Result<Self, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CellCounts>::fn as_slice(&self) -> &[u64]
 pub fn <antecedent_estimate::CellCounts>::fn rows(&self) -> u64
 pub fn <antecedent_estimate::CellDispersion>::fn extend(&mut self, other: Self)
@@ -19097,10 +19130,12 @@ pub fn <antecedent_estimate::InferenceSpec>::const fn new(bootstrap_replicates: 
 pub fn <antecedent_estimate::InterferenceExposureProbabilities>::const fn active(&self) -> &antecedent_stats::interference::ExposureProbabilities
 pub fn <antecedent_estimate::InterferenceExposureProbabilities>::const fn baseline(&self) -> &antecedent_stats::interference::ExposureProbabilities
 pub fn <antecedent_estimate::InterferenceExposureProbabilities>::fn is_exact(&self) -> bool
+pub fn <antecedent_estimate::IntervalConstruction>::const fn is_formed_by_estimator(self, estimator: antecedent_estimate::IntervalEstimator) -> bool
 pub fn <antecedent_estimate::IntervalConstruction>::const fn name(self) -> &'static str
 pub fn <antecedent_estimate::IntervalConstruction>::const fn statement(self) -> &'static str
 pub fn <antecedent_estimate::IntervalConstruction>::fn from_name(name: &str) -> core::option::Option<Self>
-pub fn <antecedent_estimate::IntervalConstruction>::fn is_formed_by(self, estimator: &str) -> bool
+pub fn <antecedent_estimate::IntervalEstimator>::const fn name(self) -> &'static str
+pub fn <antecedent_estimate::IntervalEstimator>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_estimate::IntervalRequest>::fn rule(&self, replicates: u32) -> antecedent_estimate::adaptive_resample_waves::WaveStoppingRule
 pub fn <antecedent_estimate::IpwTarget>::fn from_population(pop: &antecedent_core::query::target::TargetPopulation) -> core::result::Result<Self, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::IpwTarget>::fn weight(self, t: f64, e: f64) -> f64
@@ -22076,6 +22111,7 @@ pub use antecedent_estimate::bayesian::LAPLACE_RANK_INTERVAL_BELOW_DRAWS = antec
 pub use antecedent_estimate::bayesian::MIN_CONTROLLED_DRAWS = antecedent_estimate::MIN_CONTROLLED_DRAWS
 pub use antecedent_estimate::bayesian::PosteriorFunctionalEvaluator = antecedent_estimate::PosteriorFunctionalEvaluator
 pub use antecedent_estimate::bayesian::PreparedBayesianProblem = antecedent_estimate::PreparedBayesianProblem
+pub use antecedent_estimate::cell_aipw::CellContrastSpec = antecedent_estimate::CellContrastSpec
 pub use antecedent_estimate::cell_aipw::CellSaturatedAipw = antecedent_estimate::CellSaturatedAipw
 pub use antecedent_estimate::cell_aipw::CellScoreSpec = antecedent_estimate::CellScoreSpec
 pub use antecedent_estimate::cell_aipw::ContinuousCellSpec = antecedent_estimate::ContinuousCellSpec
@@ -22501,6 +22537,9 @@ pub variant antecedent_estimate::CapacityFaultKind::OverCeiling { ceiling: u64, 
 pub variant antecedent_estimate::CapacityFaultKind::Shape
 pub variant antecedent_estimate::CapacityFaultKind::Singular
 pub variant antecedent_estimate::CapacityFaultKind::Source
+pub variant antecedent_estimate::CellContrastSpec::CellMinusControl
+pub variant antecedent_estimate::CellContrastSpec::Coefficients(alloc::vec::Vec<f64>)
+pub variant antecedent_estimate::CellContrastSpec::Interaction
 pub variant antecedent_estimate::CellStatus::Supported(antecedent_estimate::CellEstimate)
 pub variant antecedent_estimate::CellStatus::Unsupported(antecedent_estimate::CellRefusal)
 pub variant antecedent_estimate::CheckedAipwProcedure::CrossFittedLogisticOls
@@ -22575,6 +22614,10 @@ pub variant antecedent_estimate::IntervalConstruction::PopulationLinear
 pub variant antecedent_estimate::IntervalConstruction::PopulationLinearAtc
 pub variant antecedent_estimate::IntervalConstruction::PopulationLinearScore
 pub variant antecedent_estimate::IntervalConstruction::PopulationScore
+pub variant antecedent_estimate::IntervalEstimator::Aipw
+pub variant antecedent_estimate::IntervalEstimator::Dml
+pub variant antecedent_estimate::IntervalEstimator::DrLearner
+pub variant antecedent_estimate::IntervalEstimator::PropensityWeighting
 pub variant antecedent_estimate::IpwTarget::Atc
 pub variant antecedent_estimate::IpwTarget::Ate
 pub variant antecedent_estimate::IpwTarget::Att

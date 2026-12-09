@@ -2557,7 +2557,7 @@
    ],
    "digest": "1b970312a152ae35bc1dec4e93758b38205ff7d25ccf9f66c6c3653bb566364e",
    "id": "adaptive_inference.analysis_contract",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -2637,7 +2637,7 @@
    ],
    "digest": "e366f260908492d8420d59dfe0e7a16aed4048824fdda68ba54ca456d67f7a8e",
    "id": "adaptive_inference.procedure_matrix",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -7081,7 +7081,7 @@
    ],
    "digest": "5ae6796f99d5b703a84263ee2e8277a2dcd4f45b24c5be7d43b20cf56a6a8ef9",
    "id": "discovery.ci_screened_posterior",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -7934,7 +7934,7 @@
    ],
    "digest": "6b5edc94498be7e50c237b502029a044367446786252ca5b6bade70d018cf4ce",
    "id": "estimate.aipw",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior branch (outcome_prior set: the prior-regularized per-arm outcome regression of the cross-fitted ATE, delegated to the DML prior route), whose configuration guard and dispatch are read here only to establish that with the prior unset the reviewed routes run unchanged and that every other route refuses a set prior",
     "not covered by the method review: the bootstrap, penalised propensities, cluster-DML, sampling weights, custom targets, or the cluster, multiway and HAC kinds"
@@ -8125,7 +8125,7 @@
    ],
    "digest": "cd7a05de018bef0596a21676b2febb41e15cbc30a9b0cf6ea55d70bce5efa73a",
    "id": "estimate.bayesian_basis_gcomp",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the refusal paths for unsupported populations and non-binary treatment (pinned by the crate's existing tests), the known-variance basis regression in bayesian_basis_regression"
    ],
@@ -8412,7 +8412,7 @@
    ],
    "digest": "4f0562f95472cb3c309c5afc208993fee20808a4c9f0c993cff67686470599c6",
    "id": "estimate.bayesian_rd",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the choice of bandwidth, fuzzy designs, kernel weighting, bias correction or coverage of the interval"
    ],
@@ -8828,7 +8828,7 @@
    ],
    "digest": "900461dd5e683e12a9d5e4915b9f9750b2d64d13fecab599f25fd819f0267eb3",
    "id": "estimate.dml",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior (outcome_prior set: a prior-regularized per-arm outcome regression replacing the linear outcome learner), whose scope guard is read here only to establish that with the prior unset the reviewed route runs unchanged and that the partially linear score, whole-cluster folds and caller-supplied learner factories refuse a set prior",
     "not covered by the method review: the choice or tuning of a flexible learner, sampling weights, cluster-DML, the population interval, or the score table beyond its fold ids"
@@ -8862,7 +8862,7 @@
    ],
    "digest": "9892ae578a9e7e49e91c7988df93ab7f498e26208b7f27124362445e9e494242",
    "id": "estimate.dr.learner",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a penalised or nonlinear final stage, the cluster-DML publication, the population interval, or the weighted HC0 sandwich beyond the replication identity"
    ],
@@ -9343,7 +9343,7 @@
    ],
    "digest": "ee2e8a994e38f36950938515e9c49404daaa12fb6fecc2292f3050f3177feacf",
    "id": "estimate.history_outcome_model",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the history-matched contrast (estimate"
    ],
@@ -10521,7 +10521,7 @@
    ],
    "digest": "97290f05304ae914f2bdbf2c7a9f5b5c4d118fd4b20a8edcbc1d655c30265838",
    "id": "estimate.randomized.fixed_cuped_ht_itt",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: cuped_ht_effect (the pooled same-sample slope entry used by the Python experiment function), the Bayesian form or any coverage"
    ],
@@ -10673,7 +10673,7 @@
    ],
    "digest": "238d3501c6292bdc3c1e149ecd5247d030872817320f2553646878eb8eec877d",
    "id": "estimate.randomized_ipow_modular",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12210,7 +12210,7 @@
    ],
    "digest": "ef6c493ecb23ed15f7668f358e1cd3738c42cd9ce2c47ffda646c04290aad4b6",
    "id": "identify.temporal_backdoor",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of estimation, of general ID itself, or of the temporal IV unfolding that reuses the same window helper"
    ],
@@ -12266,7 +12266,7 @@
    ],
    "digest": "adfc094d26e00dd21047dfd9b9271f5303745f09f2e3bcfe936d4c0a651df6af",
    "id": "identify.transport_sid",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the finite-catalog search (a separate sound-incomplete contract), of the completeness theorem, of the Python surface, or of continuous variables"
    ],
@@ -12422,7 +12422,7 @@
    ],
    "digest": "3236968cab079e3c1a721a66c1e69c240d7ac2a61af4aedd6242f2a8691f9dd4",
    "id": "joint_law.composed_spread_and_exceedance",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the interval constructions' coverage or the contract rule's pairing refusals"
    ],
@@ -12740,7 +12740,7 @@
    ],
    "digest": "5930436f5cb13fdf84510c262e4935048b2f64ee805c0d204448aa8193c713a5",
    "id": "planning.design_ranking_evaluation",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the canonical encoding and digest, the graded replay of externally attested laws and decision values, the rank and search receipts, the cost mapping, or the corruption and version handling, which the existing hand-constant tests cover"
    ],
@@ -12964,7 +12964,7 @@
    ],
    "digest": "b276e7a30d9829b557353294c17aa0090adc7740b7fb1cf9cad70dd7232e1370",
    "id": "predictive_assessment.causal_validity",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },

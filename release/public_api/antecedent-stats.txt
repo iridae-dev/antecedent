@@ -1,6 +1,10 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::MAX_CLUSTER_DIMENSIONS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::MAX_EXPRESSION_TERMS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::MAX_MULTIWAY_WORK: u64
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::joint_law::MAX_COMPONENTS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_stats::synthesis::MAX_STUDIES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_stats::synthesis::MAX_TAU_SUPPORT: usize
 #[deprecated(since = "3.1.0")] pub fn <antecedent_stats::adaptive_inference::EstimatorLaw>::fn probability_at_most(&self, x: f64) -> f64
@@ -360,6 +364,7 @@ impl core::clone::Clone for antecedent_stats::longitudinal_policy::LongitudinalS
 impl core::clone::Clone for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast
 impl core::clone::Clone for antecedent_stats::longitudinal_regime::RegimeKernelError
 impl core::clone::Clone for antecedent_stats::longitudinal_regime::RegimeValueSummary
+impl core::clone::Clone for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds
 impl core::clone::Clone for antecedent_stats::measurement_error::BinaryErrorRates
 impl core::clone::Clone for antecedent_stats::measurement_error::CombinedImputations
 impl core::clone::Clone for antecedent_stats::measurement_error::ConfusionMatrix
@@ -711,6 +716,7 @@ impl core::cmp::PartialEq for antecedent_stats::longitudinal_policy::Longitudina
 impl core::cmp::PartialEq for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast
 impl core::cmp::PartialEq for antecedent_stats::longitudinal_regime::RegimeKernelError
 impl core::cmp::PartialEq for antecedent_stats::longitudinal_regime::RegimeValueSummary
+impl core::cmp::PartialEq for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds
 impl core::cmp::PartialEq for antecedent_stats::measurement_error::BinaryErrorRates
 impl core::cmp::PartialEq for antecedent_stats::measurement_error::CombinedImputations
 impl core::cmp::PartialEq for antecedent_stats::measurement_error::ConfusionMatrix
@@ -1111,6 +1117,7 @@ impl core::fmt::Debug for antecedent_stats::longitudinal_policy::LongitudinalSch
 impl core::fmt::Debug for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast
 impl core::fmt::Debug for antecedent_stats::longitudinal_regime::RegimeKernelError
 impl core::fmt::Debug for antecedent_stats::longitudinal_regime::RegimeValueSummary
+impl core::fmt::Debug for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds
 impl core::fmt::Debug for antecedent_stats::measurement_error::BinaryErrorRates
 impl core::fmt::Debug for antecedent_stats::measurement_error::CombinedImputations
 impl core::fmt::Debug for antecedent_stats::measurement_error::ConfusionMatrix
@@ -1338,6 +1345,7 @@ impl core::marker::Copy for antecedent_stats::linear_program::ConstraintSense
 impl core::marker::Copy for antecedent_stats::linear_program::LpOptions
 impl core::marker::Copy for antecedent_stats::longitudinal_regime::RegimeKernelError
 impl core::marker::Copy for antecedent_stats::longitudinal_regime::RegimeValueSummary
+impl core::marker::Copy for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds
 impl core::marker::Copy for antecedent_stats::measurement_error::BinaryErrorRates
 impl core::marker::Copy for antecedent_stats::measurement_error::CorrectedExposureAssociation
 impl core::marker::Copy for antecedent_stats::measurement_error::CorrectedProportion
@@ -1637,6 +1645,7 @@ impl core::marker::Freeze for antecedent_stats::longitudinal_policy::Longitudina
 impl core::marker::Freeze for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast [auto]
 impl core::marker::Freeze for antecedent_stats::longitudinal_regime::RegimeKernelError [auto]
 impl core::marker::Freeze for antecedent_stats::longitudinal_regime::RegimeValueSummary [auto]
+impl core::marker::Freeze for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds [auto]
 impl core::marker::Freeze for antecedent_stats::measurement_error::BinaryErrorRates [auto]
 impl core::marker::Freeze for antecedent_stats::measurement_error::CombinedImputations [auto]
 impl core::marker::Freeze for antecedent_stats::measurement_error::ConfusionMatrix [auto]
@@ -1973,6 +1982,7 @@ impl core::marker::Send for antecedent_stats::longitudinal_policy::LongitudinalS
 impl core::marker::Send for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast [auto]
 impl core::marker::Send for antecedent_stats::longitudinal_regime::RegimeKernelError [auto]
 impl core::marker::Send for antecedent_stats::longitudinal_regime::RegimeValueSummary [auto]
+impl core::marker::Send for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds [auto]
 impl core::marker::Send for antecedent_stats::measurement_error::BinaryErrorRates [auto]
 impl core::marker::Send for antecedent_stats::measurement_error::CombinedImputations [auto]
 impl core::marker::Send for antecedent_stats::measurement_error::ConfusionMatrix [auto]
@@ -2260,6 +2270,7 @@ impl core::marker::StructuralPartialEq for antecedent_stats::longitudinal_policy
 impl core::marker::StructuralPartialEq for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast
 impl core::marker::StructuralPartialEq for antecedent_stats::longitudinal_regime::RegimeKernelError
 impl core::marker::StructuralPartialEq for antecedent_stats::longitudinal_regime::RegimeValueSummary
+impl core::marker::StructuralPartialEq for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds
 impl core::marker::StructuralPartialEq for antecedent_stats::measurement_error::BinaryErrorRates
 impl core::marker::StructuralPartialEq for antecedent_stats::measurement_error::CombinedImputations
 impl core::marker::StructuralPartialEq for antecedent_stats::measurement_error::ConfusionMatrix
@@ -2595,6 +2606,7 @@ impl core::marker::Sync for antecedent_stats::longitudinal_policy::LongitudinalS
 impl core::marker::Sync for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast [auto]
 impl core::marker::Sync for antecedent_stats::longitudinal_regime::RegimeKernelError [auto]
 impl core::marker::Sync for antecedent_stats::longitudinal_regime::RegimeValueSummary [auto]
+impl core::marker::Sync for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds [auto]
 impl core::marker::Sync for antecedent_stats::measurement_error::BinaryErrorRates [auto]
 impl core::marker::Sync for antecedent_stats::measurement_error::CombinedImputations [auto]
 impl core::marker::Sync for antecedent_stats::measurement_error::ConfusionMatrix [auto]
@@ -2931,6 +2943,7 @@ impl core::marker::Unpin for antecedent_stats::longitudinal_policy::Longitudinal
 impl core::marker::Unpin for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast [auto]
 impl core::marker::Unpin for antecedent_stats::longitudinal_regime::RegimeKernelError [auto]
 impl core::marker::Unpin for antecedent_stats::longitudinal_regime::RegimeValueSummary [auto]
+impl core::marker::Unpin for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds [auto]
 impl core::marker::Unpin for antecedent_stats::measurement_error::BinaryErrorRates [auto]
 impl core::marker::Unpin for antecedent_stats::measurement_error::CombinedImputations [auto]
 impl core::marker::Unpin for antecedent_stats::measurement_error::ConfusionMatrix [auto]
@@ -3267,6 +3280,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::longitudinal_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::longitudinal_regime::RegimeKernelError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::longitudinal_regime::RegimeValueSummary [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::measurement_error::BinaryErrorRates [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::measurement_error::CombinedImputations [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::measurement_error::ConfusionMatrix [auto]
@@ -3602,6 +3616,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::longitudinal_pol
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::longitudinal_policy::LongitudinalScheduleContrast [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::longitudinal_regime::RegimeKernelError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::longitudinal_regime::RegimeValueSummary [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::longitudinal_regime::SequentialDrSupportBounds [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::measurement_error::BinaryErrorRates [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::measurement_error::CombinedImputations [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::measurement_error::ConfusionMatrix [auto]
@@ -3913,9 +3928,6 @@ pub const antecedent_stats::DEPENDENCE_ENVELOPE_LABEL: &str
 pub const antecedent_stats::DRAW_EXCHANGEABLE_RANK_CONSTRUCTION: &str
 pub const antecedent_stats::DRAW_INTERPOLATED_CONSTRUCTION: &str
 pub const antecedent_stats::GPDC_NYSTROM_MAX_INDUCING_POINTS: usize
-pub const antecedent_stats::MAX_CLUSTER_DIMENSIONS: usize
-pub const antecedent_stats::MAX_EXPRESSION_TERMS: usize
-pub const antecedent_stats::MAX_MULTIWAY_WORK: u64
 pub const antecedent_stats::MIXTURE_EQUAL_TAIL_CONSTRUCTION: &str
 pub const antecedent_stats::NORMAL_APPROXIMATION_CONSTRUCTION: &str
 pub const antecedent_stats::SOBOL_DIMENSIONS: usize
@@ -3970,7 +3982,6 @@ pub const antecedent_stats::adaptive_inference::participant_posterior::MAX_RESPO
 pub const antecedent_stats::continuous_error::DEFAULT_SIMEX_LAMBDAS: [f64; 4]
 pub const antecedent_stats::continuous_error::DEFAULT_SIMEX_REPLICATES: u32
 pub const antecedent_stats::interference::EXPOSURE_PROBABILITY_MAX_WORK: u64
-pub const antecedent_stats::joint_law::MAX_COMPONENTS: usize
 pub const antecedent_stats::joint_law::MAX_LATTICE_CHECKS: usize
 pub const antecedent_stats::joint_law::MAX_MARGINAL_ATOMS: usize
 pub const antecedent_stats::measurement_error::MAX_LATENT_CATEGORIES: usize
@@ -3989,9 +4000,12 @@ pub const antecedent_stats::survival::DELAYED_ENTRY_BAND_MIN_RISK_SET: usize
 pub const antecedent_stats::survival::STRATIFIED_CENSORING_BAND: &str
 pub const antecedent_stats::survival::STRATIFIED_CENSORING_PROVENANCE: &str
 pub const antecedent_stats::survival::SURVIVAL_BAND_MIN_REPLICATES: u32
+pub const antecedent_stats::survival::SURVIVAL_BOOTSTRAP_LOSS_DIVISOR: u32
+pub const antecedent_stats::survival::SURVIVAL_POINTWISE_MIN_REPLICATES: u32
 pub const antecedent_stats::synthesis_transport::MAX_TRANSPORTED_SUMMARIES: usize
 pub const fn antecedent_stats::longitudinal_policy::longitudinal_schedule_code(first: bool, second: bool) -> u8
 pub const fn antecedent_stats::survival::delayed_entry_band_min_arm(fixed_known_censoring: bool) -> usize
+pub const fn antecedent_stats::survival::survival_bootstrap_loss_ok(ok: u32, requested: u32) -> bool
 pub enum antecedent_stats::BetweenStudyMethod
 pub enum antecedent_stats::Coefficient
 pub enum antecedent_stats::Combine
@@ -4917,6 +4931,11 @@ pub field antecedent_stats::longitudinal_regime::RegimeValueSummary::value: f64
 pub field antecedent_stats::longitudinal_regime::SequentialDrInputs::actions: &'a [bool]
 pub field antecedent_stats::longitudinal_regime::SequentialDrInputs::observation_history: &'a [bool]
 pub field antecedent_stats::longitudinal_regime::SequentialDrInputs::q_predictions: &'a [f64]
+pub field antecedent_stats::longitudinal_regime::SequentialDrSupportBounds::min_action_probability: f64
+pub field antecedent_stats::longitudinal_regime::SequentialDrSupportBounds::min_censoring_probability: f64
+pub field antecedent_stats::longitudinal_regime::SequentialDrSupportBounds::min_matching_subjects: usize
+pub field antecedent_stats::longitudinal_regime::SequentialDrSupportBounds::min_observed_subjects: usize
+pub field antecedent_stats::longitudinal_regime::SequentialDrSupportBounds::min_subjects: usize
 pub field antecedent_stats::longitudinal_regime::SubjectHistories::censoring_probability: &'a [f64]
 pub field antecedent_stats::longitudinal_regime::SubjectHistories::minimum_probability: f64
 pub field antecedent_stats::longitudinal_regime::SubjectHistories::outcome_observed: &'a [bool]
@@ -5498,6 +5517,8 @@ pub fn <antecedent_stats::linear_program::LpError>::fn detail(&self) -> &'static
 pub fn <antecedent_stats::longitudinal_regime::RegimeKernelError>::const fn message(self) -> &'static str
 pub fn <antecedent_stats::longitudinal_regime::RegimeKernelError>::const fn route(self) -> core::option::Option<antecedent_core::diagnostic::RouteNativeDiagnostic>
 pub fn <antecedent_stats::longitudinal_regime::RegimeKernelError>::fn from_message(message: &'static str) -> Self
+pub fn <antecedent_stats::longitudinal_regime::SequentialDrSupportBounds>::const fn for_periods(periods: usize) -> core::option::Option<Self>
+pub fn <antecedent_stats::longitudinal_regime::SequentialDrSupportBounds>::fn met(&self, subjects: usize, observed_subjects: usize, observed_matching_subjects: usize, minimum_action_probability: f64, minimum_censoring_probability: f64) -> bool
 pub fn <antecedent_stats::measurement_error::BinaryErrorRates>::fn from_validation_counts(true_positive: u64, false_negative: u64, true_negative: u64, false_positive: u64) -> core::result::Result<Self, antecedent_stats::measurement_error::MeasurementErrorError>
 pub fn <antecedent_stats::measurement_error::BinaryErrorRates>::fn new(sensitivity: f64, specificity: f64, sensitivity_variance: f64, specificity_variance: f64) -> core::result::Result<Self, antecedent_stats::measurement_error::MeasurementErrorError>
 pub fn <antecedent_stats::measurement_error::BinaryErrorRates>::fn youden(&self) -> f64
@@ -5792,6 +5813,7 @@ pub fn antecedent_stats::longitudinal_regime::four_period_sequential_dr_support(
 pub fn antecedent_stats::longitudinal_regime::g_formula_fixed_q_pointwise_interval_95(summary: &antecedent_stats::longitudinal_regime::RegimeValueSummary, predictions: &[f64], subjects: usize, periods: usize) -> core::option::Option<(f64, [f64; 2])>
 pub fn antecedent_stats::longitudinal_regime::ipw_pointwise_interval_95(summary: &antecedent_stats::longitudinal_regime::RegimeValueSummary, subjects: usize) -> core::option::Option<[f64; 2]>
 pub fn antecedent_stats::longitudinal_regime::sequential_dr_pointwise_interval_95(summary: &antecedent_stats::longitudinal_regime::RegimeValueSummary, scores: &[f64], periods: usize, observed_subjects: usize, observed_matching_subjects: usize) -> core::option::Option<(f64, [f64; 2])>
+pub fn antecedent_stats::longitudinal_regime::sequential_dr_pointwise_interval_95_within(summary: &antecedent_stats::longitudinal_regime::RegimeValueSummary, scores: &[f64], bounds: core::option::Option<antecedent_stats::longitudinal_regime::SequentialDrSupportBounds>, observed_subjects: usize, observed_matching_subjects: usize) -> core::option::Option<(f64, [f64; 2])>
 pub fn antecedent_stats::mad_sigma(values: &[f64]) -> core::option::Option<f64>
 pub fn antecedent_stats::matching::nearest_euclidean_scalar(query: &[f64], donors_rowmajor: &[f64], n_donors: usize, dim: usize) -> core::option::Option<(usize, f64)>
 pub fn antecedent_stats::measurement_error::combine_imputations_linear(y: &[f64], draws: &[f64], draw_count: usize, covariates: &[f64], covariate_count: usize) -> core::result::Result<antecedent_stats::measurement_error::CombinedImputations, antecedent_stats::measurement_error::MeasurementErrorError>
@@ -6192,6 +6214,7 @@ pub struct antecedent_stats::longitudinal_regime::RegimeKernelError
 pub struct antecedent_stats::longitudinal_regime::RegimeKernelError has private fields
 pub struct antecedent_stats::longitudinal_regime::RegimeValueSummary
 pub struct antecedent_stats::longitudinal_regime::SequentialDrInputs<'a>
+pub struct antecedent_stats::longitudinal_regime::SequentialDrSupportBounds
 pub struct antecedent_stats::longitudinal_regime::SubjectHistories<'a>
 pub struct antecedent_stats::measurement_error::BinaryErrorRates
 pub struct antecedent_stats::measurement_error::CombinedImputations
@@ -6973,6 +6996,7 @@ pub variant antecedent_stats::StatsError::Route { message: &'static str, diagnos
 pub variant antecedent_stats::StatsError::Search { stop: &'static str, summary: alloc::string::String, receipt: alloc::boxed::Box<antecedent_core::search::SearchReceipt> }
 pub variant antecedent_stats::StatsError::Shape { message: &'static str }
 pub variant antecedent_stats::StatsError::SingularLocalDesign { order: usize }
+pub variant antecedent_stats::StatsError::UndefinedPartialCorrelation
 pub variant antecedent_stats::StatsError::Unsupported { message: &'static str }
 pub variant antecedent_stats::StatsError::WorkLimit { message: &'static str, required_work: u64, limit_work: u64 }
 pub variant antecedent_stats::SynthesisError::InvalidCorrelationRange(&'static str)

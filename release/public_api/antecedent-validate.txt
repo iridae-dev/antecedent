@@ -1,6 +1,9 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_MEMORY_BYTES: u64
+#[deprecated(since = "3.1.0")] pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_OUTCOME_CATEGORIES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_PARENT_LEVELS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_validate::msm_sensitivity::MSM_MAX_GRID_POINTS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_validate::msm_sensitivity::MSM_MAX_LAW_CELLS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_validate::msm_sensitivity::MSM_MAX_OUTCOME_ATOMS: usize
@@ -2474,10 +2477,7 @@ pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MA
 pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_DEPTH: usize
 pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_FACTORS: usize
 pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_FRONTIER_POINTS: usize
-pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_MEMORY_BYTES: u64
 pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_OPERATIONS: usize
-pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_OUTCOME_CATEGORIES: usize
-pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_PARENT_LEVELS: usize
 pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_TOLERANCE: f64
 pub const antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MIN_TOLERANCE: f64
 pub const antecedent_validate::mnar_sensitivity::MNAR_ASSIGNMENT_ASSUMPTION_ID: &str
@@ -4067,13 +4067,13 @@ pub trait antecedent_validate::common::EffectRefit: core::fmt::Debug
 pub trait fn fn antecedent_validate::CustomEffectValidator::name(&self) -> &str
 pub trait fn fn antecedent_validate::CustomEffectValidator::validate(&self, problem: &antecedent_validate::RefutationProblem<'_>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::RefutationReport, antecedent_validate::ValidationError>
 pub trait fn fn antecedent_validate::TargetRefit::independent_resampling_units(&self) -> core::option::Option<usize> {default}
-pub trait fn fn antecedent_validate::TargetRefit::native_check(&self, kind: antecedent_validate::TargetRefuterKind, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::TargetRefutationReport, antecedent_validate::target_native::TargetRefitError> {default}
+pub trait fn fn antecedent_validate::TargetRefit::native_check(&self, kind: antecedent_validate::TargetRefuterKind, _ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::TargetRefutationReport, antecedent_validate::target_native::TargetRefitError> {default}
 pub trait fn fn antecedent_validate::TargetRefit::original(&self) -> &[f64]
 pub trait fn fn antecedent_validate::TargetRefit::refit(&self, perturbation: antecedent_validate::target_native::TargetPerturbation, rng: &mut antecedent_core::execution::rng::CausalRng, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_validate::target_native::TargetRefitError>
 pub trait fn fn antecedent_validate::TargetRefit::target(&self) -> &antecedent_validate::RefutationTarget
 pub trait fn fn antecedent_validate::Validator::prepare(&self, artifact: &A, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<<Self as antecedent_validate::Validator>::Prepared, antecedent_validate::ValidationError>
 pub trait fn fn antecedent_validate::Validator::validate(&self, prepared: &mut <Self as antecedent_validate::Validator>::Prepared, workspace: &mut antecedent_estimate::adjustment::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<<Self as antecedent_validate::Validator>::Report, antecedent_validate::ValidationError>
-pub trait fn fn antecedent_validate::common::EffectRefit::prepare_aligned(&self, data: &antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::option::Option<core::result::Result<antecedent_validate::common::AlignedRefit, antecedent_validate::ValidationError>> {default}
+pub trait fn fn antecedent_validate::common::EffectRefit::prepare_aligned(&self, _data: &antecedent_data::dataset::TabularData, _ctx: &antecedent_core::execution::context::ExecutionContext) -> core::option::Option<core::result::Result<antecedent_validate::common::AlignedRefit, antecedent_validate::ValidationError>> {default}
 pub trait fn fn antecedent_validate::common::EffectRefit::prepare_aligned_windows(&self, data: &antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::option::Option<core::result::Result<(antecedent_validate::common::AlignedRefit, core::option::Option<antecedent_validate::common::WindowCompleteness>), antecedent_validate::ValidationError>> {default}
 pub trait fn fn antecedent_validate::common::EffectRefit::refit(&self, data: &antecedent_data::dataset::TabularData, extra_contemporaneous: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::effect_estimate::EffectEstimate, antecedent_validate::ValidationError>
 pub trait fn fn antecedent_validate::common::EffectRefit::static_bootstrap_uses_witness_columns(&self) -> bool {default}

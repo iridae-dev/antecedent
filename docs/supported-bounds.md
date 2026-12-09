@@ -188,7 +188,6 @@ The table between the markers below is generated from the records. Prose outside
 | composition_verification.claim_revalidation | max_nodes | 512 | `crates/antecedent-contract/src/composition_verification/graph.rs` |
 | propagation_chain.joint_law_dependence_envelope | max_marginal_atoms | 100000 | `crates/antecedent-stats/src/joint_law.rs` |
 | propagation_chain.joint_law_dependence_envelope | max_lattice_checks | 4000000 | `crates/antecedent-stats/src/joint_law.rs` |
-| propagation_chain.joint_law_linear_moments | max_terms | 256 | `crates/antecedent-stats/src/joint_law.rs` |
 | propagation_chain.joint_law_aligned_functional | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | structural.cross_world_finite_execution | max_enumerated_joint_exogenous_states | 65536 | `crates/antecedent-counterfactual/src/selective/finite_scm.rs` |
 | temporal.cross_world_finite_scm_resume | max_enumerated_joint_exogenous_states | 65536 | `crates/antecedent-counterfactual/src/selective/finite_scm.rs` |

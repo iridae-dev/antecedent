@@ -1,6 +1,7 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const <antecedent_core::KernelPolicy>::SCALAR_BASELINE_ENV: &'static str
 #[deprecated(since = "3.1.0")] pub const antecedent_core::temporal::MAX_UNFOLDED_NODES: u32
 #[deprecated(since = "3.1.0")] pub fn <antecedent_core::recalc::StageIdentities>::fn set_representation(&mut self, input: &antecedent_core::recalc::RepresentationInput)
 #[doc(hidden)] pub fn <antecedent_core::CancellationToken>::fn child(&self) -> Self
@@ -54,6 +55,7 @@
 #[non_exhaustive] pub enum antecedent_core::ContrastIncoherence
 #[non_exhaustive] pub enum antecedent_core::CrossWorldPremise
 #[non_exhaustive] pub enum antecedent_core::DeclarationError
+#[non_exhaustive] pub enum antecedent_core::DeviceAccess
 #[non_exhaustive] pub enum antecedent_core::DiscoverFault
 #[non_exhaustive] pub enum antecedent_core::DoseGridFault
 #[non_exhaustive] pub enum antecedent_core::ExecutionRequestState
@@ -426,6 +428,7 @@ impl core::clone::Clone for antecedent_core::DerivativeWeighting
 impl core::clone::Clone for antecedent_core::DesignDependencyId
 impl core::clone::Clone for antecedent_core::DesignRules
 impl core::clone::Clone for antecedent_core::Determinism
+impl core::clone::Clone for antecedent_core::DeviceAccess
 impl core::clone::Clone for antecedent_core::DeviceName
 impl core::clone::Clone for antecedent_core::Diagnostic
 impl core::clone::Clone for antecedent_core::DiagnosticKind
@@ -995,6 +998,7 @@ impl core::cmp::Eq for antecedent_core::DerivativeScale
 impl core::cmp::Eq for antecedent_core::DesignDependencyId
 impl core::cmp::Eq for antecedent_core::DesignRules
 impl core::cmp::Eq for antecedent_core::Determinism
+impl core::cmp::Eq for antecedent_core::DeviceAccess
 impl core::cmp::Eq for antecedent_core::DeviceName
 impl core::cmp::Eq for antecedent_core::Diagnostic
 impl core::cmp::Eq for antecedent_core::DiagnosticKind
@@ -1529,6 +1533,7 @@ impl core::cmp::PartialEq for antecedent_core::DerivativeWeighting
 impl core::cmp::PartialEq for antecedent_core::DesignDependencyId
 impl core::cmp::PartialEq for antecedent_core::DesignRules
 impl core::cmp::PartialEq for antecedent_core::Determinism
+impl core::cmp::PartialEq for antecedent_core::DeviceAccess
 impl core::cmp::PartialEq for antecedent_core::DeviceName
 impl core::cmp::PartialEq for antecedent_core::Diagnostic
 impl core::cmp::PartialEq for antecedent_core::DiagnosticKind
@@ -2101,6 +2106,7 @@ impl core::default::Default for antecedent_core::CancellationPoints
 impl core::default::Default for antecedent_core::CancellationToken
 impl core::default::Default for antecedent_core::CapabilitySet
 impl core::default::Default for antecedent_core::CausalSchemaBuilder
+impl core::default::Default for antecedent_core::DeviceAccess
 impl core::default::Default for antecedent_core::DiagnosticSet
 impl core::default::Default for antecedent_core::DidAggregation
 impl core::default::Default for antecedent_core::DidBasePeriod
@@ -2310,6 +2316,7 @@ impl core::fmt::Debug for antecedent_core::DerivativeWeighting
 impl core::fmt::Debug for antecedent_core::DesignDependencyId
 impl core::fmt::Debug for antecedent_core::DesignRules
 impl core::fmt::Debug for antecedent_core::Determinism
+impl core::fmt::Debug for antecedent_core::DeviceAccess
 impl core::fmt::Debug for antecedent_core::DeviceName
 impl core::fmt::Debug for antecedent_core::Diagnostic
 impl core::fmt::Debug for antecedent_core::DiagnosticKind
@@ -3017,6 +3024,7 @@ impl core::hash::Hash for antecedent_core::DerivativeScale
 impl core::hash::Hash for antecedent_core::DesignDependencyId
 impl core::hash::Hash for antecedent_core::DesignRules
 impl core::hash::Hash for antecedent_core::Determinism
+impl core::hash::Hash for antecedent_core::DeviceAccess
 impl core::hash::Hash for antecedent_core::DeviceName
 impl core::hash::Hash for antecedent_core::DiagnosticKind
 impl core::hash::Hash for antecedent_core::DiagnosticScope
@@ -3331,6 +3339,7 @@ impl core::marker::Copy for antecedent_core::DerivativeScale
 impl core::marker::Copy for antecedent_core::DesignDependencyId
 impl core::marker::Copy for antecedent_core::DesignRules
 impl core::marker::Copy for antecedent_core::Determinism
+impl core::marker::Copy for antecedent_core::DeviceAccess
 impl core::marker::Copy for antecedent_core::DiagnosticKind
 impl core::marker::Copy for antecedent_core::DiagnosticScope
 impl core::marker::Copy for antecedent_core::DiagnosticSeverity
@@ -3680,6 +3689,7 @@ impl core::marker::Freeze for antecedent_core::DerivativeWeighting [auto]
 impl core::marker::Freeze for antecedent_core::DesignDependencyId [auto]
 impl core::marker::Freeze for antecedent_core::DesignRules [auto]
 impl core::marker::Freeze for antecedent_core::Determinism [auto]
+impl core::marker::Freeze for antecedent_core::DeviceAccess [auto]
 impl core::marker::Freeze for antecedent_core::DeviceName [auto]
 impl core::marker::Freeze for antecedent_core::Diagnostic [auto]
 impl core::marker::Freeze for antecedent_core::DiagnosticKind [auto]
@@ -4271,6 +4281,7 @@ impl core::marker::Send for antecedent_core::DerivativeWeighting [auto]
 impl core::marker::Send for antecedent_core::DesignDependencyId [auto]
 impl core::marker::Send for antecedent_core::DesignRules [auto]
 impl core::marker::Send for antecedent_core::Determinism [auto]
+impl core::marker::Send for antecedent_core::DeviceAccess [auto]
 impl core::marker::Send for antecedent_core::DeviceName [auto]
 impl core::marker::Send for antecedent_core::Diagnostic [auto]
 impl core::marker::Send for antecedent_core::DiagnosticKind [auto]
@@ -4860,6 +4871,7 @@ impl core::marker::StructuralPartialEq for antecedent_core::DerivativeWeighting
 impl core::marker::StructuralPartialEq for antecedent_core::DesignDependencyId
 impl core::marker::StructuralPartialEq for antecedent_core::DesignRules
 impl core::marker::StructuralPartialEq for antecedent_core::Determinism
+impl core::marker::StructuralPartialEq for antecedent_core::DeviceAccess
 impl core::marker::StructuralPartialEq for antecedent_core::DeviceName
 impl core::marker::StructuralPartialEq for antecedent_core::Diagnostic
 impl core::marker::StructuralPartialEq for antecedent_core::DiagnosticKind
@@ -5429,6 +5441,7 @@ impl core::marker::Sync for antecedent_core::DerivativeWeighting [auto]
 impl core::marker::Sync for antecedent_core::DesignDependencyId [auto]
 impl core::marker::Sync for antecedent_core::DesignRules [auto]
 impl core::marker::Sync for antecedent_core::Determinism [auto]
+impl core::marker::Sync for antecedent_core::DeviceAccess [auto]
 impl core::marker::Sync for antecedent_core::DeviceName [auto]
 impl core::marker::Sync for antecedent_core::Diagnostic [auto]
 impl core::marker::Sync for antecedent_core::DiagnosticKind [auto]
@@ -6025,6 +6038,7 @@ impl core::marker::Unpin for antecedent_core::DerivativeWeighting [auto]
 impl core::marker::Unpin for antecedent_core::DesignDependencyId [auto]
 impl core::marker::Unpin for antecedent_core::DesignRules [auto]
 impl core::marker::Unpin for antecedent_core::Determinism [auto]
+impl core::marker::Unpin for antecedent_core::DeviceAccess [auto]
 impl core::marker::Unpin for antecedent_core::DeviceName [auto]
 impl core::marker::Unpin for antecedent_core::Diagnostic [auto]
 impl core::marker::Unpin for antecedent_core::DiagnosticKind [auto]
@@ -6627,6 +6641,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::DerivativeWeig
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::DesignDependencyId [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::DesignRules [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::Determinism [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::DeviceAccess [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::DeviceName [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::Diagnostic [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::DiagnosticKind [auto]
@@ -7222,6 +7237,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_core::DerivativeWeighti
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::DesignDependencyId [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::DesignRules [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::Determinism [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::DeviceAccess [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::DeviceName [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::Diagnostic [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::DiagnosticKind [auto]
@@ -7793,6 +7809,8 @@ pub const <antecedent_core::CancellationPoints>::EMPTY: Self
 pub const <antecedent_core::DeclaredSamplingDesign>::ALL: [Self; 3]
 pub const <antecedent_core::DiagnosticScope>::ALL: [Self; 3]
 pub const <antecedent_core::ExecutionContext>::DEFAULT_COMPOSITION_WORK_LIMIT: u64
+pub const <antecedent_core::ExecutionContext>::DEFAULT_EVSI_EXACT_COMPOSITIONS: u64
+pub const <antecedent_core::ExecutionContext>::DEFAULT_EVSI_MONTE_CARLO_DRAWS: usize
 pub const <antecedent_core::ExecutionContext>::DEFAULT_EXACT_FIT_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_EXPOSURE_PROBABILITY_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_FIT_WORK_LIMIT: u64
@@ -7802,8 +7820,8 @@ pub const <antecedent_core::ExecutionContext>::DEFAULT_PULSE_EXTRAPOLATION_RANGE
 pub const <antecedent_core::IdentificationStatus>::ALL: [Self; 6]
 pub const <antecedent_core::IdentityDomain>::ALL: [antecedent_core::IdentityDomain; 15]
 pub const <antecedent_core::IntervalMethod>::ALL: [antecedent_core::IntervalMethod; 12]
-pub const <antecedent_core::KernelPolicy>::SCALAR_BASELINE_ENV: &'static str
 pub const <antecedent_core::Lag>::CONTEMPORANEOUS: Self
+pub const <antecedent_core::MechanismOverride>::ADDITIVE_SHIFT_FAMILY: &'static str
 pub const <antecedent_core::ProviderCapability>::ALL: [Self; 9]
 pub const <antecedent_core::RealizationKind>::ALL: [Self; 4]
 pub const <antecedent_core::StateVersion>::ZERO: Self
@@ -12540,6 +12558,7 @@ pub fn <antecedent_core::DesignRules>::const fn effective_sample_size(self) -> &
 pub fn <antecedent_core::DesignRules>::const fn resampling(self) -> antecedent_core::ResamplingRule
 pub fn <antecedent_core::DesignRules>::const fn splitting(self) -> antecedent_core::SplittingRule
 pub fn <antecedent_core::DesignRules>::const fn variance(self) -> antecedent_core::VarianceRule
+pub fn <antecedent_core::DeviceAccess>::const fn as_str(self) -> &'static str
 pub fn <antecedent_core::DeviceName>::fn as_str(&self) -> &str
 pub fn <antecedent_core::DeviceName>::fn new(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_core::Diagnostic>::fn new(code: impl core::convert::Into<alloc::sync::Arc<str>>, kind: antecedent_core::DiagnosticKind, severity: antecedent_core::DiagnosticSeverity, message: impl core::convert::Into<alloc::sync::Arc<str>>) -> Self
@@ -12628,6 +12647,7 @@ pub fn <antecedent_core::EvidenceRegime>::fn satisfies(&self, need: &antecedent_
 pub fn <antecedent_core::EvidenceRegime>::fn supplies_population_law(&self) -> bool
 pub fn <antecedent_core::EvidenceRegime>::fn try_new(id: antecedent_core::RegimeId, kind: antecedent_core::RegimeKind, evidence_kind: antecedent_core::EvidenceKind, interventions: impl core::convert::Into<alloc::sync::Arc<[antecedent_core::VariableId]>>, intervention_values: impl core::convert::Into<alloc::sync::Arc<[antecedent_core::InterventionAssignment]>>, measured: impl core::convert::Into<alloc::sync::Arc<[antecedent_core::VariableId]>>, population: impl core::convert::Into<alloc::sync::Arc<str>>, distribution: antecedent_core::DistributionAvailability) -> core::result::Result<Self, antecedent_core::QueryError>
 pub fn <antecedent_core::EvidenceRegime>::fn validate_descriptor(&self) -> core::result::Result<(), antecedent_core::QueryError>
+pub fn <antecedent_core::ExecutionContext>::const fn device_access(&self) -> antecedent_core::DeviceAccess
 pub fn <antecedent_core::ExecutionContext>::const fn imputation_bootstrap(&self) -> core::option::Option<u32>
 pub fn <antecedent_core::ExecutionContext>::const fn lowered_dispatch(&self) -> core::option::Option<antecedent_core::SemanticDigest>
 pub fn <antecedent_core::ExecutionContext>::const fn point_only(&self) -> bool
@@ -12639,6 +12659,8 @@ pub fn <antecedent_core::ExecutionContext>::fn admission(&self) -> antecedent_co
 pub fn <antecedent_core::ExecutionContext>::fn admit_index_bytes(&self, work_items: usize, per_worker_bytes: u64) -> core::result::Result<antecedent_core::ScratchLease, antecedent_core::ScratchRefusal>
 pub fn <antecedent_core::ExecutionContext>::fn admit_scratch(&self, work_items: usize, per_worker_bytes: u64) -> core::result::Result<antecedent_core::ScratchLease, antecedent_core::ScratchRefusal>
 pub fn <antecedent_core::ExecutionContext>::fn composition_work_limit(&self) -> u64
+pub fn <antecedent_core::ExecutionContext>::fn evsi_exact_compositions(&self) -> u64
+pub fn <antecedent_core::ExecutionContext>::fn evsi_monte_carlo_draws(&self) -> usize
 pub fn <antecedent_core::ExecutionContext>::fn exact_fit_work_limit(&self) -> u64
 pub fn <antecedent_core::ExecutionContext>::fn exposure_probability_work_limit(&self) -> u64
 pub fn <antecedent_core::ExecutionContext>::fn fit_work_limit(&self) -> u64
@@ -12664,6 +12686,9 @@ pub fn <antecedent_core::ExecutionContext>::fn try_map_indexed<T, E, F>(&self, n
 pub fn <antecedent_core::ExecutionContext>::fn try_map_indexed_with_scratch<T, S, E, F>(&self, n: usize, make_scratch: impl core::ops::function::Fn() -> S + core::marker::Sync, f: F) -> core::result::Result<alloc::vec::Vec<T>, antecedent_core::execution::MapExecutionError<E>> where E: core::marker::Send, F: core::ops::function::Fn(usize, &Self, &mut S) -> core::result::Result<T, E> + core::marker::Sync, S: core::marker::Send, T: core::marker::Send
 pub fn <antecedent_core::ExecutionContext>::fn with_admission(self, pool: antecedent_core::execution::AdmissionPool) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_composition_work_limit(&self, limit: u64) -> Self
+pub fn <antecedent_core::ExecutionContext>::fn with_device_access(&self, access: antecedent_core::DeviceAccess) -> Self
+pub fn <antecedent_core::ExecutionContext>::fn with_evsi_exact_compositions(&self, compositions: u64) -> Self
+pub fn <antecedent_core::ExecutionContext>::fn with_evsi_monte_carlo_draws(&self, draws: usize) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_exact_fit_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_exposure_probability_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_fit_work_limit(&self, limit: u64) -> Self
@@ -12777,8 +12802,8 @@ pub fn <antecedent_core::IvBoundsQuery>::const fn with_weight(self, weight: ante
 pub fn <antecedent_core::IvBoundsQuery>::fn validate(&self) -> core::result::Result<(), antecedent_core::QueryError>
 pub fn <antecedent_core::KernelPolicy>::const fn arch_simd_effective(&self) -> bool
 pub fn <antecedent_core::KernelPolicy>::const fn default_policy() -> Self
+pub fn <antecedent_core::KernelPolicy>::const fn production_policy() -> Self
 pub fn <antecedent_core::KernelPolicy>::const fn scalar_only() -> Self
-pub fn <antecedent_core::KernelPolicy>::fn production_policy() -> Self
 pub fn <antecedent_core::Lag>::const fn as_usize(self) -> usize
 pub fn <antecedent_core::Lag>::const fn from_raw(raw: u32) -> Self
 pub fn <antecedent_core::Lag>::const fn historical(steps: core::num::nonzero::NonZeroU32) -> Self
@@ -12799,7 +12824,9 @@ pub fn <antecedent_core::MechanismChangeQuery>::fn new(targets: impl core::conve
 pub fn <antecedent_core::MechanismChangeQuery>::fn validate(&self) -> core::result::Result<(), antecedent_core::QueryError>
 pub fn <antecedent_core::MechanismChangeQuery>::fn with_change_prior(self, prior: f64) -> Self
 pub fn <antecedent_core::MechanismOverride>::fn additive_shift(delta: f64) -> Self
+pub fn <antecedent_core::MechanismOverride>::fn as_additive_shift(&self) -> core::option::Option<f64>
 pub fn <antecedent_core::MechanismOverride>::fn constant(value: f64) -> Self
+pub fn <antecedent_core::MechanismOverride>::fn is_additive_shift(&self) -> bool
 pub fn <antecedent_core::MechanismOverride>::fn multiplicative(factor: f64) -> Self
 pub fn <antecedent_core::MechanismOverride>::fn named(family_id: impl core::convert::Into<alloc::sync::Arc<str>>, parameters: impl core::convert::Into<alloc::sync::Arc<[f64]>>) -> Self
 pub fn <antecedent_core::MechanismOverride>::fn truncated_shift(delta: f64, lower: f64, upper: f64) -> Self
@@ -14844,6 +14871,7 @@ pub use antecedent_core::execution::CancellationToken = antecedent_core::Cancell
 pub use antecedent_core::execution::CausalRng = antecedent_core::CausalRng
 pub use antecedent_core::execution::DEFAULT_USER_THREAD_CAP = antecedent_core::DEFAULT_USER_THREAD_CAP
 pub use antecedent_core::execution::Determinism = antecedent_core::Determinism
+pub use antecedent_core::execution::DeviceAccess = antecedent_core::DeviceAccess
 pub use antecedent_core::execution::ExecutionContext = antecedent_core::ExecutionContext
 pub use antecedent_core::execution::ExecutionReceipt = antecedent_core::ExecutionReceipt
 pub use antecedent_core::execution::ExecutionRequestState = antecedent_core::ExecutionRequestState
@@ -15529,6 +15557,8 @@ pub variant antecedent_core::DerivativeWeighting::Observed
 pub variant antecedent_core::DerivativeWeighting::Uniform { lower: f64, upper: f64 }
 pub variant antecedent_core::Determinism::PreferFast
 pub variant antecedent_core::Determinism::Strict
+pub variant antecedent_core::DeviceAccess::Auto
+pub variant antecedent_core::DeviceAccess::CpuOnly
 pub variant antecedent_core::DiagnosticKind::Execution
 pub variant antecedent_core::DiagnosticKind::Scientific
 pub variant antecedent_core::DiagnosticKind::Support

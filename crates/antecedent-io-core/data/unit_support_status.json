@@ -8023,11 +8023,11 @@
     "capability:propagation_chain.decision_draws_ranking": "flagged",
     "capability:propagation_chain.decision_functional_value": "flagged",
     "capability:propagation_chain.decision_functionals_bayesian": "flagged",
-    "capability:propagation_chain.decision_reliability_assessment": "flagged",
-    "capability:propagation_chain.decision_reliability_derivation": "flagged",
-    "capability:propagation_chain.decision_reliability_optimality_confidence_set": "flagged",
+    "capability:propagation_chain.decision_reliability_assessment": "owed",
+    "capability:propagation_chain.decision_reliability_derivation": "owed",
+    "capability:propagation_chain.decision_reliability_optimality_confidence_set": "owed",
     "capability:propagation_chain.decision_reliability_ranking_probability_interval": "flagged",
-    "capability:propagation_chain.decision_reliability_selection_corrected_interval": "flagged",
+    "capability:propagation_chain.decision_reliability_selection_corrected_interval": "owed",
     "capability:propagation_chain.decision_robust_verdicts": "flagged",
     "capability:propagation_chain.decision_scenario_claims": "flagged",
     "capability:propagation_chain.decision_structural_policy": "flagged",
@@ -9942,10 +9942,10 @@
     "matrix:InterventionResponse/Cpdag/accepted/Frequentist/none": "owed",
     "matrix:InterventionResponse/Cpdag/explicit/Bayesian/cheap": "owed",
     "matrix:InterventionResponse/Cpdag/explicit/Bayesian/full": "owed",
-    "matrix:InterventionResponse/Cpdag/explicit/Bayesian/none": "flagged",
+    "matrix:InterventionResponse/Cpdag/explicit/Bayesian/none": "owed",
     "matrix:InterventionResponse/Cpdag/explicit/Frequentist/cheap": "owed",
     "matrix:InterventionResponse/Cpdag/explicit/Frequentist/full": "owed",
-    "matrix:InterventionResponse/Cpdag/explicit/Frequentist/none": "flagged",
+    "matrix:InterventionResponse/Cpdag/explicit/Frequentist/none": "owed",
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/cheap": "flagged",
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/full": "flagged",
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/none": "flagged",
@@ -9978,10 +9978,10 @@
     "matrix:InterventionResponse/Pag/accepted/Frequentist/none": "flagged",
     "matrix:InterventionResponse/Pag/explicit/Bayesian/cheap": "owed",
     "matrix:InterventionResponse/Pag/explicit/Bayesian/full": "owed",
-    "matrix:InterventionResponse/Pag/explicit/Bayesian/none": "flagged",
+    "matrix:InterventionResponse/Pag/explicit/Bayesian/none": "owed",
     "matrix:InterventionResponse/Pag/explicit/Frequentist/cheap": "owed",
     "matrix:InterventionResponse/Pag/explicit/Frequentist/full": "owed",
-    "matrix:InterventionResponse/Pag/explicit/Frequentist/none": "flagged",
+    "matrix:InterventionResponse/Pag/explicit/Frequentist/none": "owed",
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/cheap": "flagged",
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/full": "flagged",
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/none": "flagged",
@@ -11830,97 +11830,97 @@
     },
     "capability:design_based.categorical_treatment_declared": {
       "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_matches_the_adjacent_steps.v2_validation_not_applicable.hand_value": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_power": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_false_rejection": "flagged",
-      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_power": "flagged",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_power": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_false_rejection": "owed",
+      "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_power": "owed",
       "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_tests_match_the_group_mean_algebra.v2_validation_not_applicable.hand_value": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_bias": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_contrast_variance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_covariance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_holm_family_error": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_power": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_wald_size": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_bias": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_contrast_variance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_covariance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_holm_family_error": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_power": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_wald_size": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_bias": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_contrast_variance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_covariance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_holm_family_error": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_power": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_wald_size": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_bias": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_contrast_variance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_covariance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_holm_family_error": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_power": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_wald_size": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_bias": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_contrast_variance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_covariance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_holm_family_error": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_power": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_wald_size": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_bias": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_contrast_variance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_covariance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_holm_family_error": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_power": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_wald_size": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_bias": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_contrast_variance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_covariance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_holm_family_error": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_power": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_wald_size": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_bias": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_contrast_variance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_covariance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_holm_family_error": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_power": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_wald_size": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_holm_family_error": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_power": "flagged",
-      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_wald_size": "flagged"
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_bias": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_contrast_variance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_covariance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_holm_family_error": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_power": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_wald_size": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_bias": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_contrast_variance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_covariance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_holm_family_error": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_power": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_wald_size": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_bias": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_contrast_variance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_covariance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_holm_family_error": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_power": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_wald_size": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_bias": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_contrast_variance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_covariance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_holm_family_error": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_power": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_wald_size": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_bias": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_contrast_variance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_covariance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_holm_family_error": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_power": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_wald_size": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_bias": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_contrast_variance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_covariance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_holm_family_error": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_power": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_wald_size": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_bias": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_contrast_variance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_covariance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_holm_family_error": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_power": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_wald_size": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_bias": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_contrast_variance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_covariance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_holm_family_error": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_power": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_wald_size": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_holm_family_error": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_power": "owed",
+      "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_wald_size": "owed"
     },
     "capability:design_based.chain_observation_recovery_bayesian": {
       "cov.chain_recovery.not_applicable.frequentist.none.l95.chain_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated": "flagged"
@@ -12003,20 +12003,8 @@
       "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_2": "flagged",
       "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_2_5": "flagged",
       "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_3": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_1": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_1_5": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_2": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_2_5": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_3": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_1": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_1_5": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_2": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_2_5": "flagged",
-      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_3": "flagged",
       "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_bias_aware_derivative_intervals_and_band.v2_validation_not_applicable.band": "flagged",
-      "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.band": "flagged",
-      "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.band": "flagged",
-      "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.band": "flagged"
+      "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.band": "flagged"
     },
     "capability:design_based.dose_grid_functional_bayesian": {
       "cov.dose_grid.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.dose_grid": "flagged"
@@ -12219,23 +12207,12 @@
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_difference_l95.v2_validation_not_applicable": "flagged",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_mean_l95.v2_validation_not_applicable": "flagged",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_log_score_mean_l95.v2_validation_not_applicable": "flagged",
-      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_12800_cases_l95.v2_validation_not_applicable": "flagged",
-      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_3200_cases_l95.v2_validation_not_applicable": "flagged",
-      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_51200_cases_l95.v2_validation_not_applicable": "flagged",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_l95.v2_validation_not_applicable": "flagged",
-      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_12800_cases_l95.v2_validation_not_applicable": "flagged",
-      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_3200_cases_l95.v2_validation_not_applicable": "flagged",
-      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_51200_cases_l95.v2_validation_not_applicable": "flagged",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_l95.v2_validation_not_applicable": "flagged",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_heavy_tailed_truth_boundary_l95.v2_validation_not_applicable": "flagged",
-      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_12800_cases_l95.v2_validation_not_applicable": "flagged",
-      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_3200_cases_l95.v2_validation_not_applicable": "flagged",
-      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_51200_cases_l95.v2_validation_not_applicable": "flagged",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_l95.v2_validation_not_applicable": "flagged"
     },
     "capability:design_based.prepared_adjusted_recalculation": {
-      "cov.average_effect.dag.frequentist.analytic_se.l95.prepared_adjusted_fixed_target_fisher_interval.v2_validation_none": "flagged",
-      "cov.average_effect.dag.frequentist.analytic_se.l95.prepared_adjusted_fixed_target_hc1_interval.v2_validation_none": "flagged",
       "cov.prepared_adjusted_interval.not_applicable.frequentist.none.l95.prepared_adjusted_interval_matches_the_fisher_delta.v2_validation_not_applicable.hand_value": "flagged"
     },
     "capability:design_based.prepared_policy_value": {
@@ -12818,7 +12795,7 @@
     },
     "capability:propagation_chain.decision_draws_ranking": {
       "cov.ranking.not_applicable.frequentist.none.l95.ranking_probability_matches_the_tie_share.v2_validation_not_applicable.hand_value": "flagged",
-      "cov.ranking_probability.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.ranking": "flagged"
+      "cov.ranking_probability.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.ranking": "owed"
     },
     "capability:propagation_chain.decision_functional_value": {
       "cov.functional.not_applicable.frequentist.none.l95.functionals_match_the_finite_law.v2_validation_not_applicable.hand_value": "flagged"
@@ -12827,7 +12804,7 @@
       "cov.decision_functional.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functionals": "flagged"
     },
     "capability:propagation_chain.decision_reliability_assessment": {
-      "cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo": "flagged"
+      "cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo": "owed"
     },
     "capability:propagation_chain.decision_reliability_derivation": {
       "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
@@ -12866,7 +12843,7 @@
       "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
       "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
       "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.wilson_interval.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.wilson": "flagged"
+      "cov.wilson_interval.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.wilson": "owed"
     },
     "capability:propagation_chain.decision_reliability_optimality_confidence_set": {
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
@@ -12926,7 +12903,7 @@
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.optimality_set.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.set": "flagged"
+      "cov.optimality_set.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.set": "owed"
     },
     "capability:propagation_chain.decision_reliability_ranking_probability_interval": {
       "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_all_equal_boundary_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
@@ -13030,7 +13007,7 @@
       "cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
       "cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
       "cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.selection_corrected.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.corrected": "flagged"
+      "cov.selection_corrected.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.corrected": "owed"
     },
     "capability:propagation_chain.decision_robust_verdicts": {
       "cov.admissibility_rules.not_applicable.frequentist.none.l95.admissibility_removes_the_declared_action.v2_validation_not_applicable.hand_value": "flagged",
@@ -13683,8 +13660,7 @@
     },
     "capability:structural.mechanism_composition_acyclic_joint_model": {
       "cov.composed_delta.not_applicable.frequentist.none.l95.composed_delta_matches_the_fixture.v2_validation_not_applicable.delta": "flagged",
-      "cov.composed_gaussian.not_applicable.frequentist.none.l95.composed_gaussian_matches_the_fixture.v2_validation_not_applicable.gaussian": "flagged",
-      "cov.mechanism_composition_contrast.dag.frequentist.delta_method_wald.l95.composed_linear_gaussian_mechanisms_first_order_interval.v2_validation_not_applicable": "flagged"
+      "cov.composed_gaussian.not_applicable.frequentist.none.l95.composed_gaussian_matches_the_fixture.v2_validation_not_applicable.gaussian": "flagged"
     },
     "capability:structural.mechanism_joint_partial_pooling": {
       "cov.mechanism_joint_pooled_decision.not_applicable.frequentist.none.l95.joint_pooled_belief_decision_attains_the_planted_optimum.v2_validation_not_applicable.point": "owed",
@@ -14732,10 +14708,6 @@
       "cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.dose_1": "flagged"
     },
     "construction:ResponseCurve/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag": {
-      "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_between_unit_band_n10_nominal_95_coverage.v2_validation_none.n_10_dose_0": "flagged",
-      "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_between_unit_band_n10_nominal_95_coverage.v2_validation_none.n_10_dose_1": "flagged",
-      "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_between_unit_band_n3_nominal_95_coverage.v2_validation_none.n_3_dose_0": "flagged",
-      "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_between_unit_band_n3_nominal_95_coverage.v2_validation_none.n_3_dose_1": "flagged",
       "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_0": "flagged",
       "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_1": "flagged",
       "cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_0": "flagged",
@@ -15454,7 +15426,6 @@
       "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.stratified_censoring_refit_band.v2_validation_not_applicable.pre_entry": "flagged"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": {
-      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_fixed_known_incidence_percentile_coverage.v2_validation_not_applicable": "flagged",
       "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known": "flagged"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": {
@@ -15468,8 +15439,7 @@
       "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_difference_bands.v2_validation_not_applicable.fixed_known_survival": "owed"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": {
-      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit": "flagged",
-      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_unweighted_incidence_percentile_coverage.v2_validation_not_applicable": "flagged"
+      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit": "flagged"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": {
       "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.delayed_horizon": "owed",
@@ -15535,8 +15505,7 @@
       "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_last_period_set_twenty_donors.v2_validation_not_applicable": "owed",
       "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_one_post_period_constant_effect_set.v2_validation_not_applicable": "flagged",
       "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_one_post_period_period_set.v2_validation_not_applicable": "flagged",
-      "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_three_post_periods_first_period_set.v2_validation_not_applicable": "flagged",
-      "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_three_post_periods_last_period_set.v2_validation_not_applicable": "flagged"
+      "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_three_post_periods_first_period_set.v2_validation_not_applicable": "flagged"
     },
     "graphless:synthetic_control:staggered_multi_unit:simplex_donor_weights_placebo_variance:post_weighted_average_pointwise_95_normal_interval": {
       "cov.synthetic_control.randomized_trial.frequentist.placebo_variance.l95.multi_unit_synthetic_placebo_variance_interval.v2_validation_not_applicable": "flagged"
@@ -15579,9 +15548,7 @@
     "graphless:temporal_design:dose_grid:bayesian_bootstrap_local_quadratic_projection:pointwise_95_posterior_quantiles": {
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_local_quadratic_interval.v2_validation_not_applicable": "flagged",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_local_quadratic_lag_three_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_local_quadratic_lag_two_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_0_5": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_1_5": "flagged"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_local_quadratic_lag_two_interval.v2_validation_not_applicable": "flagged"
     },
     "graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_local_quadratic_interval.v2_validation_not_applicable": "flagged",
@@ -15597,9 +15564,7 @@
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_floor_probability_interval.v2_validation_not_applicable": "flagged",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_interval.v2_validation_not_applicable": "flagged",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_lag_three_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_lag_two_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_other_effect_intervals.v2_validation_not_applicable.interaction": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_other_effect_intervals.v2_validation_not_applicable.main_effect_second": "flagged"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_lag_two_interval.v2_validation_not_applicable": "flagged"
     },
     "graphless:temporal_design:factorial:cluster_robust_ratio_normal:holm_family_wise_error_control": {
       "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_factorial_holm_family_error.v2_validation_not_applicable": "flagged"
@@ -15622,8 +15587,7 @@
     "graphless:temporal_design:interference:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": {
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_interval.v2_validation_not_applicable": "flagged",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_lag_three_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_lag_two_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_spillover_interval.v2_validation_not_applicable.spillover_effect": "flagged"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_lag_two_interval.v2_validation_not_applicable": "flagged"
     },
     "graphless:temporal_design:interference:cluster_robust_ratio_normal:holm_family_wise_error_control": {
       "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_interference_holm_family_error.v2_validation_not_applicable": "flagged"
@@ -15646,8 +15610,7 @@
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_floor_probability_interval.v2_validation_not_applicable": "flagged",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_interval.v2_validation_not_applicable": "flagged",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_lag_three_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_lag_two_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_other_contrast_interval.v2_validation_not_applicable.contrast_high_low": "flagged"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_lag_two_interval.v2_validation_not_applicable": "flagged"
     },
     "graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:holm_family_wise_error_control": {
       "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_multi_arm_holm_family_error.v2_validation_not_applicable": "flagged"
@@ -15696,9 +15659,7 @@
     "graphless:temporal_design:smoothed_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": {
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_curve_interval.v2_validation_not_applicable": "flagged",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_curve_lag_three_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_curve_lag_two_interval.v2_validation_not_applicable": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_0_5": "flagged",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_1_5": "flagged"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_curve_lag_two_interval.v2_validation_not_applicable": "flagged"
     },
     "graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_curve_interval.v2_validation_not_applicable": "flagged",
@@ -17167,13 +17128,6 @@
     },
     "matrix:AverageEffect/Dag/explicit/Frequentist/none": {
       "cov.average_effect.dag.frequentist.analytic_se.l95.explicit_linear_adjustment_none_l95.v2_validation_none": "flagged",
-      "cov.average_effect.dag.frequentist.analytic_se.l95.glm_adjustment_binary_outcome_nominal_coverage.v2_validation_none": "flagged",
-      "cov.average_effect.dag.frequentist.analytic_se.l95.practitioner_linear_adjustment_analytic_interval.v2_validation_none": "flagged",
-      "cov.average_effect.dag.frequentist.analytic_se.l95.practitioner_linear_adjustment_cluster_interval.v2_validation_none": "flagged",
-      "cov.average_effect.dag.frequentist.analytic_se.l95.practitioner_linear_adjustment_hc1_interval.v2_validation_none": "flagged",
-      "cov.average_effect.dag.frequentist.analytic_se.l95.randomized_quantile_median_effect_analytic_interval.v2_validation_none": "flagged",
-      "cov.average_effect.dag.frequentist.bootstrap_se.l95.average_effect_dag_frequentist_default_nominal_coverage.v2_validation_none": "flagged",
-      "cov.average_effect.dag.frequentist.bootstrap_se.l95.glm_adjustment_binary_outcome_nominal_coverage.v2_validation_none": "flagged",
       "cov.average_effect.dag.frequentist.none.l95.explicit_linear_adjustment_none_l95.v2_validation_none": "flagged"
     },
     "matrix:AverageEffect/Dag/graph_posterior/Bayesian/cheap": {
@@ -21198,9 +21152,7 @@
     },
     "matrix:InterventionResponse/Cpdag/explicit/Bayesian/none": {
       "cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_given.v2_validation_none": "owed",
-      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l90.intervention_response_cpdag_bayesian_nominal_coverage.v2_validation_none": "flagged",
-      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_none": "owed",
-      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_nominal_coverage.v2_validation_none": "flagged"
+      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_none": "owed"
     },
     "matrix:InterventionResponse/Cpdag/explicit/Frequentist/cheap": {
       "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_cheap": "owed",
@@ -21211,8 +21163,6 @@
       "cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_full": "owed"
     },
     "matrix:InterventionResponse/Cpdag/explicit/Frequentist/none": {
-      "cov.intervention_response.cpdag.frequentist.analytic_se.l90.class_response_cpdag_intervention_joint_if_nominal_90_coverage.v2_validation_none": "flagged",
-      "cov.intervention_response.cpdag.frequentist.analytic_se.l95.class_response_cpdag_intervention_joint_if_nominal_90_coverage.v2_validation_none": "flagged",
       "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_none": "owed",
       "cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_none": "owed"
     },
@@ -21226,8 +21176,7 @@
     },
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/none": {
       "cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "flagged"
+      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged"
     },
     "matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/cheap": {
       "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior": "flagged",
@@ -21239,7 +21188,6 @@
     },
     "matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/none": {
       "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "flagged",
       "cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged"
     },
     "matrix:InterventionResponse/Dag/accepted/Bayesian/cheap": {
@@ -21276,10 +21224,7 @@
     },
     "matrix:InterventionResponse/Dag/explicit/Bayesian/none": {
       "cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_given.v2_validation_none": "flagged",
-      "cov.intervention_response.dag.bayesian.posterior_quantile.l90.intervention_response_dag_bayesian_nominal_90_coverage.v2_validation_none": "flagged",
-      "cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_default_nominal_coverage.v2_validation_none": "flagged",
-      "cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_none": "flagged",
-      "cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_nominal_90_coverage.v2_validation_none": "flagged"
+      "cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_none": "flagged"
     },
     "matrix:InterventionResponse/Dag/explicit/Frequentist/cheap": {
       "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_cheap": "flagged",
@@ -21290,10 +21235,7 @@
       "cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_full": "flagged"
     },
     "matrix:InterventionResponse/Dag/explicit/Frequentist/none": {
-      "cov.intervention_response.dag.frequentist.analytic_se.l90.intervention_response_dag_frequentist_nominal_90_coverage.v2_validation_none": "flagged",
-      "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_cell_aipw_nominal_95_coverage.v2_validation_none": "flagged",
       "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_none": "flagged",
-      "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_nominal_90_coverage.v2_validation_none": "flagged",
       "cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_none": "flagged"
     },
     "matrix:InterventionResponse/Dag/graph_posterior/Bayesian/cheap": {
@@ -21317,7 +21259,6 @@
     },
     "matrix:InterventionResponse/Dag/graph_posterior/Frequentist/none": {
       "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "flagged",
       "cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged"
     },
     "matrix:InterventionResponse/Pag/accepted/Bayesian/cheap": {
@@ -21353,9 +21294,7 @@
     },
     "matrix:InterventionResponse/Pag/explicit/Bayesian/none": {
       "cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_given.v2_validation_none": "owed",
-      "cov.intervention_response.pag.bayesian.posterior_quantile.l90.intervention_response_pag_bayesian_nominal_coverage.v2_validation_none": "flagged",
-      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_none": "owed",
-      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_nominal_coverage.v2_validation_none": "flagged"
+      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_none": "owed"
     },
     "matrix:InterventionResponse/Pag/explicit/Frequentist/cheap": {
       "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_given.v2_validation_cheap": "owed",
@@ -21367,7 +21306,6 @@
     },
     "matrix:InterventionResponse/Pag/explicit/Frequentist/none": {
       "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_given.v2_validation_none": "owed",
-      "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_nominal_coverage.v2_validation_none.a_1": "flagged",
       "cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_given.v2_validation_none": "owed"
     },
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/cheap": {
@@ -21380,8 +21318,7 @@
     },
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/none": {
       "cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "flagged"
+      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged"
     },
     "matrix:InterventionResponse/Pag/graph_posterior/Frequentist/cheap": {
       "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior": "flagged",
@@ -21393,7 +21330,6 @@
     },
     "matrix:InterventionResponse/Pag/graph_posterior/Frequentist/none": {
       "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "flagged",
       "cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "flagged"
     },
     "matrix:InterventionResponse/TemporalAdmg/accepted/Bayesian/cheap": {

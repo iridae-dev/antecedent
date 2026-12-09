@@ -1,9 +1,9 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_state::MAX_OLS_COLUMNS: usize
 #[deprecated(since = "3.1.0")] pub fn <antecedent_state::ConjugateOlsSummary>::fn residual_variance_mean(&self) -> core::option::Option<f64>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_state::WeightedRow>::const fn is_masked(&self) -> bool
-#[deprecated] pub const antecedent_state::MAX_OLS_COLUMNS: usize
 #[non_exhaustive] pub enum antecedent_state::GraphScoreFamily
 #[non_exhaustive] pub enum antecedent_state::InvalidationReason
 #[non_exhaustive] pub enum antecedent_state::StateError

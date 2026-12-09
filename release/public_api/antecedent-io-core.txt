@@ -45,8 +45,14 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn seal(request: &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_io_core::accept_claim(bytes: &[u8], profile: &antecedent_contract::claim::ConsumerProfile) -> core::result::Result<(antecedent_io_core::AnalysisResultConsumption, antecedent_contract::claim::HandoffReceipt), antecedent_io_core::IoError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_io_core::graph_networkx::dag_wire_from_networkx_node_link(json: &str) -> core::result::Result<antecedent_io_core::DagWire, antecedent_io_core::IoError>
+#[doc(hidden)] pub const antecedent_io_core::graphless_support::FITTED_Q_MIN_COMPLETED_REFITS: usize
+#[doc(hidden)] pub const antecedent_io_core::graphless_support::FITTED_Q_REFIT_LOSS_DIVISOR: usize
+#[doc(hidden)] pub const antecedent_io_core::graphless_support::FIXED_Q_G_FORMULA_KEY: antecedent_io_core::graphless_support::GraphlessSupportKey<'static>
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::INCIDENCE_MIN_EVENT_RISK_SET: usize
+#[doc(hidden)] pub const antecedent_io_core::graphless_support::LONGITUDINAL_IPW_KEY: antecedent_io_core::graphless_support::GraphlessSupportKey<'static>
+#[doc(hidden)] pub const antecedent_io_core::graphless_support::LONGITUDINAL_MSM_KEY: antecedent_io_core::graphless_support::GraphlessSupportKey<'static>
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::STANDARDIZED_CONDITIONAL_SURVIVAL_BAND: antecedent_io_core::graphless_support::GraphlessSupportKey<'static>
+#[doc(hidden)] pub const antecedent_io_core::graphless_support::SURVIVAL_SCALAR_MIN_DRAWS: u32
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::UNIT_STATUS: &str
 #[doc(hidden)] pub const fn antecedent_io_core::error::lossless_u64(value: usize) -> u64
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::incidence_min_arm(fixed_known_censoring: bool) -> usize
@@ -86,7 +92,7 @@
 #[doc(hidden)] pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn from_meta(meta: &antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerMeta)
 #[doc(hidden)] pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn retained_synthesis_binding(&self, result: antecedent_contract::evidence_ledger::ids::ResultId) -> core::option::Option<(&str, &str, f64)>
-#[doc(hidden)] pub fn <antecedent_io_core::graphless_support::GraphlessThresholds>::const fn entries(&self) -> [(&'static str, antecedent_io_core::graphless_support::ThresholdValue); 28]
+#[doc(hidden)] pub fn <antecedent_io_core::graphless_support::GraphlessThresholds>::const fn entries(&self) -> [(&'static str, antecedent_io_core::graphless_support::ThresholdValue); 31]
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn from_meta(meta: &antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn meta_to_bytes(meta: &antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::interface_contract_artifact::InterfaceContractMeta)
@@ -121,6 +127,7 @@
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::admits_snapshot_row(status: &str, candidate: core::option::Option<bool>) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::conditional_survival_band_key(delayed_entry: bool, incidence: bool, tau: f64, population_weights: [f64; 2], censoring_floor: f64) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::delayed_entry_incidence_support_profile(event_risk: core::option::Option<usize>, horizon_risk: core::option::Option<usize>, requested: core::option::Option<u32>, completed: core::option::Option<u32>) -> bool
+#[doc(hidden)] pub fn antecedent_io_core::graphless_support::graphless_route_thresholds(key: antecedent_io_core::graphless_support::GraphlessSupportKey<'_>) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessThresholds>
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::graphless_standing_admits(key: antecedent_io_core::graphless_support::GraphlessSupportKey<'_>) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::incidence_calibration_functional(query: &antecedent_io_core::query_wire::SurvivalQueryWire, minimum_event_risk_set: core::option::Option<usize>, minimum_horizon_risk_set: core::option::Option<usize>, replicates_requested: core::option::Option<u32>, replicates_ok: core::option::Option<u32>, assignment_counts: core::option::Option<[usize; 2]>) -> core::option::Option<alloc::string::String>
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::release_admits_snapshot_row(status: &str, candidate: core::option::Option<bool>) -> bool
@@ -136,6 +143,8 @@
 #[doc(hidden)] pub fn antecedent_io_core::observation_query_artifact::bayes_factor_range_status(factor: f64) -> &'static str
 #[doc(hidden)] pub fn antecedent_io_core::recalc_receipt_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<antecedent_io_core::recalc_receipt_artifact::RecalcReceiptMeta, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 #[doc(hidden)] pub mod antecedent_io_core::unit_support
+#[doc(hidden)] pub struct antecedent_io_core::graphless_support::GraphlessRouteRow
+#[doc(hidden)] pub struct antecedent_io_core::graphless_support::GraphlessThresholds
 #[doc(hidden)] pub struct antecedent_io_core::observation_query_artifact::EvidenceReading
 #[doc(hidden)] pub trait antecedent_io_core::artifact_codec::CanonicalSize
 #[non_exhaustive] pub enum antecedent_io_core::ArtifactCheckError
@@ -4606,9 +4615,7 @@ impl core::marker::Freeze for antecedent_io_core::graph_networkx::NetworkXLink [
 impl core::marker::Freeze for antecedent_io_core::graph_networkx::NetworkXNode [auto]
 impl core::marker::Freeze for antecedent_io_core::graphless_support::GraphlessAssignmentSupport [auto]
 impl core::marker::Freeze for antecedent_io_core::graphless_support::GraphlessResampleSupport [auto]
-impl core::marker::Freeze for antecedent_io_core::graphless_support::GraphlessRouteRow [auto]
 impl core::marker::Freeze for antecedent_io_core::graphless_support::GraphlessSupportStatus [auto]
-impl core::marker::Freeze for antecedent_io_core::graphless_support::GraphlessThresholds [auto]
 impl core::marker::Freeze for antecedent_io_core::identity::IdentityMarkedEdgeWire [auto]
 impl core::marker::Freeze for antecedent_io_core::identity::IdentityNodeWire [auto]
 impl core::marker::Freeze for antecedent_io_core::identity::NestedDigestBytes [auto]
@@ -5569,9 +5576,7 @@ impl core::marker::Send for antecedent_io_core::graph_networkx::NetworkXLink [au
 impl core::marker::Send for antecedent_io_core::graph_networkx::NetworkXNode [auto]
 impl core::marker::Send for antecedent_io_core::graphless_support::GraphlessAssignmentSupport [auto]
 impl core::marker::Send for antecedent_io_core::graphless_support::GraphlessResampleSupport [auto]
-impl core::marker::Send for antecedent_io_core::graphless_support::GraphlessRouteRow [auto]
 impl core::marker::Send for antecedent_io_core::graphless_support::GraphlessSupportStatus [auto]
-impl core::marker::Send for antecedent_io_core::graphless_support::GraphlessThresholds [auto]
 impl core::marker::Send for antecedent_io_core::identity::IdentityMarkedEdgeWire [auto]
 impl core::marker::Send for antecedent_io_core::identity::IdentityNodeWire [auto]
 impl core::marker::Send for antecedent_io_core::identity::NestedDigestBytes [auto]
@@ -7415,9 +7420,7 @@ impl core::marker::Sync for antecedent_io_core::graph_networkx::NetworkXLink [au
 impl core::marker::Sync for antecedent_io_core::graph_networkx::NetworkXNode [auto]
 impl core::marker::Sync for antecedent_io_core::graphless_support::GraphlessAssignmentSupport [auto]
 impl core::marker::Sync for antecedent_io_core::graphless_support::GraphlessResampleSupport [auto]
-impl core::marker::Sync for antecedent_io_core::graphless_support::GraphlessRouteRow [auto]
 impl core::marker::Sync for antecedent_io_core::graphless_support::GraphlessSupportStatus [auto]
-impl core::marker::Sync for antecedent_io_core::graphless_support::GraphlessThresholds [auto]
 impl core::marker::Sync for antecedent_io_core::identity::IdentityMarkedEdgeWire [auto]
 impl core::marker::Sync for antecedent_io_core::identity::IdentityNodeWire [auto]
 impl core::marker::Sync for antecedent_io_core::identity::NestedDigestBytes [auto]
@@ -8379,9 +8382,7 @@ impl core::marker::Unpin for antecedent_io_core::graph_networkx::NetworkXLink [a
 impl core::marker::Unpin for antecedent_io_core::graph_networkx::NetworkXNode [auto]
 impl core::marker::Unpin for antecedent_io_core::graphless_support::GraphlessAssignmentSupport [auto]
 impl core::marker::Unpin for antecedent_io_core::graphless_support::GraphlessResampleSupport [auto]
-impl core::marker::Unpin for antecedent_io_core::graphless_support::GraphlessRouteRow [auto]
 impl core::marker::Unpin for antecedent_io_core::graphless_support::GraphlessSupportStatus [auto]
-impl core::marker::Unpin for antecedent_io_core::graphless_support::GraphlessThresholds [auto]
 impl core::marker::Unpin for antecedent_io_core::identity::IdentityMarkedEdgeWire [auto]
 impl core::marker::Unpin for antecedent_io_core::identity::IdentityNodeWire [auto]
 impl core::marker::Unpin for antecedent_io_core::identity::NestedDigestBytes [auto]
@@ -9343,9 +9344,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::graph_netwo
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::graph_networkx::NetworkXNode [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::graphless_support::GraphlessAssignmentSupport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::graphless_support::GraphlessResampleSupport [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::graphless_support::GraphlessRouteRow [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::graphless_support::GraphlessSupportStatus [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::graphless_support::GraphlessThresholds [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::identity::IdentityMarkedEdgeWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::identity::IdentityNodeWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::identity::NestedDigestBytes [auto]
@@ -10306,9 +10305,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::graph_networkx
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::graph_networkx::NetworkXNode [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::graphless_support::GraphlessAssignmentSupport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::graphless_support::GraphlessResampleSupport [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::graphless_support::GraphlessRouteRow [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::graphless_support::GraphlessSupportStatus [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::graphless_support::GraphlessThresholds [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::identity::IdentityMarkedEdgeWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::identity::IdentityNodeWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::identity::NestedDigestBytes [auto]
@@ -15639,6 +15636,7 @@ pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_bin_ar
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_bin_rows: usize
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_block_arm: usize
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_blocks: usize
+pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_censoring_probability: f64
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_dose_density: f64
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_effective_sample_size: f64
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_expected_arm_units: f64
@@ -15648,6 +15646,8 @@ pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_group_
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_group_rows: usize
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_interval_resamples: usize
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_local_rows: usize
+pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_matching_subjects: usize
+pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_observed_subjects: usize
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_policy_matches: usize
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_probability: f64
 pub field antecedent_io_core::graphless_support::GraphlessThresholds::min_reference_matches: usize
@@ -19116,9 +19116,7 @@ pub struct antecedent_io_core::graph_networkx::NetworkXLink
 pub struct antecedent_io_core::graph_networkx::NetworkXNode
 pub struct antecedent_io_core::graphless_support::GraphlessAssignmentSupport
 pub struct antecedent_io_core::graphless_support::GraphlessResampleSupport
-pub struct antecedent_io_core::graphless_support::GraphlessRouteRow
 pub struct antecedent_io_core::graphless_support::GraphlessSupportKey<'a>
-pub struct antecedent_io_core::graphless_support::GraphlessThresholds
 pub struct antecedent_io_core::identity::IdentityMarkedEdgeWire
 pub struct antecedent_io_core::identity::NestedDigestBytes
 pub struct antecedent_io_core::identity::TemporalAdmgIdentityWire
