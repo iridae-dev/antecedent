@@ -2,8 +2,15 @@
 //! small decoded table, graph, request or wire artifact. The first byte picks one entry; the
 //! remainder is decoded by a never-failing cursor into that entry's inputs, and the entry must
 //! return a result or a typed error.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated)]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::num::NonZeroU32;
 use std::sync::Arc;
@@ -294,7 +301,12 @@ fn horizon_composition(r: &mut Reader) {
     let dose_index = r.count(3);
     let n = r.count(4);
     let coefficients = r.wilds(n);
-    let _ = horizon_composition_interval(&response, dose_index, &coefficients, operation);
+    invariants::checked(horizon_composition_interval(
+        &response,
+        dose_index,
+        &coefficients,
+        operation,
+    ));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -579,7 +591,7 @@ fn mapped_posterior_transfer(r: &mut Reader) {
         let updated = posterior.posterior();
         let kernel = posterior.posterior_kernel();
         let _ = (updated.alpha, updated.beta, kernel.alpha, posterior.mean());
-        let _ = posterior.credible_interval(r.unit());
+        invariants::checked(posterior.credible_interval(r.unit()));
     }
     let gamma = GammaHyperparameters { shape: r.wild(), rate: r.wild() };
     let total = u64::from(r.byte());
@@ -587,7 +599,7 @@ fn mapped_posterior_transfer(r: &mut Reader) {
         let updated = posterior.posterior();
         let kernel = posterior.posterior_kernel();
         let _ = (updated.shape, updated.rate, kernel.shape, posterior.mean());
-        let _ = posterior.credible_interval(r.unit());
+        invariants::checked(posterior.credible_interval(r.unit()));
     }
 }
 
@@ -597,22 +609,22 @@ fn mapped_posterior_transfer(r: &mut Reader) {
 
 fn measured_sampled_recovery(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
-    let _ = SampledRecoveryArtifactWire::measure(
+    invariants::checked(SampledRecoveryArtifactWire::measure(
         r.rest(),
         &SampledRecoveryExpectation::default(),
         SampledRecoveryConsumeLimits::default(),
         &ctx,
-    );
+    ));
 }
 
 fn sampled_counterfactual_transport(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
-    let _ = SampledCounterfactualTransportArtifactWire::measure(
+    invariants::checked(SampledCounterfactualTransportArtifactWire::measure(
         r.rest(),
         &SampledCounterfactualTransportExpectedIdentity::default(),
         SampledCounterfactualTransportConsumeLimits::default(),
         &ctx,
-    );
+    ));
 }
 
 // ---------------------------------------------------------------------------------------------

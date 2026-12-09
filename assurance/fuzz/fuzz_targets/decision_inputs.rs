@@ -2,7 +2,13 @@
 //! admissibility wrapper, decision draws, distribution and retained-artifact identities, finite
 //! sequential models, adaptive and choice result requests, preference declarations, planner
 //! candidates and prior composition options, all built from raw bytes.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -208,7 +214,7 @@ fuzz_target!(|data: &[u8]| {
     // Sequential model.
     let model = sequential_model(rest);
     let _ = FiniteSequentialModel::validate(&model);
-    let _ = FiniteSequentialModel::identity_hex(&model);
+    invariants::checked_hex(&FiniteSequentialModel::identity_hex(&model));
 
     // Adaptive and choice result requests.
     result_specs(rest);

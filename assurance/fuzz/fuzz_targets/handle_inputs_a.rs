@@ -2,6 +2,9 @@
 //! The first byte picks one type; the remainder is decoded as JSON or CBOR for the wire types
 //! and as bounded numeric fields for the structs, then handed to the constructor or consumer that
 //! takes it.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 #![allow(deprecated)]
 

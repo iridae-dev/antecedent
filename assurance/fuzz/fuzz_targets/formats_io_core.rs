@@ -1,6 +1,9 @@
 //! Fuzz the artifact decoders of the antecedent-io-core formats. The first byte selects one
 //! format; the remainder is fed to its byte decoders and, where the decoded value re-encodes,
 //! to its encoder.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent_core::{ExecutionContext, SemanticDigest};

@@ -2,8 +2,15 @@
 //! byte picks one entry; the remainder is decoded (never failing) into small tables, graphs,
 //! parameters or wire bytes for that entry, and every call accepts the input or returns its typed
 //! refusal.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -250,7 +257,7 @@ fn counterfactual_id(r: &mut Reader) {
     ) else {
         return;
     };
-    let _ = PreparedCounterfactualId::evaluate(&prepared, &law, &ctx);
+    invariants::checked(PreparedCounterfactualId::evaluate(&prepared, &law, &ctx));
 }
 
 fn cross_world(r: &mut Reader) {
@@ -559,7 +566,7 @@ fn discretized_model(r: &mut Reader) {
         DiscretizationPlan::uniform(DiscretizationMethod::EqualProbabilityQuantile, &names, levels);
     let contrast = contrast_of(r, levels);
     if let Ok(bridge) = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx) {
-        let _ = DiscretizedLinearGaussian::mean_contrast(&bridge, &contrast, &ctx);
+        invariants::checked(DiscretizedLinearGaussian::mean_contrast(&bridge, &contrast, &ctx));
     }
     if let Ok(model) = ComposedLinearGaussian::compile(&spec) {
         let _ = DiscretizedLinearGaussian::new(&model, &plan, &ctx);
@@ -660,7 +667,7 @@ fn discretized_facade(r: &mut Reader) {
         return;
     };
     let contrast = contrast_of(r, levels);
-    let _ = PreparedDiscretizedComposition::mean_contrast(&bridged, &contrast, &ctx);
+    invariants::checked(PreparedDiscretizedComposition::mean_contrast(&bridged, &contrast, &ctx));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -768,7 +775,7 @@ fn graph_imputation(r: &mut Reader) {
         return;
     };
     if let Ok(point) = CompiledGraphImputation::execute(&compiled, &ctx) {
-        let _ = GraphImputationPoint::measured(&point);
+        invariants::checked(GraphImputationPoint::measured(&point));
     }
 }
 

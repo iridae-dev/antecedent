@@ -1,7 +1,13 @@
 //! Fuzz the artifact decoders of the antecedent-io formats. The first byte selects one format;
 //! the remainder is fed to its byte decoders and, where the decoded value re-encodes, to its
 //! encoder.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifact;
@@ -111,14 +117,16 @@ fuzz_target!(|data: &[u8]| {
                 TemporalIntervalArtifactWire::decode(body).is_ok(),
                 TemporalIntervalArtifactWire::decode(body).is_ok()
             );
-            let _ = TemporalIntervalArtifactWire::consume(body, &limits, &ctx);
-            let _ = TemporalIntervalArtifactWire::measure(body, "", &limits, &ctx);
+            invariants::checked(
+                TemporalIntervalArtifactWire::consume(body, &limits, &ctx).map(|t| t.1),
+            );
+            invariants::checked(TemporalIntervalArtifactWire::measure(body, "", &limits, &ctx));
             if let Some((&len, rest)) = body.split_first() {
                 let (expectation, artifact) = rest.split_at(rest.len().min(usize::from(len)));
                 if let Ok(expected) = from_cbor::<MeasuredExpectation>(expectation) {
-                    let _ = TemporalIntervalArtifactWire::consume_measured(
+                    invariants::checked(TemporalIntervalArtifactWire::consume_measured(
                         artifact, &expected, &limits, &ctx,
-                    );
+                    ));
                 }
             }
         }

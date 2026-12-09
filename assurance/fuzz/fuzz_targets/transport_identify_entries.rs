@@ -2,8 +2,15 @@
 //! first byte picks one entry; the remainder is decoded (small tables, graphs, parameters and
 //! wire bytes) into that entry's inputs, and the entry is called. Every call accepts the input or
 //! returns a typed refusal.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated)]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -919,7 +926,7 @@ fn binary_iv_bounds(r: &mut Reader) {
         }
     }
     let law = BinaryIvLaw { cells };
-    let _ = antecedent::identify::binary_iv_ate_bounds(law);
+    invariants::checked(antecedent::identify::binary_iv_ate_bounds(law));
 }
 
 /// The registered four-variable z-transport graph `W -> Z -> X -> Y`, `W -> Y`, with bidirected
@@ -1350,7 +1357,7 @@ fn matched_design(r: &mut Reader) {
     let score = if r.flag() { MatchedSetScore::Outcomes } else { MatchedSetScore::AlignedRanks };
     let gamma = 1.0 + 3.0 * r.unit();
     let alpha = 0.01 + 0.2 * r.unit();
-    let _ = antecedent::validate::matched_sets_upper_p(&sets, score, gamma);
+    invariants::checked(antecedent::validate::matched_sets_upper_p(&sets, score, gamma));
     let _ = antecedent::validate::matched_sets_break_even(&sets, score, alpha);
 
     let pair_count = r.count(8);

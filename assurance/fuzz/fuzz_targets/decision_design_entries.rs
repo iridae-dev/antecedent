@@ -2,8 +2,15 @@
 //! decoded through a never-failing cursor into that entry's inputs (small tables, graphs,
 //! contracts, draws, parameters and wire bytes), and the entry is called. Every call accepts the
 //! input or returns a typed error.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated)]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -747,11 +754,11 @@ fn identified_set_decision(r: &mut Reader) {
     let (contract, _) = mean_case(r);
     let lower = r.val();
     let upper = lower + 4.0 * r.unit();
-    let _ = antecedent::design::decision_adapters::utility_interval(
+    invariants::checked(antecedent::design::decision_adapters::utility_interval(
         &contract,
         "a0",
         &[IdentifiedSet { lower, upper }],
-    );
+    ));
     let mut utilities = Vec::new();
     for action in ["a0", "a1"] {
         let lower = r.val();
@@ -1198,7 +1205,7 @@ fn sequential_policy_evaluation(r: &mut Reader) {
     let policy = ContingentPolicy::new("fuzz").decide(HistoryKey::root(), 0);
     let _ = evaluate_policy(&model, &policy, EvaluationLimits::default(), &ctx);
     let config = RolloutConfig { seed: r.seed(), rollouts: 1 + u64::from(r.byte() % 8) };
-    let _ = rollout_policy(&model, &policy, config, &ctx);
+    invariants::checked(rollout_policy(&model, &policy, config, &ctx));
 }
 
 fn structure_identification(r: &mut Reader) {

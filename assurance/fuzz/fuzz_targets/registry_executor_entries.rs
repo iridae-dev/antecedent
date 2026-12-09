@@ -3,6 +3,9 @@
 //! constraints for the registry, or into a temporal graph, mechanism fit, factual histories and
 //! two action histories for the executor, and every call accepts the input or returns its typed
 //! refusal.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
 

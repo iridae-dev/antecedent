@@ -1,5 +1,8 @@
 //! Fuzz the cross-world execution artifact. The first byte is the length of a CBOR identity the
 //! consumer retained (an undecodable one is skipped); the remainder is the artifact.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent_core::ExecutionContext;

@@ -2,6 +2,9 @@
 //! compilers, joint-panel contracts and execution helpers (first half). The first byte selects
 //! one boundary; the remainder is decoded as the JSON or CBOR artifact, the request or the
 //! bounded fields that boundary consumes.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use std::sync::Arc;

@@ -1,18 +1,21 @@
 //! Fuzz Arrow RecordBatch load, C Data Interface lifetimes, and release on failure.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use std::ptr::NonNull;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use arrow_array::{ArrayRef, Float64Array, Int32Array, RecordBatch, StringArray};
-use arrow_schema::{ArrowError, DataType, Field, Schema};
 use antecedent_core::VariableId;
 use antecedent_data::arrow_ffi::ArrowCStream;
 use antecedent_data::{
     ArrowCColumn, ArrowFrameView, ColumnView, TableView, tabular_from_arrow_c_columns,
     tabular_from_record_batch,
 };
+use arrow_array::{ArrayRef, Float64Array, Int32Array, RecordBatch, StringArray};
+use arrow_schema::{ArrowError, DataType, Field, Schema};
 use libfuzzer_sys::fuzz_target;
 
 struct ReleaseFlag {
@@ -75,8 +78,7 @@ fn frozen_study_refuses_a_foreign_alias() {
     let frozen = frame.freeze().expect("freeze");
     drop(frame);
     drop(array);
-    let alias =
-        ArrowCColumn::from_arrow_array("x", &Float64Array::from(vec![9.0])).expect("alias");
+    let alias = ArrowCColumn::from_arrow_array("x", &Float64Array::from(vec![9.0])).expect("alias");
     let refused = frozen.bind_foreign_alias(alias).expect_err("alias");
     assert!(refused.to_string().contains("refuses a mutable foreign alias"));
     let ColumnView::Float64(column) =
@@ -130,19 +132,14 @@ impl arrow_array::RecordBatchReader for FlakyStream {
 fn stream_error_releases_the_reader() {
     let released = Arc::new(AtomicBool::new(false));
     let schema = Arc::new(Schema::new(vec![Field::new("x", DataType::Float64, true)]));
-    let reader = FlakyStream {
-        schema,
-        step: 0,
-        _guard: StreamRelease(Arc::clone(&released)),
-    };
+    let reader = FlakyStream { schema, step: 0, _guard: StreamRelease(Arc::clone(&released)) };
     let loaded = ArrowFrameView::from_stream(ArrowCStream::from_reader(Box::new(reader)));
     assert!(loaded.is_err());
     assert!(released.load(Ordering::SeqCst), "stream error kept the reader");
 }
 
 fn same_bits(left: &[f64], right: &[f64]) -> bool {
-    left.len() == right.len()
-        && left.iter().zip(right).all(|(a, b)| a.to_bits() == b.to_bits())
+    left.len() == right.len() && left.iter().zip(right).all(|(a, b)| a.to_bits() == b.to_bits())
 }
 
 fuzz_target!(|data: &[u8]| {

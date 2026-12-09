@@ -1,7 +1,14 @@
 //! Fuzz the construction of request, declaration and compiled-handle types from decoded bytes.
 //! The first byte picks one type; the remainder is decoded (or read as bounded numbers) into its
 //! constructor, and a built handle or request is passed to its compile, prepare or check entry.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -275,7 +282,7 @@ fn parent_set_effect(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
     if let Ok(compiled) = Study::compile_split_parent_set_effect_source(r.rest(), &ctx) {
         let _ = CompiledParentSetEffect::source_artifact(&compiled);
-        let _ = CompiledParentSetEffect::measure(&compiled, &ctx);
+        invariants::checked(CompiledParentSetEffect::measure(&compiled, &ctx));
     }
 }
 
@@ -441,7 +448,7 @@ fn binary_iv_law(r: &mut Reader) {
         }
     }
     let law = BinaryIvLaw { cells };
-    let _ = binary_iv_ate_bounds(law);
+    invariants::checked(binary_iv_ate_bounds(law));
 }
 
 fn marked_history(r: &mut Reader) {

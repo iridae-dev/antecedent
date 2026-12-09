@@ -3,8 +3,15 @@
 //! refresh artifacts, the categorical and missing-outcome candidates and the inverse-query
 //! sources. The first byte picks one entry; the remainder is decoded into its inputs by a
 //! cursor whose reads never fail.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the deprecated direct entries are the surfaces under test")]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use antecedent::analysis::categorical_posterior_candidate::{
     self, CategoricalPosteriorCandidateRequest, CategoricalSamplingPremise,
@@ -253,7 +260,9 @@ fn adaptive_entries(r: &mut Reader) {
     let _ = AdaptiveInferenceSession::export_result(&session, &spec, "fuzz", &ctx);
     let contract = AdaptiveInferenceSession::contract(&session);
     let _ = compute_adaptive_result(contract, &spec, &ctx);
-    let _ = AdaptiveInferenceResultArtifact::measure_live_interval(contract, &spec, "fuzz", &ctx);
+    invariants::checked(AdaptiveInferenceResultArtifact::measure_live_interval(
+        contract, &spec, "fuzz", &ctx,
+    ));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -377,7 +386,9 @@ fn choice_entries(r: &mut Reader) {
     let _ = ChoiceInferenceSession::export_result(&session, &spec, "fuzz", &ctx);
     let contract = ChoiceInferenceSession::contract(&session);
     let _ = compute_choice_result(contract, &spec, &ctx);
-    let _ = ChoiceInferenceResultArtifact::measure_live_interval(contract, &spec, "fuzz", &ctx);
+    invariants::checked(ChoiceInferenceResultArtifact::measure_live_interval(
+        contract, &spec, "fuzz", &ctx,
+    ));
 }
 
 fn choice_ranking_entries(r: &mut Reader) {
@@ -395,8 +406,14 @@ fn choice_ranking_entries(r: &mut Reader) {
         })
         .collect();
     let seed = u64::from(r.byte());
-    let _ = choice_ranking::rank_studies(&alpha, &values, &candidates, seed);
-    let _ = choice_ranking::rank_studies_with_context(&alpha, &values, &candidates, seed, &ctx);
+    invariants::checked(choice_ranking::rank_studies(&alpha, &values, &candidates, seed));
+    invariants::checked(choice_ranking::rank_studies_with_context(
+        &alpha,
+        &values,
+        &candidates,
+        seed,
+        &ctx,
+    ));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -439,8 +456,8 @@ fn compact_export_entries(r: &mut Reader) {
     };
     let at = if r.flag() { r.wild() } else { r.unit() * 2.0 - 1.0 };
     let query = ExportQuery::new().with_number("z", at);
-    let _ = evaluate_export(&export, &query, Some(&ctx));
-    let _ = evaluate_export_with_refusal(&export, &query, None);
+    invariants::checked(evaluate_export(&export, &query, Some(&ctx)));
+    invariants::checked(evaluate_export_with_refusal(&export, &query, None));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -492,7 +509,7 @@ fn event_forecast(r: &mut Reader) {
         return;
     };
     let _ = PreparedEventForecast::count_coverage_candidate(&prepared, 0, &ctx);
-    let _ = PreparedEventForecast::count_interval(&prepared, r.count(1), &ctx);
+    invariants::checked(PreparedEventForecast::count_interval(&prepared, r.count(1), &ctx));
     let identity = PreparedEventForecast::program_identity(&prepared);
     let _ = PreparedEventForecast::replay(&prepared, identity, &ctx);
     let _ = PreparedEventForecast::execute(&prepared, &ctx);
@@ -717,8 +734,8 @@ fn categorical_candidate(r: &mut Reader) {
     let Ok(prepared) = categorical_posterior_candidate::prepare(request, &ctx) else {
         return;
     };
-    let _ = PreparedCategoricalPosteriorCandidate::interval(&prepared, &ctx);
-    let _ = PreparedCategoricalPosteriorCandidate::measured_interval(&prepared, &ctx);
+    invariants::checked(PreparedCategoricalPosteriorCandidate::interval(&prepared, &ctx));
+    invariants::checked(PreparedCategoricalPosteriorCandidate::measured_interval(&prepared, &ctx));
 }
 
 fn mnar_interval(r: &mut Reader) {
@@ -748,7 +765,7 @@ fn mnar_interval(r: &mut Reader) {
         return;
     };
     if let Ok(prepared) = Study::prepare_mnar_fixed_shift(source, &ctx) {
-        let _ = PreparedMnarFixedShift::measured_interval(&prepared, &ctx);
+        invariants::checked(PreparedMnarFixedShift::measured_interval(&prepared, &ctx));
     }
 }
 

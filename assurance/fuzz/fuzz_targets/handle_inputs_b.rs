@@ -2,8 +2,14 @@
 //! handles are built from. The first byte picks one type; the remainder is decoded as JSON for
 //! the wire types and as bounded numeric fields for the structs, then handed to the constructor
 //! or consumer that takes it.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 #![allow(deprecated)]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -412,7 +418,9 @@ fuzz_target!(|data: &[u8]| {
                 max_replicates: r.len(256),
                 max_units: r.len(64),
             };
-            let _ = TemporalIntervalArtifactWire::consume(rest, &limits, &ctx);
+            invariants::checked(
+                TemporalIntervalArtifactWire::consume(rest, &limits, &ctx).map(|t| t.1),
+            );
         }
         12 => {
             let rows = r.len(8);

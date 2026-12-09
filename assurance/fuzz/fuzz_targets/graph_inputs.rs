@@ -1,6 +1,12 @@
 //! Fuzz graph construction from byte-decoded edge lists over a small node set: ADMGs, DAGs,
 //! temporal DAGs, graph selection diagrams and the transported-policy selection diagram.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use antecedent_core::{Lag, NodeRef, VariableId};
 use antecedent_design::transported_policy::{self, MechanismStatus, ModelMechanism};
@@ -86,5 +92,5 @@ fuzz_target!(|data: &[u8]| {
         target_population: "target".to_owned(),
         mechanisms,
     };
-    let _ = design_diagram.identity_hex();
+    invariants::checked_hex(&design_diagram.identity_hex());
 });

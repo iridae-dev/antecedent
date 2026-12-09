@@ -3,7 +3,14 @@
 //! tables, marginal-sensitivity strata, matched sets, nested-Markov counts, refutation targets,
 //! equilibrium regime rows, discretization plans and discovery workspaces, all decoded from raw
 //! bytes.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use antecedent_discovery::DiscoveryWorkspace;
 use antecedent_estimate::bayesian::BayesianGComputationAte;
@@ -118,7 +125,11 @@ fuzz_target!(|data: &[u8]| {
         reference_costs: None,
         available: None,
     };
-    let _ = evaluate_binary_ipw_policy(&outcome, &design, &BinaryPolicyLimits::default());
+    invariants::checked(evaluate_binary_ipw_policy(
+        &outcome,
+        &design,
+        &BinaryPolicyLimits::default(),
+    ));
 
     // Longitudinal histories and the sequential doubly robust value.
     let periods = usize::from(selector % 3) + 1;
@@ -139,7 +150,7 @@ fuzz_target!(|data: &[u8]| {
         observation_history: &observed,
         q_predictions: &probabilities,
     };
-    let _ = evaluate_sequential_dr_value(&outcome, &histories, &regime);
+    invariants::checked(evaluate_sequential_dr_value(&outcome, &histories, &regime));
 
     // Known censoring survival.
     let censoring = KnownCensoring {
@@ -165,21 +176,21 @@ fuzz_target!(|data: &[u8]| {
             },
         })
         .collect();
-    let _ = msm_ate_bounds_at(&strata, at(8));
+    invariants::checked(msm_ate_bounds_at(&strata, at(8)));
 
     // Matched sets.
     let sets: Vec<MatchedSet> = numbers
         .chunks(3)
         .map(|c| MatchedSet { outcomes: c.to_vec(), treated: usize::from(selector) % 4 })
         .collect();
-    let _ = matched_sets_upper_p(
+    invariants::checked(matched_sets_upper_p(
         &sets,
         pick::<MatchedSetScore>(
             &[MatchedSetScore::Outcomes, MatchedSetScore::AlignedRanks],
             selector,
         ),
         at(9),
-    );
+    ));
 
     // Nested-Markov counts.
     let input = NestedMarkovInput {

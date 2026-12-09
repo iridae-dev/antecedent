@@ -1,8 +1,14 @@
 //! Fuzz the operation boundaries of the contract, core, design and io-core crates. The first byte
 //! selects one boundary; the remainder drives the declaration, graph, identity or wire it
 //! builds or decodes.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::collections::BTreeMap;
 
@@ -291,7 +297,7 @@ fn canonical_stream(r: &mut Reader) {
             }
         }
     }
-    let _ = writer.finish_hex();
+    invariants::checked_hex(&writer.finish_hex());
 }
 
 fn joint_experiment(r: &mut Reader) {
@@ -346,14 +352,14 @@ fn transported_policy_identities(r: &mut Reader) {
         target_population: r.text(),
         mechanisms: mechanisms(r),
     };
-    let _ = diagram.identity_hex();
+    invariants::checked_hex(&diagram.identity_hex());
     let invariance = TimeInvariance {
         source_period: r.text(),
         target_period: r.text(),
         horizon: usize::from(r.byte() % 5),
         mechanisms: mechanisms(r),
     };
-    let _ = invariance.identity_hex();
+    invariants::checked_hex(&invariance.identity_hex());
     let utility = TargetUtility {
         provenance: UtilityProvenance { source: r.text(), digest: r.text() },
         terminal: (0..r.byte() % 4).map(|_| r.real()).collect(),
@@ -365,7 +371,7 @@ fn transported_policy_identities(r: &mut Reader) {
             })
             .collect(),
     };
-    let _ = utility.identity_hex();
+    invariants::checked_hex(&utility.identity_hex());
 }
 
 fn bridge_diagram(r: &mut Reader) {
@@ -374,7 +380,7 @@ fn bridge_diagram(r: &mut Reader) {
         target_population: r.text(),
         selection_targets: (0..r.byte() % 5).map(|_| r.text()).collect(),
     };
-    let _ = diagram.identity_hex();
+    invariants::checked_hex(&diagram.identity_hex());
 }
 
 fn bound_identity(r: &mut Reader) {

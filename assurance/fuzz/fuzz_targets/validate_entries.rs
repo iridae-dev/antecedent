@@ -2,8 +2,14 @@
 //! Bayesian design. The first byte picks one entry; the rest is decoded (never failing) into a
 //! small design, a coefficient prior, a check specification, a table, a staleness policy or
 //! baseline bytes for it, and every call accepts the input or returns its typed refusal.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -161,7 +167,7 @@ fn prior_predictive(r: &mut Reader) {
     };
     let _ = check.check(&problem, &ctx);
     let prior = prior(r, problem.design.ncols);
-    let _ = check.check_with_prior(&problem, &prior, &ctx);
+    invariants::checked(check.check_with_prior(&problem, &prior, &ctx));
     let _ = PriorPredictiveCheck::for_estimator(&BayesianGComputationAte::conjugate(), &ctx);
 }
 
@@ -188,12 +194,12 @@ fn posterior_predictive(r: &mut Reader) {
         family: family(r),
         seed: u64::from(r.byte()),
     };
-    let _ = check.check_with_context(&problem, &posterior, &ctx);
+    invariants::checked(check.check_with_context(&problem, &posterior, &ctx));
     // A design of another width than the draws were fitted for: the draw columns do not fit.
     let other_rows = r.count(24);
     let other_covariates = r.count(3);
     if let Some(other) = prepared_problem(r, other_rows, other_covariates) {
-        let _ = check.check_with_context(&other, &posterior, &ctx);
+        invariants::checked(check.check_with_context(&other, &posterior, &ctx));
     }
     let _ = PosteriorPredictiveCheck::for_estimator(&estimator, &ctx);
 }
