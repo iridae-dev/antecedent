@@ -352,6 +352,30 @@ pub(crate) fn set_not_identified_error_class(py: Python<'_>, cls: Py<PyAny>) {
     let _ = NOT_IDENTIFIED_ERROR_CLASS.get_or_init(py, || cls);
 }
 
+/// The Python `StrategyIncompatible` class, registered by `antecedent.errors`.
+pub(crate) static STRATEGY_INCOMPATIBLE_ERROR_CLASS: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
+
+/// Register the Python class a strategy-mismatch refusal is raised as.
+#[pyfunction]
+pub(crate) fn set_strategy_incompatible_error_class(py: Python<'_>, cls: Py<PyAny>) {
+    let _ = STRATEGY_INCOMPATIBLE_ERROR_CLASS.get_or_init(py, || cls);
+}
+
+/// An identifier or estimator the route does not run, as the registered class (a compile
+/// error that is also an unsupported refusal and a `ValueError`) with its reason code.
+pub(crate) fn strategy_incompatible_err(message: String) -> PyErr {
+    Python::attach(|py| {
+        let err: PyErr = STRATEGY_INCOMPATIBLE_ERROR_CLASS
+            .get(py)
+            .and_then(|cls| cls.bind(py).call1((message.as_str(),)).ok())
+            .map_or_else(|| CausalCompileError::new_err(message.clone()), PyErr::from_value);
+        let _ = err
+            .value(py)
+            .setattr("reason_code", antecedent::reason::reason_code!("strategy_incompatible"));
+        err
+    })
+}
+
 /// A not-identified refusal carrying its identification outcome.
 pub(crate) fn not_identified_py_err(status: &str, search_capped: bool, message: String) -> PyErr {
     Python::attach(|py| {

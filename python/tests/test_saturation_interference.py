@@ -165,3 +165,44 @@ def test_saturation_refuses_own_treatment_mapping_without_spillover_exposure() -
             low_neighbor_exposure=0.0,
             high_neighbor_exposure=1.0,
         )
+
+
+def test_saturation_engine_refuses_equal_neighbor_exposure_targets() -> None:
+    data, assignment, edges, design, partial = _fixture()
+    with pytest.raises(ValueError, match="low/high must differ"):
+        interference.estimate_saturation_effects(
+            data,
+            assignment=assignment,
+            edges=edges,
+            design=design,
+            partial_interference=partial,
+            exposure=interference.NeighborFraction(),
+            outcome="y",
+            reference_neighbor_exposure=0.5,
+            low_neighbor_exposure=0.5,
+            high_neighbor_exposure=0.5,
+        )
+
+
+def test_saturation_engine_refuses_realized_saturation_off_the_design_levels() -> None:
+    data, assignment, edges, design, partial = _fixture()
+    off = interference.SaturationDesign(
+        clusters=list(design.clusters),
+        low_probability=design.low_probability,
+        high_probability=design.high_probability,
+        high_clusters=design.high_clusters,
+        realized_saturation=[0.2] * 5 + [0.5] + [0.8] * 6,
+    )
+    with pytest.raises(ValueError, match="realized cluster saturation"):
+        interference.estimate_saturation_effects(
+            data,
+            assignment=assignment,
+            edges=edges,
+            design=off,
+            partial_interference=partial,
+            exposure=interference.NeighborFraction(),
+            outcome="y",
+            reference_neighbor_exposure=0.5,
+            low_neighbor_exposure=0.0,
+            high_neighbor_exposure=1.0,
+        )

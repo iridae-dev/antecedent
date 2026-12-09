@@ -1137,3 +1137,19 @@ fn argmax_available_actions_take_the_first_maximum_of_the_available() {
     let none = [false, false, false, true, true, true];
     assert!(argmax_available_actions(&scores, Some(&none), 3).is_err());
 }
+
+#[test]
+fn score_ties_ignore_the_sign_of_zero() {
+    // -0.0 and 0.0 tie, so input order decides.
+    assert_eq!(top_k_actions(&[-0.0, 0.0], 1, None).unwrap(), vec![true, false]);
+    assert_eq!(top_k_actions(&[0.0, -0.0], 1, None).unwrap(), vec![true, false]);
+    assert_eq!(descending_score_bins(&[0.0, -0.0], 2).unwrap(), vec![0, 1]);
+    assert_eq!(descending_score_bins(&[-0.0, 0.0], 2).unwrap(), vec![0, 1]);
+}
+
+#[test]
+fn default_uplift_bin_count_caps_at_ten_and_keeps_two_rows_per_bin() {
+    for (rows, expected) in [(0, 0), (1, 0), (3, 1), (8, 4), (20, 10), (500, 10)] {
+        assert_eq!(default_uplift_bin_count(rows), expected, "{rows} rows");
+    }
+}

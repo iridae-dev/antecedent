@@ -8,6 +8,9 @@ pub use antecedent_data::{NetworkData, NetworkEdge};
 /// Forward-origin scoring of external nuisance predictions, for the Python binding.
 #[doc(hidden)]
 pub use antecedent_estimate::forward_external;
+/// The assignment-probability tolerances query validation uses, for the Python binding.
+#[doc(hidden)]
+pub use antecedent_core::{assignment_probabilities_agree, assignment_row_totals_one};
 /// Rust accumulators shared by the compiled DiD route and its native binding.
 #[doc(hidden)]
 pub use antecedent_estimate::four_cell_did::{CategoricalDidGroups, FourCellDid};

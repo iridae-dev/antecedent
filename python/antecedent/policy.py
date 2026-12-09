@@ -23,10 +23,12 @@ from . import _deprecation, _direct_evidence, _direct_status
 from ._columns import coerce_fields, hold_unresolved, resolved, resolved_opt, scalar_or_values
 from ._data import as_columns
 from ._native import argmax_available_actions as _argmax_available_actions
+from ._native import default_uplift_bin_count as _default_uplift_bin_count
 from ._native import descending_score_bins as _descending_score_bins
 from ._native import evaluate_binary_policy as _evaluate_binary_policy
 from ._native import evaluate_binary_policy_doubly_robust as _evaluate_binary_policy_doubly_robust
 from ._native import evaluate_multi_action_policy as _evaluate_multi_action_policy
+from ._native import require_propensity_rows as _require_propensity_rows
 from ._native import top_k_actions as _top_k_actions
 from ._native import uplift_by_score as _uplift_by_score
 from .errors import CausalTypeError, CausalValueError
@@ -327,7 +329,9 @@ class PolicyValue:
             costs=costs,
             budget=budget,
         )
-        bin_count = min(10, len(selected.actions) // 2) if uplift_bins is None else uplift_bins
+        bin_count = (
+            _default_uplift_bin_count(len(selected.actions)) if uplift_bins is None else uplift_bins
+        )
         return cls(
             outcome=outcome,
             assignment=assignment,
@@ -565,19 +569,7 @@ class MultiActionPolicyValue:
             raise CausalValueError(
                 "propensities must be finite with one row and column per subject and action"
             )
-        if (
-            (probabilities <= 0).any()
-            or (probabilities > 1).any()
-            or not np.allclose(
-                probabilities.sum(axis=1),
-                1.0,
-                rtol=0.0,
-                atol=1e-8,
-            )
-        ):
-            raise CausalValueError(
-                "each randomized action probability must be positive and rows must sum to one"
-            )
+        _require_propensity_rows(probabilities.tolist())
         coerce_fields(self, assignment=tuple(self.assignment))
         coerce_fields(self, evaluation_subject_ids=ids)
         coerce_fields(self, propensities=tuple(tuple(map(float, row)) for row in probabilities))

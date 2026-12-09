@@ -489,16 +489,41 @@ fn descending_score_bins(scores: PyReadonlyArray1<'_, f64>, bins: usize) -> PyRe
 }
 
 /// Top-`k` available rows by score, ties by input order.
+///
+/// A non-negative `k` too large for a machine word exceeds every row count, so it is refused
+/// as any other `k` above the number of scores.
 #[pyfunction]
 #[pyo3(signature = (scores, k, available=None))]
 fn top_k_actions(
     scores: PyReadonlyArray1<'_, f64>,
-    k: usize,
+    k: &Bound<'_, PyAny>,
     available: Option<Vec<bool>>,
 ) -> PyResult<Vec<bool>> {
+    let k = k.extract::<usize>().unwrap_or(usize::MAX);
     let scores = scores.as_array().iter().copied().collect::<Vec<_>>();
     antecedent::estimate::policy_value::top_k_actions(&scores, k, available.as_deref())
         .map_err(crate::value_err)
+}
+
+/// The default descending-score uplift bin count for `rows` evaluation rows.
+#[pyfunction]
+fn default_uplift_bin_count(rows: usize) -> usize {
+    antecedent::estimate::policy_value::default_uplift_bin_count(rows)
+}
+
+/// Validate a randomized multi-action propensity matrix: every entry in `(0, 1]` and every
+/// row totalling one within the engine's declaration tolerance.
+#[pyfunction]
+fn require_propensity_rows(rows: Vec<Vec<f64>>) -> PyResult<()> {
+    if rows.iter().any(|row| {
+        row.iter().any(|p| *p <= 0.0 || *p > 1.0)
+            || !antecedent::estimate::assignment_row_totals_one(row)
+    }) {
+        return Err(crate::value_err(
+            "each randomized action probability must be positive and rows must sum to one",
+        ));
+    }
+    Ok(())
 }
 
 /// Per-row highest-score available action index; the first maximum wins.
@@ -526,6 +551,8 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(uplift_by_score, module)?)?;
     module.add_function(wrap_pyfunction!(descending_score_bins, module)?)?;
     module.add_function(wrap_pyfunction!(top_k_actions, module)?)?;
+    module.add_function(wrap_pyfunction!(default_uplift_bin_count, module)?)?;
+    module.add_function(wrap_pyfunction!(require_propensity_rows, module)?)?;
     module.add_function(wrap_pyfunction!(argmax_available_actions, module)?)?;
     Ok(())
 }

@@ -248,7 +248,7 @@ def test_response_curve_graph_posterior_retains():
 def test_intervention_response_checks_strategy_and_fails_closed():
     data = {"a": np.arange(40, dtype=float), "y": np.arange(40, dtype=float)}
     query = antecedent.InterventionResponse("y", intervention=intervention.Set("a", 1.0))
-    with pytest.raises(CausalError, match="requires identifier") as refused:
+    with pytest.raises(ValueError, match="requires identifier") as refused:
         require_success(
             antecedent.analyze(
                 data,
@@ -257,6 +257,7 @@ def test_intervention_response_checks_strategy_and_fails_closed():
                 estimator="response.kennedy_dr",
             )
         )
+    assert isinstance(refused.value, (CausalError, CausalUnsupportedError))
     assert refused.value.reason_code == "strategy_incompatible"
     with pytest.raises(CausalUnsupportedError, match="temporal response cell"):
         require_success(

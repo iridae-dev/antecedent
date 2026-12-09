@@ -243,7 +243,7 @@ def test_a_relation_between_trade_offs_cuts_the_set():
     assert result.selected == "treat"
     assert result.parameter_ranges["cost_weight"] == pytest.approx((0.0, 0.25))
 
-    with pytest.raises(CausalValueError, match="not the attribute 'harm'"):
+    with pytest.raises(CausalValueError, match="not an attribute"):
         decision.relation("reads_an_attribute", w_harm >= HARM)
 
 

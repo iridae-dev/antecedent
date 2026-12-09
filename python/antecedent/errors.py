@@ -66,6 +66,7 @@ from ._native import (
 )
 from ._native import runtime_refusal_codes as _runtime_refusal_codes
 from ._native import set_not_identified_error_class as _set_not_identified_error_class
+from ._native import set_strategy_incompatible_error_class as _set_strategy_incompatible_error_class
 from ._native import set_review_error_class as _set_review_error_class
 from ._native import set_unsupported_error_class as _set_unsupported_error_class
 from ._native import set_value_error_class as _set_value_error_class
@@ -283,6 +284,16 @@ class EffectNotIdentified(CausalUnsupportedError, CausalCompileError):
     search_complete: bool = True
 
 
+class StrategyIncompatible(CausalUnsupportedError, CausalCompileError, ValueError):
+    """The declared identifier or estimator is not one the route runs.
+
+    A refusal with ``reason_code`` ``strategy_incompatible``. It subclasses
+    :class:`CausalCompileError`, which the compiler raises for the same mismatch, and also
+    :class:`CausalUnsupportedError` and ``ValueError``, the classes the prepare calls raised
+    it as before, so each existing ``except`` clause keeps catching it.
+    """
+
+
 _DISPLAY_NODE = re.compile(r"^V(\d+)(?:@(.+))?$")
 
 
@@ -344,6 +355,7 @@ _set_review_error_class(ReviewRequired)
 # reason code already attached.
 _set_unsupported_error_class(CausalUnsupportedError)
 _set_not_identified_error_class(EffectNotIdentified)
+_set_strategy_incompatible_error_class(StrategyIncompatible)
 _set_value_error_class(CausalValueError)
 
 
@@ -599,6 +611,7 @@ __all__ = [
     "CausalValidateError",
     "CausalValueError",
     "EffectNotIdentified",
+    "StrategyIncompatible",
     "PendingEdge",
     "ReviewRequired",
     "StructuredRefusal",

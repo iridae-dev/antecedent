@@ -52,9 +52,10 @@ use super::{
     recurrent_api, regimes_api, repair_api, response_api, scenario_invariance_api,
     scientific_bridge_api, scope_refusal_api, selective_discovery_api, sensitivity_decision_api,
     sensitivity_source_api, set_not_identified_error_class, set_review_error_class,
-    set_unsupported_error_class, set_value_error_class, smoothed_dose_api, source_evidence_api,
-    source_projection_api, stability, state_api, study_planning_api, survival_api, temporal_api,
-    temporal_counterfactual_api, temporal_extension_api, temporal_support, temporal_transport_api,
+    set_strategy_incompatible_error_class, set_unsupported_error_class, set_value_error_class,
+    smoothed_dose_api, source_evidence_api, source_projection_api, stability, state_api,
+    study_planning_api, survival_api, temporal_api, temporal_counterfactual_api,
+    temporal_extension_api, temporal_support, temporal_transport_api,
     transport_admg_conditional_api, transport_counterfactual_api,
     transport_counterfactual_sampled_api, transport_exact_api, transport_grid_api,
     transport_interference_api, transport_joint_sensitivity_api, transport_mixed_api,
@@ -421,6 +422,7 @@ fn register_native_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_unsupported_error_class, m)?)?;
     m.add_function(wrap_pyfunction!(set_value_error_class, m)?)?;
     m.add_function(wrap_pyfunction!(set_not_identified_error_class, m)?)?;
+    m.add_function(wrap_pyfunction!(set_strategy_incompatible_error_class, m)?)?;
     m.add_function(wrap_pyfunction!(omitted_defaults, m)?)?;
     m.add_function(wrap_pyfunction!(default_sequential_min_probability, m)?)?;
     m.add_function(wrap_pyfunction!(discovery_method_defaults, m)?)?;
