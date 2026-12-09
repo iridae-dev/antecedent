@@ -424,6 +424,7 @@ fn structure_json(structure: &DiscoveredStructure) -> Json {
                 "at_a": e.at_a.as_str(),
                 "at_b": e.at_b.as_str(),
                 "middle": e.middle,
+                "settled": e.is_settled(),
                 "unresolved_reason": e.unresolved_reason(),
             })
         })

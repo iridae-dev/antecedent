@@ -367,7 +367,8 @@ class Edge:
     """A marked edge between two nodes; ``unresolved_reason`` is ``None`` for a directed edge.
 
     ``at_a`` and ``at_b`` are the marks (``tail``, ``arrow``, ``circle``, ``conflict``) at ``a``
-    and ``b``.
+    and ``b``. ``settled`` is the search's own statement that the adjacency is definite; the
+    marks of an edge that is not settled are a search state, not a finding.
     """
 
     a: Node
@@ -376,6 +377,7 @@ class Edge:
     at_b: str
     middle: int
     unresolved_reason: str | None
+    settled: bool
 
     @property
     def is_directed(self) -> bool:
@@ -499,6 +501,7 @@ def _edge(wire: Mapping[str, Any], names: Sequence[str]) -> Edge:
         str(wire["at_b"]),
         int(wire.get("middle", 4)),
         wire.get("unresolved_reason", wire.get("reason")),
+        bool(wire["settled"]),
     )
 
 

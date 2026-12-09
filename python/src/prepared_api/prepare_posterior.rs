@@ -891,7 +891,7 @@ impl PyPreparedAnalysis {
 /// `{"kind": "uniform" | "pairs", "pairs": [[fingerprint, mass], ...], "assumption": str |
 /// None, "exact_limit": int | None, "sample": [members, seed] | None}`. Every check is the
 /// Rust declaration's own.
-fn class_prior_from(wire: &Bound<'_, PyDict>) -> PyResult<antecedent::ClassPrior> {
+pub(crate) fn class_prior_from(wire: &Bound<'_, PyDict>) -> PyResult<antecedent::ClassPrior> {
     fn present<'py>(wire: &Bound<'py, PyDict>, name: &str) -> PyResult<Option<Bound<'py, PyAny>>> {
         Ok(wire.get_item(name)?.filter(|value| !value.is_none()))
     }

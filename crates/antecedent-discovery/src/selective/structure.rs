@@ -195,6 +195,14 @@ impl StructureEdge {
         matches!((self.at_a, self.at_b), (Mark::Tail, Mark::Arrow) | (Mark::Arrow, Mark::Tail))
     }
 
+    /// Whether the search settled the adjacency: a definite edge, not a search state. The
+    /// marks of an unsettled edge are not a statement.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn is_settled(&self) -> bool {
+        self.middle == 4
+    }
+
     /// Why the edge is not resolved, or `None` when it is.
     ///
     /// An undirected edge may still be reversible within the class; a circle endpoint is not
@@ -214,7 +222,7 @@ impl StructureEdge {
         if matches!((self.at_a, self.at_b), (Mark::Arrow, Mark::Arrow)) {
             return Some("bidirected_latent_confounding");
         }
-        if self.middle != 4 {
+        if !self.is_settled() {
             return Some("search_state_not_definite");
         }
         None

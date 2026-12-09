@@ -33,6 +33,17 @@ pub enum StructuralWeightBasis {
 }
 
 impl StructuralWeightBasis {
+    /// Every basis, in declaration order.
+    #[doc(hidden)]
+    pub const ALL: [Self; 6] = [
+        Self::PosteriorProbability,
+        Self::CompletionEnumeration,
+        Self::CallerSuppliedClassPrior,
+        Self::PosteriorWithDeclaredClassPrior,
+        Self::SampledClassMeasure,
+        Self::PredictiveStacking,
+    ];
+
     /// Snake-case name used by the bindings and the result artifact wire format.
     #[must_use]
     pub const fn as_str(self) -> &'static str {

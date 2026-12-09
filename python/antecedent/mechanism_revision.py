@@ -32,6 +32,11 @@ What this is, and is not:
   describe predictive fit on the retained rows; they are not posterior probabilities of the
   structures. :meth:`StackedMechanismComposition.decide` weights a decision over the structures
   by them and labels the result's ``weight_basis`` as ``predictive_stacking``.
+  :meth:`~StackedMechanismComposition.decide_over_arms` draws the evidence of each structure from
+  that structure's own composition under each action's interventions, so the caller need not
+  supply it; a :class:`~antecedent.ClassPrior` declares how candidates the validation evidence
+  cannot tell apart split their weight, and :attr:`~StackedMechanismComposition.declared_structure`
+  hands the structures to the routes that read a declared structure.
 * **Partial pooling** (:meth:`MechanismRevisionSession.pool`) shrinks a parent mechanism and its
   specializations toward a common mean only under a declared exchangeability and evidence the
   ledger shows to be disjoint; otherwise it refuses.
@@ -72,7 +77,8 @@ from ._validate import finite_number as _number
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
-from .joint_distribution import JointDistributionArtifact
+from .inference import ClassPrior, _graph_posterior_class_prior_kwargs
+from .joint_distribution import JointDistributionArtifact, ScientificQuantity
 from .mechanism_composition import (
     Dependence,
     MeanContrast,
@@ -92,6 +98,8 @@ __all__ = [
     "Claim",
     "ClaimStanding",
     "ConsumedRevision",
+    "DeclaredStructure",
+    "DecisionArm",
     "DecisionState",
     "Derivation",
     "EvidenceMembership",
@@ -209,6 +217,13 @@ class Derivation:
     identified: bool
     _wire: Mapping[str, Any]
 
+    @property
+    def premises_digest(self) -> str:
+        """The digest of the premises of the composition the derivation was made for: its
+        mechanisms' contexts, parents and shared latent causes, and its admissions. A revision
+        reuses the derivation only while this is the digest of the session's current premises."""
+        return str(self._wire["premises"])
+
     def to_wire(self) -> dict[str, Any]:
         return {key: self._wire[key] for key in ("target", "product", "premises")}
 
@@ -323,7 +338,10 @@ class Claim:
     its premises are unchanged) or ``"model_conditional"`` (a number that holds under particular
     versions of mechanisms, ``versions``). ``identity`` and ``quantity`` are 64-hex digests.
     Build one with :meth:`graph_identified` or :meth:`model_conditional`, or take it from
-    :meth:`StackedMechanismComposition.claim` or :meth:`PooledMechanisms.claim`.
+    :meth:`StackedMechanismComposition.claim` or :meth:`PooledMechanisms.claim`. A claim made by
+    :meth:`MechanismRevisionSession.claim_from_derivation` reads its route from the identification
+    and carries the identity of the ``derivation`` it rests on, so a change to that derivation
+    reaches it.
     """
 
     key: str
@@ -331,6 +349,7 @@ class Claim:
     identity: str
     quantity: str
     versions: tuple[str, ...] = ()
+    derivation: str | None = None
 
     def __post_init__(self) -> None:
         if self.route not in _ROUTES:
@@ -356,6 +375,7 @@ class Claim:
             "identity": _hex(self.identity, "identity"),
             "quantity": _hex(self.quantity, "quantity"),
             "versions": list(self.versions),
+            "derivation": None if self.derivation is None else _hex(self.derivation, "derivation"),
         }
 
 
@@ -367,6 +387,7 @@ def _claim_of(text: str) -> Claim:
         identity=wire["identity"],
         quantity=wire["quantity"],
         versions=tuple(wire["versions"]),
+        derivation=wire.get("derivation"),
     )
 
 
@@ -558,6 +579,10 @@ class RevisionProposal:
     ``prior_discovery_passes`` counts the passes over these observations before this one: a
     proposal read after such a pass carries no interval claim. ``context`` is the population the
     discovery ran in when it is not the lineage's (the proposal is then a specialization).
+    ``class_verdict`` says whether the orientation the proposal gives an undirected edge keeps the
+    discovered equivalence class: ``"member"``, ``"outside"`` (the proposal departs from the
+    class) or ``"undecided"`` (the class could not be decided on); ``None`` when the proposal
+    orients no edge that is undirected in the class.
 
     A proposal becomes a version only through
     :meth:`MechanismRevisionSession.accept_proposal`, with mechanisms fitted for it. It earns
@@ -573,6 +598,7 @@ class RevisionProposal:
     prior_discovery_passes: int
     equivalent: tuple[str, ...]
     obligations: tuple[Mapping[str, Any], ...]
+    class_verdict: str | None
     _index: int = field(repr=False, compare=False, default=0)
     _handle: Any = field(repr=False, compare=False, default=None)
 
@@ -626,9 +652,9 @@ def _structure_wire(structure: Any, population_id: str | None) -> dict[str, Any]
             {
                 "a": _node_wire(edge.a, edge.at_a),
                 "b": _node_wire(edge.b, edge.at_b),
-                # A definite adjacency is the search's own statement (``middle == 4``); an edge in
-                # a search state is unresolved however its marks read.
-                "settled": edge.middle == 4,
+                # A definite adjacency is the search's own statement; an edge in a search state is
+                # unresolved however its marks read.
+                "settled": bool(edge.settled),
             }
             for edge in edges
         ],
@@ -665,6 +691,7 @@ def _proposals(handle: Any) -> ProposalReport:
                 prior_discovery_passes=int(p["prior_discovery_passes"]),
                 equivalent=tuple(p["equivalent"]),
                 obligations=tuple(p["obligations"]),
+                class_verdict=p["class_verdict"],
                 _index=index,
                 _handle=handle,
             )
@@ -1030,7 +1057,9 @@ class StructuralDecision:
     stacking weight, ``status`` and, when evaluated, the value of each action). ``actions`` has the weighted value of every action
     (``weighted_value``, ``per_atom``, ``range``, ``mass_where_best``). ``verdict`` is the
     structural verdict (``kind`` such as ``invariant_best``, ``bayes_choice`` or
-    ``report_only``, with ``action`` and ``leaders``).
+    ``report_only``, with ``action`` and ``leaders``). ``class_measure_assumption`` names the
+    assumption of the declared class measure that split the weight of candidates the validation
+    evidence cannot tell apart, or is ``None`` when none was declared.
     """
 
     contract_identity: str
@@ -1042,6 +1071,47 @@ class StructuralDecision:
     evaluated_mass: float | None
     verdict: Mapping[str, Any]
     weight_basis: str = "predictive_stacking"
+    class_measure_assumption: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionArm:
+    """One action of a decision over a stack: the regime its outcome column is read under and
+    the hard interventions that realize it.
+
+    ``regime_id`` is the regime the decision contract names for the outcome under this action
+    and ``interventions`` maps each intervened variable to its value.
+    """
+
+    regime_id: str
+    interventions: Mapping[str, float]
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return {
+            "regime_id": _name(self.regime_id, "regime_id"),
+            "interventions": [
+                [_name(v, "variable"), _number(x, "intervention value")]
+                for v, x in self.interventions.items()
+            ],
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class DeclaredStructure:
+    """The structures of a stack as the declared structure the structural routes read.
+
+    There is one graph per candidate (a DAG of the candidate's edges, an ADMG when it declares
+    shared latent causes), weighted by the stacking weights. ``identity`` commits to the graphs
+    and the weights, never to the labels. Pass it as ``graph=`` to a route that reads a declared
+    structure, such as :func:`antecedent.events.prepare` for an excitation question. The weights
+    are a predictive mixture, not posterior probabilities of the structures.
+    """
+
+    labels: tuple[str, ...]
+    weights: tuple[float, ...]
+    identity: str
+    _handle: Any = field(repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1105,6 +1175,34 @@ class DecisionState:
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
         return dict(self.wire)
+
+
+def _class_measure(class_prior: ClassPrior | None) -> dict[str, Any] | None:
+    """A declared class measure over indistinguishable candidates as the native layer reads it:
+    uniform under a named assumption, or keyed by the candidates' class keys."""
+    if class_prior is None:
+        return None
+    if not isinstance(class_prior, ClassPrior):
+        raise CausalTypeError("class_prior must be a ClassPrior")
+    try:
+        return dict(_graph_posterior_class_prior_kwargs(class_prior)["class_prior"])
+    except ValueError as error:
+        raise CausalValueError(str(error)) from error
+
+
+def _arms(arms: Sequence[DecisionArm]) -> str:
+    listed = list(arms)
+    if not listed or not all(isinstance(a, DecisionArm) for a in listed):
+        raise CausalTypeError("arms must be a non-empty sequence of DecisionArm")
+    return _dumps([a.to_wire() for a in listed])
+
+
+def _outcome_quantity(outcome: ScientificQuantity | Quantity) -> str:
+    if isinstance(outcome, ScientificQuantity):
+        return _dumps(outcome._wire())
+    if isinstance(outcome, Quantity):
+        return _dumps(outcome.to_wire())
+    raise CausalTypeError("outcome must be a ScientificQuantity or a mechanism Quantity")
 
 
 def _prior_config(weights: str | int, draws_per_structure: int) -> str:
@@ -1337,22 +1435,38 @@ class StackedMechanismComposition(ScientificResult):
             candidates=tuple(float(p) for p in wire["candidates"]),
         )
 
-    @outcome_operation
-    def decide(
-        self,
-        contract: Any,
-        evidence: Sequence[Any],
-    ) -> StructuralDecision:
-        """Evaluate a decision contract over the structures, each weighted by its stacking weight.
+    @property
+    def candidate_identities(self) -> tuple[str, ...]:
+        """The identity of the composition each candidate was compiled to, in candidate order.
 
-        ``contract`` is a :class:`~antecedent.decision.Contract`. ``evidence`` has one entry per
-        candidate, in candidate order: a :class:`~antecedent.joint_distribution.JointDistributionArtifact`
-        (the structure's joint law of the quantities the contract reads), ``None`` for a structure
-        in which the contract's quantities are not identified, or a string naming why the
-        structure was not evaluated.
+        It is the snapshot identity the evidence under that candidate carries, so the draws of one
+        structure are never read under another.
         """
-        from .scenario_decision import _contract
+        return tuple(self._handle.candidate_identities())
 
+    @property
+    def class_keys(self) -> Mapping[str, int]:
+        """The key a :class:`~antecedent.ClassPrior` keyed by member gives each candidate, by label.
+
+        Declare a measure over candidates the validation evidence cannot tell apart as
+        ``ClassPrior.from_pairs([(keys[a], 0.7), (keys[b], 0.3)]).with_assumption("...")`` or as
+        ``ClassPrior.uniform("...")``.
+        """
+        return dict(zip(self.labels, self._handle.class_keys(), strict=True))
+
+    @property
+    def declared_structure(self) -> DeclaredStructure:
+        """The structures of the stack, one graph per candidate with its stacking weight, as the
+        declared structure the structural routes read (``graph=`` of an events question)."""
+        handle = _unwrap(self._handle.declared_structure())
+        return DeclaredStructure(
+            labels=self.labels,
+            weights=self.weights.weights,
+            identity=handle.identity(),
+            _handle=handle,
+        )
+
+    def _evidence_wire(self, evidence: Sequence[Any]) -> list[tuple[str, Any, str | None]]:
         atoms = list(evidence)
         if len(atoms) != len(self.labels):
             raise CausalValueError("evidence must have one entry per candidate")
@@ -1369,9 +1483,108 @@ class StackedMechanismComposition(ScientificResult):
                         "structure evidence is a JointDistributionArtifact, None or a reason"
                     )
                 wire.append(("evaluated", native, None))
-        body = json.loads(
-            _unwrap(self._handle.decide(json.dumps(_contract(contract).contract._wire()), wire))
+        return wire
+
+    @outcome_operation
+    def arm_evidence(
+        self,
+        outcome: ScientificQuantity | Quantity,
+        arms: Sequence[DecisionArm],
+        *,
+        draws: int,
+        execution: Execution | None = None,
+    ) -> tuple[JointDistributionArtifact, ...]:
+        """The evidence under each structure, drawn from that structure's own composition.
+
+        For each arm the ``outcome`` under the arm's hard interventions is one column of an aligned
+        joint law whose rows share the noise of every variable, so the arms of one structure are
+        read together. The law of each candidate is bound to that candidate's composition
+        (:attr:`candidate_identities`); pass the result to :meth:`decide` or
+        :meth:`structural_scenarios`, or use :meth:`decide_over_arms`. ``outcome`` carries the
+        coordinate of the outcome the contract reads; its regime is replaced by each arm's.
+        """
+        execution = resolve_execution(execution)
+        laws = _unwrap(
+            self._handle.arm_evidence(
+                _outcome_quantity(outcome),
+                _arms(arms),
+                _count(
+                    draws, "draws", minimum=1, maximum=2**64 - 1, reason_code="invalid_argument"
+                ),
+                execution.seed,
+                cancel=execution.cancel,
+            )
         )
+        return tuple(JointDistributionArtifact._from_native(law) for law in laws)
+
+    @outcome_operation
+    def decide(
+        self,
+        contract: Any,
+        evidence: Sequence[Any],
+        *,
+        class_prior: ClassPrior | None = None,
+    ) -> StructuralDecision:
+        """Evaluate a decision contract over the structures, each weighted by its stacking weight.
+
+        ``contract`` is a :class:`~antecedent.decision.Contract`. ``evidence`` has one entry per
+        candidate, in candidate order: a :class:`~antecedent.joint_distribution.JointDistributionArtifact`
+        (the structure's joint law of the quantities the contract reads, bound to that candidate's
+        composition; :meth:`arm_evidence` draws it), ``None`` for a structure in which the
+        contract's quantities are not identified, or a string naming why the structure was not
+        evaluated.
+
+        Candidates the validation evidence cannot tell apart split their weight by the limit of an
+        iteration, not by anything the evidence determined; when they imply different decision
+        values the decision is refused. ``class_prior`` declares the split instead: a
+        :class:`~antecedent.ClassPrior` under a named assumption, uniform or keyed by
+        :attr:`class_keys`. The result names the assumption (``class_measure_assumption``).
+        """
+        return self._decided(
+            lambda contract_json: self._handle.decide(
+                contract_json, self._evidence_wire(evidence), _class_measure(class_prior)
+            ),
+            contract,
+        )
+
+    @outcome_operation
+    def decide_over_arms(
+        self,
+        contract: Any,
+        outcome: ScientificQuantity | Quantity,
+        arms: Sequence[DecisionArm],
+        *,
+        draws: int,
+        class_prior: ClassPrior | None = None,
+        execution: Execution | None = None,
+    ) -> StructuralDecision:
+        """Decide over the structures with the evidence of each drawn from its own composition.
+
+        The evidence is :meth:`arm_evidence` (the ``outcome`` under each arm's interventions, one
+        law per candidate), evaluated by :meth:`decide`; the draws are keyed by the seed of
+        ``execution``. ``class_prior`` is as for :meth:`decide`.
+        """
+        execution = resolve_execution(execution)
+        return self._decided(
+            lambda contract_json: self._handle.decide_over_arms(
+                contract_json,
+                _outcome_quantity(outcome),
+                _arms(arms),
+                _count(
+                    draws, "draws", minimum=1, maximum=2**64 - 1, reason_code="invalid_argument"
+                ),
+                execution.seed,
+                _class_measure(class_prior),
+                cancel=execution.cancel,
+            ),
+            contract,
+        )
+
+    @staticmethod
+    def _decided(call: Any, contract: Any) -> StructuralDecision:
+        from .scenario_decision import _contract
+
+        body = json.loads(_unwrap(call(json.dumps(_contract(contract).contract._wire()))))
         return StructuralDecision(
             contract_identity=body["contract_identity"],
             policy=body["policy"],
@@ -1382,7 +1595,34 @@ class StackedMechanismComposition(ScientificResult):
             evaluated_mass=body["evaluated_mass"],
             verdict=body["verdict"],
             weight_basis=body["weight_basis"],
+            class_measure_assumption=body["class_measure_assumption"],
         )
+
+    @outcome_operation
+    def structural_scenarios(self, evidence: Sequence[Any]) -> tuple[Any, ...]:
+        """The structures of the stack as weightless :class:`~antecedent.inverse_query.Scenario`
+        objects, one per candidate in candidate order.
+
+        This is the form in which the structures enter :func:`antecedent.inverse_query.evaluate`
+        and the robust adapters: they answer for every structure and read no mass from a stacking
+        weight, so no scenario carries a probability. ``evidence`` is as for :meth:`decide`.
+        Each scenario is identified by its declared structure, never by the candidate's label.
+        """
+        from .inverse_query import Scenario
+
+        scenarios = []
+        for identity, kind, law, reason in _unwrap(
+            self._handle.structural_scenarios(self._evidence_wire(evidence))
+        ):
+            if kind == "evaluated":
+                scenarios.append(
+                    Scenario.evaluated(identity, JointDistributionArtifact._from_native(law))
+                )
+            elif kind == "unevaluated":
+                scenarios.append(Scenario.unevaluated(identity, str(reason)))
+            else:
+                scenarios.append(Scenario.unidentified(identity))
+        return tuple(scenarios)
 
     @outcome_operation
     def decision_prior(
@@ -1391,6 +1631,7 @@ class StackedMechanismComposition(ScientificResult):
         *,
         draws_per_structure: int = 1,
         weights: str | int = "point",
+        class_prior: ClassPrior | None = None,
         execution: Execution | None = None,
     ) -> StackedDecisionPrior:
         """The structures as a belief over the scalar decision ``state``.
@@ -1399,7 +1640,9 @@ class StackedMechanismComposition(ScientificResult):
         ``"replicate_mean"`` (the mean of the Bayesian-bootstrap replicates) or a replicate index
         (the weights of one replicate, to see how the value depends on the weights). Draws of a
         Gaussian state are keyed by the structure label and the seed of ``execution``, so they do
-        not depend on the weights or the order of the candidates.
+        not depend on the weights or the order of the candidates. ``class_prior`` declares the
+        split of weight inside a group of candidates the validation evidence cannot tell apart
+        (see :meth:`decide`); the belief's identity covers the weights it produced.
         """
         execution = resolve_execution(execution)
         if not isinstance(state, DecisionState):
@@ -1410,6 +1653,7 @@ class StackedMechanismComposition(ScientificResult):
                     _dumps(state.to_wire()),
                     _prior_config(weights, draws_per_structure),
                     execution.seed,
+                    _class_measure(class_prior),
                     cancel=execution.cancel,
                 )
             )
@@ -1915,6 +2159,15 @@ class PooledMechanisms(ScientificResult):
             raise CausalValueError(f"no pooled specialization {index}")
         return _mechanism_of(json.loads(text))
 
+    def fit_evidence(self) -> EvidenceMembership:
+        """The ``fit`` membership of a revision that declares the pooled mechanisms: every source
+        of every member of the pooling, so the versions made from it rest on all of them and
+        withdrawing any one reaches them."""
+        wire = json.loads(self._handle.fit_evidence_json())
+        return EvidenceMembership(
+            wire["role"], tuple(wire["sources"]), declared_reuse=bool(wire["declared_reuse"])
+        )
+
     def claim(self, key: str, *, quantity: str) -> Claim:
         """A claim resting on the pooled versions (``quantity`` is a 64-hex digest)."""
         return _claim_of(self._handle.claim_json(_name(key, "key"), _hex(quantity, "quantity")))
@@ -2042,6 +2295,42 @@ class MechanismRevisionSession:
         )
         return Derivation(
             treatment=treatment, outcome=outcome, identified=bool(wire["identified"]), _wire=wire
+        )
+
+    def claim_from_derivation(
+        self,
+        key: str,
+        derivation: Derivation,
+        *,
+        identity: str,
+        quantity: str,
+        versions: Sequence[str] = (),
+    ) -> Claim:
+        """A claim whose route and derivation identity are read from the identification
+        ``derivation`` holds, not asserted.
+
+        The claim is ``model_conditional`` when the identification rests on the mechanisms and
+        ``graph_identified`` when the graph alone identifies it, and it carries the identity of
+        the derivation, so a revision that changes the premises of the derivation reaches it.
+        ``versions`` are the versions a model-conditional claim rests on; a graph-identified
+        claim rests on none (``identity`` and ``quantity`` are 64-hex digests).
+
+        Raises:
+            MechanismRevisionRefusal: ``mechanism_revision.claim_route_unfounded`` for versions
+                given to a graph-identified identification, or none to a model-conditional one.
+        """
+        if not isinstance(derivation, Derivation):
+            raise CausalTypeError("derivation must be a Derivation from identify")
+        return _claim_of(
+            _unwrap(
+                self._handle.claim_from_derivation_json(
+                    _name(key, "key"),
+                    _dumps(derivation.to_wire()),
+                    _hex(identity, "identity"),
+                    _hex(quantity, "quantity"),
+                    [_hex(v, "version") for v in versions],
+                )
+            )
         )
 
     def composition_with(

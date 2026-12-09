@@ -93,6 +93,9 @@ def test_a_discovered_collider_proposes_the_added_parent_and_accepts_it_as_an_al
     assert len(report.proposals) == 1 and not report.unresolved
     proposal = report.proposals[0]
     assert proposal.kind == "added_parent"
+    # The collider's edges are directed in the class, so the proposal orients no edge the class
+    # leaves undirected and the class verdict is not asked.
+    assert proposal.class_verdict is None
     assert [c.variable for c in proposal.changes] == ["Y"]
     assert proposal.changes[0].parents == ("X", "Z")
     assert [o["kind"] for o in proposal.obligations] == ["mechanism_parents_changed"]
@@ -149,29 +152,34 @@ def test_a_proposal_with_the_wrong_coordinates_is_refused_and_changes_nothing():
     assert world.session.lineage.identity == before
 
 
+def test_a_discovered_edge_states_whether_the_search_settled_it():
+    outcome = discovered()
+    assert outcome.edges and all(edge.settled for edge in outcome.edges)
+
+
 def test_an_edge_in_a_search_state_proposes_nothing_however_its_marks_read():
     from types import SimpleNamespace as ns
 
     world = World()
 
-    def structure(middle: int) -> ns:
+    def structure(settled: bool) -> ns:
         edge = ns(
             a=ns(variable="Z", lag=None),
             b=ns(variable="Y", lag=None),
             at_a="tail",
             at_b="arrow",
-            middle=middle,
+            settled=settled,
         )
         nodes = [ns(variable=v, lag=None) for v in ("X", "Z", "Y")]
         return ns(nodes=nodes, edges=[edge], search_incomplete=False, orientation_conflict=False)
 
     # The marks read Z -> Y either way; only the search's definite adjacency makes it a statement.
     settled = world.session.propose_from_discovery(
-        structure(4), sources=[world.discovery], ledger=world.ledger
+        structure(True), sources=[world.discovery], ledger=world.ledger
     )
     assert [p.kind for p in settled.proposals] == ["added_parent"]
     open_edge = world.session.propose_from_discovery(
-        structure(1), sources=[world.discovery], ledger=world.ledger
+        structure(False), sources=[world.discovery], ledger=world.ledger
     )
     assert open_edge.proposals == ()
 

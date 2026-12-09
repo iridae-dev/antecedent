@@ -22,6 +22,7 @@ weight, which is the optimum of an iterative fit and is checked to ``1e-5``.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import numpy as np
@@ -890,6 +891,238 @@ def test_a_weighted_belief_is_the_prior_of_the_ordinary_design_decision():
     )
     with pytest.raises(dr.DesignRankingRefusal):
         dr.evsi(bad, _study("belief"))
+
+
+# --------------------------------------------------------------------------- decisions over arms
+
+from antecedent import ClassPrior  # noqa: E402
+from antecedent.results.response import StructuralWeightBasis  # noqa: E402
+
+
+def _outcome() -> ScientificQuantity:
+    return ScientificQuantity(
+        variable_id="Y",
+        variable_name="Y",
+        role="outcome",
+        units="u",
+        population_id="pop",
+        regime_id="observational",
+        horizon=0,
+        functional_id="realization",
+    )
+
+
+ARMS = (
+    mr.DecisionArm("do(X=1)", {"X": 1.0}),
+    mr.DecisionArm("do(X=0)", {"X": 0.0}),
+)
+
+
+def _arm_contract() -> decision.Contract:
+    def column(regime: str) -> ScientificQuantity:
+        return dataclasses.replace(_outcome(), regime_id=regime)
+
+    return decision.Contract(
+        actions=(
+            decision.Action("A", inputs=(column("do(X=1)"),), utility=decision.x(0)),
+            decision.Action("B", inputs=(column("do(X=0)"),), utility=decision.x(0)),
+        ),
+        utility_units="u",
+        criterion=decision.Criterion.expected_utility(),
+        target_population="pop",
+        structural_policy="bayes_over_structures",
+    )
+
+
+def _slope_stack(evidence: Evidence, rows: mr.StackValidation):
+    session, candidates, _ = stack_fixture(evidence)
+    return session.stack(
+        candidates, rows, memberships=memberships(evidence), ledger=evidence.ledger, replicates=0
+    )
+
+
+def test_a_decision_over_arms_draws_each_structures_evidence_from_its_own_composition():
+    # Y = slope X + N(0, 1) with slope +1 or -1: the action `A` (do X = 1) has mean +1 or -1 and
+    # `B` (do X = 0) has mean 0 under either structure, so the weighted values are 2w - 1 and 0.
+    evidence = Evidence()
+    stacked = _slope_stack(evidence, ROWS)
+    w = stacked.weights.weights[0]
+    identities = stacked.candidate_identities
+    assert len(identities) == 2 and identities[0] != identities[1]
+
+    laws = require_success(stacked.arm_evidence(_outcome(), ARMS, draws=20_000))
+    assert len(laws) == 2
+    assert [law.identity.snapshot_id for law in laws] == list(identities)
+    assert all(law.shape == (20_000, 2) for law in laws)
+
+    result = require_success(
+        stacked.decide_over_arms(_arm_contract(), _outcome(), ARMS, draws=20_000)
+    )
+    by_action = {a["id"]: a for a in result.actions}
+    assert by_action["A"]["weighted_value"] == pytest.approx(2.0 * w - 1.0, abs=0.05)
+    assert by_action["B"]["weighted_value"] == pytest.approx(0.0, abs=0.05)
+    assert result.weight_basis == "predictive_stacking"
+    assert result.class_measure_assumption is None
+    assert result.verdict["kind"] == "bayes_choice" and result.verdict["action"] == "A"
+
+    # Evidence read from the stack decides the same, and evidence drawn from another
+    # structure's composition is refused rather than read under this one.
+    same = require_success(stacked.decide(_arm_contract(), laws))
+    assert {a["id"]: a["weighted_value"] for a in same.actions} == pytest.approx(
+        {a["id"]: a["weighted_value"] for a in result.actions}, abs=TOL
+    )
+    error = refusal_of(lambda: stacked.decide(_arm_contract(), [laws[1], laws[0]]))
+    assert DETAIL.ATOM_EVIDENCE_UNBOUND in error.details
+    with pytest.raises(CausalTypeError):
+        require_success(
+            stacked.arm_evidence(_outcome(), [("do(X=1)", {"X": 1.0})], draws=10)  # type: ignore[list-item]
+        )
+
+
+def test_structural_scenarios_carry_the_structures_without_a_weight():
+    evidence = Evidence()
+    stacked = _slope_stack(evidence, ROWS)
+    laws = require_success(stacked.arm_evidence(_outcome(), ARMS, draws=64))
+    scenarios = require_success(stacked.structural_scenarios([laws[0], "not evaluated"]))
+    assert len(scenarios) == 2
+    assert [s.state for s in scenarios] == ["evaluated", "unevaluated"]
+    assert all(s.probability is None for s in scenarios)
+    assert scenarios[0].id != scenarios[1].id
+    assert scenarios[1].reason == "not evaluated"
+    with pytest.raises(CausalValueError):
+        require_success(stacked.structural_scenarios([laws[0]]))
+
+
+def test_a_declared_class_measure_splits_the_weight_of_indistinguishable_candidates():
+    # Held-out rows at X = 0 cannot tell the slopes +1 and -1 apart, yet the action `A` (do X =
+    # 1) is worth +1 under one and -1 under the other: the split of weight is an undeclared
+    # measure and the decision is refused. A measure declared under a named assumption supplies
+    # it: uniform gives `A` the value 0, and keyed masses 3/4 and 1/4 give 1/2.
+    evidence = Evidence()
+    rows = mr.StackValidation.gaussian({"X": [0.0, 0.0, 0.0], "Y": [0.5, -0.5, 0.2]})
+    stacked = _slope_stack(evidence, rows)
+    assert stacked.weights.weights == pytest.approx((0.5, 0.5), abs=1e-6)
+
+    def decide(**kwargs):
+        return stacked.decide_over_arms(_arm_contract(), _outcome(), ARMS, draws=20_000, **kwargs)
+
+    error = refusal_of(decide)
+    assert DETAIL.STACKING_CANDIDATES_INVALID in error.details
+
+    uniform = require_success(decide(class_prior=ClassPrior.uniform("slopes are equally likely")))
+    assert uniform.class_measure_assumption == "slopes are equally likely"
+    assert {a["id"]: a["weighted_value"] for a in uniform.actions}["A"] == pytest.approx(
+        0.0, abs=0.05
+    )
+
+    keys = stacked.class_keys
+    assert set(keys) == {"positive", "negative"}
+    keyed = ClassPrior.from_pairs(((keys["positive"], 3.0), (keys["negative"], 1.0)))
+    declared = require_success(decide(class_prior=keyed.with_assumption("positive slope favoured")))
+    assert {a["id"]: a["weighted_value"] for a in declared.actions}["A"] == pytest.approx(
+        0.5, abs=0.05
+    )
+    assert [a["probability"] for a in declared.atoms] == pytest.approx([0.75, 0.25], abs=TOL)
+
+    # The measure must name its assumption, and decide() takes the same declaration.
+    unnamed = refusal_of(lambda: decide(class_prior=keyed))
+    assert unnamed.details
+    laws = require_success(stacked.arm_evidence(_outcome(), ARMS, draws=20_000))
+    via_evidence = require_success(
+        stacked.decide(
+            _arm_contract(), laws, class_prior=keyed.with_assumption("positive slope favoured")
+        )
+    )
+    assert [a["probability"] for a in via_evidence.atoms] == pytest.approx([0.75, 0.25], abs=TOL)
+    with pytest.raises(CausalTypeError):
+        require_success(
+            stacked.decide(_arm_contract(), laws, class_prior=(0.5, 0.5))  # type: ignore[arg-type]
+        )
+
+    # The belief over a decision state takes the declaration too, and its identity covers it.
+    state = mr.DecisionState.mean_contrast(AT_ONE)
+    belief = require_success(
+        stacked.decision_prior(
+            state, class_prior=keyed.with_assumption("positive slope favoured")
+        )
+    )
+    assert belief.weights == pytest.approx((0.75, 0.25), abs=TOL)
+
+
+def test_a_stack_is_the_declared_structure_of_its_candidates():
+    evidence = Evidence()
+    stacked = _slope_stack(evidence, ROWS)
+    declared = stacked.declared_structure
+    assert declared.labels == stacked.labels
+    assert declared.weights == stacked.weights.weights
+    assert len(declared.identity) == 64
+    # Its identity commits to the graphs and the weights, never to the labels.
+    other = _slope_stack(Evidence(), mr.StackValidation.gaussian({"X": [1.0] * 3, "Y": [1.0] * 3}))
+    assert other.declared_structure.identity != declared.identity
+
+
+def test_every_structural_weight_basis_the_library_names_is_typed():
+    import typing
+
+    from antecedent import _native
+
+    assert set(typing.get_args(StructuralWeightBasis)) == set(_native.structural_weight_bases())
+    assert "predictive_stacking" in typing.get_args(StructuralWeightBasis)
+
+
+# --------------------------------------------------------------------------- derivation claims
+
+
+def test_a_derivation_exposes_its_premises_and_founds_a_claim_on_its_identification():
+    evidence = Evidence()
+    session = start(evidence)
+    derivation = session.identify("X", "Y")
+    assert derivation.identified
+    assert derivation.premises_digest == derivation.to_wire()["premises"]
+    assert len(derivation.premises_digest) == 64
+
+    # The route is read from the identification: a graph-identified product rests on no version
+    # and a model-conditional one rests on some, so exactly one of the two declarations stands.
+    found = []
+    for versions in ((), (session.version_of("Y"),)):
+        try:
+            found.append(
+                session.claim_from_derivation(
+                    "effect", derivation, identity=DIGEST[0], quantity=DIGEST[1], versions=versions
+                )
+            )
+        except mr.MechanismRevisionRefusal as refusal:
+            assert DETAIL.CLAIM_ROUTE_UNFOUNDED in refusal.details
+    assert len(found) == 1
+    claim = found[0]
+    assert claim.derivation is not None and len(claim.derivation) == 64
+    assert (claim.route == "model_conditional") == bool(claim.versions)
+    assert claim.to_wire()["derivation"] == claim.derivation
+
+    # The derivation identity travels with the claim through a scene and its revalidation.
+    previous = session.scene([claim])
+    assert previous.keys == ("effect",)
+    same = session.revalidate(previous, [claim], ledger=evidence.ledger)
+    assert same.standing("effect").valid
+    with pytest.raises(CausalTypeError):
+        session.claim_from_derivation(
+            "effect",
+            {"target": {}},  # type: ignore[arg-type]
+            identity=DIGEST[0],
+            quantity=DIGEST[1],
+        )
+
+
+def test_a_pooling_declares_the_fit_evidence_of_every_member():
+    evidence = Evidence()
+    session, parent, child = pooling_fixture(evidence)
+    pooled = session.pool(
+        pooling_request(parent, child, evidence, evidence.fit1), ledger=evidence.ledger
+    )
+    membership = pooled.fit_evidence()
+    assert membership.role == "fit" and not membership.declared_reuse
+    assert set(membership.sources) == {evidence.fit0, evidence.fit1}
+    assert set(membership.sources) == set(pooled.admission["evidence"])
 
 
 # --------------------------------------------------------------------------- the study

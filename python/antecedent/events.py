@@ -111,7 +111,9 @@ def prepare(
     For world composition, pass a retained event result as `source`. An
     excitation question takes a declared structure as `graph`: one compiled graph
     or equivalence class (with the provenance map of the search it came from), a
-    list of graphs with optional `weights`, a `GraphPosterior`, or a cyclic
+    list of graphs with optional `weights`, a `GraphPosterior`, the
+    `declared_structure` of a stacked mechanism composition (its candidates'
+    graphs with the stacking weights), or a cyclic
     declaration ``{"names", "directed", "bidirected", "io_scm",
     "scc_product_density"}`` whose edges are read as lags. The question fits the
     challenge, offers that constant-baseline kernel, and reads every member of the
@@ -126,6 +128,10 @@ def prepare(
     memory limit and cancellation of the compile; the random streams are the
     seeds the request declares.
     """
+    from .mechanism_revision import DeclaredStructure
+
+    if isinstance(graph, DeclaredStructure):
+        graph = graph._handle
     declaration = dict(request)
     if declaration.get("contract") is not None:
         from .decision import Contract
