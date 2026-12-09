@@ -22,6 +22,47 @@ from .errors import CausalTypeError
 from .execution import Execution, native_controls
 
 
+class RetainedMechanism:
+    """A mechanism fit retained under the identities of the study that produced it.
+
+    Obtain one from :meth:`FittedGcm.retain`. :meth:`evaluate` runs another simulation on the
+    same fit and refuses, naming the identity that differs, when the observation, data
+    snapshot, graph or mechanism program is not the retained one.
+    """
+
+    __slots__ = ("_native",)
+
+    def __init__(self, native: _native.RetainedMechanism) -> None:
+        if not isinstance(native, _native.RetainedMechanism):
+            raise CausalTypeError("a RetainedMechanism is created by FittedGcm.retain")
+        self._native = native
+
+    @property
+    def observation(self) -> str:
+        """Hex digest of the observation identity the fit was retained under."""
+        return self._native.observation
+
+    @property
+    def data_snapshot(self) -> str:
+        """Hex digest of the data snapshot the fit was retained under."""
+        return self._native.data_snapshot
+
+    def evaluate(
+        self,
+        treatment: str,
+        outcome: str,
+        active: float,
+        control: float,
+        *,
+        execution: Execution | None = None,
+    ) -> GcmIteResult:
+        """Unit effects of ``treatment`` on ``outcome`` computed on the retained fit."""
+        ctl = native_controls(execution, seed="seed", threads="threads")
+        return _run(
+            execution, self._native.evaluate, treatment, outcome, active, control, **ctl
+        )
+
+
 class FittedGcm:
     """A graphical causal model fitted to data: structure, mechanisms and the rows they came from.
 
@@ -367,6 +408,28 @@ class FittedGcm:
             alpha=alpha,
             n_permutations=n_permutations,
             **ctl,
+        )
+
+    def retain(
+        self,
+        treatment: str,
+        outcome: str,
+        active: float,
+        control: float,
+        *,
+        execution: Execution | None = None,
+    ) -> RetainedMechanism:
+        """Retain this fit under the identities of the unit-effect study it is first used for.
+
+        The returned handle evaluates other simulations on the same fit
+        (:meth:`RetainedMechanism.evaluate`), each of which is prepared on its own.
+        """
+        ctl = native_controls(execution, seed="seed", threads="threads")
+        return RetainedMechanism(
+            _run(
+                execution, _native.retain_mechanism, self._native, treatment, outcome,
+                active, control, **ctl,
+            )
         )
 
     def counterfactual_ite(

@@ -168,6 +168,7 @@ mod measurement_exposure_api;
 mod measurement_model_api;
 mod mechanism_composition_api;
 mod mechanism_discrepancy_api;
+mod mechanism_reuse_api;
 mod mechanism_revision_api;
 mod method_defaults;
 mod method_provenance_api;
@@ -1980,6 +1981,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(build_flavor, m)?)?;
     direct_publication::register(m)?;
     claim_text_api::register(m)?;
+    mechanism_reuse_api::register(m)?;
     batch_retarget_api::register(m)?;
     method_defaults::register(m)?;
     data_diagnostics_api::register(m)?;
@@ -2113,7 +2115,35 @@ mod tests {
             (E::Conflict { what: "seed", detail: "set once" }, Some("invalid_argument")),
             // A message that names its own registered code wins over the variant default.
             (E::Compile { message: named.clone() }, Some("data_modality_not_supported")),
-            (E::Unsupported { message: "reason=not_supported: x" }, Some("not_supported")),
+            (E::Unsupported { message: "refused: reason=not_supported: x" }, Some("not_supported")),
+            // The domain-error variants carry their code in the text they render.
+            (
+                E::Model(antecedent::gcm::ModelError::Shape { message: named.clone() }),
+                Some("data_modality_not_supported"),
+            ),
+            (
+                E::Attribution(antecedent::gcm::AttributionError::Message(named.clone())),
+                Some("data_modality_not_supported"),
+            ),
+            (
+                E::Data(antecedent::data::DataError::InvalidArgument { message: named.clone() }),
+                Some("data_modality_not_supported"),
+            ),
+            (
+                E::Design(antecedent::design::DesignError::Shape(named.clone())),
+                Some("data_modality_not_supported"),
+            ),
+            (
+                E::Counterfactual(antecedent::gcm::CounterfactualError::MissingFactual {
+                    message: named.clone(),
+                }),
+                Some("data_modality_not_supported"),
+            ),
+            (
+                E::State(antecedent::state::StateError::InvalidEvent(named.clone())),
+                Some("data_modality_not_supported"),
+            ),
+            (E::Model(antecedent::gcm::ModelError::Shape { message: unregistered.clone() }), None),
             // A structured callback failure names the code it carries; its text is not read.
             (
                 E::Model(antecedent::gcm::ModelError::CallbackFailed(

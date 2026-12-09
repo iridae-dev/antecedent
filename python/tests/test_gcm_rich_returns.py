@@ -478,3 +478,18 @@ def test_root_cause_ranking_puts_the_shifted_mechanism_first_in_descending_score
     assert scores == sorted(scores, reverse=True)
     assert all(score >= 0.0 for score in scores)
     assert scores[0] > 5.0 * scores[1]
+
+
+def test_a_retained_mechanism_evaluates_the_same_values_as_the_compiled_route():
+    names, cols, edges = _gcm_linear(n=80)
+    gcm = antecedent.model.fit_gcm(names, cols, edges)
+    execution = antecedent.Execution(seed=1)
+    direct = gcm.counterfactual_ite("t", "y", 1.0, 0.0, execution=execution)
+    retained = gcm.retain("t", "y", 1.0, 0.0, execution=execution)
+    again = retained.evaluate("t", "y", 1.0, 0.0, execution=execution)
+    assert again.mean_ite == direct.mean_ite
+    assert list(again.unit_effects) == list(direct.unit_effects)
+    assert len(retained.observation) == 64 and len(retained.data_snapshot) == 64
+    # A second query is prepared on its own and runs on the same fit.
+    other = retained.evaluate("t", "y", 2.0, 0.0, execution=execution)
+    assert other.mean_ite == pytest.approx(2.0 * direct.mean_ite)

@@ -976,6 +976,16 @@ macro_rules! compile_reason {
 /// Wire prefix of a reason-coded message (see `antecedent_core::reason_code::PREFIX`).
 pub(crate) const REASON_PREFIX: &str = antecedent_core::reason_code::PREFIX;
 
+/// The registered reason code a message opens with, directly or after one `<label>: ` (a
+/// matrix refusal renders its verdict first: `refused: reason=<code>: ...`). The returned
+/// code is the registry's own entry; an unregistered one is not a reason code.
+fn registered_code_in(message: &str) -> Option<&'static str> {
+    use antecedent_core::reason_code::{REASON_CODES, split_prefix};
+    let (code, _) = split_prefix(message)
+        .or_else(|| message.split_once(": ").and_then(|(_, rest)| split_prefix(rest)))?;
+    REASON_CODES.iter().copied().find(|known| *known == code)
+}
+
 impl CausalError {
     /// Refuse compilation because `cause` refused its input, keeping the typed
     /// error as the source. Prefer `?` where [`CausalError`] converts from the
@@ -1105,9 +1115,17 @@ impl CausalError {
                     .map(|(code, _)| code);
             }
             Self::Serialization(error @ IoError::MzTransport(_)) => return error.reason_code(),
+            // These domain errors carry their code only in the text they render, so the code
+            // is read here, once, rather than by each caller.
+            Self::Model(_)
+            | Self::Attribution(_)
+            | Self::Data(_)
+            | Self::Design(_)
+            | Self::Counterfactual(_)
+            | Self::State(_) => return registered_code_in(&self.peeled().to_string()),
             _ => return None,
         };
-        antecedent_core::reason_code::split_prefix(message).map(|(code, _)| code)
+        registered_code_in(message)
     }
 
     /// Whether this is an identification-class refusal: the question has no identified
