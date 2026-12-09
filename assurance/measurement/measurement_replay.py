@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Decide, group by group, whether a measurement record carries to the current tree by replay.
 
+Replay is an optional safety check, for use after large merges. It is never a precondition of
+anything: a developer's written judgment (`measurement_status.py justify`, kept in
+`measurement_judgments.toml`) remains the normal way to carry a record and stays instant. No
+status, carry or check path reads this module or its output; it only adds probe attestations
+(`measurement_probe_attestations.toml`) for records whose replay reproduces their stored digests.
+
 A record was earned at some commit (`measurement_sha`). Its `probe` table stores, per grid
 point, the chained digests of the first 10 / 32 / 100 / 320 / 1000 replicates, each a fold of
 the replicate's raw interval endpoints, truth and scope facts as exact bits
