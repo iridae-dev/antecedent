@@ -1542,7 +1542,7 @@ fn scenario_invariance_envelope() -> (f64, f64) {
         &ctx,
     )
     .unwrap();
-    let report = prepared.evaluate(&ctx).unwrap();
+    let report = prepared.evaluate_kernel(&ctx).unwrap();
     antecedent::StudyBuilder::scenario_invariance(&prepared, &report, &ctx).unwrap();
     let mean = &report.envelope.unwrap().means[0];
     (mean.lower, mean.upper)
