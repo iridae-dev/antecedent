@@ -1604,8 +1604,6 @@ def test_cyclic_logical_retention_and_projection_resource_limits():
     assert prepared.inspect()["retained_bytes"] == retained
     schema = {"id": "physical", "population": "system", "variables": [["position", "meter"]]}
     selector = {"kind": "ou_mean", "time": None, "variable": 0}
-    with pytest.raises(ValueError, match="schema"):
-        require_success(prepared.evidence({**schema, "id": "x" * 257}, [selector]))
     evidence = require_success(prepared.evidence(schema, [selector] * 128))
     artifact = bytes(evidence.export())
     # Repeated columns compress well; wire size is not the retained heap budget.

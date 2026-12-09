@@ -595,7 +595,7 @@ def test_path_specific_and_distribution_queries():
         ),
         (
             "consume_joint_transport_posterior",
-            "data kind expected_identity retained_identity",
+            "data kind expected_identity retained_identity limits",
             "JointTransportPosterior",
         ),
     ],
@@ -630,6 +630,7 @@ def test_checked_prior_bridge_signature_and_identity_defaults():
         "transport_policy_id",
         "candidate_observation_ids",
         "resolution",
+        "execution",
     )
     assert signature.return_annotation == "CheckedPriorSignal"
     assert signature.parameters["transport_policy_id"].default is None

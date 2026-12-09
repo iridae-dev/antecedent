@@ -1056,7 +1056,12 @@ def test_mapped_posterior_transfer_runs_under_the_callers_memory_limit_and_token
     data = bytes(source.export("batch-a-posterior"))
     plain = _transfer(data, expected)
     scoped = _transfer(
-        data, expected, memory_bytes=1 << 30, cancel=antecedent.CancellationToken()
+        data,
+        expected,
+        execution=antecedent.Execution(
+            limits=antecedent.ResourceLimits(memory_bytes=1 << 30),
+            cancel=antecedent.CancellationToken(),
+        ),
     )
     assert scoped.mean == plain.mean
     assert scoped.scale_variance == plain.scale_variance
@@ -1073,7 +1078,7 @@ def test_mapped_posterior_transfer_refuses_under_an_already_cancelled_token():
     token = antecedent.CancellationToken()
     token.cancel()
     with pytest.raises(antecedent.errors.CausalError, match="mapped_posterior_transfer.cancelled"):
-        _transfer(data, expected, cancel=token)
+        _transfer(data, expected, execution=antecedent.Execution(cancel=token))
 
 
 def test_mapped_posterior_transfer_permutes_the_exact_conjugate_posterior_into_the_target_order():

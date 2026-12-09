@@ -83,9 +83,6 @@ def test_load_refuses_changed_identity_and_bad_shape() -> None:
         JointDistributionArtifact(expected, np.array([0.0, 1.0]))
     with pytest.raises(Exception, match="shape"):
         JointDistributionArtifact(expected, np.array([[0.0], [1.0]]))
-    oversized_view = np.broadcast_to(np.array([1.0]), (100_001, 2))
-    with pytest.raises(ValueError, match="bounds"):
-        JointDistributionArtifact(expected, oversized_view)
 
 
 def test_weights_and_coordinate_mask_survive_python_export() -> None:
@@ -154,10 +151,10 @@ assert np.cov(values.T, bias=True)[0, 1] == 0.5
     assert completed.returncode == 0, completed.stderr
 
 
-def test_the_draw_array_bound_is_the_native_admission_not_a_python_cap() -> None:
-    # The artifact format's own draw bound is enforced by the native constructor.
-    with pytest.raises(ValueError, match="draw array exceeds its bounds"):
-        JointDistributionArtifact(identity(), np.zeros((100_001, 2)))
+def test_a_draw_array_has_no_fixed_count_cap() -> None:
+    # The draw count is bounded by the execution's memory limit, not by a fixed count.
+    artifact = JointDistributionArtifact(identity(), np.zeros((100_001, 2)))
+    assert np.asarray(artifact).shape == (100_001, 2)
 
 
 def test_load_admits_the_bytes_under_the_callers_memory_limit() -> None:

@@ -481,8 +481,13 @@ def test_root_cause_ranking_puts_the_shifted_mechanism_first_in_descending_score
 
 
 def test_a_retained_mechanism_runs_every_route_on_the_retained_fit():
-    names, cols, edges = _gcm_linear(n=80)
-    gcm = antecedent.model.fit_gcm(names, cols, edges)
+    # Path attribution decomposes linear-Gaussian mechanisms only, so the treatment is continuous.
+    rng = np.random.default_rng(3)
+    z = rng.normal(size=80)
+    t = 0.8 * z + rng.normal(size=80)
+    y = 1.5 * t + 0.5 * z + rng.normal(scale=0.1, size=80)
+    names, cols, edges = ["t", "z", "y"], [t, z, y], [("t", "y"), ("z", "y"), ("z", "t")]
+    gcm = antecedent.model.fit_gcm(names, cols, edges, candidates=["linear_gaussian"])
     execution = antecedent.Execution(seed=1)
     direct = gcm.counterfactual_ite("t", "y", 1.0, 0.0, execution=execution)
     retained = gcm.retain("t", "y", 1.0, 0.0, execution=execution)

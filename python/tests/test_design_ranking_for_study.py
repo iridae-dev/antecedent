@@ -132,7 +132,7 @@ def test_a_store_the_admission_pool_cannot_hold_is_refused_before_anything_is_sc
             _bet(),
             [_study("study-a")],
             signal=_signal(),
-            execution=Execution(limits=ResourceLimits(memory_bytes=64)),
+            execution=Execution(limits=ResourceLimits(memory_bytes=100_000)),
         )
     with pytest.raises(CausalError, match="Monte Carlo"):
         sr.evaluate_for_study(
@@ -140,7 +140,7 @@ def test_a_store_the_admission_pool_cannot_hold_is_refused_before_anything_is_sc
             _bet(),
             [_study("study-a")],
             signal=_signal(),
-            execution=Execution(limits=ResourceLimits(memory_bytes=64)),
+            execution=Execution(limits=ResourceLimits(memory_bytes=100_000)),
         )
 
 

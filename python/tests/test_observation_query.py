@@ -565,10 +565,8 @@ def test_count_fitted_draw_count_is_supported_from_the_minimum():
     fewer = _count_fitted(draws=1999).interval(level=0.95).scalars[0]
     assert fewer.interval[0] <= fewer.point <= fewer.interval[1]
     assert fewer.calibration in CALIBRATION_STATUSES
-    # Above the estimator's draw bound the construction is refused.
-    with pytest.raises(ObservationQueryRefusal) as refused:
-        _count_fitted(draws=100_001)
-    assert refused.value.reason_code == "invalid_argument"
+    # No fixed draw cap applies: the draw count is bounded by the execution's memory limit.
+    assert abs(_count_fitted(draws=100_001).point - 31.0 / 42.0) < 1e-12
 
 
 def test_count_fitted_interval_is_reported_with_its_calibration_status():

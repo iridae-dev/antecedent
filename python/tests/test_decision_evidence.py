@@ -20,7 +20,7 @@ from antecedent.decision_evidence import (
     Measured,
     Missing,
 )
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalResourceError, CausalValueError
 
 from _refusal import assert_registered_refusal
 
@@ -613,7 +613,7 @@ def test_compiled_evidence_obeys_execution_memory_limit():
 
     evidence = _evidence(80)
     constrained = Execution(limits=ResourceLimits(memory_bytes=1))
-    with pytest.raises(DecisionEvidenceRefusal):
+    with pytest.raises(CausalResourceError):
         de.evaluate(evidence, _margin(Measured("cost")), execution=constrained)
 
 

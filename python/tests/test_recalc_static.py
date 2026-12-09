@@ -431,15 +431,6 @@ def test_static_binding_resource_guards():
         MultiSourceSession()._handle.execute(mz.graph, mz.catalog, raw, _transport_spec(mz))
     )
     assert result is not None and artifact is not None and error is None
-    oversized = replace(mz, laws=[replace(mz.laws[0], probabilities=(0.0,) * 1_000_001)])
-    with pytest.raises(CausalValueError) as caught:
-        require_success(
-            MultiSourceSession()._handle.execute(
-                oversized.graph, oversized.catalog, oversized.laws, _transport_spec(oversized)
-            )
-        )
-    assert caught.value.reason_code == "invalid_argument"
-    assert reason_details.recalc.LIMITS_EXCEEDED in str(caught.value)
 
 
 def test_static_capabilities_require_actual_native_programs():

@@ -136,13 +136,6 @@ def test_native_table_reports_copied_numeric_storage():
     assert snapshot.bytes_borrowed == 0
 
 
-def test_outcome_name_is_bounded_before_table_allocation():
-    value = inputs()
-    value["outcome"] = "y" * 1025
-    with pytest.raises(CausalValueError, match="outcome name"):
-        recurrent.prepare(**value, estimand="count")
-
-
 def test_competing_first_event_and_recurrent_count_on_the_same_cohort():
     from antecedent.errors import CausalUnsupportedError
     from antecedent.observation import IndependentGiven

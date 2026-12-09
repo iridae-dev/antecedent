@@ -382,4 +382,4 @@ def test_an_analysis_error_behind_a_compiled_decision_is_the_analysis_own(form):
     with pytest.raises(CausalResourceError) as raised:
         require_success(compiled.execute(execution=starved))
     assert not isinstance(raised.value, decision.DecisionRefusal)
-    assert "memory budget" in str(raised.value)
+    assert "memory limit" in str(raised.value)

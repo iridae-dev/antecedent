@@ -17,6 +17,7 @@ from antecedent import Admg, _native
 from antecedent import _reason_details as reason_details
 from antecedent.errors import (
     CausalError,
+    CausalResourceError,
     CausalSerializationError,
     CausalTypeError,
     CausalValueError,
@@ -94,7 +95,7 @@ def resample(sample, replicate, seed):
     return result
 
 
-def produce(*, seed=7, sample=None, declaration=None, snapshot="snap-1"):
+def produce(*, seed=7, sample=None, declaration=None, snapshot="snap-1", execution=None):
     stage = transport.identify_observation_recovery(
         graph=graph(),
         query=query(),
@@ -110,6 +111,7 @@ def produce(*, seed=7, sample=None, declaration=None, snapshot="snap-1"):
         replicates=2000,
         interval_method="bootstrap_bca",
         seed=seed,
+        execution=execution,
     )
 
 
@@ -225,12 +227,14 @@ def test_candidate_authority_is_refused_without_the_original_native_stage(attemp
         attempt()
 
 
-def test_row_volume_beyond_the_engine_bound_is_refused_by_the_engine():
-    template = rows()[0]
-    oversized = [(i, *template[1:]) for i in range(1_000_001)]
-    with pytest.raises(CausalValueError, match="bounds_exceeded") as caught:
-        produce(sample=oversized)
-    assert caught.value.reason_code == "invalid_argument"
+def test_row_volume_is_bounded_by_the_execution_memory_limit():
+    base = rows()
+    oversized = [(i, *base[i % len(base)][1:]) for i in range(1_000_001)]
+    with pytest.raises(CausalValueError, match="replay work"):
+        produce(
+            sample=oversized,
+            execution=Execution(limits=ResourceLimits(memory_bytes=1 << 20)),
+        )
 
 
 @pytest.mark.parametrize(
@@ -300,13 +304,12 @@ def test_original_recovery_consumer_refuses_a_memory_budget_below_the_replay():
     # The stored derivation names the memory its search used; a consumer whose budget is
     # below it refuses before any replay work.
     result = produce()
-    with pytest.raises(CausalError, match=reason_details.recovery.BOUNDS_EXCEEDED) as caught:
+    with pytest.raises(CausalResourceError, match="execution memory limit of 1 bytes"):
         transport.SampledRecoveryCandidate.load(
             bytes(result.export()),
             expected=result.expected_identity,
             execution=Execution(limits=ResourceLimits(memory_bytes=1)),
         )
-    assert "exceed the consumer's maxima" in str(caught.value)
 
 
 def test_original_recovery_consumer_refuses_a_cancelled_token():

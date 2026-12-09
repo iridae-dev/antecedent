@@ -389,6 +389,7 @@ _EXPECTED_STAGE_ALL = {
         "discover",
     },
     "errors": {
+        "StrategyIncompatible",
         "ExternalRefusal",
         "CausalAttributionError",
         "CausalCancelled",

@@ -337,7 +337,7 @@ class SelectionTests(unittest.TestCase):
                 _, entries = self.earn(own_target=own)
                 path = self.root / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text((path.read_text() if path.exists() else "") + shadow, encoding="utf-8")
+                path.write_text((path.read_text(encoding="utf-8") if path.exists() else "") + shadow, encoding="utf-8")
                 em._FILE_DIGESTS.clear()
                 self.assertEqual(self.current(entries), current)
 
@@ -426,7 +426,7 @@ class StoredDigestTests(unittest.TestCase):
                 self.assertEqual(len(set(names)), 2)
                 self.assertTrue(all(str(os.getpid()) in name for name in names))
                 self.assertEqual(list(ei._digest_path(root).parent.glob("*.tmp")), [])
-                self.assertEqual(json.loads(ei._digest_path(root).read_text()), {"k": "v1"})
+                self.assertEqual(json.loads(ei._digest_path(root).read_text(encoding="utf-8")), {"k": "v1"})
             finally:
                 ei._DIGESTS.clear()
                 ei._DIGESTS_USED.clear()

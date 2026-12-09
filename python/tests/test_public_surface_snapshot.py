@@ -757,6 +757,8 @@ SNAPSHOT: dict[str, set[str]] = {
     "estimators.Overlap": {"clip", "trim"},
     "estimators.Aipw": {
         "bootstrap",
+        "interval_construction",
+        "interval_level",
         "mapping",
         "prior_from",
         "cluster",
@@ -823,6 +825,6 @@ def test_a_retained_mechanism_is_public() -> None:
     from antecedent import counterfactual
 
     assert "RetainedMechanism" in counterfactual.__all__
-    assert "retain" in members(counterfactual.FittedGcm)
-    assert {"observation", "data_snapshot", "rebound"} <= members(counterfactual.RetainedMechanism)
+    assert "retain" in dir(counterfactual.FittedGcm)
+    assert {"observation", "data_snapshot", "rebound"} <= set(dir(counterfactual.RetainedMechanism))
     assert issubclass(counterfactual.RetainedMechanism, counterfactual.FittedGcm)

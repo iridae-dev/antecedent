@@ -204,7 +204,8 @@ def test_an_inducing_point_gaussian_process_fit_states_its_route():
     names, cols, edges = _smooth_chain()
     required = {"y": {"required": "gaussian_process"}}
     exact = antecedent.model.fit_gcm(
-        names, cols, edges, candidates=["gaussian_process"], constraints=required
+        names, cols, edges, candidates=["gaussian_process", "linear_gaussian"],
+        constraints=required,
     )
     assert _record(exact, "y")["selected"] == "gaussian_process"
     assert _record(exact, "y")["fit_route"] is None
@@ -213,12 +214,12 @@ def test_an_inducing_point_gaussian_process_fit_states_its_route():
         names,
         cols,
         edges,
-        candidates=["gaussian_process"],
+        candidates=["gaussian_process", "linear_gaussian"],
         constraints=required,
         execution=antecedent.Execution(exact_fit_work_limit=1),
     )
     record = _record(forced, "y")
     assert record["selected"] == "gaussian_process"
     assert "gaussian_process_inducing_points" in record["fit_route"]
-    assert "exact-fit work" in record["fit_route"]
+    assert "exact_fit_work_limit" in record["fit_route"]
     assert _record(forced, "x")["fit_route"] is None

@@ -800,7 +800,16 @@ def _install_route_tests() -> None:
     for kind, data, structure in sorted(refusals):
 
         def _test(kind=kind, data=data, structure=structure) -> None:
-            assert _refusal_code(kind, data, structure) == REFUSAL_REASON
+            # A derivative read through `TemporalQuery` on a panel is prepared on the temporal
+            # envelope and then refused by the support matrix for its coordinate.
+            expected = (
+                "route_not_supported"
+                if kind in TEMPORAL_DERIVATIVE_KINDS
+                and data == "panel"
+                and structure != "graph_posterior"
+                else REFUSAL_REASON
+            )
+            assert _refusal_code(kind, data, structure) == expected
 
         _test.__name__ = _test_name("refusal", kind, data, structure)
         globals()[_test.__name__] = _test

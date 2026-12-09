@@ -144,7 +144,7 @@ class RebindCase(unittest.TestCase):
 
     def inventory(self):
         lib, test = "crates/c/src/lib.rs#", "crates/c/tests/t.rs#"
-        f, version = (f"{LIB}:{(self.root / LIB).read_text().index(name)}" for name in ("f(x", "version()"))
+        f, version = (f"{LIB}:{(self.root / LIB).read_text(encoding='utf-8').index(name)}" for name in ("f(x", "version()"))
         runs = f"{TEST}:{TEST_SOURCE.index('runs')}"
 
         def item(key, mod, deps=(), bdeps=(), lookups=()):
@@ -161,9 +161,9 @@ class RebindCase(unittest.TestCase):
         """The manifest the earning path writes now, and its item tables."""
         selection = ei.Selection(self.root, self.inventory())
         selection.execute(TEST, TEST_SOURCE.index("assert_eq"))
-        selection.execute(LIB, (self.root / LIB).read_text().index("x + 1"))
+        selection.execute(LIB, (self.root / LIB).read_text(encoding="utf-8").index("x + 1"))
         if self.version_read:
-            selection.execute(LIB, (self.root / LIB).read_text().index("env!"))
+            selection.execute(LIB, (self.root / LIB).read_text(encoding="utf-8").index("env!"))
         checker = em.Checker(self.root, {})
         entries, tables = selection.entries(checker, ["crates/c", "crates/d", "crates/io"], "crates/c", own_target)
         for rel in (ROOT_CARGO, CARGO_C, CARGO_D, CARGO_IO):
@@ -324,7 +324,7 @@ class VersionReadTests(RebindCase):
 
     def test_a_manifest_read_as_data_keeps_its_bytes(self):
         self.edit(LIB, '"alpha"', '"alpha"')  # unchanged bytes: the earned text now reads the manifest as data
-        self.write(LIB, (self.root / LIB).read_text().replace("pub fn f(x: u32) -> u32 { x + 1 }",
+        self.write(LIB, (self.root / LIB).read_text(encoding="utf-8").replace("pub fn f(x: u32) -> u32 { x + 1 }",
                                                               'pub fn f(x: u32) -> u32 { let _ = include_str!("../Cargo.toml"); x + 1 }'))
         git(self.root, "commit", "-qam", "reads the manifest")
         self.commit = git(self.root, "rev-parse", "HEAD")

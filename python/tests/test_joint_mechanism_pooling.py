@@ -98,7 +98,7 @@ def pooled_pair(estimates, sign: float, evidence: Evidence, **kwargs):
         mr.RevisionContext("pop_b"),
         declared(
             "Y",
-            evidence.fit1,
+            kwargs.get("child_evidence", evidence.fit1),
             parents={"X": estimates[1][1]},
             intercept=estimates[1][0],
             population="pop_b",

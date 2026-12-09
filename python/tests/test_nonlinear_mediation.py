@@ -300,17 +300,14 @@ def test_mediation_has_no_row_ceiling_and_replays_beyond_the_former_one() -> Non
     assert again.to_dict() == result.to_dict()
 
 
-def test_mediation_estimate_survives_an_export_over_the_byte_budget() -> None:
+def test_a_large_mediation_estimate_exports_without_a_fixed_byte_ceiling() -> None:
     nde, _, _ = truth(scm())
-    # 800,000 rows of four columns exceed the 16 MiB artifact; the estimate does not depend on it.
+    # 800,000 rows of four columns: the artifact has no fixed size ceiling, and the estimate
+    # does not depend on it.
     result = run(tiled(20_000))
     assert result.n_rows == 800_000
     assert result.natural_direct == pytest.approx(nde, abs=1e-8)
-    with pytest.raises(MediationRefusal) as refused:
-        bytes(result.export())
-    assert refused.value.reason_code == "route_not_supported"
-    assert refused.value.detail == reason_details.nonlinear_mediation.EXPORT_BUDGET_EXCEEDED
-    assert_registered_refusal(refused.value)
+    assert len(bytes(result.export())) > 0
 
 
 def test_mediation_digest_bound_artifact_needs_the_dataset_and_respects_the_memory_limit() -> None:

@@ -87,23 +87,28 @@ def test_msm_lambda_one_is_the_stratified_identified_value():
 
 
 def test_msm_runs_under_the_callers_memory_limit_and_cancellation_token():
-    from antecedent import _native
+    import antecedent
 
     plain = msm.msm_ate_sensitivity(_two_strata(), 3.0)
     scoped = msm.msm_ate_sensitivity(
-        _two_strata(), 3.0, memory_bytes=1 << 30, cancel=_native.CancellationToken()
+        _two_strata(),
+        3.0,
+        execution=antecedent.Execution(
+            limits=antecedent.ResourceLimits(memory_bytes=1 << 30),
+            cancel=antecedent.CancellationToken(),
+        ),
     )
     assert scoped.grid == plain.grid
     assert scoped.identified == plain.identified
 
 
 def test_msm_refuses_under_an_already_cancelled_token():
-    from antecedent import _native
+    import antecedent
 
-    token = _native.CancellationToken()
+    token = antecedent.CancellationToken()
     token.cancel()
     with pytest.raises(msm.MsmSensitivityRefusal) as raised:
-        msm.msm_ate_sensitivity(_two_strata(), 3.0, cancel=token)
+        msm.msm_ate_sensitivity(_two_strata(), 3.0, execution=antecedent.Execution(cancel=token))
     assert raised.value.code == "execution_cancelled"
     assert raised.value.detail == reason_details.msm_sensitivity.CANCELLED
 

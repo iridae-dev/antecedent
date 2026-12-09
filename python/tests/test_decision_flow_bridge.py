@@ -697,7 +697,7 @@ def test_empirical_msm_function_keeps_supplemental_sample_identity() -> None:
     assert sensitivity.input_basis == "empirical_plugin"
     assert sensitivity.sample_id.startswith("blake3:")
     assert sensitivity.uncertainty.sampling_interval == "sampling interval: not reported"
-    with pytest.raises(CausalValueError):
+    with pytest.raises(CausalUnsupportedError, match="both treatment arms"):
         msm_sensitivity.from_analysis(
             result, data={"a": [0.0, 0.0], "y": [0.0, 1.0]}, lambda_max=2.0
         )

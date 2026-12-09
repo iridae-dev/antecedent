@@ -210,7 +210,7 @@ def test_provider_honours_cancellation_memory_limit_and_progress(provider):
     assert len(provider.calls) == 1
 
     tight = ac.reconfigure(study, execution=Execution(limits=ResourceLimits(memory_bytes=4)))
-    with pytest.raises(CausalResourceError, match="execution memory limit of 4 bytes"):
+    with pytest.raises(CausalResourceError, match="4 bytes"):
         ac.estimate(tight)
     roomy = ac.reconfigure(study, execution=Execution(limits=ResourceLimits(memory_bytes=1 << 20)))
     assert float(ac.estimate(roomy).value.estimate) == 2.0

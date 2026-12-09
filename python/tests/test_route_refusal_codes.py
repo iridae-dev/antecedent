@@ -43,17 +43,17 @@ def test_survival_requires_randomization_with_a_route_code() -> None:
 
 
 def test_survival_conditioning_without_known_censoring_is_refused() -> None:
-    query = antecedent.survival.SurvivalOutcome(
-        "duration",
-        "event",
-        "treated",
-        tau=4,
-        randomized=True,
-        observation_assumption=IndependentGiven(("w",)),
-    )
-    with pytest.raises(CausalError, match="requires IndependentGiven") as error:
-        require_success(antecedent.analyze(_survival_data(), query=query))
-    assert _reason(error) == "route_not_supported"
+    # Conditioning without a known censoring law is refused when the query is declared: the
+    # unadjusted route reads only the marginal assumption.
+    with pytest.raises(ValueError, match="accepts only marginal IndependentGiven"):
+        antecedent.survival.SurvivalOutcome(
+            "duration",
+            "event",
+            "treated",
+            tau=4,
+            randomized=True,
+            observation_assumption=IndependentGiven(("w",)),
+        )
 
 
 def test_admg_conditional_refuses_a_backdoor_identifier_with_a_strategy_code() -> None:
