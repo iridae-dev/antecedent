@@ -23,7 +23,6 @@ from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 from .execution import Execution, native_controls, resolve_execution
 from .outcomes import outcome_operation
 
-_DEFAULT_STEPS = 1_048_576
 
 __all__ = [
     "CompiledPagIdentification",

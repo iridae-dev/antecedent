@@ -79,9 +79,7 @@ def test_execution_rejects_ambiguous_or_out_of_range_integers(kwargs):
 def test_work_limits_are_validated_and_leave_positional_fields_in_place():
     from antecedent.errors import CausalTypeError, CausalValueError
 
-    execution = Execution(
-        composition_work_limit=10, fit_work_limit=20, exact_fit_work_limit=30
-    )
+    execution = Execution(composition_work_limit=10, fit_work_limit=20, exact_fit_work_limit=30)
     assert (
         execution.composition_work_limit,
         execution.fit_work_limit,
