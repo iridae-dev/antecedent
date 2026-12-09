@@ -376,7 +376,7 @@ mod enabled {
         max_datum_ids: Option<usize>,
     ) -> PyResult<String> {
         // A limit the caller leaves unset is governed by the execution context.
-        let unset = usize::MAX;
+        let unset = crate::bridge::unset_count_limit();
         let limits = JointBayesianConsumeLimits {
             max_sources: max_sources.unwrap_or(unset),
             max_source_rows: max_source_rows.unwrap_or(unset),

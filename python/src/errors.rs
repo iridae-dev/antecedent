@@ -650,6 +650,14 @@ pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
         // callers should be able to catch it as one rather than the root class.
         RustCausalError::Schema(e) => CausalDataError::new_err(e.to_string()),
         RustCausalError::SchemaMismatch { detail } => CausalDataError::new_err(detail),
+        // The compiler's identifier or estimator mismatch is the registered subclass, which
+        // is still a `CausalCompileError`.
+        RustCausalError::Compile { message }
+            if reason_code_in_message(&message)
+                == Some(antecedent::reason::reason_code!("strategy_incompatible")) =>
+        {
+            strategy_incompatible_err(message)
+        }
         RustCausalError::Compile { message } => CausalCompileError::new_err(message),
         RustCausalError::Rejected(failure) => {
             let err = CausalCompileError::new_err(failure.message().to_owned());

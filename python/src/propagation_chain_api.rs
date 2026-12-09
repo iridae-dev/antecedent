@@ -232,7 +232,10 @@ fn propagation_chain_product_table(
     columns: Vec<Vec<f64>>,
     max_rows: Option<usize>,
 ) -> Refused<Vec<Vec<f64>>> {
-    match independent_product_table(&columns, max_rows.unwrap_or(usize::MAX)) {
+    match independent_product_table(
+        &columns,
+        max_rows.unwrap_or_else(crate::bridge::unset_count_limit),
+    ) {
         Ok(table) => (Some(table), None),
         Err(refusal) => (None, Some(refusal_json(&refusal))),
     }

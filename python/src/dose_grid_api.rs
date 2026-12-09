@@ -166,8 +166,8 @@ fn consume_dose_grid_artifact(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ConsumePayload> {
     let limits = DoseGridConsumeLimits {
-        max_rows: max_rows.unwrap_or(usize::MAX),
-        max_grid: max_grid.unwrap_or(usize::MAX),
+        max_rows: max_rows.unwrap_or_else(crate::bridge::unset_count_limit),
+        max_grid: max_grid.unwrap_or_else(crate::bridge::unset_count_limit),
     };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     detach_catch(py, move || {
@@ -313,8 +313,8 @@ fn consume_dose_grid_posterior_artifact(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservedConsumePayload> {
     let limits = PosteriorRowConsumeLimits {
-        max_rows: max_rows.unwrap_or(usize::MAX),
-        max_points: max_grid.unwrap_or(usize::MAX),
+        max_rows: max_rows.unwrap_or_else(crate::bridge::unset_count_limit),
+        max_points: max_grid.unwrap_or_else(crate::bridge::unset_count_limit),
     };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     let (payload, facts) = detach_catch(py, move || {

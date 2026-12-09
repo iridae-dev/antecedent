@@ -22,6 +22,21 @@ pub(crate) fn artifact_ceiling() -> usize {
     }
 }
 
+/// The count ceiling for a consumer limit the caller left unset: the execution context's memory
+/// limit in bytes (every counted item holds at least one byte, so no admitted count can exceed
+/// it), or no count ceiling when the context sets no memory limit. The memory limit, not a
+/// sentinel the binding invents, is what bounds the count.
+pub(crate) fn unset_count_limit() -> usize {
+    crate::execution_api::context(0)
+        .memory_limit_bytes()
+        .map_or(usize::MAX, |bytes| usize::try_from(bytes).unwrap_or(usize::MAX))
+}
+
+/// [`unset_count_limit`] for a `u64` limit.
+pub(crate) fn unset_count_limit_u64() -> u64 {
+    crate::execution_api::context(0).memory_limit_bytes().unwrap_or(u64::MAX)
+}
+
 /// Admit `len` declared bytes against the memory limit of the caller's execution context.
 ///
 /// No fixed byte ceiling applies: a declaration is refused only when the memory limit of the

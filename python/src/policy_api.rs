@@ -490,8 +490,9 @@ fn descending_score_bins(scores: PyReadonlyArray1<'_, f64>, bins: usize) -> PyRe
 
 /// Top-`k` available rows by score, ties by input order.
 ///
-/// A non-negative `k` too large for a machine word exceeds every row count, so it is refused
-/// as any other `k` above the number of scores.
+/// `k` must be a non-negative integer; a negative or non-integer `k` is a `ValueError`. A
+/// non-negative `k` too large for a machine word exceeds every row count, so it is refused as
+/// any other `k` above the number of scores.
 #[pyfunction]
 #[pyo3(signature = (scores, k, available=None))]
 fn top_k_actions(
@@ -499,7 +500,16 @@ fn top_k_actions(
     k: &Bound<'_, PyAny>,
     available: Option<Vec<bool>>,
 ) -> PyResult<Vec<bool>> {
-    let k = k.extract::<usize>().unwrap_or(usize::MAX);
+    let k = match k.extract::<usize>() {
+        Ok(k) => k,
+        Err(error) if error.is_instance_of::<pyo3::exceptions::PyOverflowError>(k.py()) => {
+            if k.lt(0)? {
+                return Err(crate::value_err("k must be a non-negative integer"));
+            }
+            usize::MAX
+        }
+        Err(_) => return Err(crate::value_err("k must be a non-negative integer")),
+    };
     let scores = scores.as_array().iter().copied().collect::<Vec<_>>();
     antecedent::estimate::policy_value::top_k_actions(&scores, k, available.as_deref())
         .map_err(crate::value_err)

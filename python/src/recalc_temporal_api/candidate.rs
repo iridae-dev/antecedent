@@ -265,9 +265,9 @@ fn consume_checked_temporal_interval_candidate(
     cancel: Option<crate::PyCancellationToken>,
 ) -> Outcome {
     let (max_units, max_histories, max_replicates) = (
-        max_units.unwrap_or(usize::MAX),
-        max_histories.unwrap_or(usize::MAX),
-        max_replicates.unwrap_or(usize::MAX),
+        max_units.unwrap_or_else(crate::bridge::unset_count_limit),
+        max_histories.unwrap_or_else(crate::bridge::unset_count_limit),
+        max_replicates.unwrap_or_else(crate::bridge::unset_count_limit),
     );
     before_copy(artifact.len(), memory_limit_bytes, cancel.as_ref())?;
     let bytes = artifact.to_vec();
