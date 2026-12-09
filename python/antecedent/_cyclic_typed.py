@@ -486,7 +486,7 @@ def equilibrium_worlds(
         "worlds": _worlds(worlds, ids),
         "noise": rows,
         "initial": _reals(initial, "initial") if initial is not None else [0.0] * len(names),
-        "policy": asdict(policy or SolvePolicy()),
+        "policy": (policy or SolvePolicy())._wire(),
     }
     return _compiled(request, names, detail="cyclic_world.equilibrium", execution=execution)
 

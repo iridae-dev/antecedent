@@ -465,7 +465,7 @@ def _feedback_json(
                 ]
                 for world in declared_worlds
             ],
-            "policy": asdict(policy or SolvePolicy()),
+            "policy": (policy or SolvePolicy())._wire(),
             "factual": None if factual is None else _reals(factual, "factual"),
         }
     )
