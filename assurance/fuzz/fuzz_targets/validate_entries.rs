@@ -7,7 +7,10 @@
 
 use std::sync::Arc;
 
-use antecedent::inference::{BayesianConfig, resolve_bayesian_prior_with_conflict};
+use antecedent::inference::{
+    BayesianConfig, resolve_bayesian_prior_with_conflict, select_linear_power_prior,
+    select_linear_prior,
+};
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::{
@@ -15,7 +18,11 @@ use antecedent_estimate::{
     SerialDependence,
 };
 use antecedent_identify::IdentificationStatus;
-use antecedent_prob::{GaussianCoefficientPrior, InvGammaPrior, PriorSet, PriorSpec};
+use antecedent_prob::power_prior_alpha::AlphaCriterion;
+use antecedent_prob::{
+    AlphaSelectionOptions, ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior,
+    InvGammaPrior, LinearTarget, PriorSet, PriorSpec, compose_external_priors_with_alphas,
+};
 use antecedent_stats::{CompiledDesign, GlmFamily};
 use antecedent_validate::{
     Multiplicity, PosteriorPredictiveCheck, PriorPredictiveCheck, StalenessBaseline, StalenessPlan,
@@ -289,16 +296,53 @@ fn prior_resolution(r: &mut Reader) {
     );
 }
 
+fn power_prior_selection(r: &mut Reader) {
+    let cols = 1 + r.count(2);
+    let rows = r.count(24);
+    let x = r.values(rows * cols);
+    let y = r.values(rows);
+    let width = if r.flag() { cols } else { r.count(3) };
+    let functional = r.values(width);
+    let target = LinearTarget { x: &x, y: &y, n_rows: rows, n_cols: cols, functional: &functional };
+    let sources: Vec<ExternalPriorSource> = (0..r.count(2))
+        .map(|i| ExternalPriorSource {
+            id: Arc::from(format!("source{i}")),
+            prior: prior(r, cols + usize::from(r.byte().is_multiple_of(4))),
+            weight: ExternalPriorWeight::power(r.unit()).unwrap_or_else(|_| {
+                ExternalPriorWeight::power(1.0).expect("one is a valid power weight")
+            }),
+            ess: if r.flag() { Some(r.wild()) } else { None },
+        })
+        .collect();
+    let baseline = prior(r, cols);
+    let criterion = if r.flag() {
+        AlphaCriterion::EmpiricalBayes
+    } else {
+        AlphaCriterion::CrossValidated { folds: r.count(4) }
+    };
+    let mut options = AlphaSelectionOptions::new(criterion);
+    options.grid = (0..r.count(4)).map(|_| if r.flag() { r.unit() } else { r.wild() }).collect();
+    options.level = if r.flag() { 0.5 + 0.49 * r.unit() } else { r.wild() };
+    options.discrepancy_bound = if r.flag() { Some(r.unit()) } else { None };
+    options.seed = u64::from(r.byte());
+    let _ = select_linear_power_prior(&sources, &baseline, target, &options);
+    let _ = select_linear_prior(&sources, &baseline, target, &options);
+    let requested: Vec<f64> = (0..r.count(3)).map(|_| r.wild()).collect();
+    let applied: Vec<f64> = (0..r.count(3)).map(|_| r.wild()).collect();
+    let _ = compose_external_priors_with_alphas(&sources, &requested, &applied, &baseline);
+}
+
 fuzz_target!(|data: &[u8]| {
     let Some((&pick, rest)) = data.split_first() else {
         return;
     };
     let mut r = Reader(rest);
-    match pick % 6 {
+    match pick % 7 {
         0 => prior_predictive(&mut r),
         1 => posterior_predictive(&mut r),
         2 => staleness(&mut r),
         3 => staleness_bytes(&mut r),
+        4 => power_prior_selection(&mut r),
         _ => prior_resolution(&mut r),
     }
 });
