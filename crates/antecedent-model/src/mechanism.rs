@@ -1036,6 +1036,7 @@ pub fn log_prob_column(
             n_train,
             n_parents,
             alpha,
+            ..
         } => {
             if !(noise_std.is_finite() && *noise_std > 0.0) {
                 return Err(ModelError::Numerical { message: "noise_std must be > 0".into() });

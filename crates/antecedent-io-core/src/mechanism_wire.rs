@@ -399,6 +399,7 @@ fn slot_to_wire(s: &MechanismSlot) -> Result<MechanismSlotWire, IoError> {
     }
 }
 
+#[allow(clippy::too_many_lines)] // one arm per mechanism slot kind
 fn slot_from_wire(s: &MechanismSlotWire) -> Result<MechanismSlot, IoError> {
     Ok(match s {
         MechanismSlotWire::Vacant => MechanismSlot::Vacant,
