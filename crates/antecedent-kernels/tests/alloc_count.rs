@@ -12,11 +12,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
@@ -84,5 +79,5 @@ fn gather_into_presized_buffer_allocates_nothing() {
         "gather into a pre-sized buffer must not heap-allocate (before={before} after={after})"
     );
     assert_eq!(out[0], 0.0);
-    assert_eq!(out[1], 8.0);
+    assert_eq!(out[1].to_bits(), 8.0_f64.to_bits());
 }

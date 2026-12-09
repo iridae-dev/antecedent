@@ -13,9 +13,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
-    reason = "test scaffolding sizes buffers from small literals and compares exact constants"
+    reason = "test scaffolding sizes buffers from small literals"
 )]
 
 use std::hint::black_box;

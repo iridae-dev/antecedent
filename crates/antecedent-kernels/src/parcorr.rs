@@ -757,11 +757,7 @@ pub fn partial_correlation_batch(
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    clippy::cast_sign_loss,
-    reason = "Exact zero and bounded nonnegative fixture indices are intentional."
-)]
+#[allow(clippy::cast_sign_loss, reason = "Bounded nonnegative fixture indices are intentional.")]
 mod tests {
     use antecedent_core::ToleranceClass;
 

@@ -170,18 +170,14 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "order-statistic hits with integer h return the stored sample unchanged, so equality is exact"
-    )]
     fn type7_matches_hand_interpolation() {
         let s = [1.0, 2.0, 4.0, 8.0, 16.0];
         // h = 4 * 0.25 = 1.0 -> exactly the 2nd order statistic.
-        assert_eq!(quantile_type7_sorted(&s, 0.25), 2.0);
+        assert_eq!(quantile_type7_sorted(&s, 0.25).to_bits(), 2.0_f64.to_bits());
         // h = 4 * 0.6 = 2.4 -> 4 + 0.4 * (8 - 4) = 5.6.
         assert!((quantile_type7_sorted(&s, 0.6) - 5.6).abs() < 1e-12);
-        assert_eq!(quantile_type7_sorted(&s, 0.0), 1.0);
-        assert_eq!(quantile_type7_sorted(&s, 1.0), 16.0);
+        assert_eq!(quantile_type7_sorted(&s, 0.0).to_bits(), 1.0_f64.to_bits());
+        assert_eq!(quantile_type7_sorted(&s, 1.0).to_bits(), 16.0_f64.to_bits());
         // n = 1001, p = 0.975 -> h = 975 exactly (order statistic 975).
         let ramp: Vec<f64> = (0..=1000).map(f64::from).collect();
         assert!((quantile_type7_sorted(&ramp, 0.025) - 25.0).abs() < 1e-12);

@@ -359,10 +359,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
     fn kish_ess_boundary_contract() {
         // Impossible weights never look uniform.
         assert!(kish_ess(&[f64::NAN, f64::NAN]).is_nan());
@@ -440,10 +436,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the sum of these small integer products is exactly representable"
-    )]
     fn weighted_sum_mismatch_is_invalid_shape_and_a_match_drops_negative_weights() {
         assert_eq!(
             weighted_sum(&[1.0, 2.0], &[1.0]).unwrap_err(),
@@ -452,18 +444,20 @@ mod tests {
         let x = [1.0, 2.0, 3.0];
         let w = [1.0, -2.0, 4.0];
         // The negative weight is dropped: 1 * 1 + 0 * 2 + 4 * 3.
-        assert_eq!(weighted_sum(&x, &w).unwrap(), 13.0);
-        assert_eq!(crate::portable::weighted_sum(&x, &w).unwrap(), 13.0);
+        assert_eq!(weighted_sum(&x, &w).unwrap().to_bits(), 13.0_f64.to_bits());
+        assert_eq!(crate::portable::weighted_sum(&x, &w).unwrap().to_bits(), 13.0_f64.to_bits());
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the masked sum of small integers is exact in f64")]
     fn full_length_mask_selects_exactly_its_bits() {
         let x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0];
         let bytes = [0b0000_0101u8, 0b0000_0010];
         let mask = BitMaskView::new(&bytes, 10).unwrap();
         // Bits 0, 2 and 9 are set: 1 + 3 + 10.
-        assert_eq!(masked_sum(F64VectorView::contiguous(&x), Some(mask)).unwrap(), 14.0);
+        assert_eq!(
+            masked_sum(F64VectorView::contiguous(&x), Some(mask)).unwrap().to_bits(),
+            14.0_f64.to_bits()
+        );
         assert_eq!(
             masked_mean(F64VectorView::contiguous(&x), Some(mask)).unwrap(),
             Some(14.0 / 3.0)
