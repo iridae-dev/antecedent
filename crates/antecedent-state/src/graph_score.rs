@@ -997,10 +997,6 @@ mod tests {
     /// nothing about which rows the score was computed on), accept equal data, and accept
     /// new data after `clear()`.
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "a cache hit must return the stored score bit for bit, and a recompute on other data must differ exactly"
-    )]
     fn cache_refuses_different_data() {
         let a = chain_data();
         let mut cache = fresh_cache(&a);
@@ -1016,13 +1012,13 @@ mod tests {
 
         // Rebuilt-equal data is the same data.
         let same = GraphScoreData::new(a.n_rows, a.n_vars, Arc::clone(&a.columns)).unwrap();
-        assert_eq!(cache.local_score(&same, 1, &parents).unwrap(), s);
+        assert_eq!(cache.local_score(&same, 1, &parents).unwrap().to_bits(), s.to_bits());
 
         // After clear() the cache rebinds and the new data is scored on its own values.
         cache.clear();
         let fresh = cache.local_score(&b, 1, &parents).unwrap();
-        assert_eq!(fresh, gaussian_bic_local(&b, 1, &parents).unwrap());
-        assert_ne!(fresh, s);
+        assert_eq!(fresh.to_bits(), gaussian_bic_local(&b, 1, &parents).unwrap().to_bits());
+        assert_ne!(fresh.to_bits(), s.to_bits());
     }
 
     /// A rejected edit leaves the graph state and the running total exactly as they were.

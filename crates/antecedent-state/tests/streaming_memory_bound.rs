@@ -3,12 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::float_cmp,
-    reason = "test file: fixtures unwrap, and the streamed result is compared exactly"
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test file: fixtures unwrap")]
 
 use antecedent_state::{LinearOlsSuffStats, StreamingCovariance};
 

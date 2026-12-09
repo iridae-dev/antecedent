@@ -254,12 +254,8 @@ fn check_rows(
         if row.x.iter().any(|v| !v.is_finite()) || !row.y.is_finite() {
             return Err(invalid("an observation has a non-finite value"));
         }
-        #[allow(
-            clippy::float_cmp,
-            reason = "A Bernoulli outcome is exactly zero or one; any other value is outside the support."
-        )]
         let outcome_ok = match spec.family {
-            GlmFamily::Logistic => row.y == 0.0 || row.y == 1.0,
+            GlmFamily::Logistic => row.y == 0.0 || row.y.to_bits() == 1.0_f64.to_bits(),
             GlmFamily::Poisson => row.y >= 0.0,
         };
         if !outcome_ok {
