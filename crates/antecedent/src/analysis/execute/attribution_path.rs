@@ -217,7 +217,9 @@ fn mechanism_audit(assignments: &[crate::gcm::MechanismAssignment]) -> String {
 
 /// One diagnostic per fitted mechanism whose fitting route was an approximation, so an
 /// inducing-point Gaussian process is reported wherever the fit's results are.
-fn mechanism_fit_diagnostics(assignments: &[crate::gcm::MechanismAssignment]) -> Vec<Diagnostic> {
+pub(crate) fn mechanism_fit_diagnostics(
+    assignments: &[crate::gcm::MechanismAssignment],
+) -> Vec<Diagnostic> {
     assignments
         .iter()
         .filter_map(|assignment| {
@@ -763,7 +765,7 @@ impl super::Study {
                 outcome,
                 estimate: nan_effect(),
                 slot: GcmSlot::Anomaly(published),
-                diagnostics: Vec::new(),
+                diagnostics: mechanism_fit_diagnostics(&fitted.assignments),
                 identify_cached,
             },
         );
@@ -962,7 +964,7 @@ impl super::Study {
                 outcome: query.outcome,
                 estimate,
                 slot: GcmSlot::Change(point_result),
-                diagnostics: Vec::new(),
+                diagnostics: mechanism_fit_diagnostics(&fitted.assignments),
                 identify_cached,
             },
         );
@@ -1085,7 +1087,7 @@ impl super::Study {
                 outcome,
                 estimate: nan_effect(),
                 slot: GcmSlot::Mechanism(detections),
-                diagnostics: Vec::new(),
+                diagnostics: mechanism_fit_diagnostics(&fitted.assignments),
                 identify_cached: false,
             },
         );
@@ -1120,7 +1122,7 @@ impl super::Study {
                 outcome: query.outcome,
                 estimate: nan_effect(),
                 slot: GcmSlot::Unit(result),
-                diagnostics: Vec::new(),
+                diagnostics: mechanism_fit_diagnostics(&fitted.assignments),
                 identify_cached: false,
             },
         );

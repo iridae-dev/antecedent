@@ -191,3 +191,34 @@ def test_binary_node_can_select_a_tree_classifier():
     record = _record(fitted, "t")
     assert record["noise_inference"] == "posterior"
     assert record["selected"].startswith("tree_") and record["selected"].endswith("categorical")
+
+
+def _smooth_chain(n: int = 60, seed: int = 3):
+    rng = np.random.default_rng(seed)
+    x = rng.uniform(-2.0, 2.0, size=n)
+    y = np.sin(x) + rng.normal(scale=0.1, size=n)
+    return ["x", "y"], [x, y], [("x", "y")]
+
+
+def test_an_inducing_point_gaussian_process_fit_states_its_route():
+    names, cols, edges = _smooth_chain()
+    required = {"y": {"required": "gaussian_process"}}
+    exact = antecedent.model.fit_gcm(
+        names, cols, edges, candidates=["gaussian_process"], constraints=required
+    )
+    assert _record(exact, "y")["selected"] == "gaussian_process"
+    assert _record(exact, "y")["fit_route"] is None
+
+    forced = antecedent.model.fit_gcm(
+        names,
+        cols,
+        edges,
+        candidates=["gaussian_process"],
+        constraints=required,
+        execution=antecedent.Execution(exact_fit_work_limit=1),
+    )
+    record = _record(forced, "y")
+    assert record["selected"] == "gaussian_process"
+    assert "gaussian_process_inducing_points" in record["fit_route"]
+    assert "exact-fit work" in record["fit_route"]
+    assert _record(forced, "x")["fit_route"] is None

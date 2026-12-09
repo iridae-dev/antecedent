@@ -75,3 +75,22 @@ def test_distribution_change_robust_seed_and_n_samples_reach_the_shapley_config(
     assert (a.contributions == b.contributions) is identical
     if identical:
         assert a.total_change == b.total_change
+
+
+def test_a_small_fit_work_limit_refuses_the_robust_change_attribution():
+    names, cols, edges, half = _mechanism_shift_fixture()
+    n = len(cols[0])
+    with pytest.raises(Exception, match="fit_work_limit") as raised:
+        antecedent.attribution.attribute_distribution_change_robust(
+            names,
+            cols,
+            edges,
+            "y",
+            baseline_start=0,
+            baseline_end=half,
+            comparison_start=half,
+            comparison_end=n,
+            n_samples=8,
+            execution=antecedent.Execution(seed=1, fit_work_limit=10),
+        )
+    assert "robust change fit work" in str(raised.value)

@@ -324,7 +324,9 @@ pub(crate) use temporal_admg_mediation::mediation_window_namespace;
 pub(crate) use temporal_attribution::TemporalRowProvenance;
 mod temporal_admg_posterior;
 mod temporal_pag_mediation;
-pub(crate) use attribution_path::{CheckedCounterfactualPlan, CounterfactualProcedure};
+pub(crate) use attribution_path::{
+    CheckedCounterfactualPlan, CounterfactualProcedure, mechanism_fit_diagnostics,
+};
 pub(crate) use checked_attribution::{
     CheckedAttributionOperation, attribute_bootstrap_supported, attribute_posterior_draws,
     attribute_posterior_supported, attribute_runs_checked, is_mechanism_change_query,

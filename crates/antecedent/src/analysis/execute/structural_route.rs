@@ -675,6 +675,29 @@ pub(super) fn run_model_query_with_fit(
         return Err(CausalError::Cancelled { stage: MODEL_STAGE });
     }
     let fitted = program.fit(graph, data)?;
+    // An approximate mechanism fit is reported on every answer that ran on it.
+    let routes = super::mechanism_fit_diagnostics(&fitted.assignments);
+    let mut answer = answer_on_fitted_model(fitted, graph, data, query, fit, run, ctx)?;
+    answer.diagnostics.extend(routes);
+    Ok(answer)
+}
+
+/// The query's answer on the program's already fitted mechanisms.
+#[allow(
+    clippy::too_many_lines,
+    clippy::too_many_arguments,
+    reason = "the operation keeps its checked inputs and execution context together"
+)]
+fn answer_on_fitted_model(
+    fitted: Arc<crate::gcm::FittedGcm>,
+    graph: &Dag,
+    data: &TabularData,
+    query: &CausalQuery,
+    fit: Option<AttributionFit>,
+    run: ModelRun<'_>,
+    ctx: &ExecutionContext,
+) -> Result<ModelAnswer, CausalError> {
+    let reading = run.reading;
     let nodes = graph.node_count() as u64;
     let rows = data.row_count() as u64;
     let mechanisms: Arc<[crate::gcm::MechanismAssignment]> = Arc::from(fitted.assignments.clone());

@@ -22,6 +22,8 @@ pub(super) fn selection_record<'py>(
     record.set_item("variable", var_name(names, a.variable))?;
     record.set_item("provenance_id", "estimate.gcm.fit")?;
     record.set_item("selected", a.selected.id())?;
+    // Stated only when an approximate route stood in for the exact fit.
+    record.set_item("fit_route", a.fit_statement())?;
     record.set_item("typing", a.typing.id())?;
     record.set_item("noise_inference", a.selected.noise_inference_mode().id())?;
     record.set_item("attribution_compatible", a.selected.attribution_compatible())?;
