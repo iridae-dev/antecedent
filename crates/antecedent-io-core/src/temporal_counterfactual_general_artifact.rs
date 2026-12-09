@@ -744,7 +744,7 @@ impl GeneralTemporalCounterfactualArtifact {
     /// Corruption, another major version, unsupported semantics, a changed identity, a stored
     /// outcome or receipt that does not replay, cancellation, or a core refusal.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one); a caller that wants the context's memory limit
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one); a caller that wants the context's memory limit
     /// as the ceiling reads through [`Self::from_bytes_in`].
     pub fn from_bytes(
         bytes: &[u8],

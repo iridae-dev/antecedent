@@ -1529,7 +1529,7 @@ impl MeasurementModelArtifact {
     /// artifacts, an identity that is not the expected one, and a result that
     /// does not recompute refuse.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
     /// context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected_model_identity: &str) -> Result<Self, IoError> {

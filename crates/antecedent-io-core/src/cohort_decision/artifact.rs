@@ -157,7 +157,7 @@ impl CohortDecisionSource {
     /// An oversized or malformed artifact, an unknown version, a changed field (even when
     /// the container was resealed), and any retained expectation that differs.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default for
     /// bytes read without a context; a caller with an execution context consumes through
     /// [`Self::consume_in`], which raises the ceiling to the context's memory limit.
     pub fn consume(bytes: &[u8], expectation: &CohortExpectation) -> Result<Self, CohortRefusal> {

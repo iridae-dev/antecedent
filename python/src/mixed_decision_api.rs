@@ -28,7 +28,8 @@ use crate::measurement_model_api::{member, object, parse, present, text};
 const STAGE: &str = "mixed_decision";
 
 /// Stack the later replays run on: the nested trial, temporal and posterior frames together exceed
-/// the stack of a thread the host created.
+/// the stack of a thread the host created. This is a thread stack reservation sized to the
+/// recursion depth of the nested replays, not a bound on any data the caller supplies.
 const REPLAY_STACK_BYTES: usize = 16 * 1024 * 1024;
 
 /// Run `run` on that stack with the GIL released, so a caller token can be cancelled meanwhile.

@@ -368,7 +368,7 @@ pub fn read_bounded_transport_artifact(
     }
     let length = u32::from_le_bytes(bytes[12..16].try_into().map_err(err)?) as usize;
     let end = 16usize.checked_add(length).ok_or_else(|| err("transport manifest overflow"))?;
-    if length > 16 * 1024 * 1024 || end > bytes.len() {
+    if end > bytes.len() {
         return Err(err("transport manifest size"));
     }
     let manifest: crate::container::ArtifactManifest = crate::from_cbor(&bytes[16..end])?;

@@ -227,7 +227,7 @@ fn decode_interventions(
 /// expression's); or `policy_callback_unrecoverable` for a program that carries callback
 /// records, which need [`decode_policy_program_with`].
 ///
-/// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context; a
+/// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one) for bytes read without an execution context; a
 /// caller with a context reads through [`decode_policy_program_within`], which raises it to the
 /// context's memory limit.
 pub fn decode_policy_program(bytes: &[u8]) -> Result<Vec<Intervention>, IoError> {
@@ -276,7 +276,7 @@ pub fn decode_policy_program_expecting(
 /// As [`decode_policy_program`], and `policy_callback_unrecoverable` naming the callback and
 /// the first differing field.
 ///
-/// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context; a
+/// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one) for bytes read without an execution context; a
 /// caller with a context reads through [`decode_policy_program_with_within`].
 pub fn decode_policy_program_with(
     bytes: &[u8],

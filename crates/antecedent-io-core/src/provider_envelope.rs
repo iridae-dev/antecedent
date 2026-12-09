@@ -21,7 +21,7 @@ const ARTIFACT_SECTION: &str = "provider_result.artifact";
 const MAX_HEADER: usize = 1 << 20;
 
 /// Bounds on a provider envelope. The defaults (1 MiB header; the opaque artifact up to the ambient memory
-/// limit, the active workflow's or none outside one) apply to envelopes read without an
+/// limit, the active workflow's or the untrusted-bytes default outside one) apply to envelopes read without an
 /// execution context; a caller with a context
 /// builds the bounds with [`ProviderEnvelopeLimits::within`], which takes them from the
 /// context's memory limit, and passes them to the `*_within` entry points or reads through the

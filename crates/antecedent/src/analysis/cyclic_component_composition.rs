@@ -1007,7 +1007,6 @@ struct JointComponentPosteriorWire {
 }
 
 const JOINT_COMPONENT_POSTERIOR_FEATURE: &str = "joint_component_posterior_decision_v1";
-const MAX_JOINT_COMPONENT_BYTES: usize = 80 * 1024 * 1024;
 
 /// Compile checked connected components, one common raw evidence schedule,
 /// the joint covariance and action worlds through the cyclic posterior route.
@@ -1279,7 +1278,7 @@ impl CompiledJointComponentPosteriorDecision {
                 ctx,
             )?,
         })?;
-        if bytes.len() > MAX_JOINT_COMPONENT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(JointComponentPosteriorError::Invalid(
                 "portable component posterior exceeds its bound",
             ));
@@ -1298,7 +1297,7 @@ pub fn consume_joint_component_posterior_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointComponentPosteriorDecisionResult, JointComponentPosteriorError> {
-    if bytes.len() > MAX_JOINT_COMPONENT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointComponentPosteriorError::Invalid(
             "portable component posterior exceeds its bound",
         ));
@@ -1794,7 +1793,7 @@ impl CompiledJointVectorComponentPosteriorDecision {
                 ctx,
             )?,
         })?;
-        if bytes.len() > MAX_JOINT_COMPONENT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(JointComponentPosteriorError::Invalid(
                 "portable component posterior exceeds its bound",
             ));
@@ -1813,7 +1812,7 @@ pub fn consume_joint_vector_component_posterior_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointComponentPosteriorDecisionResult, JointComponentPosteriorError> {
-    if bytes.len() > MAX_JOINT_COMPONENT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointComponentPosteriorError::Invalid(
             "portable component posterior exceeds its bound",
         ));
@@ -2188,7 +2187,7 @@ impl CompiledBoundedComponentPosteriorDecision {
                 .export(&live.decision, "bounded-component-chain")
                 .map_err(|error| JointComponentPosteriorError::Posterior(error.into()))?,
         })?;
-        if bytes.len() > MAX_JOINT_COMPONENT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(JointComponentPosteriorError::Invalid(
                 "bounded component artifact exceeds its bound",
             ));
@@ -2207,7 +2206,7 @@ pub fn consume_bounded_component_posterior_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<BoundedComponentPosteriorDecisionResult, JointComponentPosteriorError> {
-    if bytes.len() > MAX_JOINT_COMPONENT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointComponentPosteriorError::Invalid(
             "bounded component artifact exceeds its bound",
         ));

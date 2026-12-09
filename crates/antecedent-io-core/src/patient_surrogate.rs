@@ -550,7 +550,7 @@ pub struct StoredPatientSurrogate {
 impl StoredPatientSurrogate {
     /// Decode the versioned artifact within the ambient memory ceiling.
     ///
-    /// The ceiling is the ambient memory limit (the active workflow's, or none outside one); a
+    /// The ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one); a
     /// caller with a context decodes through [`Self::decode_in`], which raises it to the
     /// context's memory limit.
     ///

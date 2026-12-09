@@ -312,7 +312,7 @@ pub fn receipt_to_bytes(
 /// Oversized, corrupt or changed bytes, an internally inconsistent receipt, or
 /// a digest other than `expected_digest` refuse before any field is exposed.
 ///
-/// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context; a
+/// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one) for bytes read without an execution context; a
 /// caller with a context reads through [`receipt_from_bytes_in`], which raises it to the
 /// context's memory limit.
 pub fn receipt_from_bytes(

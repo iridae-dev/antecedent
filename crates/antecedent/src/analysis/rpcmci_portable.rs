@@ -31,7 +31,6 @@ use crate::{
 
 const LEGACY_MAGIC: &[u8] = b"ANTE-RPCMCI-LEARNED-1\0";
 const SCHEMA_MAGIC: &[u8] = b"ANTE-RPCMCI-LEARNED-2\0";
-const MAX_BYTES: usize = 16 * 1024 * 1024;
 const REPLAY_UNIT: UnitId = UnitId::new("discovery.learned_rpcmci_discovery");
 const RUN_ENTRY: &str = "antecedent.discovery.RPCMCI.run_portable";
 const CONSUME_ENTRY: &str = "antecedent.rpcmci_portable.consume_learned_rpcmci";
@@ -500,7 +499,7 @@ impl LearnedRpcmciArtifact {
         let magic = if self.source_schema.is_some() { SCHEMA_MAGIC } else { LEGACY_MAGIC };
         let mut bytes = magic.to_vec();
         bytes.extend(encode_wire(&self.wire, self.source_schema)?);
-        if bytes.len() > MAX_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
             return Err(IoError::TooLarge.into());
         }
         Ok(bytes)
@@ -539,7 +538,7 @@ fn replay(
     expected: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<LearnedRpcmciArtifact, RpcmciReplayError> {
-    if bytes.len() > MAX_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(IoError::TooLarge.into());
     }
     let _lease =

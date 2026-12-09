@@ -5,7 +5,7 @@ use antecedent::analysis::composition::BundleLimits;
 use antecedent::analysis::source_evidence::SourceResolution;
 use antecedent::analysis::source_projection::source_resolved_consumer;
 use antecedent::design::source_projection_artifact::{
-    MAX_SOURCE_PROJECTION_BYTES, ProjectionSource, SourceProjection, SourceProjectionArtifact,
+    ProjectionSource, SourceProjection, SourceProjectionArtifact,
 };
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -26,7 +26,7 @@ fn invalid(detail: &'static str, message: impl std::fmt::Display) -> PyErr {
     )
 }
 fn bounded(bytes: &[u8]) -> PyResult<()> {
-    if bytes.len() > MAX_SOURCE_PROJECTION_BYTES {
+    if bytes.len() > crate::bridge::artifact_ceiling() {
         return Err(invalid(
             antecedent::reason::reason_details::source_projection::LIMITS_EXCEEDED,
             "source projection exceeds byte bound",

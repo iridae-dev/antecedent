@@ -1135,7 +1135,7 @@ impl ScientificBridgeArtifact {
     /// [`ScientificBridgeDrawsArtifact`] or [`ScientificBridgeAny`]), or an
     /// identity that does not match.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
@@ -1433,7 +1433,7 @@ impl ScientificBridgeDrawsArtifact {
     /// replay bit for bit, or an identity that does not match the one the
     /// consumer retained.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
@@ -1585,7 +1585,7 @@ impl ScientificBridgeAny {
     /// As [`ScientificBridgeArtifact::from_bytes`] and
     /// [`ScientificBridgeDrawsArtifact::from_bytes`].
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(

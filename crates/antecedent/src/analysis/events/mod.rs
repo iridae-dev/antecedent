@@ -81,7 +81,6 @@ pub(crate) const EXCITATION_UNIT: &str =
 /// The support unit of the parameter-intervention bridge and what it composes.
 pub(crate) const BRIDGE_UNIT: &str =
     crate::support::units_generated::STRUCTURAL_HAWKES_PARAMETER_BRIDGE.as_str();
-const MAX_BYTES: u64 = 64 * 1024 * 1024;
 /// Operation charges for one event-process invocation, shared with the Hawkes work counter.
 pub(super) const OPERATION_BUDGET: usize = 250_000_000;
 pub(super) const MAX_EVENTS: usize = 100_000;
@@ -238,7 +237,9 @@ pub(super) fn admit(
 
 pub(super) fn digest(tag: &str, value: &impl Serialize) -> Result<SemanticDigest, EventError> {
     let encoded = serde_json::to_vec(value).map_err(EventError::invalid)?;
-    if encoded.len() as u64 > MAX_BYTES {
+    if encoded.len() as u64
+        > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() as u64
+    {
         return Err(EventError::Budget);
     }
     let mut writer = CanonicalWriter::new(tag);

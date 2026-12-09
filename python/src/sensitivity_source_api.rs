@@ -112,7 +112,7 @@ fn export_sensitivity_source<'py>(
 /// Independently execute the original source consumer and original surface adapter.
 #[pyfunction]
 fn consume_sensitivity_source(py: Python<'_>, data: &[u8]) -> PyResult<PySensitivityArtifact> {
-    if data.len() > antecedent::analysis::sensitivity_source::MAX_BYTES {
+    if data.len() > crate::bridge::artifact_ceiling() {
         return Err(crate::with_reason_code(
             crate::value_err(
                 antecedent::reason::reason_details::sensitivity_source::LIMITS_EXCEEDED,

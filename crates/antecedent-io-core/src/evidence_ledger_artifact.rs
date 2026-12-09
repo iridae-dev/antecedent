@@ -1383,7 +1383,7 @@ impl EvidenceLedgerArtifact {
     /// ledger refuses on replay, a stored identity, effect or value that does
     /// not replay, or an identity that does not match.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default for bytes
     /// read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(

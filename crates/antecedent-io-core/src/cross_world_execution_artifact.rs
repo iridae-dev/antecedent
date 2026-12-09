@@ -785,7 +785,7 @@ impl CrossWorldExecutionArtifact {
     /// identity, stored states or numbers that do not replay, cancellation or
     /// an executor refusal.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default;
     /// [`Self::from_bytes_in`] takes the ceiling from the context's memory limit instead.
     pub fn from_bytes(
         bytes: &[u8],

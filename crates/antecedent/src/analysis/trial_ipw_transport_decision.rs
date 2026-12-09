@@ -49,7 +49,6 @@ use crate::planner::statistical::{
 };
 
 const FEATURE: &str = "trial_ipw_transport_effect_decision_v1";
-const MAX_BYTES: usize = 80 * 1024 * 1024;
 
 /// Independent source-trial and target units with supplied design probabilities.
 /// Target outcomes and assignments are ignored by the producer, but all rows
@@ -644,7 +643,7 @@ impl CompiledTrialIpwTransportDecision {
             calibration: antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS.into(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(Error::Invalid("trial IPW artifact too large"));
         }
         Ok(bytes)
@@ -660,7 +659,7 @@ pub fn consume_trial_ipw_transport_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<TrialIpwTransportDecisionResult, Error> {
-    if bytes.len() > MAX_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(Error::Invalid("trial IPW artifact too large"));
     }
     let wire: Wire = antecedent_io::from_cbor(bytes)?;

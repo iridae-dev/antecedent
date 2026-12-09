@@ -1372,7 +1372,7 @@ impl PropagationChainRecordWire {
     /// Decode, refusing any other version or feature before the payload is
     /// interpreted.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one) for bytes read without an execution context;
     /// a caller with a context decodes through [`Self::decode_in`], which raises it to the
     /// context's memory limit.
     ///
