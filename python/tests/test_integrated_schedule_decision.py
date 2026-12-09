@@ -204,3 +204,24 @@ def test_schedule_confidence_bounds_match_all_joint_region_corners() -> None:
             diff = utilities[comparison.candidate] - utilities[comparison.other]
             assert comparison.bounds == pytest.approx((diff.min(), diff.max()), abs=1e-14, rel=0.0)
     assert decision.optimum_set == tuple(sorted(union))
+
+
+def test_preference_state_count_is_governed_by_the_work_limit() -> None:
+    source = [ScheduleSourceSubject(False, (False, True), 0.5)]
+    target = [False, True]
+    costs = tuple((0.0, 0.0625, 0.125, 0.1875) for _ in range(40))
+    declaration = ScheduleDecisionDeclaration(
+        (0, 1, 2, 3), ("both_actions_causal", "first_action_only"), costs
+    )
+    # Past the former fixed ceiling of sixteen states, the default limits admit the table.
+    require_success(compile_integrated_schedule_decision(source, target, declaration))
+    with pytest.raises(ScheduleDecisionRefusal) as stopped:
+        require_success(
+            compile_integrated_schedule_decision(
+                source,
+                target,
+                declaration,
+                execution=Execution(composition_work_limit=10),
+            )
+        )
+    assert stopped.value.detail == reason_details.integrated_schedule.RESOURCE_REFUSED

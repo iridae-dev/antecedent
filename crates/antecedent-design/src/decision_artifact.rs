@@ -158,7 +158,8 @@ fn encode_parts(
         &antecedent_io_core::ArtifactContainer {
             kind,
             note,
-            max_bytes: MAX_DECISION_ARTIFACT_BYTES,
+            // Writing what was computed is always allowed; readers admit.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -167,11 +168,29 @@ fn encode_parts(
     .map_err(|error| error.into_io("unsupported decision artifact layout"))
 }
 
+/// The most bytes of a decision artifact or declaration `ctx` admits: its memory limit (unbounded
+/// when it sets none), never below the untrusted-input default [`MAX_DECISION_ARTIFACT_BYTES`].
+///
+/// The `*_within` readers of the decision artifact family take this as their limit; the plain
+/// readers keep the default for context-free untrusted bytes.
+#[must_use]
+pub fn decision_read_limit(ctx: &antecedent_core::ExecutionContext) -> usize {
+    crate::error::read_budget(ctx).max(MAX_DECISION_ARTIFACT_BYTES)
+}
+
 pub(crate) fn decode<T: serde::de::DeserializeOwned>(
     bytes: &[u8],
     kind: &str,
 ) -> Result<T, IoError> {
-    decode_section(bytes, kind, BODY_SECTION)
+    decode_bounded(bytes, kind, MAX_DECISION_ARTIFACT_BYTES)
+}
+
+pub(crate) fn decode_bounded<T: serde::de::DeserializeOwned>(
+    bytes: &[u8],
+    kind: &str,
+    max: usize,
+) -> Result<T, IoError> {
+    decode_section_bounded(bytes, kind, BODY_SECTION, max)
 }
 
 pub(crate) fn decode_section<T: serde::de::DeserializeOwned>(
@@ -179,9 +198,17 @@ pub(crate) fn decode_section<T: serde::de::DeserializeOwned>(
     kind: &str,
     section: &str,
 ) -> Result<T, IoError> {
-    let parts =
-        antecedent_io_core::decode_container(kind, MAX_DECISION_ARTIFACT_BYTES, &[section], bytes)
-            .map_err(|error| error.into_io("unsupported decision artifact layout"))?;
+    decode_section_bounded(bytes, kind, section, MAX_DECISION_ARTIFACT_BYTES)
+}
+
+pub(crate) fn decode_section_bounded<T: serde::de::DeserializeOwned>(
+    bytes: &[u8],
+    kind: &str,
+    section: &str,
+    max: usize,
+) -> Result<T, IoError> {
+    let parts = antecedent_io_core::decode_container(kind, max, &[section], bytes)
+        .map_err(|error| error.into_io("unsupported decision artifact layout"))?;
     let Ok([body]) = <[Vec<u8>; 1]>::try_from(parts) else {
         return Err(IoError::Convert("unsupported decision artifact layout".into()));
     };
@@ -255,7 +282,28 @@ impl DecisionContractArtifact {
     /// A corrupt, oversized or semantically changed artifact refuses, including
     /// one whose stored identity was resealed to match an edited contract.
     pub fn from_bytes(bytes: &[u8], expected_identity: &str) -> Result<Self, IoError> {
-        let body: ContractBody = decode(bytes, CONTRACT_KIND)?;
+        Self::from_bytes_bounded(bytes, expected_identity, MAX_DECISION_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input default of [`MAX_DECISION_ARTIFACT_BYTES`].
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        expected_identity: &str,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::from_bytes_bounded(bytes, expected_identity, decision_read_limit(ctx))
+    }
+
+    fn from_bytes_bounded(
+        bytes: &[u8],
+        expected_identity: &str,
+        max: usize,
+    ) -> Result<Self, IoError> {
+        let body: ContractBody = decode_bounded(bytes, CONTRACT_KIND, max)?;
         let stored = body.identity.clone();
         let contract = contract_from_body(body)?;
         contract.identity().map_err(|e| IoError::Convert(format!("{e:?}")))?;
@@ -592,9 +640,17 @@ pub(crate) fn decode_with_method_provenance<T: serde::de::DeserializeOwned>(
     bytes: &[u8],
     kind: &str,
 ) -> Result<(T, Option<MethodProvenanceWire>), IoError> {
+    decode_with_method_provenance_bounded(bytes, kind, MAX_DECISION_ARTIFACT_BYTES)
+}
+
+pub(crate) fn decode_with_method_provenance_bounded<T: serde::de::DeserializeOwned>(
+    bytes: &[u8],
+    kind: &str,
+    max: usize,
+) -> Result<(T, Option<MethodProvenanceWire>), IoError> {
     match antecedent_io_core::decode_container(
         kind,
-        MAX_DECISION_ARTIFACT_BYTES,
+        max,
         &[BODY_SECTION, RESULT_METHOD_SECTION],
         bytes,
     ) {
@@ -610,7 +666,9 @@ pub(crate) fn decode_with_method_provenance<T: serde::de::DeserializeOwned>(
                 .map(|methods| methods.provenance);
             Ok((decode_body(&body)?, provenance))
         }
-        Err(antecedent_io_core::CodecError::Layout) => decode(bytes, kind).map(|body| (body, None)),
+        Err(antecedent_io_core::CodecError::Layout) => {
+            decode_bounded(bytes, kind, max).map(|body| (body, None))
+        }
         Err(error) => Err(error.into_io("unsupported decision artifact layout")),
     }
 }
@@ -678,8 +736,41 @@ impl DecisionResultArtifact {
         expected_contract_identity: &str,
         expected_source_digest: &str,
     ) -> Result<Self, IoError> {
+        Self::from_bytes_bounded(
+            bytes,
+            expected_contract_identity,
+            expected_source_digest,
+            MAX_DECISION_ARTIFACT_BYTES,
+        )
+    }
+
+    /// [`Self::from_bytes`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input default of [`MAX_DECISION_ARTIFACT_BYTES`].
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        expected_contract_identity: &str,
+        expected_source_digest: &str,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::from_bytes_bounded(
+            bytes,
+            expected_contract_identity,
+            expected_source_digest,
+            decision_read_limit(ctx),
+        )
+    }
+
+    fn from_bytes_bounded(
+        bytes: &[u8],
+        expected_contract_identity: &str,
+        expected_source_digest: &str,
+        max: usize,
+    ) -> Result<Self, IoError> {
         let (mut body, methods): (ResultBody, _) =
-            decode_with_method_provenance(bytes, RESULT_KIND)?;
+            decode_with_method_provenance_bounded(bytes, RESULT_KIND, max)?;
         if body.contract_identity != expected_contract_identity {
             return Err(refused(
                 "contract_expected",
@@ -757,7 +848,26 @@ impl DecisionResultArtifact {
 /// # Errors
 /// Malformed JSON, unknown fields or an invalid declaration refuse.
 pub fn contract_from_json(json: &str) -> Result<DecisionContract, IoError> {
-    if json.len() > MAX_DECISION_ARTIFACT_BYTES {
+    contract_from_json_bounded(json, MAX_DECISION_ARTIFACT_BYTES)
+}
+
+/// [`contract_from_json`] admitting a declaration of the size `ctx`'s memory limit allows
+/// instead of the untrusted-input default of [`MAX_DECISION_ARTIFACT_BYTES`].
+///
+/// # Errors
+/// As [`contract_from_json`].
+pub fn contract_from_json_within(
+    json: &str,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<DecisionContract, IoError> {
+    contract_from_json_bounded(json, decision_read_limit(ctx))
+}
+
+pub(crate) fn contract_from_json_bounded(
+    json: &str,
+    max: usize,
+) -> Result<DecisionContract, IoError> {
+    if json.len() > max {
         return Err(IoError::TooLarge);
     }
     let body: ContractBody =
@@ -782,6 +892,33 @@ pub fn contract_from_json(json: &str) -> Result<DecisionContract, IoError> {
 pub fn contract_from_json_refusal(
     json: &str,
 ) -> Result<DecisionContract, antecedent_contract::ExternalRefusal> {
+    contract_from_json_refusal_bounded(json, MAX_DECISION_ARTIFACT_BYTES)
+}
+
+/// [`contract_from_json_refusal`] admitting a declaration of the size `ctx`'s memory limit
+/// allows instead of the untrusted-input default of [`MAX_DECISION_ARTIFACT_BYTES`].
+///
+/// # Errors
+/// As [`contract_from_json_refusal`].
+#[allow(
+    clippy::result_large_err,
+    reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+)]
+pub fn contract_from_json_refusal_within(
+    json: &str,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<DecisionContract, antecedent_contract::ExternalRefusal> {
+    contract_from_json_refusal_bounded(json, decision_read_limit(ctx))
+}
+
+#[allow(
+    clippy::result_large_err,
+    reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+)]
+fn contract_from_json_refusal_bounded(
+    json: &str,
+    max: usize,
+) -> Result<DecisionContract, antecedent_contract::ExternalRefusal> {
     let malformed = |why: String| {
         RefusalBuilder::new(
             antecedent_core::reason_code!("invalid_argument"),
@@ -792,7 +929,7 @@ pub fn contract_from_json_refusal(
         .remedy("declare the contract with the documented fields")
         .build()
     };
-    if json.len() > MAX_DECISION_ARTIFACT_BYTES {
+    if json.len() > max {
         return Err(malformed("declaration is too large".to_owned()));
     }
     let body: ContractBody = serde_json::from_str(json).map_err(|e| malformed(e.to_string()))?;

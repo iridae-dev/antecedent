@@ -1079,6 +1079,23 @@ fn rollouts_observe_cancellation_and_bounds() {
     assert_eq!(err.detail, antecedent_core::reason_details::sequential_evaluation::LIMIT_EXCEEDED);
 }
 
+#[test]
+fn rollout_size_is_governed_by_the_context_work_limit() {
+    let model = build(&base_spec(true));
+    let policy = policy_of("v", &act_now_ship());
+    // Above the former fixed ceiling of ten million rollouts, a context that authorizes the
+    // work admits the request (checked before any rollout runs).
+    let many = RolloutConfig { seed: 1, rollouts: 10_000_001 };
+    let tight = ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
+    let err = rollout_policy(&model, &policy, many, &tight).unwrap_err();
+    assert_eq!(err.detail, antecedent_core::reason_details::sequential_evaluation::LIMIT_EXCEEDED);
+    let memory = ExecutionContext::for_tests(1).with_memory_limit(Some(1_024));
+    let err =
+        rollout_policy(&model, &policy, RolloutConfig { seed: 1, rollouts: 100_000 }, &memory)
+            .unwrap_err();
+    assert_eq!(err.detail, antecedent_core::reason_details::sequential_evaluation::LIMIT_EXCEEDED);
+}
+
 // ---------------------------------------------------------------------------
 // Off-policy evaluation from logged finite data
 // ---------------------------------------------------------------------------

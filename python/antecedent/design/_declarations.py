@@ -73,6 +73,7 @@ from .plans import PLAN_TYPES, DesignPlan
 
 if TYPE_CHECKING:
     from .._native import CheckedPriorSignal as _CheckedPriorSignal
+    from ..execution import Execution
     from .ranking import DesignRankingResult
 
 #: Distribution meanings that are a belief about a quantity (usable as a state prior).
@@ -731,9 +732,10 @@ class RolloutResult:
     def ranking(self) -> ConsumedRanking:
         """Independently consumed original ranking behind this verified source handoff."""
         from .._native import rollout_ranking
+        from ..execution import resolve_execution
 
         return consume(
-            bytes(rollout_ranking(self._bytes, self._expectation_json)),
+            bytes(resolve_execution(None)._call(rollout_ranking, self._bytes, self._expectation_json)),
             skip_expectation_check=True,
             retained_identity=_retained.ADMITTED,
         )
@@ -771,9 +773,17 @@ def _rollout_result(report: str, data: bytes) -> RolloutResult:
 
 
 def consume_rollout(
-    data: bytes, *, expected_identity: Mapping[str, Any], retained_identity: str | None = None
+    data: bytes,
+    *,
+    expected_identity: Mapping[str, Any],
+    retained_identity: str | None = None,
+    execution: "Execution | None" = None,
 ) -> RolloutResult:
-    """Replay the original source/ranking under independently retained full inputs."""
+    """Replay the original source/ranking under independently retained full inputs.
+
+    The artifact and the source, ranking and evidence embedded in it are admitted against
+    ``execution``'s memory limit; a larger artifact refuses with a resource error.
+    """
     _retained.admit(
         data,
         retained_identity,
@@ -784,9 +794,10 @@ def consume_rollout(
     data = container_bytes(data)
     from .._native import consume_rollout as _consume_rollout
 
-    if len(data) > 32 * 1024 * 1024:
-        raise CausalValueError("rollout artifact exceeds its byte bound")
-    report = _consume_rollout(
+    from ..execution import resolve_execution
+
+    report = resolve_execution(execution)._call(
+        _consume_rollout,
         data,
         json.dumps(dict(expected_identity), allow_nan=False),
         _retained.native(retained_identity),

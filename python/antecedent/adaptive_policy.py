@@ -47,7 +47,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from ._native import adaptive_policy_search as _search
-from .execution import Execution, native_controls
+from .execution import Execution, native_controls, resolve_execution
 
 __all__ = [
     "AdaptivePolicyResult",
@@ -294,9 +294,15 @@ def search(
     if _fitted is not None:
         config["model_source"] = dict(_model_source or {})
         native = getattr(_fitted, "_native", _fitted)
-        raw = json.loads(native.optimize_adaptive_policy(json.dumps(config), cancel))
+        raw = json.loads(
+            resolve_execution(execution)._call(
+                native.optimize_adaptive_policy, json.dumps(config), cancel
+            )
+        )
     else:
-        raw = json.loads(_search(json.dumps(config), source, cancel))
+        raw = json.loads(
+            resolve_execution(execution)._call(_search, json.dumps(config), source, cancel)
+        )
     label = raw["standing"]
     return AdaptivePolicyResult(
         standing=Standing(label["label"], label.get("note") or label.get("basis") or ""),

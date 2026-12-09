@@ -14,7 +14,7 @@ pub use artifact::{
     CompiledScheduleEvidence, IntegratedScheduleBundle, ScheduleBundleError, ScheduleEvidence,
     ScheduleReplayInputs, compile_program_schedule_bundle, consume_program_schedule_bundle,
     consume_program_schedule_bundle_expecting, inspect_program_schedule_bundle,
-    inspect_program_schedule_bundle_expecting,
+    inspect_program_schedule_bundle_expecting, inspect_program_schedule_bundle_within,
 };
 
 const PRIMITIVES: f64 = 13.0; // eight observed endpoint means, four second-action probabilities, one target prevalence
@@ -84,7 +84,6 @@ impl ScheduleDecisionDeclaration {
         if !(2..=4).contains(&self.schedules.len())
             || self.schedules.iter().any(|&code| code >= 4)
             || self.schedules.windows(2).any(|w| w[0] >= w[1])
-            || self.preference_costs.len() > 16
             || self
                 .preference_costs
                 .iter()
@@ -92,6 +91,28 @@ impl ScheduleDecisionDeclaration {
                 .any(|cost| !cost.is_finite() || !(0.0..=1.0).contains(cost))
         {
             return Err(ScheduleDecisionError::InvalidDeclaration);
+        }
+        Ok(())
+    }
+
+    /// Charge the scenario table against the execution: one row per structure and preference
+    /// state, each comparing every ordered pair of candidate schedules.
+    ///
+    /// # Errors
+    /// [`ScheduleDecisionError::ResourceLimit`] when the table exceeds the context's
+    /// composition work limit or memory limit.
+    pub fn admit(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<(), ScheduleDecisionError> {
+        let rows = (self.structures.len() as u128) * (self.preference_costs.len() as u128);
+        let pairs = (self.schedules.len() as u128).pow(2).max(1);
+        let work = rows.saturating_mul(pairs);
+        // One result row, its utilities and its pairwise differences.
+        let bytes = rows.saturating_mul(pairs * 32 + 96);
+        let over_memory = ctx.memory_limit_bytes().is_some_and(|limit| bytes > u128::from(limit));
+        if work > u128::from(ctx.composition_work_limit()) || over_memory {
+            return Err(ScheduleDecisionError::ResourceLimit);
         }
         Ok(())
     }
@@ -115,6 +136,11 @@ pub enum ScheduleDecisionError {
         "increase observed source support: each baseline-by-schedule cell needs at least 10 uncensored endpoints and the target needs at least 20 independent baseline rows"
     )]
     InadequateOverlap,
+    /// The declared preference states need more work or memory than the execution authorizes.
+    #[error(
+        "reduce the declared preference states or raise the execution context's composition work limit or memory limit"
+    )]
+    ResourceLimit,
     /// The caller cancelled the procedure before its result was published.
     #[error("the integrated schedule decision was cancelled")]
     Cancelled,
@@ -406,6 +432,7 @@ impl PreparedIntegratedScheduleDecision {
         if ctx.cancellation.is_cancelled() {
             return Err(ScheduleDecisionError::Cancelled);
         }
+        self.declaration.admit(ctx)?;
         let groups = self.source.cells;
         let target = Region::bounded_mean(self.target.positive as f64, self.target.subjects);
         // Each bound is valid conditional on its realized source count. Bonferroni covers all

@@ -29,7 +29,7 @@ fn integrated_schedule_error(error: &antecedent::design::ScheduleBundleError) ->
             reason_code!("cancelled_no_claim"),
             antecedent::reason::reason_details::integrated_schedule::CANCELLED,
         ),
-        B::Resource(_) => (
+        B::Resource(_) | B::Procedure(D::ResourceLimit) => (
             reason_code!("route_not_supported"),
             antecedent::reason::reason_details::integrated_schedule::RESOURCE_REFUSED,
         ),
@@ -142,18 +142,16 @@ fn integrated_schedule_decision_compile(
         ScheduleSourceSubject, compile_integrated_schedule_decision,
     };
     let refused = |error| Ok((None, Some(integrated_schedule_error(&error))));
-    if source_json.len() > 80 * 1024 * 1024 || declaration_json.len() > 16 * 1024 {
-        return refused(B::Procedure(D::InvalidDeclaration));
-    }
     let ctx = context(seed, threads, cancel, memory_bytes);
     crate::detach_catch(py, move || {
-        let _lease = match ctx.acquire_admission(0, source_json.len() as u64) {
-            Ok(lease) => lease,
-            Err(_) if ctx.cancellation.is_cancelled() => {
-                return refused(B::Procedure(D::Cancelled));
-            }
-            Err(error) => return refused(B::Resource(error.to_string())),
-        };
+        let _lease =
+            match ctx.acquire_admission(0, (source_json.len() + declaration_json.len()) as u64) {
+                Ok(lease) => lease,
+                Err(_) if ctx.cancellation.is_cancelled() => {
+                    return refused(B::Procedure(D::Cancelled));
+                }
+                Err(error) => return refused(B::Resource(error.to_string())),
+            };
         let invalid = |error: serde_json::Error| {
             crate::bridge::RefusalJson::new(
                 antecedent::reason::reason_code!("invalid_argument"),

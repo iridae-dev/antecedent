@@ -445,6 +445,23 @@ pub struct BundleLimits {
     pub max_embedded_bytes: usize,
 }
 
+impl BundleLimits {
+    /// The limits `ctx` admits: the container and each embedded artifact may occupy up to its
+    /// memory limit (unbounded when it sets none), and the node and edge counts follow, never
+    /// below the defaults.
+    #[must_use]
+    pub fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
+        let budget = crate::error::read_budget(ctx);
+        let default = Self::default();
+        Self {
+            max_bundle_bytes: budget.max(default.max_bundle_bytes),
+            max_nodes: crate::error::budget_items(budget, 1 << 16, default.max_nodes),
+            max_edges: crate::error::budget_items(budget, 1 << 13, default.max_edges),
+            max_embedded_bytes: budget.max(default.max_embedded_bytes),
+        }
+    }
+}
+
 impl Default for BundleLimits {
     fn default() -> Self {
         Self {

@@ -233,12 +233,6 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.posterior_affine_bridge | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.joint_outcome_bridge | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.sampling_distribution_bridge | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
-| structural.sequential_policy_evaluation | max_states | 4096 | `crates/antecedent-design/src/sequential_evaluation.rs` |
-| structural.sequential_policy_evaluation | max_actions | 1024 | `crates/antecedent-design/src/sequential_evaluation.rs` |
-| structural.sequential_policy_evaluation | max_horizon | 1024 | `crates/antecedent-design/src/sequential_evaluation.rs` |
-| structural.sequential_policy_evaluation | max_policy_entries | 65536 | `crates/antecedent-design/src/sequential_evaluation.rs` |
-| structural.sequential_policy_evaluation | max_logged_trajectories | 150000 | `crates/antecedent-design/src/sequential_evaluation.rs` |
-| structural.sequential_policy_evaluation | max_rollouts | 10000000 | `crates/antecedent-design/src/sequential_evaluation.rs` |
 | design_based.predictive_proper_scores | max_cases | 16777216 | `crates/antecedent-validate/src/predictive_assessment/law.rs` |
 | design_based.predictive_proper_scores | max_predictors | 1024 | `crates/antecedent-validate/src/predictive_assessment/law.rs` |
 | design_based.predictive_proper_scores | max_law_atoms | 1048576 | `crates/antecedent-validate/src/predictive_assessment/law.rs` |

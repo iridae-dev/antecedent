@@ -235,7 +235,8 @@ impl DecisionReliabilityArtifact {
             &antecedent_io_core::ArtifactContainer {
                 kind: DECISION_RELIABILITY_KIND,
                 note: "decision reliability: separate uncertainty components over draws",
-                max_bytes: MAX_DECISION_RELIABILITY_BYTES,
+                // Writing what was computed is always allowed; readers admit.
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -263,9 +264,25 @@ impl DecisionReliabilityArtifact {
     /// # Errors
     /// Corruption, wrong kind or version, or byte limits.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, IoError> {
+        Self::read(bytes, MAX_DECISION_RELIABILITY_BYTES)
+    }
+
+    /// [`Self::from_bytes`] admitting the container size `ctx`'s memory limit allows instead of
+    /// the untrusted-input default.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::read(bytes, crate::error::read_budget(ctx).max(MAX_DECISION_RELIABILITY_BYTES))
+    }
+
+    fn read(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {
         let parts = antecedent_io_core::decode_container(
             DECISION_RELIABILITY_KIND,
-            MAX_DECISION_RELIABILITY_BYTES,
+            max_bytes,
             &[SECTION],
             bytes,
         )
@@ -320,7 +337,7 @@ pub fn consume(
     expected: &DecisionReliabilityExpectation,
     ctx: &ExecutionContext,
 ) -> Result<DecisionReliabilityArtifact, IoError> {
-    let artifact = DecisionReliabilityArtifact::from_bytes(bytes)?;
+    let artifact = DecisionReliabilityArtifact::from_bytes_within(bytes, ctx)?;
     artifact.verify(expected, ctx)?;
     Ok(artifact)
 }

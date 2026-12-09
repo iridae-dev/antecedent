@@ -13,7 +13,7 @@ use antecedent_core::CanonicalWriter;
 use super::expr;
 use super::{
     DELTA_METHOD_STATEMENT, Dependence, EvidenceRefusal, Exposure, JointExperimentEvidence,
-    MAX_UNKNOWN_DIMENSIONS, Request, SEPARATION_STATEMENT, Target, UtilityExpr, Z95,
+    Request, SEPARATION_STATEMENT, Target, UtilityExpr, Z95,
 };
 
 /// What one input of a derived quantity's expression is, in each arm.
@@ -757,8 +757,21 @@ pub(super) fn derive_uncalibrated(
     }
     assumption_ids.sort();
     assumption_ids.dedup();
-    if dims.len() > MAX_UNKNOWN_DIMENSIONS {
+    // The vertex set is `2^n`, indexed by a `usize` bit mask, so `n` must fit the mask width
+    // (representation bound). Within that, the context's work limit and memory authority
+    // decide how many unknowns one evaluation enumerates.
+    if dims.len() >= usize::BITS as usize - 1 {
         return Err(EvidenceRefusal::TooManyUnknowns(dims.len()));
+    }
+    {
+        let vertices = 1u128 << dims.len();
+        let inputs = slot.len() as u128;
+        let k = evidence.components.len() as u128;
+        let per_vertex = inputs + 1 + 4 * k * k;
+        let bytes =
+            u64::try_from(vertices.saturating_mul(per_vertex.max(1) * 8)).unwrap_or(u64::MAX);
+        crate::error::admit_ambient(vertices.saturating_mul(per_vertex), bytes, "the vertex set")
+            .map_err(|_| EvidenceRefusal::TooManyUnknowns(dims.len()))?;
     }
     let identity = quantity.identity();
     let finish = |unresolved: Vec<UnresolvedReason>,
@@ -1381,6 +1394,33 @@ pub(super) mod tests {
             decide(&ev, &request(), &q, &f).unwrap().verdict,
             Verdict::Unresolved { .. }
         ));
+    }
+
+    #[test]
+    fn the_vertex_set_is_governed_by_the_context_work_limit() {
+        let many = |count: usize| DerivedQuantity {
+            name: "total".into(),
+            units: "u".into(),
+            expr: (1..count)
+                .fold(UtilityExpr::Input(0), |acc, k| UtilityExpr::sum(acc, UtilityExpr::Input(k))),
+            inputs: (0..count)
+                .map(|k| InputBinding::Assumed {
+                    lower: 0.0,
+                    upper: 1.0,
+                    assumption_id: format!("a.{k}"),
+                    shared_across_arms: true,
+                })
+                .collect(),
+        };
+        let ev = evidence(1.0, no_interference());
+        // Thirteen unknowns exceed the former fixed ceiling of twelve.
+        derive(&ev, &request(), &many(13)).expect("admitted at the default limit");
+        let small =
+            antecedent_core::ExecutionContext::for_tests(1).with_composition_work_limit(100);
+        let refused = antecedent_core::numerical_admission::with_context(&small, || {
+            derive(&ev, &request(), &many(13))
+        });
+        assert!(matches!(refused, Err(EvidenceRefusal::TooManyUnknowns(13))), "{refused:?}");
     }
 
     #[test]

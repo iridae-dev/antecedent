@@ -20,28 +20,37 @@ pub(super) struct Tally {
     pub(super) regret: Vec<Option<(f64, f64)>>,
 }
 
-/// Boxes of at most this many sides of positive width have their corners evaluated as regret
-/// witnesses (at most `2^8` points per action).
-const MAX_CORNER_DIMENSION: usize = 8;
-
-/// The corners of a box over its sides of positive width, or none when there are more than
-/// [`MAX_CORNER_DIMENSION`] such sides.
-pub(super) fn corners(lower: &[f64], upper: &[f64]) -> Vec<Vec<f64>> {
+/// The corners of a box over its sides of positive width, generated one at a time, or none
+/// when evaluating them all would exceed `work_limit`.
+///
+/// A corner is a regret witness: it can only raise the lower end of a worst-case regret, so
+/// omitting the witnesses leaves a sound (looser) enclosure. The work limit therefore decides
+/// whether the tightening is computed, never whether the result is valid. `unit_work` is the
+/// logical work of evaluating one corner. A box with 63 or more sides cannot index its corners
+/// by a `usize` mask and yields none (representation bound).
+pub(super) fn corners(
+    lower: &[f64],
+    upper: &[f64],
+    unit_work: u128,
+    work_limit: u64,
+) -> Option<impl Iterator<Item = Vec<f64>>> {
     let sides: Vec<usize> = (0..lower.len()).filter(|j| lower[*j] < upper[*j]).collect();
-    if sides.len() > MAX_CORNER_DIMENSION {
-        return Vec::new();
+    if sides.len() >= usize::BITS as usize - 1 {
+        return None;
     }
-    (0..1_usize << sides.len())
-        .map(|mask| {
-            let mut corner = lower.to_vec();
-            for (bit, j) in sides.iter().enumerate() {
-                if mask & (1 << bit) != 0 {
-                    corner[*j] = upper[*j];
-                }
+    if (1_u128 << sides.len()).saturating_mul(unit_work.max(1)) > u128::from(work_limit) {
+        return None;
+    }
+    let (lower, upper) = (lower.to_vec(), upper.to_vec());
+    Some((0..1_usize << sides.len()).map(move |mask| {
+        let mut corner = lower.clone();
+        for (bit, j) in sides.iter().enumerate() {
+            if mask & (1 << bit) != 0 {
+                corner[*j] = upper[*j];
             }
-            corner
-        })
-        .collect()
+        }
+        corner
+    }))
 }
 
 /// Fractions and enclosures over the kept boxes.
@@ -117,7 +126,17 @@ pub(super) fn tally(
                 .iter()
                 .filter(|item| !item.boundary)
                 .reduce(|best, item| if reach(best) >= reach(item) { best } else { item });
-            for corner in highest.map_or_else(Vec::new, |item| corners(&item.lower, &item.upper)) {
+            let work_limit =
+                engine.ctx.map_or(ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT, |ctx| {
+                    ctx.composition_work_limit()
+                });
+            let unit_work = (engine.ranges.len() as u128 + 1) * (n as u128).max(1);
+            let witnesses = highest
+                .and_then(|item| corners(&item.lower, &item.upper, unit_work, work_limit))
+                .into_iter()
+                .flatten();
+            for corner in witnesses {
+                engine.observe()?;
                 // A corner whose enclosure fails is no witness; the bound stays as it is.
                 let Ok(params) = engine.params(&corner, &corner) else { continue };
                 let Ok(eval) = engine.evaluate_box(&params, &corner, &corner) else { continue };
@@ -402,4 +421,21 @@ pub(super) fn subdivided(
         verdict,
         effective_tie_tolerance: engine.options.tie_tolerance,
     })
+}
+
+#[cfg(test)]
+mod corner_tests {
+    use super::corners;
+
+    #[test]
+    fn corner_witnesses_are_governed_by_the_work_limit() {
+        // Twelve sides, beyond the former fixed ceiling of eight.
+        let (lower, upper) = (vec![0.0; 12], vec![1.0; 12]);
+        let all: Vec<_> = corners(&lower, &upper, 10, 1_000_000).expect("within limit").collect();
+        assert_eq!(all.len(), 4096);
+        assert!(corners(&lower, &upper, 10, 1_000).is_none(), "refused under a small limit");
+        // A zero-width side adds no corners.
+        let flat_upper = vec![0.0; 12];
+        assert_eq!(corners(&lower, &flat_upper, 10, 100).expect("one corner").count(), 1);
+    }
 }

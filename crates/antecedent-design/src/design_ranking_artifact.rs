@@ -132,6 +132,25 @@ impl Default for DesignRankingReadLimits {
     }
 }
 
+impl DesignRankingReadLimits {
+    /// The limits `ctx` admits: the container, candidates, states and cells are bounded by its
+    /// memory limit (unbounded when it sets none), never below the defaults.
+    #[must_use]
+    pub fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
+        Self::from_budget(crate::error::read_budget(ctx))
+    }
+
+    pub(crate) fn from_budget(budget: usize) -> Self {
+        let default = Self::default();
+        Self {
+            max_bytes: budget.max(default.max_bytes),
+            max_candidates: crate::error::budget_items(budget, 4096, default.max_candidates),
+            max_states: crate::error::budget_items(budget, 64, default.max_states),
+            max_cells: crate::error::budget_items(budget, 64, default.max_cells),
+        }
+    }
+}
+
 const BODY_SECTION: &str = "design_ranking_body";
 /// Relative tolerance of a replayed number against the stored one.
 const REPLAY_TOLERANCE: f64 = 1e-8;
@@ -1040,7 +1059,8 @@ impl DesignRankingArtifactWire {
             &antecedent_io_core::ArtifactContainer {
                 kind: DESIGN_RANKING_ARTIFACT_KIND,
                 note: "design_ranking",
-                max_bytes: MAX_DESIGN_RANKING_ARTIFACT_BYTES,
+                // Writing what was computed is always allowed; readers admit.
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -1060,6 +1080,19 @@ impl DesignRankingArtifactWire {
     /// Corruption, truncation, oversize, an unknown layout, or an unknown major version.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         Self::from_bytes_with_limits(bytes, &DesignRankingReadLimits::default())
+    }
+
+    /// [`Self::from_bytes`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input defaults.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::from_bytes_with_limits`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self> {
+        Self::from_bytes_with_limits(bytes, &DesignRankingReadLimits::within(ctx))
     }
 
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind

@@ -34,13 +34,16 @@ pub use super::design_exports::design_crate::sequential_evaluation::{
     ActionRole, ActionSetting, ActionSpec, ActionSupport, BeliefTracker, CensoringRule,
     ComparisonKind, ComparisonReport, ComparisonRow, ComparisonSpec, ContingentPolicy,
     DecisionReceipt, DelayedOutcome, EvaluationLimits, FiniteSequentialModel, HistoryKey,
-    HistoryReceipt, HistoryStep, LoggedStep, LoggedTrajectory, MAX_ACTIONS, MAX_HORIZON,
-    MAX_LOGGED_TRAJECTORIES, MAX_POLICY_ENTRIES, MAX_ROLLOUTS, MAX_STATES, NodeKind,
-    OFF_POLICY_INTERVAL_LEVEL, ObservationChannel, ObservationReceipt, OffPolicyEstimate,
-    OffPolicyInterval, PolicyEvaluation, PolicySpec, RolloutConfig, RolloutEstimate,
-    SEQUENTIAL_EVALUATION_IDENTITY_VERSION, SEQUENTIAL_EVALUATION_INFERENCE, STREAM_SCHEME,
-    SequentialAssumptions, SequentialEvaluationError, SequentialRequest, SequentialResult,
-    StoppingBoundary, StreamRole, VoiCheck, VoiRequest, request_interval, stream_uniform,
+    HistoryReceipt, HistoryStep, LoggedStep, LoggedTrajectory, NodeKind, OFF_POLICY_INTERVAL_LEVEL,
+    ObservationChannel, ObservationReceipt, OffPolicyEstimate, OffPolicyInterval, PolicyEvaluation,
+    PolicySpec, RolloutConfig, RolloutEstimate, SEQUENTIAL_EVALUATION_IDENTITY_VERSION,
+    SEQUENTIAL_EVALUATION_INFERENCE, STREAM_SCHEME, SequentialAssumptions,
+    SequentialEvaluationError, SequentialRequest, SequentialResult, StoppingBoundary, StreamRole,
+    VoiCheck, VoiRequest, request_interval, stream_uniform,
+};
+#[allow(deprecated, reason = "the retired constants stay public until 4.0")]
+pub use super::design_exports::design_crate::sequential_evaluation::{
+    MAX_ACTIONS, MAX_HORIZON, MAX_LOGGED_TRAJECTORIES, MAX_POLICY_ENTRIES, MAX_ROLLOUTS, MAX_STATES,
 };
 pub use super::design_exports::design_crate::sequential_evaluation_artifact::{
     EvaluationIdentities, ExpectedEvaluation, IntervalWire,

@@ -609,10 +609,11 @@ fn evaluate_arrival(
     if ctx.cancellation.is_cancelled() {
         return Err(unsupported(antecedent_core::reason_details::proposal_arrival::CANCELLED));
     }
-    let repair = RepairReportArtifact::from_bytes(&r.repair_artifact).map_err(native_error)?;
+    let repair =
+        RepairReportArtifact::from_bytes_within(&r.repair_artifact, ctx).map_err(native_error)?;
     repair.consume(RepairConsumeLimits::default(), ctx).map_err(native_error)?;
-    let ranking =
-        DesignRankingArtifactWire::from_bytes(&r.ranking_artifact).map_err(native_error)?;
+    let ranking = DesignRankingArtifactWire::from_bytes_within(&r.ranking_artifact, ctx)
+        .map_err(native_error)?;
     consume_wire(&ranking, &ConsumeExpectation::default()).map_err(native_error)?;
     let bundle = ProposalBundle::build(&repair, &ranking).map_err(native_error)?;
     let receipt = bundle.proposal(&r.candidate_id).ok_or_else(|| {

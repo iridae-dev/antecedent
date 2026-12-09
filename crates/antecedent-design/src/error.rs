@@ -57,6 +57,71 @@ pub enum DesignError {
     Cancelled,
 }
 
+/// Refuse a design workload whose logical operation count exceeds the work ceiling the
+/// execution context (or, outside a workflow, the finite default) authorizes.
+///
+/// # Errors
+///
+/// [`DesignError::Resource`] when `work` exceeds `limit`.
+pub(crate) fn charge_work(work: u128, limit: u64, what: &str) -> Result<(), DesignError> {
+    if work > u128::from(limit) {
+        return Err(DesignError::Resource(format!(
+            "{what} needs about {work} logical operations, above the execution context's work \
+             limit of {limit}"
+        )));
+    }
+    Ok(())
+}
+
+/// The byte budget a reader may admit under `ctx`: its memory limit, or unbounded when the
+/// context sets none (the input is already resident).
+pub(crate) fn read_budget(ctx: &antecedent_core::ExecutionContext) -> usize {
+    ctx.memory_limit_bytes()
+        .map_or(usize::MAX, |limit| usize::try_from(limit).unwrap_or(usize::MAX))
+}
+
+/// How many `unit`-byte items `budget` admits, never fewer than `floor`.
+pub(crate) fn budget_items(budget: usize, unit: usize, floor: usize) -> usize {
+    (budget / unit.max(1)).max(floor)
+}
+
+/// Refuse a design allocation of `bytes` that exceeds the execution context's memory limit.
+///
+/// # Errors
+///
+/// [`DesignError::Resource`] when `bytes` exceeds the configured memory limit.
+pub(crate) fn admit_bytes(
+    bytes: u128,
+    memory_limit: Option<u64>,
+    what: &str,
+) -> Result<(), DesignError> {
+    if let Some(limit) = memory_limit
+        && bytes > u128::from(limit)
+    {
+        return Err(DesignError::Resource(format!(
+            "{what} needs about {bytes} bytes, above the execution context's memory limit of \
+             {limit}"
+        )));
+    }
+    Ok(())
+}
+
+/// Charge `work` operations and `bytes` of storage against the active workflow, or against the
+/// finite default work limit when the call carries no workflow context. For validation paths
+/// that run before an execution context is in hand.
+///
+/// # Errors
+///
+/// [`DesignError::Resource`] when `work` exceeds the active composition work limit or the
+/// active workflow cannot admit `bytes`.
+pub(crate) fn admit_ambient(work: u128, bytes: u64, what: &str) -> Result<(), DesignError> {
+    charge_work(work, antecedent_core::numerical_admission::composition_work_limit(), what)?;
+    if let Some(Err(error)) = antecedent_core::numerical_admission::acquire(bytes) {
+        return Err(DesignError::Resource(format!("{what} cannot be admitted: {error}")));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 #[allow(
     clippy::items_after_test_module,

@@ -254,12 +254,16 @@ def test_rollout_bundle_refuses_new_valid_ranking_with_changed_terminal_utilitie
     assert not consumed.all_verified
 
 
-def test_rollout_native_byte_budget_refuses_before_owned_copy_and_parse() -> None:
+def test_rollout_native_sizes_have_no_fixed_ceiling() -> None:
     from antecedent import _native
 
     _, _, rollout = fixture()
     expected = json.dumps(rollout.expectation())
-    with pytest.raises(ValueError, match="is too large"):
+    # Bytes past the former fixed ceilings are read as input, so a corrupt payload is refused
+    # as a corrupt container, never as a fixed-size violation.
+    with pytest.raises(Exception) as consumed:
         _native.consume_rollout(bytes(32 * 1024 * 1024 + 1), expected)
-    with pytest.raises(ValueError, match="is too large"):
+    assert "is too large" not in str(consumed.value)
+    with pytest.raises(Exception) as exported:
         _native.export_rollout(bytes(16 * 1024 * 1024 + 1), b"", "{}", "rollout")
+    assert "is too large" not in str(exported.value)

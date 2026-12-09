@@ -35,9 +35,9 @@ use serde::{Deserialize, Serialize};
 use crate::sequential_evaluation::{
     ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, DecisionReceipt,
     DelayedOutcome, EvaluationLimits, FiniteSequentialModel, HistoryKey, HistoryReceipt,
-    HistoryStep, LoggedStep, LoggedTrajectory, MAX_LOGGED_TRAJECTORIES, NodeKind,
-    ObservationChannel, RolloutConfig, SEQUENTIAL_EVALUATION_INFERENCE, SequentialEvaluationError,
-    StoppingBoundary, evaluate_off_policy, evaluate_policy, rollout_policy,
+    HistoryStep, LoggedStep, LoggedTrajectory, NodeKind, ObservationChannel, RolloutConfig,
+    SEQUENTIAL_EVALUATION_INFERENCE, SequentialEvaluationError, StoppingBoundary,
+    evaluate_off_policy, evaluate_policy, rollout_policy,
 };
 
 /// The artifact major version this reader writes and accepts.
@@ -46,7 +46,11 @@ pub const SEQUENTIAL_EVALUATION_ARTIFACT_VERSION: u16 = 1;
 pub const SEQUENTIAL_EVALUATION_ARTIFACT_FEATURE: &str = "sequential_evaluation_v1";
 /// Most bytes an artifact may occupy.
 pub const MAX_SEQUENTIAL_EVALUATION_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
-/// Most history receipts an artifact carries.
+/// Former fixed ceiling on the history receipts an artifact carries.
+#[deprecated(
+    since = "3.1.0",
+    note = "receipts are bounded by `EvaluationLimits::max_receipts` and the admitted container; removed in 4.0"
+)]
 pub const MAX_ARTIFACT_RECEIPTS: usize = 100_000;
 
 const ARTIFACT_KIND: &str = "sequential_evaluation_v1";
@@ -890,7 +894,6 @@ impl SequentialEvaluationArtifact {
         let body = build_body(model, policy, off_policy, rollout, limits, ctx)
             .map_err(|error| evaluation_refused(&error))?;
         let mut artifact = Self { body };
-        artifact.check_bounds()?;
         artifact.seal()?;
         Ok(artifact)
     }
@@ -905,22 +908,6 @@ impl SequentialEvaluationArtifact {
     #[must_use]
     pub fn value(&self) -> f64 {
         f64::from_bits(self.body.exact.value_bits)
-    }
-
-    fn check_bounds(&self) -> Result<(), IoError> {
-        let too_many_trajectories = self
-            .body
-            .off_policy
-            .as_ref()
-            .is_some_and(|off| off.trajectories.len() > MAX_LOGGED_TRAJECTORIES);
-        if self.body.exact.histories.len() > MAX_ARTIFACT_RECEIPTS
-            || self.body.exact.decisions.len() > MAX_ARTIFACT_RECEIPTS
-            || self.body.policy.decisions.len() > crate::sequential_evaluation::MAX_POLICY_ENTRIES
-            || too_many_trajectories
-        {
-            return Err(IoError::TooLarge);
-        }
-        Ok(())
     }
 
     /// Canonical digest of the body with the digest field blank.
@@ -964,7 +951,6 @@ impl SequentialEvaluationArtifact {
         if body.digest != self.recomputed_digest()? {
             return Err(identity_refused("body digest"));
         }
-        self.check_bounds()?;
         if let Some(expected) = expected {
             for (field, wanted, stored) in [
                 ("model identity", &expected.model, &body.identities.model),
@@ -1042,7 +1028,6 @@ impl SequentialEvaluationArtifact {
                 "an artifact needs a non-blank id",
             ));
         }
-        self.check_bounds()?;
         if self.body.digest != self.recomputed_digest()? {
             return Err(identity_refused("body digest"));
         }
@@ -1051,7 +1036,8 @@ impl SequentialEvaluationArtifact {
             &antecedent_io_core::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: NOTE,
-                max_bytes: MAX_SEQUENTIAL_EVALUATION_ARTIFACT_BYTES,
+                // Writing what was computed is always allowed; readers admit.
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -1075,19 +1061,33 @@ impl SequentialEvaluationArtifact {
     /// # Errors
     /// Corruption, another kind, version or byte limits refuse before replay.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, IoError> {
-        let parts = antecedent_io_core::decode_container(
-            ARTIFACT_KIND,
-            MAX_SEQUENTIAL_EVALUATION_ARTIFACT_BYTES,
-            &[SECTION],
+        Self::read(bytes, MAX_SEQUENTIAL_EVALUATION_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] admitting the container size `ctx`'s memory limit allows instead of
+    /// the untrusted-input default.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`].
+    pub fn from_bytes_within(bytes: &[u8], ctx: &ExecutionContext) -> Result<Self, IoError> {
+        Self::read(
             bytes,
+            crate::error::read_budget(ctx).max(MAX_SEQUENTIAL_EVALUATION_ARTIFACT_BYTES),
         )
-        .map_err(|error| match error {
+    }
+
+    fn read(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {
+        let parts =
+            antecedent_io_core::decode_container(ARTIFACT_KIND, max_bytes, &[SECTION], bytes)
+                .map_err(|error| {
+                    match error {
             antecedent_io_core::CodecError::Layout => refused(
                 antecedent_core::reason_details::sequential_evaluation::ARTIFACT_KIND_MISMATCH,
                 "unsupported container layout",
             ),
             other => other.into_io("sequential evaluation artifact"),
-        })?;
+        }
+                })?;
         let Ok([body]) = <[Vec<u8>; 1]>::try_from(parts) else {
             return Err(refused(
                 antecedent_core::reason_details::sequential_evaluation::ARTIFACT_KIND_MISMATCH,
@@ -1095,7 +1095,6 @@ impl SequentialEvaluationArtifact {
             ));
         };
         let artifact: Self = from_cbor(&body)?;
-        artifact.check_bounds()?;
         Ok(artifact)
     }
 
@@ -1125,7 +1124,7 @@ pub fn consume(
     expected: Option<&ExpectedEvaluation>,
     ctx: &ExecutionContext,
 ) -> Result<SequentialEvaluationArtifact, IoError> {
-    let artifact = SequentialEvaluationArtifact::from_bytes(bytes)?;
+    let artifact = SequentialEvaluationArtifact::from_bytes_within(bytes, ctx)?;
     artifact.verify(expected, ctx)?;
     Ok(artifact)
 }

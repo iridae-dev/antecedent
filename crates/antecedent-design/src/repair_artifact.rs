@@ -112,6 +112,21 @@ impl Default for RepairReadLimits {
     }
 }
 
+impl RepairReadLimits {
+    /// The limits `ctx` admits: the container, outcomes and obligations are bounded by its
+    /// memory limit (unbounded when it sets none), never below the defaults.
+    #[must_use]
+    pub fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
+        let budget = crate::error::read_budget(ctx);
+        let default = Self::default();
+        Self {
+            max_bytes: budget.max(default.max_bytes),
+            max_outcomes: crate::error::budget_items(budget, 256, default.max_outcomes),
+            max_obligations: crate::error::budget_items(budget, 4096, default.max_obligations),
+        }
+    }
+}
+
 const BODY_SECTION: &str = "repair_body";
 
 /// A refused artifact: a registered reason code and a stable detail.
@@ -931,7 +946,8 @@ impl RepairReportArtifact {
             &antecedent_io_core::ArtifactContainer {
                 kind: REPAIR_ARTIFACT_KIND,
                 note: "repair_search_receipt",
-                max_bytes: MAX_REPAIR_ARTIFACT_BYTES,
+                // Writing what was computed is always allowed; readers admit.
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -962,6 +978,18 @@ impl RepairReportArtifact {
     /// layout or a report beyond the declared collection bounds.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, RepairArtifactError> {
         Self::from_bytes_with_limits(bytes, RepairReadLimits::default())
+    }
+
+    /// [`Self::from_bytes`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input defaults.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_with_limits`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, RepairArtifactError> {
+        Self::from_bytes_with_limits(bytes, RepairReadLimits::within(ctx))
     }
 
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind

@@ -524,8 +524,8 @@ impl PreparedAdaptivePolicySearch {
         objective: PolicyObjective,
         options: PolicySearchOptions,
     ) -> Result<Self, AdaptivePolicySearchError> {
-        if families.is_empty() || families.len() > 32 {
-            return Err(invalid("declare between 1 and 32 policy families"));
+        if families.is_empty() {
+            return Err(invalid("declare at least one policy family"));
         }
         let mut ids: Vec<&str> = families.iter().map(AdaptivePolicyFamily::id).collect();
         ids.sort_unstable();
@@ -556,13 +556,12 @@ impl PreparedAdaptivePolicySearch {
             return Err(invalid("lower-tail share must lie in (0, 1]"));
         }
         let o = &options;
+        // Sizes have no fixed ceiling: `execute` charges the evaluations, population and
+        // generations against the context's fit work limit and admits their storage.
         if o.max_evaluations == 0
-            || o.max_evaluations > 1_000_000
             || o.population < 4
-            || o.population > 10_000
             || !(o.elite_fraction > 0.0 && o.elite_fraction <= 0.5)
             || o.max_generations == 0
-            || o.max_generations > 100_000
             || !(o.spread_tolerance.is_finite() && o.spread_tolerance > 0.0)
         {
             return Err(invalid("invalid bounded search policy"));
@@ -683,6 +682,7 @@ impl PreparedAdaptivePolicySearch {
         if n_opt < 2 {
             return Err(invalid("the optimisation split needs at least two draws"));
         }
+        self.charge_work(source, n_opt, ctx)?;
         let (retained, scratch) = self.memory_quote(source, n_opt)?;
         let total = retained
             .checked_add(scratch)
@@ -778,6 +778,32 @@ impl PreparedAdaptivePolicySearch {
         Ok(())
     }
 
+    /// Refuse a search whose evaluations (each a rollout of every draw over the horizon) exceed
+    /// the context's fit work limit.
+    fn charge_work(
+        &self,
+        source: &dyn PolicyRolloutSource,
+        n_opt: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<(), AdaptivePolicySearchError> {
+        let draws = (n_opt + source.n_draws(DrawSplit::HeldOut)) as u128;
+        let per_evaluation = draws.saturating_mul((source.horizon() as u128).max(1));
+        let work = (self.families.len() as u128)
+            .saturating_mul(self.options.max_evaluations as u128)
+            .saturating_mul(per_evaluation);
+        if work > u128::from(ctx.fit_work_limit()) {
+            return Err(AdaptivePolicySearchError::Resource(format!(
+                "the search needs about {work} logical operations ({} families, {} evaluations \
+                 each), above the execution context's work limit of {}; next attempt: lower \
+                 the evaluations or draws, or raise the fit work limit",
+                self.families.len(),
+                self.options.max_evaluations,
+                ctx.fit_work_limit()
+            )));
+        }
+        Ok(())
+    }
+
     fn memory_quote(
         &self,
         source: &dyn PolicyRolloutSource,
@@ -799,7 +825,16 @@ impl PreparedAdaptivePolicySearch {
         }
         let draws = n_opt.max(source.n_draws(DrawSplit::HeldOut));
         let per_path = 96 + 24 * source.horizon();
-        let scratch = draws.checked_mul(per_path).ok_or_else(overflow)?;
+        let widest = self.families.iter().map(AdaptivePolicyFamily::dimension).max().unwrap_or(0);
+        let generation = self
+            .options
+            .population
+            .checked_mul(widest.checked_mul(8).ok_or_else(overflow)? + 96)
+            .ok_or_else(overflow)?;
+        let scratch = draws
+            .checked_mul(per_path)
+            .and_then(|paths| paths.checked_add(generation))
+            .ok_or_else(overflow)?;
         Ok((
             u64::try_from(retained).map_err(|_| overflow())?,
             u64::try_from(scratch).map_err(|_| overflow())?,

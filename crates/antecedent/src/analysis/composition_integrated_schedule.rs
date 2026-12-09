@@ -13,7 +13,7 @@ use antecedent_design::intervention_schedule_decision::{
     CompiledScheduleEvidence, IntegratedScheduleBundle, IntegratedScheduleDecision,
     ScheduleBundleError, ScheduleDecisionDeclaration, ScheduleDecisionError, ScheduleEvidence,
     ScheduleSourceSubject, compile_program_schedule_bundle, consume_program_schedule_bundle,
-    inspect_program_schedule_bundle,
+    inspect_program_schedule_bundle_within,
 };
 
 use super::program_handle::{CompiledProgramHandle, gate_program};
@@ -177,6 +177,7 @@ pub fn compile_integrated_schedule_decision(
     if ctx.cancellation.is_cancelled() {
         return Err(ScheduleDecisionError::Cancelled.into());
     }
+    declaration.admit(ctx)?;
     let bytes = schedule_working_bytes(source.len(), target.len())?;
     let _lease = ctx.acquire_admission(0, bytes).map_err(|error| {
         if ctx.cancellation.is_cancelled() {
@@ -265,7 +266,7 @@ pub fn consume_schedule_decision_bundle_with_context(
     let recompile_memory = ctx
         .acquire_admission(0, (bytes.len() as u64).saturating_mul(4))
         .map_err(|error| ScheduleBundleError::Resource(error.to_string()))?;
-    let inputs = inspect_program_schedule_bundle(bytes, expected_identity)?;
+    let inputs = inspect_program_schedule_bundle_within(bytes, expected_identity, ctx)?;
     let compiled =
         compile_integrated_schedule_decision(inputs.source, inputs.target, inputs.problem, ctx)?;
     let identity = *compiled.lowered.identity().as_bytes();

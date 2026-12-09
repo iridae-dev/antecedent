@@ -221,10 +221,11 @@ fn decode_artifacts(
     ranking: &[u8],
 ) -> PyResult<(RepairReportArtifact, DesignRankingArtifactWire)> {
     let (names, inner) = unframe_named_artifact(REPAIR_PREFIX, repair, "repair")?;
-    let repair = RepairReportArtifact::from_bytes(&inner)
+    let ctx = crate::transport_common::execution_context(0, None, None);
+    let repair = RepairReportArtifact::from_bytes_within(&inner, &ctx)
         .map_err(|e| crate::refusal(e.code, format!("{}: {}", e.detail, e.message)))?;
     crate::repair_api::check_schema_names(&repair, &names)?;
-    let ranking = DesignRankingArtifactWire::from_bytes(ranking)
+    let ranking = DesignRankingArtifactWire::from_bytes_within(ranking, &ctx)
         .map_err(|e| serialization(format!("design ranking artifact: {e:?}")))?;
     Ok((repair, ranking))
 }
@@ -493,7 +494,8 @@ fn proposal_bundle_build(
 /// Candidate semantic ids of a retained design ranking, sorted.
 #[pyfunction]
 fn proposal_ranked_candidates(ranking: &[u8]) -> PyResult<Vec<String>> {
-    let wire = DesignRankingArtifactWire::from_bytes(ranking)
+    let ctx = crate::transport_common::execution_context(0, None, None);
+    let wire = DesignRankingArtifactWire::from_bytes_within(ranking, &ctx)
         .map_err(|e| serialization(format!("design ranking artifact: {e:?}")))?;
     let ids: BTreeSet<String> = wire.candidates.iter().map(|c| c.semantic_id.clone()).collect();
     Ok(ids.into_iter().collect())

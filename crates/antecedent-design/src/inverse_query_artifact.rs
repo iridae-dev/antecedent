@@ -565,7 +565,8 @@ pub fn encode_parts(
         &antecedent_io_core::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "inverse_functional_query_point_only",
-            max_bytes: MAX_INVERSE_QUERY_ARTIFACT_BYTES,
+            // Writing what was computed is always allowed; readers admit.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -599,6 +600,13 @@ pub fn encode_parts(
 /// Oversized, truncated, corrupt, differently laid out or other-version artifacts.
 #[doc(hidden)]
 pub fn decode_parts(bytes: &[u8]) -> Result<(InverseQueryMeta, Vec<u8>, Vec<u8>), IoError> {
+    decode_parts_bounded(bytes, MAX_INVERSE_QUERY_ARTIFACT_BYTES)
+}
+
+fn decode_parts_bounded(
+    bytes: &[u8],
+    max_bytes: usize,
+) -> Result<(InverseQueryMeta, Vec<u8>, Vec<u8>), IoError> {
     // A readable container of another kind is a recognised artifact this consumer
     // does not read; bytes that are no container at all keep the layout refusal.
     if let Some(kind) = recognised_artifact_kind(bytes)
@@ -611,7 +619,7 @@ pub fn decode_parts(bytes: &[u8]) -> Result<(InverseQueryMeta, Vec<u8>, Vec<u8>)
     }
     let parts = antecedent_io_core::decode_container(
         ARTIFACT_KIND,
-        MAX_INVERSE_QUERY_ARTIFACT_BYTES,
+        max_bytes,
         &[META_SECTION, CONTRACT_SECTION, DATA_SECTION],
         bytes,
     )
@@ -947,7 +955,40 @@ impl InverseQueryArtifact {
         expected: Option<&InverseQueryIdentity>,
         limits: InverseQueryReadLimits,
     ) -> Result<Self, IoError> {
-        let (meta, contract_bytes, data) = decode_parts(bytes)?;
+        Self::read(bytes, expected, limits, MAX_INVERSE_QUERY_ARTIFACT_BYTES, None)
+    }
+
+    /// [`Self::from_bytes`] admitting the container size, claim count and source artifacts
+    /// `ctx`'s memory limit allows instead of the untrusted-input defaults.
+    ///
+    /// # Errors
+    /// Those of [`Self::from_bytes`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        expected: Option<&InverseQueryIdentity>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let budget = crate::error::read_budget(ctx);
+        let default = InverseQueryReadLimits::default();
+        let limits = InverseQueryReadLimits {
+            max_claims: crate::error::budget_items(budget, 65_536, default.max_claims),
+            max_source_evidence: crate::error::budget_items(
+                budget,
+                16 * 1024 * 1024,
+                default.max_source_evidence,
+            ),
+        };
+        Self::read(bytes, expected, limits, budget.max(MAX_INVERSE_QUERY_ARTIFACT_BYTES), Some(ctx))
+    }
+
+    fn read(
+        bytes: &[u8],
+        expected: Option<&InverseQueryIdentity>,
+        limits: InverseQueryReadLimits,
+        max_bytes: usize,
+        ctx: Option<&antecedent_core::ExecutionContext>,
+    ) -> Result<Self, IoError> {
+        let (meta, contract_bytes, data) = decode_parts_bounded(bytes, max_bytes)?;
         if meta.feature != INVERSE_QUERY_ARTIFACT_FEATURE
             || meta.inference_claim != INVERSE_QUERY_INFERENCE_CLAIM
         {
@@ -979,7 +1020,10 @@ impl InverseQueryArtifact {
         let sources = meta
             .source_evidence
             .iter()
-            .map(|bytes| crate::source_evidence::SourceEvidence::consume(bytes))
+            .map(|bytes| match ctx {
+                Some(ctx) => crate::source_evidence::SourceEvidence::consume_within(bytes, ctx),
+                None => crate::source_evidence::SourceEvidence::consume(bytes),
+            })
             .collect::<Result<Vec<_>, _>>()
             .map_err(source_refusal)?;
         let mut artifact = Self::new(query, evidence)

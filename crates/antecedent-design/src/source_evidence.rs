@@ -14,7 +14,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-/// Maximum independently retained source-evidence envelope size.
+/// Default bound on a source-evidence envelope read from untrusted bytes; the `*_within`
+/// readers admit what the execution context's memory limit allows instead.
 pub const MAX_SOURCE_EVIDENCE_BYTES: usize = 16 * 1024 * 1024;
 const MAGIC: &[u8] = b"ANTE-SOURCE-EVIDENCE-1\0";
 
@@ -68,7 +69,23 @@ impl SourceEvidence {
     /// # Errors
     /// Invalid bytes, absent original claim, absent response coordinates or invalid scopes.
     pub fn from_result(bytes: &[u8]) -> Result<Self, SourceEvidenceError> {
-        if bytes.len() > MAX_SOURCE_EVIDENCE_BYTES {
+        Self::from_result_bounded(bytes, MAX_SOURCE_EVIDENCE_BYTES)
+    }
+    /// [`Self::from_result`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input default of [`MAX_SOURCE_EVIDENCE_BYTES`].
+    /// # Errors
+    /// As [`Self::from_result`].
+    pub fn from_result_within(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, SourceEvidenceError> {
+        Self::from_result_bounded(
+            bytes,
+            crate::error::read_budget(ctx).max(MAX_SOURCE_EVIDENCE_BYTES),
+        )
+    }
+    fn from_result_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
+        if bytes.len() > max {
             return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
         }
         let manifest = antecedent_io_core::EncodedArtifact::read_selective(
@@ -86,7 +103,7 @@ impl SourceEvidence {
             .ok_or_else(|| {
                 invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED)
             })?;
-        if logical_bytes > 16 * 1024 * 1024 {
+        if usize::try_from(logical_bytes).is_none_or(|logical| logical > max) {
             return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
         }
         let original = replay_analysis_result(bytes).map_err(|_| {
@@ -655,14 +672,25 @@ impl SourceEvidence {
         ciborium::into_writer(&wire, &mut bytes).map_err(|_| {
             invalid(antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT)
         })?;
-        if bytes.len() > MAX_SOURCE_EVIDENCE_BYTES {
-            return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
-        }
+        // Writing what was computed is always allowed; readers admit.
         Ok(bytes)
     }
     /// Independently consume original scientific result and rebuild semantic contributors.
     pub fn consume(bytes: &[u8]) -> Result<Self, SourceEvidenceError> {
-        if bytes.len() > MAX_SOURCE_EVIDENCE_BYTES {
+        Self::consume_bounded(bytes, MAX_SOURCE_EVIDENCE_BYTES)
+    }
+    /// [`Self::consume`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input default of [`MAX_SOURCE_EVIDENCE_BYTES`].
+    /// # Errors
+    /// As [`Self::consume`].
+    pub fn consume_within(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, SourceEvidenceError> {
+        Self::consume_bounded(bytes, crate::error::read_budget(ctx).max(MAX_SOURCE_EVIDENCE_BYTES))
+    }
+    pub(crate) fn consume_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
+        if bytes.len() > max {
             return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
         }
         if !bytes.starts_with(MAGIC) {
@@ -693,7 +721,7 @@ impl SourceEvidence {
             }
             result
         } else {
-            Self::from_result(&wire.source)?
+            Self::from_result_bounded(&wire.source, max)?
         };
         match wire.contract {
             Some(contract) => result.project(&contract, &wire.actions),

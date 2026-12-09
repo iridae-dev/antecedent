@@ -8,8 +8,8 @@ use std::fmt;
 use antecedent_core::CanonicalWriter;
 
 use super::{
-    MAX_LABEL_BYTES, MAX_POLICY_ENTRIES, PROBABILITY_TOLERANCE,
-    SEQUENTIAL_EVALUATION_IDENTITY_VERSION, SequentialResult,
+    MAX_LABEL_BYTES, PROBABILITY_TOLERANCE, SEQUENTIAL_EVALUATION_IDENTITY_VERSION,
+    SequentialResult,
 };
 
 /// One completed decision cycle: the action taken and the observation it
@@ -205,7 +205,7 @@ impl ContingentPolicy {
     /// history is decided against a model, during evaluation.
     ///
     /// # Errors
-    /// A blank or oversized version, or more entries than the bound.
+    /// A blank or oversized version, or a table above the active work limit.
     pub fn validate(&self) -> SequentialResult<()> {
         if self.version.trim().is_empty() || self.version.len() > MAX_LABEL_BYTES {
             return Err(refusal!(
@@ -215,10 +215,16 @@ impl ContingentPolicy {
                 "label the policy so its receipts name the version evaluated",
             ));
         }
-        if self.decisions.len() > MAX_POLICY_ENTRIES {
-            return Err(super::limit_exceeded("the policy table", MAX_POLICY_ENTRIES as u64));
-        }
-        Ok(())
+        super::charge_work(
+            "the policy table",
+            self.decisions.len() as u128,
+            antecedent_core::numerical_admission::composition_work_limit(),
+        )
+    }
+
+    /// Number of history entries the policy table holds.
+    pub(crate) fn entry_count(&self) -> usize {
+        self.decisions.len()
     }
 
     /// Canonical identity: version, then every decision in history order with
