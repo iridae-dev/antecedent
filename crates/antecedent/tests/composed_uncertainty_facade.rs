@@ -607,7 +607,10 @@ fn a_composed_exceedance_reports_the_probability_band_and_verdict() {
     let consumed = consume_joint_law_propagation_artifact(&bytes, Some(claim.identity()), &ctx())
         .expect("consume");
     assert_eq!(consumed.label, "uncalibrated_spread");
-    assert_eq!(consumed.value("probability"), claim.value("probability"));
+    assert_eq!(
+        consumed.value("probability").map(f64::to_bits),
+        claim.value("probability").map(f64::to_bits)
+    );
     assert_eq!(consumed.verdict().map(|verdict| verdict.as_str()), Some("act"));
 }
 

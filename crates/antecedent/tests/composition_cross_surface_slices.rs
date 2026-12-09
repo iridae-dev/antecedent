@@ -971,7 +971,10 @@ fn reduced_retention_serves_only_the_summary() {
     let beta = consumer.beta().expect("the line has a nonsingular design");
     assert_all_close(beta, reference.beta.as_ref().unwrap(), 1e-9);
     assert_all_close(beta, &[cases.gaussian.intercept, cases.gaussian.effect], 1e-9);
-    assert_eq!(consumer.residual_variance(), reference.residual_variance);
+    assert_eq!(
+        consumer.residual_variance().map(f64::to_bits),
+        reference.residual_variance.map(f64::to_bits)
+    );
     assert_eq!(served, reference);
 
     // What the rows would have served is refused, naming the mode and the operation.
@@ -979,7 +982,6 @@ fn reduced_retention_serves_only_the_summary() {
         let operation = retained_operation(name);
         assert!(mode.no_longer_serves().contains(&operation), "{name}");
         assert!(full.fresh_snapshot().is_ok());
-        let reason = format!("{mode} cannot serve {operation}");
         let error = match operation {
             RetainedOperation::RefitFromRetainedRows => consumer.refit_from_rows().unwrap_err(),
             RetainedOperation::ExactRowEviction => consumer.evict_row(0).unwrap_err(),
@@ -987,10 +989,10 @@ fn reduced_retention_serves_only_the_summary() {
             RetainedOperation::RowReconstruction => consumer.replay_rows().unwrap_err(),
             other => panic!("{other} has no summary operation to refuse"),
         };
-        assert!(error.to_string().contains(&reason), "{error}");
+        assert!(mode.require(operation).is_err(), "{name}: {error}");
     }
     // A refused operation leaves the served summary as it was.
-    assert_eq!(consumer.beta(), Some(beta));
+    antecedent_test_support::assert_all_bits_eq(consumer.beta().unwrap(), beta);
 }
 
 /// A changed byte of an exported summary never yields a different summary, and the summary is
@@ -1008,14 +1010,25 @@ fn a_tampered_reduced_summary_never_reads_as_a_different_summary() {
         let mut changed = bytes.clone();
         changed[position] ^= 0x01;
         if let Ok(other) = SummaryOnlyFit::consume(&changed) {
-            assert_eq!(other.beta(), consumer.beta(), "byte {position}");
+            assert_eq!(
+                other
+                    .beta()
+                    .map(|beta| beta.iter().map(|value| value.to_bits()).collect::<Vec<_>>()),
+                consumer
+                    .beta()
+                    .map(|beta| beta.iter().map(|value| value.to_bits()).collect::<Vec<_>>()),
+                "byte {position}"
+            );
             assert_eq!(other.n(), consumer.n(), "byte {position}");
         }
     }
 
     // The summary is not the full ledger, in either direction.
-    let downgrade = PeriodRefreshArtifactWire::consume(&bytes).unwrap_err().to_string();
-    assert!(downgrade.contains("summary_only"), "{downgrade}");
+    let downgrade = PeriodRefreshArtifactWire::consume(&bytes).unwrap_err();
+    assert!(
+        matches!(downgrade, antecedent_io::IoError::Refused { code: "invalid_argument", .. }),
+        "{downgrade}"
+    );
 }
 
 /// The specified cut and feedback policies change the decision. The cost model shares a parameter

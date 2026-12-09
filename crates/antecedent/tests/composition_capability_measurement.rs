@@ -626,7 +626,6 @@ fn scientific_target(study: &PreparedStudy) -> &ScientificTarget {
 
 /// The linear combination `w0 (do(t=1) - do(t=0)) + w1 (do(t=2) - do(t=0))` over
 /// the worlds of the two prepared contrasts.
-#[allow(clippy::float_cmp, reason = "world coefficients are declared constants")]
 fn combined_target(
     first: &ScientificTarget,
     second: &ScientificTarget,
@@ -635,7 +634,11 @@ fn combined_target(
     let TargetForm::Contrast(a) = first.form() else { panic!("first ATE") };
     let TargetForm::Contrast(b) = second.form() else { panic!("second ATE") };
     let world = |c: &InterventionContrast, coefficient: f64| {
-        let term = c.terms().into_iter().find(|t| t.coefficient == coefficient).unwrap();
+        let term = c
+            .terms()
+            .into_iter()
+            .find(|t| antecedent_test_support::bits_eq(t.coefficient, coefficient))
+            .unwrap();
         c.worlds().get(term.world).unwrap().clone()
     };
     let raw = [

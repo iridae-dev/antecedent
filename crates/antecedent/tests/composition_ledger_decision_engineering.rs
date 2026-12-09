@@ -236,7 +236,10 @@ fn ledger_binding_refuses_swapped_study_summaries_even_when_the_mean_is_identica
         let bytes = export_bundle(&matched, "matched").unwrap();
         let replay = consume(&bytes, matched.identity(), &SuppliedSources::default()).unwrap();
         assert!(replay.all_replayed());
-        assert_eq!(replay.value("selection", "pooled_estimate"), Some(2.0));
+        assert_eq!(
+            replay.value("selection", "pooled_estimate").map(f64::to_bits),
+            Some(2.0_f64.to_bits())
+        );
     }
     let selected_from_wrong_evidence = graph(&updated.bytes, &retained, None);
     let bytes = export_bundle(&selected_from_wrong_evidence, "crossed").unwrap();

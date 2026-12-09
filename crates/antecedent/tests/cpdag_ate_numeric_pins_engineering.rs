@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use antecedent::Study;
 use antecedent::analysis::RetainedOperation;
 use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};

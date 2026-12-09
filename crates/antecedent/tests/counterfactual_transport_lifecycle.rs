@@ -11,11 +11,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::too_many_lines,
     clippy::needless_pass_by_value,
     dead_code,
-    reason = "test fixtures: dyadic enumerated probabilities and exact bit comparisons are the assertion"
+    reason = "test fixtures: dyadic enumerated probabilities"
 )]
 
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_adapter.rs"]
@@ -327,7 +326,7 @@ fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
                     .probabilities()
                     .iter()
                     .enumerate()
-                    .filter_map(|(index, &p)| (p == 0.0).then_some(index))
+                    .filter_map(|(index, &p)| (p.abs().to_bits() == 0).then_some(index))
                     .collect(),
             })
             .unwrap()

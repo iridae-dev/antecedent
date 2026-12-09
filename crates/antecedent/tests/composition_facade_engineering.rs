@@ -356,8 +356,14 @@ fn facade_external_mean_decision_is_point_only_attested_and_a_reference_needs_it
     close(without.value("result", "treat.expected_utility").unwrap(), 9.0);
     close(without.value("result", "wait.expected_utility").unwrap(), 1.0);
     assert_eq!(
-        without.node("causal").unwrap().inspected,
-        vec![("identified_effect".to_owned(), 2.0)]
+        without
+            .node("causal")
+            .unwrap()
+            .inspected
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.to_bits()))
+            .collect::<Vec<_>>(),
+        vec![("identified_effect", 2.0_f64.to_bits())]
     );
     assert_eq!(
         stage_of(&without.require_verified().unwrap_err()),
@@ -401,12 +407,14 @@ fn facade_refusals_name_their_stage_and_a_retained_identity_is_required() {
     let mut flipped = bytes.clone();
     let middle = flipped.len() / 2;
     flipped[middle] ^= 0xff;
-    assert_eq!(
-        consume(&flipped, bundle.identity(), &SuppliedSources::default())
-            .err()
-            .unwrap()
-            .to_string(),
-        "composition bundle container: checksum mismatch for section `embedded.distribution`"
+    let container_fault =
+        consume(&flipped, bundle.identity(), &SuppliedSources::default()).err().unwrap();
+    assert!(
+        matches!(
+            container_fault,
+            BundleError::Container(antecedent_io::IoError::ChecksumMismatch { .. })
+        ),
+        "{container_fault}"
     );
 
     // A reference that must answer one exact request refuses another.
@@ -450,8 +458,8 @@ fn facade_evidence_relationships_are_checked_against_the_studies_they_name() {
         let id = builder.relate("b", "a", EvidenceRelationship::Independent).unwrap();
         assert_eq!(id, "relation:a:b");
         assert_eq!(
-            builder.relate("a", "b", EvidenceRelationship::SharedData).err().unwrap().to_string(),
-            "composition_bundle.edge_digest_mismatch: a node id is repeated (node `relation:a:b`)"
+            stage_of(&builder.relate("a", "b", EvidenceRelationship::SharedData).err().unwrap()),
+            BundleStage::EdgeDigestMismatch
         );
         let bundle = builder.build().unwrap();
         let bytes = export_bundle(&bundle, "studies").unwrap();

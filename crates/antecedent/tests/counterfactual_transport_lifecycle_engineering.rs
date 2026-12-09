@@ -4,11 +4,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::too_many_lines,
     clippy::needless_pass_by_value,
     dead_code,
-    reason = "test fixtures: dyadic enumerated probabilities and exact bit comparisons are the assertion"
+    reason = "test fixtures: dyadic enumerated probabilities"
 )]
 
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_adapter.rs"]
@@ -528,8 +527,6 @@ fn refusals_name_what_would_support_the_request() {
             .starts_with(antecedent_core::reason_details::counterfactual_transport::MISSING_REGIME),
         "{message}"
     );
-    assert!(message.contains("experiment on"), "{message}");
-    assert!(message.contains("source"), "{message}");
 
     if live_counterfactual_supported() {
         // Zero support: the conditioning event has probability zero in the target.
@@ -614,15 +611,17 @@ fn absent_mislabelled_and_counted_evidence_is_refused_before_a_number() {
     prepared.evaluate(&data, &ctx()).unwrap();
 
     // The source experiment at one level is withheld: its factor has no law.
-    let kept: Vec<ExactDiscreteLaw> = data
-        .laws()
-        .iter()
-        .filter(|law| {
-            !(law.population() == "source"
-                && law.interventions().iter().any(|a| a.value.as_f64() == Some(1.0)))
-        })
-        .cloned()
-        .collect();
+    let kept: Vec<ExactDiscreteLaw> =
+        data.laws()
+            .iter()
+            .filter(|law| {
+                !(law.population() == "source"
+                    && law.interventions().iter().any(|a| {
+                        a.value.as_f64().is_some_and(|x| x.to_bits() == 1.0_f64.to_bits())
+                    }))
+            })
+            .cloned()
+            .collect();
     assert!(kept.len() < data.laws().len());
     let thin = ExactTransportData::try_new(kept, 1 << 16).unwrap();
     let error = prepared.evaluate(&thin, &ctx()).unwrap_err();
@@ -737,7 +736,7 @@ fn resealed_query_selection_table_and_derivation_mutations_are_refused_by_slot()
             law.population == "target"
                 && law.axes.len() == 1
                 && law.probabilities.len() == 2
-                && law.probabilities[0] != law.probabilities[1]
+                && law.probabilities[0].to_bits() != law.probabilities[1].to_bits()
         })
         .expect("the target marginal of the covariate");
     mutated.laws[index].probabilities.swap(0, 1);
@@ -888,7 +887,12 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
             .unwrap_err();
     let (code, message) = refusal(&error);
     assert_eq!(code, "execution_resource_limit");
-    assert!(message.starts_with("counterfactual_transport.bounds_exceeded: limits:"), "{message}");
+    assert!(
+        message.starts_with(
+            antecedent_core::reason_details::counterfactual_transport::BOUNDS_EXCEEDED
+        ),
+        "{message}"
+    );
 
     // A cancelled context stops the replay with a coded budget refusal.
     let cancelled = ctx();

@@ -201,8 +201,8 @@ fn jpcmci_plus_space_dummy_mv_pin() {
     );
     if expected["require_multivariate_diagnostic"].as_bool() == Some(true) {
         assert!(
-            result.diagnostics.iter().any(|d| d.message.contains("multivariate(k=2)")),
-            "expected multivariate(k=2) diagnostic; got {:?}",
+            result.diagnostics.iter().any(|d| d.code.as_ref() == "jpcmci_plus.pooled_frame"),
+            "expected the pooled-frame diagnostic; got {:?}",
             result.diagnostics
         );
     }

@@ -522,10 +522,9 @@ fn facade_python_built_joint_law_reports_the_enumerated_moments_and_refuses_a_ch
         parity_identity(DistributionMeaningWire::Bootstrap, DrawAlignment::Joint, "y"),
     ] {
         let error = published_loaded_joint_moments(&python, &changed, &ctx()).unwrap_err();
-        assert!(
-            error
-                .to_string()
-                .contains(antecedent_core::reason_details::aligned_joint_draws::IDENTITY_EXPECTED),
+        assert_eq!(
+            error.reason_detail(),
+            Some(antecedent_core::reason_details::aligned_joint_draws::IDENTITY_EXPECTED),
             "{error}"
         );
     }
