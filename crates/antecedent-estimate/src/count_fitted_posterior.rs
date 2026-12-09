@@ -20,7 +20,6 @@
 
 #![allow(
     clippy::cast_precision_loss,
-    clippy::cast_possible_truncation,
     clippy::needless_range_loop,
     reason = "small dense finite-table arithmetic over bounded cardinalities"
 )]
@@ -452,6 +451,7 @@ pub fn quantile_mcse(sorted: &[f64], p: f64) -> f64 {
     let spread = (m * p * (1.0 - p)).sqrt();
     let last = sorted.len() - 1;
     #[allow(
+        clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "the ranks are clamped to [0, len - 1] before the conversion"
     )]
