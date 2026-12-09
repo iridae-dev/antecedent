@@ -173,6 +173,35 @@ pub(crate) fn admit_artifact_read(
     Ok((antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx), lease))
 }
 
+/// [`admit_artifact_read`] for an artifact that reports its refusals by detail: an artifact the
+/// context's memory limit cannot hold is the artifact's memory-budget refusal, and a cancelled
+/// context its cancelled one.
+pub(crate) fn admit_artifact_read_budget(
+    details: BudgetDetails,
+    ctx: &ExecutionContext,
+    len: usize,
+) -> Result<(usize, antecedent_core::execution::AdmissionLease), BudgetRefusal> {
+    if ctx.cancellation.is_cancelled() {
+        return Err((
+            details.cancelled.0,
+            details.cancelled.1,
+            "cancelled before the work started".to_owned(),
+        ));
+    }
+    let lease = antecedent_io_core::artifact_admission::admit_artifact_bytes(ctx, len).map_err(
+        |error| {
+            (
+                antecedent_core::reason_code!("route_not_supported"),
+                details.memory,
+                format!(
+                    "the artifact does not fit the memory budget of the execution context: {error}"
+                ),
+            )
+        },
+    )?;
+    Ok((antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx), lease))
+}
+
 /// Acquire a byte-only lease after checking the context's configured hard limit.
 /// Callers map the returned message into their own artifact error type.
 pub(crate) fn admit_bytes(

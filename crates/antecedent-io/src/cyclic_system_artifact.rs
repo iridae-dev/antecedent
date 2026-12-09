@@ -133,6 +133,9 @@ pub enum CyclicArtifactError {
     /// Family size, shape or version limit.
     #[error("cyclic artifact invalid: {0}")]
     Invalid(String),
+    /// An artifact or its logical payload is larger than the memory limit of the execution.
+    #[error("cyclic artifact exceeds the memory limit of the execution: {0}")]
+    ByteLimit(String),
     /// Native admission rejected the requested memory or CPU reservation.
     #[error(transparent)]
     Admission(#[from] antecedent_core::execution::AdmissionError),
@@ -633,7 +636,12 @@ pub fn cyclic_serialized_size<T: Serialize>(
     }
     let mut counter =
         Counter(0, ctx, antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx));
-    serde_json::to_writer(&mut counter, value).map_err(invalid)?;
+    if let Err(error) = serde_json::to_writer(&mut counter, value) {
+        if counter.0 > counter.2 {
+            return Err(CyclicArtifactError::ByteLimit("the logical payload".into()));
+        }
+        return Err(invalid(error));
+    }
     Ok(counter.0)
 }
 
@@ -646,8 +654,11 @@ pub fn cyclic_decode_admission(
     ctx: &ExecutionContext,
 ) -> Result<antecedent_core::execution::AdmissionLease, CyclicArtifactError> {
     let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
-    if bytes.len() < 16 || bytes.len() > ceiling {
-        return Err(invalid("cyclic container byte limit or framing"));
+    if bytes.len() > ceiling {
+        return Err(CyclicArtifactError::ByteLimit("the container".into()));
+    }
+    if bytes.len() < 16 {
+        return Err(invalid("cyclic container framing"));
     }
     let manifest_len = u32::from_le_bytes(bytes[12..16].try_into().map_err(invalid)?) as usize;
     if manifest_len > bytes.len() - 16 {
@@ -661,7 +672,7 @@ pub fn cyclic_decode_admission(
         sum.checked_add(section.uncompressed_size).ok_or_else(|| invalid("logical size overflow"))
     })?;
     if logical > ceiling as u64 {
-        return Err(invalid("cyclic logical byte limit"));
+        return Err(CyclicArtifactError::ByteLimit("the logical payload".into()));
     }
     drop(reader);
     drop(metadata);

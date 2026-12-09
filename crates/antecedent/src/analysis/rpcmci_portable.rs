@@ -250,7 +250,7 @@ impl LearnedRpcmciRequest {
     /// # Errors
     /// Invalid declaration, unsupported route, failed discovery or resource stop.
     pub fn run(self, ctx: &ExecutionContext) -> Result<LearnedRpcmciArtifact, RpcmciReplayError> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::LearnedRpcmciDiscovery,
             RUN_ENTRY,
@@ -258,7 +258,9 @@ impl LearnedRpcmciRequest {
         )
         .map_err(|refusal| RpcmciReplayError::from(CausalError::from(refusal)))?;
         publication.finish_without_interval(
-            self.run_with_schema(Some(SourceSchema::ContinuousContextV1), &scoped),
+            // The learning compiles and runs its own study under the caller's context: a public
+            // builder reached under the family's program scope is a re-entry.
+            self.run_with_schema(Some(SourceSchema::ContinuousContextV1), ctx),
         )
     }
 
@@ -543,8 +545,12 @@ fn replay(
     expected: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<LearnedRpcmciArtifact, RpcmciReplayError> {
-    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
-        return Err(IoError::TooLarge.into());
+    let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+    if bytes.len() > ceiling {
+        return Err(RpcmciReplayError::Resource(format!(
+            "the artifact of {} bytes exceeds the {ceiling}-byte memory limit of the execution",
+            bytes.len()
+        )));
     }
     let _lease =
         ctx.acquire_admission(0, (bytes.len() as u64).saturating_mul(4)).map_err(|error| {

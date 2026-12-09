@@ -222,14 +222,16 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, 
             "finite joint source declaration exceeds the execution resource limits",
         ));
     }
-    let (ctx, publication) = enter_family(
+    let (_scoped, publication) = enter_family(
         ctx,
         ProgramCell::FiniteJointObservationDecision,
         "antecedent.analysis.finite_joint_observation.evaluate",
         evaluate_question(request),
     )
     .map_err(family_refusal)?;
-    publication.finish(evaluate_declared(request, &ctx))
+    // The finite posterior seals its own observation query, a public builder: it runs under the
+    // caller's context, as a program scope would refuse it as a re-entry.
+    publication.finish(evaluate_declared(request, ctx))
 }
 
 #[allow(

@@ -58,7 +58,9 @@ impl StalenessBaselineWire {
     ) -> Result<AdmittedStalenessBaseline, IoError> {
         // The execution context's memory limit, not a constant, bounds the baseline.
         if bytes.len() > crate::artifact_admission::artifact_byte_ceiling(ctx) {
-            return Err(invalid("staleness baseline exceeds the byte limit"));
+            return Err(IoError::StreamBudgetRefused {
+                message: "staleness baseline exceeds the memory limit of the execution".into(),
+            });
         }
         let body = bytes
             .strip_prefix(STALENESS_BASELINE_MAGIC)

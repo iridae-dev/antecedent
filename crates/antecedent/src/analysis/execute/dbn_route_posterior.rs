@@ -199,9 +199,9 @@ impl<'a> DbnPoint<'a> {
 }
 
 /// The unfolded-window namespace `(variable, offset)` of the template the result of a
-/// [`dbn_route_query`] over a dynamic graph posterior names its identification on: the first
-/// distinct template the temporal back-door identifier decides, in posterior order, exactly as
-/// the executor selects it. The artifact declares it so the identification's dense node ids
+/// [`dbn_route_query`] over a dynamic graph posterior names its identification on: the distinct
+/// template of most posterior mass among those the temporal back-door identifier decides,
+/// exactly as the executor selects it. The artifact declares it so the identification's dense node ids
 /// stay inside a variable-and-offset namespace.
 pub(crate) fn dbn_route_window_namespace(
     study: &super::Study,
@@ -225,60 +225,43 @@ pub(crate) fn dbn_route_window_namespace(
     let Some(point) = points.first() else {
         return Ok(None);
     };
-    for index in 0..gp.n_graphs() {
+    let keys = dbn_atom_keys(gp)?;
+    let (templates, graphs) =
+        match super::Study::identify_dbn_templates(gp, (&keys, &variables), point, budget, ctx) {
+            Ok(found) => found,
+            Err(error @ (CausalError::Cancelled { .. } | CausalError::Resource { .. })) => {
+                return Err(error);
+            }
+            Err(_) => return Ok(None),
+        };
+    // The result names the identification of the template with the most posterior mass, so the
+    // namespace is that template's unfolded window.
+    let key_weights = IdentifiedKeyWeights::new(&graphs);
+    let Some(primary) = templates
+        .iter()
+        .max_by(|left, right| key_weights.get(left.key).total_cmp(&key_weights.get(right.key)))
+    else {
+        return Ok(None);
+    };
+    let count = primary.indexer.dense_len();
+    let lease = super::temporal_admg_mediation::admit_namespace(count as u64, budget, ctx)?;
+    let mut result = Vec::new();
+    result
+        .try_reserve_exact(count)
+        .map_err(|_| CausalError::Resource { message: "temporal namespace allocation".into() })?;
+    for dense in 0..count {
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: "temporal namespace" });
         }
-        budget.charge_work(1).map_err(|e| CausalError::Resource { message: e.to_string() })?;
-        let Some((graph, _graph_lease)) =
-            crate::analysis::identification_cache::admitted_temporal_dag_atom(
-                gp, index, &variables, budget, ctx,
-            )?
-        else {
-            continue;
-        };
-        let identifier = if matches!(point, DbnPoint::Conditional(_)) {
-            TemporalBackdoorIdentifier::new().with_parent_adjustment_fallback()
-        } else {
-            TemporalBackdoorIdentifier::new()
-        }
-        .with_temporal_context(ctx, budget);
-        let found = match identifier.identify_temporal(&graph, point.identification_query()) {
-            Ok(found) => found,
-            Err(
-                error @ (antecedent_identify::IdentificationError::Cancelled
-                | antecedent_identify::IdentificationError::Budget { .. }),
-            ) => return Err(CausalError::from(error)),
-            Err(_) => continue,
-        };
-        if !identification_status_ok_for_case(found.result.status)
-            || found.result.estimands.is_empty()
-            || select_estimand(&found.result, EstimatorId::TemporalLinearAdjustment).is_err()
-        {
-            continue;
-        }
-        let count = found.indexer.dense_len();
-        let lease = super::temporal_admg_mediation::admit_namespace(count as u64, budget, ctx)?;
-        let mut result = Vec::new();
-        result.try_reserve_exact(count).map_err(|_| CausalError::Resource {
-            message: "temporal namespace allocation".into(),
-        })?;
-        for dense in 0..count {
-            if ctx.cancellation.is_cancelled() {
-                return Err(CausalError::Cancelled { stage: "temporal namespace" });
-            }
-            let raw = u32::try_from(dense).map_err(|_| CausalError::Resource {
-                message: "temporal namespace overflow".into(),
-            })?;
-            let key = found
-                .indexer
-                .key_of(raw)
-                .map_err(|e| CausalError::Compile { message: e.to_string() })?;
-            result.push((key.variable.raw(), key.offset));
-        }
-        return Ok(Some(super::temporal_admg_mediation::NamespaceData { nodes: result, lease }));
+        let raw = u32::try_from(dense)
+            .map_err(|_| CausalError::Resource { message: "temporal namespace overflow".into() })?;
+        let key = primary
+            .indexer
+            .key_of(raw)
+            .map_err(|e| CausalError::Compile { message: e.to_string() })?;
+        result.push((key.variable.raw(), key.offset));
     }
-    Ok(None)
+    Ok(Some(super::temporal_admg_mediation::NamespaceData { nodes: result, lease }))
 }
 
 /// One distinct template of the posterior, identified on its own graph.
@@ -433,6 +416,20 @@ fn dbn_derivative_response(
     } else {
         None
     };
+    // A mixture that lost mass to unidentified atoms is graph dependent: its value is the
+    // conditional mixture of the identified atoms, published under the primary atom's key, as
+    // the static posterior routes publish theirs.
+    let response = response.map(|mut response| {
+        if response.identification_status == IdentificationStatus::GraphDependent
+            && let ResponseIdentification::PointIdentified(value) = &response.estimate
+        {
+            response.estimate = ResponseIdentification::GraphDependent(vec![(
+                lanes[primary_lane].primary().key,
+                value.clone(),
+            )]);
+        }
+        response
+    });
     Ok(response)
 }
 

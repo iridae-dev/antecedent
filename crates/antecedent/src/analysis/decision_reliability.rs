@@ -132,6 +132,18 @@ impl DecisionReliabilityRefusal {
                 remedy: None,
             };
         }
+        // An artifact the execution's memory limit cannot hold is the same refusal as a
+        // reservation the pool cannot fund.
+        if matches!(error, IoError::TooLarge) {
+            return Self {
+                code: antecedent_core::reason_code!("invalid_argument"),
+                detail:
+                    antecedent_core::reason_details::decision_reliability::MEMORY_BUDGET_EXCEEDED
+                        .to_owned(),
+                message: "the artifact exceeds the execution memory limit".to_owned(),
+                remedy: None,
+            };
+        }
         // The loader's own kind-mismatch detail survives; every other artifact
         // failure keeps the generic detail.
         if let IoError::Refused { code, message } = error

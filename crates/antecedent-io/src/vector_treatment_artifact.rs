@@ -1131,7 +1131,9 @@ impl VectorTreatmentArtifact {
         expected: Option<&VectorTreatmentIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        let (ceiling, _lease) =
+            crate::artifact_budget::admit_artifact_read_budget(BUDGET, ctx, bytes.len())
+                .map_err(budget_refusal)?;
         Self::consume(bytes, expected, ctx, ceiling)
     }
 
