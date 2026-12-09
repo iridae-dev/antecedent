@@ -251,6 +251,7 @@ fn register_native_errors(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // [`with_remedy`]), so a caller never needs `getattr(err, "remedy", None)`.
     m.py().get_type::<CausalError>().setattr("remedy", m.py().None())?;
     m.py().get_type::<CausalError>().setattr("refusal_fields", m.py().None())?;
+    m.py().get_type::<CausalError>().setattr("detail", m.py().None())?;
     m.py()
         .get_type::<CausalError>()
         .setattr("route_diagnostics", pyo3::types::PyTuple::empty(m.py()))?;

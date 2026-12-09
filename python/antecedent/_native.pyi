@@ -192,6 +192,7 @@ class CausalError(Exception):
     :class:`~antecedent.errors.EffectNotIdentified`.
 
     * ``remedy`` -- what the caller can change to get past a refusal, or ``None``.
+    * ``detail`` -- the registered detail id of a refusal that names one, or ``None``.
     * ``refusal_fields`` -- structured refusal fields (stage, subject, counts, implicated
       columns, remedy), or ``None``.
     * ``route_diagnostics`` -- route-native diagnostics the refusal carries, one mapping per
@@ -201,6 +202,8 @@ class CausalError(Exception):
     # What the caller can change to get past a refusal, when it names one;
     # ``None`` otherwise (a class default every subclass inherits).
     remedy: str | None
+    # Registered detail id (``family.slot``) of a refusal that names one; ``None`` otherwise.
+    detail: str | None
     # Structured refusal fields (stage, subject, counts, implicated columns, remedy)
     # when the refusal carries them; ``None`` otherwise.
     refusal_fields: dict[str, object] | None
