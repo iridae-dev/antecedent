@@ -17,6 +17,7 @@ import antecedent as ac
 import numpy as np
 from antecedent.estimators import DML, DRLearner
 from antecedent.learners import Logistic, NeuralNet
+from antecedent.outcomes import require_success
 from antecedent.prediction import FittedEffectModel
 
 # Set by ``--hide-device``: every fit runs under an execution that keeps work on the CPU.
@@ -33,48 +34,49 @@ def data(n: int, seed: int = 19) -> dict[str, np.ndarray]:
     return {"z": z, "t": t, "y": y}
 
 
-def under_policy(operation):
-    if HIDE_DEVICE:
-        return ac.Execution(device="cpu")._call(operation)
-    return operation()
+def execution() -> ac.Execution:
+    """The run's execution: the fixed seed, and the CPU policy when the device is hidden."""
+    return ac.Execution(seed=3, device="cpu" if HIDE_DEVICE else None)
 
 
 def analyze(device: str, *, n: int = 160, hidden: int = 4, epochs: int = 3):
-    return under_policy(
-        lambda: _analyze(device, n=n, hidden=hidden, epochs=epochs)
-    )
+    return _analyze(device, n=n, hidden=hidden, epochs=epochs)
 
 
 def _analyze(device: str, *, n: int, hidden: int, epochs: int):
-    return ac.analyze(
-        data(n),
-        graph=[("z", "t"), ("z", "y"), ("t", "y")],
-        query=ac.AverageEffect(treatment="t", outcome="y"),
-        estimator=DML(
-            outcome=NeuralNet(hidden=hidden, epochs=epochs, learning_rate=0.01, device=device),
-            treatment=Logistic(),
-            folds=2,
-        ),
-        bootstrap=0,
-        refute=False,
-        seed=3,
+    return require_success(
+        ac.analyze(
+            data(n),
+            graph=[("z", "t"), ("z", "y"), ("t", "y")],
+            query=ac.AverageEffect(treatment="t", outcome="y"),
+            estimator=DML(
+                outcome=NeuralNet(hidden=hidden, epochs=epochs, learning_rate=0.01, device=device),
+                treatment=Logistic(),
+                folds=2,
+            ),
+            inference=ac.Frequentist(bootstrap=0),
+            refute=False,
+            execution=execution(),
+        )
     )
 
 
 def analyze_portable(device: str):
     """The same neural analysis through the learner that keeps a portable fitted effect."""
-    return ac.analyze(
-        data(160),
-        graph=[("z", "t"), ("z", "y"), ("t", "y")],
-        query=ac.AverageEffect(treatment="t", outcome="y"),
-        estimator=DRLearner(
-            outcome=NeuralNet(hidden=4, epochs=3, learning_rate=0.01, device=device),
-            treatment=Logistic(),
-            folds=2,
-        ),
-        bootstrap=0,
-        refute=False,
-        seed=3,
+    return require_success(
+        ac.analyze(
+            data(160),
+            graph=[("z", "t"), ("z", "y"), ("t", "y")],
+            query=ac.AverageEffect(treatment="t", outcome="y"),
+            estimator=DRLearner(
+                outcome=NeuralNet(hidden=4, epochs=3, learning_rate=0.01, device=device),
+                treatment=Logistic(),
+                folds=2,
+            ),
+            inference=ac.Frequentist(bootstrap=0),
+            refute=False,
+            execution=execution(),
+        )
     )
 
 
