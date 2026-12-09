@@ -815,33 +815,6 @@ def _exports_arrow_array(column: Any) -> bool:
     return hasattr(column, "__arrow_c_array__") or hasattr(column, "__arrow_c_stream__")
 
 
-def test_arrow_chunk_column_keeps_pieces() -> None:
-    """Chunks stay addressable, including an empty piece, until export."""
-
-    class _Piece:
-        def __init__(self, n: int) -> None:
-            self._n = n
-
-        def __len__(self) -> int:
-            return self._n
-
-    class _Chunked:
-        chunks = (_Piece(2), _Piece(0), _Piece(4))
-
-    class _CombinedOnly:
-        def combine_chunks(self) -> _Piece:
-            return _Piece(6)
-
-    pieces = _arrow_chunks(_Chunked())
-    assert pieces is not None
-    assert [len(piece) for piece in pieces] == [2, 0, 4]
-    assert _arrow_chunks(_CombinedOnly()) is None
-    column = ArrowChunkColumn(pieces, "unit_id")
-    assert column.chunks[0] is pieces[0]
-    assert len(column) == 6
-    assert column.name == "unit_id"
-
-
 def to_f64(
     arr: Any,
     *,

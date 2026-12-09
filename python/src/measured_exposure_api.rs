@@ -208,17 +208,6 @@ fn measured_exposure_impute(declaration_json: &str) -> PyResult<Outcome> {
     Ok(finish(compiled.impute(&ctx).map(|draws| draws_json(&draws))))
 }
 
-/// The identity of a declaration, without imputing.
-#[pyfunction]
-fn measured_exposure_identity(declaration_json: &str) -> PyResult<Outcome> {
-    let value = parse(declaration_json, "measured exposure")?;
-    let map = object(&value, "measured exposure")?;
-    Ok(match declaration_of(map)? {
-        Ok(declaration) => (Some(declaration.identity()), None),
-        Err(error) => (None, Some(refusal(&error))),
-    })
-}
-
 /// Pool per-draw estimates and variances with Rubin's rules.
 #[pyfunction]
 fn measured_exposure_pool(pool_json: &str) -> PyResult<Outcome> {
@@ -293,7 +282,6 @@ fn measured_exposure_consume(
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(measured_exposure_impute, module)?)?;
-    module.add_function(wrap_pyfunction!(measured_exposure_identity, module)?)?;
     module.add_function(wrap_pyfunction!(measured_exposure_pool, module)?)?;
     module.add_function(wrap_pyfunction!(measured_exposure_export, module)?)?;
     module.add_function(wrap_pyfunction!(measured_exposure_consume, module)?)?;

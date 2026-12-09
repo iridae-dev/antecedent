@@ -398,20 +398,6 @@ def encode_transport_view(result: Any) -> bytes:
     )
 
 
-def encode_restricted_execution(study: Any, execution: RestrictedTransportExecution) -> bytes:
-    """The loadable view of one restricted execution, from its prepared study."""
-    stage = getattr(study, "_transport_stage", None) or {}
-    return encode_envelope(
-        query=getattr(study, "_query", None),
-        provider=_provider_name(stage.get("provider")),
-        bindings=_bindings(stage),
-        unavailable=None,
-        identification_bytes=None,
-        identification_snapshot=None,
-        specialist_artifacts=_specialist_artifacts(execution),
-    )
-
-
 def _parse_view_envelope(
     encoded: bytes,
 ) -> tuple[dict[str, Any], Transport | None, bytes | None, bytes | None, list[bytes]]:
