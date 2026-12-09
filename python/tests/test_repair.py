@@ -452,6 +452,18 @@ def test_consumer_maxima_default_to_the_execution():
     require_success(repair.consume(data, max_operations=None, max_depth=None))
 
 
+def test_a_lowered_fit_work_limit_reaches_the_repair_consumer():
+    from antecedent import Execution
+
+    data = bytes(repair.repair(backdoor(), candidates()).export())
+    require_success(repair.consume(data, execution=Execution()))
+    # The consumer's own maximum follows the execution's fit work limit, so a one-operation
+    # limit refuses the stored search before any work.
+    with pytest.raises(repair.RepairArtifactRefusal) as caught:
+        require_success(repair.consume(data, execution=Execution(fit_work_limit=1)))
+    assert caught.value.detail == reason_details.repair_artifact.BOUNDS_EXCEEDED
+
+
 def test_consumer_refuses_oversized_limits_and_malformed_bytes():
     data = bytes(repair.repair(backdoor(), candidates()).export())
     with pytest.raises(repair.RepairArtifactRefusal) as caught:

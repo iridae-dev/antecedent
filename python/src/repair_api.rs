@@ -757,8 +757,10 @@ fn consume_repair_artifact(
     let max_operations = max_operations.map(crate::bridge::Limit::get);
     let max_depth = max_depth.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(REPAIR_PREFIX, artifact, "repair")?;
+    // Built on the calling thread: the Execution's policy (fit work limit, memory, progress) is
+    // thread-local and does not follow the detached call.
+    let ctx = execution_context(0, memory_bytes, cancel);
     crate::detach_catch(py, move || {
-        let ctx = execution_context(0, memory_bytes, cancel);
         let derived = RepairConsumeLimits::within(&ctx);
         let limits = RepairConsumeLimits {
             search: SearchLimits {

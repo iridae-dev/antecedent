@@ -1922,6 +1922,7 @@ def consume(
     if not isinstance(artifact, bytes):
         raise CausalTypeError("artifact must be bytes")
     stage = _call(
+        execution._call,
         _native.consume_repair_artifact,
         artifact,
         max_operations=(
