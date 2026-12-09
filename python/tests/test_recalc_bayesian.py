@@ -62,6 +62,14 @@ def request(model="gaussian"):
     )
 
 
+def test_the_default_inference_takes_its_draw_count_from_the_backend():
+    req = replace(request("gaussian"), inference=ac.Bayesian(backend="conjugate"))
+    result = require_success(BayesianSession().execute(req, execution=Execution(seed=41)))
+    # The conjugate backend's own default, not a count the recalculation fixes.
+    assert result.receipt.totals.posterior_draws == 1000
+    assert result.receipt.totals.posterior_draws != 256
+
+
 def assert_projection(result, rows, summary):
     values = np.array(rows)
     assert result.law.mean == pytest.approx(values.mean(), abs=1e-12)

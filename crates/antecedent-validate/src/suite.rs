@@ -738,7 +738,7 @@ impl ValidationSuite {
                     owned = PosteriorPredictiveCheck::for_estimator_kernel(bayes.estimator, ctx);
                     &owned
                 };
-                let rep = check.check_with_context(bayes.prepared, bayes.posterior, ctx)?;
+                let rep = check.check_with_context_kernel(bayes.prepared, bayes.posterior, ctx)?;
                 Ok(ValidationOutcome::Report(
                     rep.to_refutation_report(bayes.original_ate, bayes.ppc_alpha),
                 ))

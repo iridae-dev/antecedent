@@ -570,8 +570,8 @@ pub fn bootstrap_off_policy(
         return Err(refusal!(
             "invalid_argument",
             antecedent_core::reason_details::sequential_evaluation::BOOTSTRAP_CONFIG,
-            "bootstrap requires at least two policies and replicates and a finite minimum effective sample size of at least two",
-            "supply a bounded bootstrap configuration and minimum support"
+            "the paired bootstrap needs at least two target policies, at least two replicates and a finite minimum effective sample size of at least two",
+            "declare at least two target policies and two replicates, and a finite minimum effective sample size of at least two"
         ));
     }
     let retained = (targets.len() as u128) * ((log.len() as u128) + u128::from(replicates));

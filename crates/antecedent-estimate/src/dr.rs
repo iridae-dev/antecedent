@@ -49,6 +49,8 @@ pub struct DrLearner {
     pub sampling_weights: Option<SamplingWeights>,
     /// The interval construction the fit publishes under (see [`IntervalConstruction`]).
     pub interval_construction: IntervalConstruction,
+    /// Nominal level of the declared interval; defaults to [`crate::DECLARED_INTERVAL_LEVEL`].
+    pub interval_level: f64,
     /// Prespecified profiles evaluated with pointwise linear HC0 inference and published with
     /// the fit in [`crate::EstimateHeterogeneity::pointwise`]. Empty publishes none.
     pub pointwise_profiles: Vec<CateProfile>,
@@ -82,6 +84,12 @@ pub struct PointwiseCateEstimate {
     pub lower_95: f64,
     /// Pointwise 95% normal-approximation upper bound; not calibrated in this release.
     pub upper_95: f64,
+    /// Lower bound of the normal-approximation interval at [`Self::level`]; not calibrated.
+    pub lower: f64,
+    /// Upper bound of the normal-approximation interval at [`Self::level`]; not calibrated.
+    pub upper: f64,
+    /// Nominal level of [`Self::lower`] and [`Self::upper`], the fit's declared interval level.
+    pub level: f64,
     /// Retained observed control units at the exact profile.
     pub control_count: usize,
     /// Retained observed treated units at the exact profile.
@@ -113,6 +121,7 @@ impl DrLearner {
             },
             sampling_weights: None,
             interval_construction: IntervalConstruction::Default,
+            interval_level: crate::DECLARED_INTERVAL_LEVEL,
             pointwise_profiles: Vec::new(),
         }
     }
@@ -121,6 +130,13 @@ impl DrLearner {
     #[must_use]
     pub fn with_interval_construction(mut self, construction: IntervalConstruction) -> Self {
         self.interval_construction = construction;
+        self
+    }
+
+    /// Declare the nominal level of the interval the declared construction publishes.
+    #[must_use]
+    pub fn with_interval_level(mut self, level: f64) -> Self {
+        self.interval_level = level;
         self
     }
 
@@ -492,7 +508,7 @@ impl DrLearner {
         ctx: &ExecutionContext,
         estimate: EffectEstimate,
     ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
-        self.population_linear_at(problem, ctx, estimate, crate::DECLARED_INTERVAL_LEVEL)
+        self.population_linear_at(problem, ctx, estimate, self.interval_level)
     }
 
     fn population_linear_at(
@@ -732,6 +748,7 @@ impl DrLearner {
                 raw_e,
                 retained.as_deref(),
                 final_weights,
+                self.interval_level,
             )?))
         };
         Ok((effect, pointwise))
@@ -755,10 +772,17 @@ fn pointwise_profile_results(
     propensity: &[f64],
     retained: Option<&[usize]>,
     weights: Option<&[f64]>,
+    level: f64,
 ) -> Result<Vec<PointwiseCateEstimate>, EstimationError> {
     if !matches!(spec, LearnerSpec::Linear(_)) {
         return Err(EstimationError::data_msg("pointwise CATE requires a linear final stage"));
     }
+    if !(level > 0.0 && level < 1.0) {
+        return Err(EstimationError::data_msg(
+            "the pointwise profile interval level must lie strictly between 0 and 1",
+        ));
+    }
+    let quantile = antecedent_stats::normal_ppf(0.5 + level / 2.0);
     let rows: Vec<usize> = retained.map_or_else(|| (0..problem.nrows).collect(), <[usize]>::to_vec);
     let clip = clip_of(problem.overlap).unwrap_or(crate::overlap::DEFAULT_PROPENSITY_CLIP);
     let mut output = Vec::with_capacity(profiles.len());
@@ -849,6 +873,9 @@ fn pointwise_profile_results(
             standard_error,
             lower_95: fitted - antecedent_stats::NORMAL_Q975 * standard_error,
             upper_95: fitted + antecedent_stats::NORMAL_Q975 * standard_error,
+            lower: fitted - quantile * standard_error,
+            upper: fitted + quantile * standard_error,
+            level,
             control_count,
             treated_count,
         });

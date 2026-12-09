@@ -602,7 +602,7 @@ fn single_window_predictive_checks(
     let post_rep = if matches!(refute, RefuteSuite::Full) {
         post_check.check_temporal(bprep, post, ctx.rng.master_seed())
     } else {
-        post_check.check_with_context(bprep, post, ctx)
+        post_check.check_with_context_kernel(bprep, post, ctx)
     }
     .map_err(CausalError::from)?;
     refutations.push(post_rep.to_refutation_report(estimate.ate, PPC_ALPHA));

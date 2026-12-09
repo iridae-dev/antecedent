@@ -3156,8 +3156,9 @@ unit = "StaticResponseDag"
 direct = true
 [[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::adjusted_outcome"
-disposition = "not_scientific"
-reason = "row-level pseudo-outcomes of the observation nuisance fits, the intermediate the response estimator averages into its curve; it publishes no estimate, standard error or interval, and the compiled response route runs the same function inside estimate_mean_curve"
+disposition = "forwarder"
+unit = "StaticResponseDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::estimate_mean_curve"
 disposition = "forwarder"
@@ -4882,6 +4883,7 @@ direct = true
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with_in"
 disposition = "forwarder"
 unit = "GcmMechanismSelection"
+direct = true
 [[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with_polled"
 disposition = "forwarder"
@@ -4979,27 +4981,23 @@ disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
 [[row]]
 path = "antecedent_prob::BetaBinomialPosterior::posterior"
-disposition = "forwarder"
-unit = "AssociationStatic"
-direct = true
+disposition = "not_scientific"
+reason = "the closed-form conjugate update of the declared prior by the observed counts: its hyperparameters are the posterior the mean, variance, quantiles and credible interval of the same type read, and it estimates nothing further"
 [[row]]
 path = "antecedent_prob::BetaBinomialPosterior::prior"
-disposition = "forwarder"
-unit = "AssociationStatic"
-direct = true
+disposition = "not_scientific"
+reason = "reads back the declared prior hyperparameters; it computes nothing"
 [[row]]
 path = "antecedent_prob::BetaSource::power_prior"
 disposition = "consumer"
 [[row]]
 path = "antecedent_prob::GammaPoissonPosterior::posterior"
-disposition = "forwarder"
-unit = "AssociationStatic"
-direct = true
+disposition = "not_scientific"
+reason = "the closed-form conjugate update of the declared prior by the observed counts: its hyperparameters are the posterior the mean, variance, quantiles and credible interval of the same type read, and it estimates nothing further"
 [[row]]
 path = "antecedent_prob::GammaPoissonPosterior::prior"
-disposition = "forwarder"
-unit = "AssociationStatic"
-direct = true
+disposition = "not_scientific"
+reason = "reads back the declared prior hyperparameters; it computes nothing"
 [[row]]
 path = "antecedent_prob::GammaSource::power_prior"
 disposition = "consumer"
@@ -5077,6 +5075,7 @@ direct = true
 path = "antecedent_validate::PosteriorPredictiveCheck::check_with_context"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_validate::PosteriorPredictiveCheck::for_estimator"
 disposition = "forwarder"
@@ -7278,6 +7277,10 @@ path = "antecedent_estimate::ObservationMechanismEstimator::adjust_temporal_seri
 disposition = "forwarder"
 unit = "StaticResponseDag"
 [[row]]
+path = "antecedent_estimate::ObservationMechanismEstimator::adjusted_outcome_kernel"
+disposition = "forwarder"
+unit = "StaticResponseDag"
+[[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::estimate_mean_curve_kernel"
 disposition = "forwarder"
 unit = "StaticResponseDag"
@@ -7530,6 +7533,10 @@ path = "antecedent_model::MechanismRegistry::assign_and_fit_polled_kernel"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
 [[row]]
+path = "antecedent_model::MechanismRegistry::assign_and_fit_with_in_kernel"
+disposition = "forwarder"
+unit = "GcmMechanismSelection"
+[[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with_kernel"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
@@ -7618,6 +7625,10 @@ path = "antecedent_validate::OrientationStability::run_kernel"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
 [[row]]
+path = "antecedent_validate::PosteriorPredictiveCheck::check_with_context_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
 path = "antecedent_validate::PosteriorPredictiveCheck::for_estimator_kernel"
 disposition = "forwarder"
 unit = "StaticAteDag"
@@ -7640,11 +7651,11 @@ unit = "DiscoveryValidation"
 [[row]]
 path = "antecedent_validate::StalenessBaseline::assess_kernel"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PreparedStalenessReport"
 [[row]]
 path = "antecedent_validate::StalenessBaseline::build_kernel"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "StalenessBaseline"
 [[row]]
 path = "antecedent_validate::SyntheticNullCalibration::run_kernel"
 disposition = "forwarder"

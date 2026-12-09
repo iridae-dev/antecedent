@@ -107,6 +107,8 @@ pub struct PropensityWeighting {
     pub sampling_weights: Option<SamplingWeights>,
     /// The interval construction the fit publishes under (see [`IntervalConstruction`]).
     pub interval_construction: IntervalConstruction,
+    /// Nominal level of the declared interval; defaults to [`crate::DECLARED_INTERVAL_LEVEL`].
+    pub interval_level: f64,
 }
 
 impl Default for PropensityWeighting {
@@ -129,6 +131,7 @@ impl PropensityWeighting {
             other_levels: OtherLevels::default(),
             sampling_weights: None,
             interval_construction: IntervalConstruction::Default,
+            interval_level: crate::DECLARED_INTERVAL_LEVEL,
         }
     }
 
@@ -136,6 +139,13 @@ impl PropensityWeighting {
     #[must_use]
     pub fn with_interval_construction(mut self, construction: IntervalConstruction) -> Self {
         self.interval_construction = construction;
+        self
+    }
+
+    /// Declare the nominal level of the interval the declared construction publishes.
+    #[must_use]
+    pub fn with_interval_level(mut self, level: f64) -> Self {
+        self.interval_level = level;
         self
     }
 
@@ -265,7 +275,7 @@ impl PropensityWeighting {
         assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
         super::require_supported_inference(&self.inference)?;
-        let level = crate::DECLARED_INTERVAL_LEVEL;
+        let level = self.interval_level;
         let (construction, interval) = match self.interval_construction {
             IntervalConstruction::Default => {
                 let point = self.fit_point(problem, workspace, assumptions)?;

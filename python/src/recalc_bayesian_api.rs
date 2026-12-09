@@ -62,7 +62,34 @@ fn inference(
             "prior artifact",
         )?;
     }
-    let n = get("n_draws")?.map(|value| value.extract::<usize>()).transpose()?.unwrap_or(256);
+    let mode = get("mode")?
+        .ok_or_else(|| {
+            invalid(
+                antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_INFERENCE,
+                "missing Bayesian mode",
+            )
+        })?
+        .extract::<String>()?;
+    // The draw count and the prior scale default to the backend's own configuration; only a
+    // declared value replaces them.
+    let mut config = match mode.as_str() {
+        "bayesian.conjugate" | "conjugate" => BayesianConfig::conjugate(),
+        "bayesian.laplace" | "bayesian" | "laplace" => BayesianConfig::laplace(),
+        "bayesian.hmc" | "hmc" => BayesianConfig::hmc(),
+        _ => {
+            return Err(invalid(
+                antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_INFERENCE,
+                "unknown Bayesian backend",
+            ));
+        }
+    };
+    if let Some(value) = get("n_draws")? {
+        config = config.n_draws(value.extract::<usize>()?);
+    }
+    if let Some(value) = get("prior_scale")? {
+        config = config.prior_scale(value.extract::<f64>()?);
+    }
+    let n = config.n_draws;
     if n == 0 {
         return Err(invalid(
             antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_INFERENCE,
@@ -77,29 +104,6 @@ fn inference(
         .and_then(|width| n.checked_mul(width))
         .and_then(|cells| cells.checked_mul(4));
     crate::recalc_bounds::check_values(held, 0, ctx)?;
-    let mode = get("mode")?
-        .ok_or_else(|| {
-            invalid(
-                antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_INFERENCE,
-                "missing Bayesian mode",
-            )
-        })?
-        .extract::<String>()?;
-    let scale =
-        get("prior_scale")?.map(|value| value.extract::<f64>()).transpose()?.unwrap_or(10.0);
-    let config = match mode.as_str() {
-        "bayesian.conjugate" | "conjugate" => BayesianConfig::conjugate(),
-        "bayesian.laplace" | "bayesian" | "laplace" => BayesianConfig::laplace(),
-        "bayesian.hmc" | "hmc" => BayesianConfig::hmc(),
-        _ => {
-            return Err(invalid(
-                antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_INFERENCE,
-                "unknown Bayesian backend",
-            ));
-        }
-    }
-    .n_draws(n)
-    .prior_scale(scale);
     let spec = crate::prepared_options::InferenceSpec::parse(dict)?;
     let config = config.likelihood(
         spec.likelihood.unwrap_or(antecedent::inference::BayesLikelihood::GaussianIdentity),

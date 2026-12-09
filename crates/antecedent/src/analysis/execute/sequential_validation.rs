@@ -499,7 +499,11 @@ impl SequentialPass<'_> {
                     ctx.rng.master_seed(),
                 )?
             } else {
-                post_check.check_with_context(&mechanism.prepared, &mechanism.posterior, ctx)?
+                post_check.check_with_context_kernel(
+                    &mechanism.prepared,
+                    &mechanism.posterior,
+                    ctx,
+                )?
             };
             acc.priors.entry(mechanism.variable).or_default().push((atom.weight, prior));
             acc.posts.entry(mechanism.variable).or_default().push((atom.weight, post));

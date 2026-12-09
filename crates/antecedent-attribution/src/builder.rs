@@ -149,8 +149,9 @@ impl ChangeAttribution {
         if matches!(self.components, AttributionComponents::Structure | AttributionComponents::All)
         {
             return Err(AttributionError::unsupported(
-                "ChangeAttribution::run_kernel does not support Structure/All; use run_structure for \
-                 Structure, or InputsAndMechanisms for joint input+mechanism change",
+                "the mechanism and input change attribution does not support Structure/All; \
+                 attribute a structure change with AttributionComponents::Structure, or use \
+                 InputsAndMechanisms for joint input+mechanism change",
             ));
         }
         let robust = self.robust;
@@ -208,7 +209,7 @@ impl ChangeAttribution {
     ) -> Result<ChangeAttributionResult, AttributionError> {
         if !matches!(self.components, AttributionComponents::Structure) {
             return Err(AttributionError::unsupported(
-                "ChangeAttribution::run_structure_kernel requires AttributionComponents::Structure",
+                "the structure change attribution requires AttributionComponents::Structure",
             ));
         }
         if self.robust {

@@ -95,6 +95,8 @@ pub struct DmlAte {
     pub outcome_prior: Option<OutcomePriorSource>,
     /// The interval construction the fit publishes under (see [`IntervalConstruction`]).
     pub interval_construction: IntervalConstruction,
+    /// Nominal level of the declared interval; defaults to [`crate::DECLARED_INTERVAL_LEVEL`].
+    pub interval_level: f64,
 }
 
 impl Default for DmlAte {
@@ -124,6 +126,7 @@ impl DmlAte {
             sampling_weights: None,
             outcome_prior: None,
             interval_construction: IntervalConstruction::Default,
+            interval_level: crate::DECLARED_INTERVAL_LEVEL,
         }
     }
 
@@ -131,6 +134,13 @@ impl DmlAte {
     #[must_use]
     pub fn with_interval_construction(mut self, construction: IntervalConstruction) -> Self {
         self.interval_construction = construction;
+        self
+    }
+
+    /// Declare the nominal level of the interval the declared construction publishes.
+    #[must_use]
+    pub fn with_interval_level(mut self, level: f64) -> Self {
+        self.interval_level = level;
         self
     }
 
@@ -551,7 +561,7 @@ impl DmlAte {
         ctx: &ExecutionContext,
         estimate: EffectEstimate,
     ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
-        self.population_linear_at(problem, ctx, estimate, crate::DECLARED_INTERVAL_LEVEL)
+        self.population_linear_at(problem, ctx, estimate, self.interval_level)
     }
 
     fn population_linear_at(

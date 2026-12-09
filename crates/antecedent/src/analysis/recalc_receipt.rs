@@ -915,6 +915,13 @@ fn estimator_identity_bytes(estimator: &AipwAte) -> Vec<u8> {
         antecedent_estimate::IntervalConstruction::Default
     ) {
         out.tag(5).raw(estimator.interval_construction.name().as_bytes());
+        // The level is appended only when it is not the default, so a default-level
+        // construction keeps its earlier encoding.
+        if estimator.interval_level.to_bits()
+            != antecedent_estimate::DECLARED_INTERVAL_LEVEL.to_bits()
+        {
+            out.tag(6).f64(estimator.interval_level);
+        }
     }
     out.0
 }

@@ -152,10 +152,6 @@ impl BetaBinomialPosterior {
 
     /// Prior hyperparameters.
     #[must_use]
-    #[deprecated(
-        since = "3.1.0",
-        note = "use the compiled AssociationStatic route, which runs this kernel function with the same inputs"
-    )]
     pub const fn prior(&self) -> BetaHyperparameters {
         self.prior_hyperparameters()
     }
@@ -181,10 +177,6 @@ impl BetaBinomialPosterior {
 
     /// Posterior `Beta(α + k, β + n − k)`.
     #[must_use]
-    #[deprecated(
-        since = "3.1.0",
-        note = "use the compiled MappedPosteriorTransfer route, which runs this kernel function with the same inputs"
-    )]
     pub fn posterior(&self) -> BetaHyperparameters {
         self.posterior_kernel()
     }
@@ -424,10 +416,6 @@ impl GammaPoissonPosterior {
 
     /// Prior hyperparameters.
     #[must_use]
-    #[deprecated(
-        since = "3.1.0",
-        note = "use the compiled AssociationStatic route, which runs this kernel function with the same inputs"
-    )]
     pub const fn prior(&self) -> GammaHyperparameters {
         self.prior_hyperparameters()
     }
@@ -453,10 +441,6 @@ impl GammaPoissonPosterior {
 
     /// Posterior `Gamma(a + Σy, b + Σt)`.
     #[must_use]
-    #[deprecated(
-        since = "3.1.0",
-        note = "use the compiled MappedPosteriorTransfer route, which runs this kernel function with the same inputs"
-    )]
     pub fn posterior(&self) -> GammaHyperparameters {
         self.posterior_kernel()
     }

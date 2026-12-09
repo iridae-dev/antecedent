@@ -678,7 +678,7 @@ impl super::Study {
 
             let post_rep = PosteriorPredictiveCheck::for_estimator_kernel(est, ctx)
                 .with_n_sims(sims)
-                .check_with_context(prep, &posterior, ctx)
+                .check_with_context_kernel(prep, &posterior, ctx)
                 .map_err(CausalError::from)?;
             refutations.push(post_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(post_rep);

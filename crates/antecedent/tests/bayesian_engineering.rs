@@ -323,7 +323,7 @@ fn ppc() {
     // The study routes run the context-aware check (kernel policy and memory admission of the
     // execution context); under the default context it is the same check.
     let in_context = PosteriorPredictiveCheck { n_sims: 50, ..PosteriorPredictiveCheck::new() }
-        .check_with_context(&prep, &post, &ctx)
+        .check_with_context_kernel(&prep, &post, &ctx)
         .unwrap();
     assert_eq!(in_context.p_value.to_bits(), post_rep.p_value.to_bits());
     assert!((0.0..=1.0).contains(&prior_rep.p_value), "prior p = {}", prior_rep.p_value);

@@ -79,12 +79,6 @@ IntervalConstructionName = Literal[
     "population_score",
     "population_linear_score",
 ]
-_INTERVAL_CONSTRUCTIONS: dict[str, frozenset[str]] = {
-    "aipw": frozenset({"default", "population_linear", "population_linear_atc"}),
-    "dml": frozenset({"default", "population_linear"}),
-    "dr.learner": frozenset({"default", "population_linear"}),
-    "propensity.weighting": frozenset({"default", "population_score", "population_linear_score"}),
-}
 GlmFamilyName = Literal[
     "binomial_logit",
     "binomial_probit",
@@ -561,23 +555,20 @@ class Overlap:
         }
 
 
-def _validate_interval_construction(estimator_id: str, construction: str | None) -> None:
-    """A declared interval construction must be one the estimator forms."""
-    if construction is None:
-        return
-    allowed = _INTERVAL_CONSTRUCTIONS[estimator_id]
-    if construction not in allowed:
-        raise CausalValueError(
-            f"{estimator_id} forms the interval constructions {sorted(allowed)}, "
-            f"got interval_construction={construction!r} (reason=route_not_supported)"
-        )
+def _wire_interval_construction(
+    construction: str | None, level: float | None = None
+) -> dict[str, Any]:
+    """The declared interval construction and its level; ``None`` and ``"default"`` declare none.
 
-
-def _wire_interval_construction(construction: str | None) -> dict[str, Any]:
-    """The declared interval construction; ``None`` and ``"default"`` declare none."""
-    if construction is None or construction == "default":
-        return {}
-    return {"interval_construction": construction}
+    Which constructions an estimator forms, and which levels are valid, is decided by the
+    native estimator configuration; its refusal reaches the caller unchanged.
+    """
+    out: dict[str, Any] = {}
+    if construction is not None and construction != "default":
+        out["interval_construction"] = construction
+    if level is not None:
+        out["interval_level"] = float(level)
+    return out
 
 
 def _wire_other_levels(other_levels: OtherLevelsName) -> dict[str, Any]:
@@ -811,6 +802,7 @@ class PropensityWeighting:
     ``interval_construction="population_score"`` (Fieller population score interval) or
     ``"population_linear_score"`` (independent homoskedastic arm-linear outcomes) publishes
     that construction's endpoints and its statement in ``result.estimate.published_interval``.
+    ``interval_level`` sets the nominal level of a declared interval (default 0.95).
     """
 
     bootstrap: int | None = None
@@ -822,12 +814,12 @@ class PropensityWeighting:
     weights: str | Sequence[float] | None = None
     covariate_balance: bool = False
     interval_construction: IntervalConstructionName | None = None
+    interval_level: float | None = None
 
     def __post_init__(self) -> None:
         _validate_bootstrap(self.bootstrap)
         _validate_cluster_only(self.cluster, self.cluster_ids)
         _validate_weights(self.weights)
-        _validate_interval_construction("propensity.weighting", self.interval_construction)
 
     @property
     def estimator_id(self) -> str:
@@ -847,7 +839,7 @@ class PropensityWeighting:
         out.update(_wire_weights(self.weights))
         if self.covariate_balance:
             out["covariate_balance"] = True
-        out.update(_wire_interval_construction(self.interval_construction))
+        out.update(_wire_interval_construction(self.interval_construction, self.interval_level))
         return _omit_empty(out)
 
 
@@ -1085,6 +1077,7 @@ class Aipw:
     ``"population_linear_atc"`` the control-population interval with heteroskedastic outcome
     variances (ATC). Either needs ``bootstrap=0`` and independent rows. The endpoints and the
     statement of what the construction assumes are in ``result.estimate.published_interval``.
+    ``interval_level`` sets the nominal level of a declared interval (default 0.95).
     """
 
     bootstrap: int | None = None
@@ -1104,9 +1097,9 @@ class Aipw:
     prior_from: bytes | ComposedPrior | None = None
     mapping: PriorMapping | None = None
     interval_construction: IntervalConstructionName | None = None
+    interval_level: float | None = None
 
     def __post_init__(self) -> None:
-        _validate_interval_construction("aipw", self.interval_construction)
         _validate_bootstrap(self.bootstrap)
         _validate_se(
             se=self.se,
@@ -1195,7 +1188,7 @@ class Aipw:
             out["cluster_dml"] = self.cluster_dml._wire()
         out.update(_wire_weights(self.weights))
         out.update(_outcome_prior_wire(self.prior_from, self.mapping))
-        out.update(_wire_interval_construction(self.interval_construction))
+        out.update(_wire_interval_construction(self.interval_construction, self.interval_level))
         return _omit_empty(out)
 
 
@@ -1461,9 +1454,9 @@ class DML:
     prior_from: bytes | ComposedPrior | None = None
     mapping: PriorMapping | None = None
     interval_construction: IntervalConstructionName | None = None
+    interval_level: float | None = None
 
     def __post_init__(self) -> None:
-        _validate_interval_construction("dml", self.interval_construction)
         if self.cluster_dml is not None and not isinstance(self.cluster_dml, ClusterDml):
             raise CausalValueError(f"cluster_dml must be a ClusterDml, got {self.cluster_dml!r}")
         _validate_weights(self.weights)
@@ -1508,7 +1501,7 @@ class DML:
             out["cluster_dml"] = self.cluster_dml._wire()
         out.update(_wire_weights(self.weights))
         out.update(_outcome_prior_wire(self.prior_from, self.mapping))
-        out.update(_wire_interval_construction(self.interval_construction))
+        out.update(_wire_interval_construction(self.interval_construction, self.interval_level))
         return _omit_empty(out)
 
 
@@ -1530,7 +1523,8 @@ class DRLearner:
     ``pointwise_profiles`` lists prespecified covariate profiles (each in adjustment-set order,
     matching a design row observed in both arms) and publishes pointwise linear HC0 inference at
     them in ``result.estimate.pointwise_profiles``; it needs an unpenalized linear final stage and
-    its bounds are uncalibrated.
+    its bounds are uncalibrated. ``interval_level`` sets the nominal level of the declared
+    interval and of the profile bounds ``lower`` / ``upper`` (default 0.95).
     """
 
     learner: LearnerSpec | str | None = None
@@ -1542,10 +1536,10 @@ class DRLearner:
     cluster_dml: ClusterDml | None = None
     weights: str | Sequence[float] | None = None
     interval_construction: IntervalConstructionName | None = None
+    interval_level: float | None = None
     pointwise_profiles: Sequence[Sequence[float]] | None = None
 
     def __post_init__(self) -> None:
-        _validate_interval_construction("dr.learner", self.interval_construction)
         if self.pointwise_profiles is not None and len(self.pointwise_profiles) == 0:
             raise CausalValueError("pointwise_profiles must list at least one profile")
         if self.cluster_dml is not None and not isinstance(self.cluster_dml, ClusterDml):
@@ -1574,7 +1568,7 @@ class DRLearner:
         if self.cluster_dml is not None:
             out["cluster_dml"] = self.cluster_dml._wire()
         out.update(_wire_weights(self.weights))
-        out.update(_wire_interval_construction(self.interval_construction))
+        out.update(_wire_interval_construction(self.interval_construction, self.interval_level))
         if self.pointwise_profiles is not None:
             out["pointwise_profiles"] = [[float(v) for v in row] for row in self.pointwise_profiles]
         return _omit_empty(out)

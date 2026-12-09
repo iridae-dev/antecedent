@@ -9,11 +9,12 @@
 
 use antecedent::{PublishedScalarUncertainty, RefuteSuite, Study};
 use antecedent_core::{
-    AssumptionSet, AverageEffectQuery, ExecutionContext, StreamDomain, VariableId,
+    AssumptionSet, AverageEffectQuery, ExecutionContext, StreamDomain, TargetPopulation, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_estimate::{
-    AipwAte, AipwWorkspace, DmlAte, IntervalConstruction, PropensityWeighting,
+    AipwAte, AipwWorkspace, CateProfile, DmlAte, DrLearner, IntervalConstruction,
+    PropensityEstimationWorkspace, PropensityWeighting,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_graph::{Dag, DenseNodeId};
@@ -107,4 +108,257 @@ fn an_estimator_refuses_a_construction_it_does_not_form() {
         let outcome = study.prepare(&ctx).and_then(|prepared| prepared.estimate(&data, &ctx));
         assert!(outcome.is_err());
     }
+}
+
+/// The interval, its level and the pointwise rows a study publishes for `estimator`.
+struct Published {
+    lower: f64,
+    upper: f64,
+    level: f64,
+    pointwise: Option<Vec<antecedent_estimate::PointwiseCateEstimate>>,
+}
+
+fn publish(
+    data: &TabularData,
+    estimator: impl Into<antecedent::EstimatorSpec>,
+    query: AverageEffectQuery,
+) -> Published {
+    let ctx = ExecutionContext::for_tests(1);
+    let study = Study::tabular(data.clone())
+        .graph(dag())
+        .query(query)
+        .estimator(estimator)
+        .refute(RefuteSuite::None)
+        .build()
+        .unwrap();
+    let result = study.prepare(&ctx).unwrap().estimate(data, &ctx).unwrap();
+    let effect = result.estimate().as_effect().unwrap();
+    let declared = effect.uncertainty.declared_interval.expect("a declared interval");
+    Published {
+        lower: declared.lower,
+        upper: declared.upper,
+        level: declared.level,
+        pointwise: effect.heterogeneity.pointwise.as_ref().map(|rows| rows.to_vec()),
+    }
+}
+
+fn assert_same_interval(published: &Published, lower: f64, upper: f64, level: f64) {
+    assert_eq!(published.lower.to_bits(), lower.to_bits(), "{} {lower}", published.lower);
+    assert_eq!(published.upper.to_bits(), upper.to_bits(), "{} {upper}", published.upper);
+    assert_eq!(published.level.to_bits(), level.to_bits());
+}
+
+fn width(published: &Published) -> f64 {
+    published.upper - published.lower
+}
+
+#[test]
+fn the_atc_construction_equals_the_direct_control_population_interval() {
+    let data = data(300);
+    let query =
+        AverageEffectQuery::binary_ate(T, Y).with_target_population(TargetPopulation::Untreated);
+    let ctx = ExecutionContext::for_tests(1);
+    let estimator = AipwAte::new().with_bootstrap_replicates(0);
+    let prepared = estimator.prepare(&data, &estimand(), &query).unwrap();
+    let direct = estimator
+        .population_linear_atc_interval(
+            &prepared,
+            &mut AipwWorkspace::default(),
+            &ctx,
+            AssumptionSet::new(),
+            0.95,
+        )
+        .unwrap();
+    let declared = estimator.with_interval_construction(IntervalConstruction::PopulationLinearAtc);
+    let published = publish(&data, declared, query);
+    assert_same_interval(&published, direct.lower, direct.upper, direct.level);
+}
+
+#[test]
+fn the_dml_construction_equals_the_direct_population_interval() {
+    let data = data(300);
+    let query = AverageEffectQuery::binary_ate(T, Y);
+    let ctx = ExecutionContext::for_tests(1);
+    let estimator = DmlAte::new();
+    let prepared = estimator.prepare(&data, &estimand(), &query).unwrap();
+    let direct =
+        estimator.population_linear_interval(&prepared, &ctx, AssumptionSet::new(), 0.95).unwrap();
+    let declared = estimator.with_interval_construction(IntervalConstruction::PopulationLinear);
+    assert_same_interval(
+        &publish(&data, declared, query),
+        direct.lower,
+        direct.upper,
+        direct.level,
+    );
+}
+
+#[test]
+fn the_dr_learner_construction_equals_the_direct_population_interval() {
+    let data = data(300);
+    let query = AverageEffectQuery::binary_ate(T, Y);
+    let ctx = ExecutionContext::for_tests(1);
+    let estimator = DrLearner::new();
+    let prepared = estimator.prepare(&data, &estimand(), &query).unwrap();
+    let direct =
+        estimator.population_linear_interval(&prepared, &ctx, AssumptionSet::new(), 0.95).unwrap();
+    let declared = estimator.with_interval_construction(IntervalConstruction::PopulationLinear);
+    assert_same_interval(
+        &publish(&data, declared, query),
+        direct.lower,
+        direct.upper,
+        direct.level,
+    );
+}
+
+#[test]
+fn both_balanced_weighting_constructions_equal_their_direct_intervals() {
+    let data = data(300);
+    let query = AverageEffectQuery::binary_ate(T, Y);
+    let ctx = ExecutionContext::for_tests(1);
+    let estimator =
+        PropensityWeighting::new().with_bootstrap_replicates(0).with_covariate_balance(true);
+    let prepared = estimator.prepare(&data, &estimand(), &query).unwrap();
+    let score = estimator
+        .population_score_interval(
+            &prepared,
+            &mut PropensityEstimationWorkspace::default(),
+            &ctx,
+            AssumptionSet::new(),
+            0.95,
+        )
+        .unwrap();
+    let linear = estimator
+        .population_linear_score_interval(
+            &prepared,
+            &mut PropensityEstimationWorkspace::default(),
+            &ctx,
+            AssumptionSet::new(),
+            0.95,
+        )
+        .unwrap();
+    let declared_score =
+        estimator.clone().with_interval_construction(IntervalConstruction::PopulationScore);
+    assert_same_interval(
+        &publish(&data, declared_score, query.clone()),
+        score.lower,
+        score.upper,
+        score.level,
+    );
+    let declared_linear =
+        estimator.with_interval_construction(IntervalConstruction::PopulationLinearScore);
+    assert_same_interval(
+        &publish(&data, declared_linear, query),
+        linear.lower,
+        linear.upper,
+        linear.level,
+    );
+}
+
+#[test]
+fn the_pointwise_profiles_equal_the_direct_profile_fit() {
+    // A discrete covariate makes every profile an exact design row seen in both arms.
+    let mut rng = ExecutionContext::for_tests(9).rng.stream_for(StreamDomain::Test, 0x31);
+    let (mut t, mut y, mut z) = (vec![], vec![], vec![]);
+    for _ in 0..600 {
+        let zi = (rng.next_f64() * 3.0).floor().min(2.0);
+        let ti = f64::from(rng.next_f64() < sigmoid(0.5 * zi - 0.2));
+        y.push(0.5 * zi + (1.0 + 0.4 * zi) * ti + 0.6 * standard_normal(&mut rng));
+        t.push(ti);
+        z.push(zi);
+    }
+    let data = TabularData::from_f64_columns([
+        ("t", t.as_slice()),
+        ("y", y.as_slice()),
+        ("z", z.as_slice()),
+    ])
+    .unwrap();
+    let query = AverageEffectQuery::binary_ate(T, Y);
+    let ctx = ExecutionContext::for_tests(1);
+    let profile = CateProfile { values: Arc::from([1.0]) };
+    let learner = DrLearner::new();
+    let prepared = learner.prepare(&data, &estimand(), &query).unwrap();
+    let (_, direct) = learner
+        .fit_pointwise_profiles(
+            &prepared,
+            std::slice::from_ref(&profile),
+            &ctx,
+            AssumptionSet::new(),
+        )
+        .unwrap();
+    let declared = learner
+        .with_pointwise_profiles(vec![profile])
+        .with_interval_construction(IntervalConstruction::PopulationLinear);
+    let published = publish(&data, declared, query);
+    let rows = published.pointwise.expect("pointwise rows");
+    assert_eq!(rows.len(), direct.len());
+    assert_eq!(rows[0].estimate.to_bits(), direct[0].estimate.to_bits());
+    assert_eq!(rows[0].standard_error.to_bits(), direct[0].standard_error.to_bits());
+    assert_eq!(rows[0].lower_95.to_bits(), direct[0].lower_95.to_bits());
+    assert_eq!(rows[0].upper_95.to_bits(), direct[0].upper_95.to_bits());
+    assert_eq!(rows[0].level.to_bits(), 0.95_f64.to_bits());
+}
+
+#[test]
+fn a_lower_declared_level_publishes_a_narrower_interval() {
+    let data = data(300);
+    let query = AverageEffectQuery::binary_ate(T, Y);
+    let at = |level: f64| {
+        let declared = AipwAte::new()
+            .with_bootstrap_replicates(0)
+            .with_interval_construction(IntervalConstruction::PopulationLinear)
+            .with_interval_level(level);
+        publish(&data, declared, query.clone())
+    };
+    let (wide, narrow) = (at(0.95), at(0.9));
+    assert!((wide.level - 0.95).abs() < 1e-15 && (narrow.level - 0.9).abs() < 1e-15);
+    assert!(width(&narrow) < width(&wide), "{} {}", width(&narrow), width(&wide));
+    // The level is the one the direct construction takes.
+    let ctx = ExecutionContext::for_tests(1);
+    let estimator = AipwAte::new().with_bootstrap_replicates(0);
+    let prepared = estimator.prepare(&data, &estimand(), &query).unwrap();
+    let direct = estimator
+        .population_linear_interval(
+            &prepared,
+            &mut AipwWorkspace::default(),
+            &ctx,
+            AssumptionSet::new(),
+            0.9,
+        )
+        .unwrap();
+    assert_same_interval(&narrow, direct.lower, direct.upper, direct.level);
+}
+
+#[test]
+fn every_declaring_estimator_honours_its_level() {
+    let data = data(300);
+    let query = AverageEffectQuery::binary_ate(T, Y);
+    let widths = |make: &dyn Fn(f64) -> antecedent::EstimatorSpec| {
+        (
+            width(&publish(&data, make(0.95), query.clone())),
+            width(&publish(&data, make(0.8), query.clone())),
+        )
+    };
+    let (wide, narrow) = widths(&|level| {
+        DmlAte::new()
+            .with_interval_construction(IntervalConstruction::PopulationLinear)
+            .with_interval_level(level)
+            .into()
+    });
+    assert!(narrow < wide);
+    let (wide, narrow) = widths(&|level| {
+        DrLearner::new()
+            .with_interval_construction(IntervalConstruction::PopulationLinear)
+            .with_interval_level(level)
+            .into()
+    });
+    assert!(narrow < wide);
+    let (wide, narrow) = widths(&|level| {
+        PropensityWeighting::new()
+            .with_bootstrap_replicates(0)
+            .with_covariate_balance(true)
+            .with_interval_construction(IntervalConstruction::PopulationLinearScore)
+            .with_interval_level(level)
+            .into()
+    });
+    assert!(narrow < wide);
 }

@@ -1528,20 +1528,23 @@ fn predictive_checks_take_their_family_and_seed_from_the_estimator_and_context()
     let posterior_check = PosteriorPredictiveCheck::for_estimator(&estimator, &ctx);
     let capped = admitted(
         "a posterior check below the draws held",
-        posterior_check.clone().with_n_sims(50).check_with_context(&adjusted, &fitted, &ctx),
+        posterior_check.clone().with_n_sims(50).check_with_context_kernel(&adjusted, &fitted, &ctx),
     );
     assert!(matches!(capped.kind, PredictiveCheckKind::Posterior));
     assert_eq!(capped.n_sims, 50);
     let all = admitted(
         "a posterior check above the draws held",
-        posterior_check.clone().with_n_sims(1_000_000).check_with_context(&adjusted, &fitted, &ctx),
+        posterior_check
+            .clone()
+            .with_n_sims(1_000_000)
+            .check_with_context_kernel(&adjusted, &fitted, &ctx),
     );
     assert!(usize::try_from(all.n_sims).is_ok_and(|n| n <= 100), "at most the posterior draws");
     assert!(
         posterior_check
             .clone()
             .with_n_sims(0)
-            .check_with_context(&adjusted, &fitted, &ctx)
+            .check_with_context_kernel(&adjusted, &fitted, &ctx)
             .is_err(),
         "no posterior draws"
     );

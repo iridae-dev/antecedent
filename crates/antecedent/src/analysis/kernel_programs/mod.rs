@@ -43,6 +43,7 @@ pub mod gcm_mechanism_selection;
 pub mod learned_joint_transport;
 pub mod measured_exposure_effect;
 pub mod nested_markov;
+pub mod observation_adjusted_outcome;
 pub mod patient_surrogate;
 pub mod policy_transport;
 pub mod power_prior_selection;

@@ -1499,3 +1499,72 @@ fn interactive_graph_posterior_reports_the_count_the_budget_admitted() {
     assert!(message.contains("not entered"), "{message}");
     assert!(message.contains("interactive envelope atoms were not entered"), "{message}");
 }
+
+#[test]
+fn the_compiled_pseudo_outcomes_equal_the_direct_observation_adjustment() {
+    use antecedent_estimate::{ObservationEstimatorOptions, ObservationMechanismEstimator};
+
+    let n = 200;
+    let confounder: Vec<f64> = (0..n).map(|i| (i as f64 / 17.0).sin()).collect();
+    let treatment: Vec<f64> = (0..n).map(|i| confounder[i] + (i as f64 / 11.0).cos()).collect();
+    let selected: Vec<f64> = (0..n)
+        .map(|i| f64::from(((i * 7 + 3) % 10) as f64 / 10.0 < 0.5 + 0.3 * confounder[i].tanh()))
+        .collect();
+    let outcome: Vec<f64> = (0..n)
+        .map(|i| {
+            if selected[i] > 0.5 {
+                1.0 + 2.0 * treatment[i] + 0.8 * confounder[i]
+            } else {
+                f64::NAN
+            }
+        })
+        .collect();
+    let data = TabularData::from_f64_columns([
+        ("treatment", treatment.as_slice()),
+        ("outcome", outcome.as_slice()),
+        ("confounder", confounder.as_slice()),
+        ("selected", selected.as_slice()),
+    ])
+    .unwrap();
+    let query = ResponseQuery::new(ResponseFunctional::MeanCurve {
+        outcome: VariableId::from_raw(1),
+        treatment: ContinuousDomain::new(
+            VariableId::from_raw(0),
+            GridSpec::Values(vec![-0.5, 0.0, 0.5].into()),
+        ),
+    })
+    .with_observation(
+        ObservationSpec::Selected {
+            latent: VariableId::from_raw(1),
+            observed: VariableId::from_raw(1),
+            indicator: VariableId::from_raw(3),
+        },
+        [ObservationAssumption::OutcomeIndependentGiven(Arc::from([
+            VariableId::from_raw(0),
+            VariableId::from_raw(2),
+        ]))],
+    );
+    let options = ObservationEstimatorOptions::default();
+    let ctx = ExecutionContext::for_tests(3);
+    let direct = ObservationMechanismEstimator::new(options)
+        .adjusted_outcome_kernel(&data, &query, None)
+        .unwrap();
+    let compiled = Study::compile_observation_adjusted_outcome(&data, &query, None, options, &ctx)
+        .unwrap()
+        .adjust(&ctx)
+        .unwrap();
+    let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    assert_eq!(bits(&compiled.values), bits(&direct.values));
+    assert_eq!(bits(&compiled.weights), bits(&direct.weights));
+    assert_eq!(compiled.method, direct.method);
+    // The declaration is part of the program: another correction is another program.
+    let other = ObservationEstimatorOptions {
+        selected_correction: antecedent_estimate::SelectedOutcomeCorrection::Ipw,
+        ..options
+    };
+    let again =
+        Study::compile_observation_adjusted_outcome(&data, &query, None, other, &ctx).unwrap();
+    let first =
+        Study::compile_observation_adjusted_outcome(&data, &query, None, options, &ctx).unwrap();
+    assert_ne!(first.lowered().identity(), again.lowered().identity());
+}

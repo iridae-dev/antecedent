@@ -100,10 +100,36 @@ def test_the_atc_construction_is_the_control_population_interval():
 
 
 def test_a_construction_the_estimator_does_not_form_is_refused():
-    with pytest.raises(CausalValueError, match="route_not_supported"):
-        DML(interval_construction="population_score")
-    with pytest.raises(CausalValueError, match="route_not_supported"):
-        PropensityWeighting(interval_construction="population_linear")
+    with pytest.raises(CausalValueError, match="does not form the interval construction"):
+        _run(DML(interval_construction="population_score"))
+    with pytest.raises(CausalValueError, match="does not form the interval construction"):
+        _run(PropensityWeighting(interval_construction="population_linear"))
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda level: Aipw(
+            bootstrap=0, interval_construction="population_linear", interval_level=level
+        ),
+        lambda level: DML(interval_construction="population_linear", interval_level=level),
+        lambda level: DRLearner(interval_construction="population_linear", interval_level=level),
+    ],
+    ids=["aipw", "dml", "dr_learner"],
+)
+def test_a_declared_level_is_published_and_a_lower_level_is_narrower(make):
+    wide = _run(make(0.95)).estimate.published_interval
+    narrow = _run(make(0.9)).estimate.published_interval
+    assert wide is not None
+    assert narrow is not None
+    assert wide.level == pytest.approx(0.95)
+    assert narrow.level == pytest.approx(0.9)
+    assert narrow.upper - narrow.lower < wide.upper - wide.lower
+
+
+def test_an_invalid_declared_level_is_refused():
+    with pytest.raises(CausalValueError):
+        _run(Aipw(bootstrap=0, interval_construction="population_linear", interval_level=1.5))
 
 
 def _discrete_survey(n: int = 900, seed: int = 3) -> dict[str, np.ndarray]:
@@ -140,3 +166,27 @@ def test_pointwise_profiles_are_published_with_the_dr_learner_estimate():
     assert row.standard_error > 0
     assert row.control_count > 0
     assert row.treated_count > 0
+
+
+def test_the_declared_level_applies_to_the_pointwise_profiles():
+    data = _discrete_survey()
+    shared = sorted(set(data["z"][data["t"] == 1.0]) & set(data["z"][data["t"] == 0.0]))
+    value = shared[0]
+
+    def row(level):
+        result = _run_data(data, DRLearner(pointwise_profiles=[[value]], interval_level=level))
+        return result.estimate.pointwise_profiles[0]
+
+    wide = row(0.95)
+    narrow = row(0.9)
+    assert wide.level == pytest.approx(0.95)
+    assert narrow.level == pytest.approx(0.9)
+    assert wide.lower == pytest.approx(wide.lower_95)
+    assert narrow.upper - narrow.lower < wide.upper - wide.lower
+    assert narrow.lower_95 == pytest.approx(wide.lower_95)
+
+
+def _run_data(data, estimator):
+    return require_success(
+        ant.analyze(data, graph=EDGES, query=QUERY, estimator=estimator, **ONE_SHOT)
+    )

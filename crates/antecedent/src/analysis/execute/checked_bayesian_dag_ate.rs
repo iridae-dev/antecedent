@@ -436,7 +436,7 @@ impl CheckedBayesianDagAteExecution {
             predictive_checks.push(prior_rep);
             let posterior_rep = PosteriorPredictiveCheck::for_estimator_kernel(fitter, ctx)
                 .with_n_sims(sims)
-                .check_with_context(prepared, &posterior, ctx)
+                .check_with_context_kernel(prepared, &posterior, ctx)
                 .map_err(CausalError::from)?;
             refutations.push(posterior_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(posterior_rep);

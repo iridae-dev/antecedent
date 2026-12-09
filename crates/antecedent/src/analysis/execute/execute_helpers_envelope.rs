@@ -1319,7 +1319,7 @@ pub(super) fn run_envelope_bayesian_full_validation(
                 .map_err(CausalError::from)?
         } else {
             post_check
-                .check_with_context(&atom.prep, &atom.posterior, ctx)
+                .check_with_context_kernel(&atom.prep, &atom.posterior, ctx)
                 .map_err(CausalError::from)?
         };
         prior_items.push((atom.weight, prior_rep));

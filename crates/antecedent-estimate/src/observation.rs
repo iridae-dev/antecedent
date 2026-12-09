@@ -426,7 +426,21 @@ impl ObservationMechanismEstimator {
     ///
     /// Unsupported mechanism/assumption combinations, malformed columns, positivity failure,
     /// or nuisance-model failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticResponseDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn adjusted_outcome(
+        &self,
+        data: &TabularData,
+        query: &ResponseQuery,
+        delayed_entry: Option<VariableId>,
+    ) -> Result<ObservationAdjustedOutcome, EstimationError> {
+        self.adjusted_outcome_kernel(data, query, delayed_entry)
+    }
+
+    #[doc(hidden)]
+    pub fn adjusted_outcome_kernel(
         &self,
         data: &TabularData,
         query: &ResponseQuery,
@@ -621,7 +635,7 @@ impl ObservationMechanismEstimator {
                 "simultaneous bands are unavailable for observation-adjusted response curves",
             ));
         }
-        let adjusted = self.adjusted_outcome(data, query, delayed_entry)?;
+        let adjusted = self.adjusted_outcome_kernel(data, query, delayed_entry)?;
         let censoring_diagnostics = adjusted.censoring_diagnostics();
         let adjusted_data =
             data.with_replaced_float(outcome, adjusted.values).map_err(EstimationError::from)?;
@@ -1896,7 +1910,8 @@ mod tests {
                 selected_correction: correction,
                 ..ObservationEstimatorOptions::default()
             });
-            let err = undeclared.adjusted_outcome(&data, &selected_query(), None).unwrap_err();
+            let err =
+                undeclared.adjusted_outcome_kernel(&data, &selected_query(), None).unwrap_err();
             assert_eq!(err.reason_code(), Some("positivity_violated"), "{correction:?}: {err}");
 
             let declared = ObservationMechanismEstimator::new(ObservationEstimatorOptions {
@@ -1904,7 +1919,8 @@ mod tests {
                 observation_probability_floor: Some(0.01),
                 ..ObservationEstimatorOptions::default()
             });
-            let adjusted = declared.adjusted_outcome(&data, &selected_query(), None).unwrap();
+            let adjusted =
+                declared.adjusted_outcome_kernel(&data, &selected_query(), None).unwrap();
             for (&weight, &seen) in adjusted.weights.iter().zip(&r) {
                 if seen == 1.0 {
                     assert!(weight.is_finite() && weight <= 1.0 / 0.01 + 1e-9, "{weight}");
@@ -1922,7 +1938,7 @@ mod tests {
         let (x, r, y) = selection_biased_sample(n);
         let data = selected_table(&x, &y, &r);
         let estimator = ObservationMechanismEstimator::default();
-        let adjusted = estimator.adjusted_outcome(&data, &selected_query(), None).unwrap();
+        let adjusted = estimator.adjusted_outcome_kernel(&data, &selected_query(), None).unwrap();
         assert_eq!(adjusted.method.as_ref(), "observation.selected.crossfit_logistic_aipw.v1");
 
         let folds = estimator.options.crossfit_folds;
@@ -1961,7 +1977,7 @@ mod tests {
         let (x, r, y) = selection_biased_sample(n);
         let data = selected_table(&x, &y, &r);
         let adjusted = ObservationMechanismEstimator::default()
-            .adjusted_outcome(&data, &selected_query(), None)
+            .adjusted_outcome_kernel(&data, &selected_query(), None)
             .unwrap();
 
         let truth = x.iter().map(|&x| 2.0 + 3.0 * x).sum::<f64>() / n as f64;
@@ -1996,7 +2012,7 @@ mod tests {
             .collect();
         let data = selected_table(&x, &y, &r);
         let error = ObservationMechanismEstimator::default()
-            .adjusted_outcome(&data, &selected_query(), None)
+            .adjusted_outcome_kernel(&data, &selected_query(), None)
             .unwrap_err();
         assert!(error.to_string().contains("cross-fitting fold"), "got {error}");
     }
@@ -2026,8 +2042,9 @@ mod tests {
             },
             [ObservationAssumption::OutcomeIndependentGiven(Arc::from([VariableId::from_raw(3)]))],
         );
-        let adjusted =
-            ObservationMechanismEstimator::default().adjusted_outcome(&data, &query, None).unwrap();
+        let adjusted = ObservationMechanismEstimator::default()
+            .adjusted_outcome_kernel(&data, &query, None)
+            .unwrap();
         assert!(
             adjusted.values.iter().zip(&x).all(|(&got, &x)| (got - (2.0 + 3.0 * x)).abs() < 1e-8)
         );
@@ -2251,7 +2268,7 @@ mod tests {
                 [ObservationAssumption::IndependentGiven(Arc::from([VariableId::from_raw(0)]))],
             );
         let error = ObservationMechanismEstimator::default()
-            .adjusted_outcome(&data, &query, None)
+            .adjusted_outcome_kernel(&data, &query, None)
             .unwrap_err();
         assert!(error.to_string().contains("Cox"), "{error}");
     }
@@ -2323,8 +2340,9 @@ mod tests {
                 [ObservationAssumption::IndependentGiven(Arc::from([]))],
             );
         let estimator = ObservationMechanismEstimator::default();
-        let selected_adjusted = estimator.adjusted_outcome(&data, &selected_query, None).unwrap();
-        let right_adjusted = estimator.adjusted_outcome(&data, &right_query, None).unwrap();
+        let selected_adjusted =
+            estimator.adjusted_outcome_kernel(&data, &selected_query, None).unwrap();
+        let right_adjusted = estimator.adjusted_outcome_kernel(&data, &right_query, None).unwrap();
         assert_eq!(selected_adjusted.values.as_ref(), values);
         assert_eq!(right_adjusted.values.as_ref(), values);
         assert_eq!(selected_adjusted.weights, vec![1.0; 4]);

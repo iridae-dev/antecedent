@@ -56,6 +56,21 @@ impl IntervalConstruction {
         .find(|construction| construction.name() == name)
     }
 
+    /// Whether the estimator named `estimator` (`aipw`, `dml`, `dr.learner` or
+    /// `propensity.weighting`) forms this construction. `Default` is formed by every estimator;
+    /// a fit under a construction its estimator does not form refuses.
+    #[must_use]
+    pub fn is_formed_by(self, estimator: &str) -> bool {
+        match self {
+            Self::Default => true,
+            Self::PopulationLinear => matches!(estimator, "aipw" | "dml" | "dr.learner"),
+            Self::PopulationLinearAtc => estimator == "aipw",
+            Self::PopulationScore | Self::PopulationLinearScore => {
+                estimator == "propensity.weighting"
+            }
+        }
+    }
+
     /// What the construction assumes, as the published statement.
     #[must_use]
     pub const fn statement(self) -> &'static str {

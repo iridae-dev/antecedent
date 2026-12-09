@@ -4,7 +4,7 @@
 //! validation-split design) are everything the selection reads besides the rows. Compiling
 //! them binds their digest into a six-layer program under the `GcmMechanismSelection` route.
 //! Running passes the support gate of the route's unit and then selects and fits each node's
-//! mechanism with `MechanismRegistry::assign_and_fit_with_in` under the caller's execution
+//! mechanism with `MechanismRegistry::assign_and_fit_with_in_kernel` under the caller's execution
 //! context, the call the direct entry makes, so the fitted model and the selection record are
 //! the direct path's.
 //!

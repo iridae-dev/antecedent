@@ -738,7 +738,7 @@ fn mechanism_predictive_checks(
             .check_with_prior_kernel(prep, &prior, ctx)
             .map_err(CausalError::from)?;
         let posterior_check = PosteriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
-            .check_with_context(prep, post, ctx)
+            .check_with_context_kernel(prep, post, ctx)
             .map_err(CausalError::from)?;
         for report in [prior_check, posterior_check] {
             let mut refutation = report.to_refutation_report(effect_ate, 0.05);
