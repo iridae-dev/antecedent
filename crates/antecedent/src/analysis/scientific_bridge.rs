@@ -1223,7 +1223,6 @@ mod question_tests {
     }
 
     fn claim(value: f64) -> ClaimEnvelope {
-        let slot = || SlotAvailability::unavailable("fixture");
         ClaimEnvelope::new(
             digest(1),
             antecedent_core::ContractIdentities::new(
@@ -1238,7 +1237,12 @@ mod question_tests {
             ClaimKind::Point,
             Some(value),
             Some(Arc::from("probability")),
-            ReasoningView::new(slot(), slot(), slot(), slot()),
+            ReasoningView::new(
+                SlotAvailability::unavailable("fixture"),
+                SlotAvailability::unavailable("fixture"),
+                SlotAvailability::unavailable("fixture"),
+                SlotAvailability::unavailable("fixture"),
+            ),
             ClaimDomains::new(
                 DomainStatus::Identified,
                 DomainStatus::Supported,

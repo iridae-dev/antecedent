@@ -310,7 +310,7 @@ fn declare_study_candidate(names: Vec<String>, candidate_json: &str) -> PyResult
     let mut candidates = parse_candidates(&names, &format!("[{candidate_json}]"))?;
     let candidate = candidates.pop().ok_or_else(|| crate::value_err("no candidate declared"))?;
     let (id, offers) =
-        antecedent::design::declare_study_candidate(&candidate).map_err(|error| {
+        antecedent::design::declare_study_candidate(&candidate, &crate::transport_common::execution_context(0, None, None)).map_err(|error| {
             crate::refusal(error.code, format!("{}: {}", error.detail, error.message))
         })?;
     let offers: Vec<serde_json::Value> = offers

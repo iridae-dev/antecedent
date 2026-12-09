@@ -481,10 +481,11 @@ fn enter_family_in(
 /// Identity of a table an entry reads: its typed contents, validity, mask and weights, and its
 /// schema. For a declared input that must bind the data a result was computed from.
 pub(crate) fn table_identity(data: &antecedent_data::TabularData) -> [u8; 32] {
+    use antecedent_data::TableView;
     let storage = data.storage();
     let mut writer = antecedent_core::CanonicalWriter::new("antecedent.supplied_terminal.table.v1");
     writer.bytes(&storage.content_digest());
-    writer.bytes(&antecedent_data::source::schema_digest(storage.schema()));
+    writer.bytes(&antecedent_data::source::schema_digest(data.schema()));
     writer.finish()
 }
 

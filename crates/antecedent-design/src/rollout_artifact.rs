@@ -245,7 +245,7 @@ impl RolloutArtifact {
 
     fn diagnostic_evidence_in(
         &self,
-        reader: Reader<'_>,
+        reader: Reader,
     ) -> Result<Option<crate::source_evidence::SourceEvidence>, IoError> {
         if self.source_evidence.is_empty() {
             return Ok(None);
@@ -358,7 +358,7 @@ impl RolloutArtifact {
         self.verify_in(expected, Reader::within(ctx))
     }
 
-    fn verify_in(&self, expected: &RolloutExpectation, reader: Reader<'_>) -> Result<(), IoError> {
+    fn verify_in(&self, expected: &RolloutExpectation, reader: Reader) -> Result<(), IoError> {
         self.diagnostic_evidence_in(reader)?;
         if self.version != 1 || self.digest != self.recomputed_digest()? {
             return Err(refused(antecedent_core::reason_details::rollout::IDENTITY_MISMATCH));
@@ -473,7 +473,7 @@ impl RolloutArtifact {
 
     fn provenance_chain_in(
         &self,
-        reader: Reader<'_>,
+        reader: Reader,
     ) -> Result<antecedent_contract::ProvenanceChain, IoError> {
         use antecedent_contract::{CompositionLink, CompositionStage, ProvenanceChain};
         self.verify_in(&self.binding, reader)?;

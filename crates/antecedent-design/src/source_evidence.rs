@@ -103,7 +103,7 @@ impl SourceEvidence {
             .ok_or_else(|| {
                 invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED)
             })?;
-        if usize::try_from(logical_bytes).is_none_or(|logical| logical > max) {
+        if usize::try_from(logical_bytes).ok().is_none_or(|logical| logical > max) {
             return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
         }
         let original = replay_analysis_result(bytes).map_err(|_| {

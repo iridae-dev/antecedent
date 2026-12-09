@@ -1776,10 +1776,7 @@ pub mod rollout_artifact {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::RolloutStateConsumption,
             "rollout_artifact::consume",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.design.rollout_artifact.consume.v1",
-                &[&bytes, expected],
-            ),
+            consume_question(bytes, expected),
         )
         .map_err(refused)?;
         publication

@@ -22,7 +22,7 @@ use antecedent_identify::{
 use antecedent_io::IoError;
 use antecedent_io::admg_conditional_transport_artifact::{
     AdmgConditionalArtifactInput, AdmgConditionalArtifactWire, AdmgConditionalConsumeLimits,
-    AdmgConditionalObstructionWire, admg_conditional_identification_error,
+    AdmgConditionalObstructionWire, AdmgConditionalQueryWire, admg_conditional_identification_error,
 };
 
 /// The requests of an exact transport route, in order: each assignment's bindings sorted by

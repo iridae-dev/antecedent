@@ -86,12 +86,6 @@ struct OwnedSynthesis {
     provider_id: String,
 }
 
-impl Canonical for SourceId {
-    fn encode(&self, out: &mut CanonicalWriter) {
-        self.digest().encode(out);
-    }
-}
-
 impl Canonical for TransportedContribution {
     fn encode(&self, out: &mut CanonicalWriter) {
         self.source.encode(out);
