@@ -67,6 +67,22 @@ def test_an_opaque_invariant_without_bodies_is_not_resumable() -> None:
     assert reopened.estimate is None
 
 
+def test_a_retained_container_identity_binds_the_stored_bytes() -> None:
+    from antecedent.artifacts import artifact_identity
+
+    saved = compiled_study.write(b"opaque", ())
+    retained = artifact_identity(saved.data)
+    reopened = compiled_study.open_study(
+        saved.data, saved.expected_identity, retained_identity=retained
+    )
+    assert not reopened.resumable
+    # Another container identity refuses these bytes although the invariant identity matches.
+    with pytest.raises(Exception, match="identity"):
+        compiled_study.open_study(
+            saved.data, saved.expected_identity, retained_identity=artifact_identity(b"other")
+        )
+
+
 def test_exact_fit_keeps_its_point_claim_on_load_and_resume() -> None:
     outcome = ant.analyze(
         {"a": [0.0, 0.0, 1.0, 1.0], "y": [0.0, 0.0, 2.0, 2.0]},

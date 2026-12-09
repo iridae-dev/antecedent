@@ -1033,6 +1033,10 @@ def _history_match_from_raw(raw: Any) -> PeriodHistoryMatchEstimate | None:
         interval_upper=section.interval_upper,
         supported=bool(section.supported),
         support_status="supported" if section.supported else "unsupported_uncalibrated",
+        query_variances=tuple(section.query_variances),
+        donor_variances=tuple(section.donor_variances),
+        pair_periods=tuple(section.pair_periods),
+        serial_bandwidth=int(section.serial_bandwidth),
     )
 
 
@@ -1624,6 +1628,7 @@ def _wrap_ate(
             se_bootstrap=sec_estimate.se_bootstrap,
             estimator_id=sec_estimate.estimator_id,
             method=sec_estimate.method,
+            uncertainty_withheld_reason=getattr(sec_estimate, "uncertainty_withheld_reason", None),
             overlap_ess=sec_estimate.overlap_ess,
             overlap_propensity_min=sec_estimate.overlap_propensity_min,
             overlap_excluded_fraction=getattr(sec_estimate, "overlap_excluded_fraction", None),
@@ -1735,6 +1740,7 @@ def _wrap_ate(
             {"code": code, "detail": detail, "missing": tuple(missing)}
             for code, detail, missing in getattr(raw, "would_refuse", ())
         ),
+        statement_units=tuple(getattr(raw, "statement_units", ())),
         structural_weight_basis=getattr(raw, "structural_weight_basis", None),
         structural_identified_mass=getattr(raw, "structural_identified_mass", None),
         structural_unidentified_mass=getattr(raw, "structural_unidentified_mass", None),

@@ -339,6 +339,10 @@ def test_period_history_match_matches_the_brute_force_reference(caliper: float |
     assert list(fit.matched_donors) == donors
     assert fit.contrast == pytest.approx(tau, abs=1e-12)
     assert fit.standard_error == pytest.approx(se, abs=1e-12)
+    # The per-pair record the standard error is built from is read back, one entry per pair.
+    assert len(fit.query_variances) == len(fit.donor_variances) == len(queries)
+    assert len(fit.pair_periods) == len(queries)
+    assert fit.serial_bandwidth >= 0
     assert fit.supported is False
     assert (
         fit.uncertainty
@@ -358,6 +362,7 @@ def test_period_history_match_matches_the_brute_force_reference(caliper: float |
     assert wide is not None and wide.supported is True and wide.support_status == "supported"
     assert wide.interval_lower is not None and wide.interval_upper is not None
     assert wide.interval_lower < wide.contrast < wide.interval_upper
+    assert wide.serial_bandwidth >= 0 and len(wide.pair_periods) == len(wide.matched_queries)
 
 
 def _period_panel(periods: int, per_period: int) -> dict[str, np.ndarray]:

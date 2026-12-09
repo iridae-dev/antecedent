@@ -24,8 +24,10 @@ from antecedent.discovery import (
     GES,
     PC,
     PCMCI,
+    NOTEARS,
     RFCI,
     BackgroundKnowledge,
+    LiNGAM,
     Link,
     PCMCIPlus,
 )
@@ -54,6 +56,15 @@ def marks(result, x: str, y: str) -> tuple[str, str] | None:
 
 def refused(error: pytest.ExceptionInfo[CausalUnsupportedError], code: str) -> None:
     assert error.value.reason_code == code, error.value
+
+
+def non_gaussian_chain(seed: int = 7) -> dict[str, np.ndarray]:
+    """``a -> b -> c`` with uniform (non-Gaussian) errors, which LiNGAM and NOTEARS read."""
+    rng = np.random.default_rng(seed)
+    a = rng.uniform(-1.0, 1.0, size=N)
+    b = 0.9 * a + 0.5 * rng.uniform(-1.0, 1.0, size=N)
+    c = 0.9 * b + 0.5 * rng.uniform(-1.0, 1.0, size=N)
+    return {"a": a, "b": b, "c": c}
 
 
 # -- the statements orient what the data leave undirected ------------------------------------
@@ -411,3 +422,36 @@ def test_pcmci_plus_orients_a_contemporaneous_edge_from_knowledge() -> None:
     with pytest.raises(CausalUnsupportedError) as error:
         PCMCIPlus(max_lag=1, fdr=False, knowledge=clash).run(table, execution=Execution(seed=1))
     refused(error, "invalid_argument")
+
+
+@pytest.mark.parametrize("algorithm", [LiNGAM, NOTEARS])
+def test_dag_searches_enforce_forbidden_and_required_links(algorithm) -> None:
+    data = non_gaussian_chain()
+    free = algorithm().run(data)
+    assert free.background_knowledge is None
+    assert marks(free, "a", "b") == ("tail", "arrow")
+
+    # A forbidden direction is not a candidate edge; the search cannot return it.
+    forbidden = BackgroundKnowledge(forbidden=(Link("a", "b"),))
+    result = algorithm(knowledge=forbidden).run(data)
+    assert marks(result, "a", "b") != ("tail", "arrow")
+    assert result.background_knowledge is not None
+
+    # A required link is kept in the returned DAG.
+    required = BackgroundKnowledge(required=(Link("a", "c"),))
+    result = algorithm(knowledge=required).run(data)
+    assert marks(result, "a", "c") == ("tail", "arrow")
+
+
+@pytest.mark.parametrize("algorithm", [LiNGAM, NOTEARS])
+def test_dag_search_knowledge_reaches_the_wire_and_the_stability_search(algorithm) -> None:
+    from antecedent.discovery import BootstrapStability
+
+    knowledge = BackgroundKnowledge(forbidden=(Link("a", "b"),))
+    base = algorithm(knowledge=knowledge)
+    assert base._wire()["background_knowledge"] == knowledge.as_dict()
+    assert "background_knowledge" not in algorithm()._wire()
+    table = BootstrapStability(base=base, replicates=4).run(
+        non_gaussian_chain(), execution=Execution(seed=3)
+    )
+    assert table is not None

@@ -277,8 +277,8 @@ pub(crate) fn provenance_map(
         out.insert("pooling_method".to_owned(), pooling.method.to_string());
         out.insert("pooled_imputations".to_owned(), pooling.imputations.to_string());
         out.insert("pooling_source".to_owned(), pooling.source.to_string());
-        out.insert("statement".to_owned(), provenance.statement());
     }
+    out.insert("statement".to_owned(), provenance.statement());
     out.insert("digest".to_owned(), hex(&provenance.digest()));
     out
 }

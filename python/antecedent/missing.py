@@ -497,6 +497,13 @@ class CompiledGraphImputationResult:
     unidentified_by_table: tuple[float, ...]
     _handle: Any = field(repr=False, compare=False)
 
+    @property
+    def measurement(self) -> Any:
+        """What the measurement records say about this result's published products."""
+        from .measurement import Measurement
+
+        return Measurement.from_json(self._handle.measurement_json())
+
     def measured(self) -> MeasuredInference:
         """The calibrated report of this execution's original source.
 

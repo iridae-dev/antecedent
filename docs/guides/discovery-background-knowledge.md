@@ -109,8 +109,7 @@ Notes on reading the table.
   before the majority collider rule. A collider that disagrees is reported as an orientation
   conflict. It does not override them. A pair with only one direction forbidden is kept as an
   edge. The usual both-directions-must-survive rule would otherwise discard it.
-* **LiNGAM and NOTEARS.** These two are Rust only. The Python classes take no `knowledge=`.
-  Both return a DAG. Both enforce every statement exactly. A forbidden direction is excluded
+* **LiNGAM and NOTEARS.** Both take `knowledge=` and return a DAG. Both enforce every statement exactly. A forbidden direction is excluded
   from the candidate edges. A later tier is excluded from the candidate edges. A required link
   is kept. `max_parents` caps each variable's parents. Required links are exempt in LiNGAM.
   They are re-added in NOTEARS. They run the same checks as GES. They record the digest in

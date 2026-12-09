@@ -1931,13 +1931,84 @@ def consume(
     return RepairResult(stage)
 
 
+@dataclass(frozen=True, slots=True)
+class EvidenceOffer:
+    """What a declared study could deliver, as far as an obligation can screen it.
+
+    One law over ``measured`` in ``population`` under the hard ``interventions``, already
+    conditioned on ``conditioned_on``; ``joint`` is ``False`` for separate marginals.
+    ``additional_samples`` is the rows the study would add, when it declares a sample size.
+    ``quantities`` carries any declared measurement semantics, never inferred.
+    """
+
+    population: str
+    interventions: tuple[str, ...]
+    conditioned_on: tuple[str, ...]
+    measured: tuple[str, ...]
+    joint: bool
+    additional_samples: int | None
+    quantities: Mapping[str, ScientificQuantity] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class DeclaredStudyCandidate:
+    """A checked study candidate: its semantic id and the evidence it offers.
+
+    ``id`` (``sc1:<digest>``) is a digest of the canonical content, so reordering variables,
+    levels, notes or expected evidence never changes it and the label is not part of it. A
+    proposed regime stays proposed and never becomes available evidence.
+    """
+
+    id: str
+    offers: tuple[EvidenceOffer, ...]
+
+
+def declare_study_candidate(
+    candidate: StudyCandidate, *, variables: Sequence[str]
+) -> DeclaredStudyCandidate:
+    """Check a durable study declaration and return its semantic id and offered evidence.
+
+    ``variables`` is the variable order the declaration is made under: the id digests variable
+    identities, so the same study declared under another order is another id. Every variable
+    the candidate names must be among them. A candidate that declares no unit, timing or cost
+    semantics, claims a joint law it cannot observe, or names an unknown variable is refused
+    with ``study_candidate.wrong_contract``.
+    """
+    if not isinstance(candidate, StudyCandidate):
+        raise CausalTypeError("candidate must be a StudyCandidate")
+    order = _names(variables, "variables")
+    identity, offers = _call(
+        _native.declare_study_candidate, list(order), json.dumps(candidate._wire())
+    )
+    return DeclaredStudyCandidate(
+        id=identity,
+        offers=tuple(
+            EvidenceOffer(
+                population=offer["population"],
+                interventions=tuple(offer["interventions"]),
+                conditioned_on=tuple(offer["conditioned_on"]),
+                measured=tuple(offer["measured"]),
+                joint=bool(offer["joint"]),
+                additional_samples=offer["additional_samples"],
+                quantities={
+                    name: ScientificQuantity._from_wire(wire)
+                    for name, wire in offer["quantities"].items()
+                },
+            )
+            for offer in json.loads(offers)
+        ),
+    )
+
+
 __all__ = [
     "ArrivalRequirement",
     "BackdoorContract",
     "CandidateGeneration",
     "CandidateOutcome",
+    "DeclaredStudyCandidate",
     "Derivation",
     "EvidenceObligation",
+    "EvidenceOffer",
     "ExpectedEvidence",
     "FailureContract",
     "FrontDoorContract",
@@ -1964,6 +2035,7 @@ __all__ = [
     "UnresolvedAssumption",
     "candidate_templates",
     "consume",
+    "declare_study_candidate",
     "generate_candidates",
     "obligations",
     "repair",

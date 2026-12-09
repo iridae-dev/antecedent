@@ -446,6 +446,7 @@ impl PreparedMultiSourceZTransportStage {
         payload["scope"] = SCOPE.into();
         payload["seed"] = next_seed.into();
         payload["interval"] = uncertainty_json(result.uncertainty(), names);
+        payload["measurement"] = crate::measurement_api::measurement_value(&result.measurement());
         self.seed = next_seed;
         self.last = Some(result);
         Ok(payload.to_string())
@@ -670,6 +671,9 @@ fn consume_multi_source_z_transport_artifact(
         // Bookkeeping was re-derived from the laws and catalog; the stored seed
         // (none while the interval route is not supported) is reported as stored.
         payload["interval"] = uncertainty_json(&consumed.wire.uncertainty, &names);
+        // A consumed artifact has no publisher, so it is decided under no evidence unit.
+        payload["measurement"] =
+            crate::measurement_api::measurement_value(&antecedent::Measurement::without_unit());
         Ok(payload.to_string())
     })
 }

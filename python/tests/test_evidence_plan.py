@@ -114,6 +114,34 @@ def test_assumptions_are_returned_unmatched_and_the_instrument_route_proposes_tw
     assert all(u.kind == "establish_assumption" for u in generation.unmatched)
 
 
+# -- declaring a candidate ------------------------------------------------------------------
+
+
+def test_a_declared_candidate_has_an_order_independent_id_and_offers_its_own_law():
+    variables = ["t", "y", "z"]
+    declared = repair.declare_study_candidate(
+        obs("a", ["t", "y", "z"], 3, n=5), variables=variables
+    )
+    assert declared.id.startswith("sc1:")
+    (offer,) = declared.offers
+    assert offer.population == "study" and offer.joint
+    assert set(offer.measured) == {"t", "y", "z"} and offer.interventions == ()
+    assert offer.additional_samples == 5
+    # The label is not part of the identity; the order the variables are listed in is not either.
+    relabeled = repair.declare_study_candidate(
+        obs("b", ["z", "y", "t"], 3, n=5), variables=variables
+    )
+    assert relabeled.id == declared.id
+    # More rows is another study.
+    larger = repair.declare_study_candidate(obs("a", ["t", "y", "z"], 3, n=6), variables=variables)
+    assert larger.id != declared.id
+
+
+def test_a_candidate_naming_an_unknown_variable_is_refused():
+    with pytest.raises((CausalUnsupportedError, CausalValueError)):
+        repair.declare_study_candidate(obs("a", ["t", "q"], 3), variables=["t", "y"])
+
+
 # -- verification and ordering ----------------------------------------------------------------
 
 

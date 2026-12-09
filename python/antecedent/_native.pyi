@@ -519,6 +519,7 @@ class AteAnalysisResult:
     performance_evidence: str
     performance_assays: dict[str, str]
     measurement_json: str
+    statement_units: list[str]
     would_refuse: list[tuple[str, str, list[str]]]
     def multi_arm_means_json(
         self, population: str, units_json: str, regimes_json: str
@@ -888,8 +889,12 @@ class HistoryMatchSection:
     matched_donors: list[int]
     differences: list[float]
     pair_weights: list[float]
+    query_variances: list[float]
+    donor_variances: list[float]
     unmatched_treated: list[int]
     periods_matched: int
+    pair_periods: list[int]
+    serial_bandwidth: int
     serial_standard_error: float | None
     interval_lower: float | None
     interval_upper: float | None
@@ -1173,6 +1178,7 @@ class EstimateSection:
     ate: float | None
     se_analytic: float
     se_bootstrap: float | None
+    uncertainty_withheld_reason: str | None
     estimator_id: str
     method: str
     overlap_ess: float | None
@@ -4126,6 +4132,7 @@ def discover_lingam(
     max_cond_size: int = 8,
     threads: int | None = None,
     cancel: CancellationToken | None = None,
+    background_knowledge: str | None = None,
 ) -> PcmciDiscoveryResult: ...
 def discover_notears(
     names: list[str],
@@ -4139,6 +4146,7 @@ def discover_notears(
     threads: int | None = None,
     cancel: CancellationToken | None = None,
     missing: str | None = None,
+    background_knowledge: str | None = None,
 ) -> PcmciDiscoveryResult: ...
 def discover_fci(
     names: list[str],
@@ -6872,6 +6880,7 @@ def open_compiled_study(
     resolved_uris: Sequence[str] | None = None,
     resolved_bodies: Sequence[bytes] | None = None,
     caller_supplied: bool = False,
+    retained_container_identity: str | None = None,
 ) -> tuple[str, bytes, list[str], list[bytes]]: ...
 def replay_study_plan(
     artifact: bytes,
@@ -6905,6 +6914,7 @@ class RepairStage:
     def report(self) -> dict[str, Any]: ...
     def export(self) -> bytes: ...
 
+def declare_study_candidate(names: list[str], candidate_json: str) -> tuple[str, str]: ...
 def repair_transport_contract(
     graph: Admg,
     selections: list[str],
@@ -14049,10 +14059,12 @@ class CompiledGraphImputationHandle:
     def export(self) -> tuple[list[int], list[int], list[int], list[int]]: ...
     def measured_interval(self) -> NativeMeasuredInference: ...
     def interval(self) -> NativeMeasuredInference: ...
+    def measurement_json(self) -> str: ...
 
 class ConsumedGraphImputationHandle:
     def measured_interval(self) -> NativeMeasuredInference: ...
     def interval(self) -> NativeMeasuredInference: ...
+    def measurement_json(self) -> str: ...
 
 def consume_compiled_graph_imputation(
     bytes: list[int], program: list[int], source: list[int], receipt: list[int], seed: int

@@ -364,7 +364,7 @@ fn discover_bootstrap_stability(
     if !temporal && unit_lengths.is_some() {
         return Err(crate::value_err("unit_lengths applies to the temporal searches only"));
     }
-    let takes_knowledge = !matches!(base, "direct_lingam" | "notears" | "lpcmci");
+    let takes_knowledge = base != "lpcmci";
     if !takes_knowledge && background_knowledge.is_some() {
         return Err(crate::value_err(format!(
             "{base} takes no background knowledge; remove background_knowledge"

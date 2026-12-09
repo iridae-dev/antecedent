@@ -37,7 +37,7 @@ Each scenario is decided by the classical catalog sID route with that route's sc
 - A structural envelope: the minimum and maximum of the target response over the scenarios that identified, naming the scenarios that attain them. It is not a confidence interval or a sharp bound and says nothing about scenarios that did not identify.
 - With declared weights, a report that never renormalizes over the identified scenarios; the other scenarios' weights and the undeclared residual stay unaccounted mass.
 - Points from supplied exact laws or from empirical plug-in tables fitted once from `StatisticalTransportData`. Never an interval (the bootstrap is fixed at zero replicates).
-- Bounded by one shared search budget (`max_steps`, `max_depth`, `memory_bytes`, `cancel`). A 65th scenario refuses with `route_not_supported` (`scenarios.count`).
+- Bounded by one shared search budget (`max_steps`, `max_depth`, `memory_bytes`, `cancel`). The scenario count has no bound of its own: each scenario is charged to that budget, which stops with a receipt of the scenarios left unevaluated.
 
 **What it is not.** Not an equivalence-class solver. A `Cpdag` or `Pag` refuses with `scenarios.equivalence_class_input`. Use [discovered-structure transport](discovered-structure-transport.md). Not cross-scenario inference. `aggregate_interval()` always refuses with `scenario_aggregate_not_supported`.
 

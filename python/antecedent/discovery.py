@@ -1087,7 +1087,7 @@ class LiNGAM:
 
     Assumes a linear acyclic model with independent non-Gaussian errors and no unmeasured
     common cause; under those assumptions the causal order, and so every edge direction, is
-    identified. Takes no background knowledge.
+    identified.
 
     Fields:
 
@@ -1095,23 +1095,29 @@ class LiNGAM:
       ``|beta| * sd(parent) / sd(child)`` falls below this are pruned. Default ``0.05``.
     * ``max_cond_size`` -- the conditioning cap of the shared discovery constraints. Default
       ``8``.
+    * ``knowledge`` -- a :class:`BackgroundKnowledge` of required and forbidden links, tiers and a
+      parent limit; a statement the algorithm cannot honour is refused. Default ``None``.
     """
 
     prune_threshold: float = 0.05
     max_cond_size: int = 8
+    knowledge: BackgroundKnowledge | None = None
     kind: Literal["lingam"] = "lingam"
 
     algorithm_id: ClassVar[str] = "lingam"
 
     def _wire(self) -> dict[str, Any]:
-        return {
-            "algorithm": "lingam",
-            "prune_threshold": self.prune_threshold,
-            "max_cond_size": self.max_cond_size,
-            "alpha": 0.05,
-            "fdr": True,
-            "ci": "parcorr",
-        }
+        return _wire_knowledge(
+            {
+                "algorithm": "lingam",
+                "prune_threshold": self.prune_threshold,
+                "max_cond_size": self.max_cond_size,
+                "alpha": 0.05,
+                "fdr": True,
+                "ci": "parcorr",
+            },
+            self.knowledge,
+        )
 
     def run(self, data: Any, *, execution: Execution | None = None) -> DiscoveryResult:
         """Run the search once on a table and return the raw result, without review.
@@ -1122,14 +1128,16 @@ class LiNGAM:
         instead.
         """
         names, cols = coerce_data(data)
-        return _run_native(
-            execution,
-            _discover_lingam,
-            names,
-            cols,
-            prune_threshold=self.prune_threshold,
-            max_cond_size=self.max_cond_size,
-        )
+        with _named_positions(names):
+            return _run_native(
+                execution,
+                _discover_lingam,
+                names,
+                cols,
+                prune_threshold=self.prune_threshold,
+                max_cond_size=self.max_cond_size,
+                **_knowledge_kwargs(self.knowledge, names),
+            )
 
     def accept(
         self,
@@ -1162,6 +1170,9 @@ class NOTEARS:
     (rows used and dropped or per-pair row counts, missing values per variable, a digest of
     the dropped rows) and speak for the full data only when missingness is completely at
     random.
+
+    ``knowledge`` is a :class:`BackgroundKnowledge` of required and forbidden links, tiers and a
+    parent limit; a statement the algorithm cannot honour is refused. Default ``None``.
     """
 
     l1: float = 0.1
@@ -1169,6 +1180,7 @@ class NOTEARS:
     standardize: bool = True
     max_cond_size: int = 8
     missing: Literal["error", "complete_case", "pairwise_available"] | None = None
+    knowledge: BackgroundKnowledge | None = None
     kind: Literal["notears"] = "notears"
 
     algorithm_id: ClassVar[str] = "notears"
@@ -1193,7 +1205,7 @@ class NOTEARS:
         }
         if self.missing is not None:
             wire["missing"] = self.missing
-        return wire
+        return _wire_knowledge(wire, self.knowledge)
 
     def run(self, data: Any, *, execution: Execution | None = None) -> DiscoveryResult:
         """Run the search once on a table and return the raw result, without review.
@@ -1204,17 +1216,19 @@ class NOTEARS:
         instead.
         """
         names, cols = coerce_data(data)
-        return _run_native(
-            execution,
-            _discover_notears,
-            names,
-            cols,
-            l1=self.l1,
-            threshold=self.threshold,
-            standardize=self.standardize,
-            max_cond_size=self.max_cond_size,
-            missing=self.missing,
-        )
+        with _named_positions(names):
+            return _run_native(
+                execution,
+                _discover_notears,
+                names,
+                cols,
+                l1=self.l1,
+                threshold=self.threshold,
+                standardize=self.standardize,
+                max_cond_size=self.max_cond_size,
+                missing=self.missing,
+                **_knowledge_kwargs(self.knowledge, names),
+            )
 
     def accept(
         self,
@@ -2633,6 +2647,7 @@ class BootstrapStability:
                 base="direct_lingam",
                 prune_threshold=base.prune_threshold,
                 max_cond_size=base.max_cond_size,
+                **_knowledge_kwargs(base.knowledge, names),
                 **common,
             )
         if isinstance(base, NOTEARS):
@@ -2647,6 +2662,7 @@ class BootstrapStability:
                 standardize=base.standardize,
                 max_cond_size=base.max_cond_size,
                 missing=base.missing,
+                **_knowledge_kwargs(base.knowledge, names),
                 **common,
             )
         extra: dict[str, Any] = {}

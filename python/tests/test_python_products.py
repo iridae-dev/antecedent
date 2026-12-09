@@ -54,6 +54,7 @@ from antecedent import (
     SemiElasticity,
     SustainedEffect,
     TemporalMediationEffect,
+    TemporalQuery,
 )
 from antecedent.data import event, multi_env, panel
 from antecedent.errors import CausalError
@@ -117,7 +118,53 @@ UNIT_B = _series(seed=9, beta=2.0)
 UNIT_C = _series(seed=13, beta=-1.0)
 
 
+#: Static query kinds a temporal graph reads through `TemporalQuery`, which attaches the
+#: temporal geometry the static class does not carry.
+TEMPORAL_QUERY_KINDS = frozenset(
+    {
+        "average_derivative",
+        "counterfactual",
+        "directional_derivative",
+        "distribution",
+        "elasticity",
+        "path_specific",
+        "point_derivative",
+        "response_jacobian",
+        "semi_elasticity",
+    }
+)
+
+#: The derivative kinds among them; their temporal target reads lagged history.
+TEMPORAL_DERIVATIVE_KINDS = frozenset(
+    {
+        "average_derivative",
+        "directional_derivative",
+        "elasticity",
+        "point_derivative",
+        "response_jacobian",
+        "semi_elasticity",
+    }
+)
+
+
+def _is_temporal(kind: str, data: str) -> bool:
+    """Whether this product reads a temporal graph on a series (or event) frame."""
+    return (
+        kind in {"pulse", "sustained", "temporal_mediation"}
+        or (kind in {"response_curve", "intervention_response"} and data != "tabular")
+        or (kind in TEMPORAL_QUERY_KINDS and data != "tabular")
+    )
+
+
 def _query(kind: str, *, temporal_surface: bool):
+    base = _static_query(kind, temporal_surface=temporal_surface)
+    if temporal_surface and kind in TEMPORAL_QUERY_KINDS:
+        lag = 1 if kind in TEMPORAL_DERIVATIVE_KINDS else None
+        return TemporalQuery(base, max_history_lag=lag)
+    return base
+
+
+def _static_query(kind: str, *, temporal_surface: bool):
     if kind == "average":
         return AverageEffect("t", "y")
     if kind == "conditional":
@@ -227,7 +274,7 @@ def _graph(kind: str, data: str, temporal: bool):
         )
     return (
         [("t", 1, "m", 0), ("m", 0, "y", 0), ("t", 1, "y", 0)]
-        if kind == "temporal_mediation"
+        if kind in {"temporal_mediation", "path_specific"}
         else LAGGED
     )
 
@@ -238,6 +285,13 @@ def _point(result):
     if estimate is not None and hasattr(estimate, "ate"):
         return ("ate", estimate.ate)
     if estimate is not None and not hasattr(estimate, "ate"):
+        try:
+            values = np.asarray(estimate, dtype=float)
+        except (TypeError, ValueError):
+            return ("scalar", estimate)
+        if values.ndim > 0:
+            # A vector-valued target (a derivative's coordinates) reads as its values.
+            return ("values", tuple(np.ravel(values)))
         return ("scalar", estimate)
     response = getattr(result, "response", None)
     if response is not None:
@@ -261,9 +315,7 @@ def _same(left, right) -> bool:
 
 
 def _kwargs(kind: str, data: str, structure: str, options: str) -> dict[str, object]:
-    temporal = kind in {"pulse", "sustained", "temporal_mediation"} or (
-        kind in {"response_curve", "intervention_response"} and data != "tabular"
-    )
+    temporal = _is_temporal(kind, data)
     kwargs: dict[str, object] = {
         "query": _query(kind, temporal_surface=temporal),
         "graph": _graph(kind, data, temporal),
@@ -271,14 +323,7 @@ def _kwargs(kind: str, data: str, structure: str, options: str) -> dict[str, obj
         "inference": Frequentist(bootstrap=0),
         "execution": ant.Execution(seed=1),
     }
-    if kind in {
-        "point_derivative",
-        "elasticity",
-        "semi_elasticity",
-        "directional_derivative",
-        "response_jacobian",
-        "average_derivative",
-    }:
+    if not temporal and kind in TEMPORAL_DERIVATIVE_KINDS:
         kwargs["estimator_config"] = {"bandwidth": 0.45}
     if structure == "accepted":
         from antecedent.accepted_graph import AcceptedGraph
@@ -368,9 +413,7 @@ def _execute_discovery(
 
 
 def _run_route(kind: str, data: str, structure: str, options: str = "") -> None:
-    temporal = kind in {"pulse", "sustained", "temporal_mediation"} or (
-        kind in {"response_curve", "intervention_response"} and data != "tabular"
-    )
+    temporal = _is_temporal(kind, data)
     kwargs = _kwargs(kind, data, structure, options)
     if options == "rd":
         frame = _rd_data()
@@ -465,26 +508,6 @@ def test_average_effect_route_recovers_the_data_generating_total_effect(seed):
 #: grid maps every temporal class to series data. Its static routes are exercised by
 #: `test_class_graph_query_routes.py`.
 RUST_ONLY_GRAPH_CLASSES = frozenset({"TemporalAdmg"})
-
-
-#: Static query kinds whose temporal cores the Rust table supports through the temporal
-#: effect wrapper, which Python has no surface for: its static derivative, counterfactual,
-#: distribution and path-specific classes take no lag or horizon, and handing them panel or
-#: event data is refused (pinned by the derived refusals). The Python-reachable temporal
-#: conditional queries are `TemporalConditionalPulse` / `TemporalConditionalSustained`.
-RUST_ONLY_TEMPORAL_KINDS = frozenset(
-    {
-        "average_derivative",
-        "counterfactual",
-        "directional_derivative",
-        "distribution",
-        "elasticity",
-        "path_specific",
-        "point_derivative",
-        "response_jacobian",
-        "semi_elasticity",
-    }
-)
 
 
 def test_every_derived_product_has_a_runner():
@@ -600,8 +623,6 @@ def derived_products() -> tuple[set[tuple[str, str, str]], set[tuple[str, str, s
         graph = cell["graph_class"]
         temporal = graph.startswith("Temporal")
         if kind is None or graph in RUST_ONLY_GRAPH_CLASSES:
-            continue
-        if kind in RUST_ONLY_TEMPORAL_KINDS and temporal:
             continue
         structure = cell["structure"]
         routes.add((kind, "series" if temporal else "tabular", structure))
@@ -745,9 +766,7 @@ def test_multi_env_prepare_binds_every_environment():
 
 def _refusal_code(kind: str, data: str, structure: str) -> str | None:
     """The reason code a combination is refused with, as a typed refusal or a raised error."""
-    temporal = kind in {"pulse", "sustained", "temporal_mediation"} or (
-        kind in {"response_curve", "intervention_response"} and data != "tabular"
-    )
+    temporal = _is_temporal(kind, data)
     kwargs = _kwargs(kind, data, structure, "")
     frame = _frame(kind, data, temporal)
     try:

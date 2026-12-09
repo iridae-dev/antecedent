@@ -44,6 +44,19 @@ fn check_size(text: &str) -> PyResult<()> {
     check_declared_size(text, MAX_JSON_BYTES, "effect constancy")
 }
 
+/// The report as JSON with the measurement of the unit the result ran under, which Python reads.
+fn report_with_measurement(done: &EffectConstancy) -> PyResult<String> {
+    let mut report =
+        serde_json::to_value(done.report()).map_err(|e| crate::serialization_err(e.to_string()))?;
+    if let Some(object) = report.as_object_mut() {
+        object.insert(
+            "measurement".to_string(),
+            crate::measurement_api::measurement_value(&done.measurement()),
+        );
+    }
+    serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
+}
+
 /// Run the test on a declared request: `(report json, artifact bytes, refusal json)`.
 #[pyfunction]
 fn evaluate_effect_constancy(
@@ -58,8 +71,7 @@ fn evaluate_effect_constancy(
     detach_catch(py, move || match EffectConstancy::evaluate(&request) {
         Ok(done) => {
             let bytes = done.export(&artifact_id).map_err(|e| failure(&e))?;
-            let report = serde_json::to_string(&done.report())
-                .map_err(|e| crate::serialization_err(e.to_string()))?;
+            let report = report_with_measurement(&done)?;
             Ok((Some(report), Some(bytes), None))
         }
         Err(error) => match refusal_json(&error, "test") {
@@ -94,8 +106,7 @@ fn consume_effect_constancy_artifact(
     };
     detach_catch(py, move || match EffectConstancy::consume(artifact, expected.as_ref()) {
         Ok(done) => {
-            let report = serde_json::to_string(&done.report())
-                .map_err(|e| crate::serialization_err(e.to_string()))?;
+            let report = report_with_measurement(&done)?;
             Ok((Some(report), None))
         }
         Err(error) => match refusal_json(&error, "consume") {
