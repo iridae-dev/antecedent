@@ -1169,9 +1169,7 @@ def test_declared_bounds_are_refused_not_truncated():
         terminal_utility=(0.0, 0.0),
     )
     ship_now = det("v", {(): 0})
-    # the latent state space needs 2 to 4096 distinct named states; a state space beyond the
-    # upper bound cannot be built here without a 4097 x 4097 transition table, so the declared
-    # lower bound and the distinct-name rule stand for the structural state checks
+    # the latent state space needs at least 2 distinct named states
     for bad_states, initial, terminal in (
         (("only",), (1.0,), (0.0,)),
         (("twin", "twin"), (0.5, 0.5), (0.0, 0.0)),
@@ -1198,7 +1196,8 @@ def test_declared_bounds_are_refused_not_truncated():
             "invalid_argument",
             reason_details.sequential_evaluation.MODEL_STATES,
         )
-    # more than 1024 actions
+    # sizes are governed by the execution's work limits, not fixed counts: a model past the
+    # former action and horizon ceilings is admitted at the default limits ...
     crowd = se.FiniteModel(
         **{
             **base,
@@ -1208,40 +1207,42 @@ def test_declared_bounds_are_refused_not_truncated():
             ),
         }
     )
+    se.evaluate(crowd, ship_now)
+    se.evaluate(se.FiniteModel(**{**base, "horizon": 1025}), ship_now)
+    # ... and refused when the fit work limit is smaller than its transition tables
     refused(
-        lambda: se.evaluate(crowd, ship_now),
+        lambda: se.evaluate(crowd, ship_now, execution=Execution(fit_work_limit=100)),
         "invalid_argument",
-        reason_details.sequential_evaluation.MODEL_ACTIONS,
+        reason_details.sequential_evaluation.LIMIT_EXCEEDED,
     )
-    # a horizon beyond 1024 decision times, and a horizon of zero
-    for horizon in (1025, 0):
-        refused(
-            lambda horizon=horizon: se.evaluate(
-                se.FiniteModel(**{**base, "horizon": horizon}), ship_now
-            ),
-            "invalid_argument",
-            reason_details.sequential_evaluation.MODEL_HORIZON,
-        )
+    # a horizon of zero is malformed at any limit
+    refused(
+        lambda: se.evaluate(se.FiniteModel(**{**base, "horizon": 0}), ship_now),
+        "invalid_argument",
+        reason_details.sequential_evaluation.MODEL_HORIZON,
+    )
     one = se.FiniteModel(**base)
-    # more than 65536 policy entries
-    big = se.Policy.deterministic("big", {((0, i),): 0 for i in range(65_537)})
+    # a policy table past the composition work limit
+    big = se.Policy.deterministic("big", {((0, i),): 0 for i in range(100)})
     refused(
-        lambda: se.evaluate(one, big),
+        lambda: se.evaluate(one, big, execution=Execution(composition_work_limit=10)),
         "invalid_argument",
         reason_details.sequential_evaluation.LIMIT_EXCEEDED,
     )
-    # more than 10 million rollouts
+    # rollouts past the fit work limit
     refused(
-        lambda: se.rollout(one, ship_now, seed=1, rollouts=10_000_001),
+        lambda: se.rollout(
+            one, ship_now, seed=1, rollouts=1_000, execution=Execution(fit_work_limit=100)
+        ),
         "invalid_argument",
         reason_details.sequential_evaluation.LIMIT_EXCEEDED,
     )
-    # more than 150000 logged trajectories
-    log = [
-        se.LoggedTrajectory(f"t{i}", (se.LoggedStep(0, None, 1.0),), 0.0) for i in range(150_001)
-    ]
+    # logged trajectories past the composition work limit
+    log = [se.LoggedTrajectory(f"t{i}", (se.LoggedStep(0, None, 1.0),), 0.0) for i in range(100)]
     refused(
-        lambda: se.evaluate_off_policy(one, ship_now, ship_now, log),
+        lambda: se.evaluate_off_policy(
+            one, ship_now, ship_now, log, execution=Execution(composition_work_limit=10)
+        ),
         "invalid_argument",
         reason_details.sequential_evaluation.LIMIT_EXCEEDED,
     )

@@ -12,8 +12,8 @@ use antecedent_core::measurement_model::{
 
 use super::policy::HistoryKey;
 use super::{
-    MAX_ACTIONS, MAX_HORIZON, MAX_LABEL_BYTES, MAX_MODEL_WORK, MAX_STATES, PROBABILITY_TOLERANCE,
-    SEQUENTIAL_EVALUATION_IDENTITY_VERSION, SequentialEvaluationError, SequentialResult,
+    MAX_LABEL_BYTES, PROBABILITY_TOLERANCE, SEQUENTIAL_EVALUATION_IDENTITY_VERSION,
+    SequentialEvaluationError, SequentialResult,
 };
 use antecedent_core::named_variants;
 
@@ -274,6 +274,23 @@ pub(crate) struct Compiled {
 }
 
 impl Compiled {
+    /// Charge the model and a policy table of `policy_entries` against the execution's work
+    /// limits: the backward pass applies `states * states * actions` tables once per decision
+    /// time (fit work limit), and the table is read once per reachable history (composition
+    /// work limit).
+    pub(crate) fn admit(
+        &self,
+        policy_entries: usize,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> SequentialResult<()> {
+        let work = (self.states as u128)
+            .saturating_mul(self.states as u128)
+            .saturating_mul(self.actions.len() as u128)
+            .saturating_mul(self.horizon as u128);
+        super::charge_work("the model", work, ctx.fit_work_limit())?;
+        super::charge_work("the policy table", policy_entries as u128, ctx.composition_work_limit())
+    }
+
     /// Posterior mass the boundary monitors under `belief`.
     pub(crate) fn boundary_mass(boundary: &StoppingBoundary, belief: &[f64]) -> f64 {
         boundary.states.iter().map(|&state| belief[state]).sum()
@@ -455,11 +472,11 @@ impl FiniteSequentialModel {
             }
         }
         let states = self.states.len();
-        if !(2..=MAX_STATES).contains(&states) || self.states.iter().any(|s| !text_ok(s)) {
+        if states < 2 || self.states.iter().any(|s| !text_ok(s)) {
             return Err(refusal!(
                 "invalid_argument",
                 "sequential_evaluation.model_states",
-                format!("a model needs 2 to {MAX_STATES} named latent states (got {states})"),
+                format!("a model needs at least 2 named latent states (got {states})"),
                 "declare the finite latent state space",
             ));
         }
@@ -481,19 +498,19 @@ impl FiniteSequentialModel {
                 "declare the prior over the latent states",
             ));
         }
-        if !(1..=MAX_HORIZON).contains(&self.horizon) {
+        if self.horizon == 0 {
             return Err(refusal!(
                 "invalid_argument",
                 "sequential_evaluation.model_horizon",
-                format!("the horizon must be between 1 and {MAX_HORIZON} decision times"),
-                "freeze a bounded finite horizon",
+                "the horizon must be at least 1 decision time",
+                "freeze a finite horizon",
             ));
         }
-        if self.actions.is_empty() || self.actions.len() > MAX_ACTIONS {
+        if self.actions.is_empty() {
             return Err(refusal!(
                 "invalid_argument",
                 "sequential_evaluation.model_actions",
-                format!("a model needs 1 to {MAX_ACTIONS} actions"),
+                "a model needs at least 1 action",
                 "declare the finite action set",
             ));
         }
@@ -501,15 +518,18 @@ impl FiniteSequentialModel {
             .saturating_mul(states as u128)
             .saturating_mul(self.actions.len() as u128)
             .saturating_mul(self.horizon as u128);
-        if work > MAX_MODEL_WORK {
+        // The transition tables are applied once per decision time; the execution's fit work
+        // limit (the finite default outside a workflow) decides what a model may cost.
+        let limit = antecedent_core::numerical_admission::fit_work_limit();
+        if work > u128::from(limit) {
             return Err(refusal!(
                 "invalid_argument",
                 "sequential_evaluation.model_work",
                 format!(
                     "the model's states x states x actions x horizon is {work}, over the \
-                     budget of {MAX_MODEL_WORK}"
+                     execution context's work limit of {limit}"
                 ),
-                "reduce the latent states, the actions or the horizon",
+                "reduce the latent states, the actions or the horizon, or raise the execution context's fit work limit",
             ));
         }
         if self.terminal_utility.len() != states || !finite_all(&self.terminal_utility) {
@@ -591,7 +611,9 @@ impl FiniteSequentialModel {
         }
         let delayed = match &action.delayed {
             Some(delayed) => {
-                if !(1..=MAX_HORIZON).contains(&delayed.delay)
+                // `time + delay` is formed in `usize`; the delay is at most a `u32`.
+                if delayed.delay == 0
+                    || u32::try_from(delayed.delay).is_err()
                     || delayed.utility.len() != states
                     || !finite_all(&delayed.utility)
                 {
@@ -599,7 +621,7 @@ impl FiniteSequentialModel {
                         "invalid_argument",
                         "sequential_evaluation.action_delayed_outcome",
                         format!(
-                            "the delayed outcome of `{}` needs a delay of 1 to {MAX_HORIZON} decision times and one finite utility per state",
+                            "the delayed outcome of `{}` needs a delay of at least 1 decision time and one finite utility per state",
                             action.label
                         ),
                         "declare when the outcome falls due and its utility by state",

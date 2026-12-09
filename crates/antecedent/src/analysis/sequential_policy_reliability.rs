@@ -179,10 +179,7 @@ fn compile_sequential_policy_reliability_as(
         policy.validate()?;
     }
     match &mode {
-        SequentialReliabilityMode::Rollout(config)
-            if config.rollouts < 2
-                || config.rollouts > antecedent_design::sequential_evaluation::MAX_ROLLOUTS =>
-        {
+        SequentialReliabilityMode::Rollout(config) if config.rollouts < 2 => {
             return Err(SequentialReliabilityError::Invalid(
                 "rollout count outside supported range",
             ));
@@ -196,9 +193,7 @@ fn compile_sequential_policy_reliability_as(
         } => {
             behaviour.validate()?;
             if log.is_empty()
-                || log.len() > antecedent_design::sequential_evaluation::MAX_LOGGED_TRAJECTORIES
                 || *replicates < 2
-                || *replicates > antecedent_design::sequential_evaluation::MAX_ROLLOUTS
                 || !minimum_effective_sample_size.is_finite()
                 || *minimum_effective_sample_size < 2.0
             {

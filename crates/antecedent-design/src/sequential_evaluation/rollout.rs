@@ -17,8 +17,8 @@ use super::belief::branch_for;
 use super::model::{ActionRole, CensoringRule, Compiled};
 use super::policy::{ContingentPolicy, HistoryKey};
 use super::{
-    FiniteSequentialModel, MAX_ROLLOUTS, SEQUENTIAL_EVALUATION_INFERENCE, SequentialResult,
-    cancelled, limit_exceeded,
+    FiniteSequentialModel, SEQUENTIAL_EVALUATION_INFERENCE, SequentialResult, cancelled,
+    limit_exceeded,
 };
 
 /// The stream scheme every rollout draw is keyed by.
@@ -277,7 +277,12 @@ impl Rollout<'_> {
     }
 }
 
-fn check_config(config: RolloutConfig) -> SequentialResult<()> {
+fn check_config(
+    config: RolloutConfig,
+    compiled: &Compiled,
+    policy_entries: usize,
+    ctx: &ExecutionContext,
+) -> SequentialResult<()> {
     if config.rollouts == 0 {
         return Err(refusal!(
             "invalid_argument",
@@ -286,8 +291,22 @@ fn check_config(config: RolloutConfig) -> SequentialResult<()> {
             "request a positive number of rollouts",
         ));
     }
-    if config.rollouts > MAX_ROLLOUTS {
-        return Err(limit_exceeded("the number of rollouts", MAX_ROLLOUTS));
+    // Each rollout walks the horizon once and retains one total; the context's fit work limit
+    // and memory limit decide how many rollouts one request may draw.
+    compiled.admit(policy_entries, ctx)?;
+    super::charge_work(
+        "the rollouts",
+        u128::from(config.rollouts).saturating_mul(compiled.horizon as u128 + 1),
+        ctx.fit_work_limit(),
+    )?;
+    if ctx
+        .memory_limit_bytes()
+        .is_some_and(|limit| u128::from(config.rollouts).saturating_mul(8) > u128::from(limit))
+    {
+        return Err(limit_exceeded(
+            "the rollout totals exceed the execution context's memory limit; the number of rollouts",
+            config.rollouts,
+        ));
     }
     Ok(())
 }
@@ -332,7 +351,7 @@ fn simulate_units(
 /// # Errors
 /// A malformed model or policy; a reachable history without a decision; an
 /// unsupported action; a resource budget exceeded; a rollout count outside
-/// `1..=MAX_ROLLOUTS`; or cancellation.
+/// at least one and within the context's work and memory limits; or cancellation.
 pub fn rollout_policy(
     model: &FiniteSequentialModel,
     policy: &ContingentPolicy,
@@ -341,7 +360,7 @@ pub fn rollout_policy(
 ) -> SequentialResult<RolloutEstimate> {
     let compiled = model.compile()?;
     policy.validate()?;
-    check_config(config)?;
+    check_config(config, &compiled, policy.entry_count(), ctx)?;
     if ctx.cancellation.is_cancelled() {
         return Err(cancelled());
     }
@@ -374,7 +393,7 @@ pub fn advance_rollout_policy(
 ) -> SequentialResult<()> {
     let compiled = model.compile()?;
     policy.validate()?;
-    check_config(config)?;
+    check_config(config, &compiled, policy.entry_count(), ctx)?;
     simulate_units(&compiled, policy, config, units.iter().copied(), ctx, finished)
 }
 
@@ -393,11 +412,14 @@ pub fn reduce_rollout_policy(
 ) -> SequentialResult<RolloutEstimate> {
     let compiled = model.compile()?;
     policy.validate()?;
-    check_config(config)?;
+    check_config(config, &compiled, policy.entry_count(), ctx)?;
     reduce(&compiled, policy, config, utilities, ctx)
 }
 
-#[allow(clippy::cast_precision_loss, reason = "the rollout count is at most MAX_ROLLOUTS")]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "the rollout count is bounded by the execution context's work limit"
+)]
 fn reduce(
     compiled: &Compiled,
     policy: &ContingentPolicy,

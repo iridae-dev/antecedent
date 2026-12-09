@@ -305,12 +305,12 @@ Every refusal is a `SequentialEvaluationRefusal` with its registered
 
 ## Bounds
 
-At most 4096 latent states, 1024 actions, 1024 decision times, 65536 policy entries,
-150000 logged trajectories and 10000000 rollouts. The cost of one backward pass,
-`states * states * actions * horizon`, is bounded by 2^34, and an exact enumeration
-visits at most 2000000 history nodes by default (`max_nodes`). A declaration beyond a
-bound is refused (`invalid_argument`, detail `sequential_evaluation.limit_exceeded`),
-never truncated.
+Sizes have no fixed counts. The execution's fit work limit bounds the cost of one backward
+pass (`states * states * actions * horizon`) and of the rollouts (one walk of the horizon
+each); its composition work limit bounds a policy table and the logged trajectories; its
+memory limit bounds the retained rollout totals. An exact enumeration visits at most
+2000000 history nodes by default (`max_nodes`). A declaration beyond a limit is refused
+(`invalid_argument`, detail `sequential_evaluation.limit_exceeded`), never truncated.
 
 ## Refusals
 

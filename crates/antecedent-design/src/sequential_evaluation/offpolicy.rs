@@ -36,8 +36,8 @@ use super::gformula::{EvaluationLimits, walk};
 use super::model::{ActionRole, Compiled};
 use super::policy::{ContingentPolicy, HistoryKey};
 use super::{
-    FiniteSequentialModel, MAX_LABEL_BYTES, MAX_LOGGED_TRAJECTORIES,
-    SEQUENTIAL_EVALUATION_INFERENCE, SequentialResult, cancelled, limit_exceeded,
+    FiniteSequentialModel, MAX_LABEL_BYTES, SEQUENTIAL_EVALUATION_INFERENCE, SequentialResult,
+    cancelled, limit_exceeded,
 };
 
 /// One logged decision cycle.
@@ -349,6 +349,7 @@ pub fn evaluate_off_policy(
     ctx: &ExecutionContext,
 ) -> SequentialResult<OffPolicyEstimate> {
     let compiled = model.compile()?;
+    compiled.admit(target.entry_count().max(behaviour.entry_count()), ctx)?;
     behaviour.validate()?;
     if log.is_empty() {
         return Err(refusal!(
@@ -358,12 +359,13 @@ pub fn evaluate_off_policy(
             "supply the logged trajectories to evaluate against",
         ));
     }
-    if log.len() > MAX_LOGGED_TRAJECTORIES {
-        return Err(limit_exceeded(
-            "the number of logged trajectories",
-            MAX_LOGGED_TRAJECTORIES as u64,
-        ));
-    }
+    // Every logged trajectory is replayed through the horizon under the target and the
+    // behaviour policy.
+    super::charge_work(
+        "the logged trajectories",
+        (log.len() as u128).saturating_mul(compiled.horizon as u128 + 1),
+        ctx.composition_work_limit(),
+    )?;
     if log.iter().any(|t| t.id.trim().is_empty() || t.id.len() > MAX_LABEL_BYTES) {
         return Err(refusal!(
             "invalid_argument",
@@ -546,7 +548,7 @@ pub struct OffPolicyBootstrap {
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "replicates is bounded by MAX_ROLLOUTS; resampled indices are clamped below the log"
+    reason = "replicates is bounded by the execution context's work limit; resampled indices are clamped below the log"
 )]
 pub fn bootstrap_off_policy(
     model: &FiniteSequentialModel,
@@ -561,7 +563,7 @@ pub fn bootstrap_off_policy(
     ctx: &ExecutionContext,
 ) -> SequentialResult<OffPolicyBootstrap> {
     if targets.len() < 2
-        || !(2..=super::MAX_ROLLOUTS).contains(&replicates)
+        || replicates < 2
         || !minimum_effective_sample_size.is_finite()
         || minimum_effective_sample_size < 2.0
     {
@@ -572,10 +574,19 @@ pub fn bootstrap_off_policy(
             "supply a bounded bootstrap configuration and minimum support"
         ));
     }
-    if (targets.len() as u128) * ((log.len() as u128) + u128::from(replicates)) > 10_000_000
-        || (log.len() as u128) * u128::from(replicates) > 10_000_000
+    let retained = (targets.len() as u128) * ((log.len() as u128) + u128::from(replicates));
+    let resampled = (log.len() as u128) * u128::from(replicates);
+    super::charge_work(
+        "the bootstrap retained values",
+        retained.max(resampled),
+        ctx.composition_work_limit(),
+    )?;
+    if ctx.memory_limit_bytes().is_some_and(|limit| retained.max(resampled) * 8 > u128::from(limit))
     {
-        return Err(limit_exceeded("bootstrap retained values", 10_000_000));
+        return Err(limit_exceeded(
+            "the bootstrap retained values exceed the execution context's memory limit; the number of values",
+            u64::try_from(retained.max(resampled)).unwrap_or(u64::MAX),
+        ));
     }
     let mut staged = ledger.clone();
     let mut estimates = Vec::with_capacity(targets.len());

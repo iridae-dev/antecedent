@@ -630,5 +630,6 @@ pub fn evaluate_policy(
     ctx: &ExecutionContext,
 ) -> SequentialResult<PolicyEvaluation> {
     let compiled = model.compile()?;
+    compiled.admit(policy.entry_count(), ctx)?;
     walk(&compiled, policy, None, limits, ctx)
 }

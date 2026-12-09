@@ -35,9 +35,9 @@ use serde::{Deserialize, Serialize};
 use crate::sequential_evaluation::{
     ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, DecisionReceipt,
     DelayedOutcome, EvaluationLimits, FiniteSequentialModel, HistoryKey, HistoryReceipt,
-    HistoryStep, LoggedStep, LoggedTrajectory, MAX_LOGGED_TRAJECTORIES, NodeKind,
-    ObservationChannel, RolloutConfig, SEQUENTIAL_EVALUATION_INFERENCE, SequentialEvaluationError,
-    StoppingBoundary, evaluate_off_policy, evaluate_policy, rollout_policy,
+    HistoryStep, LoggedStep, LoggedTrajectory, NodeKind, ObservationChannel, RolloutConfig,
+    SEQUENTIAL_EVALUATION_INFERENCE, SequentialEvaluationError, StoppingBoundary,
+    evaluate_off_policy, evaluate_policy, rollout_policy,
 };
 
 /// The artifact major version this reader writes and accepts.
@@ -892,15 +892,10 @@ impl SequentialEvaluationArtifact {
     }
 
     fn check_bounds(&self) -> Result<(), IoError> {
-        let too_many_trajectories = self
-            .body
-            .off_policy
-            .as_ref()
-            .is_some_and(|off| off.trajectories.len() > MAX_LOGGED_TRAJECTORIES);
+        // Trajectory and policy-table sizes are governed by the replaying context's work
+        // limits when the evaluation re-runs; only the retained receipts are bounded here.
         if self.body.exact.histories.len() > MAX_ARTIFACT_RECEIPTS
             || self.body.exact.decisions.len() > MAX_ARTIFACT_RECEIPTS
-            || self.body.policy.decisions.len() > crate::sequential_evaluation::MAX_POLICY_ENTRIES
-            || too_many_trajectories
         {
             return Err(IoError::TooLarge);
         }

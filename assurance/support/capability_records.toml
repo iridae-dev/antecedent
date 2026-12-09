@@ -16930,7 +16930,7 @@ compatibility = "Additive. The finite-horizon sequential contract reuses the mea
 search = false
 prerequisite_records = ["structural.pooled_differential_transport", "propagation_chain.probabilistic_categorical_measurement", "propagation_chain.binary_misclassification", "evidence_ledger.overlap_accounting", "propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision"]
 prerequisite_reason = "Observation channels are typed measurement models whose binding, structure and identity are checked before a likelihood is formed; each action and observation is recorded once in the evidence ledger; and the value of collecting evidence is scored by the existing design-ranking value-of-information surface rather than a second implementation. None of those records' guarantees extends to the policy value."
-bounds = { cancellation = true, max_states = 4096, max_actions = 1024, max_horizon = 1024, max_policy_entries = 65536, max_logged_trajectories = 150000, max_rollouts = 10000000 }
+bounds = { cancellation = true }
 surface = ["python/antecedent/sequential_evaluation.py"]
 surface_pyo3 = ["python/src/sequential_evaluation_api.rs"]
 surface_values = ["SequentialBeliefSession", "SequentialEvaluationArtifact", "Action", "BeliefSession", "Comparison", "ComparisonReport", "ComparisonRow", "DecisionReceipt", "Delayed", "EvaluationArtifact", "FiniteModel", "HistoryReceipt", "LearnedFromEvaluationData", "LoggedStep", "LoggedTrajectory", "ObservationReceipt", "OffPolicyEstimate", "OffPolicyInterval", "Policy", "PolicyEvaluation", "ReweightedStaticScores", "RolloutEstimate", "SequentialEvaluationRefusal", "StoppingBoundary", "SupportOverride", "ValueOfEvidence"]

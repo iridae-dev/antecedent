@@ -855,8 +855,12 @@ def evaluate(
     execution = resolve_execution(execution)
     fixed = resolve_policy(policy) if not isinstance(policy, Policy) else policy
     wire = _result(
-        _native.sequential_evaluate(
-            _dumps(model.to_wire()), _dumps(fixed.to_wire()), max_nodes, cancel=execution.cancel
+        execution._call(
+            _native.sequential_evaluate,
+            _dumps(model.to_wire()),
+            _dumps(fixed.to_wire()),
+            max_nodes,
+            cancel=execution.cancel,
         )
     )
     return PolicyEvaluation._from_wire(wire)
@@ -906,7 +910,8 @@ def evaluate_off_policy(
     """
     execution = resolve_execution(execution)
     wire = _result(
-        _native.sequential_off_policy(
+        execution._call(
+            _native.sequential_off_policy,
             _dumps(model.to_wire()),
             _dumps(policy.to_wire()),
             _dumps(behaviour.to_wire()),
