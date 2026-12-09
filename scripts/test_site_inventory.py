@@ -1,20 +1,10 @@
 """The site inventories reject deliberately broken inventories."""
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
 
 import copy
 import unittest
 
+import _paths  # noqa: F401
 import site_inventory as sites
 from _repo import REPO_ROOT
 from formal_index import Index

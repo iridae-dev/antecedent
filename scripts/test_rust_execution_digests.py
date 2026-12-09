@@ -1,11 +1,9 @@
 """The pinned digest table of the Rust execution audits and its generator."""
 
-import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
+import _paths  # noqa: F401
 import _rust_digest
 import rust_execution_digests
 

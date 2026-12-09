@@ -96,18 +96,6 @@ from HEAD, because the logs would then describe uncommitted code.
 
 from __future__ import annotations
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
-
 import argparse
 import contextlib
 import fcntl
@@ -120,6 +108,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import _paths  # noqa: F401
 import measurement_decision as coverage_decision
 import measurement_decision_logs as coverage_decision_logs
 import measurement_family

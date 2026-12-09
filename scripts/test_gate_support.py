@@ -1,21 +1,12 @@
 """A unit is supported only with a recipe, provenance and a current verification pass credited to it."""
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
 
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import _paths  # noqa: F401
 import gate_support
 import generate_support_matrix_docs as generator
 import unit_index
@@ -815,7 +806,6 @@ class ExecutableLinkCurrency(unittest.TestCase):
         self.assertEqual(unit["measurement"], [old["id"]])
         self.assertEqual(unit["measurement_current"], [])
         self.assertEqual(unit["performance_assays"], {"cov.new": "owed"})
-
 
 
 class CitedChecksAreRows(unittest.TestCase):

@@ -10,16 +10,6 @@ declare, when a listed file is not its generator's, and when a verification, mea
 probe, formal or surface binding, or a test fingerprint, hashes a listed file.
 """
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
 
 import ast
 import fnmatch
@@ -31,6 +21,7 @@ import unittest
 from pathlib import Path, PurePosixPath
 from unittest.mock import patch
 
+import _paths  # noqa: F401
 import derived_outputs
 from evidence_trace_receipts import TRACE_OUTPUT, TraceInputs
 from test_verification_records import Fixture
