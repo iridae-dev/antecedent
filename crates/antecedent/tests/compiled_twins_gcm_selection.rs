@@ -61,7 +61,7 @@ fn the_compiled_selection_equals_the_direct_fit_and_binds_the_declared_registry(
     assert_eq!(got.selected, want.selected);
     assert_eq!(got.selected, MechanismFamily::Discrete);
     assert_eq!(got.candidates.len(), want.candidates.len());
-    for (a, b) in got.candidates.iter().zip(&want.candidates) {
+    for (a, b) in got.candidates.iter().zip(want.candidates.iter()) {
         assert_eq!(a.family, b.family);
         assert!((a.score - b.score).abs() < 1e-12);
     }

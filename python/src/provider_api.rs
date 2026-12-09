@@ -7,7 +7,7 @@ use antecedent::io::provider_envelope::{
     ProviderEnvelope, ProviderEnvelopeHeader, seal_provider_envelope,
 };
 use antecedent::io::provider_verification_artifact::{
-    ExecutionVerificationWire, MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES,
+    ExecutionVerificationWire,
     ProviderVerificationReceiptWire, receipt_to_bytes, verify_execution_requests,
 };
 use pyo3::prelude::*;

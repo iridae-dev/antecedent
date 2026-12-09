@@ -254,7 +254,7 @@ mod conflict {
             .compose(&ctx)
             .unwrap()
         };
-        let (a, sa) = compose(projected.to_vec(), baseline);
+        let (a, sa) = compose(projected.clone(), baseline);
         let (b, sb) = compose(manual, manual_baseline);
         assert_eq!(sa.alphas_applied, sb.alphas_applied);
         assert!(sa.alphas_applied[0] < sa.alphas_requested[0], "the conflicting source shrinks");

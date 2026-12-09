@@ -15,7 +15,7 @@ mod enabled {
     };
     use antecedent::io::learned_joint_transport_artifact::LearnedJointArtifactWire;
     use antecedent::io::learned_joint_transport_artifact::{
-        LearnedJointConsumeLimits, LearnedJointExpectation,
+        LearnedJointExpectation,
     };
     use antecedent::reason::reason_code;
     use pyo3::prelude::*;

@@ -6,15 +6,14 @@
 
 use crate::bridge::{check_declared_len, check_declared_size};
 use antecedent::io::external_binding_wire::{
-    ColumnResponseWire, ContractWire, MAX_BINDING_WIRE_BYTES, RefusalWire, ResponseWire,
+    ColumnResponseWire, ContractWire, RefusalWire, ResponseWire,
     bind_column, bind_response,
 };
 use antecedent::io::external_claim_artifact::{
-    ExternalClaimArtifact, ExternalClaimIdentity, MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES,
+    ExternalClaimArtifact, ExternalClaimIdentity,
 };
 use antecedent::io::external_column_claim_artifact::{
-    ExternalColumnClaimArtifact, ExternalColumnIdentity, MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES,
-    MAX_EXTERNAL_COLUMN_ROWS,
+    ExternalColumnClaimArtifact, ExternalColumnIdentity,
 };
 use numpy::ndarray::Array1;
 use numpy::{PyArray1, PyReadonlyArray1};

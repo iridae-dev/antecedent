@@ -17,7 +17,7 @@ use antecedent::CausalError;
 use antecedent::analysis::composition_verification::{CompositionGraph, GraphError};
 use antecedent::analysis::evidence_ledger::{SourceDeclaration, SourceId};
 use antecedent::analysis::per_population_discovery::{
-    PerPopulationDiscovery, PerPopulationReport, PopulationRows, add_per_population_claims,
+    PerPopulationDiscovery, PerPopulationReport, add_per_population_claims,
     request_selection_targets_from_differences,
 };
 use antecedent::analysis::sample_split_analysis::{

@@ -19,7 +19,7 @@ use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::design::decision_contract::{SourceRepresentation, SourceRequirement};
 use antecedent::io::distribution_artifact::DistributionCalibration;
 use antecedent::io::external_binding_wire::{
-    ContractWire, MAX_BINDING_WIRE_BYTES, RefusalWire, ResponseWire, bind_response_to_program,
+    ContractWire, RefusalWire, ResponseWire, bind_response_to_program,
 };
 use antecedent::io::quantity_wire::ScientificQuantityWire;
 use antecedent::query::ResponseUncertainty;

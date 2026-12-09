@@ -967,6 +967,9 @@ fn design_assignment_probabilities(
     }
 }
 
+/// Block labels and per-row treated counts of a design.
+type BlockMetadata = (Option<Vec<String>>, Option<Vec<usize>>);
+
 /// The block labels and per-row treated counts of a design.
 ///
 /// A complete or cluster design carries no block metadata; a stratified design reads each
@@ -977,7 +980,7 @@ fn design_blocks(
     treated_per_block: Option<std::collections::HashMap<String, usize>>,
     blocks: Option<Vec<String>>,
     treated_per_row: Option<Vec<usize>>,
-) -> PyResult<(Option<Vec<String>>, Option<Vec<usize>>)> {
+) -> PyResult<BlockMetadata> {
     match design_kind {
         "complete" if declared_blocks.is_some() => Err(crate::refusal(
             antecedent::reason::reason_code!("route_not_supported"),
