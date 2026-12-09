@@ -430,7 +430,7 @@ class SupportedCellSyncTest(unittest.TestCase):
         )
 
     def test_validation_requires_versioned_exact_coordinate(self) -> None:
-        cell = collector.tomllib.loads(self.source())["cell"][0]
+        cell = collector.parse_toml(self.source())["cell"][0]
         record = self.record("functional.effect")
         self.assertTrue(collector.supported_record_matches(cell, record))
         for changes in ({"validation": "cheap"}, {"validation": "unknown"},
@@ -445,7 +445,7 @@ class SupportedCellSyncTest(unittest.TestCase):
         self.assertFalse(collector.supported_record_matches({**cell, "validation": "full"}, record))
 
     def test_new_accepted_measurement_requires_its_own_identity(self) -> None:
-        cell = collector.tomllib.loads(self.source())["cell"][0]
+        cell = collector.parse_toml(self.source())["cell"][0]
         record = self.record("functional.effect")
         accepted = {**record, "structure": "accepted", "id": "cov.test.v2_validation_none.v2_structure_accepted"}
         self.assertTrue(collector.supported_record_matches({**cell, "structure": "accepted"}, accepted))
@@ -462,7 +462,7 @@ class SupportedCellSyncTest(unittest.TestCase):
         self.assertIsNotNone(collector.validation_record_problem({**named, "structure": "fixed"}))
 
     def test_explicit_measurement_does_not_bind_an_accepted_cell(self) -> None:
-        cell = collector.tomllib.loads(self.source())["cell"][0]
+        cell = collector.parse_toml(self.source())["cell"][0]
         record = self.record("functional.effect")
         self.assertTrue(collector.supported_record_matches(cell, record))
         self.assertFalse(collector.supported_record_matches({**cell, "structure": "accepted"}, record))
@@ -474,7 +474,7 @@ class SupportedCellSyncTest(unittest.TestCase):
             path.write_text(source, encoding="utf-8")
             record = {**self.record("functional.effect"), "id": "cov.test.v2_validation_cheap", "validation": "cheap"}
             coordinate = ("AverageEffect", "Admg", "explicit", "Bayesian", "none")
-            with patch.object(collector, "supported_cells", lambda: collector.tomllib.loads(path.read_text(encoding="utf-8"))["cell"]), self.assertRaises(SystemExit):
+            with patch.object(collector, "supported_cells", lambda: collector.parse_toml(path.read_text(encoding="utf-8"))["cell"]), self.assertRaises(SystemExit):
                 collector.sync_supported_cells({"candidate": record}, only_cells={coordinate: {"candidate"}})
             self.assertEqual(path.read_text(encoding="utf-8"), source)
 
@@ -484,7 +484,7 @@ class SupportedCellSyncTest(unittest.TestCase):
             source = self.source(bound=False)
             path.write_text(source, encoding="utf-8", newline="\n")
             coordinate = ("AverageEffect", "Admg", "explicit", "Bayesian", "none")
-            with patch.object(collector, "supported_cells", lambda: collector.tomllib.loads(path.read_text(encoding="utf-8"))["cell"]):
+            with patch.object(collector, "supported_cells", lambda: collector.parse_toml(path.read_text(encoding="utf-8"))["cell"]):
                 self.assertEqual(collector.sync_supported_cells({"new": self.record("nested_markov_bayesian")}), 0)
                 self.assertEqual(
                     collector.sync_supported_cells(
@@ -499,7 +499,7 @@ class SupportedCellSyncTest(unittest.TestCase):
             path = Path(directory) / "supported.toml"
             path.write_text(self.source(), encoding="utf-8", newline="\n")
             with (
-                patch.object(collector, "supported_cells", lambda: collector.tomllib.loads(path.read_text(encoding="utf-8"))["cell"]),
+                patch.object(collector, "supported_cells", lambda: collector.parse_toml(path.read_text(encoding="utf-8"))["cell"]),
                 self.assertRaisesRegex(SystemExit, "binds a measurement list"),
             ):
                 collector.sync_supported_cells({"frontdoor": self.record("functional.effect")})
@@ -510,7 +510,7 @@ class SupportedCellSyncTest(unittest.TestCase):
             path = Path(directory) / "supported.toml"
             path.write_text(source, encoding="utf-8", newline="\n")
             with (
-                patch.object(collector, "supported_cells", lambda: collector.tomllib.loads(path.read_text(encoding="utf-8"))["cell"]),
+                patch.object(collector, "supported_cells", lambda: collector.parse_toml(path.read_text(encoding="utf-8"))["cell"]),
                 self.assertRaisesRegex(SystemExit, "not owned by the cell"),
             ):
                 collector.sync_supported_cells(
@@ -559,7 +559,7 @@ class SupportedCellSyncTest(unittest.TestCase):
     def test_separate_verification_owner_does_not_change_public_selectors(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            cell = collector.tomllib.loads(self.source())["cell"][0]
+            cell = collector.parse_toml(self.source())["cell"][0]
             selectors = list(cell["estimators"])
             cell["measurement_estimators"] = [self.verification_owner(root)]
             self.assertEqual(self.scientific_owner_evidence_errors(cell, root), [])
@@ -782,13 +782,13 @@ class ConservativePointTest(unittest.TestCase):
             out = Path(directory) / "records.toml"
             collector.write_registry({"gaussian": record}, out)
             text = out.read_text(encoding="utf-8")
-            parsed = collector.tomllib.loads(text)["record"][0]
+            parsed = collector.parse_toml(text)["record"][0]
             self.assertEqual(parsed["fingerprint"], "2" * 64)
             self.assertLess(text.index("measurement_sha ="), text.index("fingerprint ="))
             record.pop("fingerprint")
             collector.write_registry({"gaussian": record}, out)
             self.assertNotIn(
-                "fingerprint", collector.tomllib.loads(out.read_text(encoding="utf-8"))["record"][0]
+                "fingerprint", collector.parse_toml(out.read_text(encoding="utf-8"))["record"][0]
             )
 
     def test_theorem_and_target_survive_registry_serialization(self):
@@ -798,7 +798,7 @@ class ConservativePointTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "records.toml"
             collector.write_registry({"gaussian": record}, out)
-            parsed = collector.tomllib.loads(out.read_text(encoding="utf-8"))["record"][0]
+            parsed = collector.parse_toml(out.read_text(encoding="utf-8"))["record"][0]
         self.assertEqual(parsed["conservative_point"], collector.GAUSSIAN_STUDY_T_CLAIM)
         self.assertEqual(parsed["observed"], 0.959)
 
@@ -1251,7 +1251,7 @@ class GateProtocolTest(unittest.TestCase):
                 collector.write_gate_ledger({"old": rows["old"]}, {"new": rows["new"]})
             parsed = {
                 row["group"]: row
-                for row in collector.tomllib.loads(ledger.read_text(encoding="utf-8"))["gate"]
+                for row in collector.parse_toml(ledger.read_text(encoding="utf-8"))["gate"]
             }
             self.assertEqual(parsed, rows)
             new.write_text(
@@ -1583,7 +1583,7 @@ class FamilyDecisionRecordTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "confirmation"):
             collector.attach_confirmation("id", record, {0: self.point()})
         encoded = collector.toml_value("grid", record["grid"])
-        decoded = collector.tomllib.loads("grid = " + encoded)["grid"]
+        decoded = collector.parse_toml("grid = " + encoded)["grid"]
         self.assertEqual(decoded, record["grid"])
 
 
