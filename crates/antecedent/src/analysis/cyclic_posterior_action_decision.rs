@@ -419,7 +419,7 @@ fn compile_cyclic_posterior_action_decision_checked(
             evidence,
             physical,
             claim: ClaimDemand {
-                uncertainty: UncertaintyReading::Predictive,
+                uncertainty: UncertaintyReading::Posterior,
                 kind: Some(ClaimKind::PolicyValue),
             },
         }

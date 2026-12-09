@@ -715,7 +715,6 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::IdentificationRepair
         | ProgramCell::StudyAdditionPlanning
         | ProgramCell::ZTransportEvidencePlanning
-        | ProgramCell::ChoiceStudyRanking
         | ProgramCell::StructureIdentification
         | ProgramCell::ClassicalTransportIdentification
         | ProgramCell::ZTransportIdentification
@@ -1191,6 +1190,105 @@ mod family_dispatch_tests {
             doc.clear();
         }
         assert!(checked > 20, "the doc lines name at least twenty bootstrap or posterior families");
+    }
+
+    /// The readings the entries themselves declare, found in the crate's sources: the `cell`
+    /// of each program literal paired with the `uncertainty` or `reading` it declares.
+    fn declared_entry_readings() -> std::collections::BTreeMap<String, Vec<Reading>> {
+        fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).expect("the source tree reads") {
+                let path = entry.expect("a directory entry").path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    out.push(path);
+                }
+            }
+        }
+        fn word_starts(text: &str, key: &str) -> Vec<usize> {
+            text.match_indices(key)
+                .map(|(at, _)| at)
+                .filter(|&at| {
+                    !text[..at].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_')
+                })
+                .collect()
+        }
+        fn path_ident(text: &str, anchor: &str) -> Option<String> {
+            let rest = text.trim_start();
+            let rest = rest.strip_prefix("crate::planner::lowered::").unwrap_or(rest);
+            let rest = rest.strip_prefix("crate::analysis::supplied_terminal::").unwrap_or(rest);
+            let rest = rest.strip_prefix(anchor)?;
+            let name: String =
+                rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            (!name.is_empty()).then_some(name)
+        }
+        let mut files = Vec::new();
+        walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        let mut declared = std::collections::BTreeMap::<String, Vec<Reading>>::new();
+        for file in files {
+            let text = std::fs::read_to_string(&file).expect("a source file reads");
+            let starts = word_starts(&text, "cell:");
+            for (i, &at) in starts.iter().enumerate() {
+                let Some(cell) = path_ident(&text[at + 5..], "ProgramCell::") else { continue };
+                let mut end = starts.get(i + 1).copied().unwrap_or(text.len()).min(at + 2500);
+                while !text.is_char_boundary(end) {
+                    end -= 1;
+                }
+                let window = &text[at..end];
+                let found = word_starts(window, "uncertainty:")
+                    .into_iter()
+                    .map(|w| (w + 12, "UncertaintyReading::"))
+                    .chain(
+                        word_starts(window, "reading:").into_iter().map(|w| (w + 8, "Reading::")),
+                    );
+                for (from, anchor) in found {
+                    let Some(name) = path_ident(&window[from..], anchor) else { continue };
+                    let reading = match name.as_str() {
+                        "None" | "Exact" => Reading::Exact,
+                        "Predictive" => Reading::Predictive,
+                        "Posterior" => Reading::Posterior,
+                        "Envelope" | "AssumptionEnvelope" => Reading::Envelope,
+                        "MonteCarlo" => Reading::MonteCarlo,
+                        "Sampling" => Reading::Sampling,
+                        _ => continue,
+                    };
+                    let readings = declared.entry(cell.clone()).or_default();
+                    if !readings.contains(&reading) {
+                        readings.push(reading);
+                    }
+                }
+            }
+        }
+        declared
+    }
+
+    /// The entries' own declarations are the oracle: a family whose entries declare exactly one
+    /// reading reads that way. Cells whose entries declare several readings (a family with an
+    /// exact and an empirical form) are not covered by this rule, and the exemptions below are
+    /// the cells whose declaration is not the reading the family publishes.
+    #[test]
+    fn family_readings_equal_what_the_entries_declare() {
+        let exempt = [
+            // The kernel runs exact or envelope worlds depending on the declared request.
+            "CrossWorldFiniteExecution",
+            // The kernel is exact or predictive depending on the declared query.
+            "InverseQueryDecision",
+            // The entry evaluates the declared assumption values exactly; the family publishes
+            // the range over them, an envelope.
+            "TransportAssumptionRange",
+        ];
+        let declared = declared_entry_readings();
+        let mut checked = 0;
+        for &(cell, _) in ProgramCell::FAMILIES {
+            let name = cell.as_str();
+            let Some(readings) = declared.get(name) else { continue };
+            if readings.len() != 1 || exempt.contains(&name) {
+                continue;
+            }
+            assert_eq!(family_reading(cell), readings[0], "{name}");
+            checked += 1;
+        }
+        assert!(checked > 50, "the entries declare a reading for most families ({checked})");
     }
 
     #[test]
