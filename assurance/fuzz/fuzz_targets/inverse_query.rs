@@ -5,6 +5,9 @@ use antecedent_design::inverse_query_artifact::{InverseQueryArtifact, decode_par
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    let _ = decode_parts(data);
-    let _ = InverseQueryArtifact::from_bytes(data, None);
+    assert_eq!(decode_parts(data).is_ok(), decode_parts(data).is_ok());
+    assert_eq!(
+        InverseQueryArtifact::from_bytes(data, None).is_ok(),
+        InverseQueryArtifact::from_bytes(data, None).is_ok()
+    );
 });

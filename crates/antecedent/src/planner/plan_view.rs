@@ -103,6 +103,25 @@ pub enum RouteFamily {
 }
 
 impl RouteFamily {
+    /// Every family, in declaration order.
+    #[doc(hidden)]
+    pub const ALL: [Self; 14] = [
+        Self::StaticEffect,
+        Self::StaticResponse,
+        Self::Structural,
+        Self::Temporal,
+        Self::DesignBased,
+        Self::Discovery,
+        Self::GraphPosterior,
+        Self::Cyclic,
+        Self::Planning,
+        Self::PropagationChain,
+        Self::GraphImputation,
+        Self::CategoricalPosteriorCandidate,
+        Self::Associational,
+        Self::JointPanel,
+    ];
+
     /// Stable `snake_case` name.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
@@ -2320,6 +2339,33 @@ mod tests {
     use super::{PlanRoute, RouteFamily, UnitSupportView};
     use crate::analysis::lowering::{GraphPosteriorCell, REGISTERED, RouteCell};
     use crate::support::CellStatus;
+
+    /// The match has no wildcard, so a new variant fails to compile until `ALL` is revisited.
+    fn position(family: RouteFamily) -> usize {
+        match family {
+            RouteFamily::StaticEffect => 0,
+            RouteFamily::StaticResponse => 1,
+            RouteFamily::Structural => 2,
+            RouteFamily::Temporal => 3,
+            RouteFamily::DesignBased => 4,
+            RouteFamily::Discovery => 5,
+            RouteFamily::GraphPosterior => 6,
+            RouteFamily::Cyclic => 7,
+            RouteFamily::Planning => 8,
+            RouteFamily::PropagationChain => 9,
+            RouteFamily::GraphImputation => 10,
+            RouteFamily::CategoricalPosteriorCandidate => 11,
+            RouteFamily::Associational => 12,
+            RouteFamily::JointPanel => 13,
+        }
+    }
+
+    #[test]
+    fn all_lists_every_family_once_in_declaration_order() {
+        for (index, family) in RouteFamily::ALL.into_iter().enumerate() {
+            assert_eq!(position(family), index, "{}", family.as_str());
+        }
+    }
 
     #[test]
     fn every_route_cell_and_joint_panel_route_has_a_plan_route_naming_its_cell_in_its_family() {

@@ -1,9 +1,7 @@
 //! Tests for the Poisson and negative-binomial fits.
-#![allow(unused_imports)]
 
 use super::*;
 use crate::faer_backend::FaerBackend;
-use antecedent_kernels::norm_cdf;
 
 #[test]
 fn weighted_deviance_matches_explicit_frequency_replication_in_every_family() {

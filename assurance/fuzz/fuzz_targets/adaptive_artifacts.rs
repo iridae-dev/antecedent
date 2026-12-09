@@ -8,8 +8,20 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let ctx = ExecutionContext::production_default(0);
-    let _ = AdaptiveInferenceResultArtifact::decode_unchecked(data);
-    let _ = AdaptiveInferenceResultArtifact::from_bytes(data, None, &ctx);
-    let _ = AdaptiveMonitoringContractArtifact::decode_unchecked(data);
-    let _ = AdaptiveMonitoringContractArtifact::from_bytes(data, None);
+    assert_eq!(
+        AdaptiveInferenceResultArtifact::decode_unchecked(data).is_ok(),
+        AdaptiveInferenceResultArtifact::decode_unchecked(data).is_ok()
+    );
+    assert_eq!(
+        AdaptiveInferenceResultArtifact::from_bytes(data, None, &ctx).is_ok(),
+        AdaptiveInferenceResultArtifact::from_bytes(data, None, &ctx).is_ok()
+    );
+    assert_eq!(
+        AdaptiveMonitoringContractArtifact::decode_unchecked(data).is_ok(),
+        AdaptiveMonitoringContractArtifact::decode_unchecked(data).is_ok()
+    );
+    assert_eq!(
+        AdaptiveMonitoringContractArtifact::from_bytes(data, None).is_ok(),
+        AdaptiveMonitoringContractArtifact::from_bytes(data, None).is_ok()
+    );
 });

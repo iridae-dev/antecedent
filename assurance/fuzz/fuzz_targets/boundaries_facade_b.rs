@@ -120,8 +120,14 @@ fn temporal_paths(r: &mut Reader, ctx: &ExecutionContext) {
     let _ = consume_temporal_path_transport(body, program, ctx);
     let _ = consume_sampled_temporal_path_transport(body, program, ctx);
     let _ = consume_continuous_chain_transport(body, program, ctx);
-    let _ = serde_json::from_slice::<TemporalPathSpec>(body);
-    let _ = serde_json::from_slice::<ContinuousChainTransportRequest>(body);
+    assert_eq!(
+        serde_json::from_slice::<TemporalPathSpec>(body).is_ok(),
+        serde_json::from_slice::<TemporalPathSpec>(body).is_ok()
+    );
+    assert_eq!(
+        serde_json::from_slice::<ContinuousChainTransportRequest>(body).is_ok(),
+        serde_json::from_slice::<ContinuousChainTransportRequest>(body).is_ok()
+    );
 }
 
 fn statistical_names(r: &mut Reader) {
@@ -246,8 +252,14 @@ fuzz_target!(|data: &[u8]| {
             let _ = consume_policy_subsampling(body, program, &ctx);
             let _ = consume_compiled_observational_policy(body, Some(program), &ctx);
             let _ = consume_compiled_observational_policy(body, None, &ctx);
-            let _ = serde_json::from_slice::<ObservationalPolicySpecWire>(body);
-            let _ = serde_json::from_slice::<ObservationalPolicyReportWire>(body);
+            assert_eq!(
+                serde_json::from_slice::<ObservationalPolicySpecWire>(body).is_ok(),
+                serde_json::from_slice::<ObservationalPolicySpecWire>(body).is_ok()
+            );
+            assert_eq!(
+                serde_json::from_slice::<ObservationalPolicyReportWire>(body).is_ok(),
+                serde_json::from_slice::<ObservationalPolicyReportWire>(body).is_ok()
+            );
         }
         13 => {}
         14 => sampling_union(&mut r, &ctx),
@@ -266,7 +278,10 @@ fuzz_target!(|data: &[u8]| {
             let program = r.digest();
             let body = r.rest();
             let _ = consume_trial_ipw_transport_decision(body, program, &ctx);
-            let _ = serde_json::from_slice::<TrialIpwRows>(body);
+            assert_eq!(
+                serde_json::from_slice::<TrialIpwRows>(body).is_ok(),
+                serde_json::from_slice::<TrialIpwRows>(body).is_ok()
+            );
         }
         _ => statistical_names(&mut r),
     }

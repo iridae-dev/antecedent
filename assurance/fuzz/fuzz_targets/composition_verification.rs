@@ -5,5 +5,8 @@ use antecedent_io_core::composition_verification_artifact::CompositionVerificati
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    let _ = CompositionVerificationArtifact::from_bytes(data, None);
+    assert_eq!(
+        CompositionVerificationArtifact::from_bytes(data, None).is_ok(),
+        CompositionVerificationArtifact::from_bytes(data, None).is_ok()
+    );
 });

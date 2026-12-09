@@ -7,7 +7,10 @@ use antecedent_io_core::from_cbor;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    let _ = RolloutArtifact::from_bytes(data);
+    assert_eq!(
+        RolloutArtifact::from_bytes(data).is_ok(),
+        RolloutArtifact::from_bytes(data).is_ok()
+    );
     let Some((&len, rest)) = data.split_first() else {
         return;
     };

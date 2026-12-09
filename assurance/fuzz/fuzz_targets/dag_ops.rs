@@ -144,6 +144,9 @@ fuzz_target!(|data: &[u8]| {
     }
     if n >= 2 {
         let mut ws = DSeparationWorkspace::default();
-        let _ = dag.is_d_separated(id(0), id(1), &[], &mut ws);
+        // Marginal d-separation is symmetric in its endpoints.
+        let forward = dag.is_d_separated(id(0), id(1), &[], &mut ws).expect("in-range nodes");
+        let backward = dag.is_d_separated(id(1), id(0), &[], &mut ws).expect("in-range nodes");
+        assert_eq!(forward, backward);
     }
 });

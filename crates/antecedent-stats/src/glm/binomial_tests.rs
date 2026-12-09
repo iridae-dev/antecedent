@@ -1,9 +1,7 @@
 //! Tests for the binomial (logistic / probit) fits and separation handling.
-#![allow(unused_imports)]
 
 use super::*;
 use crate::faer_backend::FaerBackend;
-use antecedent_kernels::norm_cdf;
 
 #[test]
 fn logistic_separates_simple_signal() {

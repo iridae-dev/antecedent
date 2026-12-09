@@ -1,20 +1,15 @@
 //! Point-only budget regression, using the finite-SCM test fixture.
-#![allow(unused_imports, dead_code)]
 use std::sync::Arc;
 
-use crate::EstimationError;
 use crate::counterfactual_transport_adapter as adapter;
-use crate::counterfactual_transport_cases::{Case, CaseGraph, ExpectedClass, Target, all_cases};
+use crate::counterfactual_transport_cases::{Case, CaseGraph, ExpectedClass, Target};
 use crate::counterfactual_transport_sampled::{
-    DatasetOverlap, LABEL_ENVELOPE_ONLY, LABEL_EXACT_ON_ESTIMATED_TABLES, LABEL_IDENTIFIED,
-    LABEL_PLUG_IN, LABEL_SMOOTHED_PLUG_IN, OverlapDeclaration,
-    SAMPLED_TRANSPORT_UNCERTAINTY_METHOD, STRUCTURAL_ENVELOPE_LABEL, SampledAxis,
-    SampledCounterfactualTransportEstimate, SampledRegimeCounts, SampledRegimeCountsParts,
-    SampledTransportLimits, SampledTransportRequest, SamplingDesign, UNCALIBRATED_STANDARD_ERROR,
-    UnseenCellRule, estimate_sampled_counterfactual_transport,
+    DatasetOverlap, OverlapDeclaration, SampledAxis, SampledRegimeCounts, SampledRegimeCountsParts,
+    SampledTransportLimits, SampledTransportRequest, SamplingDesign, UnseenCellRule,
+    estimate_sampled_counterfactual_transport,
 };
 use crate::finite_scm_oracle::{
-    Atom, CfVar, EvidenceSpec, FiniteScm, Mechanism, Population, Setting, TargetQuery, bern,
+    Atom, CfVar, EvidenceSpec, FiniteScm, Mechanism, Population, TargetQuery, bern,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_expr::{ExactDiscreteLaw, ExactTransportData};
@@ -22,16 +17,6 @@ use antecedent_identify::{
     COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS, CounterfactualTransportDecision,
     CounterfactualTransportDerivation, identify_counterfactual_transport,
 };
-
-/// Absolute tolerance of a plug-in at the large-sample size below: about five
-/// standard deviations of the least precise estimand of the named designs.
-const PLUG_IN_TOLERANCE: f64 = 0.01;
-/// Units per table of the large-sample designs.
-const LARGE_N: u64 = 200_000;
-/// Units per table of the sampling-variance design.
-const MODEST_N: u64 = 1_500;
-/// Replicates of the sampling-variance design.
-const REPLICATES: u64 = 400;
 
 struct Rng(u64);
 
@@ -131,10 +116,6 @@ fn derive(case: &Case, target: &Target) -> CounterfactualTransportDerivation {
         CounterfactualTransportDecision::Identified(derivation) => *derivation,
         other => panic!("{} / {}: expected a derivation, got {other:?}", case.name, target.label),
     }
-}
-
-fn case_named(name: &str) -> Case {
-    all_cases().into_iter().find(|c| c.name == name).expect("fixture exists")
 }
 
 fn cited_only(

@@ -1,5 +1,4 @@
 //! Tests for the fused normal-equation paths against their row-wise references.
-#![allow(unused_imports)]
 
 use super::*;
 use crate::faer_backend::FaerBackend;

@@ -654,12 +654,18 @@ fn temporal_interval_candidate(r: &mut Reader) {
 
 fn temporal_refresh_decode(bytes: &[u8]) {
     let limits = TemporalInitialStateConsumeLimits::default();
-    let _ = TemporalRefreshArtifactWire::decode(bytes);
+    assert_eq!(
+        TemporalRefreshArtifactWire::decode(bytes).is_ok(),
+        TemporalRefreshArtifactWire::decode(bytes).is_ok()
+    );
     let _ = TemporalRefreshArtifactWire::consume(bytes, &limits);
 }
 
 fn analysis_result_decode(bytes: &[u8]) {
-    let _ = decode_analysis_result_artifact(bytes);
+    assert_eq!(
+        decode_analysis_result_artifact(bytes).is_ok(),
+        decode_analysis_result_artifact(bytes).is_ok()
+    );
     let _ = read_and_migrate(bytes);
 }
 

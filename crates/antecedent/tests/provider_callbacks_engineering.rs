@@ -715,7 +715,8 @@ fn failure_cancellation_and_limits_are_typed_and_counted() {
         .expect_err("no invocations allowed");
     assert_eq!(refusal.refusal.code, antecedent_core::reason_code!("callback_limit_exceeded"));
     assert_eq!(refusal.invocations, 0);
-    // The wall-clock bound is enforced after the call: the late result is discarded.
+    // The wall-clock bound is enforced after the call: the late result is discarded. A sleep
+    // lasts at least its duration, so 30 ms always exceeds the 1 ms limit.
     let mut slow = FnCallback::new(identity("1.0"), |_, _| {
         std::thread::sleep(std::time::Duration::from_millis(30));
         Ok(CallbackOutput::Mean { value: MU })

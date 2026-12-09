@@ -6,12 +6,11 @@
 //! the caller. The compiler program, every replicate schedule and recompiled chain, the
 //! endpoint union, the portable artifact and every refusal are Rust's. The union is a
 //! bootstrap candidate: its coverage is `not_measured` and nothing here earns it.
-#![allow(
+use antecedent::analysis::propagation_chain::ChainRefusal;
+#[allow(
     deprecated,
     reason = "the bridge reads the request wire, whose free-text design form is deprecated for Rust callers"
 )]
-
-use antecedent::analysis::propagation_chain::ChainRefusal;
 use antecedent::analysis::sampling_assumption_union::{
     ClusterSamplingAssumptionUnionRequest, CompiledClusterSamplingAssumptionUnion,
     CompiledIidSamplingAssumptionUnion, CompiledMovingBlockSamplingAssumptionUnion,
@@ -162,6 +161,10 @@ fn request<T: DeserializeOwned>(text: &str) -> PyResult<T> {
     })
 }
 
+#[allow(
+    deprecated,
+    reason = "the declared scheme reads the request wire, whose free-text design form is deprecated for Rust callers"
+)]
 fn compile(
     scheme: Scheme,
     text: &str,

@@ -9,5 +9,8 @@ use antecedent_io::decode_causal_payload_artifact;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    let _ = decode_causal_payload_artifact(data);
+    assert_eq!(
+        decode_causal_payload_artifact(data).is_ok(),
+        decode_causal_payload_artifact(data).is_ok()
+    );
 });

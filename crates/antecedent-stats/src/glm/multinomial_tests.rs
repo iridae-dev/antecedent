@@ -1,9 +1,7 @@
 //! Tests for the multinomial logit fits.
-#![allow(unused_imports)]
 
 use super::*;
 use crate::faer_backend::FaerBackend;
-use antecedent_kernels::norm_cdf;
 
 #[test]
 fn multinomial_binary_matches_logistic_slope_sign() {

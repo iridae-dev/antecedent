@@ -11,6 +11,9 @@ fn hex(bytes: &[u8]) -> String {
 fuzz_target!(|data: &[u8]| {
     let (head, body) = data.split_at(data.len().min(32));
     let _ = SelectiveDiscoveryArtifact::inspect(data);
-    let _ = SelectiveDiscoveryArtifact::from_bytes(data, None);
+    assert_eq!(
+        SelectiveDiscoveryArtifact::from_bytes(data, None).is_ok(),
+        SelectiveDiscoveryArtifact::from_bytes(data, None).is_ok()
+    );
     let _ = SelectiveDiscoveryArtifact::from_bytes(body, Some(&hex(head)));
 });

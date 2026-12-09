@@ -1,5 +1,4 @@
 //! Tests for the kNN distance-dependence tests.
-#![allow(unused_imports)]
 
 use super::*;
 use crate::ci::types::{
