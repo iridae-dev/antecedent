@@ -55,11 +55,12 @@ class World:
             add("B", 100, 200),
             add("V", 200, 300),
         )
+        self.fit_a_y, self.fit_b_y = add("A for Y", 300, 400), add("B for Y", 400, 500)
         session = mr.introduce(
             mc.compose_mechanisms(
                 [
                     linear("X", self.fit_a, None, 1.0, "A:X"),
-                    linear("Y", self.fit_a, ("X", 1.0), 1.0, "A:Y"),
+                    linear("Y", self.fit_a_y, ("X", 1.0), 1.0, "A:Y"),
                 ],
                 target_population_id="pop",
                 dependence=mc.Dependence.independent_by_design("estimated from disjoint evidence"),
@@ -71,7 +72,7 @@ class World:
             "X", linear("X", self.fit_b, ("Y", 0.5), math.sqrt(0.5), "B:X")
         ).versions[0]
         vy = session.add_alternative(
-            "Y", linear("Y", self.fit_b, None, math.sqrt(2.0), "B:Y")
+            "Y", linear("Y", self.fit_b_y, None, math.sqrt(2.0), "B:Y")
         ).versions[0]
         self.session = session
         self.candidates = [
@@ -79,7 +80,7 @@ class World:
             mr.StackCandidate("B", session.composition_with([vx, vy]), vx),
         ]
         self.memberships = [
-            mr.EvidenceMembership("fit", [self.fit_a, self.fit_b]),
+            mr.EvidenceMembership("fit", [self.fit_a, self.fit_b, self.fit_a_y, self.fit_b_y]),
             mr.EvidenceMembership("validation", [self.valid]),
         ]
 
@@ -109,14 +110,13 @@ def test_rows_under_an_intervention_separate_structures_with_one_observational_l
 
 
 def test_a_missing_or_degenerate_regime_is_refused_by_name():
-    world = World()
     rows = {"X": [1.0, 1.0], "Y": [1.0, -0.5]}
     with pytest.raises(mr.MechanismRevisionRefusal) as missing:
-        require_success(world.stack(mr.StackValidation.gaussian(rows, regimes=[{"X": 1.0}])))
+        require_success(World().stack(mr.StackValidation.gaussian(rows, regimes=[{"X": 1.0}])))
     assert DETAIL.INTERVENTIONAL_REGIME_MISSING in missing.value.details
     with pytest.raises(mr.MechanismRevisionRefusal) as degenerate:
         require_success(
-            world.stack(
+            World().stack(
                 mr.StackValidation.gaussian(rows, regimes=[{"X": 1.0, "Y": 0.0}, {"X": 1.0}])
             )
         )

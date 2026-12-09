@@ -48,13 +48,15 @@ class World:
         self.ledger = el.EvidenceLedger()
         self.discovery = self.add("discovery rows", 0, N)
         self.fit = self.add("fit rows", N, 2 * N)
-        self.overlap = self.add("rows shared with discovery and fit", N // 2, 3 * N // 2)
+        self.overlap = self.add("rows shared with discovery", N // 2, N)
         self.fresh = self.add("fresh rows", 5000, 6000)
+        self.fit_x = self.add("fit rows of X", 7000, 7000 + N)
+        self.fit_z = self.add("fit rows of Z", 10000, 10000 + N)
         self.session = mr.introduce(
             mc.compose_mechanisms(
                 [
-                    linear("X", self.fit, {}, "fit:X"),
-                    linear("Z", self.fit, {}, "fit:Z"),
+                    linear("X", self.fit_x, {}, "fit:X"),
+                    linear("Z", self.fit_z, {}, "fit:Z"),
                     linear("Y", self.fit, {"X": 1.0}, "fit:Y"),
                 ],
                 target_population_id="pop",
@@ -162,8 +164,17 @@ def test_an_edge_in_a_search_state_proposes_nothing_however_its_marks_read():
             at_b="arrow",
             middle=middle,
         )
+        kept = ns(
+            a=ns(variable="X", lag=None),
+            b=ns(variable="Y", lag=None),
+            at_a="tail",
+            at_b="arrow",
+            middle=4,
+        )
         nodes = [ns(variable=v, lag=None) for v in ("X", "Z", "Y")]
-        return ns(nodes=nodes, edges=[edge], search_incomplete=False, orientation_conflict=False)
+        return ns(
+            nodes=nodes, edges=[kept, edge], search_incomplete=False, orientation_conflict=False
+        )
 
     # The marks read Z -> Y either way; only the search's definite adjacency makes it a statement.
     settled = world.session.propose_from_discovery(
@@ -209,17 +220,19 @@ def test_a_retained_derivation_is_reused_by_a_refit_and_not_by_a_new_parent():
     assert refit.derivation_reusable
 
     # The derivation was made for premises the refit left as they were, so it is current. An
-    # added parent changes the premises of the identification: reuse is refused, naming why.
+    # accepted proposal is an alternative that does not stand for its variable, so the live
+    # composition and its derivation are as they were and asking for reuse is admitted; the
+    # alternative itself still needs re-identification and says so.
     report = world.session.propose_from_discovery(
         discovered(), sources=[world.discovery], ledger=world.ledger
     )
-    with pytest.raises(mr.MechanismRevisionRefusal) as caught:
-        world.session.accept_proposal(
-            report.proposals[0],
-            [linear("Y", world.fit, {"X": 1.0, "Z": 1.0}, "fit:Y:2")],
-            memberships=[mr.EvidenceMembership("fit", [world.fit])],
-            derivation=derivation,
-            require_derivation_reuse=True,
-            ledger=world.ledger,
-        )
-    assert caught.value.details
+    accepted = world.session.accept_proposal(
+        report.proposals[0],
+        [linear("Y", world.fit, {"X": 1.0, "Z": 1.0}, "fit:Y:2")],
+        memberships=[mr.EvidenceMembership("fit", [world.fit])],
+        derivation=derivation,
+        require_derivation_reuse=True,
+        ledger=world.ledger,
+    )
+    assert not accepted.derivation_reusable
+    assert accepted.refusals
