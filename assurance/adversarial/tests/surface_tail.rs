@@ -976,12 +976,12 @@ fn a_dose_grid_request_is_refused_before_any_fit_and_its_wire_is_bounded() {
         "a consumed dose grid",
         DoseGridArtifactWire::consume_with_limits(&bytes, DoseGridConsumeLimits::default()),
     );
-    let small = DoseGridConsumeLimits { max_rows: 10, max_grid: 1_024 };
+    let small = DoseGridConsumeLimits { max_rows: Some(10), max_grid: Some(1_024) };
     refused(
         "a table above the consumer's rows",
         DoseGridArtifactWire::consume_with_limits(&bytes, small),
     );
-    let few_doses = DoseGridConsumeLimits { max_rows: 100_000, max_grid: 1 };
+    let few_doses = DoseGridConsumeLimits { max_rows: Some(100_000), max_grid: Some(1) };
     refused(
         "a grid above the consumer's doses",
         DoseGridArtifactWire::consume_with_limits(&bytes, few_doses),
@@ -1254,7 +1254,7 @@ fn rewrite(bytes: &[u8], kind: &str, flip: Option<usize>) -> Vec<u8> {
     let header = ArtifactContainer {
         kind,
         note: "rewritten",
-        max_bytes: 1 << 26,
+        max_bytes: Some(1 << 26),
         artifact_id: "rewritten-1",
         library_version: env!("CARGO_PKG_VERSION"),
     };

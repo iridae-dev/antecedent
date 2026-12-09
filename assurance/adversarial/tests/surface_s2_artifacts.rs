@@ -44,7 +44,7 @@ fn container(kind: &str, section: &str, payload: &[u8]) -> Vec<u8> {
     let header = ArtifactContainer {
         kind,
         note: "adversarial",
-        max_bytes: 1 << 20,
+        max_bytes: Some(1 << 20),
         artifact_id: "s2-artifact",
         library_version: env!("CARGO_PKG_VERSION"),
     };
@@ -722,7 +722,7 @@ fn s2_scenario_covariance_refuses_an_empty_table_and_ragged_unit_lists() {
         other => panic!("a ragged unit list is refused: {other:?}"),
     }
 
-    let bound = ScenarioCovarianceConsumeLimits { max_rows: 2, ..Default::default() };
+    let bound = ScenarioCovarianceConsumeLimits { max_rows: Some(2), ..Default::default() };
     match control.compute_within(&ctx, &bound).err() {
         Some(IoError::Refused { code, message }) => {
             assert_eq!(code, antecedent_core::reason_code!("execution_resource_limit"));

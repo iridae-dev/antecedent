@@ -353,7 +353,7 @@ fn retag(bytes: &[u8], kind: &str) -> Vec<u8> {
     let header = ArtifactContainer {
         kind,
         note: "retagged",
-        max_bytes: 1 << 26,
+        max_bytes: Some(1 << 26),
         artifact_id: "retagged-1",
         library_version: env!("CARGO_PKG_VERSION"),
     };
