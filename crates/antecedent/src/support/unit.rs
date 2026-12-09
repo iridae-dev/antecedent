@@ -416,7 +416,16 @@ fn decided_gate(
     decision: &UnitDecision,
     gate: impl FnOnce(&[&str]) -> Result<(), NotSupported>,
 ) -> Result<(), NotSupported> {
-    let records = release_record_refusals(&decision.unit);
+    decided_gate_with_records(decision, release_record_refusals(&decision.unit), gate)
+}
+
+/// [`decided_gate`] with the measurement and surface refusals given, so that the gate is
+/// checked against fixed records instead of the ones generated into the build.
+fn decided_gate_with_records(
+    decision: &UnitDecision,
+    records: Vec<&'static str>,
+    gate: impl FnOnce(&[&str]) -> Result<(), NotSupported>,
+) -> Result<(), NotSupported> {
     if decision.status == CellStatus::Supported
         && decision.missing_evidence.is_empty()
         && records.is_empty()
@@ -484,6 +493,35 @@ mod tests {
             units_generated::DESIGN_BASED_MNAR_FIXED_SHIFT,
             units_generated::STRUCTURAL_DECLARED_OBSERVATION,
         ]
+    }
+
+    fn supported_decision() -> UnitDecision {
+        UnitDecision {
+            status: CellStatus::Supported,
+            unit: UnitRef::Matrix(example_cell()),
+            missing_evidence: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_supported_unit_with_current_records_passes_without_consulting_the_gate() {
+        let decision = supported_decision();
+        let passed = decided_gate_with_records(&decision, Vec::new(), |missing| {
+            panic!("the gate was consulted with {missing:?}")
+        });
+        assert_eq!(passed, Ok(()));
+    }
+
+    #[test]
+    fn a_supported_unit_with_an_owed_record_hands_exactly_that_record_to_the_gate() {
+        let decision = supported_decision();
+        let mut seen: Vec<String> = Vec::new();
+        let outcome = decided_gate_with_records(&decision, vec!["measurement:owed"], |missing| {
+            seen = missing.iter().map(|entry| (*entry).to_owned()).collect();
+            Ok(())
+        });
+        assert_eq!(outcome, Ok(()));
+        assert_eq!(seen, vec!["measurement:owed".to_owned()]);
     }
 
     #[test]
