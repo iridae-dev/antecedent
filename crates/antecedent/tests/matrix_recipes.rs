@@ -403,3 +403,52 @@ fn every_graphless_route_is_lowered_and_verified_with_its_own_thresholds() {
         );
     }
 }
+
+/// The estimators' interval gates that restate a route row equal that row, so the row the
+/// verifier and the admission read and the gate the estimator publishes under cannot drift.
+#[test]
+fn estimator_interval_gates_equal_their_route_rows() {
+    use antecedent::support::GraphlessRoute as Route;
+    use antecedent_estimate::randomized_scores::{
+        MIN_ACTION_PROBABILITY_FOR_INTERVAL, MIN_ACTION_ROWS_FOR_INTERVAL, MIN_ROWS_FOR_INTERVAL,
+    };
+    use antecedent_estimate::switchback::{
+        MIN_ARM_PROBABILITY_FOR_INTERVAL, MIN_SEQUENCES_FOR_INTERVAL,
+    };
+    let multi = Route::MultiArmHtScores.thresholds();
+    assert_eq!(multi.min_rows, MIN_ROWS_FOR_INTERVAL);
+    assert_eq!(multi.min_action_rows, MIN_ACTION_ROWS_FOR_INTERVAL);
+    assert_eq!(multi.min_probability.to_bits(), MIN_ACTION_PROBABILITY_FOR_INTERVAL.to_bits());
+    for route in [Route::ComplierBernoulliWald, Route::ComplierOneSidedWald] {
+        let row = route.thresholds();
+        assert_eq!(row.min_rows, MIN_ROWS_FOR_INTERVAL);
+        assert_eq!(row.min_assignment_units_per_arm, MIN_ACTION_ROWS_FOR_INTERVAL);
+        assert_eq!(row.min_probability.to_bits(), MIN_ACTION_PROBABILITY_FOR_INTERVAL.to_bits());
+    }
+    let switchback = Route::SwitchbackHtScore.thresholds();
+    assert_eq!(switchback.min_blocks, MIN_SEQUENCES_FOR_INTERVAL);
+    assert_eq!(switchback.min_probability.to_bits(), MIN_ARM_PROBABILITY_FOR_INTERVAL.to_bits());
+}
+
+/// The sequential doubly robust bounds the statistics crate carries for a caller with no route
+/// are the route rows' values at each horizon.
+#[test]
+fn sequential_dr_bounds_equal_their_route_rows() {
+    use antecedent::support::GraphlessRoute as Route;
+    use antecedent_stats::longitudinal_regime::SequentialDrSupportBounds;
+    for periods in 2..=4 {
+        let route =
+            Route::of_key(antecedent_io::graphless_support::sequential_dr_key(periods).unwrap())
+                .unwrap();
+        let row = route.thresholds();
+        let bounds = SequentialDrSupportBounds::for_periods(periods).unwrap();
+        assert_eq!(bounds.min_subjects, row.min_rows);
+        assert_eq!(bounds.min_observed_subjects, row.min_observed_subjects);
+        assert_eq!(bounds.min_matching_subjects, row.min_matching_subjects);
+        assert_eq!(bounds.min_action_probability.to_bits(), row.min_probability.to_bits());
+        assert_eq!(
+            bounds.min_censoring_probability.to_bits(),
+            row.min_censoring_probability.to_bits()
+        );
+    }
+}

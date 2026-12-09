@@ -8,21 +8,17 @@ use antecedent_stats::gram::{accumulate_xtx_xty_row, chol_solve, cholesky_spd, s
 use super::{LatentSoftInterventionRequest, LatentTargetHypothesis, cancelled, invalid};
 use crate::error::CausalError;
 
-/// Ridge precision on the gate coefficients: a zero-mean normal prior of variance 100 on each.
-/// It keeps the gate's curvature positive definite when the classes separate, so each Newton
-/// step is defined, and is small enough not to move a well-identified gate. A design choice,
-/// not a calibrated constant.
+/// Ridge precision on the gate coefficients, equivalent to a zero-mean normal prior of variance
+/// 100 on each. A fixed design choice; no record measures it.
 const RIDGE: f64 = 0.01;
-/// Most expectation-maximization iterations before the fit is reported as not converged and
-/// refused. The relative likelihood change that ends the loop is `1e-7`; a fit still moving by
-/// more after this many iterations is not trusted. A design choice, not a calibrated constant.
+/// Most expectation-maximization iterations before the fit is refused as not converged; the
+/// relative likelihood change that ends the loop is `1e-7`. A fixed design choice.
 const ITERATIONS: usize = 80;
-/// Smallest share of the rows either latent class may hold. A class with a smaller share leaves
-/// its shift identified from a handful of rows, so the fit is refused rather than reported.
-/// A design choice, not a calibrated constant.
+/// Smallest share of the rows either latent class may hold, else the fit is refused. A fixed
+/// design choice; no record measures it.
 const MIN_WEIGHT: f64 = 0.05;
-/// Relative drop of the penalized likelihood tolerated between iterations as rounding. A larger
-/// drop means the iteration is not a monotone ascent, so the fit is refused.
+/// Relative drop of the penalized likelihood tolerated between iterations as rounding; a larger
+/// drop refuses the fit. A fixed numerical tolerance.
 const MONOTONE_TOLERANCE: f64 = 1e-8;
 
 #[derive(Clone)]

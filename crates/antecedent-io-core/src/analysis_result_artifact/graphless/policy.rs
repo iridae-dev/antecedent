@@ -12,7 +12,7 @@ use crate::graphless_support::{
     GraphlessThresholds, LONGITUDINAL_IPW_KEY, LONGITUDINAL_MSM_KEY, graphless_route_thresholds,
     sequential_dr_key,
 };
-use antecedent_stats::longitudinal_regime::common_regime_schedule;
+use antecedent_stats::longitudinal_regime::{SequentialDrSupportBounds, common_regime_schedule};
 
 /// The estimator a longitudinal regime result names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -86,6 +86,7 @@ struct RegimeSupport {
     subjects: usize,
     observed_subjects: usize,
     matching_subjects: f64,
+    matching_count: usize,
     effective_sample_size: f64,
     minimum_action_probability: f64,
     minimum_censoring_probability: f64,
@@ -105,14 +106,23 @@ fn msm_eligible(thresholds: &GraphlessThresholds, support: &RegimeSupport) -> bo
         && support.effective_sample_size >= thresholds.min_effective_sample_size
 }
 
-/// The sequential doubly robust value's support at its horizon: the thresholds of the
-/// horizon's route.
+/// The sequential doubly robust value's support at its horizon: the shared predicate the
+/// executor publishes the interval under, with the horizon's route row as its bounds.
 fn dr_eligible(thresholds: &GraphlessThresholds, support: &RegimeSupport) -> bool {
-    support.subjects >= thresholds.min_rows
-        && support.observed_subjects >= thresholds.min_observed_subjects
-        && support.matching_subjects >= thresholds.min_matching_subjects as f64
-        && support.minimum_action_probability >= thresholds.min_probability
-        && support.minimum_censoring_probability >= thresholds.min_censoring_probability
+    SequentialDrSupportBounds {
+        min_subjects: thresholds.min_rows,
+        min_observed_subjects: thresholds.min_observed_subjects,
+        min_matching_subjects: thresholds.min_matching_subjects,
+        min_action_probability: thresholds.min_probability,
+        min_censoring_probability: thresholds.min_censoring_probability,
+    }
+    .met(
+        support.subjects,
+        support.observed_subjects,
+        support.matching_count,
+        support.minimum_action_probability,
+        support.minimum_censoring_probability,
+    )
 }
 
 /// Whether `completed` of `requested` fitted-Q refits are enough to read the stored interval.
@@ -179,6 +189,7 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
                     subjects: n,
                     observed_subjects: 0,
                     matching_subjects: regime.matched_observed_fraction * n as f64,
+                    matching_count: 0,
                     effective_sample_size: regime.effective_sample_size,
                     minimum_action_probability: 0.0,
                     minimum_censoring_probability: 0.0,
@@ -195,6 +206,7 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
                     subjects: n,
                     observed_subjects: regime.observed_subjects,
                     matching_subjects: 0.0,
+                    matching_count: 0,
                     effective_sample_size: regime.effective_sample_size,
                     minimum_action_probability: 0.0,
                     minimum_censoring_probability: 0.0,
@@ -215,7 +227,8 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
                     &RegimeSupport {
                         subjects: n,
                         observed_subjects: dr_observed_subjects,
-                        matching_subjects: dr_matching_subjects as f64,
+                        matching_subjects: 0.0,
+                        matching_count: dr_matching_subjects,
                         effective_sample_size: 0.0,
                         minimum_action_probability: dr_min_action,
                         minimum_censoring_probability: dr_min_censor,
@@ -1264,6 +1277,7 @@ mod admission_tests {
         subjects: 0,
         observed_subjects: 0,
         matching_subjects: 0.0,
+        matching_count: 0,
         effective_sample_size: 0.0,
         minimum_action_probability: 0.0,
         minimum_censoring_probability: 0.0,
@@ -1278,31 +1292,19 @@ mod admission_tests {
         s.subjects >= 300 && s.observed_subjects >= 200 && s.effective_sample_size >= 150.0
     }
 
+    // The sequential doubly robust bounds as the estimator states them for each horizon.
     fn inline_dr(periods: usize, s: &RegimeSupport) -> bool {
-        match periods {
-            2 => {
-                s.subjects >= 300
-                    && s.observed_subjects >= 200
-                    && s.matching_subjects >= 50.0
-                    && s.minimum_action_probability >= 0.4
-                    && s.minimum_censoring_probability >= 0.85
-            }
-            3 => {
-                s.subjects >= 800
-                    && s.observed_subjects >= 600
-                    && s.matching_subjects >= 60.0
-                    && s.minimum_action_probability >= 0.5
-                    && s.minimum_censoring_probability >= 0.9
-            }
-            4 => {
-                s.subjects >= 2_400
-                    && s.observed_subjects >= 1_800
-                    && s.matching_subjects >= 75.0
-                    && s.minimum_action_probability >= 0.45
-                    && s.minimum_censoring_probability >= 0.95
-            }
-            _ => false,
-        }
+        let (subjects, observed, matching, action, censoring) = match periods {
+            2 => (500, 200, 50, 0.4, 0.85),
+            3 => (800, 600, 60, 0.5, 0.95),
+            4 => (2_400, 1_800, 75, 0.45, 0.95),
+            _ => return false,
+        };
+        s.subjects >= subjects
+            && s.observed_subjects >= observed
+            && s.matching_count >= matching
+            && s.minimum_action_probability >= action
+            && s.minimum_censoring_probability >= censoring
     }
 
     /// `base` passes; each step moves one coordinate to just below, at and just above its bound.
@@ -1383,9 +1385,9 @@ mod admission_tests {
     #[test]
     fn sequential_dr_support_decides_as_before_on_both_sides_of_each_threshold() {
         let two = RegimeSupport {
-            subjects: 300,
+            subjects: 500,
             observed_subjects: 200,
-            matching_subjects: 50.0,
+            matching_count: 50,
             minimum_action_probability: 0.4,
             minimum_censoring_probability: 0.85,
             ..NONE
@@ -1393,15 +1395,15 @@ mod admission_tests {
         let three = RegimeSupport {
             subjects: 800,
             observed_subjects: 600,
-            matching_subjects: 60.0,
+            matching_count: 60,
             minimum_action_probability: 0.5,
-            minimum_censoring_probability: 0.9,
+            minimum_censoring_probability: 0.95,
             ..NONE
         };
         let four = RegimeSupport {
             subjects: 2_400,
             observed_subjects: 1_800,
-            matching_subjects: 75.0,
+            matching_count: 75,
             minimum_action_probability: 0.45,
             minimum_censoring_probability: 0.95,
             ..NONE
@@ -1412,14 +1414,14 @@ mod admission_tests {
             let below: [Step; 5] = [
                 |s| s.subjects -= 1,
                 |s| s.observed_subjects -= 1,
-                |s| s.matching_subjects -= 1.0,
+                |s| s.matching_count -= 1,
                 |s| s.minimum_action_probability -= 1e-9,
                 |s| s.minimum_censoring_probability -= 1e-9,
             ];
             let above: [Step; 5] = [
                 |s| s.subjects += 1,
                 |s| s.observed_subjects += 1,
-                |s| s.matching_subjects += 1.0,
+                |s| s.matching_count += 1,
                 |s| s.minimum_action_probability += 1e-9,
                 |s| s.minimum_censoring_probability += 1e-9,
             ];
@@ -1470,7 +1472,8 @@ mod admission_tests {
                 &RegimeSupport {
                     subjects,
                     observed_subjects: observed,
-                    matching_subjects: f64::from(u32::try_from(matching).unwrap()),
+                    matching_subjects: 0.0,
+                    matching_count: matching,
                     effective_sample_size: 0.0,
                     minimum_action_probability: action,
                     minimum_censoring_probability: censoring,

@@ -33,10 +33,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const INTERVAL_LEVEL: f64 = 0.95;
 /// Largest share of cluster resamples that may leave a policy unsupported before the
 /// evaluation is refused. Dropped resamples are counted, reported and bound into the law's
-/// identity; they are never silent. The bound is the 5% of probability that a 95% percentile
-/// interval leaves outside its two bounds: a loss of resamples larger than that mass can move
-/// either bound, so the interval no longer describes the requested resampling design. It is
-/// the interval's own level, not a calibrated constant.
+/// identity; they are never silent. A fixed design choice, set equal to the 5% of probability a
+/// 95% percentile interval leaves outside its bounds; no record measures it.
 const MAX_DROPPED_SHARE: f64 = 0.05;
 /// Fewest cluster resamples for a percentile interval to be defined at the reported level.
 const MIN_RESAMPLES: u32 = 20;

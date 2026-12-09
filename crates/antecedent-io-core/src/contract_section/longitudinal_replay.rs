@@ -20,8 +20,8 @@ use antecedent_stats::longitudinal_policy::{
     compare_longitudinal_schedules, learn_longitudinal_schedule,
 };
 use antecedent_stats::longitudinal_regime::{
-    SequentialDrInputs, SubjectHistories, evaluate_sequential_dr_value_with_subject_scores,
-    sequential_dr_pointwise_interval_95,
+    SequentialDrInputs, SequentialDrSupportBounds, SubjectHistories,
+    evaluate_sequential_dr_value_with_subject_scores, sequential_dr_pointwise_interval_95_within,
 };
 
 pub(super) fn declares_longitudinal_replay(
@@ -237,8 +237,18 @@ fn replay_sequential_dr(
         .zip(query.regime_actions.chunks_exact(query.periods))
         .filter(|&((&observed, treatment), actions)| observed && treatment == actions)
         .count();
+    // The horizon's route row states the support the interval publishes under.
+    let bounds = crate::graphless_support::sequential_dr_key(query.periods)
+        .and_then(crate::graphless_support::graphless_route_thresholds)
+        .map(|row| SequentialDrSupportBounds {
+            min_subjects: row.min_rows,
+            min_observed_subjects: row.min_observed_subjects,
+            min_matching_subjects: row.min_matching_subjects,
+            min_action_probability: row.min_probability,
+            min_censoring_probability: row.min_censoring_probability,
+        });
     let (se, bounds) =
-        sequential_dr_pointwise_interval_95(&summary, &scores, query.periods, observed, matches)
+        sequential_dr_pointwise_interval_95_within(&summary, &scores, bounds, observed, matches)
             .ok_or(ContractReason::BodyLongitudinalRegime)?;
     if source.bounds.cancellation.is_cancelled() {
         return Err(ContractReason::LongitudinalRegimeReplayResource);

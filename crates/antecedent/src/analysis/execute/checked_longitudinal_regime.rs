@@ -21,9 +21,10 @@ use antecedent_estimate::longitudinal_policy::{
     compare_longitudinal_schedules, learn_longitudinal_schedule,
 };
 use antecedent_estimate::longitudinal_regime::{
-    RegimeKernelError, RegimeValueSummary, common_regime_schedule, evaluate_g_formula_value,
-    evaluate_regime_value, evaluate_sequential_dr_value_with_subject_scores,
-    g_formula_fixed_q_pointwise_interval_95, sequential_dr_pointwise_interval_95,
+    RegimeKernelError, RegimeValueSummary, SequentialDrSupportBounds, common_regime_schedule,
+    evaluate_g_formula_value, evaluate_regime_value,
+    evaluate_sequential_dr_value_with_subject_scores, g_formula_fixed_q_pointwise_interval_95,
+    sequential_dr_pointwise_interval_95_within,
 };
 use antecedent_estimate::marginal_structural_model::{MsmIntervals95, MsmSummary, fit_binary_msm};
 use antecedent_io_core::analysis_result_artifact::LongitudinalScheduleResultWire;
@@ -533,10 +534,24 @@ impl CheckedLongitudinalRegimeOperation {
                         })
                 })
                 .count();
-            sequential_dr_pointwise_interval_95(
+            // The horizon's route row states the support the interval publishes under; the
+            // verifier reads the same row.
+            let bounds = antecedent_io::graphless_support::sequential_dr_key(self.query.periods)
+                .and_then(crate::support::GraphlessRoute::of_key)
+                .map(|route| {
+                    let row = route.thresholds();
+                    SequentialDrSupportBounds {
+                        min_subjects: row.min_rows,
+                        min_observed_subjects: row.min_observed_subjects,
+                        min_matching_subjects: row.min_matching_subjects,
+                        min_action_probability: row.min_probability,
+                        min_censoring_probability: row.min_censoring_probability,
+                    }
+                });
+            sequential_dr_pointwise_interval_95_within(
                 summary,
                 scores,
-                self.query.periods,
+                bounds,
                 self.query.outcome_observed.iter().filter(|&&observed| observed).count(),
                 matched,
             )

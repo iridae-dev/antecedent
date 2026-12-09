@@ -892,7 +892,7 @@ graphless_routes! {
         key: "longitudinal_regime" / "known_sequential_randomized_two_period"
             / "subject_excluded_q_sequential_dr_scores"
             / "conditional_q_pointwise_95_normal_interval",
-        min_rows: 300,
+        min_rows: 500,
         min_observed_subjects: 200,
         min_matching_subjects: 50,
         min_reported_intervals: 1,
@@ -909,7 +909,7 @@ graphless_routes! {
         min_matching_subjects: 60,
         min_reported_intervals: 1,
         min_probability: 0.5,
-        min_censoring_probability: 0.9,
+        min_censoring_probability: 0.95,
         requires_disjoint_nuisance_training: true,
     }
     FixedKnownQGFormula in LongitudinalRegime per "unit" {

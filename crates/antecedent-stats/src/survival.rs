@@ -132,12 +132,11 @@ pub const DELAYED_ENTRY_BAND_MIN_RISK_SET: usize = 25;
 /// Minimum requested draws that enter a whole-grid survival band design.
 pub const SURVIVAL_BAND_MIN_REPLICATES: u32 = 399;
 /// Fewest valid draws from which a subject-stratified pointwise bootstrap interval is
-/// published: the 95% percentile bounds are order statistics of the draws, and 199 draws leave
-/// about five draws in each tail beyond them.
+/// published. A fixed design choice: 199 draws leave about five in each tail of a 95%
+/// percentile interval. No coverage record in this crate measures the count.
 pub const SURVIVAL_POINTWISE_MIN_REPLICATES: u32 = 199;
 /// A survival bootstrap loses at most one requested draw in this many to lost support (a loss
-/// share of 10%) before its interval is refused, so the draws still represent the requested
-/// design.
+/// share of 10%) before its interval is refused. A fixed design choice, not a measured one.
 pub const SURVIVAL_BOOTSTRAP_LOSS_DIVISOR: u32 = 10;
 
 /// Whether `ok` valid draws of `requested` keep the survival bootstrap's loss share within its

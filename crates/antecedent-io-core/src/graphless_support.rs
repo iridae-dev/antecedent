@@ -121,13 +121,14 @@ pub const FIXED_Q_G_FORMULA_KEY: GraphlessSupportKey<'static> = GraphlessSupport
     inference_claim: "conditional_q_pointwise_95_normal_interval",
 };
 
-/// Fewest completed refits from which a stored fitted-Q percentile interval is read at all. The
-/// route's own `min_interval_resamples` is the stricter count that admits the interval.
+/// Fewest completed refits from which a stored fitted-Q percentile interval is read at all. A
+/// fixed design choice; the route's own `min_interval_resamples` is the stricter count that
+/// admits the interval.
 #[doc(hidden)]
 pub const FITTED_Q_MIN_COMPLETED_REFITS: usize = 99;
 
 /// A fitted-Q interval is read only when at most one refit in this many requested was lost
-/// (a loss share of 5%), so the percentile bounds stay those of the requested design.
+/// (a loss share of 5%). A fixed design choice.
 #[doc(hidden)]
 pub const FITTED_Q_REFIT_LOSS_DIVISOR: usize = 20;
 
@@ -205,6 +206,7 @@ pub struct GraphlessAssignmentSupport {
     clippy::struct_excessive_bools,
     reason = "each requirement is an independent gate of the route, not a state enum"
 )]
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GraphlessThresholds {
     /// `unit`, `cluster`, or independent `sequence`: the unit the route's assignment is over.
@@ -422,6 +424,7 @@ impl GraphlessThresholds {
 
 /// One graphless route the compiler lowers: the route cell that lowers it, its key and its
 /// run-time thresholds. Generated from the compiler's routes.
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GraphlessRouteRow {
     /// Name of the route cell that lowers the route (`PlanRoute::as_str`).
@@ -845,9 +848,8 @@ pub const FACTORIAL_BERNOULLI_DESIGN: &str = "factorial_2x2_bernoulli";
 #[doc(hidden)]
 pub const INCIDENCE_MIN_EVENT_RISK_SET: usize = 25;
 
-/// Fewest valid draws behind a published survival or incidence scalar interval. The registered
-/// designs run 299 arm-stratified draws, and an interval from fewer was not part of the measured
-/// design.
+/// Fewest valid draws behind a published survival or incidence scalar interval. A fixed design
+/// choice: the registered designs run 299 arm-stratified draws.
 #[doc(hidden)]
 pub const SURVIVAL_SCALAR_MIN_DRAWS: u32 = 299;
 

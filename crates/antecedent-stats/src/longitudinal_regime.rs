@@ -308,6 +308,74 @@ pub fn common_regime_schedule(actions: &[bool], periods: usize) -> bool {
     actions.chunks(periods).all(|subject| subject == schedule)
 }
 
+/// Trajectory support a sequential doubly robust interval needs at one horizon.
+///
+/// The compiler's graphless route rows state these values for each horizon, and the executor
+/// passes the row's values to [`sequential_dr_pointwise_interval_95_within`], so the row is the
+/// one source the interval publishes under. [`Self::for_periods`] is the same table for callers
+/// with no route at hand; a facade test pins it equal to the rows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SequentialDrSupportBounds {
+    /// Fewest subjects.
+    pub min_subjects: usize,
+    /// Fewest subjects whose outcome is observed.
+    pub min_observed_subjects: usize,
+    /// Fewest observed subjects whose history follows the regime.
+    pub min_matching_subjects: usize,
+    /// Smallest probability of the regime's action across subjects and periods.
+    pub min_action_probability: f64,
+    /// Smallest probability of remaining under observation.
+    pub min_censoring_probability: f64,
+}
+
+impl SequentialDrSupportBounds {
+    /// The bounds at a two-, three- or four-period horizon.
+    #[must_use]
+    pub const fn for_periods(periods: usize) -> Option<Self> {
+        match periods {
+            2 => Some(Self {
+                min_subjects: 500,
+                min_observed_subjects: 200,
+                min_matching_subjects: 50,
+                min_action_probability: 0.4,
+                min_censoring_probability: 0.85,
+            }),
+            3 => Some(Self {
+                min_subjects: 800,
+                min_observed_subjects: 600,
+                min_matching_subjects: 60,
+                min_action_probability: 0.5,
+                min_censoring_probability: 0.95,
+            }),
+            4 => Some(Self {
+                min_subjects: 2_400,
+                min_observed_subjects: 1_800,
+                min_matching_subjects: 75,
+                min_action_probability: 0.45,
+                min_censoring_probability: 0.95,
+            }),
+            _ => None,
+        }
+    }
+
+    /// Whether the observed trajectory support meets every bound.
+    #[must_use]
+    pub fn met(
+        &self,
+        subjects: usize,
+        observed_subjects: usize,
+        observed_matching_subjects: usize,
+        minimum_action_probability: f64,
+        minimum_censoring_probability: f64,
+    ) -> bool {
+        subjects >= self.min_subjects
+            && observed_subjects >= self.min_observed_subjects
+            && observed_matching_subjects >= self.min_matching_subjects
+            && minimum_action_probability >= self.min_action_probability
+            && minimum_censoring_probability >= self.min_censoring_probability
+    }
+}
+
 /// Trajectory support required to publish the four-period sequential DR interval.
 #[must_use]
 pub fn four_period_sequential_dr_support(
@@ -317,11 +385,15 @@ pub fn four_period_sequential_dr_support(
     minimum_action_probability: f64,
     minimum_censoring_probability: f64,
 ) -> bool {
-    subjects >= 2_400
-        && observed_subjects >= 1_800
-        && observed_matching_subjects >= 75
-        && minimum_action_probability >= 0.45
-        && minimum_censoring_probability >= 0.95
+    SequentialDrSupportBounds::for_periods(4).is_some_and(|bounds| {
+        bounds.met(
+            subjects,
+            observed_subjects,
+            observed_matching_subjects,
+            minimum_action_probability,
+            minimum_censoring_probability,
+        )
+    })
 }
 
 /// Pointwise interval for a prespecified regime under
@@ -336,31 +408,35 @@ pub fn sequential_dr_pointwise_interval_95(
     observed_subjects: usize,
     observed_matching_subjects: usize,
 ) -> Option<(f64, [f64; 2])> {
+    sequential_dr_pointwise_interval_95_within(
+        summary,
+        scores,
+        SequentialDrSupportBounds::for_periods(periods),
+        observed_subjects,
+        observed_matching_subjects,
+    )
+}
+
+/// [`sequential_dr_pointwise_interval_95`] under the given support bounds; `None` bounds
+/// publish nothing.
+#[must_use]
+pub fn sequential_dr_pointwise_interval_95_within(
+    summary: &RegimeValueSummary,
+    scores: &[f64],
+    bounds: Option<SequentialDrSupportBounds>,
+    observed_subjects: usize,
+    observed_matching_subjects: usize,
+) -> Option<(f64, [f64; 2])> {
     let n = scores.len();
-    let supported = match periods {
-        2 => {
-            n >= 500
-                && observed_subjects >= 200
-                && observed_matching_subjects >= 50
-                && summary.minimum_action_probability >= 0.4
-                && summary.minimum_censoring_probability >= 0.85
-        }
-        3 => {
-            n >= 800
-                && observed_subjects >= 600
-                && observed_matching_subjects >= 60
-                && summary.minimum_action_probability >= 0.5
-                && summary.minimum_censoring_probability >= 0.95
-        }
-        4 => four_period_sequential_dr_support(
+    let supported = bounds.is_some_and(|bounds| {
+        bounds.met(
             n,
             observed_subjects,
             observed_matching_subjects,
             summary.minimum_action_probability,
             summary.minimum_censoring_probability,
-        ),
-        _ => false,
-    };
+        )
+    });
     if !supported || scores.iter().any(|score| !score.is_finite()) {
         return None;
     }
