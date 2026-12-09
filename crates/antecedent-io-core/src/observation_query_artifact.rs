@@ -70,9 +70,9 @@ use antecedent_model::compose::{
 };
 use antecedent_model::observation_query::{
     BetaBernoulli, Direction, FiniteBayesModel, MAX_BAYES_HYPOTHESES, MAX_BAYES_OBSERVATION_LEVELS,
-    MAX_BAYES_UPDATE_WORK, condition, condition_gaussian, condition_on_measured,
-    conditioning_and_intervention, intervene, intervened_law, observations_required_binary_signal,
-    observations_required_conjugate, required_bayes_factor, threshold_crossing_observations,
+    condition, condition_gaussian, condition_on_measured, conditioning_and_intervention, intervene,
+    intervened_law, observations_required_binary_signal, observations_required_conjugate,
+    required_bayes_factor, threshold_crossing_observations,
 };
 use antecedent_model::observation_uncertainty::{
     GaussianSufficient, MAX_REDRAW_QUANTITIES, MAX_REDRAWS, MAX_RETAINED_REGRESSORS,
@@ -374,7 +374,7 @@ pub fn check_query_bounds(
             {
                 return Err(ObservationQueryArtifactError::LimitsExceeded("bayes model"));
             }
-            if observations.len() as u64 > MAX_BAYES_UPDATE_WORK {
+            if observations.len() as u64 > antecedent_core::numerical_admission::fit_work_limit() {
                 return Err(ObservationQueryArtifactError::LimitsExceeded("observations"));
             }
             Ok(())
