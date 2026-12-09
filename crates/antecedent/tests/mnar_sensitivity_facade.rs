@@ -8,7 +8,7 @@
 
 use antecedent::analysis::mnar_sensitivity::{
     ArmLoading, MnarEstimator, MnarMechanism, MnarModel, MnarSensitivitySpec,
-    mnar_sensitivity_for_study, mnar_sensitivity_for_table,
+    mnar_sensitivity_for_study_in, mnar_sensitivity_for_table_in,
 };
 use antecedent::{RefuteSuite, Study};
 use antecedent_core::{AverageEffectQuery, VariableId};
@@ -63,28 +63,42 @@ fn the_table_reader_runs_every_estimator_on_named_columns() {
         (MnarEstimator::InverseProbabilityWeighting, vec!["w"]),
         (MnarEstimator::AugmentedInverseProbabilityWeighting, vec!["w"]),
     ] {
-        let result =
-            mnar_sensitivity_for_table(&data, "t", "y", &covariates, &spec(estimator)).unwrap();
+        let result = mnar_sensitivity_for_table_in(
+            &data,
+            "t",
+            "y",
+            &covariates,
+            &spec(estimator),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         for point in &result.grid {
             assert!((point.effect - (1.5 + 0.25 * point.parameter)).abs() < 1e-9);
         }
         assert!(!result.assumption_range.is_confidence_interval);
     }
-    let unadjusted =
-        mnar_sensitivity_for_table(&data, "t", "y", &[], &spec(MnarEstimator::DifferenceInMeans))
-            .unwrap();
+    let unadjusted = mnar_sensitivity_for_table_in(
+        &data,
+        "t",
+        "y",
+        &[],
+        &spec(MnarEstimator::DifferenceInMeans),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     // Observed arm means: treated (9*2 + 6*5)/15 = 3.2, control (6*1 + 9*3)/15 = 2.2.
     assert!((unadjusted.mar.effect - 1.0).abs() < 1e-12);
 }
 
 #[test]
 fn the_table_reader_refuses_an_unknown_column() {
-    let err = mnar_sensitivity_for_table(
+    let err = mnar_sensitivity_for_table_in(
         &table(),
         "t",
         "missing_column",
         &[],
         &spec(MnarEstimator::DifferenceInMeans),
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap_err();
     assert_eq!(err.detail(), antecedent_core::reason_details::mnar_sensitivity::INVALID_DATA);
@@ -139,10 +153,11 @@ fn a_study_whose_target_differs_from_the_arm_mean_contrast_is_refused_by_coordin
         (binary().with_effect_modifiers([VariableId::from_raw(2)]), "effect modifiers"),
     ];
     for (query, coordinate) in refused {
-        let err = mnar_sensitivity_for_study(
+        let err = mnar_sensitivity_for_study_in(
             &study_of(query),
             &w,
             &spec(MnarEstimator::RegressionAdjusted),
+            &antecedent_core::ExecutionContext::for_tests(0),
         )
         .unwrap_err();
         assert_eq!(
@@ -155,10 +170,11 @@ fn a_study_whose_target_differs_from_the_arm_mean_contrast_is_refused_by_coordin
 
 #[test]
 fn an_adjustment_that_leaves_a_backdoor_path_open_is_refused() {
-    let err = mnar_sensitivity_for_study(
+    let err = mnar_sensitivity_for_study_in(
         &study_of(binary()),
         &[],
         &spec(MnarEstimator::DifferenceInMeans),
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap_err();
     assert_eq!(
@@ -186,10 +202,11 @@ fn a_study_requests_the_sensitivity_of_its_own_average_effect() {
         .refute(RefuteSuite::None)
         .build()
         .unwrap();
-    let result = mnar_sensitivity_for_study(
+    let result = mnar_sensitivity_for_study_in(
         &study,
         &[VariableId::from_raw(2)],
         &spec(MnarEstimator::RegressionAdjusted),
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert!((result.mar.effect - 1.5).abs() < 1e-9);

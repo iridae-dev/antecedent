@@ -286,9 +286,16 @@ fn sampled_body() {
         StructuralPolicy::RequireInvariantBestAction,
         StructuralPolicy::BayesOverStructures,
     ] {
-        let refused = pd::structure_claims(mixture, &[], data.schema(), &context, policy)
-            .map(|_| ())
-            .unwrap_err();
+        let refused = pd::structure_claims_in(
+            mixture,
+            &[],
+            data.schema(),
+            &context,
+            policy,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .map(|_| ())
+        .unwrap_err();
         assert_eq!(
             (refused.code, refused.detail.as_str()),
             (
@@ -298,8 +305,15 @@ fn sampled_body() {
         );
     }
     assert!(
-        pd::structure_claims(mixture, &[], data.schema(), &context, StructuralPolicy::ReportOnly)
-            .is_ok()
+        pd::structure_claims_in(
+            mixture,
+            &[],
+            data.schema(),
+            &context,
+            StructuralPolicy::ReportOnly,
+            &antecedent_core::ExecutionContext::for_tests(0)
+        )
+        .is_ok()
     );
 
     // The sampled evaluation carries no verdict over every member.

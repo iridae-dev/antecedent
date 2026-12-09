@@ -328,12 +328,13 @@ fn admg_body() {
     );
 
     // The result-level functions on the retained structures give the same evaluation.
-    let claims = pd::structure_claims(
+    let claims = pd::structure_claims_in(
         mixture,
         &[],
         data.schema(),
         &compiled.response_context(0, &ctx).unwrap(),
         StructuralPolicy::RequireInvariantBestAction,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let by_hand = kernels::decide_across_structures(&invariant, &claims, None, options()).unwrap();
@@ -414,12 +415,13 @@ fn class_body() {
         panic!("an affine expectation is answered exactly");
     };
     assert!(result.atoms.iter().all(|atom| atom.probability.is_none()), "no probabilities");
-    let claims = pd::structure_claims(
+    let claims = pd::structure_claims_in(
         mixture,
         &[],
         data.schema(),
         &compiled.response_context(0, &ctx).unwrap(),
         StructuralPolicy::RequireInvariantBestAction,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let by_hand = kernels::decide_across_structures(&invariant, &claims, None, options()).unwrap();

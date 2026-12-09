@@ -467,12 +467,13 @@ fn structures_body() {
     let switch = mixed_gain / 0.8;
     let model = priced(0.1, 0.5 * switch);
 
-    let adapted = pd::structure_claims(
+    let adapted = pd::structure_claims_in(
         mixture,
         &per_structure,
         data.schema(),
         &context(),
         StructuralPolicy::BayesOverStructures,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_eq!(adapted.atoms.len(), 3);
@@ -510,12 +511,13 @@ fn structures_body() {
         StructuralPolicy::RequireInvariantBestAction,
         PreferencePolicy::RequireInvariantBestAction,
     ));
-    let adapted = pd::structure_claims(
+    let adapted = pd::structure_claims_in(
         mixture,
         &per_structure,
         data.schema(),
         &context(),
         StructuralPolicy::RequireInvariantBestAction,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let StructuralPreferenceEvaluation::Exact(result) =
@@ -529,12 +531,13 @@ fn structures_body() {
     // A response for a structure the posterior does not hold is refused.
     let stray = [(keys[2], first.response().expect("a response"))];
     assert!(
-        pd::structure_claims(
+        pd::structure_claims_in(
             mixture,
             &stray,
             data.schema(),
             &context(),
-            StructuralPolicy::BayesOverStructures
+            StructuralPolicy::BayesOverStructures,
+            &antecedent_core::ExecutionContext::for_tests(0),
         )
         .is_err()
     );
