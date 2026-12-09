@@ -924,9 +924,12 @@ mod tests {
 
     #[test]
     fn the_disabled_probe_refuses_the_gpu_policy_and_sends_auto_to_the_cpu() {
+        // The disabled probe hides the device but still reports whether the build links the
+        // device library, so a build without it is refused for that reason first.
+        let code = if DisabledProbe.compiled() { "no_device" } else { "runtime_not_compiled" };
         match plan(&request(ComputePolicy::Gpu, 16), &DisabledProbe, None, EAGER) {
-            Err(PolicyError::Refused(reason)) => assert_eq!(reason.code(), "no_device"),
-            other => panic!("expected a no_device refusal, got {other:?}"),
+            Err(PolicyError::Refused(reason)) => assert_eq!(reason.code(), code),
+            other => panic!("expected a {code} refusal, got {other:?}"),
         }
         let auto = plan(&request(ComputePolicy::Auto, 16), &DisabledProbe, None, EAGER).unwrap();
         assert_eq!(auto.route, Route::Cpu);

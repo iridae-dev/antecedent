@@ -216,6 +216,7 @@ mod tests {
     fn performance_evidence_and_interval_calibration_decode_independently() {
         let raw = r#"{
             "performance_evidence": {"direct:a": "current", "direct:b": "flagged", "direct:c": "owed"},
+            "performance_assays": {},
             "calibration": {"direct:a": "no_interval_reported"}
         }"#;
         let performance = serde_json::from_str::<PerformanceSnapshot>(raw).unwrap();

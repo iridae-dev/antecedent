@@ -55,6 +55,13 @@ const ALLOWLIST: &[Allowed] = &[
                  granted worker count",
     },
     Allowed {
+        path: "crates/antecedent/src/analysis/latency.rs",
+        marker: "recv_timeout",
+        reason: "one scoped timer thread that only waits for the wall budget to elapse and \
+                 then cancels the call; it does no work, and the body runs on the caller's \
+                 thread under its own admission",
+    },
+    Allowed {
         path: "crates/antecedent/src/analysis/flagship_mixed.rs",
         marker: "ROUTE_STACK_BYTES",
         reason: "one scoped thread that only gives the route a larger stack; the caller \

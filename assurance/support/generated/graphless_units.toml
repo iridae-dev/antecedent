@@ -1017,9 +1017,12 @@ design = "known_sequential_randomized_two_period"
 method = "subject_excluded_q_sequential_dr_scores"
 inference_claim = "conditional_q_pointwise_95_normal_interval"
 assignment_unit = "unit"
-min_rows = 300
+min_rows = 500
 min_reported_intervals = 1
+min_observed_subjects = 200
+min_matching_subjects = 50
 min_probability = 0.4
+min_censoring_probability = 0.85
 requires_disjoint_nuisance_training = true
 
 [[unit]]
@@ -1031,7 +1034,10 @@ inference_claim = "conditional_q_pointwise_95_normal_interval"
 assignment_unit = "unit"
 min_rows = 800
 min_reported_intervals = 1
+min_observed_subjects = 600
+min_matching_subjects = 60
 min_probability = 0.5
+min_censoring_probability = 0.95
 requires_disjoint_nuisance_training = true
 
 [[unit]]
@@ -1054,6 +1060,7 @@ inference_claim = "intercept_and_period_effects_pointwise_95_normal_intervals"
 assignment_unit = "unit"
 min_rows = 300
 min_reported_intervals = 3
+min_observed_subjects = 200
 min_effective_sample_size = 150.0
 min_probability = 0.4
 all_reported_intervals = true
@@ -1079,7 +1086,10 @@ inference_claim = "conditional_q_pointwise_95_normal_interval"
 assignment_unit = "unit"
 min_rows = 2400
 min_reported_intervals = 1
+min_observed_subjects = 1800
+min_matching_subjects = 75
 min_probability = 0.45
+min_censoring_probability = 0.95
 requires_disjoint_nuisance_training = true
 
 [[unit]]
@@ -1154,6 +1164,7 @@ inference_claim = "pointwise_95_normal_interval"
 assignment_unit = "unit"
 min_rows = 500
 min_reported_intervals = 1
+min_matching_subjects = 50
 min_effective_sample_size = 50.0
 
 [[unit]]
