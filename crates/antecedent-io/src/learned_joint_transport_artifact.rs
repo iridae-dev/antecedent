@@ -602,28 +602,27 @@ impl LearnedJointArtifactWire {
             }))
             .sum();
         let prior_cells = JOINT_TRANSPORT_MAX_PARAMETERS * JOINT_TRANSPORT_MAX_PARAMETERS;
-        if self.sources.len() > limits.max_sources {
+        if limits.max_sources.is_some_and(|max| self.sources.len() > max) {
             return Err(exceeded("source count"));
         }
-        if rows > limits.max_source_rows {
+        if limits.max_source_rows.is_some_and(|max| rows > max) {
             return Err(exceeded("source rows"));
         }
-        if self.target.rows > limits.max_target_rows {
+        if limits.max_target_rows.is_some_and(|max| self.target.rows > max) {
             return Err(exceeded("target rows"));
         }
-        if self.model.features.len() > limits.max_features {
+        if limits.max_features.is_some_and(|max| self.model.features.len() > max) {
             return Err(exceeded("feature count"));
         }
-        if self.options.draws > limits.max_draws
+        if limits.max_draws.is_some_and(|max| self.options.draws > max || self.result.draws.n_draws > max)
             || self.options.draws > JOINT_TRANSPORT_MAX_DRAWS
-            || self.result.draws.n_draws > limits.max_draws
         {
             return Err(exceeded("draw count"));
         }
-        if self.result.draws.values.len() > limits.max_draw_cells {
+        if limits.max_draw_cells.is_some_and(|max| self.result.draws.values.len() > max) {
             return Err(exceeded("draw values"));
         }
-        if ids > limits.max_datum_ids {
+        if limits.max_datum_ids.is_some_and(|max| ids > max) {
             return Err(exceeded("datum ids"));
         }
         if priors.iter().any(|p| {

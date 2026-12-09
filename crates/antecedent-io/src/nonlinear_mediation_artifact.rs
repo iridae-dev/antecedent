@@ -898,7 +898,7 @@ impl NonlinearMediationArtifact {
     /// # Errors
     /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, NonlinearMediationArtifactError> {
-        self.to_bytes_within(artifact_id, None)
+        encode_parts_impl(&self.meta, &data_bytes(&self.request.data), artifact_id, None)
     }
 
     /// Serialize, embedding the dataset, when the whole artifact fits `export_budget` bytes.

@@ -45,7 +45,7 @@ use antecedent_estimate::recovery_sampled::{
     SampledBcaReceipt, SampledIntervalMethod, SampledJackknifeRecord, SampledReplicateRecord,
 };
 use antecedent_estimate::{
-    ObservationPattern, ObservationRow, SAMPLED_RECOVERY_MAX_ROWS, SampledEffectInterval,
+    ObservationPattern, ObservationRow, SampledEffectInterval,
     SampledObservationInput, SampledRecoveryConfig, SampledRecoveryDetail, SampledRecoveryError,
     SampledRecoveryReceipt, SampledRecoveryResult, replay_sampled_recovery,
     sampled_recovery_calibration,
@@ -135,7 +135,7 @@ impl Default for SampledRecoveryConsumeLimits {
     fn default() -> Self {
         Self {
             decision: RECOVERY_DEFAULT_LIMITS,
-            max_rows: 100_000_usize.min(SAMPLED_RECOVERY_MAX_ROWS),
+            max_rows: usize::MAX,
             max_replay_work: 200_000_000,
         }
     }
@@ -833,7 +833,7 @@ impl SampledRecoveryArtifactWire {
         if receipt.memory_bytes > limits.decision.memory_bytes {
             return Err(exceeded("search memory cap"));
         }
-        if self.rows.len() > limits.max_rows || self.rows.len() > SAMPLED_RECOVERY_MAX_ROWS {
+        if self.rows.len() > limits.max_rows {
             return Err(exceeded("row count"));
         }
         if self.replay_work() > limits.max_replay_work {
