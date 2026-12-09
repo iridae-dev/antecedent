@@ -100,11 +100,12 @@ use crate::sid::{
     identify_classical_transport_metered,
 };
 
-/// Most cells a dense observed pattern law may carry in the numeric estimation
-/// stage (`6^3 * 2^2`). Graph-level recovery does not use it: the number of
-/// partially and fully observed variables is bounded only by the search budget.
+/// Cells of a dense observed pattern law a *stored artifact* of this route may declare (a
+/// parse bound for serialized records only). Neither graph-level recovery nor the numeric
+/// estimation stages apply it: the estimation stages charge the dense law's cells to the
+/// context's fit work limit and memory limit.
 pub const RECOVERY_MAX_OBSERVED_CELLS: usize = 864;
-/// Default search limits of one decision; they are also the maxima.
+/// Default search limits of one decision; a caller may declare larger ones.
 pub const RECOVERY_DEFAULT_LIMITS: RecoveryLimits = RecoveryLimits {
     search: SearchLimits { operations: 50_000, depth: 32 },
     memory_bytes: antecedent_core::DEFAULT_SEARCH_MEMORY_BYTES,

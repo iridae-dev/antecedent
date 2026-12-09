@@ -57,6 +57,21 @@ pub mod temporal_sequence;
 
 mod z_transport;
 
+#[allow(deprecated, reason = "retired constants stay reachable until 4.0")]
+pub use counterfactual_transport::{
+    COUNTERFACTUAL_TRANSPORT_MAX_CONTROLLABLE, COUNTERFACTUAL_TRANSPORT_MAX_NODES,
+    COUNTERFACTUAL_TRANSPORT_MAX_SUM_CELLS,
+};
+#[allow(deprecated, reason = "retired constants stay reachable until 4.0")]
+pub use mixed_source::{MIXED_SOURCE_MAX_DISTRIBUTIONS, MIXED_SOURCE_MAX_OBSERVED};
+#[allow(deprecated, reason = "retired constants stay reachable until 4.0")]
+pub use mz_transport::{
+    MZ_TRANSPORT_MAX_CANDIDATE_REGIMES, MZ_TRANSPORT_MAX_CONTROLLABLE_PER_SOURCE,
+    MZ_TRANSPORT_MAX_SOURCES,
+};
+#[allow(deprecated, reason = "retired constants stay reachable until 4.0")]
+pub use study_planning::{STUDY_PLAN_MAX_REGIMES_PER_CANDIDATE, STUDY_PLAN_MAX_SUBSET};
+
 pub use conditional::{
     ADMG_CONDITIONAL_DEFAULT_LIMITS, ADMG_CONDITIONAL_MAX_CONDITIONED,
     ADMG_CONDITIONAL_MAX_OBSERVED, ADMG_CONDITIONAL_MAX_TREATMENTS,
@@ -80,14 +95,13 @@ pub use conditional_witness::{
 pub use counterfactual_transport::{
     COUNTERFACTUAL_TRANSPORT_CONTRACT, COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS,
     COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES, COUNTERFACTUAL_TRANSPORT_MAX_ATOMS,
-    COUNTERFACTUAL_TRANSPORT_MAX_CONTROLLABLE, COUNTERFACTUAL_TRANSPORT_MAX_LIMITS,
-    COUNTERFACTUAL_TRANSPORT_MAX_NODES, COUNTERFACTUAL_TRANSPORT_MAX_REGIMES,
-    COUNTERFACTUAL_TRANSPORT_MAX_SOURCES, COUNTERFACTUAL_TRANSPORT_MAX_SUM_CELLS,
-    COUNTERFACTUAL_TRANSPORT_MAX_WORLDS, COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES,
-    CounterfactualCitedRegime, CounterfactualFactor, CounterfactualFunctional, CounterfactualItem,
-    CounterfactualItemSource, CounterfactualLevel, CounterfactualLevelIndex,
-    CounterfactualMissingRegime, CounterfactualMovedAtom, CounterfactualSum, CounterfactualSymbol,
-    CounterfactualSymbolId, CounterfactualTransportDecision, CounterfactualTransportDerivation,
+    COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, COUNTERFACTUAL_TRANSPORT_MAX_REGIMES,
+    COUNTERFACTUAL_TRANSPORT_MAX_SOURCES, COUNTERFACTUAL_TRANSPORT_MAX_WORLDS,
+    COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES, CounterfactualCitedRegime, CounterfactualFactor,
+    CounterfactualFunctional, CounterfactualItem, CounterfactualItemSource, CounterfactualLevel,
+    CounterfactualLevelIndex, CounterfactualMissingRegime, CounterfactualMovedAtom,
+    CounterfactualSum, CounterfactualSymbol, CounterfactualSymbolId,
+    CounterfactualTransportDecision, CounterfactualTransportDerivation,
     CounterfactualTransportInspection, CounterfactualTransportMissing,
     CounterfactualTransportObstruction, CounterfactualTransportProblem,
     CounterfactualTransportQuery, CounterfactualTransportSearchRecord,
@@ -106,19 +120,17 @@ pub use meta::{
 };
 
 pub use mixed_source::{
-    BoundMixedSourceFunctional, MIXED_SOURCE_DEFAULT_LIMITS, MIXED_SOURCE_MAX_DISTRIBUTIONS,
-    MIXED_SOURCE_MAX_DO, MIXED_SOURCE_MAX_MOVE, MIXED_SOURCE_MAX_OBSERVED, MIXED_SOURCE_RULE_SET,
-    MixedExclusion, MixedInput, MixedMissingEvidence, MixedMissingLeaf, MixedQuantity, MixedRule,
-    MixedSearchInspection, MixedSearchSummary, MixedSourceDecision, MixedSourceDerivation,
-    MixedSourceDerivationRecord, MixedSourceLeaf, MixedSourceQuery, MixedStageRecord, MixedStep,
-    MixedStepRecord, ValidatedMixedSourceQuery, bind_mixed_source_catalog, decide_mixed_source,
-    mixed_source_rule_names, render_quantity, validate_mixed_source_query,
-    verify_mixed_source_derivation,
+    BoundMixedSourceFunctional, MIXED_SOURCE_DEFAULT_LIMITS, MIXED_SOURCE_MAX_DO,
+    MIXED_SOURCE_MAX_MOVE, MIXED_SOURCE_RULE_SET, MixedExclusion, MixedInput, MixedMissingEvidence,
+    MixedMissingLeaf, MixedQuantity, MixedRule, MixedSearchInspection, MixedSearchSummary,
+    MixedSourceDecision, MixedSourceDerivation, MixedSourceDerivationRecord, MixedSourceLeaf,
+    MixedSourceQuery, MixedStageRecord, MixedStep, MixedStepRecord, ValidatedMixedSourceQuery,
+    bind_mixed_source_catalog, decide_mixed_source, mixed_source_rule_names, render_quantity,
+    validate_mixed_source_query, verify_mixed_source_derivation,
 };
 
 pub use mz_transport::{
-    BoundMzTransportFunctional, MZ_TRANSPORT_DEFAULT_LIMITS, MZ_TRANSPORT_MAX_CANDIDATE_REGIMES,
-    MZ_TRANSPORT_MAX_CONTROLLABLE_PER_SOURCE, MZ_TRANSPORT_MAX_SOURCES, MZ_TRANSPORT_MEMORY_BYTES,
+    BoundMzTransportFunctional, MZ_TRANSPORT_DEFAULT_LIMITS, MZ_TRANSPORT_MEMORY_BYTES,
     MzSearchInspection, MzSearchRecord, MzStageRecord, MzTransportDecision, MzTransportDerivation,
     MzTransportDerivationRecord, MzTransportObstruction, MzTransportQuery, MzTransportRoute,
     ValidatedMzTransportQuery, bind_mz_transport_catalog, decide_mz_transport,
@@ -127,10 +139,9 @@ pub use mz_transport::{
 
 pub use study_planning::{
     STUDY_PLAN_DEFAULT_LIMITS, STUDY_PLAN_MAX_CANDIDATES, STUDY_PLAN_MAX_PROPOSALS,
-    STUDY_PLAN_MAX_REGIMES_PER_CANDIDATE, STUDY_PLAN_MAX_SUBSET, STUDY_PLAN_MEMORY_BYTES,
-    STUDY_PLAN_RANKING, StudyBaseFailure, StudyFactor, StudyPlan, StudyPlanCandidate,
-    StudyPlanLimits, StudyPlanRefusal, StudyPlanRoute, StudyPlanStop, StudyProposal,
-    StudyProposalDerivation, StudyRepair, StudySubsetOutcome, StudySubsetRecord,
+    STUDY_PLAN_MEMORY_BYTES, STUDY_PLAN_RANKING, StudyBaseFailure, StudyFactor, StudyPlan,
+    StudyPlanCandidate, StudyPlanLimits, StudyPlanRefusal, StudyPlanRoute, StudyPlanStop,
+    StudyProposal, StudyProposalDerivation, StudyRepair, StudySubsetOutcome, StudySubsetRecord,
     plan_study_additions,
 };
 
@@ -163,7 +174,9 @@ pub struct ClassicalTransportQuery {
     pub target: Arc<str>,
 }
 
-/// Search and verification limits, in addition to execution memory/cancellation.
+/// Search and verification limits, in addition to execution memory/cancellation. The defaults
+/// are resource defaults, not ceilings: a caller declares larger limits and the search is
+/// then bounded by the context's memory and cancellation alone.
 #[derive(Clone, Copy, Debug)]
 pub struct SidLimits {
     /// Maximum recursive subproblems across target ID and sID. It is also the number
