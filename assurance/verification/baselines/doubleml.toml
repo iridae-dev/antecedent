@@ -1,0 +1,5 @@
+# Pinned external baseline (oracle pin only). Capability inventory lives in domain TOMLs.
+project = "doubleml"
+version = "0.11.5"
+source = "https://docs.doubleml.org/stable/"
+notes = "Reference implementation of the interactive regression model (DoubleMLIRM, score ATE) and the partially linear model (DoubleMLPLR, partialling out) with external sample splitting, for the fixture assurance/verification/conformance/estimate/doubleml_cross_fit_ate/. Run with scikit-learn 1.9.1, numpy 2.5.5, scipy 1.18.1 and pandas 3.1.2 on Python 3.12. DoubleML divides the variance by n where the product divides by n - 1; the assertion applies the factor explicitly. Full dependency lock: assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py.lock."

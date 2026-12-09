@@ -1,0 +1,5 @@
+# Pinned external baseline (oracle pin only). Capability inventory lives in domain TOMLs.
+project = "econml"
+version = "0.17.1"
+source = "https://econml.azurewebsites.net/"
+notes = "Reference implementation of the doubly robust learner with a linear final stage (LinearDRLearner with StatsModelsInferenceDiscrete cov_type HC0: const_marginal_effect, its standard error, const_marginal_effect_interval and effect_interval) for the fixture assurance/verification/conformance/estimate/econml_dr_pointwise/. Run with scikit-learn 1.9.1, statsmodels 0.15.0, numpy 2.5.5, scipy 1.18.1 and pandas 3.1.2 on Python 3.12; the regression nuisance is a retained per-arm least-squares wrapper. Full dependency lock: assurance/verification/conformance/estimate/econml_dr_pointwise/reference.py.lock."
