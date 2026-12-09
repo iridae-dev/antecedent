@@ -193,9 +193,6 @@ pub(super) fn heterogeneity_rejected_diagnostic(
     )
     .with_fields([
         ("families", families.join(",")),
-        (
-            "selected",
-            rejected.iter().map(|r| r.selected.id()).collect::<Vec<_>>().join(","),
-        ),
+        ("selected", rejected.iter().map(|r| r.selected.id()).collect::<Vec<_>>().join(",")),
     ])
 }
