@@ -114,8 +114,20 @@ def test_a_construction_the_estimator_does_not_form_is_refused():
         ),
         lambda level: DML(interval_construction="population_linear", interval_level=level),
         lambda level: DRLearner(interval_construction="population_linear", interval_level=level),
+        lambda level: PropensityWeighting(
+            bootstrap=0,
+            covariate_balance=True,
+            interval_construction="population_linear_score",
+            interval_level=level,
+        ),
+        lambda level: PropensityWeighting(
+            bootstrap=0,
+            covariate_balance=True,
+            interval_construction="population_score",
+            interval_level=level,
+        ),
     ],
-    ids=["aipw", "dml", "dr_learner"],
+    ids=["aipw", "dml", "dr_learner", "ipw_linear_score", "ipw_score"],
 )
 def test_a_declared_level_is_published_and_a_lower_level_is_narrower(make):
     wide = _run(make(0.95)).estimate.published_interval
@@ -130,6 +142,22 @@ def test_a_declared_level_is_published_and_a_lower_level_is_narrower(make):
 def test_an_invalid_declared_level_is_refused():
     with pytest.raises(CausalValueError):
         _run(Aipw(bootstrap=0, interval_construction="population_linear", interval_level=1.5))
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda level: Aipw(bootstrap=0, interval_level=level),
+        lambda level: DML(interval_level=level),
+        lambda level: DRLearner(interval_level=level),
+        lambda level: PropensityWeighting(bootstrap=0, interval_level=level),
+    ],
+    ids=["aipw", "dml", "dr_learner", "propensity_weighting"],
+)
+@pytest.mark.parametrize("level", [0.0, 1.0, 1.5, float("nan")])
+def test_an_invalid_declared_level_is_refused_without_a_construction(make, level):
+    with pytest.raises(CausalValueError):
+        _run(make(level))
 
 
 def _discrete_survey(n: int = 900, seed: int = 3) -> dict[str, np.ndarray]:

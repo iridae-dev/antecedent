@@ -792,6 +792,57 @@ mod tests {
     }
 
     #[test]
+    fn a_declared_interval_level_changes_the_identity_of_every_declaring_estimator() {
+        use antecedent_estimate::{DmlAte, DrLearner, IntervalConstruction, PropensityWeighting};
+
+        let makers: [(&str, &dyn Fn(f64) -> EstimatorSpec); 4] = [
+            ("aipw", &|level| {
+                AipwAte::new()
+                    .with_interval_construction(IntervalConstruction::PopulationLinear)
+                    .with_interval_level(level)
+                    .into()
+            }),
+            ("dml", &|level| {
+                DmlAte::new()
+                    .with_interval_construction(IntervalConstruction::PopulationLinear)
+                    .with_interval_level(level)
+                    .into()
+            }),
+            ("dr_learner", &|level| {
+                DrLearner::new()
+                    .with_interval_construction(IntervalConstruction::PopulationLinear)
+                    .with_interval_level(level)
+                    .into()
+            }),
+            ("propensity_weighting", &|level| {
+                PropensityWeighting::new()
+                    .with_covariate_balance(true)
+                    .with_interval_construction(IntervalConstruction::PopulationLinearScore)
+                    .with_interval_level(level)
+                    .into()
+            }),
+        ];
+        for (name, make) in makers {
+            let default = antecedent_estimate::DECLARED_INTERVAL_LEVEL;
+            assert_eq!(
+                estimator_spec_identity(&make(default)),
+                estimator_spec_identity(&make(default)),
+                "{name}"
+            );
+            assert_ne!(
+                estimator_spec_identity(&make(default)),
+                estimator_spec_identity(&make(0.9)),
+                "{name}: a non-default level is part of the identity"
+            );
+            assert_ne!(
+                estimator_spec_identity(&make(0.9)),
+                estimator_spec_identity(&make(0.8)),
+                "{name}: two non-default levels differ"
+            );
+        }
+    }
+
+    #[test]
     fn an_undeclared_treatment_omits_the_classification_and_a_declaration_records_it() {
         use antecedent_estimate::{LinearAdjustmentAte, TreatmentDeclaration};
 

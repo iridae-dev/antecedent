@@ -134,3 +134,16 @@ pub(crate) fn not_formed_by(
         "the declared interval construction is not formed by this estimator",
     )
 }
+
+/// The refusal of a declared interval level outside the open unit interval. Every estimator that
+/// declares a level checks it when it prepares, whether or not a construction publishes it, so
+/// an unusable level never reaches a fit as a silent default.
+pub(crate) fn require_interval_level(level: f64) -> Result<(), crate::EstimationError> {
+    if level.is_finite() && level > 0.0 && level < 1.0 {
+        return Ok(());
+    }
+    Err(crate::EstimationError::refused(
+        antecedent_core::reason_code!("invalid_argument"),
+        "the declared interval level must be finite and lie strictly between zero and one",
+    ))
+}
