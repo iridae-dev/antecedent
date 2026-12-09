@@ -856,6 +856,10 @@ use select::classify_node;
 use selection::resolve_candidates;
 
 #[cfg(feature = "gaussian-process")]
+#[allow(
+    deprecated,
+    reason = "the retired threshold stays exported until the next major version"
+)]
 pub use fit::{GP_EXACT_MAX_ROWS, GP_INDUCING_POINTS};
 
 #[cfg(test)]
@@ -1115,13 +1119,14 @@ mod tests {
         assert_eq!(super::select::distinct_level_count(&[0.0, -0.0, 1e-8], 8), Some(2));
     }
 
-    /// Above [`GP_EXACT_MAX_ROWS`] the GP family is fit with inducing points instead of the
-    /// O(n³) exact grid and stays a scored candidate (the sparse fit keeps at most
-    /// [`GP_INDUCING_POINTS`] training rows in its slot).
+    /// When the O(n³) exact grid exceeds the execution's composition work limit, the GP family is
+    /// fit with inducing points instead and stays a scored candidate (the sparse fit keeps at
+    /// most [`GP_INDUCING_POINTS`] training rows in its slot). 900 rows is past the default
+    /// limit (`25 n³ / 3 ≈ 6e9` against `4e9`).
     #[cfg(feature = "gaussian-process")]
     #[test]
-    fn gp_family_uses_inducing_points_above_the_exact_row_limit() {
-        let n = GP_EXACT_MAX_ROWS + 1;
+    fn gp_family_uses_inducing_points_when_the_exact_fit_exceeds_the_work_budget() {
+        let n = 900;
         let mut b = CausalSchemaBuilder::new();
         for name in ["x", "y"] {
             b.add_variable(

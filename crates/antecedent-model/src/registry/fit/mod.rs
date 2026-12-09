@@ -357,4 +357,8 @@ pub(super) fn fit_ar1(series: &[f64]) -> (f64, f64) {
 }
 
 #[cfg(feature = "gaussian-process")]
+#[allow(
+    deprecated,
+    reason = "the retired threshold stays exported until the next major version"
+)]
 pub use gp::{GP_EXACT_MAX_ROWS, GP_INDUCING_POINTS};
