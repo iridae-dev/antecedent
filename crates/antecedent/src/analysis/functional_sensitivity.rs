@@ -577,10 +577,7 @@ fn distribution_placebo(input: &ExtraInput<'_>) -> Result<Extras, CausalError> {
         Ok(rows) => rows,
         // A permuted table that leaves a cell the functional reads empty is a table the placebo
         // cannot refit, not a failed refit: the refuter did not run.
-        Err(error)
-            if error.to_string().contains("missing probability table entry")
-                || error.to_string().contains("missing table cell") =>
-        {
+        Err(error) if error.is_empty_table_cell() => {
             notes.push(not_applicable(
                 NAME,
                 &format!("a permuted table leaves a required probability cell empty: {error}"),

@@ -1212,11 +1212,9 @@ fn scale_prior_deviations(
 fn failed(error: &CausalError) -> TargetRefitError {
     // A perturbed table that leaves a cell the functional reads empty is a table the
     // refuter cannot refit, not a failed refit: the refuter is refused with its reason.
-    let message = error.to_string();
-    if message.contains("missing table cell") || message.contains("missing probability table entry")
-    {
+    if error.is_empty_table_cell() {
         return unsupported(
-            format!("a perturbed table leaves a required probability cell empty: {message}"),
+            format!("a perturbed table leaves a required probability cell empty: {error}"),
             "supply more rows per cell, or a table whose resamples keep every cell the \
              functional reads populated",
         );
