@@ -43,7 +43,7 @@ record_sha256 = "9892ae578a9e7e49e91c7988df93ab7f498e26208b7f27124362445e9e49424
 role = "implementation"
 path = "crates/antecedent-estimate/src/dr.rs"
 items = ["const FINAL_EFFECT_FITS", "fn declare_interval", "fn default", "fn fit", "fn fit_from_nuisance", "fn fit_kernel", "fn fit_point", "fn fit_pointwise_profiles", "fn fit_with_factories_kernel", "fn fit_with_profiles", "fn linear_cate_pointwise_se", "fn new", "fn pointwise_profile_results", "fn population_linear_from", "fn prepare", "fn publish_units", "fn score_table_kernel", "fn with_interval_construction", "fn with_interval_level", "fn with_pointwise_profiles", "fn with_sampling_weights", "struct CateProfile", "struct DrLearner", "struct PointwiseCateEstimate", "type CateFitResult"]
-sha256 = "e3b455cbe8483aec4e725e5a04c0e9234172dc1ff358808026855512ca9b58a1"
+sha256 = "a06f8232f0481524f8d0f72d923005f2bcca074961cb36db1b6927f2469fd663"
 
 [[method_review.artifacts]]
 role = "assertion"

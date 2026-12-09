@@ -621,7 +621,14 @@ impl DrLearner {
         }
         let nuisance =
             cached_aipw_nuisances(problem, self.outcome, self.treatment, self.folds, ctx)?;
-        self.fit_from_nuisance(problem, profiles, ctx, assumptions, &nuisance)
+        let (mut effect, profiles) =
+            self.fit_from_nuisance(problem, profiles, ctx, assumptions, &nuisance)?;
+        if effect.crossfit.fold_assignment.is_none() {
+            let fold_ids: Vec<u32> =
+                nuisance.3.fold_assignment.iter().map(|&f| u32::from(f)).collect();
+            effect.crossfit.fold_assignment = Some(Arc::from(fold_ids));
+        }
+        Ok((effect, profiles))
     }
 
     #[allow(
