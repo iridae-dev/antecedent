@@ -9778,9 +9778,9 @@ def consume_checked_temporal_interval_candidate(
     artifact: bytes,
     expected_identity_json: str,
     *,
-    max_units: int = 4096,
-    max_histories: int = 100_000,
-    max_replicates: int = 2000,
+    max_units: int | None = None,
+    max_histories: int | None = None,
+    max_replicates: int | None = None,
     memory_limit_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[NativeCheckedTemporalIntervalCandidate | None, str | None]: ...

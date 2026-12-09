@@ -366,9 +366,9 @@ class CheckedTemporalIntervalConfig:
         if replicates is None:
             replicates = _native.checked_temporal_interval_default_replicates(self.method)
             object.__setattr__(self, "replicates", replicates)
-        _interval_integer("replicates", replicates, 20, 2000)
+        _interval_integer("replicates", replicates, 20, 2**64 - 1)
         _interval_integer("bootstrap_seed", self.bootstrap_seed, 0, 2**64 - 1)
-        _interval_integer("min_units", self.min_units, 2, 4096)
+        _interval_integer("min_units", self.min_units, 2, 2**64 - 1)
         for name, value in (
             ("level", self.level),
             ("max_failed_fraction", self.max_failed_fraction),
@@ -607,9 +607,9 @@ class CheckedTemporalIntervalCandidate:
         artifact: bytes,
         *,
         expected: CheckedTemporalIntervalIdentity,
-        max_units: int = 4096,
-        max_histories: int = 100_000,
-        max_replicates: int = 2000,
+        max_units: int | None = None,
+        max_histories: int | None = None,
+        max_replicates: int | None = None,
         execution: Execution | None = None,
         retained_identity: str | None = None,
     ) -> CheckedTemporalIntervalCandidate:
@@ -626,16 +626,15 @@ class CheckedTemporalIntervalCandidate:
         artifact = container_bytes(artifact)
         if not isinstance(artifact, bytes):
             raise CausalTypeError("artifact must be bytes")
-        if len(artifact) > 24 * 1024 * 1024:
-            raise CausalValueError("checked temporal interval artifact exceeds 24 MiB")
         if not isinstance(expected, CheckedTemporalIntervalIdentity):
             raise CausalTypeError("expected must be a retained CheckedTemporalIntervalIdentity")
-        for name, value, bound in (
-            ("max_units", max_units, 4096),
-            ("max_histories", max_histories, 100_000),
-            ("max_replicates", max_replicates, 2000),
+        for name, value in (
+            ("max_units", max_units),
+            ("max_histories", max_histories),
+            ("max_replicates", max_replicates),
         ):
-            _interval_integer(name, value, 1, bound)
+            if value is not None:
+                _interval_integer(name, value, 1, 2**64 - 1)
         _check_resources(memory_limit_bytes, cancel)
         consume = getattr(_native, "consume_checked_temporal_interval_candidate", None)
         if consume is None:
