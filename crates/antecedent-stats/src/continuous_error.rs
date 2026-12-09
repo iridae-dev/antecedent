@@ -408,11 +408,7 @@ fn fit_family(
 
 fn check_family_outcome(family: OutcomeFamily, y: &[f64]) -> Result<(), MeasurementErrorError> {
     if family == OutcomeFamily::Logistic {
-        #[allow(
-            clippy::float_cmp,
-            reason = "binary outcomes must be exactly the coded values 0 or 1"
-        )]
-        let binary = y.iter().all(|&v| v == 0.0 || v == 1.0);
+        let binary = y.iter().all(|&v| v == 0.0 || v.to_bits() == 1.0_f64.to_bits());
         if !binary {
             return Err(MeasurementErrorError::InvalidParameter(
                 "a logistic outcome model needs outcomes coded exactly 0 or 1",

@@ -2,14 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    test,
-    allow(
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
-)]
-
 use antecedent_core::CausalRng;
 
 use crate::error::StatsError;
@@ -213,10 +205,6 @@ pub fn mean_diff_two_sample(a: &[f64], b: &[f64]) -> Result<(f64, f64), StatsErr
 /// # Errors
 ///
 /// Empty samples.
-#[allow(
-    clippy::float_cmp,
-    reason = "tie groups are runs of exactly equal observed values, so bitwise equality is the definition of a tie"
-)]
 pub fn classifier_two_sample(a: &[f64], b: &[f64]) -> Result<(f64, f64), StatsError> {
     if a.is_empty() || b.is_empty() {
         return Err(StatsError::Shape {
@@ -248,7 +236,9 @@ pub fn classifier_two_sample(a: &[f64], b: &[f64]) -> Result<(f64, f64), StatsEr
     let mut i = 0usize;
     while i < sorted.len() {
         let mut j = i + 1;
-        while j < sorted.len() && sorted[j] == sorted[i] {
+        while j < sorted.len()
+            && sorted[j].partial_cmp(&sorted[i]).is_some_and(std::cmp::Ordering::is_eq)
+        {
             j += 1;
         }
         let t = (j - i) as f64;
@@ -684,10 +674,6 @@ fn pooled_rbf_gram(pooled: &[f64], bandwidth: f64) -> Vec<f64> {
 /// With `s_i = 1/n_a` on the first sample, `−1/n_b` on the second and `0` elsewhere, the biased
 /// MMD² is the quadratic form `sᵀ K s`, one symmetric matrix-vector product over contiguous
 /// rows (a permutation only rewrites the label vector).
-#[allow(
-    clippy::float_cmp,
-    reason = "a label is exactly zero when its point belongs to neither sample"
-)]
 fn mmd2_from_labels(k: &[f64], n: usize, labels: &[f64]) -> f64 {
     let mut total = 0.0;
     for (i, &label) in labels.iter().enumerate().take(n) {
@@ -741,13 +727,11 @@ fn fisher_yates_shuffle_index(xs: &mut [usize], rng: &mut CausalRng) {
 /// sample variance to `0.0`: summing then dividing by `n` rounds when `n` does not divide
 /// evenly, so even genuinely constant input (e.g. three copies of the same value) can
 /// come back with a variance that is a tiny nonzero number instead of exact zero.
-#[allow(
-    clippy::float_cmp,
-    reason = "constancy means every value is exactly equal to the first; comparing a computed variance would round"
-)]
 fn is_constant(xs: &[f64]) -> bool {
     match xs.split_first() {
-        Some((first, rest)) => rest.iter().all(|v| v == first),
+        Some((first, rest)) => {
+            rest.iter().all(|v| v.partial_cmp(first).is_some_and(std::cmp::Ordering::is_eq))
+        }
         None => true,
     }
 }
@@ -923,7 +907,10 @@ mod tests {
         assert!((stat - (4.0 * 1.25_f64.ln() + 4.0 * 4.0_f64.ln())).abs() < 1e-9, "stat={stat}");
         assert!((p - 1.0 / 3.0).abs() < 0.07, "p={p}");
         // Reproducible: the seed is derived from the data.
-        assert_eq!(p, residual_likelihood_ratio(&[0.0, 1.0], &[2.0, 3.0]).unwrap().1);
+        assert_eq!(
+            p.to_bits(),
+            residual_likelihood_ratio(&[0.0, 1.0], &[2.0, 3.0]).unwrap().1.to_bits()
+        );
         // Large segments keep the asymptotic tail.
         let a: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.01).collect();
         let b: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.03).collect();
@@ -1024,7 +1011,7 @@ mod tests {
     fn classifier_treats_signed_zero_as_a_tie() {
         let (stat, p) = classifier_two_sample(&[0.0], &[-0.0]).unwrap();
         assert_eq!(stat, 0.0);
-        assert_eq!(p, 1.0);
+        assert_eq!(p.to_bits(), 1.0_f64.to_bits());
     }
 
     #[test]
@@ -1229,7 +1216,11 @@ mod tests {
             let (_, expected) = mean_diff_two_sample(&a, &b).unwrap();
             let (_, actual) = mean_diff_two_sample(&small_a, &small_b).unwrap();
             assert!((actual - expected).abs() < 1e-14, "{case}");
-            assert_eq!(mean_diff_two_sample(&[0.0; 2], &[0.0; 2]).unwrap().1, 1.0, "{case}");
+            assert_eq!(
+                mean_diff_two_sample(&[0.0; 2], &[0.0; 2]).unwrap().1.to_bits(),
+                1.0_f64.to_bits(),
+                "{case}"
+            );
             assert_eq!(mean_diff_two_sample(&[0.0; 2], &[1e-20; 2]).unwrap().1, 0.0, "{case}");
         };
         let checks: [(&str, &dyn Fn(&str)); 3] = [

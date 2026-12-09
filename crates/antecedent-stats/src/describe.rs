@@ -124,10 +124,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
     fn iid_se_is_nan_when_undefined_and_zero_only_for_a_constant_sample() {
         let nan_cases: [(&str, &[f64]); 4] = [
             ("nan among values", &[1.0, f64::NAN, 3.0]),

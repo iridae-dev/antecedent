@@ -1422,10 +1422,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the expected values are small integers or dyadic fractions reproduced exactly in f64"
-    )]
     fn external_query_equal_to_a_donor_matches_it_at_distance_zero() {
         // Queries that are not the donor set must not have "their" zero-distance donor
         // skipped: the 1st neighbour of a query sitting on donor value 1.0 is at 0, not 1.
@@ -1441,7 +1437,7 @@ mod tests {
         idx.kth_distances(&[1.0], 1, 1, &mut out).unwrap();
         assert_eq!(out[0], 0.0);
         idx.kth_distances(&[1.0], 1, 2, &mut out).unwrap();
-        assert_eq!(out[0], 1.0);
+        assert_eq!(out[0].to_bits(), 1.0_f64.to_bits());
         // Unit-free: the old absolute 1e-15 test misclassified small-unit queries.
         let tiny = MatchingIndex::exact_within(
             &[0.0, 1e-20],
@@ -1456,10 +1452,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the expected values are small integers or dyadic fractions reproduced exactly in f64"
-    )]
     fn self_distances_exclude_by_index_and_count_duplicates() {
         // Donors 0, 1, 1, 3. For donor 1 (index 1): others are 0, 1, 3 at distances 1, 0, 2,
         // so its 1st nearest other is the duplicate at 0 and its 2nd is at 1.

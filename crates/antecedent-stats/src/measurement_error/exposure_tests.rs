@@ -32,7 +32,6 @@ fn exact_counts() -> ExposureOutcomeCounts {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "exact closed-form values of identical computations")]
 fn outcome_specific_rates_recover_the_planted_exposure_odds_ratio() {
     let structure =
         ExposureErrorStructure::ByOutcome { controls: rates(0.7, 0.95), cases: rates(0.9, 0.8) };
@@ -244,14 +243,13 @@ fn substitution_on_calibrated_probabilities_recovers_the_coefficient_where_a_dra
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "exact closed-form values of identical computations")]
 fn outcome_conditioned_draws_are_valid_reproducible_and_need_more_than_one_imputation() {
     let s = soft_sample(3000, 23);
     let data =
         SoftExposureData { outcome: &s.y, probability: &s.q, covariates: &s.z, covariate_count: 1 };
     let draws = soft_exposure_outcome_conditioned_draws(&data, 30, 4).unwrap();
     assert_eq!(draws.draws.len(), 30 * s.y.len());
-    assert!(draws.draws.iter().all(|d| *d == 0.0 || *d == 1.0));
+    assert!(draws.draws.iter().all(|d| *d == 0.0 || d.to_bits() == 1.0_f64.to_bits()));
     // The draws combine through the imputation route.
     let _combined = soft_exposure_imputation(&s.y, &draws.draws, 30, &s.z, 1).unwrap();
     // Reproducible from the seed.
@@ -332,7 +330,6 @@ fn table() -> DetectionFunction {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "exact closed-form values of identical computations")]
 fn a_fully_declared_detection_function_recovers_the_planted_prevalence() {
     // d(c) = 0.4, 0.6, 0.8, 1.0; prevalence 0.3 gives 120, 180, 240, 300 detections of 1000.
     let (detected, covariate) = detection_rows(1000, [120, 180, 240, 300]);

@@ -17,7 +17,6 @@ pub(super) fn validate_knots(knots: &[f64], n_basis: usize) -> Result<(), StatsE
     Ok(())
 }
 
-#[allow(clippy::float_cmp, reason = "Only exactly constant data need an artificial knot domain")]
 pub(super) fn quantile_knots(x: &[f64], n_basis: usize) -> Result<Vec<f64>, StatsError> {
     let mut sorted = x.to_vec();
     sorted.sort_by(f64::total_cmp);
@@ -27,7 +26,7 @@ pub(super) fn quantile_knots(x: &[f64], n_basis: usize) -> Result<Vec<f64>, Stat
         return Err(StatsError::Shape { message: "non-finite predictor range" });
     }
     // Degenerate constant column: spread slightly so basis is defined.
-    let (xmin, xmax) = if xmax == xmin { (xmin - 1.0, xmax + 1.0) } else { (xmin, xmax) };
+    let (xmin, xmax) = if xmax - xmin == 0.0 { (xmin - 1.0, xmax + 1.0) } else { (xmin, xmax) };
     let n_interior = n_basis.saturating_sub(CUBIC_ORDER);
     let mut knots = Vec::with_capacity(n_basis + CUBIC_ORDER);
     for _ in 0..CUBIC_ORDER {

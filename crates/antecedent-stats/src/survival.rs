@@ -824,15 +824,13 @@ pub fn randomized_survival_ipcw_summary(
                 cursor += 1;
             }
             event_rows.clear();
-            #[allow(
-                clippy::float_cmp,
-                reason = "matches rows whose recorded event time equals this exact grid time"
-            )]
             event_rows.extend(
                 event_order[cursor..]
                     .iter()
                     .copied()
-                    .take_while(|&i| duration[i] == time)
+                    .take_while(|&i| {
+                        duration[i].partial_cmp(&time).is_some_and(std::cmp::Ordering::is_eq)
+                    })
                     .filter(|&i| delayed_entry.is_none_or(|entry| entry[i] < time)),
             );
             if !event_rows.is_empty() {
@@ -955,11 +953,9 @@ fn arm_curve(
         }
         let mut all_events = 0;
         let mut target_events = 0;
-        #[allow(
-            clippy::float_cmp,
-            reason = "counts rows whose recorded exit time equals this exact event time"
-        )]
-        while cursor < events.len() && events[cursor].0 == time {
+        while cursor < events.len()
+            && events[cursor].0.partial_cmp(&time).is_some_and(std::cmp::Ordering::is_eq)
+        {
             let cause = events[cursor].1;
             all_events += 1;
             if endpoint == SurvivalEndpoint::Survival

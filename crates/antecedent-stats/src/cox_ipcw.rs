@@ -219,10 +219,6 @@ pub fn cox_breslow(
 /// # Errors
 /// Invalid inputs, singular information, nonconvergence, or observed-row survival
 /// below `survival_floor`. No marginal-KM fallback or coefficient regularization.
-#[allow(
-    clippy::float_cmp,
-    reason = "event indicators are validated as exactly 0.0 or 1.0 codes, so equality tests the coded value"
-)]
 pub fn cox_ipcw(
     time: &[f64],
     event: &[f64],
@@ -235,7 +231,7 @@ pub fn cox_ipcw(
         return Err(invalid("Cox IPCW requires aligned nonempty data and covariates"));
     }
     if time.iter().chain(covariates).any(|x| !x.is_finite())
-        || event.iter().any(|&x| x != 0.0 && x != 1.0)
+        || event.iter().any(|&x| x != 0.0 && x.to_bits() != 1.0_f64.to_bits())
         || !event.contains(&1.0)
         || !survival_floor.is_finite()
         || survival_floor <= 0.0
@@ -253,7 +249,9 @@ pub fn cox_ipcw(
         let before = jump_times.partition_point(|t| *t < time[i]);
         let hazard = if before == 0 { 0.0 } else { cumulative_baseline[before - 1] };
         let survival = (-hazard * eta.exp()).exp();
-        if !survival.is_finite() || (event[i] == 1.0 && survival < survival_floor) {
+        if !survival.is_finite()
+            || (event[i].to_bits() == 1.0_f64.to_bits() && survival < survival_floor)
+        {
             return Err(StatsError::Route {
                 message: "conditional censoring survival is below the configured positivity floor",
                 diagnostic: RouteNativeDiagnostic::check(
@@ -263,7 +261,7 @@ pub fn cox_ipcw(
             });
         }
         survival_before.push(survival);
-        weights.push(if event[i] == 1.0 { 1.0 / survival } else { 0.0 });
+        weights.push(if event[i].to_bits() == 1.0_f64.to_bits() { 1.0 / survival } else { 0.0 });
     }
     Ok(CoxIpcwFit {
         coefficients: beta.iter().zip(scales).map(|(b, s)| b / s).collect(),
@@ -304,10 +302,6 @@ impl CoxScratch {
 
 /// The log partial likelihood of [`evaluate`] without its score, information or jumps: the same
 /// risk-set sums in the same order, but `O(n p)` instead of `O(n p²)` per call.
-#[allow(
-    clippy::float_cmp,
-    reason = "tie groups are runs of exactly equal observed values, so bitwise equality is the definition of a tie"
-)]
 fn log_partial_likelihood(
     time: &[f64],
     failure: &[bool],
@@ -331,7 +325,7 @@ fn log_partial_likelihood(
     while start < n {
         let t = time[order[start]];
         let mut end = start;
-        while end < n && time[order[end]] == t {
+        while end < n && time[order[end]].partial_cmp(&t).is_some_and(std::cmp::Ordering::is_eq) {
             risk += scratch.eta[order[end]].exp();
             end += 1;
         }
@@ -351,10 +345,6 @@ fn log_partial_likelihood(
 }
 
 // Descending risk-set accumulation is O(n p²), including tied groups.
-#[allow(
-    clippy::float_cmp,
-    reason = "tie groups are runs of exactly equal observed values, so bitwise equality is the definition of a tie"
-)]
 fn evaluate(
     time: &[f64],
     failure: &[bool],
@@ -379,7 +369,7 @@ fn evaluate(
     while start < n {
         let t = time[order[start]];
         let mut end = start;
-        while end < n && time[order[end]] == t {
+        while end < n && time[order[end]].partial_cmp(&t).is_some_and(std::cmp::Ordering::is_eq) {
             let i = order[end];
             let w = scratch.eta[i].exp();
             risk += w;

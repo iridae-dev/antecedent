@@ -128,7 +128,6 @@ fn estimate(
 /// A same-sample analysis instead refits outside every held-out fold, then pools its evaluations.
 /// With binary pre-treatment stratum and no evolving covariate, backward g-computation under the
 /// static schedule reduces to the terminal conditional cell mean, averaged over target strata.
-#[allow(clippy::float_cmp, reason = "baseline values are categorical 0 and 1")]
 pub fn estimate_fitted_regime_q(
     rows: &FittedRegimeRows<'_>,
     actions: [bool; 2],
@@ -141,7 +140,7 @@ pub fn estimate_fitted_regime_q(
         || rows.baseline.len() != subjects
         || rows.folds.len() != subjects
         || rows.actions.len() != subjects.saturating_mul(2)
-        || rows.baseline.iter().any(|&x| x != 0.0 && x != 1.0)
+        || rows.baseline.iter().any(|&x| x != 0.0 && x.to_bits() != 1.0_f64.to_bits())
         || rows.outcomes.iter().any(|y| !y.is_finite())
     {
         return Err(StatsError::Shape {

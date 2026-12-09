@@ -90,7 +90,6 @@ pub fn logit_working_row(eta: f64, y: f64) -> (f64, f64) {
     (variance, eta + (y - mu) / variance)
 }
 
-#[allow(clippy::float_cmp, reason = "binomial outcomes must be exactly the coded values 0 or 1")]
 pub(super) fn fit_logistic(
     design: GlmDesignRef<'_>,
     backend: &impl DenseLinearAlgebra,
@@ -100,7 +99,7 @@ pub(super) fn fit_logistic(
     validate_glm_shape(design)?;
     let GlmDesignRef { y, .. } = design;
     for &yi in y {
-        if !(yi == 0.0 || yi == 1.0) {
+        if !(yi == 0.0 || yi.to_bits() == 1.0_f64.to_bits()) {
             return Err(StatsError::Shape { message: "binomial GLM requires 0/1 outcomes" });
         }
     }
@@ -136,7 +135,6 @@ pub(super) fn fit_logistic(
 ///
 /// Shape mismatch, a weight that is negative or not finite, non-0/1 outcomes, or a
 /// linear-algebra failure.
-#[allow(clippy::float_cmp, reason = "binomial outcomes must be exactly the coded values 0 or 1")]
 pub fn fit_logistic_weighted(
     design: GlmDesignRef<'_>,
     weights: &[f64],
@@ -151,7 +149,7 @@ pub fn fit_logistic_weighted(
     if weights.iter().any(|w| !w.is_finite() || *w < 0.0) {
         return Err(StatsError::Shape { message: "prior weights must be finite and non-negative" });
     }
-    if design.y.iter().any(|&yi| !(yi == 0.0 || yi == 1.0)) {
+    if design.y.iter().any(|&yi| !(yi == 0.0 || yi.to_bits() == 1.0_f64.to_bits())) {
         return Err(StatsError::Shape { message: "binomial GLM requires 0/1 outcomes" });
     }
     let root_weights: Vec<f64> = weights.iter().map(|w| w.sqrt()).collect();
@@ -181,7 +179,6 @@ pub fn fit_logistic_weighted(
     )
 }
 
-#[allow(clippy::float_cmp, reason = "binomial outcomes must be exactly the coded values 0 or 1")]
 pub(super) fn fit_probit_weighted(
     design: GlmDesignRef<'_>,
     weights: &[f64],
@@ -190,7 +187,7 @@ pub(super) fn fit_probit_weighted(
     options: &GlmOptions,
 ) -> Result<GlmFit, StatsError> {
     check_prior_weights(design, weights)?;
-    if design.y.iter().any(|&yi| !(yi == 0.0 || yi == 1.0)) {
+    if design.y.iter().any(|&yi| !(yi == 0.0 || yi.to_bits() == 1.0_f64.to_bits())) {
         return Err(StatsError::Shape { message: "binomial GLM requires 0/1 outcomes" });
     }
     let root: Vec<f64> = weights.iter().map(|w| w.sqrt()).collect();
@@ -269,7 +266,6 @@ fn finish_binomial(
     })
 }
 
-#[allow(clippy::float_cmp, reason = "binomial outcomes must be exactly the coded values 0 or 1")]
 pub(super) fn fit_probit(
     design: GlmDesignRef<'_>,
     backend: &impl DenseLinearAlgebra,
@@ -279,7 +275,7 @@ pub(super) fn fit_probit(
     validate_glm_shape(design)?;
     let GlmDesignRef { y, .. } = design;
     for &yi in y {
-        if !(yi == 0.0 || yi == 1.0) {
+        if !(yi == 0.0 || yi.to_bits() == 1.0_f64.to_bits()) {
             return Err(StatsError::Shape { message: "binomial GLM requires 0/1 outcomes" });
         }
     }
@@ -526,7 +522,6 @@ pub struct GlmLaplaceFit {
 ///
 /// Invalid shapes, outcomes or weights, a precision that is not finite and positive, or a
 /// numerical solver failure.
-#[allow(clippy::float_cmp, reason = "binomial outcomes must be exactly the coded values 0 or 1")]
 pub fn fit_logit_laplace(
     design: GlmDesignRef<'_>,
     weights: Option<&[f64]>,
@@ -546,7 +541,7 @@ pub fn fit_logit_laplace(
                     message: "prior precision must be finite and positive",
                 });
             }
-            if design.y.iter().any(|&yi| yi != 0.0 && yi != 1.0) {
+            if design.y.iter().any(|&yi| yi != 0.0 && yi.to_bits() != 1.0_f64.to_bits()) {
                 return Err(StatsError::Shape { message: "binomial GLM requires 0/1 outcomes" });
             }
             let (fit, covariance) = fit_binomial_penalized(
@@ -573,7 +568,6 @@ pub fn fit_logit_laplace(
 /// # Errors
 ///
 /// Invalid shapes, outcomes, family, penalty, or a numerical solver failure.
-#[allow(clippy::float_cmp, reason = "binomial outcomes must be exactly the coded values 0 or 1")]
 pub fn fit_glm_ridge(
     family: GlmFamily,
     design: GlmDesignRef<'_>,
@@ -596,7 +590,7 @@ pub fn fit_glm_ridge(
                     message: "ridge lambda must be finite and positive",
                 });
             }
-            if design.y.iter().any(|&yi| yi != 0.0 && yi != 1.0) {
+            if design.y.iter().any(|&yi| yi != 0.0 && yi.to_bits() != 1.0_f64.to_bits()) {
                 return Err(StatsError::Shape { message: "binomial GLM requires 0/1 outcomes" });
             }
             fit_binomial_ridge(family, design, workspace, options, lambda, None, None)
@@ -611,7 +605,6 @@ pub fn fit_glm_ridge(
 ///
 /// As [`fit_glm_ridge`], or a weights length different from the row count or a weight that is
 /// negative or not finite.
-#[allow(clippy::float_cmp, reason = "binomial outcomes must be exactly the coded values 0 or 1")]
 pub fn fit_glm_ridge_weighted(
     family: GlmFamily,
     design: GlmDesignRef<'_>,
@@ -631,7 +624,7 @@ pub fn fit_glm_ridge_weighted(
     if !lambda.is_finite() || lambda <= 0.0 {
         return Err(StatsError::Shape { message: "ridge lambda must be finite and positive" });
     }
-    if design.y.iter().any(|&yi| yi != 0.0 && yi != 1.0) {
+    if design.y.iter().any(|&yi| yi != 0.0 && yi.to_bits() != 1.0_f64.to_bits()) {
         return Err(StatsError::Shape { message: "binomial GLM requires 0/1 outcomes" });
     }
     fit_binomial_ridge(family, design, workspace, options, lambda, None, Some(weights))

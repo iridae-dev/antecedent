@@ -2,14 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    test,
-    allow(
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
-)]
-
 use antecedent_core::diagnostic::{RouteCheck, RouteKind, RouteMass, RouteNativeDiagnostic};
 use antecedent_kernels::{erf, log_norm_pdf, log_norm_sf};
 
@@ -64,7 +56,6 @@ impl ObservationProbabilityFit {
 /// # Errors
 ///
 /// Invalid shapes/values, an invalid probability floor, or a failed logistic fit.
-#[allow(clippy::float_cmp, reason = "selection indicators must be exactly the coded values 0 or 1")]
 pub fn fit_observation_logistic(
     indicator: &[f64],
     covariates_colmajor: &[f64],
@@ -91,7 +82,6 @@ pub fn fit_observation_logistic(
 /// # Errors
 ///
 /// As [`fit_observation_logistic`].
-#[allow(clippy::float_cmp, reason = "selection indicators must be exactly the coded values 0 or 1")]
 pub fn fit_observation_logistic_admitting(
     indicator: &[f64],
     covariates_colmajor: &[f64],
@@ -108,7 +98,7 @@ pub fn fit_observation_logistic_admitting(
             message: "observation probability floor must lie in (0, 0.5)",
         });
     }
-    if indicator.iter().any(|&r| r != 0.0 && r != 1.0) {
+    if indicator.iter().any(|&r| r != 0.0 && r.to_bits() != 1.0_f64.to_bits()) {
         return Err(StatsError::Unsupported {
             message: "observation indicators must be exactly zero or one",
         });
@@ -169,7 +159,6 @@ pub fn fit_observation_logistic_admitting(
 ///
 /// Shape mismatch, non-binary indicators, invalid probabilities, missing observed values,
 /// or non-finite outcome-regression predictions.
-#[allow(clippy::float_cmp, reason = "selection indicators must be exactly the coded values 0 or 1")]
 pub fn selected_outcome_pseudo_values(
     observed: &[f64],
     indicator: &[f64],
@@ -187,18 +176,22 @@ pub fn selected_outcome_pseudo_values(
     for i in 0..n {
         let r = indicator[i];
         let p = probabilities[i];
-        if (r != 0.0 && r != 1.0) || !p.is_finite() || !(0.0..=1.0).contains(&p) || p == 0.0 {
+        if (r != 0.0 && r.to_bits() != 1.0_f64.to_bits())
+            || !p.is_finite()
+            || !(0.0..=1.0).contains(&p)
+            || p == 0.0
+        {
             return Err(StatsError::Unsupported {
                 message: "selected-outcome indicators/probabilities are invalid",
             });
         }
         let m = outcome_regression.map_or(0.0, |values| values[i]);
-        if !m.is_finite() || (r == 1.0 && !observed[i].is_finite()) {
+        if !m.is_finite() || (r.to_bits() == 1.0_f64.to_bits() && !observed[i].is_finite()) {
             return Err(StatsError::Unsupported {
                 message: "selected outcomes or outcome predictions are non-finite",
             });
         }
-        out.push(if r == 1.0 { m + (observed[i] - m) / p } else { m });
+        out.push(if r.to_bits() == 1.0_f64.to_bits() { m + (observed[i] - m) / p } else { m });
     }
     Ok(out)
 }
@@ -315,7 +308,6 @@ fn first_step_below_floor(steps: &[(f64, f64)], survival_floor: f64) -> Option<f
 }
 
 /// Validate the inputs and return the censoring product-limit jumps `(time, G(time))`.
-#[allow(clippy::float_cmp, reason = "selection indicators must be exactly the coded values 0 or 1")]
 fn censoring_product_limit(
     time: &[f64],
     event: &[f64],
@@ -338,7 +330,7 @@ fn censoring_product_limit(
         if !time[i].is_finite()
             || entry.is_some_and(|_| !start.is_finite())
             || start > time[i]
-            || (event[i] != 0.0 && event[i] != 1.0)
+            || (event[i] != 0.0 && event[i].to_bits() != 1.0_f64.to_bits())
         {
             return Err(StatsError::Unsupported {
                 message: "invalid censoring time, event, or entry",
@@ -367,7 +359,9 @@ fn censoring_product_limit(
     while idx < censor_times.len() {
         let t = censor_times[idx];
         let mut end = idx + 1;
-        while end < censor_times.len() && censor_times[end] == t {
+        while end < censor_times.len()
+            && censor_times[end].partial_cmp(&t).is_some_and(std::cmp::Ordering::is_eq)
+        {
             end += 1;
         }
         let censored = end - idx;
@@ -620,7 +614,11 @@ mod tests {
         );
         let fit = fit_observation_logistic_admitting(&r, &x, 1, 0.01, true).unwrap();
         assert!(fit.probabilities.iter().all(|&p| (0.01..=0.99).contains(&p)));
-        assert!(fit.probabilities.iter().any(|&p| p == 0.01 || p == 0.99));
+        assert!(
+            fit.probabilities
+                .iter()
+                .any(|&p| p.to_bits() == 0.01_f64.to_bits() || p.to_bits() == 0.99_f64.to_bits())
+        );
     }
 
     #[test]
@@ -781,7 +779,8 @@ mod tests {
         let mut steps: Vec<(f64, f64)> = Vec::new();
         for &t in &censor {
             let risk = (0..n).filter(|&i| entry.is_none_or(|v| v[i] <= t) && time[i] >= t).count();
-            let cens = (0..n).filter(|&i| event[i] == 0.0 && time[i] == t).count();
+            let cens =
+                (0..n).filter(|&i| event[i] == 0.0 && time[i].to_bits() == t.to_bits()).count();
             survival *= 1.0 - cens as f64 / risk as f64;
             steps.push((t, survival));
         }

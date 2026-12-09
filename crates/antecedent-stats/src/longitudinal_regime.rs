@@ -678,13 +678,6 @@ pub fn evaluate_regime_value(
 
 #[cfg(test)]
 mod tests {
-    #![cfg_attr(
-        test,
-        allow(
-            clippy::float_cmp,
-            reason = "tests assert exact deterministic estimates and coverage arithmetic"
-        )
-    )]
     use antecedent_core::splitmix64;
 
     use super::*;
