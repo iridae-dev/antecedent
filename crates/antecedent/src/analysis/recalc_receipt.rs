@@ -908,6 +908,14 @@ fn estimator_identity_bytes(estimator: &AipwAte) -> Vec<u8> {
     if let Some(weights) = estimator.sampling_weights.as_ref() {
         out.tag(4).f64s(weights.source());
     }
+    // A declared interval construction changes the published interval and point, so it is part
+    // of the identity; the default is omitted and keeps the earlier encoding.
+    if !matches!(
+        estimator.interval_construction,
+        antecedent_estimate::IntervalConstruction::Default
+    ) {
+        out.tag(5).raw(estimator.interval_construction.name().as_bytes());
+    }
     out.0
 }
 

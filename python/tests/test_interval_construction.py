@@ -106,24 +106,37 @@ def test_a_construction_the_estimator_does_not_form_is_refused():
         PropensityWeighting(interval_construction="population_linear")
 
 
+def _discrete_survey(n: int = 900, seed: int = 3) -> dict[str, np.ndarray]:
+    """A three-level covariate, so every profile is an exact design row seen in both arms."""
+    rng = np.random.default_rng(seed)
+    z = rng.integers(0, 3, size=n).astype(float)
+    t = (rng.uniform(size=n) < 1 / (1 + np.exp(-(-0.2 + 0.5 * z)))).astype(float)
+    y = 0.5 * z + (1.0 + 0.4 * z) * t + 0.6 * rng.normal(size=n)
+    return {"z": z, "t": t, "y": y}
+
+
 def test_pointwise_profiles_are_published_with_the_dr_learner_estimate():
-    data = _survey(600, seed=3)
-    observed = float(np.round(data["z"][0], 12))
+    data = _discrete_survey()
+    treated = set(data["z"][data["t"] == 1.0])
+    control = set(data["z"][data["t"] == 0.0])
+    shared = sorted(treated & control)
+    assert shared, "the fixture must observe a covariate value under both arms"
+    value = shared[0]
     result = require_success(
         ant.analyze(
             data,
             graph=EDGES,
             query=QUERY,
-            estimator=DRLearner(pointwise_profiles=[[observed]]),
+            estimator=DRLearner(pointwise_profiles=[[value]]),
             **ONE_SHOT,
         )
     )
     rows = result.estimate.pointwise_profiles
-    # An exact-support profile that is not retained in both arms is refused; a published row
-    # carries its estimate, standard error and bounds.
     assert rows is not None
     assert len(rows) == 1
     row = rows[0]
-    assert row.profile == (observed,)
+    assert row.profile == (value,)
     assert row.lower_95 < row.estimate < row.upper_95
     assert row.standard_error > 0
+    assert row.control_count > 0
+    assert row.treated_count > 0
