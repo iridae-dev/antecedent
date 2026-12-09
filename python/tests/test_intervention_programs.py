@@ -234,3 +234,22 @@ def test_start_beyond_horizon_refused(gcm):
             history=[{"price": np.full(4, 40.0), "demand": np.zeros(4)}],
             execution=antecedent.Execution(seed=1),
         )
+
+
+def test_a_retained_program_decodes_under_an_execution_and_other_bytes_are_refused():
+    from antecedent import Execution
+    from antecedent.artifacts import artifact_identity
+
+    data = encode_policy_program(NAMES, [_floor()])
+    execution = Execution(seed=3)
+    decoded = decode_policy_program(
+        NAMES, data, retained_identity=artifact_identity(data), execution=execution
+    )
+    assert decoded == (_floor(),)
+    with pytest.raises(CausalError, match="external_binding_mismatch"):
+        decode_policy_program(
+            NAMES,
+            data,
+            retained_identity=artifact_identity(b"another artifact"),
+            execution=execution,
+        )

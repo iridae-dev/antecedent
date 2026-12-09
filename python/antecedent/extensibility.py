@@ -32,6 +32,7 @@ from ._artifact_protocol import (
 from ._columns import coerce_fields
 from ._digest import canonical_digest
 from .errors import CausalValueError, StructuredRefusal
+from .execution import Execution, resolve_execution
 
 if TYPE_CHECKING:
     from .external import ProviderObject
@@ -690,9 +691,18 @@ class ProviderVerificationReceipt:
 
     @classmethod
     def load(
-        cls, data: bytes, *, expected_digest: str, retained_identity: str | None = None
+        cls,
+        data: bytes,
+        *,
+        expected_digest: str,
+        retained_identity: str | None = None,
+        execution: Execution | None = None,
     ) -> ProviderVerificationReceipt:
-        """Load an export under the digest the consumer retained independently."""
+        """Load an export under the digest the consumer retained independently.
+
+        ``execution`` is the :class:`~antecedent.Execution` the artifact is admitted under: its
+        memory limit bounds the sizes read and its cancellation token is read while decoding.
+        """
         _retained.admit(
             data,
             retained_identity,
@@ -705,7 +715,10 @@ class ProviderVerificationReceipt:
 
         return cls(
             _native.ProviderVerificationReceipt.load(
-                data, expected_digest, _retained.native(retained_identity)
+                data,
+                expected_digest,
+                _retained.native(retained_identity),
+                resolve_execution(execution).cancel,
             )
         )
 

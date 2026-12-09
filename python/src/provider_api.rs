@@ -36,7 +36,7 @@ fn seal_provider_result<'py>(
 }
 
 #[pyfunction]
-#[pyo3(signature = (bytes, *, verified_spec_digest=None, verified_request_digest=None, verified_evidence_digest=None, retained_identity=None))]
+#[pyo3(signature = (bytes, *, verified_spec_digest=None, verified_request_digest=None, verified_evidence_digest=None, retained_identity=None, cancel=None))]
 fn open_provider_result<'py>(
     py: Python<'py>,
     bytes: &[u8],
@@ -44,9 +44,11 @@ fn open_provider_result<'py>(
     verified_request_digest: Option<&str>,
     verified_evidence_digest: Option<&str>,
     retained_identity: Option<&str>,
+    cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(String, Option<Bound<'py, PyBytes>>)> {
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     crate::catch_ffi(|| {
+        let ctx = crate::transport_common::execution_context(0, None, cancel);
         let envelope = match (
             verified_spec_digest,
             verified_request_digest,
@@ -54,15 +56,11 @@ fn open_provider_result<'py>(
         ) {
             (None, None, None) => match &retained {
                 Some(retained) => {
-                    antecedent::io::provider_envelope::open_provider_envelope_expecting(
-                        bytes, retained,
+                    antecedent::io::provider_envelope::open_provider_envelope_expecting_in(
+                        bytes, retained, &ctx,
                     )
                 }
-                #[allow(
-                    deprecated,
-                    reason = "the unbound Python loader warns and stays reachable until 4.0"
-                )]
-                None => antecedent::io::provider_envelope::open_provider_envelope(bytes),
+                None => antecedent::io::provider_envelope::open_provider_envelope_in(bytes, &ctx),
             },
             (Some(spec), Some(request), Some(evidence)) => match &retained {
                 Some(retained) => {
@@ -123,28 +121,32 @@ impl PyProviderVerificationReceipt {
 
     /// Load an exported receipt under the digest the consumer retained independently.
     #[staticmethod]
-    #[pyo3(signature = (data, expected_digest, retained_identity=None))]
-    fn load(data: &[u8], expected_digest: &str, retained_identity: Option<&str>) -> PyResult<Self> {
+    #[pyo3(signature = (data, expected_digest, retained_identity=None, cancel=None))]
+    fn load(
+        data: &[u8],
+        expected_digest: &str,
+        retained_identity: Option<&str>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Self> {
         let retained = crate::retained_artifact_api::retained(retained_identity)?;
         crate::catch_ffi(|| {
+            let ctx = crate::transport_common::execution_context(0, None, cancel);
             check_declared_len(data.len(), "provider verification receipt")?;
             // The receipt is already bound to `expected_digest`, a digest the consumer
             // retained; the retained artifact identity binds the bytes as well.
             let inner = match &retained {
                 Some(retained) => {
-                    antecedent::io::provider_verification_artifact::receipt_from_bytes_expecting(
+                    antecedent::io::provider_verification_artifact::receipt_from_bytes_expecting_in(
                         data,
                         expected_digest,
                         retained,
+                        &ctx,
                     )
                 }
-                #[allow(
-                    deprecated,
-                    reason = "the unbound Python loader warns and stays reachable until 4.0"
-                )]
-                None => antecedent::io::provider_verification_artifact::receipt_from_bytes(
+                None => antecedent::io::provider_verification_artifact::receipt_from_bytes_in(
                     data,
                     expected_digest,
+                    &ctx,
                 ),
             }
             .map_err(value_error)?;

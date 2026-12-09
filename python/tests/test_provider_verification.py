@@ -309,3 +309,26 @@ def test_receipt_is_consumable_by_composition_as_exact_request_evidence():
 def test_receipt_cannot_be_built_from_python_values():
     with pytest.raises(TypeError, match="library-issued"):
         ProviderVerificationReceipt(object())
+
+
+def test_receipt_loads_under_an_execution_and_other_bytes_are_refused():
+    from antecedent import Execution
+    from antecedent.artifacts import artifact_identity
+
+    _, receipt = _verified_registry()
+    exported = bytes(receipt.export())
+    execution = Execution(seed=3)
+    loaded = ProviderVerificationReceipt.load(
+        exported,
+        expected_digest=receipt.digest,
+        retained_identity=artifact_identity(exported),
+        execution=execution,
+    )
+    assert loaded == receipt
+    with pytest.raises(Exception, match="retained"):
+        ProviderVerificationReceipt.load(
+            exported,
+            expected_digest=receipt.digest,
+            retained_identity=artifact_identity(b"another artifact"),
+            execution=execution,
+        )

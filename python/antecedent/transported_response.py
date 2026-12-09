@@ -624,7 +624,11 @@ class ConsumedTransportedDecision(ScientificResult):
     replayable=True,
 )
 def consume_transported_decision(
-    artifact: bytes, expected_identity: str | None = None, *, retained_identity: str | None = None
+    artifact: bytes,
+    expected_identity: str | None = None,
+    *,
+    retained_identity: str | None = None,
+    execution: Execution | None = None,
 ) -> ConsumedTransportedDecision:
     """Consume a ``transported_decision_v1`` artifact by re-evaluating its decision.
 
@@ -633,7 +637,8 @@ def consume_transported_decision(
     equal the stored ones bit for bit; a resealed edit of the receipt, the means, the contract or
     the support policy changes what the re-evaluation produces and is refused.
     ``expected_identity`` is the decision identity the consumer retained independently of the
-    bytes.
+    bytes. ``execution`` is the :class:`~antecedent.Execution` the artifact is admitted under: its
+    memory limit bounds the sizes read and its cancellation token is read while decoding.
 
     Raises:
         ~antecedent.decision.DecisionRefusal: damaged or foreign bytes, an invalid contract or
@@ -655,7 +660,10 @@ def consume_transported_decision(
     if not isinstance(data, (bytes, bytearray, memoryview)):
         raise CausalTypeError("artifact must be bytes")
     payload, handle, refusal = _native.transported_decision_consume(
-        bytes(data), expected_identity, _retained.native(retained_identity)
+        bytes(data),
+        expected_identity,
+        _retained.native(retained_identity),
+        resolve_execution(execution).cancel,
     )
     raise_refusal(refusal, DecisionRefusal)
     if payload is None:

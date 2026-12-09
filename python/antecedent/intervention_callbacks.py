@@ -58,7 +58,7 @@ from ._native import (
     verify_callback_recovery,
 )
 from .errors import CausalUnsupportedError, CausalValueError
-from .execution import Execution
+from .execution import Execution, resolve_execution
 from .intervention_programs import Program, _programs
 from .intervention_programs import _text as _program_text
 
@@ -665,8 +665,12 @@ def decode_programs(
     callbacks: Mapping[str, InterventionCallback] | Iterable[InterventionCallback],
     *,
     retained_identity: str | None = None,
+    execution: Execution | None = None,
 ) -> tuple[Program | CallbackProgram, ...]:
     """Decode an encoded program, binding ``callbacks`` to the records it carries.
+
+    ``execution`` is the :class:`~antecedent.Execution` the artifact is admitted under: its
+    memory limit bounds the sizes read and its cancellation token is read while decoding.
 
     ``callbacks`` are the implementations (by name, or as an iterable); each is verified against
     its record again, so a callback built from other source, an other entry point, another
@@ -684,7 +688,11 @@ def decode_programs(
     if any(not isinstance(c, InterventionCallback) for c in supplied):
         raise CausalValueError("callbacks must be InterventionCallback instances")
     rows = decode_callback_policy_program(
-        list(names), bytes(data), [c._handle for c in supplied], _retained.native(retained_identity)
+        list(names),
+        bytes(data),
+        [c._handle for c in supplied],
+        _retained.native(retained_identity),
+        resolve_execution(execution).cancel,
     )
     by_name = {c.name: c for c in supplied}
     decoded: list[Program | CallbackProgram] = []

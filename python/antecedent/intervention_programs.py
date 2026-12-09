@@ -427,8 +427,13 @@ def decode_policy_program(
     *,
     callbacks: Mapping[str, Any] | Sequence[Any] | None = None,
     retained_identity: str | None = None,
+    execution: Execution | None = None,
 ) -> tuple[Any, ...]:
     """Decode and re-verify an encoded program (version, identity and validity).
+
+    ``execution`` is the :class:`~antecedent.Execution` the artifact is admitted under: its
+    memory limit bounds the sizes read and its cancellation token is read while decoding
+    (``None`` is the default execution).
 
     An artifact that carries callback records needs ``callbacks``: the implementations, rebuilt
     with :func:`~antecedent.intervention_callbacks.recover_callback`, keyed by name or in a
@@ -442,6 +447,7 @@ def decode_policy_program(
         "antecedent.intervention_programs.decode_policy_program(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
     )
     data = container_bytes(data)
+    execution = resolve_execution(execution)
     from .intervention_callbacks import decode_programs
 
     if callbacks is not None:
@@ -452,9 +458,12 @@ def decode_policy_program(
             retained_identity=_retained.ADMITTED
             if retained_identity is None
             else retained_identity,
+            execution=execution,
         )
     return _programs(
-        _native.decode_policy_program(list(names), bytes(data), _retained.native(retained_identity))
+        _native.decode_policy_program(
+            list(names), bytes(data), _retained.native(retained_identity), execution.cancel
+        )
     )
 
 

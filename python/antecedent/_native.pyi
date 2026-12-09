@@ -3654,6 +3654,7 @@ def decode_callback_policy_program(
     data: bytes,
     supplied: list[BatchCallbackHandle],
     retained_identity: str | None = None,
+    cancel: CancellationToken | None = None,
 ) -> list[tuple[str, str, str | None, str | None, list[str | None] | None]]: ...
 def verify_callback_recovery(
     name: str,
@@ -3769,7 +3770,10 @@ class PreparedPolicy:
 
 def encode_policy_program(names: list[str], policies: str) -> bytes: ...
 def decode_policy_program(
-    names: list[str], data: bytes, retained_identity: str | None = None
+    names: list[str],
+    data: bytes,
+    retained_identity: str | None = None,
+    cancel: CancellationToken | None = None,
 ) -> str: ...
 def policy_program_identity(names: list[str], policies: str) -> str: ...
 def load_float64_columns(
@@ -8193,7 +8197,10 @@ class ProviderVerificationReceipt:
     def verify(requests_json: str) -> tuple[ProviderVerificationReceipt | None, str | None]: ...
     @staticmethod
     def load(
-        data: bytes, expected_digest: str, retained_identity: str | None = None
+        data: bytes,
+        expected_digest: str,
+        retained_identity: str | None = None,
+        cancel: CancellationToken | None = None,
     ) -> ProviderVerificationReceipt: ...
     @property
     def wire_json(self) -> str: ...
@@ -8212,6 +8219,7 @@ def open_provider_result(
     verified_request_digest: str | None = None,
     verified_evidence_digest: str | None = None,
     retained_identity: str | None = None,
+    cancel: CancellationToken | None = None,
 ) -> tuple[str, bytes | None]: ...
 def preflight_json(
     names: list[str],
@@ -12330,7 +12338,10 @@ def transported_decision_export(
     artifact_id: str,
 ) -> tuple[bytes | None, str | None]: ...
 def transported_decision_consume(
-    artifact: bytes, expected_identity: str | None = None, retained_identity: str | None = None
+    artifact: bytes,
+    expected_identity: str | None = None,
+    retained_identity: str | None = None,
+    cancel: CancellationToken | None = None,
 ) -> tuple[str | None, TransportedResponseHandle | None, str | None]: ...
 def transported_history_alphabet(model_json: str) -> tuple[str | None, str | None]: ...
 def transported_policy_construct(

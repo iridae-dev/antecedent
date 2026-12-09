@@ -287,7 +287,9 @@ pub mod policy_program_artifact {
         POLICY_PROGRAM_MAGIC, POLICY_PROGRAM_MAX_BYTES, POLICY_PROGRAM_MAX_INTERVENTIONS,
         POLICY_PROGRAM_RECOVERABLE_VERSION, POLICY_PROGRAM_SUPPORTED_VERSIONS,
         POLICY_PROGRAM_VERSION, decode_policy_program_expecting,
-        decode_policy_program_with_expecting, encode_policy_program, interventions_from_named_json,
+        decode_policy_program_expecting_within, decode_policy_program_with_expecting,
+        decode_policy_program_with_expecting_within, decode_policy_program_with_within,
+        decode_policy_program_within, encode_policy_program, interventions_from_named_json,
         named_json_from_interventions, policy_program_callback_records, policy_program_identity,
         value_expression_identity,
     };
@@ -684,7 +686,8 @@ pub mod posterior {
 pub mod provider_envelope {
     pub use antecedent_io::provider_envelope::{
         ProviderEnvelope, ProviderEnvelopeHeader, inspect_provider_envelope, is_provider_envelope,
-        open_provider_envelope_expecting, open_verified_provider_envelope,
+        open_provider_envelope_expecting, open_provider_envelope_expecting_in,
+        open_provider_envelope_in, open_verified_provider_envelope,
         open_verified_provider_envelope_expecting, seal_provider_envelope,
     };
     /// Deprecated: admits the artifact without an identity its consumer retained.
@@ -710,7 +713,8 @@ pub mod provider_verification_artifact {
     pub use antecedent_io::provider_verification_artifact::{
         ExecutionVerificationWire, MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES,
         ProviderVerificationReceiptWire, receipt_from_bytes, receipt_from_bytes_expecting,
-        receipt_to_bytes, verify_execution_requests,
+        receipt_from_bytes_expecting_in, receipt_from_bytes_in, receipt_to_bytes,
+        verify_execution_requests,
     };
 }
 /// Items of `antecedent-io::quantity_wire`.
