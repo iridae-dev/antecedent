@@ -80,10 +80,6 @@ fn method_tag(method: IntervalMethod) -> &'static str {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
-)]
 fn the_selector_matches_the_enumerated_rule_for_every_combination() {
     let fixture = fixture();
     let cases = fixture["selection"].as_array().unwrap();
@@ -108,7 +104,9 @@ fn the_selector_matches_the_enumerated_rule_for_every_combination() {
         let want = &case["expected"];
         assert_eq!(method_tag(got.method), want["method"].as_str().unwrap(), "{name} method");
         match want["se"].as_f64() {
-            Some(se) => assert_eq!(got.standard_error, Some(se), "{name} se"),
+            Some(se) => {
+                assert_eq!(got.standard_error.map(f64::to_bits), Some(se.to_bits()), "{name} se");
+            }
             None => assert!(got.standard_error.is_none(), "{name} se"),
         }
         assert_eq!(got.withheld_reason.is_some(), want["withheld"].as_bool().unwrap(), "{name}");
@@ -118,12 +116,16 @@ fn the_selector_matches_the_enumerated_rule_for_every_combination() {
         }
         match (&want["lower"], got.lower) {
             (Value::Null, lower) => assert!(lower.is_none(), "{name} lower"),
-            (w, Some(lower)) => assert_eq!(lower, num(w), "{name} lower"),
+            (w, Some(lower)) => {
+                assert_eq!(lower.to_bits(), num(w).to_bits(), "{name} lower");
+            }
             (_, None) => panic!("{name}: missing lower"),
         }
         match (&want["upper"], got.upper) {
             (Value::Null, upper) => assert!(upper.is_none(), "{name} upper"),
-            (w, Some(upper)) => assert_eq!(upper, num(w), "{name} upper"),
+            (w, Some(upper)) => {
+                assert_eq!(upper.to_bits(), num(w).to_bits(), "{name} upper");
+            }
             (_, None) => panic!("{name}: missing upper"),
         }
     }
@@ -142,10 +144,6 @@ fn a_bootstrap_interval_ignores_declared_reference_degrees_of_freedom() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "a declared interval is passed through, so its endpoints must be bit-identical"
-)]
 fn a_declared_interval_is_published_verbatim_ahead_of_every_other_rule() {
     let fixture = fixture();
     let cases = fixture["declared"].as_array().unwrap();
@@ -178,7 +176,9 @@ fn a_declared_interval_is_published_verbatim_ahead_of_every_other_rule() {
         let want = &case["expected"];
         assert_eq!(method_tag(got.method), want["method"].as_str().unwrap(), "{name} method");
         match want["se"].as_f64() {
-            Some(se) => assert_eq!(got.standard_error, Some(se), "{name} se"),
+            Some(se) => {
+                assert_eq!(got.standard_error.map(f64::to_bits), Some(se.to_bits()), "{name} se");
+            }
             None => assert!(got.standard_error.is_none(), "{name} se"),
         }
         assert_eq!(got.withheld_reason.is_some(), want["withheld"].as_bool().unwrap(), "{name}");
@@ -189,17 +189,25 @@ fn a_declared_interval_is_published_verbatim_ahead_of_every_other_rule() {
         }
         match (&want["lower"], got.lower) {
             (Value::Null, lower) => assert!(lower.is_none(), "{name} lower"),
-            (w, Some(lower)) => assert_eq!(lower, num(w), "{name} lower"),
+            (w, Some(lower)) => {
+                assert_eq!(lower.to_bits(), num(w).to_bits(), "{name} lower");
+            }
             (_, None) => panic!("{name}: missing lower"),
         }
         match (&want["upper"], got.upper) {
             (Value::Null, upper) => assert!(upper.is_none(), "{name} upper"),
-            (w, Some(upper)) => assert_eq!(upper, num(w), "{name} upper"),
+            (w, Some(upper)) => {
+                assert_eq!(upper.to_bits(), num(w).to_bits(), "{name} upper");
+            }
             (_, None) => panic!("{name}: missing upper"),
         }
         if want["declared"].as_bool().unwrap() {
             let (lower, upper) = got.interval(&est).expect("a declared interval");
-            assert_eq!((lower, upper), (num(&want["lower"]), num(&want["upper"])), "{name}");
+            assert_eq!(
+                (lower.to_bits(), upper.to_bits()),
+                (num(&want["lower"]).to_bits(), num(&want["upper"]).to_bits()),
+                "{name}"
+            );
         }
     }
 }

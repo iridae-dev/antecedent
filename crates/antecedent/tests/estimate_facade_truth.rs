@@ -31,7 +31,6 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
-    clippy::float_cmp,
     clippy::many_single_char_names,
     clippy::needless_range_loop,
     clippy::too_many_lines,
@@ -787,7 +786,10 @@ fn descriptive_transform_program_publishes_the_hand_log_risk_ratio_and_delta_var
         );
     };
     close(transform.contrasts[0].value, 2.0_f64.ln(), "log risk ratio");
-    assert_eq!(transform.contrasts[0].gradient, [1.0 / 0.4, -1.0 / 0.2]);
+    antecedent_test_support::assert_all_bits_eq(
+        &transform.contrasts[0].gradient,
+        &[1.0 / 0.4, -1.0 / 0.2],
+    );
     let antecedent_estimate::Availability::Available(covariance) = &transform.covariance else {
         panic!("the pair carries its joint covariance");
     };
@@ -949,10 +951,26 @@ fn multi_level_treatment_publishes_the_fixed_fold_reference_means_and_contrasts(
                     // The multinomial IRLS may refuse (never return a wrong number) on a design
                     // whose covariates differ by 1e-4; the refusal is the recorded behaviour.
                     Err(error) if case["may_refuse"].as_bool() == Some(true) => {
-                        assert!(
-                            format!("{error:?}").contains("NonConverged"),
-                            "{name}: refused for another reason: {error:?}"
-                        );
+                        let non_converged = |stats: &antecedent_stats::StatsError| {
+                            matches!(
+                                stats,
+                                antecedent_stats::StatsError::GlmRefused {
+                                    kind: antecedent_stats::GlmRefusalKind::NonConverged,
+                                    ..
+                                }
+                            )
+                        };
+                        let typed = match error.peeled() {
+                            antecedent::CausalError::Rejected(failure) => matches!(
+                                failure.cause(),
+                                antecedent::CompileCause::Stats(stats) if non_converged(stats)
+                            ),
+                            antecedent::CausalError::Estimate(
+                                antecedent_estimate::EstimationError::Stats(stats),
+                            ) => non_converged(stats),
+                            _ => false,
+                        };
+                        assert!(typed, "{name}: refused for another reason: {error:?}");
                         continue;
                     }
                     Err(error) => panic!("{name}: {error:?}"),
@@ -1036,7 +1054,10 @@ fn observational_policy_route_publishes_the_recorded_split_reference() {
         for (r, (g, w)) in got.scores.iter().zip(&floats(&want["scores"])).enumerate() {
             close(*g, *w, rel, &format!("{name} score {r}"));
         }
-        assert_eq!(got.policy_actions, floats(&want["policy_actions"]), "{name}");
+        antecedent_test_support::assert_all_bits_eq(
+            &got.policy_actions,
+            &floats(&want["policy_actions"]),
+        );
         close(got.value, want["value"].as_f64().unwrap(), rel, &format!("{name} value"));
         close(got.se, want["se"].as_f64().unwrap(), rel, &format!("{name} se"));
         let (values, ses) = (floats(&want["action_values"]), floats(&want["action_se"]));
@@ -1975,5 +1996,5 @@ fn compiled_split_effect_publishes_the_hand_least_squares_fit_on_the_analysis_ha
     let half = quantile * se;
     assert!(((scalar.upper - scalar.point) - half).abs() <= 1e-8 * half);
     assert!(((scalar.point - scalar.lower) - half).abs() <= 1e-8 * half);
-    assert_eq!(scalar.level, 0.95);
+    antecedent_test_support::assert_bits_eq(scalar.level, 0.95);
 }

@@ -629,9 +629,15 @@ fn design_ranking_values_a_weighted_draws_belief_by_the_enumerated_evsi() {
     close(entry.evpi, 1.0 / 10.0, 1e-12, "EVPI");
     let refusal = evaluate(wire("another-belief"), &ctx()).unwrap_err();
     assert!(
-        format!("{refusal:?}").contains("does not identify the declared belief"),
+        matches!(
+            &refusal,
+            antecedent::analysis::design_ranking::DesignRankingError::InvalidRequest(_)
+        ),
         "{refusal:?}"
     );
+    let typed = refusal.refusal().expect("a typed refusal");
+    assert_eq!(typed.code, "invalid_argument");
+    assert_eq!(typed.detail, antecedent_core::reason_details::design_ranking::INVALID_REQUEST);
 }
 
 // ------------------------------------------------------------------ evidence plan

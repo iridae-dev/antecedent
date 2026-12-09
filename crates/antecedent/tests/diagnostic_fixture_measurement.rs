@@ -86,12 +86,8 @@ fn score(
     tally.assert_exact_fixture(criterion);
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
-)]
 fn count(arms: &[(f64, usize)], value: f64) -> f64 {
-    arms.iter().find(|(arm, _)| *arm == value).map_or(0.0, |(_, n)| *n as f64)
+    arms.iter().find(|(arm, _)| arm.to_bits() == value.to_bits()).map_or(0.0, |(_, n)| *n as f64)
 }
 
 fn two_column_study(diagnostics: Option<DataDiagnostics>) -> Study {

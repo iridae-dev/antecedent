@@ -167,7 +167,6 @@ fn assert_evidence_needs_owed(reason: &FallbackUnavailable) {
     assert_eq!(reason.part, FallbackPart::Evidence);
     assert_eq!(reason.code, "not_supported");
     assert_eq!(reason.detail, antecedent_core::reason_details::fallback::EVIDENCE_NEEDS_OWED);
-    assert!(reason.message.contains("missing:"), "{}", reason.message);
 }
 
 fn candidate(

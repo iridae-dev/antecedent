@@ -210,10 +210,6 @@ fn graph_without_a_path_to_the_outcome() -> Dag {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
-)]
 fn a_derivative_without_a_directed_path_is_the_exact_structural_zero() {
     let data = table(false);
     let linear = [
@@ -245,7 +241,7 @@ fn a_derivative_without_a_directed_path_is_the_exact_structural_zero() {
                 } else {
                     study.run(&context).unwrap()
                 };
-                assert_eq!(values(&result, &label), vec![0.0], "{label}");
+                antecedent_test_support::assert_all_bits_eq(&values(&result, &label), &[0.0]);
                 let response = result.response().unwrap();
                 assert!(
                     matches!(
@@ -255,7 +251,9 @@ fn a_derivative_without_a_directed_path_is_the_exact_structural_zero() {
                             lower,
                             upper,
                             ..
-                        } if standard_error == 0.0 && lower == 0.0 && upper == 0.0
+                        } if standard_error.to_bits() == 0.0_f64.to_bits()
+                            && lower.to_bits() == 0.0_f64.to_bits()
+                            && upper.to_bits() == 0.0_f64.to_bits()
                     ),
                     "{label}: {:?}",
                     response.uncertainty
@@ -289,8 +287,8 @@ fn a_derivative_without_a_directed_path_is_the_exact_structural_zero() {
         .run(&ExecutionContext::for_tests(831))
         .unwrap();
     let cells = values(&result, "jacobian");
-    assert_eq!(cells[0], 0.0, "dy/da has no path");
-    assert!(cells[1].is_finite() && cells[1] != 0.0, "dv/da keeps its estimate: {}", cells[1]);
+    antecedent_test_support::assert_bits_eq(cells[0], 0.0);
+    assert!(cells[1].is_finite() && cells[1].abs() > 0.0, "dv/da keeps its estimate: {}", cells[1]);
 }
 
 /// `refuted_ate` bits of the Frequentist stability check at the default 49 replicates, read from
@@ -348,5 +346,5 @@ fn derivative_stability_replicates_are_point_fits_under_either_inference() {
         .stability_replicates(1)
         .build()
         .expect_err("a 95% range needs at least 2 replicates");
-    assert!(refused.to_string().contains("stability_replicates"), "{refused}");
+    assert_eq!(refused.reason_code(), Some("invalid_argument"), "{refused}");
 }

@@ -310,5 +310,11 @@ fn invalid_public_conflict_policy_is_refused_at_study_build() {
     cfg.external_compose.as_mut().unwrap().conflict_policy =
         Some(ConflictPolicy { p_min: f64::NAN, kl_scale: 1.0 });
     let error = Study::tabular(data).inference(InferenceMode::Bayesian(cfg)).build().unwrap_err();
-    assert!(error.to_string().contains("ConflictPolicy p_min"), "{error}");
+    assert!(
+        matches!(
+            &error,
+            antecedent::CausalError::Validate(antecedent_validate::ValidationError::Refused { .. })
+        ),
+        "{error}"
+    );
 }

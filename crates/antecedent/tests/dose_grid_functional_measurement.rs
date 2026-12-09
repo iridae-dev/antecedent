@@ -51,10 +51,6 @@ fn request() -> DoseGridRequestWire {
     }
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
-)]
 #[doc = "antecedent-measurement-group 2033 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.dose_grid_functional_estimate dose_grid_functional.1 cov.dose_grid_functional.not_applicable.frequentist.none.l95.local_quadratic_matches_the_levels.v2_validation_not_applicable.exact_quadratic"]
 #[test]
@@ -106,7 +102,9 @@ fn local_quadratic_matches_the_levels() {
     }) {
         let matched = returned.len() == EXPECTED.len() * 3
             && returned.chunks(3).zip(EXPECTED).all(|(got, (dose, value))| {
-                (got[0] - dose).abs() <= 1e-12 && (got[1] - value).abs() <= 1e-7 && got[2] == 1.0
+                (got[0] - dose).abs() <= 1e-12
+                    && (got[1] - value).abs() <= 1e-7
+                    && got[2].to_bits() == 1.0_f64.to_bits()
             });
         assert!(matched, "exact quadratic: {returned:?}");
         tally.bind_validation(&construction, scope, "not_applicable");

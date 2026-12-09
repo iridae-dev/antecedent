@@ -102,7 +102,7 @@ fn names(items: &[&str]) -> Vec<String> {
 #[track_caller]
 fn refusal(error: &CausalError, code: &str, detail: &str) {
     assert_eq!(error.reason_code(), Some(code), "{error}");
-    assert!(error.to_string().contains(detail), "{error}");
+    assert_eq!(error.reason_detail().as_deref(), Some(detail), "{error}");
 }
 
 fn implicated(error: &CausalError) -> Vec<String> {
@@ -394,7 +394,6 @@ fn illegal_values_unknown_columns_and_cancellation_are_refused() {
         "derived_treatment_invalid",
         antecedent_core::reason_details::joint_cells::DERIVED_ILLEGAL_VALUE,
     );
-    assert!(error.to_string().contains("derived value 3"), "{error}");
 
     t1[3] = 2.0;
     let data = named(&[("t0", &t0), ("t1", &t1), ("age", &age), ("y", &y)]);
@@ -405,7 +404,6 @@ fn illegal_values_unknown_columns_and_cancellation_are_refused() {
         "derived_treatment_invalid",
         antecedent_core::reason_details::joint_cells::DERIVED_ILLEGAL_VALUE,
     );
-    assert!(error.to_string().contains("component value 2"), "{error}");
 
     let error =
         check_derived_treatment(&data, &joint(), "y", &names(&["missing"]), &ctx()).unwrap_err();

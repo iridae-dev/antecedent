@@ -133,8 +133,11 @@ fn a_finished_discovery_admits_as_accept_discovered() {
         let other = chain_table(200, 9);
         let refused =
             Study::tabular(other).query(paths()).admit_finished_discovery(&execution, true, &ctx());
-        let message = refused.expect_err("a different table is not this discovery").to_string();
-        assert!(message.contains("different table"), "{message}");
+        let error = refused.expect_err("a different table is not this discovery");
+        assert!(
+            matches!(&error, antecedent::CausalError::Conflict { what: "data_snapshot", .. }),
+            "{error}"
+        );
         assert_eq!(execution.lowered_identity(), identity);
     });
 }

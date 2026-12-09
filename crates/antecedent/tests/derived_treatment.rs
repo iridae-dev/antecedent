@@ -72,7 +72,7 @@ fn names(items: &[&str]) -> Vec<String> {
 #[track_caller]
 fn refusal(error: &CausalError, code: &str, detail: &str) {
     assert_eq!(error.reason_code(), Some(code), "{error}");
-    assert!(error.to_string().contains(detail), "{error}");
+    assert_eq!(error.reason_detail().as_deref(), Some(detail), "{error}");
 }
 
 fn law_sample(n: usize, seed: u64, law: &[Vec<f64>]) -> TabularData {
