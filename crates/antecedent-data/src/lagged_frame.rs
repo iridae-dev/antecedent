@@ -578,10 +578,6 @@ mod tests {
     use crate::sample_policy::{MaskPolicy, MissingPolicy};
     use crate::testing::{float_series, float_series_with_gap, float_series_with_mask};
 
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact constants: the values compared are representable results, not measurements"
-    )]
     #[test]
     fn panel_frame_refuses_a_unit_shorter_than_the_lag_window() {
         let units = [float_series(6, 2), float_series(1, 2)];
@@ -598,7 +594,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "The fixture checks exact integer-valued lag differences.")]
     fn panel_frame_builds_every_lag_window_inside_its_unit() {
         // v0 = t within a unit, so a row's contemporaneous value exceeds its lag-1 value by
         // exactly 1 unless the window reaches across a unit boundary.
@@ -610,7 +605,7 @@ mod tests {
         let now = panel.column_index(vars[0], Lag::CONTEMPORANEOUS).unwrap();
         let before = panel.column_index(vars[0], Lag::from_raw(1)).unwrap();
         for (a, b) in panel.column(now).iter().zip(panel.column(before)) {
-            assert_eq!(a - b, 1.0);
+            assert_eq!((a - b).to_bits(), 1.0_f64.to_bits());
         }
         // The seam a single concatenated series would have (unit 1's last row followed by unit
         // 2's first) is absent: the rows are exactly the two per-unit frames, in order.

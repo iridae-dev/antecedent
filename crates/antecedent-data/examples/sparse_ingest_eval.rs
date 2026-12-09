@@ -28,8 +28,6 @@
 //! cargo run --release -p antecedent-data --example sparse_ingest_eval [-- ROWS COLS DENSITY]
 //! ```
 
-#![allow(clippy::float_cmp, reason = "binary columns are exactly 0.0 or 1.0 by contract")]
-
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::hint::black_box;
 use std::sync::Arc;
@@ -181,8 +179,11 @@ fn csc_design(
         for (i, &keep) in mask.iter().enumerate() {
             if keep {
                 let v = column.values[i];
-                assert!(v == 0.0 || v == 1.0, "non-binary value {v}: dense path only");
-                if v == 1.0 {
+                assert!(
+                    v == 0.0 || v.to_bits() == 1.0_f64.to_bits(),
+                    "non-binary value {v}: dense path only"
+                );
+                if v.to_bits() == 1.0_f64.to_bits() {
                     row_idx.push(kept);
                 }
                 kept += 1;

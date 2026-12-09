@@ -905,7 +905,6 @@ fn selected_f64(
 }
 
 #[cfg(test)]
-#[allow(clippy::float_cmp, reason = "the layout keeps the selected f64 bits")]
 mod tests {
     use antecedent_core::VariableId;
 

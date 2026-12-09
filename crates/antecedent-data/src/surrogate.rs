@@ -16,14 +16,13 @@ use crate::error::DataError;
 use crate::storage::OwnedColumnarStorage;
 use crate::table::TableView;
 
-#[allow(
-    clippy::float_cmp,
-    reason = "Exchangeability requires exactly equal finite observation weights."
-)]
 fn require_uniform_weights(data: &TimeSeriesData) -> Result<(), DataError> {
     if let Some(weights) = data.storage().weights()
         && let Some(&first) = weights.first()
-        && (!first.is_finite() || weights.iter().any(|&w| !w.is_finite() || w != first))
+        && (!first.is_finite()
+            || weights.iter().any(|&w| {
+                !w.is_finite() || w.partial_cmp(&first) != Some(std::cmp::Ordering::Equal)
+            }))
     {
         return Err(DataError::invalid_value(
             "surrogate observation weights",
