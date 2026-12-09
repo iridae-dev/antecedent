@@ -2770,15 +2770,11 @@ class ParticipantAggregateSource:
     rows: Sequence[ParticipantSourceRow]
 
     def _wire(self) -> dict[str, Any]:
-        if len(self.rows) > 1_000_000:
-            raise CausalValueError("participant source exceeds its row limit")
         rows = [self.rows[i] for i in range(len(self.rows))]
         if any(not isinstance(row, ParticipantSourceRow) for row in rows):
             raise CausalTypeError("source rows must be ParticipantSourceRow values")
         if any(not isinstance(row.participant_id, str) for row in rows):
             raise CausalTypeError("participant IDs must be strings")
-        if sum(len(row.participant_id) * 4 for row in rows) > 16_000_000:
-            raise CausalValueError("participant source identifiers exceed their byte limit")
         return {
             "namespace": self.namespace,
             "snapshot": self.snapshot,
