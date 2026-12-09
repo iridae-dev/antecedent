@@ -467,7 +467,7 @@ fn wide_confusion_matrices_are_bounded_by_the_work_limit_not_a_category_constant
     }
     assert!(ConfusionMatrix::new(levels, matrix.clone(), None).is_ok());
 
-    let context = antecedent_core::ExecutionContext::for_tests(1).with_composition_work_limit(100);
+    let context = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(100);
     let refused = antecedent_core::numerical_admission::with_context(&context, || {
         ConfusionMatrix::new(levels, matrix, None)
     });

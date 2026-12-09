@@ -39,7 +39,7 @@ fn charge_work(
     let work = (count as u64)
         .saturating_mul(side.saturating_pow(3))
         .saturating_mul((repeats as u64).saturating_add(1));
-    if work > ctx.composition_work_limit() {
+    if work > ctx.fit_work_limit() {
         return Err(OuTrajectoryError::Resource(format!(
             "the OU design needs about {work} logical operations per evaluation, above the \
              execution context's work limit"

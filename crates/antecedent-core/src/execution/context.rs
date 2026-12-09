@@ -76,6 +76,7 @@ pub struct ExecutionContext {
     pub(super) hmc_work_limit: Option<u64>,
     /// Explicit logical-operation ceiling for a composition route.
     pub(super) composition_work_limit: Option<u64>,
+    pub(super) fit_work_limit: Option<u64>,
     /// Explicit ceiling on the recursive calls of one general-ID identification.
     pub(super) id_work_limit: Option<u64>,
     pub(super) temporal_materialization_limits: Option<crate::TemporalMaterializationLimits>,
@@ -234,6 +235,27 @@ impl ExecutionContext {
         self.composition_work_limit.unwrap_or(Self::DEFAULT_COMPOSITION_WORK_LIMIT)
     }
 
+    /// Default ceiling on the logical operations of one model fit or design solve over
+    /// caller-supplied rows, observations and parameters (measurement-error corrections,
+    /// trajectory likelihood fits). Sized to cover the largest designs the former fixed
+    /// row, observation, parameter and dimension caps admitted.
+    pub const DEFAULT_FIT_WORK_LIMIT: u64 = 1 << 48;
+
+    /// Set the fit and design-solve work ceiling for an execution. A larger value
+    /// explicitly authorizes more work without changing any declared count.
+    #[must_use]
+    pub fn with_fit_work_limit(&self, limit: u64) -> Self {
+        let mut scoped = self.clone();
+        scoped.fit_work_limit = Some(limit);
+        scoped
+    }
+
+    /// Fit and design-solve work ceiling for this execution.
+    #[must_use]
+    pub fn fit_work_limit(&self) -> u64 {
+        self.fit_work_limit.unwrap_or(Self::DEFAULT_FIT_WORK_LIMIT)
+    }
+
     /// Default ceiling on the recursive calls (memo hits included) of one general-ID
     /// identification call.
     pub const DEFAULT_ID_WORK_LIMIT: u64 = 1 << 20;
@@ -323,6 +345,7 @@ impl ExecutionContext {
             exposure_probability_work_limit: None,
             hmc_work_limit: None,
             composition_work_limit: None,
+            fit_work_limit: None,
             id_work_limit: None,
             temporal_materialization_limits: None,
             randomization_test_limits: None,
@@ -386,6 +409,7 @@ impl ExecutionContext {
             exposure_probability_work_limit: None,
             hmc_work_limit: None,
             composition_work_limit: None,
+            fit_work_limit: None,
             id_work_limit: None,
             temporal_materialization_limits: None,
             randomization_test_limits: None,
@@ -596,6 +620,7 @@ impl core::fmt::Debug for ExecutionContext {
             .field("exposure_probability_work_limit", &self.exposure_probability_work_limit)
             .field("hmc_work_limit", &self.hmc_work_limit)
             .field("composition_work_limit", &self.composition_work_limit)
+            .field("fit_work_limit", &self.fit_work_limit)
             .field("id_work_limit", &self.id_work_limit)
             .field("temporal_materialization_limits", &self.temporal_materialization_limits)
             .field("randomization_test_limits", &self.randomization_test_limits)

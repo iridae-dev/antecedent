@@ -94,7 +94,7 @@ pub const MAX_MEASUREMENT_CATEGORIES: usize = 16;
 /// The correction's design solve costs `rows * (covariates + 2)^2` and a confusion-matrix
 /// inversion `categories^3`; the context, not a fixed constant, decides what is too large.
 pub(crate) fn admit_work(work: Option<usize>) -> Result<(), MeasurementErrorError> {
-    let limit = antecedent_core::numerical_admission::composition_work_limit();
+    let limit = antecedent_core::numerical_admission::fit_work_limit();
     match work.and_then(|work| u64::try_from(work).ok()) {
         Some(work) if work <= limit => Ok(()),
         _ => Err(MeasurementErrorError::Shape(

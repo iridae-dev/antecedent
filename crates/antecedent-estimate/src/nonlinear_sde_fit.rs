@@ -962,7 +962,7 @@ fn validate_design(
     let work = (total as u64)
         .saturating_mul(side.saturating_pow(3))
         .saturating_mul((coordinates.len() as u64).saturating_add(1));
-    if work > ctx.composition_work_limit() {
+    if work > ctx.fit_work_limit() {
         return Err(SdeFitError::Resource(format!(
             "the SDE design needs about {work} logical operations per evaluation, above the \
              execution context's work limit"
