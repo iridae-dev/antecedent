@@ -224,3 +224,19 @@ def test_public_analyze_keeps_interval_censoring_and_truncation_on_likelihood_on
         )
         with pytest.raises(CausalEstimateError, match="opt-in Gaussian likelihood"):
             require_success(antecedent.analyze(data, query=query, graph=[("a", "latent_y")]))
+
+
+def test_the_executions_memory_limit_reaches_the_adjusted_outcome_computation() -> None:
+    from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalResourceError
+
+    data, query = _saturated_selection_inputs()
+    kwargs = {"correction": "ipw", "observation_probability_floor": 0.01}
+    observation.adjusted_outcome(data, query, execution=Execution(), **kwargs)
+    with pytest.raises(CausalResourceError, match="memory|budget|admission"):
+        observation.adjusted_outcome(
+            data,
+            query,
+            execution=Execution(limits=ResourceLimits(memory_bytes=1)),
+            **kwargs,
+        )
