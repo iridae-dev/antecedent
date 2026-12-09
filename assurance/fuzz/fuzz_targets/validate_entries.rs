@@ -307,7 +307,10 @@ fn power_prior_selection(r: &mut Reader) {
     let sources: Vec<ExternalPriorSource> = (0..r.count(2))
         .map(|i| ExternalPriorSource {
             id: Arc::from(format!("source{i}")),
-            prior: prior(r, cols + usize::from(r.byte().is_multiple_of(4))),
+            prior: {
+                let extra = usize::from(r.byte().is_multiple_of(4));
+                prior(r, cols + extra)
+            },
             weight: ExternalPriorWeight::power(r.unit()).unwrap_or_else(|_| {
                 ExternalPriorWeight::power(1.0).expect("one is a valid power weight")
             }),

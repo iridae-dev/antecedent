@@ -783,9 +783,9 @@ fn scenario_covariance(r: &mut Reader) {
     }
     if let Ok(spec) = serde_json::from_slice::<CovarianceSpec>(body) {
         let limits = ScenarioCovarianceConsumeLimits {
-            max_rows: 64,
-            max_replicates: 32,
-            max_compositions: 1000,
+            max_rows: Some(64),
+            max_replicates: Some(32),
+            max_compositions: Some(1000),
         };
         let _ = CovarianceSpec::compute_within(&spec, &context(), &limits);
     }
