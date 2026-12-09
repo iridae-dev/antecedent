@@ -1875,6 +1875,7 @@ def repair(
     limits = RepairLimits() if limits is None else limits
     execution = resolve_execution(execution)
     stage = _call(
+        execution._call,
         contract._stage.repair,
         json.dumps([c._wire() for c in candidates]),
         objective,
