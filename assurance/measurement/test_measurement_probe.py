@@ -429,9 +429,14 @@ class BindingStructureTests(unittest.TestCase):
         import ast
 
         tree = ast.parse(Path(probe.__file__).read_text(encoding="utf-8"))
-        main = next(
-            n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main"
-        )
+        functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+        main = functions["bind_passes"]
+        entry = [
+            node.func.id
+            for node in ast.walk(functions["main"])
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        ]
+        self.assertEqual(entry.count("bind_passes"), 1)
         called = [
             node.func.id
             if isinstance(node.func, ast.Name)

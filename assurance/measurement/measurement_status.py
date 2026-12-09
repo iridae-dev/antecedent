@@ -778,27 +778,18 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_justify(args: argparse.Namespace) -> int:
-    """Carry a flagged measurement by one written judgment over its whole span, replacing any earlier."""
+def justify_records(
+    records: list[dict], reasons: dict[str, str], author: str
+) -> tuple[dict, list[str]]:
+    """Judgment rows for `records`, each carried by the written reason `reasons[id]`: one span
+    over the whole of its anchor to the tree. Returns the rows to save, keyed as the ledger
+    keys them, and a problem line for each record that cannot be carried."""
     from evidence_earning import measurement_digest
     from evidence_manifests import Checker
 
-    if not args.reason.strip() or not args.author.strip():
-        print("FAIL: a judgment needs a reason and an author", file=sys.stderr)
-        return 2
-    ids = set(args.record)
-    records = [record for record in load_records() if record["id"] in ids]
-    missing = ids - {record["id"] for record in records}
-    if missing:
-        print(
-            f"FAIL: no such coverage records: {', '.join(sorted(missing))}",
-            file=sys.stderr,
-        )
-        return 2
     ledger, problems = judgments.load(ROOT)
     if problems:
-        print("\n".join(problems), file=sys.stderr)
-        return 1
+        return {}, problems
     attestations = judgments.by_record(load_attestations())
     current = set(current_ids(records=records))
     checker = Checker(ROOT)
@@ -818,8 +809,8 @@ def cmd_justify(args: argparse.Namespace) -> int:
                 "judgment",
                 start,
                 reviewed,
-                args.reason.strip(),
-                args.author.strip(),
+                reasons[rid].strip(),
+                author.strip(),
                 from_commit=record.get("measurement_sha"),
                 to_commit=head,
                 input_scope="manifest",
@@ -828,6 +819,26 @@ def cmd_justify(args: argparse.Namespace) -> int:
             updates[key] = {**row, "carry": span}
         except judgments.REVIEW_ERRORS as error:
             problems.append(f"{rid}: {error}")
+    return updates, problems
+
+
+def cmd_justify(args: argparse.Namespace) -> int:
+    """Carry a flagged measurement by one written judgment over its whole span, replacing any earlier."""
+    if not args.reason.strip() or not args.author.strip():
+        print("FAIL: a judgment needs a reason and an author", file=sys.stderr)
+        return 2
+    ids = set(args.record)
+    records = [record for record in load_records() if record["id"] in ids]
+    missing = ids - {record["id"] for record in records}
+    if missing:
+        print(
+            f"FAIL: no such coverage records: {', '.join(sorted(missing))}",
+            file=sys.stderr,
+        )
+        return 2
+    updates, problems = justify_records(
+        records, {record["id"]: args.reason for record in records}, args.author
+    )
     if problems:
         print(
             "FAIL: measurement judgments were not saved:\n  " + "\n  ".join(problems),

@@ -601,24 +601,29 @@ def run_tasks(
     jobs: int,
     decision_json: str,
     specs: list | None = None,
+    log_dir: Path | None = None,
+    clear: bool = True,
 ) -> dict[str, dict]:
     """Run each task as a measurement does (`measurement_runner.execute`) at its `k`
     replicates in smoke mode: the same frozen decision context and seeds, never gated.
-    `stem -> {status, observed, measured_at}`."""
+    Logs go to `log_dir` (default `PROBE_LOG_DIR`), which is emptied first unless `clear` is
+    false. `stem -> {status, observed, measured_at}`."""
     import measurement_groups
     from measurement_runner import Task as RunTask
     from measurement_runner import execute
 
-    PROBE_LOG_DIR.mkdir(parents=True, exist_ok=True)
-    for stale in PROBE_LOG_DIR.glob("*"):
-        stale.unlink()
+    log_dir = PROBE_LOG_DIR if log_dir is None else log_dir
+    log_dir.mkdir(parents=True, exist_ok=True)
+    if clear:
+        for stale in log_dir.glob("*"):
+            stale.unlink()
     threads = max(1, (os.cpu_count() or 1) // max(jobs, 1))
     results: dict[str, dict] = {}
     by_key = {(task.group.index, task.point): task for task in tasks}
 
     def done(run: RunTask, result: dict) -> None:
         task = by_key[run.key]
-        log = PROBE_LOG_DIR / f"{task.stem}.log"
+        log = log_dir / f"{task.stem}.log"
         observed, measured, issues = (
             probe_output(log.read_text(encoding="utf-8", errors="ignore"), task.records)
             if log.is_file()
@@ -639,7 +644,7 @@ def run_tasks(
         ROOT,
         [RunTask(task.group.spec, task.point, threads, task.k) for task in tasks],
         env=measurement_groups._measurement_env(strip_prefix=True),
-        log_dir=PROBE_LOG_DIR,
+        log_dir=log_dir,
         jobs=max(jobs, 1),
         first_nsim=measurement_groups.FIRST_NSIM,
         recheck_nsim=measurement_groups.RECHECK_NSIM,
@@ -649,6 +654,46 @@ def run_tasks(
         groups=specs,
     )
     return results
+
+
+def bind_passes(
+    rows: list[dict],
+    probed: dict[str, dict],
+    sha: str,
+    fp,
+    specs: list,
+    log_dir: Path,
+) -> None:
+    """Bind each passing row, like a measurement, to the Nix-built binary it ran and the items
+    its runs executed (`publish_executed`): the groups and builds read once, the checkout
+    pinned and every build checked once, the passes staged in a pool and written once, with
+    the pass index (`measurement_runner.bind_records`). Adds `measurement_digest` and
+    `dependency_manifest` to each passing row; `log_dir` holds the runs' logs."""
+    from evidence_earning import measurement_digest, probe_binding
+    from measurement_runner import RunEvidence, bind_records, record_runs
+
+    passing = [row for row in rows if row["result"] == "pass"]
+    if not passing:
+        return
+    runs = record_runs(log_dir)
+    items = []
+    for row in passing:
+        rec = probed[row["record_id"]]
+        row["measurement_digest"] = measurement_digest(rec)
+        items.append(
+            {
+                "id": row["record_id"],
+                "kind": "probe",
+                "binding": probe_binding(row),
+                "test": rec["test"],
+                "dgp": rec.get("dgp", ""),
+                "stems": frozenset(runs.get(row["record_id"], set())),
+            }
+        )
+    evidence = RunEvidence(ROOT, log_dir, specs)
+    published = bind_records(ROOT, sha, items, evidence, fp, label="probe")
+    for row in passing:
+        row["dependency_manifest"] = published[row["record_id"]][0]
 
 
 def judge(
@@ -787,7 +832,6 @@ def main(argv: list[str] | None = None) -> int:
     decision_json = decision.canonical_json(family.current_config(ROOT))
     sha = head_sha()
     import measurement_status as status
-    from evidence_earning import measurement_digest, probe_binding
     from evidence_fingerprint import coverage_row
 
     fp = status.tree_fingerprinter()
@@ -804,33 +848,7 @@ def main(argv: list[str] | None = None) -> int:
     import measurement_status as status
 
     rows, verdicts = judge(probes, tasks, results, sha, fingerprints)
-    # A passing probe is bound, like a measurement, to the Nix-built binary it ran and
-    # the items its runs executed (`publish_executed`): the groups and builds read once, the
-    # checkout pinned and every build checked once, the passes staged in a pool and written
-    # once, with the pass index (`measurement_runner.bind_records`).
-    from measurement_runner import RunEvidence, bind_records, record_runs
-
-    passing = [row for row in rows if row["result"] == "pass"]
-    if passing:
-        runs = record_runs(PROBE_LOG_DIR)
-        items = []
-        for row in passing:
-            rec = probed[row["record_id"]]
-            row["measurement_digest"] = measurement_digest(rec)
-            items.append(
-                {
-                    "id": row["record_id"],
-                    "kind": "probe",
-                    "binding": probe_binding(row),
-                    "test": rec["test"],
-                    "dgp": rec.get("dgp", ""),
-                    "stems": frozenset(runs.get(row["record_id"], set())),
-                }
-            )
-        evidence = RunEvidence(ROOT, PROBE_LOG_DIR, specs)
-        published = bind_records(ROOT, sha, items, evidence, fp, label="probe")
-        for row in passing:
-            row["dependency_manifest"] = published[row["record_id"]][0]
+    bind_passes(rows, probed, sha, fp, specs, PROBE_LOG_DIR)
     existing = (
         load_toml(ATTESTATIONS).get("attestation", []) if ATTESTATIONS.is_file() else []
     )

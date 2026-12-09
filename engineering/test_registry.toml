@@ -11274,6 +11274,13 @@ path = "assurance/measurement/test_measurement_probe.py"
 gates = ["inventory"]
 
 [[test]]
+id = "measurement-replay-script"
+crate = "scripts"
+cargo_target = "script"
+path = "assurance/measurement/test_measurement_replay.py"
+gates = ["inventory"]
+
+[[test]]
 id = "check-acceptance-manifest-script"
 crate = "scripts"
 cargo_target = "script"
