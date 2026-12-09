@@ -190,7 +190,7 @@ pub(super) fn publish_mechanism_in<T>(
             crate::analysis::supplied_terminal::enter_family_dispatch(ctx, cell, entry, question)
                 .map(|(scoped, publication)| (Some(scoped), publication))
         }
-        None => crate::analysis::supplied_terminal::enter_family_unscoped(cell, entry, question)
+        None => crate::analysis::supplied_terminal::enter_family_ambient(cell, entry, question)
             .map(|publication| (None, publication)),
     }
     .map_err(|refusal| {

@@ -252,7 +252,7 @@ pub fn evaluate_cohort_decision(
     source: &CohortDecisionSource,
     policy: &SupportPolicy,
 ) -> Result<SupportedDecision, BoundaryError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         ProgramCell::SupportedInputDecision,
         "evaluate_cohort_decision",
         cohort_evaluate_question(contract, source, policy),

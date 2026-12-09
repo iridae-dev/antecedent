@@ -100,6 +100,13 @@ pub fn has_context() -> bool {
     ACTIVE.with(|active| active.borrow().context.is_some())
 }
 
+/// The execution context of the active workflow, when this thread carries one.
+#[doc(hidden)]
+#[must_use]
+pub fn context() -> Option<ExecutionContext> {
+    ACTIVE.with(|active| active.borrow().context.clone())
+}
+
 /// Exposure-probability work ceiling from the active workflow, or the default.
 #[doc(hidden)]
 #[must_use]

@@ -219,15 +219,29 @@ pub fn discover_on_split(
     rule: SplitRule,
     ctx: &ExecutionContext,
 ) -> Result<SplitDiscovery, SelectiveDiscoveryError> {
+    // A split rule this encoding has no arm for has no identity: the program is not compiled.
+    let question = crate::analysis::supplied_identity::encoded(
+        "antecedent.sample_split_analysis.discovery.v2",
+        || {
+            discovery_question(
+                contract.identity().map_err(|error| error.to_string()),
+                table_identity(data),
+                &rule,
+            )
+        },
+    )
+    .map_err(|error| {
+        SelectiveDiscoveryError::refused(
+            antecedent_core::reason_code!("option_not_applicable"),
+            antecedent_core::reason_details::selective_discovery::CONTRACT_IDENTITY,
+            error.to_string(),
+        )
+    })?;
     let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::SampleSplitDiscovery,
         "StaticSelectiveDiscovery::run",
-        discovery_question(
-            contract.identity().map_err(|error| error.to_string()),
-            table_identity(data),
-            &rule,
-        ),
+        question,
     )
     .map_err(|error| {
         SelectiveDiscoveryError::refused(error.code(), error.detail, error.message())
@@ -490,12 +504,24 @@ fn discovery_question(
                 .field("seed", seed)
                 .field("fraction", discovery_fraction);
         }
+        // The rule enum belongs to another crate: a variant added there has no arm here, and
+        // writing it under a shared tag would give two rules one identity, so the compile
+        // that encoded it is refused ([`encoded`]).
         #[allow(unreachable_patterns, reason = "the foreign rule enum may grow")]
         _ => {
-            declaration.field("rule", "unencodable");
+            declaration.field("rule", &UnencodedRule);
         }
     }
     declaration.finish()
+}
+
+/// A split rule the identity has no arm for: it records that the value has no encoding.
+struct UnencodedRule;
+
+impl crate::analysis::supplied_identity::Canonical for UnencodedRule {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        crate::analysis::supplied_identity::unencodable(out, "split rule");
+    }
 }
 
 /// A Student interval around a [`SplitAnalysisEffect`]: a computed value whose coverage is

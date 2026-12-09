@@ -47,7 +47,7 @@ pub fn responder_weighted_itt(
     covariates_colmajor: &[f64],
     ncov: usize,
 ) -> Result<ResponderWeightedItt, CausalError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         crate::planner::lowered::ProgramCell::RandomizedMissingOutcomesItt,
         "antecedent.randomized_missing.responder_weighted_itt",
         itt_question(outcome, observed, treated, covariates_colmajor, ncov),

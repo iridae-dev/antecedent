@@ -57,7 +57,7 @@ pub fn mnar_sensitivity(
     data: &MnarData<'_>,
     spec: &MnarSensitivitySpec,
 ) -> Result<MnarSensitivityResult, MnarSensitivityError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         crate::planner::lowered::ProgramCell::MissingOutcomeDepartureSensitivity,
         "mnar_sensitivity",
         {

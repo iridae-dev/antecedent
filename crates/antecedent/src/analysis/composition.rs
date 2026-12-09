@@ -179,7 +179,7 @@ pub fn mean_decision_bytes(
     source: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, NodeFailure> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         crate::planner::lowered::ProgramCell::CompositionVerifiers,
         "composition::mean_decision_bytes",
         mean_decision_question(contract, source, artifact_id),

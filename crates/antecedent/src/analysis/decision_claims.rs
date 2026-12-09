@@ -656,7 +656,7 @@ fn build(
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
 ) -> Result<(ScenarioClaims, crate::analysis::supplied_terminal::FamilyPublication), ClaimError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         crate::planner::lowered::ProgramCell::DecisionScenarioClaims,
         if input.kind == ClaimKind::GraphDependent {
             "antecedent.claims.cpdag_completion_atoms"

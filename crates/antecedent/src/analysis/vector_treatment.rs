@@ -95,7 +95,7 @@ impl VectorTreatment {
     pub fn evaluate(
         request: &VectorTreatmentRequest,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             ProgramCell::VectorTreatmentFit,
             "VectorTreatment::evaluate",
             vector_treatment_question(request),

@@ -1446,7 +1446,7 @@ fn joint_law_question(laws: &[&DistributionArtifact]) -> [u8; 32] {
 pub fn joint_law_of(
     laws: &[&DistributionArtifact],
 ) -> Result<DistributionArtifact, DecisionFacadeRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         crate::planner::lowered::ProgramCell::JointLawRowPairing,
         "preference_decision::joint_law_of",
         joint_law_question(laws),

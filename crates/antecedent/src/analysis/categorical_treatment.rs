@@ -57,7 +57,7 @@ impl CategoricalTreatment {
     pub fn evaluate(
         request: &CategoricalTreatmentRequest,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
             "CategoricalTreatment::evaluate",
             declared_question(request, None),

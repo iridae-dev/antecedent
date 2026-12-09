@@ -70,7 +70,7 @@ impl NonlinearMediation {
     pub fn estimate(
         request: &NonlinearMediationRequestWire,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
             "NonlinearMediation::estimate",
             estimate_question("antecedent.nonlinear_mediation.estimate.v2", request),

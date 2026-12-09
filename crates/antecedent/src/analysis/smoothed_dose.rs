@@ -16,7 +16,7 @@
 use super::StudyBuilder;
 use super::transport_common::{err, estimate_err};
 use crate::analysis::supplied_identity::{Declaration, Wire, encoded};
-use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped};
+use crate::analysis::supplied_terminal::{enter_family, enter_family_ambient};
 use crate::planner::lowered::ProgramCell;
 use crate::support::unit::UnitId;
 use antecedent_core::{ExecutionContext, SmoothedDoseTransportQuery};
@@ -575,7 +575,7 @@ impl PreparedSmoothedDose {
             Some(ctx) => {
                 enter_family(ctx, cell, entry, question).map(|(_scoped, publication)| publication)
             }
-            None => enter_family_unscoped(cell, entry, question),
+            None => enter_family_ambient(cell, entry, question),
         }
         .map_err(antecedent_estimate::EstimationError::from)?;
         let route = cell.plan_route();

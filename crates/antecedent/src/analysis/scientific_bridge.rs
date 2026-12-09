@@ -413,7 +413,7 @@ impl PreparedScientificBridge {
         standard_error: Option<f64>,
         nonlinear: Option<NonlinearMap>,
     ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::ScientificBridgeClaim,
             "antecedent.scientific_bridge.derive",
             derive_question(&self.contract_identity, source, standard_error, nonlinear),
@@ -675,7 +675,7 @@ impl ScientificBridgeResult {
         &self,
         level: f64,
     ) -> Result<BridgedClaimInterval, ScientificBridgeRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::ScientificBridgeInterval,
             "antecedent.scientific_bridge.bridged_interval",
             bridged_interval_question(self.source_standard_error, level),
@@ -825,7 +825,7 @@ impl PreparedScientificBridgeDistribution {
         draws: usize,
         seed: u64,
     ) -> Result<DistributionArtifact, ScientificBridgeRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
             "antecedent.scientific_bridge.shared_trial_bootstrap_source",
             bootstrap_source_question(&self.contract_identity, draws, seed),
@@ -864,7 +864,7 @@ impl PreparedScientificBridgeDistribution {
         claim_kind: Option<ClaimKind>,
         seed: u64,
     ) -> Result<ScientificBridgeDistributionResult, ScientificBridgeRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
             "antecedent.scientific_bridge.derive_distribution",
             derive_distribution_question(&self.contract_identity, source, claim_kind, seed),

@@ -373,7 +373,7 @@ pub fn transport_measurement(
     structure: Option<&PopulationErrorStructure>,
     binding: &MeasurementAnalysisBinding,
 ) -> Result<TransportedMeasurementModel, MeasurementModelRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         crate::planner::lowered::ProgramCell::MeasurementModelTransport,
         "transport_measurement",
         model_question(models, structure, binding),

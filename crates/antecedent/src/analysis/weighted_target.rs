@@ -224,7 +224,7 @@ impl WeightedTargetDeclaration {
         &self,
         table: &T,
     ) -> Result<ResolvedWeightedTarget, CausalError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::WeightedTargetEffect,
             "WeightedTargetDeclaration::resolve",
             self.resolve_question(),
@@ -303,7 +303,7 @@ impl WeightedTargetDeclaration {
         trial: VariableId,
         selection_probability: VariableId,
     ) -> Result<ResolvedWeightedTarget, CausalError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::WeightedTargetEffect,
             "WeightedTargetDeclaration::resolve_for_transport",
             self.resolve_for_transport_question(trial, selection_probability),
