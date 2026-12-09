@@ -518,24 +518,33 @@ mod tests {
         assert!((cf.values[1] - 1.55).abs() < 1e-10);
     }
     /// `a = tanh(2 b) + 0.3`, `b = sin(a) - 0.2 a`, counting callback evaluations.
+    #[derive(Clone, Copy)]
+    enum Equation {
+        A,
+        B,
+    }
     struct Saturating {
-        id: &'static str,
+        equation: Equation,
         reads: Vec<usize>,
         calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     }
     impl LocalCyclicMechanism for Saturating {
         fn id(&self) -> &str {
-            self.id
+            match self.equation {
+                Equation::A => "a",
+                Equation::B => "b",
+            }
         }
         fn reads(&self) -> &[usize] {
             &self.reads
         }
         fn evaluate(&self, x: &[f64]) -> Result<(f64, Vec<f64>), EquilibriumError> {
             self.calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            Ok(if self.id == "a" {
-                ((2.0 * x[0]).tanh() + 0.3, vec![2.0 * (1.0 - (2.0 * x[0]).tanh().powi(2))])
-            } else {
-                (x[0].sin() - 0.2 * x[0], vec![x[0].cos() - 0.2])
+            Ok(match self.equation {
+                Equation::A => {
+                    ((2.0 * x[0]).tanh() + 0.3, vec![2.0 * (1.0 - (2.0 * x[0]).tanh().powi(2))])
+                }
+                Equation::B => (x[0].sin() - 0.2 * x[0], vec![x[0].cos() - 0.2]),
             })
         }
     }
@@ -583,8 +592,16 @@ mod tests {
         let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let model = LocalCyclicModel {
             mechanisms: vec![
-                Box::new(Saturating { id: "a", reads: vec![1], calls: calls.clone() }),
-                Box::new(Saturating { id: "b", reads: vec![0], calls: calls.clone() }),
+                Box::new(Saturating {
+                    equation: Equation::A,
+                    reads: vec![1],
+                    calls: calls.clone(),
+                }),
+                Box::new(Saturating {
+                    equation: Equation::B,
+                    reads: vec![0],
+                    calls: calls.clone(),
+                }),
             ],
         };
         let initial = [2.5, -3.0];
