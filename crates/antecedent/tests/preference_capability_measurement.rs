@@ -250,7 +250,11 @@ fn certified_enclosure_matches_the_hand_margins() {
     // necessarily best and B's worst-case regret is 4. Maximin and minimax regret both choose A.
     let test = "certified_enclosure_matches_the_hand_margins";
     let options = PreferenceEvaluationOptions {
-        certified: CertifiedOptions { max_boxes: 64, min_width_fraction: 0.0, tie_tolerance: 1e-9 },
+        certified: CertifiedOptions {
+            max_boxes: Some(64),
+            min_width_fraction: 0.0,
+            tie_tolerance: 1e-9,
+        },
         ..PreferenceEvaluationOptions::default()
     };
     let ctx = ExecutionContext::for_tests(1);

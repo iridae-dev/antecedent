@@ -157,11 +157,16 @@ const INITIAL_COMPLEMENT_DEPTH: usize = 2;
 /// Default search limits: operations charged across every stage, and depth.
 pub const COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS: SearchLimits =
     SearchLimits { operations: 50_000, depth: 64 };
-/// Operation and depth budget of the witness verifier, which takes no caller
-/// [`SearchLimits`], and the default consumer maximum. An identify call's
-/// limits are the caller's declaration; this constant does not refuse a larger one.
+/// Default consumer maximum for stored artifacts. The witness verifier no longer reads its
+/// `operations`: its operation budget is the context's ID work limit (never below this
+/// value's default). An identify call's limits are the caller's declaration; this constant
+/// does not refuse a larger one.
 pub const COUNTERFACTUAL_TRANSPORT_MAX_LIMITS: SearchLimits =
     SearchLimits { operations: 400_000, depth: 256 };
+/// Recursion depth of the witness verifier. A representation bound on the derivation
+/// nesting a stored witness may encode (it guards stack depth, not work); the work itself is
+/// charged to the context's ID work limit.
+const WITNESS_VERIFY_MAX_DEPTH: usize = 256;
 /// Default memory cap when the caller sets no execution pool. A pool is the
 /// declaration, and a smaller pool is the effective cap.
 pub const COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES: u64 = DEFAULT_SEARCH_MEMORY_BYTES;
@@ -1908,7 +1913,7 @@ fn assemble(
 /// different, recorded query values. No theorem is trusted.
 ///
 /// The witness is untrusted input, so the verification runs under the limits of
-/// [`COUNTERFACTUAL_TRANSPORT_MAX_LIMITS`] charged to the context: the family
+/// the context's ID work limit and a fixed recursion depth, charged to the context: the family
 /// enumeration, then the simulations of the exact evaluation (quoted before it
 /// starts, paid as it runs, polling cancellation), with its tables leased from
 /// the context's admission pool for the duration.
@@ -1935,7 +1940,11 @@ pub fn verify_counterfactual_transport_witness(
     };
     let bad = || IdentificationError::invalid_derivation(INVALID_WITNESS);
     let memory = ctx.memory_limit_bytes().unwrap_or(COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES);
-    let budget = SearchBudget::with_memory(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, memory, ctx)
+    let verify_limits = SearchLimits {
+        operations: usize::try_from(ctx.id_work_limit()).unwrap_or(usize::MAX),
+        depth: WITNESS_VERIFY_MAX_DEPTH,
+    };
+    let budget = SearchBudget::with_memory(verify_limits, memory, ctx)
         .map_err(|receipt| super::stop_error(receipt.stop))?;
     let mut search = Search { budget, stop: None, stages: Vec::new(), failures: Vec::new() };
     let supplied = supplied_seeds(&validated);

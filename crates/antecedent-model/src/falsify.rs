@@ -48,16 +48,21 @@ use crate::error::ModelError;
 
 /// Most relabellings enumerated and held in memory when `n!` fits the request. A larger
 /// request over a small graph is sampled instead (reported as not exhaustive), so memory stays
-/// bounded; total work is bounded separately by [`MAX_FALSIFICATION_WORK`].
+/// bounded; total work is charged separately to the execution's fit work limit.
 pub const MAX_ENUMERATED_RELABELLINGS: usize = 1 << 20;
 
-/// Most relabelling work one [`falsify_graph`] run may request, in elementary steps: every
+/// Former ceiling on relabelling work, no longer enforced: the work is charged to the
+/// execution's fit work limit. It was, in elementary steps: every
 /// relabelling costs its Markov-equivalence signature (`n^2`), its shuffle (`n`) and one key per
 /// local Markov implication (the size of its conditioning set, plus the pair). Cached CI tests
 /// are free in [`GraphFalsificationConfig::max_ci_tests`], so that ceiling does not bound this
 /// loop; a request over this limit is refused up front (a typed refusal, distinct from the
 /// `Incomplete` outcome of an exhausted CI-test budget) instead of being run to the end of a
 /// caller-sized `n_permutations`.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the relabelling work is bounded by the execution's fit work limit; removed in 4.0"
+)]
 pub const MAX_FALSIFICATION_WORK: u128 = 10_000_000_000;
 
 /// Default ceiling on distinct conditional-independence tests a run may evaluate.
@@ -587,16 +592,17 @@ fn check_falsification_work(
     n: usize,
     count: usize,
     implications: &[Implication],
+    limit: u64,
 ) -> Result<(), ModelError> {
     let key_steps: u128 = implications.iter().map(|i| i.conditioning.len() as u128 + 2).sum();
     let per_relabelling = (n as u128) * (n as u128 + 2) + key_steps;
     let work = per_relabelling.saturating_mul(count as u128);
-    if work > MAX_FALSIFICATION_WORK {
+    if work > u128::from(limit) {
         return Err(ModelError::Unsupported {
             message: format!(
                 "{}{}: graph_falsification.work_limit: {count} relabellings of a {n}-node graph \
                  with {} implications cost {work} steps, over the limit of \
-                 {MAX_FALSIFICATION_WORK}. Next attempt: fewer relabellings",
+                 {limit}. Next attempt: fewer relabellings",
                 antecedent_core::reason_code::PREFIX,
                 antecedent_core::reason_code!("execution_resource_limit"),
                 implications.len(),
@@ -708,7 +714,7 @@ fn graph_falsification_columns<'a>(
 ///
 /// # Errors
 ///
-/// Invalid configuration, relabelling work over [`MAX_FALSIFICATION_WORK`] (a typed refusal),
+/// Invalid configuration, relabelling work over the context's fit work limit (a typed refusal),
 /// a graph that is not a static DAG over at least two data columns, unobserved or non-finite data, an unknown or non-frequentist CI test, or a CI-test failure.
 /// Budget exhaustion and cancellation are reported as [`GraphFalsificationOutcome::Incomplete`].
 #[allow(
@@ -774,7 +780,7 @@ pub fn falsify_graph(
             ctx.admission().available().bytes()
         })
     })?;
-    check_falsification_work(n, count, &implications)?;
+    check_falsification_work(n, count, &implications, ctx.fit_work_limit())?;
     let (permutations, exhaustive) = draw_permutations(n, config.n_permutations, &mut rng, ctx)?;
     let equivalent_permutations = count_equivalent_permutations(&signature, &permutations, ctx)?;
     let equivalent_share = (1 + equivalent_permutations) as f64 / (1 + permutations.len()) as f64;
@@ -974,8 +980,10 @@ mod tests {
     #[test]
     fn graph_falsification_work_limit_refuses_excess_before_execution() {
         let implications = [Implication { node: 0, other: 1, conditioning: vec![2, 3] }];
-        assert!(check_falsification_work(3, 1, &implications).is_ok());
-        assert!(check_falsification_work(100_000, 2, &implications).is_err());
+        let limit = ExecutionContext::for_tests(0).fit_work_limit();
+        assert!(check_falsification_work(3, 1, &implications, limit).is_ok());
+        assert!(check_falsification_work(100_000, 2, &implications, 1 << 20).is_err());
+        assert!(check_falsification_work(100_000, 2, &implications, limit).is_ok());
     }
 
     fn normal(rng: &mut CausalRng) -> f64 {

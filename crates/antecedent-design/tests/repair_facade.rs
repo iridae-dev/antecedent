@@ -19,7 +19,9 @@ use antecedent_core::{
 use antecedent_design::obligation_adapters::{
     delta_obligations, factor_obligations, support_obligations,
 };
-use antecedent_design::repair::{REPAIR_MAX_OPERATIONS, RepairClassification};
+#[allow(deprecated)]
+use antecedent_design::repair::REPAIR_MAX_OPERATIONS;
+use antecedent_design::repair::RepairClassification;
 use antecedent_design::{
     BackdoorRepairFamily, DurableStudyCandidate, ExpectedEvidence, RepairFamily, RepairLimits,
     RepairObjective, RepairOutcome, RepairReport, StudyCostDeclaration, StudyKind,
@@ -689,4 +691,12 @@ fn leveled_experiment_is_a_restricted_domain_and_does_not_supply_an_unrestricted
         outcome(&report, &[&leveled]).reasons
     );
     assert!(report.best().is_none());
+}
+
+#[test]
+fn consumer_maxima_follow_the_execution_context() {
+    let base = antecedent_design::RepairConsumeLimits::within(&ctx());
+    assert_eq!(base.search.operations as u64, ctx().fit_work_limit());
+    let tight = ctx().with_fit_work_limit(7);
+    assert_eq!(antecedent_design::RepairConsumeLimits::within(&tight).search.operations, 7);
 }

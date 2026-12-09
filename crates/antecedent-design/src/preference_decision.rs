@@ -325,16 +325,16 @@ pub struct PreferenceDecisionOptions {
     /// bound is the tie tolerance instead, so no verdict rests on a difference below the
     /// precision the margins are computed with.
     pub tie_tolerance: f64,
-    /// Optional tighter count of candidate bases. `usize::MAX`, the default, imposes no count;
-    /// the execution's memory admits the enumeration.
-    pub vertex_cap: usize,
+    /// Optional tighter count of candidate bases. `None`, the default, imposes no count; the
+    /// execution's memory admits the enumeration.
+    pub vertex_cap: Option<usize>,
     /// Linear-program tolerances and work limit.
     pub lp: LpOptions,
 }
 
 impl Default for PreferenceDecisionOptions {
     fn default() -> Self {
-        Self { tie_tolerance: 1e-9, vertex_cap: usize::MAX, lp: LpOptions::default() }
+        Self { tie_tolerance: 1e-9, vertex_cap: None, lp: LpOptions::default() }
     }
 }
 
@@ -1586,7 +1586,7 @@ impl<'a> Prepared<'a> {
             vec![Vec::new()]
         } else {
             let (rows, lower, upper) = (&self.region.rows, &self.region.lower, &self.region.upper);
-            let (cap, lp) = (self.options.vertex_cap, self.options.lp);
+            let (cap, lp) = (self.options.vertex_cap.unwrap_or(usize::MAX), self.options.lp);
             let enumerated = match self.ctx {
                 Some(ctx) => {
                     linear_program::vertices_with_context(rows, lower, upper, cap, lp, ctx)

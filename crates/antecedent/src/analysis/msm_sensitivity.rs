@@ -25,6 +25,7 @@ pub use antecedent_io::msm_sensitivity_adapter::{
     MsmTippingDirection,
 };
 pub use antecedent_io::sensitivity_artifact::{ActionUtility, SensitivityArtifact};
+#[allow(deprecated)]
 pub use antecedent_validate::msm_sensitivity::{
     MSM_ASSUMPTION_RANGE_CLAIM, MSM_FAMILY, MSM_INTERPRETATION, MSM_MAX_GRID_POINTS,
     MSM_MAX_LAMBDA, MSM_MAX_OUTCOME_ATOMS, MSM_MAX_STRATA, MSM_MAX_TOLERANCE, MSM_METHOD,

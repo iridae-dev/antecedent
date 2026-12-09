@@ -309,10 +309,11 @@ pub(crate) fn parse_candidates(
 fn declare_study_candidate(names: Vec<String>, candidate_json: &str) -> PyResult<(String, String)> {
     let mut candidates = parse_candidates(&names, &format!("[{candidate_json}]"))?;
     let candidate = candidates.pop().ok_or_else(|| crate::value_err("no candidate declared"))?;
-    let (id, offers) =
-        antecedent::design::declare_study_candidate(&candidate, &crate::transport_common::execution_context(0, None, None)).map_err(|error| {
-            crate::refusal(error.code, format!("{}: {}", error.detail, error.message))
-        })?;
+    let (id, offers) = antecedent::design::declare_study_candidate(
+        &candidate,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(|error| crate::refusal(error.code, format!("{}: {}", error.detail, error.message)))?;
     let offers: Vec<serde_json::Value> = offers
         .iter()
         .map(|offer| {
@@ -744,22 +745,26 @@ pub(crate) fn check_schema_names(stored: &RepairReportArtifact, names: &[String]
 
 /// Replay an exported repair report under its stored limits and return it.
 #[pyfunction]
-#[pyo3(signature = (artifact, *, max_operations, max_depth, memory_bytes=None, cancel=None))]
+#[pyo3(signature = (artifact, *, max_operations=None, max_depth=None, memory_bytes=None, cancel=None))]
 fn consume_repair_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_operations: usize,
-    max_depth: usize,
+    max_operations: Option<usize>,
+    max_depth: Option<usize>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<RepairStage> {
     let (names, bytes) = unframe_named_artifact(REPAIR_PREFIX, artifact, "repair")?;
-    let limits = RepairConsumeLimits {
-        search: SearchLimits { operations: max_operations, depth: max_depth },
-        memory_limit_bytes: memory_bytes
-            .unwrap_or_else(|| RepairConsumeLimits::default().memory_limit_bytes),
-    };
     crate::detach_catch(py, move || {
+        let ctx = execution_context(0, memory_bytes, cancel);
+        let derived = RepairConsumeLimits::within(&ctx);
+        let limits = RepairConsumeLimits {
+            search: SearchLimits {
+                operations: max_operations.unwrap_or(derived.search.operations),
+                depth: max_depth.unwrap_or(derived.search.depth),
+            },
+            memory_limit_bytes: memory_bytes.unwrap_or(derived.memory_limit_bytes),
+        };
         let stored = RepairReportArtifact::from_bytes(&bytes).map_err(|e| artifact_error(&e))?;
         check_schema_names(&stored, &names)?;
         let node_count = match (
@@ -780,7 +785,6 @@ fn consume_repair_artifact(
             _ => return Err(serialization_error("invalid repair artifact premises")),
         };
         check_names(&names, node_count)?;
-        let ctx = execution_context(0, memory_bytes, cancel);
         let report = stored.consume(limits, &ctx).map_err(|e| artifact_error(&e))?;
         let declared =
             stored.candidates().map_err(|e| artifact_error(&e)).map(|c| declared_labels(&c))?;

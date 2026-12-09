@@ -106,7 +106,14 @@ pub fn preference_set_vertices(
         })
         .collect();
     let (lower, upper): (Vec<f64>, Vec<f64>) = set.bounds().into_iter().unzip();
-    linear_program::vertices(&constraints, &lower, &upper, options.vertex_cap, options.lp).ok()
+    linear_program::vertices(
+        &constraints,
+        &lower,
+        &upper,
+        options.vertex_cap.unwrap_or(usize::MAX),
+        options.lp,
+    )
+    .ok()
 }
 
 /// Every pairwise margin at every vertex of the contract's preference set, with the Monte Carlo

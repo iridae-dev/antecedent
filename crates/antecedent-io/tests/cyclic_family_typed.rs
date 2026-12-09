@@ -547,11 +547,11 @@ fn a_recovered_law_refuses_actions_other_than_hard_clamps_at_compilation() {
 
 #[test]
 fn a_request_is_refused_before_any_work_is_sized_by_its_world_or_unit_count() {
-    // Worlds: the count is bounded before a world is admitted or compiled.
+    // Worlds: no fixed count applies; the count is charged to the context's budgets, so a
+    // request over the old ten thousand worlds compiles when the budgets admit it.
     let worlds = (0..10_001).map(|id| world(id, vec![])).collect();
     let many = linear_request(vec![0.0, 0.4, 0.5, 0.0], worlds, CertificateDemandWire::Required);
-    let message = refusal_text(CompiledCyclicFamilyProgram::compile(&many, &ctx()).unwrap_err());
-    assert!(message.contains("more worlds than the request limit"), "{message}");
+    assert!(CompiledCyclicFamilyProgram::compile(&many, &ctx()).is_ok());
     // Units: a design over more units than a recovered law admits is refused at compilation.
     let mut request =
         recovery_request(COMPLETE, RecoveryInferenceWire::AsymptoticNormal { draws: 4, seed: 1 });

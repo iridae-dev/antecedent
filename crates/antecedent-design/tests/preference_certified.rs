@@ -126,7 +126,7 @@ fn contract(
 }
 
 fn budget(max_boxes: usize) -> CertifiedOptions {
-    CertifiedOptions { max_boxes, min_width_fraction: 0.0, tie_tolerance: 1e-9 }
+    CertifiedOptions { max_boxes: Some(max_boxes), min_width_fraction: 0.0, tie_tolerance: 1e-9 }
 }
 
 fn orientation(criterion: DecisionCriterion) -> f64 {

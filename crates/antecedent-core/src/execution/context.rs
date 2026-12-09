@@ -245,7 +245,10 @@ impl ExecutionContext {
     pub const DEFAULT_FIT_WORK_LIMIT: u64 = 1 << 48;
 
     /// Set the fit and design-solve work ceiling for an execution. A larger value
-    /// explicitly authorizes more work without changing any declared count.
+    /// explicitly authorizes more work without changing any declared count. It does not by
+    /// itself keep a Gaussian-process fit exact above about 1 000 rows: the exact route also
+    /// has its own ceiling, [`Self::with_exact_fit_work_limit`], below which the exact solve
+    /// runs and above which the inducing-point route is used.
     #[must_use]
     pub fn with_fit_work_limit(&self, limit: u64) -> Self {
         let mut scoped = self.clone();
@@ -267,7 +270,10 @@ impl ExecutionContext {
     pub const DEFAULT_EXACT_FIT_WORK_LIMIT: u64 = 8_333_333_334;
 
     /// Set the exact-solve work ceiling for an execution. A fit above it uses its approximate
-    /// route and says so; a larger value keeps larger fits exact, within the fit work limit.
+    /// route and says so (the statement names `exact_fit_work_limit`); a larger value keeps
+    /// larger fits exact, within the fit work limit. This is a separate knob from
+    /// [`Self::with_fit_work_limit`] because the inducing-point route is preferred above it:
+    /// raise both to fit a larger sample exactly.
     #[must_use]
     pub fn with_exact_fit_work_limit(&self, limit: u64) -> Self {
         let mut scoped = self.clone();

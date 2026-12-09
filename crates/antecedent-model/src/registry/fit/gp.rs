@@ -258,7 +258,7 @@ fn fit_inducing_gaussian_process(
         return Err(ModelError::Unsupported {
             message: format!(
                 "GaussianProcess inducing-point fit of {n} rows needs about {work:.2e} flops, \
-                 above the fit work limit {work_limit}; raise the work limit, use \
+                 above the fit work limit {work_limit}; raise fit_work_limit, use \
                  another mechanism family or subsample for data this large"
             ),
         });

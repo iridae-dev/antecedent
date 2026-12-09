@@ -570,23 +570,26 @@ impl EvidencePlanStage {
 
 /// Replay an exported evidence plan under the consumer's limits and return it.
 #[pyfunction]
-#[pyo3(signature = (artifact, *, max_operations, max_depth, memory_bytes=None, cancel=None))]
+#[pyo3(signature = (artifact, *, max_operations=None, max_depth=None, memory_bytes=None, cancel=None))]
 fn consume_evidence_plan(
     py: Python<'_>,
     artifact: &[u8],
-    max_operations: usize,
-    max_depth: usize,
+    max_operations: Option<usize>,
+    max_depth: Option<usize>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvidencePlanStage> {
     let (names, bytes) = unframe_named_artifact(EVIDENCE_PLAN_PREFIX, artifact, "evidence plan")?;
-    let limits = RepairConsumeLimits {
-        search: SearchLimits { operations: max_operations, depth: max_depth },
-        memory_limit_bytes: memory_bytes
-            .unwrap_or_else(|| RepairConsumeLimits::default().memory_limit_bytes),
-    };
     crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);
+        let derived = RepairConsumeLimits::within(&ctx);
+        let limits = RepairConsumeLimits {
+            search: SearchLimits {
+                operations: max_operations.unwrap_or(derived.search.operations),
+                depth: max_depth.unwrap_or(derived.search.depth),
+            },
+            memory_limit_bytes: memory_bytes.unwrap_or(derived.memory_limit_bytes),
+        };
         let stored = EvidencePlanArtifact::from_bytes_within(&bytes, &ctx)
             .map_err(|e| artifact_error(&e))?;
         let plan = stored.consume(limits, &ctx).map_err(|e| artifact_error(&e))?;

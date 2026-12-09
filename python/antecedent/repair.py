@@ -149,8 +149,6 @@ _REFUSAL = re.compile(
     r"^(?:refused: )?reason=(?P<code>[a-z_]+): (?P<detail>[a-z_]+\.[a-z_]+): (?P<message>.*)$",
     re.DOTALL,
 )
-_CONSUME_MAX_OPERATIONS = 100_000
-_CONSUME_MAX_DEPTH = 4
 
 
 class RepairRefusal(StructuredRefusal):
@@ -1891,12 +1889,15 @@ def repair(
 def consume(
     artifact: bytes,
     *,
-    max_operations: int = _CONSUME_MAX_OPERATIONS,
-    max_depth: int = _CONSUME_MAX_DEPTH,
+    max_operations: int | None = None,
+    max_depth: int | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> RepairResult:
     """Independently replay an exported repair report and return it.
+
+    ``max_operations`` and ``max_depth`` are the consumer's maxima; left as ``None`` they follow
+    the ``execution`` (operations up to its fit work limit, memory up to its memory limit).
 
     The consumer refuses stored limits above its own before any work, checks
     every digest, replays each stored subset's family check from its stored
@@ -1923,8 +1924,10 @@ def consume(
     stage = _call(
         _native.consume_repair_artifact,
         artifact,
-        max_operations=_count(max_operations, "max_operations"),
-        max_depth=_count(max_depth, "max_depth"),
+        max_operations=(
+            None if max_operations is None else _count(max_operations, "max_operations")
+        ),
+        max_depth=None if max_depth is None else _count(max_depth, "max_depth"),
         memory_bytes=execution.limits.memory_bytes,
         cancel=execution.cancel,
     )

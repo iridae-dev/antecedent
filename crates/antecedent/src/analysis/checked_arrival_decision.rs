@@ -328,7 +328,7 @@ fn checked_proposal(
     if bundle.identity != expected_proposal {
         return Err(bad("the repair and ranking do not reproduce the retained proposal"));
     }
-    repair.consume(RepairConsumeLimits::default(), ctx).map_err(artifact_error)?;
+    repair.consume(RepairConsumeLimits::within(ctx), ctx).map_err(artifact_error)?;
     consume_wire(&ranking, &ConsumeExpectation::default()).map_err(artifact_error)?;
     let proposal = bundle
         .proposal(candidate_id)

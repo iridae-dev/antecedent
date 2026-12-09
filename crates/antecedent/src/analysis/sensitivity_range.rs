@@ -791,8 +791,10 @@ impl PreparedStudy {
         ids.extend(bound.adjustment.iter().copied());
         let columns = complete_cases(bound.data, &ids)?;
         let strata = empirical_strata(&columns, control, active, ctx)?;
-        let result = msm_ate_sensitivity(&strata, spec)
-            .map_err(|error| crate::compile_reason!("route_not_supported", "{error}"))?;
+        let result = antecedent_core::numerical_admission::with_context(ctx, || {
+            msm_ate_sensitivity(&strata, spec)
+        })
+        .map_err(|error| crate::compile_reason!("route_not_supported", "{error}"))?;
         Ok(SensitivityRangeOutcome::MarginalSensitivity { strata, result })
     }
 }

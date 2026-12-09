@@ -187,11 +187,11 @@ impl Canonical for Options<'_> {
         let CertifiedOptions { max_boxes, min_width_fraction, tie_tolerance: certified_tie } =
             certified;
         out.real(*exact_tie)
-            .word(*vertex_cap as u64)
+            .word(vertex_cap.map_or(u64::MAX, |cap| cap as u64))
             .real(*feasibility_tolerance)
             .real(*optimality_tolerance)
             .word(*max_pivots as u64)
-            .word(*max_boxes as u64)
+            .word(max_boxes.map_or(u64::MAX, |max| max as u64))
             .real(*min_width_fraction)
             .real(*certified_tie);
     }
@@ -972,11 +972,11 @@ mod site_tests {
 
         let edits: [fn(&mut PreferenceEvaluationOptions); 8] = [
             |o| o.exact.tie_tolerance *= 2.0,
-            |o| o.exact.vertex_cap = 10,
+            |o| o.exact.vertex_cap = Some(10),
             |o| o.exact.lp.feasibility_tolerance *= 2.0,
             |o| o.exact.lp.optimality_tolerance *= 2.0,
             |o| o.exact.lp.max_pivots += 1,
-            |o| o.certified.max_boxes = 10,
+            |o| o.certified.max_boxes = Some(10),
             |o| o.certified.min_width_fraction *= 2.0,
             |o| o.certified.tie_tolerance *= 2.0,
         ];

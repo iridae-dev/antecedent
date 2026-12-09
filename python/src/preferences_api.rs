@@ -556,10 +556,10 @@ fn options_from(json: &str) -> PyResult<PreferenceEvaluationOptions> {
         options.exact.lp.max_pivots = pivots;
     }
     if let Some(cap) = wire.vertex_cap {
-        options.exact.vertex_cap = cap;
+        options.exact.vertex_cap = Some(cap);
     }
     if let Some(boxes) = wire.max_boxes {
-        options.certified.max_boxes = boxes;
+        options.certified.max_boxes = Some(boxes);
     }
     if let Some(fraction) = wire.min_width_fraction {
         options.certified.min_width_fraction = fraction;

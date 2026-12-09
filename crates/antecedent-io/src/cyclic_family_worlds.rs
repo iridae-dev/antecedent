@@ -199,19 +199,8 @@ impl CyclicWorldWire {
     }
 }
 
-/// Most worlds one request may declare. Each world is admitted, compiled and, on a model that
-/// compiles per world, re-validated, so the count is bounded before any of that work.
-pub(super) const MAX_WORLDS: usize = 10_000;
 /// Most nodes a recovered law carries.
 pub(super) const MAX_RECOVERED_NODES: usize = 64;
-
-/// Refuse a world count above [`MAX_WORLDS`] before sizing any work by it.
-pub(super) fn check_world_count(count: usize) -> Result<(), CyclicArtifactError> {
-    if count > MAX_WORLDS {
-        return Err(invalid("typed cyclic worlds: more worlds than the request limit"));
-    }
-    Ok(())
-}
 
 fn world_requests(
     worlds: &[CyclicWorldWire],
@@ -219,7 +208,8 @@ fn world_requests(
     if worlds.is_empty() {
         return Err(invalid("typed cyclic worlds: at least one world is required"));
     }
-    check_world_count(worlds.len())?;
+    // The world count is not capped here: each world is admitted against the memory pool and
+    // the fit work limit before it is compiled or evaluated.
     let mut seen = BTreeSet::new();
     worlds
         .iter()
@@ -241,12 +231,15 @@ fn variables_of(ids: &[u32]) -> Result<CyclicVariables, CyclicArtifactError> {
 }
 
 /// Admission work all worlds of one request may charge together (a dense 1024-node block is
-/// about 10^10). Each world is charged against what the earlier worlds left.
-const MAX_REQUEST_WORLD_WORK: u64 = 10_000_000_000_000;
+/// about 10^10): the context's fit work limit. Each world is charged against what the earlier
+/// worlds left. Planning runs under the request's context, so the same limit applies there.
+fn request_world_work_limit() -> u64 {
+    antecedent_core::numerical_admission::fit_work_limit()
+}
 
 fn budget(ctx: &ExecutionContext) -> CompileBudget {
     CompileBudget {
-        max_work: MAX_REQUEST_WORLD_WORK,
+        max_work: ctx.fit_work_limit(),
         max_bytes: ctx.memory_limit_bytes().unwrap_or(u64::MAX),
     }
 }

@@ -616,7 +616,7 @@ fn evaluate_arrival(
     }
     let repair =
         RepairReportArtifact::from_bytes_within(&r.repair_artifact, ctx).map_err(native_error)?;
-    repair.consume(RepairConsumeLimits::default(), ctx).map_err(native_error)?;
+    repair.consume(RepairConsumeLimits::within(ctx), ctx).map_err(native_error)?;
     let ranking = DesignRankingArtifactWire::from_bytes_within(&r.ranking_artifact, ctx)
         .map_err(native_error)?;
     consume_wire(&ranking, &ConsumeExpectation::default()).map_err(native_error)?;

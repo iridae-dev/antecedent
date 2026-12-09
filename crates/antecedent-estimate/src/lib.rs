@@ -432,6 +432,7 @@ pub use rd::{
 };
 pub use recovery::{RecoveredLaw, evaluate_exact_recovery, evaluate_recovered_effect};
 pub use recovery_chain::{ChainPatternLaw, ChainRecoveredLaw, evaluate_chain_recovery};
+#[allow(deprecated)]
 pub use recovery_sampled::{
     ObservationPattern, ObservationRow, SAMPLED_RECOVERY_MAX_BINARY_VARIABLES,
     SAMPLED_RECOVERY_MAX_ROWS, SampledEffectInterval, SampledObservationInput,

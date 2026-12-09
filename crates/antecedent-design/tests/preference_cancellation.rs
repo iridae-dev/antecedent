@@ -261,7 +261,8 @@ fn certified_contract() -> PreferenceContract {
 fn the_certified_subdivision_stops_between_boxes() {
     let contract = certified_contract();
     let source = law(&["soon_next", "late_later"], &[vec![8.0, 12.0], vec![12.0, 16.0]]);
-    let options = CertifiedOptions { max_boxes: 65, min_width_fraction: 0.0, tie_tolerance: 1e-9 };
+    let options =
+        CertifiedOptions { max_boxes: Some(65), min_width_fraction: 0.0, tie_tolerance: 1e-9 };
     let plain = evaluate_preference_certified(&contract, &source, None, options).unwrap();
     assert!(plain.boxes_examined > 8, "the subdivision splits: {}", plain.boxes_examined);
 

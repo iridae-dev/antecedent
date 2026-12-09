@@ -108,7 +108,7 @@ impl<'a> Meter<'a> {
             depth: antecedent_expr::ProgramLimits::default().max_depth - 1,
         };
         // The memory cap is the context's hard limit; the live bytes grow from the base state.
-        let budget = SearchBudget::with_memory(limits, u64::MAX, ctx)
+        let budget = SearchBudget::with_optional_memory(limits, None, ctx)
             .map_err(|receipt| Self::error(&receipt, admitted_bytes))?;
         Ok(Self { budget, admitted_bytes, leased_bytes: admitted_bytes, held_leases: Vec::new() })
     }

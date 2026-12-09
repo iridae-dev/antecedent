@@ -276,8 +276,9 @@ impl MechanismAssignment {
                 ..
             } => Some(format!(
                 "gaussian_process_inducing_points: {n_train} inducing points stand in for \
-                 {} rows because the exact grid search exceeds the execution's exact-fit work, fit \
-                 work or memory budget",
+                 {} rows because the exact grid search exceeds the execution's exact_fit_work_limit, \
+                 fit_work_limit or memory limit; raise exact_fit_work_limit (and fit_work_limit if \
+                 needed) to fit exactly",
                 self.provenance.n_rows
             )),
             _ => None,
@@ -1303,6 +1304,7 @@ mod tests {
         let statement = stated.fit_statement().expect("an approximate fit is stated");
         assert!(statement.contains("gaussian_process_inducing_points"), "{statement}");
         assert!(statement.contains("3 inducing points"), "{statement}");
+        assert!(statement.contains("exact_fit_work_limit"), "{statement}");
         // The route is recorded, not inferred from the row counts: an approximation that keeps
         // every row is still stated, and an exact fit never is.
         stated.provenance.n_rows = 3;

@@ -136,6 +136,20 @@ impl<'a> SearchBudget<'a> {
         Self::with_memory(limits, DEFAULT_SEARCH_MEMORY_BYTES, ctx)
     }
 
+    /// [`Self::with_memory`] where `None` sets no per-search cap of its own: only the
+    /// context's hard limit, when it has one, bounds the live bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns the receipt of a pre-search stop.
+    pub fn with_optional_memory(
+        limits: SearchLimits,
+        memory_limit_bytes: Option<u64>,
+        ctx: &'a ExecutionContext,
+    ) -> Result<Self, SearchReceipt> {
+        Self::with_memory(limits, memory_limit_bytes.unwrap_or(u64::MAX), ctx)
+    }
+
     /// [`Self::new`] under an explicit memory cap. The effective cap is the
     /// smaller of `memory_limit_bytes` and the context's hard limit.
     ///

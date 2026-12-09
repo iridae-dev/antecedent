@@ -581,7 +581,7 @@ fn repair_failure(error: &RepairArtifactError) -> NodeFailure {
 pub(super) fn inspect_repair(bytes: &[u8]) -> Result<Inspected, NodeFailure> {
     let artifact = RepairReportArtifact::from_bytes(bytes).map_err(|e| repair_failure(&e))?;
     let ctx = ExecutionContext::production(1, 1);
-    artifact.consume(RepairConsumeLimits::default(), &ctx).map_err(|e| repair_failure(&e))?;
+    artifact.consume(RepairConsumeLimits::within(&ctx), &ctx).map_err(|e| repair_failure(&e))?;
     let mut values = Vec::new();
     push_value(&mut values, "outcomes".to_owned(), artifact.report.outcomes.len() as f64);
     push_value(

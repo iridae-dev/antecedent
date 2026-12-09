@@ -382,6 +382,7 @@ fn basis_from(wire: BasisWire) -> PreferenceBasis {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RegionOptionsWire {
+    /// Written as `usize::MAX` when no cap applies, as every stored artifact has.
     max_boxes: usize,
     min_width_fraction: f64,
 }
@@ -438,10 +439,10 @@ fn learning_wire(learning: &LearningOptions) -> LearningWire {
             tolerance: o.tolerance,
             conflict_search_size: o.conflict_search_size,
             lp: lp_wire(o.lp),
-            region: (o.max_boxes != DEFAULT_MAX_SHAPE_BOXES
+            region: (o.max_boxes.unwrap_or(usize::MAX) != DEFAULT_MAX_SHAPE_BOXES
                 || o.min_width_fraction.total_cmp(&DEFAULT_MIN_SHAPE_WIDTH_FRACTION).is_ne())
             .then_some(RegionOptionsWire {
-                max_boxes: o.max_boxes,
+                max_boxes: o.max_boxes.unwrap_or(usize::MAX),
                 min_width_fraction: o.min_width_fraction,
             }),
         }),
@@ -472,7 +473,9 @@ fn learning_from(wire: LearningWire) -> LearningOptions {
             tolerance: o.tolerance,
             conflict_search_size: o.conflict_search_size,
             lp: lp_from(o.lp),
-            max_boxes: o.region.map_or(DEFAULT_MAX_SHAPE_BOXES, |r| r.max_boxes),
+            max_boxes: o.region.map_or(Some(DEFAULT_MAX_SHAPE_BOXES), |r| {
+                (r.max_boxes != usize::MAX).then_some(r.max_boxes)
+            }),
             min_width_fraction: o
                 .region
                 .map_or(DEFAULT_MIN_SHAPE_WIDTH_FRACTION, |r| r.min_width_fraction),
