@@ -309,4 +309,5 @@ def test_the_graph_posterior_estimate_refuses_a_class_prior_it_does_not_read():
     with pytest.raises(ant.errors.CausalError) as refused:
         require_success(prepared.estimate())
     assert reason_details.structure_posterior.CLASS_PRIOR_NOT_READ in str(refused.value)
+    assert refused.value.detail == reason_details.structure_posterior.CLASS_PRIOR_NOT_READ
     assert require_success(_prepared(None).estimate()) is not None

@@ -594,6 +594,7 @@ class ResponseAnalysisResult:
     atom_values: list[list[float]]
     evidence_status: str | None
     diagnostics: list[str]
+    diagnostic_fields: list[list[tuple[str, str]]]
     identifier: str | None
     def response_coordinates(
         self, outcome_units: str, population: str = "target", transform: str = "identity"
