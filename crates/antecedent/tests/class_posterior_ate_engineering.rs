@@ -338,7 +338,7 @@ fn class_posterior_cpdag_and_pag_average_effect_none_runs() {
         );
         assert!((unidentified_w - 0.2).abs() < 1e-12);
         assert_eq!(cpdag.identification.status, IdentificationStatus::GraphDependent);
-        assert!(has_policy(&cpdag, StructuralAggregationPolicy::SameEstimandWeightedMean));
+        assert!(has_policy(&cpdag, StructuralAggregationPolicy::IdentifiedSetEnvelope));
         assert!(aggregation_matches_response(&cpdag));
 
         let pag = run(

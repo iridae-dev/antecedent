@@ -66,6 +66,12 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "decision",
     ),
     ("analysis/joint_law_propagation.rs", "compile_joint_law_propagation", "TerminalSpec", "none"),
+    ("analysis/typed_transported_mechanism.rs", "compile_contrast", "TerminalSpec", "none"),
+    ("analysis/typed_transported_mechanism.rs", "compile_contrast_uncertainty", "TerminalSpec", "none"),
+    ("analysis/typed_transported_mechanism.rs", "compile_interval", "TerminalSpec", "none"),
+    ("analysis/typed_transported_mechanism.rs", "compile_typed_mechanism_fit", "TerminalSpec", "none"),
+    ("analysis/typed_transported_mechanism.rs", "compile_typed_mechanism_refit", "TerminalSpec", "none"),
+    ("analysis/typed_transported_mechanism.rs", "compile_typed_mechanism_transport", "TerminalSpec", "none"),
     ("analysis/inverse_outcome.rs", "compile_inverse_outcome", "TerminalSpec", "point"),
     ("analysis/supplied_terminal.rs", "lower_entry", "TerminalSpec", "derived:Mixture,Point"),
     (

@@ -159,21 +159,14 @@ fn the_report_carries_the_declaration_and_the_target_overlap() {
 fn a_target_without_overlap_refuses() {
     let fx = fixture(6_000, 35);
     let error = transport(&fx, &kernel_target(0.2, 7.0), false).unwrap_err();
-    // The direct transport route lifts the probability refusal unchanged, so its code is the
-    // typed fact of the rejection's cause.
+    // The direct transport route reports the probability refusal as an estimation failure, so
+    // its code is the typed fact of that refusal.
     assert!(
         matches!(
             error.peeled(),
-            antecedent::CausalError::Rejected(failure)
-                if matches!(
-                    failure.cause(),
-                    antecedent::CompileCause::Probability(
-                        antecedent_prob::ProbError::Refused {
-                            code: "transport_target_overlap_failed",
-                            ..
-                        }
-                    )
-                )
+            antecedent::CausalError::Estimate(antecedent_estimate::EstimationError::Prob(
+                antecedent_prob::ProbError::Refused { code: "transport_target_overlap_failed", .. }
+            ))
         ),
         "{error}"
     );

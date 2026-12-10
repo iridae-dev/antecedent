@@ -56,13 +56,13 @@ record_sha256 = "6b5edc94498be7e50c237b502029a044367446786252ca5b6bade70d018cf4c
 role = "implementation"
 path = "crates/antecedent-estimate/src/aipw.rs"
 items = ["fn adjust_influence", "fn assemble_crossfit_scores", "fn assemble_full_sample", "fn attach_bootstrap", "fn attach_bootstrap_kernel", "fn cluster_dml_se", "fn contrast_influence", "fn crossfit_table", "fn declare_interval", "fn default", "fn fit", "fn fit_checked_kernel", "fn fit_checked_point_kernel", "fn fit_crossfit_scores", "fn fit_custom", "fn fit_full_sample", "fn fit_kernel", "fn fit_point", "fn fit_with_factories_kernel", "fn fit_with_outcome_prior", "fn has_second_units", "fn new", "fn prepare", "fn record_cluster_dml", "fn require_no_interval_request", "fn require_penalized_scope", "fn require_point_route", "fn require_prior_scope", "fn require_weighted_scope", "fn robust_influence_se", "fn score_contrast", "fn unit_labels", "fn with_interval_construction", "fn with_interval_level", "fn with_overlap", "fn with_sampling_weights", "struct AipwAte", "struct AipwWorkspace", "struct CrossfitTarget"]
-sha256 = "e279ddcc6537d9836465bcc1d4c87d0e2ddd9b1f6f80c3f7474cc706a42ba172"
+sha256 = "53355da4efce6f1e30c6018b72b1a39848556261b82c56c169e882a5aaea59f5"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/aipw/scores.rs"
 items = ["module"]
-sha256 = "71d4c47d441b0bab2d74126dc8f6b447dced748ad8a734ab1f080950265d7eb5"
+sha256 = "cc6d4c6ad562836618134c4d1ed9073c167701258a418fecdf25ebf99c2c6652"
 
 [[method_review.artifacts]]
 role = "assertion"
@@ -100,12 +100,12 @@ sha256 = "e9133468c75fb0a4dae5ae8989cc55ea0b37fad3048b7168082e344ed20c8559"
 role = "assertion"
 path = "crates/antecedent/tests/external_cross_fit_verification.rs"
 items = ["const DOUBLEML", "const ECONML", "fn assert_against_doubleml", "fn assert_interval", "fn close", "fn entry_folds", "fn floats", "fn folds", "fn overlap", "fn the_cross_fitted_aipw_route_matches_doubleml_irm", "fn through_the_entry"]
-sha256 = "2cb60d819c8de60ff64a6ddcb0feaf79d3bf917d7e277c5f4c5fe42d7ec6fdc4"
+sha256 = "bbc5191b0de7978a2f6931543cf7f4a6eb164223a356ff51481b968b2f03a1cc"
 
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py"
-sha256 = "a0ea534a4a2acaebb475096c5d94bea5cd9ce619284cee6cc0ce92f92e1875f4"
+sha256 = "05d82f9372fc4d72a3850c79948ad1e688ae9f2c07babf928fdd140e80c974be"
 
 [[method_review.artifacts]]
 role = "fixture"
