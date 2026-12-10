@@ -56,7 +56,7 @@ sha256 = "69b40eedfcf4b4d5c26668bf2b6e61532644816e0b75b3157083ba220b20f516"
 role = "implementation"
 path = "crates/antecedent-estimate/src/response/nuisance.rs"
 items = ["fn fit_outcome", "fn fit_outcome_target", "fn fit_outcome_target_weighted", "fn fit_outcome_with", "fn outcome_target_specs"]
-sha256 = "d04eed3a1b27321922b4524868d6bdfb2bd3e2b68a8251a1cf6d2a949a175867"
+sha256 = "4de28dfe413a2f6fd222837b220da65c6ad47b13ada1dc3b63ce895b5be3d134"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -68,7 +68,7 @@ sha256 = "0c9165bc55551208ed4fd3887025d8df13661f5d2a38c0d805db9856fc96bc1c"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/estimate_response_gam_derivative_reference.rs"
 items = ["fn close", "fn floats", "fn num", "fn run", "fn the_plug_in_gradient_level_and_scales_match_the_exact_fits"]
-sha256 = "62ef137937ae3fa4e0960b3d582326ce465371ed3d5f0b6e270e458cfd577da2"
+sha256 = "ebb34a2e671d458bdca84291df81760be365f7c8537ebd1c554ed08fd10e70cd"
 
 [[method_review.artifacts]]
 role = "assertion"
@@ -79,9 +79,9 @@ sha256 = "251c63c87ace2ad013b331876855eae4d5bc3ec16e921e5c80b1c917e17274fd"
 [[method_review.artifacts]]
 role = "reference"
 path = "crates/antecedent-estimate/tests/oracle_data/estimate_response_gam_derivative_reference.py"
-sha256 = "7085f3190c1087f57f6924ab6a6d8220862804e7fd77fd7f8d901ec42c62e61d"
+sha256 = "2fb488c39ebed424d7fcb970a1c8a8074e9c67473eb8258164dddbc4207c1b19"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "crates/antecedent-estimate/tests/oracle_data/estimate_response_gam_derivative_reference.json"
-sha256 = "40bdce16794abe2db8d8101868dbc2127180b1b7b224b00c2cfbddf188f5619b"
+sha256 = "31eeed81300e9e592198de7f9cf9b9e0f5d430ee20554393dc4798642e2e490c"

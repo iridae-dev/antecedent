@@ -40,19 +40,19 @@ record_sha256 = "84e515ac5b5bd8130438195b18ebfccb5e9785afad7419eee6bb5f35255249c
 role = "implementation"
 path = "crates/antecedent-estimate/src/interference_saturation.rs"
 items = ["const MAX_EXPOSURE_STATES", "const SUM_RESOLUTION", "fn estimate_saturation_interference", "fn level_probabilities", "fn saturation_cluster_interval", "fn treated_weight_distribution", "fn weighted_mean", "struct SaturationClusterInterval", "struct SaturationDesign", "struct SaturationInterferenceEstimate", "struct WeightedMean"]
-sha256 = "5aba9115594ab3a5f43cd31f8bcfe6ac07992886d716ac0c0d058e2a3bbd8092"
+sha256 = "0bc28387d534c593c7d2ffd43697ebd9273b6780a43c72c2c6cc6e84abc369dc"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/interference.rs"
 items = ["fn new", "fn randomization_mean", "fn same_exposure", "struct RandomizationMean"]
-sha256 = "e11ff9d4112b7737a9feeea5f06ecf75ed9a8c6fb546258358308a32bfea3af4"
+sha256 = "d3a203afc031f20fedf9efb291aab79f21c5a67fa581b6c4dfafa994014140d3"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/saturation_interference_route.rs"
 items = ["fn fixture", "fn saturation_direct_spillover_total_retain_truth_without_interval", "fn saturation_rejects_cross_cluster_edges_at_prepare", "fn supported_saturation_interval_survives_retained_artifact_round_trip"]
-sha256 = "3fabbd2a48976ee1f8d3ac3777675f2378ec7bc8df4d4fcfdf946805b1e3c4db"
+sha256 = "b471d66568c40e4a4196f6e98a1d23bfb63e0951e19fe423931d82e1a3dd850d"
 
 [[method_review.artifacts]]
 role = "assertion"

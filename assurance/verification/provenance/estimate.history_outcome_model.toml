@@ -38,13 +38,13 @@ record_sha256 = "ee2e8a994e38f36950938515e9c49404daaa12fb6fecc2292f3050f3177feac
 role = "implementation"
 path = "crates/antecedent-estimate/src/history_outcome_model.rs"
 items = ["fn period_design_matrix", "fn periods_with_both_arms", "fn prepare_history_outcome_model", "struct HistoryOutcomeProblem"]
-sha256 = "88e099dcf16c4c117cae3c28cf2bd66da0721a9de01f397c2d21a6d99caa4a2a"
+sha256 = "2ab78147beea6b1d8faf19d3ad2dc2d53aff3b4cdd29db75b5abe5a5ac832141"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-prob/src/conjugate.rs"
 items = ["fn check_preprocess_cancelled", "fn draw_mvn_known_sigma", "fn draw_nig", "fn ensure_conjugate_gram", "fn fit", "fn fit_conjugate_gaussian", "fn fit_conjugate_gaussian_resolved", "fn fit_with_absolute_scale_resolved", "fn inverse", "fn ols_residual_variance", "fn posterior_known_sigma2", "fn posterior_nig", "fn residual_ss_from_design", "fn residual_ss_from_moments", "fn solve_posterior_mean", "struct NigMoments", "struct NigPosterior", "struct ScaledSolve"]
-sha256 = "636803f0edcb36083b9864041b4cdd9a4af19f54705a091368ae8679d9da32b8"
+sha256 = "440a04d7dec66e691ae2a55fa8e4b36ea2a6b8b4cf51d091454ef5998b9b721b"
 
 [[method_review.artifacts]]
 role = "assertion"

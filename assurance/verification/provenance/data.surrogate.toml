@@ -32,7 +32,7 @@ record_sha256 = "ceb0538a366c7072d59c87d99003633773d1afce51e3cd13cbf35b800b6964d
 role = "implementation"
 path = "crates/antecedent-data/src/surrogate.rs"
 items = ["fn phase_randomize_column", "fn require_uniform_weights", "fn surrogate_permute_columns", "fn surrogate_phase_randomize"]
-sha256 = "5ebffa5f667f4fc9d98f225c8972ff42d0fae9a2d37fca4751f3a094edade2d1"
+sha256 = "b6ca095df3fee10ead4f0685b44da5fa63c5b31ee8d5fb38b16a13825a717366"
 
 [[method_review.artifacts]]
 role = "assertion"

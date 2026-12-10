@@ -41,7 +41,7 @@ kind = "contract"
 rationale = "Reads the per-structure results together with admissibility rules and support to name which actions are robust across structures."
 no_independent_algorithm = "Comparison and selection logic over results of the decision evaluator."
 covered_by = ["propagation_chain.decision_structural_policy", "decision.admissibility"]
-record_sha256 = "23aee093bc70aa8cbe971ec12937dfbebff09dc5f3fc5d0f68a8418edcf29a04"
+record_sha256 = "78d4cfb718f548b0751b49c8288c6da62c4151e700f8869ddeb108eec0773675"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

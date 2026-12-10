@@ -51,7 +51,7 @@ sha256 = "68435c5cceb79625ee5acad8974c89ab7d5093d8c213b298f04a47a314fa246f"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/estimate_response_riesz_ade_reference.rs"
 items = ["const SLOPE", "fn estimate_response_riesz_ade_of_a_linear_law_on_a_skewed_treatment_equals_the_closed_form", "fn estimate_response_riesz_ade_refuses_other_weightings_and_excess_folds", "fn estimate_response_riesz_ade_scores_estimate_interval_and_overlap_match_exact_pipeline", "fn estimator_for", "fn fixture", "fn floats", "fn num"]
-sha256 = "e66581ef4cdfae00b2c04bb70d1172a4ade2d8dcd14ad4625715d95a46e8f407"
+sha256 = "750de29d6de0113051e97503b39f4ae2e5fb6ab5ff45c18f63fc8a2187cb74b9"
 
 [[method_review.artifacts]]
 role = "reference"

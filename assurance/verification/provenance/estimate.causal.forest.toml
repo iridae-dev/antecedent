@@ -41,13 +41,13 @@ record_sha256 = "b3abf9dd36eb49ff1dc601521b4869ea0aed7d989a26452b93e1b6f7e76b776
 role = "implementation"
 path = "crates/antecedent-estimate/src/causal_forest.rs"
 items = ["const MIN_CUTS", "const SUBSAMPLE_FRACTION", "enum Node", "fn aggregate_forest_cate", "fn arm_slot", "fn best_split", "fn candidate_thresholds", "fn choose_features", "fn cluster_subsample", "fn fill_cate", "fn fit", "fn fit_internal", "fn fit_kernel", "fn grow_from", "fn grow_tree", "fn ix", "fn leaf", "fn leaf_dispersion_from_leaf_ses", "fn leaf_stat", "fn len", "fn marginal", "fn new", "fn partition_rows", "fn physical_rows", "fn portable_forest", "fn portable_nodes", "fn predict_leaf", "fn prepare", "fn presorted", "fn require_row_units", "fn split", "fn subsample", "fn tau_from_sums", "fn with_cluster_dml", "fn with_cluster_ids", "fn with_honesty", "fn with_max_cuts", "fn with_max_depth", "fn with_min_leaf", "fn with_n_trees", "fn with_source_cluster_ids", "struct CausalForest", "struct ForestCate", "struct ForestData", "struct LeafEstimate", "struct NodeRows", "struct Split", "struct TreeShape", "type Row"]
-sha256 = "da30ee82b789a26e4ec49c73f7792642bce940e1a5bee05e933bb1d0108f1329"
+sha256 = "029ad51ea8a05e344ea78806de62326cf563d1b0e19e5a5a69048af6d1569209"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/estimate_causal_forest_reference.rs"
 items = ["fn a_table_of_two_minimum_leaves_without_honesty_does_not_depend_on_the_seed", "fn assert_refused", "fn cases", "fn close", "fn close_with_floor", "fn floats", "fn forest_of", "fn portable", "fn problem", "fn settings_and_declarations_the_forest_cannot_honour_are_refused", "fn the_library_stream_equals_the_frozen_reference_draws", "fn trees_effects_and_dispersion_match_the_exact_reference", "struct Problem"]
-sha256 = "21676e2d44d185f0257c083104d7ac5472b120fe17d541061fe4d8289b8b2b9c"
+sha256 = "8cd0f0e6a44c0320a30e66c5eb139b33a341ead383b6dba9588dc996cb7e9903"
 
 [[method_review.artifacts]]
 role = "reference"

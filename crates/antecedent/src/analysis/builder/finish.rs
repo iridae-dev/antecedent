@@ -1052,6 +1052,7 @@ fn require_declared_dependence_read(
             (antecedent_estimate::ScoreDependence::Clusters(_), _) => {
                 return Err(crate::unsupported_reason!(
                     "option_not_applicable",
+                    detail = antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH,
                     "the declared score dependence and the declared sampling design disagree: \
                      cluster labels go with a clustered-panel design. Next attempt: declare \
                      the clustered-panel sampling_design beside the labels, or drop them"
@@ -1060,6 +1061,7 @@ fn require_declared_dependence_read(
             (antecedent_estimate::ScoreDependence::NeweyWest { .. }, _) => {
                 return Err(crate::unsupported_reason!(
                     "option_not_applicable",
+                    detail = antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH,
                     "the declared score dependence and the declared sampling design disagree: \
                      a Newey-West lag goes with a dependent-time-series design. Next attempt: \
                      declare the dependent-time-series sampling_design beside the lag, or drop it"

@@ -52,19 +52,19 @@ record_sha256 = "eadc792fbf3f606f30a84cba6c431b22c113cb1666cd754d970c6e0101fd886
 role = "implementation"
 path = "crates/antecedent-prob/src/mcmc_stats.rs"
 items = ["fn diagnostics_one", "fn empirical_quantiles", "fn fold_about_median", "fn geyer_ess_split", "fn has_variation", "fn lag_autocovariance", "fn mcmc_summary", "fn min_bulk_ess", "fn min_tail_ess", "fn parameter_mcmc_diagnostics", "fn rank_normalize", "fn sample_at", "fn split_rhat_on_segments", "fn split_segment_stats", "fn summarize", "fn valid_layout", "struct McmcSummary", "struct ParameterMcmcDiagnostics", "struct SegmentStats"]
-sha256 = "3babdf8cf11c996c29ae523634a1c8d5b3ac5b6e20ee6e17d86dc4ee884dc7a2"
+sha256 = "6fe2f3c7c7a4e43bf4c307eec4a463a5b0403aaaad66bb591c0a8df8afbcd6b7"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-kernels/src/numeric.rs"
 items = ["module"]
-sha256 = "090b1b721ff0a4520d8c7d2364ddc3e45ca1c0e7174cb509f7b9c80a07cb8b7c"
+sha256 = "e422d5bdb521d23f14e4c09eecb56e0d5f799b22fce3cad055a9bfdc2d396595"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-kernels/src/special.rs"
 items = ["module"]
-sha256 = "c7d8d437ff37891a6438fa250f17dc8feb2081c0be66d55439188106c92259c0"
+sha256 = "001b674d86b3a6b5f745a3b74f56afa4a684aaada215d9e1fa8de4dedcf994d7"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -76,12 +76,12 @@ sha256 = "af40f50fcdfff37a0ac59533a879c2af7d6a91a04e1b07908c1342bf9244fd4f"
 role = "assertion"
 path = "crates/antecedent-prob/tests/mcmc_arviz_oracle.rs"
 items = ["fn full_pair_diagnostics_match_the_high_precision_primary_equations", "fn rank_rhat_and_compatible_ess_cases_match_pinned_arviz_chains", "fn summary"]
-sha256 = "dc408f58a6e3ef70a30c976787598d224cb729996c29c534c15aceb92fb27875"
+sha256 = "d75e8b0192e2d289d990687ffe3aac5a3c4136d59249311aedefb0b1207bccb5"
 
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/validate/bayesian_checks/reference.py"
-sha256 = "742f388b1e73f4a72ccf5849d3cbb4e25a70625f8708fbe9796f10dcf0a586f6"
+sha256 = "c921412a32de7e68f09be9bad0ce0f105343438d2e315e9042d4dbda6b4ad14a"
 
 [[method_review.artifacts]]
 role = "reference"
@@ -96,9 +96,9 @@ sha256 = "23a3114c84b925ae79875d049c8f71aa90b13d5eb12a383313bad7b48ab99e2d"
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/validate/bayesian_checks/diagnostics_oracle.json"
-sha256 = "8748eac55d36502d0b86b73d74bf2361ae3cd25f5bb2eb9930bf720061e2562a"
+sha256 = "2dcf785dff09c0a99a3309a27178ac0afd7f7677f92409cd8566d1bff9d2ec5d"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/validate/bayesian_checks/independent_ips.json"
-sha256 = "4703e0bf91c11a4d0f0ef8bcb36918de7ef79cbd73b7b7b69e7b5753308af9c9"
+sha256 = "1109e95de54f37dfbb6239122494e0ef634cd445be06e73bc8613f21542d9cdc"

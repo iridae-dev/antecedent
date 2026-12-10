@@ -26,7 +26,7 @@ kind = "derivation"
 rationale = "One-parameter bias model for a violated transport premise carried through the sensitivity artifact."
 no_independent_algorithm = "Interval arithmetic at declared grid points; the module has no square root, logarithm, exponential, power or solve."
 derivation = "The transported quantity may differ from the point value v by a shift s in [0, bound]; the range at s is [v - s, v + s] (additive) or [v - s|v|, v + s|v|] (proportional), evaluated on a declared grid. No distributional model is assumed."
-record_sha256 = "a45a2320dd2eabdc78f0260ff1a96465c952aea17f151892003e9a0201e3b16b"
+record_sha256 = "18810acedb45a13ae92928dc0245d11217736ec2808ae64bb00e3722025e2c46"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

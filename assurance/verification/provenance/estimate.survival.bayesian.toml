@@ -40,7 +40,7 @@ record_sha256 = "bc25f4e2001fb1b3c59a9aec5c72daed592d03743b2edf095a0eb01e194ec23
 role = "implementation"
 path = "crates/antecedent-estimate/src/survival_posterior.rs"
 items = ["const MAX_HAZARD_POSTERIOR_DRAWS", "const MIN_HAZARD_POSTERIOR_DRAWS", "fn arm_posteriors", "fn draw_curve", "fn interval_area", "fn randomized_piecewise_survival_posterior", "fn rmst_mean", "fn stay_factor", "fn survival_mean", "fn validate", "struct HazardGammaPrior", "struct IntervalHazardPosterior", "struct PiecewiseSurvivalPosterior"]
-sha256 = "f9fa3ab8038598e4a80c9f69f05f6b930403d3db27697080c8c56108ec05c96f"
+sha256 = "55a2b620266e48b3ffc47bff14c9a78a0bace4a06dfaf93c9490170caf193aa2"
 
 [[method_review.artifacts]]
 role = "assertion"

@@ -51,30 +51,30 @@ record_sha256 = "a6adc7be147c553929e408138cef15185bd3d0a83ae1b4cf45fd09978339ba1
 role = "implementation"
 path = "crates/antecedent-discovery/src/rpcmci.rs"
 items = ["const DEFAULT_SWITCH_PENALTY", "fn at", "fn default", "fn discover_regimes", "fn get", "fn indexes_for", "fn is_empty", "fn len", "fn min_cost_label_path", "fn new", "fn reassign_by_lagged_residual", "fn regime_window_mask", "fn run", "fn try_new", "fn unique_regimes", "fn with_alternating_iters", "fn with_min_regime_len", "fn with_pcmci_plus", "struct RegimeAssignment", "struct RegimeEquation", "struct RegimeGraphCollection", "struct RegimeModel", "struct Rpcmci", "struct RpcmciDiscoveryResult", "type LaggedParents", "fn retained_regime_parents", "fn fit_regime_models"]
-sha256 = "09e358d0c50a047511045e22611b31aecfed88b7dba94cfbf4fdd21c10664ede"
+sha256 = "8eeef6edbf7a78082416131bf07dd48d7e8da189e18ed74f30d14150ce1ecb59"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-discovery/tests/rpcmci_fixed_regime_oracle.rs"
 items = ["fn canonical", "fn case_data", "fn fixed_label_rpcmci_matches_independent_per_regime_tigramite", "fn fixture", "fn reference_links", "type LinkKey"]
-sha256 = "0857d22f5d856f6bac0f5a86b9c691fc5cddbf1545a9e86e059543c9dce2f4b5"
+sha256 = "a4a8e3cb87ff2acfda3a1a5947d1a2c286da706b522ce449f207a202b4692254"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/discovery/rpcmci_fixed_regime_matrix/expected.json"
-sha256 = "1d1c853c39b1b1a21d33121faa52327b6a751fe64725249eba2646376fd12c70"
+sha256 = "e65807bcded0b7836f58e6161e495db73c1612beb80ac05076f602bd3e2192e8"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/rpcmci/learn.rs"
 items = ["fn learn", "fn fit_start", "fn learned_candidate", "fn initialize", "fn criteria", "fn duration_path", "fn duration_indices", "fn stability"]
-sha256 = "7ba63c2761cc521bc00357d75fdb93842f4b91bf20871e54a2fba576df284373"
+sha256 = "2c16a051759bcbca34b21f7e4ac7c9c930377cfdcccefed6dbdfeb0c418e6e2b"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/rpcmci_regime_learning.rs"
 items = ["fn portable_shared_series_replays_and_accepts_explicit_regimes"]
-sha256 = "1d2491140525668371017aa4f090c9a5ab8719f8f884a4fa11ab7d6860be75ab"
+sha256 = "e94a2a7783334079cb716bae116259e67a4e54f697897ced9e64087ecd8df140"
 
 [[method_review.artifacts]]
 role = "fixture"
@@ -85,13 +85,13 @@ sha256 = "5d58b9a83ddd0cd3d13d97fb5f9e4498b00ec4e99d7a51dc5d96a4d18603ca85"
 role = "implementation"
 path = "crates/antecedent/src/analysis/rpcmci_portable.rs"
 items = ["enum SourceSchema", "struct Wire", "struct SchemaWire", "fn source_series", "fn discovery_spec", "fn require_replay_unit", "fn run", "fn run_with_schema", "fn encode_wire", "fn wire_identity", "fn decode_wire", "fn replay", "fn to_bytes"]
-sha256 = "f99c7303adcf7ef7f1503f33078f69978acaf2fcecd40578c45ac29335a52b8b"
+sha256 = "b176e5263a116fa5fc795f0ae689fc0389d7389cb1589a6ebc723dafe1303d09"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_rpcmci_regime_learning.py"
 items = ["fn test_portable_shared_series_replays_in_fresh_process_and_reviews_each_graph"]
-sha256 = "04e44a0f215e2aa593c33f9b8f32c51e0dbd515f07d5d0ca6b008c439439d27b"
+sha256 = "1dc4483cc5c3eef45acfac269a94fe56b0b76e8d9c6e2fa5972465a0be1db260"
 
 [[method_review.artifacts]]
 role = "fixture"

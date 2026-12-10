@@ -65,7 +65,7 @@ sha256 = "e1e6c9f778c1636d502c195979a16d0fbb7d17828951b75873ee1bb913141a73"
 role = "implementation"
 path = "crates/antecedent-validate/src/common.rs"
 items = ["enum NoiseReplaceTarget", "fn fit_once", "fn fmt", "fn forced_refit_estimator", "fn new", "fn noise_replace_refute", "fn outcome", "fn panel_prepare_with_extras", "fn prepare_aligned", "fn prepare_aligned_windows", "fn refit_effect_shared", "fn shared", "fn static_bootstrap_uses_witness_columns", "fn treatment", "fn with_replaced_float", "struct AlignedRefit", "struct NoiseReplaceSpec", "struct RefutationProblem", "struct SharedProblem", "struct TemporalRefitContext", "trait EffectRefit", "type AlignedRowEstimate", "type WindowCompleteness"]
-sha256 = "f2f9f47fe01bb90497e834f50b0eee1f2da52616b890e11de69fe3d07a7f864a"
+sha256 = "38ecd605dc131920632348371a199cd10e8337b4f9e5332f3c8c6d0032e4b53f"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -77,7 +77,7 @@ sha256 = "722433bf31ac66f4794f4e7f0499b2647fe22158e64f5a33c55e5f9d631d23dd"
 role = "implementation"
 path = "crates/antecedent-validate/src/common/replicates.rs"
 items = ["const RELATIVE_ROUNDOFF", "fn admit_replicate_results", "fn check_cancelled", "fn check_replicate_count", "fn compile_replicate_plan", "fn finish_p_report", "fn map_problem_replicates", "fn map_replicates", "fn replicate_mean", "fn replicate_p_value", "fn shared_for_replicates"]
-sha256 = "052be6bea208de9b4f3695f8f649e32bd3aeda71bace2ef5b296b624cff15e3c"
+sha256 = "6fc19908e68146d1d9bc1f869e93bf5a3d692435dc9e7e75049352cf9276d8b2"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -89,7 +89,7 @@ sha256 = "ac38a636c37c0537de609f6e5dbeb89224c0ef06d9e95b99f14062cff8b5e178"
 role = "assertion"
 path = "crates/antecedent-validate/tests/robustness_refuters_reference.rs"
 items = ["const DUMMY", "const FRACTIONS", "const MAX_REPS", "const PLACEBO", "const PLACEBO_SHUFFLE", "const RCC", "const SEED", "const SUBSET", "fn build", "fn check", "fn emit", "fn floats", "fn frozen_perturbations_are_the_library_streams", "fn normal", "fn perturbations", "fn reference", "fn replicate_count_alpha_and_fraction_are_honoured", "fn replicate_refuters_equal_the_exact_reference", "fn same"]
-sha256 = "a3aaf8fe35b77e8a0291f82f95f08655d2199c40bb3874088f454bcbc55962d4"
+sha256 = "7983f8e01180b71cef1591fab7b6c2235718defefd0e9c55ea164f642ea5028d"
 
 [[method_review.artifacts]]
 role = "reference"

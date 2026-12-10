@@ -42,13 +42,13 @@ findings_resolved = [
   "The standalone consumer, generic Python carrier and standard composition verifier replay from the same retained plan, seed and raw trajectories. Published sampling bounds and their current calibration reading are computed live.",
   "The compiled route credits a returned artifact after its canonical assembly succeeds. The retained-input admission lease is released before the independent replay, and the checked draw indexing uses the same in-range remainder and seeded resamples.",
 ]
-record_sha256 = "29a8187e3b8850c6f3076f9a78ea5c8266af1bec310aa36d99eebde065ae60c4"
+record_sha256 = "da47bdc1517d435decab5ceddeeac538576d7f1fa317a4ab8c6c0008b102e0f8"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs"
 items = ["impl LongitudinalSensitivitySpec", "fn compile_longitudinal_joint_sensitivity", "impl CompiledLongitudinalJointSensitivity", "impl LongitudinalSensitivityArtifact", "fn consume_artifact"]
-sha256 = "f795aec06fb210dbd36c8bf660eac8f7aa1bc257bd02b86a1809484fdc461821"
+sha256 = "0e4343d0a59a489ca783ece1377baf82c342dc585ede79e626dab9b5ee0afb74"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -60,16 +60,16 @@ sha256 = "a43cee498fbf9282c3f3fd99d9361fdc52b9cc633e091f9cd51f853f3aaf9662"
 role = "implementation"
 path = "crates/antecedent/src/analysis/composition_longitudinal_joint_sensitivity.rs"
 items = ["fn describe"]
-sha256 = "d3c0c17af31997b988b7a82800684e27d4704ed6ddcce3c7dbf920bc87b0f2cb"
+sha256 = "aa641aabcbfb286b1161371b245f9a0f066fabb881b17c5df7f4ed7ab651c58b"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_joint_sensitivity.rs"
 items = ["fn complete_world", "fn two_complete_mechanisms_agree_observationally_and_exact_corners_change_the_decision", "fn repeated_studies_cover_the_entire_surface_and_both_decision_extrema_jointly"]
-sha256 = "f0b0927fb67987e094e4a342800895132827823c5feeab5d9febd58ca13a683d"
+sha256 = "de19442fe5fb370927ce74b21e25715b15842fbe07bcbac7f8f3018661bf6e7b"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_joint_sensitivity_measurement.rs"
 items = ["fn measure", "fn bind", "fn longitudinal_two_decision_joint_box_and_extrema_l95"]
-sha256 = "444c1e19d78205d4cd9ec4f02e698ceb07714f526a1c6a9540c3075d31246706"
+sha256 = "d838c2d07d00dafa5435ed008025ba20cb5063e41f45d5fef728398d1494a9f8"

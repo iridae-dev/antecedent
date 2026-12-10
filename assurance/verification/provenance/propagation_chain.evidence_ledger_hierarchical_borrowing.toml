@@ -31,13 +31,13 @@ redistribution = "The reference script and frozen output are repository-authored
 limitations = "The Rubin and Gelman papers were not retrieved (nothing downloaded, no local copy). The reference integrates the product of normal likelihoods and the mean prior over the common mean numerically (tanh-sinh with breakpoints at the estimates) for each support point and mixes by the marginal likelihoods, so it does not use the precision algebra of the product. The comparison covers six designs (flat and normal mean priors, tau supports from 0.001 to 10 with zero included, two to five studies, variances from 0.01 to 100), at 1e-9 relative for means and 1e-7 for variances. It does not examine priors with thousands of support points, a continuous tau prior approximated by its support, or the sensitivity to the support."
 sources = ["https://doi.org/10.3102/10769986006004377", "https://doi.org/10.1214/06-BA117A", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["No defect found: the common-mean posterior, the borrowed study means and variances (b y_i + (1 - b) mu with variance b v_i + (1 - b)^2 Var(mu | y)) and the posterior probabilities of the support points agree with the integration on all six designs.", "The tau = 0 support point gives complete pooling and a large tau gives no borrowing, as the reference mixture shows."]
-record_sha256 = "fc1ce2a50f5950686f4391a00c315d53f8abf9ccccdced1691e7336245231d5b"
+record_sha256 = "c1ad1450edb293a910a12d874518ed2e9e109c0957efe57d9fb2af671514a5f2"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/synthesis.rs"
 items = ["const MAX_JACOBI_SWEEPS", "const MAX_STUDIES", "const MAX_TAU_SUPPORT", "const PRIOR_SUM_TOLERANCE", "const PSD_RELATIVE_TOLERANCE", "const REML_BISECTIONS", "const REML_BRACKET_DOUBLINGS", "const SYMMETRY_RELATIVE_TOLERANCE", "enum BetweenStudyMethod", "enum MeanPrior", "enum SynthesisError", "fn check_covariance", "fn check_equicorrelated_inputs", "fn check_summaries", "fn conditional_on_tau", "fn denominator", "fn equicorrelated_gls", "fn estimate", "fn finite_extremes", "fn fixed_effect_gls", "fn fixed_effect_inverse_variance", "fn hierarchical_normal_borrowing", "fn new", "fn pooled_dependence_envelope", "fn random_effects_at", "fn random_effects_dersimonian_laird", "fn random_effects_reml", "fn reml_score", "fn scaled_eigenvalue_extremes", "fn symmetric_eigenvalues", "fn validate", "fn variance", "fn variance_stationary_points", "struct ConditionalPosterior", "struct CovarianceCheck", "struct DependenceEnvelope", "struct EquicorrelationTerms", "struct HierarchicalPosterior", "struct PooledEstimate", "struct RandomEffectsEstimate", "struct TauPrior", "type EnvelopeExtremes"]
-sha256 = "8f7b682c011c85858a04db909bd0c975788c2aab6bd6472018c59938cf8e9727"
+sha256 = "ad869866792567214bdf225204dd69c4d7d259569beb774f50b9f10995d0238b"
 
 [[method_review.artifacts]]
 role = "assertion"

@@ -37,13 +37,13 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "Sixty-three single-series cases (a 60-draw quarter-grid sample with exact ties, an 81-draw lognormal sample, a 5-draw sample, a 200-draw AR(1) stream under three batch plans, a 60-draw sample with lognormal(0, 1.3) weights) over ten functionals (expected utility, two threshold sides, quantiles 0.1, 0.5 and 0.95, lower and upper CVaR at 0.2, 0.25, 0.13 and 1.0) and 42 paired or independent differences are compared at 1e-12 relative on the value and 1e-9 relative on standard errors and effective sizes; the exact Maritz-Jarrett weights are evaluated without the product's twelve-index-standard-deviation truncation, so the truncation error is inside the 1e-9. Draw counts above 200 are not compared, a quantile at an order-index tie of p n within 1e-9 of an integer relies on the product's documented tolerance, and weighted quantiles and CVaR are refused rather than estimated, so no reference exists for them. Batch-mean and batch-quantile errors are not calibrated for coverage and the cited convergence guarantees are not checked for any stream. The papers were not retrieved."
 sources = ["https://doi.org/10.1080/01621459.1978.10480027", "https://doi.org/10.21314/JOR.2000.038", "https://doi.org/10.1198/016214506000000492", "https://doi.org/10.1080/01621459.1994.10476469", "https://doi.org/10.1287/mnsc.38.6.884"]
 findings_resolved = ["No defect found: every standard error, effective sample size and point value agrees with the definition-level reference, including the exact tie structure of the quarter-grid sample, the clamp of the batch effective size to [1, n], the common-random-number cancellation in paired differences, and the upper-tail CVaR by negation."]
-record_sha256 = "b3f5ecd2adbe2017791da172b0805e8c6c56bb59222a64ea0080d6bfb7a3f6a5"
+record_sha256 = "e760627f3ea6a7634764b6ee7436e3a945743cd8963afd4e528a63a450727ee6"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_reliability/mc_error.rs"
 items = ["const EPS", "const MAX_ITERATIONS", "const TINY", "enum BatchPlan", "enum Functional", "enum PairCoupling", "enum RiskTail", "enum StandardErrorMethod", "enum ThresholdSide", "fn batch_means", "fn batch_quantiles", "fn batches", "fn beta_continued_fraction", "fn cvar_lower", "fn estimate", "fn estimate_difference", "fn finite_checked", "fn influence_method", "fn maritz_jarrett_se", "fn mean_like", "fn order_index", "fn quantile_estimate", "fn regularized_beta", "fn series_stats", "fn sorted_copy", "fn validate", "fn welford", "struct DifferenceEstimate", "struct FunctionalEstimate", "struct McEstimate", "struct SeriesStats", "type MeanLikeSeries"]
-sha256 = "912a391bc14710b6abab3750b508a34373348ba0b65f57d77125c89ca829c44d"
+sha256 = "2c8b754d8c806b630be644ff7123a7a771991b673346a2c053b5bda78413ff53"
 
 [[method_review.artifacts]]
 role = "assertion"

@@ -31,22 +31,22 @@ redistribution = "The tests are repository-authored under MIT OR Apache-2.0 and 
 limitations = "The primary source was not re-read in this review (nothing downloaded, no local copy). The checks are the existing facade assertions: the equal-study pool of five heterogeneous estimates against hand arithmetic (mean 5, variance of the mean 3.2) and the published t(4) quantile, and the fixed-effect and random-effects intervals of generated study families of 5, 10, 15, 20, 25 and 30 studies against an independent recomputation of the model variance, the DerSimonian-Laird tau^2, the Hartung-Knapp variance and the tabulated t quantile at 1e-9. The interval is checked at the 95 percent level only (the level the ledger fixes) and at the generated families; a study family with estimates or variances spanning many orders of magnitude, a REML pool, and heterogeneity large enough to make the floor at 1 inactive over a long range are not separately exercised. Coverage is not measured by this review; publication needs a current attesting coverage record. In the shared tree at the time of this review the facade test that publishes an interval through its record (a_pooled_interval_inside_the_measured_scope_is_bound_to_its_record) fails with measured_inference.record_not_attesting for the pooled-mean estimator grid, as do two reliability-route tests of the design crate with their own records; that is the record-resolution layer, outside this scope and not touched here, and the other 25 tests of the facade file pass, including every construction test this review relies on. Calibration remains deferred."
 sources = ["https://doi.org/10.1198/jbes.2009.08046"]
 findings_resolved = ["The record did not say that the Hartung-Knapp variance is floored at the random-effects model variance (q = max(q, 1)); the floor is in the code and in the independent recomputation of the facade test, and the record's deviations now state it.", "The equal-study interval equals mean +/- t_{k-1} sqrt(sum (y - mean)^2 / (k (k - 1))) and the random-effects interval equals the Hartung-Knapp construction across the measured study-count family; outside 5 to 30 studies the facade reports the interval annotated study_count_not_measured. The interval formulas and their result metadata were re-read after extraction into construct_pooled_interval; the equal-study, fixed-effect, and random-effects expressions, missing-summary refusals, dependence labels, and study counts remain unchanged. No new coverage measurement was performed."]
-record_sha256 = "c3df384173d41082025eb2b91a9b51d08c8cbffb30bb07666f95bf7754575fcd"
+record_sha256 = "6edae23db2e7b8505fd60fe4e2e135f634df61dad92985a43d36cc50e6ee3c51"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/evidence_ledger.rs"
 items = ["const MEASURED_STUDY_COUNTS", "const POOLED_INTERVAL_LEVEL", "enum BetweenStudy", "enum PoolingDeclaration", "enum SynthesisValue", "fn add_source", "fn cancelled", "fn check_cancelled", "fn combine_numeric", "fn construct_pooled_interval", "fn evidence_ledger", "fn from", "fn from_ledger", "fn from_synthesis", "fn invalid", "fn ledger", "fn new", "fn pool_gaussian_studies", "fn pool_summaries", "fn pooled_interval", "fn pooled_interval_candidate", "fn random_effects", "fn result", "fn smallest_study_rows", "fn studies", "fn too_many", "struct EvidenceLedgerRefusal", "struct EvidenceLedgerSession", "struct IntervalConstruction", "struct PooledInterval", "struct PooledIntervalCandidate", "struct PoolingRequest", "struct StudySummary", "struct SynthesisOutcome", "type StudyColumns"]
-sha256 = "b4d1abeb078ad1d1662515a9383a2ef890f06d342c77fb75a8bcb89ca7190f9c"
+sha256 = "49db28a94a229e8a9c0fed0f165a9dcf34346565591c506fd1b261e21787322a"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/synthesis.rs"
 items = ["const DEPENDENCE_ENVELOPE_LABEL", "const MAX_STUDIES", "enum SynthesisError", "fn denominator", "fn equal_study_gaussian", "fn estimate", "fn label", "fn new", "fn variance", "struct GaussianStudyEstimate"]
-sha256 = "9741ddbc338ddc9bcf570214fc20bf6039b750a8ad4737aca005deddf3efc133"
+sha256 = "cda36c002390d2ce2d0339901621958e724a47f2527ce73c56177f59ca28246c"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/evidence_ledger_facade.rs"
 items = ["fn a_pooled_interval_inside_the_measured_scope_is_bound_to_its_record", "fn ctx", "fn data", "fn pooling", "fn rows", "fn summary"]
-sha256 = "13687d5218288559474c66ad48fbd39e779b0a69af94ab5005cf608f38e5daa9"
+sha256 = "30e109fd162be20788adb3a281ea0b975814b2b5ccb2bcc5e5ee8922a9c3fa28"

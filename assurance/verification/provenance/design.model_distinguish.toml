@@ -42,8 +42,8 @@ record_sha256 = "ba196d5a11a0c5e09768b8bc0ac56933d3fe26f343cc6512856a0e5f553de2b
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/ranker.rs"
-items = ["const MAX_RANK_DRAWS", "const RANK_STREAM", "fn assemble_ranking", "fn check_constraints", "fn critical_value", "fn default", "fn exact_expectation", "fn filter_active_candidates", "fn n_looks", "fn new", "fn observation_reliability", "fn paired", "fn paired_difference", "fn prepare_decision", "fn push", "fn rank", "fn run_mc_scoring_loop", "fn uncertainty_ok", "fn unmapped_decision_candidate", "fn validate", "fn validate_channel_context", "fn validate_config", "fn validate_rank_inputs", "fn with_config", "struct ActiveScoring", "struct DecisionRegistry", "struct DesignConstraints", "struct DesignEvaluationContext", "struct DesignRankConfig", "struct DesignRanker", "struct EffectWidthContext", "struct EnvironmentGramSpec", "struct InterventionDesignEffect", "struct MeasureColumnSpec", "struct ModelLoglikDraws", "struct RankDrawStats", "struct ScoringRun"]
-sha256 = "2c5dd2477bb7a5b77e9c682b85099a338b58d87ed358ddb0db9e726e66ec4580"
+items = ["const RANK_STREAM", "fn admit_schedule", "fn assemble_ranking", "fn check_constraints", "fn critical_value", "fn default", "fn exact_expectation", "fn filter_active_candidates", "fn n_looks", "fn new", "fn observation_reliability", "fn paired", "fn paired_difference", "fn prepare_decision", "fn push", "fn rank", "fn run_mc_scoring_loop", "fn uncertainty_ok", "fn unmapped_decision_candidate", "fn validate", "fn validate_channel_context", "fn validate_config", "fn validate_rank_inputs", "fn with_config", "struct ActiveScoring", "struct DecisionRegistry", "struct DesignConstraints", "struct DesignEvaluationContext", "struct DesignRankConfig", "struct DesignRanker", "struct EffectWidthContext", "struct EnvironmentGramSpec", "struct InterventionDesignEffect", "struct MeasureColumnSpec", "struct ModelLoglikDraws", "struct RankDrawStats", "struct ScoringRun"]
+sha256 = "a4921264d3ba2bdfd6f422b819882417aef92901e4d54aee618ae4dc90140809"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -67,4 +67,4 @@ sha256 = "d913dd6907113daf953c7a2688b7bd5203d1cf69ee6ec93890fd1a4319f11335"
 role = "assertion"
 path = "crates/antecedent-design/tests/model_distinguish_reference.rs"
 items = ["const TABLE", "fn contexts_that_cannot_be_scored_are_refused", "fn graphs", "fn measure", "fn rank", "fn reliability_measure", "fn score_is_reliability_times_mean_pairwise_gap_over_the_table", "fn table"]
-sha256 = "ef3184f5969d2b3c9ccda53b30d81541c2346a8a02fa51a0bc8bf03a44c7b212"
+sha256 = "1c851ca0fc0c1b7b2e480357680190b759f0faaab66bb8bc18edeb9c972d459d"

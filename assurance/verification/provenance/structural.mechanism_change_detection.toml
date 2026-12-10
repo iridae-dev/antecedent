@@ -33,19 +33,19 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Three synthetic chains x -> y, x -> z with 40 + 40 and 24 + 14 rows: an intercept shift in y (z unchanged), no change, and a small-population case; two targets so the family correction acts. Statistics are asserted to 1e-7 relative (the Welch statistic, the Gaussian likelihood-ratio and change-point statistics, the biased RBF MMD-squared at the median bandwidth) and the Welch and chi-square(2) p-values to 1e-5; the Benjamini-Hochberg adjustment is recomputed in the test from the product's own raw p-values to 1e-12 and from the reference's mean-difference p-values to 1e-5. The permutation p-values (kernel always, likelihood ratio below thirty rows) are checked for range and resolution only, not for value, because their draws come from a seeded stream. The two-sample kernels themselves are the stats.divergence and stats.fdr reviews; this review adds the residual construction, the target pairing and the family wiring. Only one root parent and a single linear mechanism per target are exercised; a mechanism chosen by the registry other than the linear Gaussian one is not. The reference script is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test. Scoped 2026-11-07 re-review compared both baseline fitting paths against the previously bound source: full-baseline fit, round-robin training folds and held-out tables retain the same ordering and error propagation; route-specific checks, random streams, tests and correction remain in their original routes. Seventeen module tests passed, including existing type-I-rate simulations; no independent reference or calibration artifact was regenerated."
 sources = ["https://doi.org/10.1111/j.2517-6161.1995.tb02031.x", "https://mpmath.org/"]
 findings_resolved = ["No defect found: the product's per-target statistics for all four methods equal the definition evaluated on exact least-squares residuals with the product's fold rule, the Welch and chi-square p-values agree, and the adjusted p-values and the changed flags follow the Benjamini-Hochberg step-up of the raw p-values.", "The route relies on the stats.divergence review for the test statistics and the stats.fdr review for the adjustment; its own arithmetic is the cross-fitted residual definition, the pairing and the wiring of the family, which this review checks."]
-record_sha256 = "1d390c224cc1c18672f8e96ed04d75762398df756df7387b1146cf5311c60104"
+record_sha256 = "af33cd5c35e0cb3dbe89ec4a7b4b36a277e4f532c3d0bc5f02a89e327f025ffa"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-attribution/src/mechanism_change.rs"
 items = ["const MIN_POPULATION_ROWS", "const PARENT_SHIFT_ALPHA", "enum MechanismChangeMethod", "fn baseline_cross_fit_folds", "fn charge_run_validation", "fn cross_fitted_residuals", "fn fit_cross_fitted_baseline", "struct CrossFittedBaseline", "fn detect_mechanism_changes", "fn detect_mechanism_changes_with_correction", "fn gaussian_lr_statistic", "fn kfold_row_indices", "fn parent_covariate_shift_detected", "fn poll_run_cancellation", "fn residual_pairs", "fn residual_stream_id", "fn residuals", "fn validate_runs", "type PopulationRuns", "type TargetResiduals"]
-sha256 = "1725bc2c577a3c37a60e3a2df61342c32900c66bd032a916a1c742d0ebf16b33"
+sha256 = "6c30c4af80156ac6dd9018721c80b016b2a305b160fa61bfad1203fbb6469fa8"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-attribution/src/mechanism_change/posterior.rs"
 items = ["const NIG_ALPHA0", "const NIG_KAPPA0", "fn mechanism_change_posterior", "fn mechanism_change_posterior_impl", "fn nig_log_marginal", "fn sample_mean", "fn serial_inflation", "fn serial_inflation_with_runs", "struct MechanismChangePosterior"]
-sha256 = "21ab8978b4158e7c1fd09d13aa5ca6acaff49c81671aacea2e21be27ecdec0ae"
+sha256 = "35a8e5b5be06231c536952279539c7ad182d0fcb67796dd0dca8f690253a5b32"
 
 [[method_review.artifacts]]
 role = "assertion"

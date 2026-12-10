@@ -39,7 +39,7 @@ record_sha256 = "10f212eb6ad740e90b653995f8e154eeddcfcd9634c0558d8cc8bc49e5d9b9b
 role = "implementation"
 path = "crates/antecedent-estimate/src/quantile_posterior.rs"
 items = ["const MAX_QUANTILE_POSTERIOR_DRAWS", "const MAX_UNRESOLVED_QUANTILE_SHARE", "const MIN_QUANTILE_POSTERIOR_DRAWS", "fn bin_counts", "fn cdf_mean", "fn draw_quantile", "fn randomized_quantile_posterior", "fn validate", "struct QuantilePosterior"]
-sha256 = "a59977ed19008f8cc32e00c1fa9cdab9008cf8431346dc7ce5b81138eed5e4bb"
+sha256 = "4142a9f676692404eaeb63e1f412657a054b863a9769e128055590a0118fbb64"
 
 [[method_review.artifacts]]
 role = "implementation"

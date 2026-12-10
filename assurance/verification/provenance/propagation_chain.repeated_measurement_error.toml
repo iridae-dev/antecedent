@@ -35,13 +35,13 @@ redistribution = "The reference script, its frozen output and the test are repos
 limitations = "The book chapters were not re-read in this review (nothing downloaded, no local copy), so the regression-calibration and variance-component statements rest on the record and the code comments. The reference is one study of 150 rows with mixed replicate counts of one to three, one covariate and a coarse replicate study of 20 units with sizes one to five; the classical additive error model with a linear outcome, a single error-prone regressor and error-free covariates is the only case, and non-Gaussian errors, heteroscedastic errors and non-linear outcome models are not exercised. The estimate-variance part of the covariance is compared at 1e-7 because the reference differentiates the corrected solve numerically. Coverage of the resulting intervals is not measured here and no interval is claimed. Calibration remains deferred."
 sources = ["https://doi.org/10.1002/9780470316856", "https://doi.org/10.1201/9781420010138", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["Within and between variance, n0, the intraclass correlation, the grand mean, the degrees of freedom, the variance of the within variance and the per-unit influence of a 20-unit unbalanced study (group sizes one to five, a single-replicate unit included) agree with the 60-digit reference to 1e-10 or better. No defect was found and no product code changed."]
-record_sha256 = "f3a50fd5d647c6758c978afbaf527424eb05c44557d2fce4f58064c7f5782cec"
+record_sha256 = "6decc5a47034f6315a41e9848b26bc394179314c0c36d330bd02d5e29978c4ee"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/measurement_error.rs"
 items = ["const MAX_MEASUREMENT_COVARIATES", "const MAX_MEASUREMENT_ROWS", "enum MeasurementErrorError", "fn accumulate", "fn finite_all", "fn from_external_replicates", "fn from_main_sample_replicates", "fn from_validation", "fn group_statistics", "fn implied_reliability", "fn known", "fn linear_functional", "fn matmul", "fn matvec", "fn replicate_variance_components", "fn solve", "fn standard_error", "fn transpose", "struct CorrectedLinear", "struct ErrorVariance", "struct LinearErrorData", "struct LinearMoments", "struct ValidationSummary", "struct VarianceComponents"]
-sha256 = "4cd2e5d71be4050314b2c1e362d65c83c5720125ac0c33649660a41b51bb504e"
+sha256 = "76288aac4f5b599b901a00b38ed5ed6ea0db224d7636d939b8f668e62968e836"
 
 [[method_review.artifacts]]
 role = "implementation"

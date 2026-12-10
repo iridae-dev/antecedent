@@ -33,10 +33,10 @@ record_sha256 = "5321fe6c83c94e1655fa5fef63f9ca16352d9518a4cf4164deb0d39929622b9
 role = "implementation"
 path = "crates/antecedent-estimate/src/calibration_coverage.rs"
 items = ["module"]
-sha256 = "d0ed15d3ee5669a2bf11e8d451d791f003605ad8b2eab4a63c5adb0cd6f6582e"
+sha256 = "105864924b22daed4e6559896b7555311639ee01dac6ca542e826fadfead142c"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/tests/common/static_dgp.rs"
 items = ["fn estimator_level_linear_columns"]
-sha256 = "690ffba94d6fbcda9d37f2ecbdd292487e616a4588c5979ccc914c5325357be6"
+sha256 = "c6943c7b647769a43af864664fcc98a98b7569589b5c898922f342b73e3b5e3e"

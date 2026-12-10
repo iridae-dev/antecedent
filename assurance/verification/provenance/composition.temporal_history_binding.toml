@@ -33,19 +33,19 @@ sha256 = "d1243a48fe695168e5a35b7ff1e82a7897138077570cb23882e0f9ffbf5a53d9"
 role = "implementation"
 path = "crates/antecedent/src/analysis/temporal_panel.rs"
 items = ["fn prepare", "fn period_grid", "fn longitudinal_binding", "fn longitudinal_binding_for", "fn baseline_before_first_decision"]
-sha256 = "e109eb81fe03176d82e521218bbd3893190f8ce64661c58d431fd168e17cb012"
+sha256 = "fca54a0a99df2c894bbd5a9bf0069876076e091d961cd4a680bca9b2dcda404f"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/contract/compile.rs"
 items = ["fn verify_temporal_panel_binding", "fn temporal_panel_refusal"]
-sha256 = "5ba29894547b969bc3a4b4dad27774218d31339b5fd78b560e1a1cc20225768b"
+sha256 = "acafae6d15a4f237945603f2f3d0b8f05254203b3f919091b0a6b77029f6a76a"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-io-core/src/identity/snapshot.rs"
 items = ["fn longitudinal_history_digest", "fn longitudinal_observation_digest", "fn temporal_observation_binding_matches", "fn temporal_survival_binding_matches", "fn temporal_sequential_binding_matches"]
-sha256 = "2e6e28fd4fad380422aa34040c10a45dcaf80283e6613457c635a58cdf05455c"
+sha256 = "ed4264955e6ff42c6191be99d15c94d0ff8cdf707c540b99a6fef029256a1449"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
@@ -57,4 +57,4 @@ sha256 = "d2d8582fc1898bd6980febc04efe3e203524e9b420a34182978ecf43ad1a5b95"
 role = "assertion"
 path = "crates/antecedent/tests/temporal_history_binding_exact.rs"
 items = ["fn retention_weighted_regime_value_equals_the_hand_value_and_refuses_altered_observation", "fn exact_cell_retention_recovers_the_known_truth_where_complete_cases_are_biased", "fn exact_cell_retention_interval_equals_the_hand_subject_score_interval"]
-sha256 = "2e3c8fa830347854e6c2a04fe9dd766912be2c18321d08024881bed8e4df464b"
+sha256 = "e9cfc56100636de23d445fd12bd4487fa6a6921a18bf2e3b74dae11b68567d43"

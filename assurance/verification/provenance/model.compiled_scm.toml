@@ -44,7 +44,7 @@ sha256 = "9309c686e894469a7f3bdc93a2f594423a5429b012acca31a299e076f88da848"
 role = "implementation"
 path = "crates/antecedent-model/src/compile.rs"
 items = ["enum MechanismSlot", "fn compile", "fn compile_shared", "fn gather_for", "fn get", "fn infer_noise_column", "fn log_prob_column", "fn n_parents", "fn new", "fn noise_inference_mode", "fn standard_normal_log_density", "fn supports_noise_inference", "fn vacant", "fn with_mechanisms", "struct CompiledCausalModel", "struct CompiledMechanismStore", "struct ModelOutputLayout", "struct ParentGatherPlan", "trait DynamicMechanism"]
-sha256 = "e5768a0da3daec61c4b94720752174530fce70f7d52ec9511e47cb10be56adee"
+sha256 = "556040e8976c3faa7e5a8ce70bde539ee37143cb211bc1aabfad521e1e054a67"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -56,13 +56,13 @@ sha256 = "e297430eaf5cc03272ae883a49833e8fb705220abdc7336ec2731cd190b367fe"
 role = "implementation"
 path = "crates/antecedent-model/src/sample.rs"
 items = ["enum NodeNoise", "fn admit_cells", "fn apply_shift", "fn count_param", "fn evaluate_node", "fn noise_kind_override", "fn noise_kind_slot", "fn positive", "fn refuse_cross_family_soft", "fn sample_stochastic", "fn sample_with_overlay", "fn sample_with_overlay_admitted", "fn sample_with_overlay_ctx", "fn sample_with_overlay_polled", "fn soft_discrete_slot", "fn soft_gp_slot", "fn soft_to_slot", "struct NodeEvaluation"]
-sha256 = "a9ff5c9ac722ab96e2b40ac31b587405a3f70ea4d815c2e78780bbf864810555"
+sha256 = "c9358af1049580918ee9d448f1fd95918d8be75943e198788ccbfcd62029d9e5"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/scm_replay_reference.rs"
 items = ["const TINY_SIGMA", "fn a_declared_activation_mask_is_refused_rather_than_ignored", "fn a_node_that_is_both_hard_set_and_shifted_is_refused", "fn ancestral_sampling_with_a_vanishing_noise_scale_follows_the_deterministic_part", "fn close", "fn compile", "fn compiled_evaluation_and_replay_match_the_structural_equations_exactly", "fn gathered", "fn node", "fn num", "fn overlay", "fn table"]
-sha256 = "8c3a8bff62f55c319548757dc693ac62cfba168581f7b9e2905e25cd93ed1fc1"
+sha256 = "2111953dd2fafb88050b172acd8ab6bd8a56270d2d92430e9a88b7e3d1b7737c"
 
 [[method_review.artifacts]]
 role = "reference"

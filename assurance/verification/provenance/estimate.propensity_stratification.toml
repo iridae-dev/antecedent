@@ -42,13 +42,13 @@ record_sha256 = "33c907a87174aa88c8a5160b7e45127a27ddcc5926873657fa56e8b24edb87d
 role = "implementation"
 path = "crates/antecedent-estimate/src/propensity/stratification.rs"
 items = ["fn assign_strata", "fn attach_bootstrap", "fn bootstrap_se", "fn checked_strata", "fn clusters", "fn default", "fn fit", "fn fit_point", "fn identified_covariates", "fn merge_sparse_strata", "fn new", "fn prepare", "fn regression_stratified_ate", "fn replicate_ate", "fn stratified_ate", "fn variance_of_mean", "fn with_n_strata", "fn with_overlap", "fn with_sampling_weights", "struct ArmCell", "struct PropensityStratification", "struct StratificationReplicate", "struct StratifiedResult"]
-sha256 = "349ffda493f9bbd1369c8e8435f68abe73549f743a5202e5a9b21122dd40b344"
+sha256 = "ce9f454d2bdc5c941ab9030e333a1ba00c6f00b0006178e7125ff4d5821f4c18"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/stratification_reference.rs"
 items = ["fn cases", "fn close", "fn floats", "fn pooled_effect_and_standard_error_match_the_reference"]
-sha256 = "52b32213f26b0e10031514d091955f3b92877aa60c7ad1fe810ab775e33651a6"
+sha256 = "44e9894f114a423b4ab3351bcd7dbb9b1d66d1a9c35f5f1902a377a51af6b6d1"
 
 [[method_review.artifacts]]
 role = "reference"

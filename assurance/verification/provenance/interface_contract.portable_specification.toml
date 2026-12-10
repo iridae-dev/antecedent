@@ -57,7 +57,7 @@ sha256 = "6c337d4a22ea3348deed3d76957291164f5f50d35330321c32e7ab8e3f3d1e54"
 role = "implementation"
 path = "crates/antecedent-io-core/src/interface_contract_artifact.rs"
 items = ["const ARTIFACT_KIND", "const INTERFACE_CONTRACT_ARTIFACT_FEATURE", "const INTERFACE_CONTRACT_ARTIFACT_TAG", "const INTERFACE_CONTRACT_ARTIFACT_VERSION", "const MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES", "const META_SECTION", "fn calibration_from_wire", "fn calibration_to_wire", "fn check", "fn compute_identity", "fn consumed_from_wire", "fn contract", "fn contract_from_wire_within", "fn contract_identity", "fn contract_to_wire", "fn decode_meta", "fn default", "fn encode_meta", "fn from_bytes", "fn from_bytes_within", "fn identity", "fn inspect", "fn is_strictly_increasing", "fn malformed", "fn meta_to_bytes", "fn operations_from_wire", "fn operations_to_wire", "fn produced_from_wire", "fn quantity_from_wire", "fn refusal", "fn refused", "fn reseal_identity", "fn seal", "fn strictly_increasing", "fn string_set", "fn support_from_wire", "fn support_to_wire", "fn to_bytes", "fn uncertainty_from_wire", "fn uncertainty_to_wire", "fn unsupported", "struct CalibrationWire", "struct ConsumedPortWire", "struct ContractWire", "struct EvidenceWire", "struct InterfaceContractArtifact", "struct InterfaceContractIntakeLimits", "struct InterfaceContractMeta", "struct ProducedPortWire", "struct SupportWire", "struct UncertaintyWire", "type Failure"]
-sha256 = "c57b7d4364be23da6a642921ed9ff7f9e752ef0a8151f5da7bff9831d3c3044b"
+sha256 = "2114a6b3d844a00901c4b64e0e8d6dfd27a48025ec0e1e240d24873bc1ba8a00"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -75,7 +75,7 @@ sha256 = "a007e0264a9db3c98d214cc121e779ae875118a9a6ebbeebeffec6a8ff3c5bfc"
 role = "assertion"
 path = "crates/antecedent/tests/specification_conformance.rs"
 items = ["const CB_KIND", "const CB_SECTION", "const EL_KIND", "const EL_SECTION", "const IC_KIND", "const IC_SECTION", "enum Step", "fn accepted", "fn add_field", "fn all_fixtures", "fn assemble", "fn at", "fn blake3_vectors", "fn bundle_parts", "fn committed_fixtures_regenerate_bit_for_bit", "fn composition_bundle_fixtures", "fn conformance_dir", "fn consumer_contract", "fn digest", "fn edit_section", "fn enum_of", "fn estimator_contract", "fn evidence_ledger_fixtures", "fn expected_files", "fn flip_edit", "fn flip_hex", "fn int_edit", "fn identified_set_bridge_contract", "fn interface_contract_fixtures", "fn json_of", "fn ledger_fixture", "fn load_schema", "fn model_identity", "fn mutations", "fn normalize", "fn parts", "fn pretty", "fn python", "fn quantity", "fn rejected", "fn run_consumer", "fn schema_vocabularies_equal_the_implementations", "fn section_value", "fn set", "fn set_int", "fn set_text", "fn spec_dir", "fn text_edit", "fn the_clean_room_consumer_accepts_and_rejects_the_committed_fixtures", "fn the_clean_room_consumer_agrees_with_the_implementation_on_every_distinct_identity", "fn the_clean_room_consumer_rejects_mutated_copies_of_every_accepted_fixture", "fn the_clean_room_consumers_vocabulary_tables_equal_the_implementations", "fn the_conformance_manifest_declares_the_specification_version", "fn try_at", "struct Fixture", "type Edit", "type Part"]
-sha256 = "dd5548d211572970284502dd8b2a9dbeef00dd8984d2577a00fc2656033559ec"
+sha256 = "5457b6f3c6525c3f001377f44280a3eb9d1110b10809d8abbcb9296484a6415d"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -2134,6 +2134,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "penalized_propensity.invalid_penalty",
     "penalized_propensity.scope",
     "penalized_propensity.selection_not_supported",
+    "period_refresh.summary_only",
     "planning.adaptive",
     "planning.allocation",
     "planning.allocation_ratio",
@@ -3272,6 +3273,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "switchback_posterior.carryover_unrestricted",
     "switchback_posterior.dependence_undeclared",
     "synthetic_control_panel.observed_window_option",
+    "temporal_admg_mediation.single_horizon_only",
     "temporal_class.no_evaluable_completion",
     "temporal_class.sequence_transfer_refused",
     "temporal_counterfactual.artifact_changed",
@@ -3307,6 +3309,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "temporal_interval.unknown_units",
     "temporal_interval.unsupported_history",
     "temporal_linear_prediction.reentry",
+    "temporal_observation.delayed_entry_unsupported",
     "temporal_pag_mediation.single_horizon_only",
     "temporal_panel.independent_histories_unsupported",
     "temporal_panel.longitudinal_baseline_not_prior",
@@ -5721,6 +5724,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("penalized_propensity.invalid_penalty", &["invalid_argument"]),
     ("penalized_propensity.scope", &["route_not_supported"]),
     ("penalized_propensity.selection_not_supported", &["selection_inference_not_supported"]),
+    ("period_refresh.summary_only", &["invalid_argument"]),
     ("planning.adaptive", &["adaptive_contract_incomplete", "route_not_supported"]),
     ("planning.allocation", &["invalid_argument"]),
     ("planning.allocation_ratio", &["invalid_argument"]),
@@ -6859,6 +6863,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("switchback_posterior.carryover_unrestricted", &["not_supported", "effect_not_identified"]),
     ("switchback_posterior.dependence_undeclared", &["not_supported", "sampling_dependence_unknown"]),
     ("synthetic_control_panel.observed_window_option", &["option_not_applicable"]),
+    ("temporal_admg_mediation.single_horizon_only", &["option_not_applicable"]),
     ("temporal_class.no_evaluable_completion", &["route_not_supported"]),
     ("temporal_class.sequence_transfer_refused", &["route_not_supported"]),
     ("temporal_counterfactual.artifact_changed", &["route_not_supported"]),
@@ -6894,6 +6899,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("temporal_interval.unknown_units", &["route_not_supported"]),
     ("temporal_interval.unsupported_history", &["route_not_supported"]),
     ("temporal_linear_prediction.reentry", &["public_builder_reentry"]),
+    ("temporal_observation.delayed_entry_unsupported", &["option_not_applicable"]),
     ("temporal_pag_mediation.single_horizon_only", &["route_not_supported"]),
     ("temporal_panel.independent_histories_unsupported", &["route_not_supported"]),
     ("temporal_panel.longitudinal_baseline_not_prior", &["invalid_argument"]),
@@ -12219,6 +12225,12 @@ pub mod penalized_propensity {
     pub const SELECTION_NOT_SUPPORTED: &str = "penalized_propensity.selection_not_supported";
 }
 
+/// Details in the `period_refresh` family.
+pub mod period_refresh {
+    /// Detail `period_refresh.summary_only`.
+    pub const SUMMARY_ONLY: &str = "period_refresh.summary_only";
+}
+
 /// Details in the `planning` family.
 pub mod planning {
     /// Detail `planning.adaptive`.
@@ -14791,6 +14803,12 @@ pub mod synthetic_control_panel {
     pub const OBSERVED_WINDOW_OPTION: &str = "synthetic_control_panel.observed_window_option";
 }
 
+/// Details in the `temporal_admg_mediation` family.
+pub mod temporal_admg_mediation {
+    /// Detail `temporal_admg_mediation.single_horizon_only`.
+    pub const SINGLE_HORIZON_ONLY: &str = "temporal_admg_mediation.single_horizon_only";
+}
+
 /// Details in the `temporal_class` family.
 pub mod temporal_class {
     /// Detail `temporal_class.no_evaluable_completion`.
@@ -14883,6 +14901,12 @@ pub mod temporal_interval {
 pub mod temporal_linear_prediction {
     /// Detail `temporal_linear_prediction.reentry`.
     pub const REENTRY: &str = "temporal_linear_prediction.reentry";
+}
+
+/// Details in the `temporal_observation` family.
+pub mod temporal_observation {
+    /// Detail `temporal_observation.delayed_entry_unsupported`.
+    pub const DELAYED_ENTRY_UNSUPPORTED: &str = "temporal_observation.delayed_entry_unsupported";
 }
 
 /// Details in the `temporal_pag_mediation` family.

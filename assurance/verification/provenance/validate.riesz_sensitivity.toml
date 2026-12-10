@@ -37,13 +37,13 @@ record_sha256 = "a38961426545d8937d945cc41593bc1a4bfaae0b9c32f0cc93e607d3ea94550
 role = "implementation"
 path = "crates/antecedent-validate/src/riesz.rs"
 items = ["fn default", "fn default_delta_grid", "fn new", "fn refute", "fn refute_with_propensity", "fn representer_and_ipw", "fn stable_outcome_sd", "struct Representer", "struct RieszSensitivity"]
-sha256 = "d5192507199fcea1d5f4151b2cb393b12a8111b0e3fae5e316d9acb7cd324143"
+sha256 = "94469c1f6bab401fd58f3b0c7ca815c2b38eb735b6ac2a048042694777cfd8cb"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-validate/tests/diagnostic_propensity_reference.rs"
 items = ["fn column", "fn continuous_treatment_support_counts_rows_with_both_doses_inside_the_residual_band", "fn estimate", "fn f", "fn near", "fn overlap_assessment_reports_unsupported_ess_mass_and_judges_range_and_ess", "fn overlap_rule_retains_the_mass_inside_the_declared_band", "fn reference", "fn riesz_tips_at_the_first_grid_delta_whose_worst_case_bias_reaches_the_estimate", "fn study"]
-sha256 = "d4db74c2200ce294275c75d2c88f3e43deb57ddddf8c8600d158ebaf9ca4d464"
+sha256 = "93a917742e115cca9ce252c1de434453cfb1503cb701c9a7023b4e8212b446a6"
 
 [[method_review.artifacts]]
 role = "reference"

@@ -42,13 +42,13 @@ record_sha256 = "65dd832ea8201e18d51b50ea853710094ae1b183770d0658653e6001dfc52f6
 role = "implementation"
 path = "crates/antecedent-discovery/src/structure_mcmc.rs"
 items = ["const DEFAULT_PAIR_MOVE_PROBABILITY", "const PAIR_MOVE_MAX_SETS", "fn build", "fn candidate_directed_list", "fn default", "fn is_empty", "fn new", "fn run", "fn schedule", "fn with_diagnostics_gate", "fn with_schedule", "struct ParentSetCatalog", "struct StructureMcmc", "struct StructureWalker"]
-sha256 = "7bf34d1e555c6f4fb6df148354f32cf8e7af5749319426b661cfcf1c9d546075"
+sha256 = "fb3ad4013a16a11f68b8572eb5121280773c0f2f12008d39e96a9d801a471abd"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-discovery/tests/exact_marginals_reference.rs"
 items = ["fn dynamic_programme_matches_brute_force_enumeration_of_every_dag", "fn link", "fn order_and_structure_samplers_match_the_enumerated_marginals_under_priors_and_constraints", "fn problems", "struct Problem"]
-sha256 = "2a2679b69ade0650702ac3cb42a6295f4e1cd7d79e8e0142a003d636be62c621"
+sha256 = "2a7bd60db776e046f627b85df2c83c50e18ff6e99083d701b132d1508b13ae68"
 
 [[method_review.artifacts]]
 role = "reference"

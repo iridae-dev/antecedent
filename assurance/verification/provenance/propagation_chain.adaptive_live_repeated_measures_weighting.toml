@@ -30,7 +30,7 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Hadad et al. (2021) was not retrieved (nothing downloaded, no local copy); the check is of the code against the definition of the estimator, not a reading of the paper, and the reduction of a subject to its mean is the implementer's design choice. The reference (60 digits, decimal) starts from raw measurements: five designs of 6 to 12 subjects with 1 to 400 measurements each, two and three arms, arm-mean and contrast estimands, uniform and variance-stabilizing weights, assignment probabilities down to 1/1024 and a prior mean of 1000 against data of order 1, one subject carrying 98.8% of the weight; estimate, plug-in variance, effective units and largest share agree to 1e-10 relative. A constant multiplier is shown to change nothing and a multiplier of ones to equal the unweighted route exactly. The positivity-floor, probability-row and overflow refusals belong to the weighting kernel review. No coverage is measured here: the variance is reported uncalibrated and this review makes no interval claim."
 sources = ["https://docs.python.org/3/library/fractions.html", "https://docs.python.org/3/library/decimal.html", "https://doi.org/10.1073/pnas.2014602118"]
 findings_resolved = ["No defect found: the subject-mean reduction with a measurement-count multiplier agrees with the definition evaluated from raw measurements, and the multiplier identities hold exactly."]
-record_sha256 = "f32e5bbc47e009212002ac9825e5563582698e6bb63e23bedc6d6af796d64fbb"
+record_sha256 = "29a2bcf9fd62c4bda885c744558dbd08a3f17f855927a914c29138532796aa24"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -48,7 +48,7 @@ sha256 = "8e38dfe6b11493300769f27071d948806912ec5c51c57220eefc09b5b5a9b332"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/adaptive_repeated_measures_weighting_reference.rs"
 items = ["fn close", "fn frac", "fn reference", "fn subject_scores_weighted_by_measurement_count_match_the_definition"]
-sha256 = "825cfc83ac73ffbb4a9f2a22cbbdd7a49360e048d548b9324100901886d08c21"
+sha256 = "70c9c55a921644991328ae411d71a9effa1f9ec3e5d2fd6adc3b7ea80fa6a7ff"
 
 [[method_review.artifacts]]
 role = "reference"

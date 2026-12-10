@@ -35,7 +35,7 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "No primary paper is claimed: the record's papers list is empty by judgment (delta method, law of total variance and moments under a joint law are textbook identities). Nine paired-column cases agree with exact Fractions on dyadic inputs at 1e-12 relative (1 to 64 rows; offsets of 2^30 and 2^25 where a one-pass variance would lose every digit; constant, identical and perfectly anti-correlated columns), and seven correlation ranges agree (positive, negative and zero weights; a zero standard deviation; ranges touching -1 and 1; means of 2^20; a range 1/1024 wide); the refusals of a single or reversed correlation, a range outside [-1, 1], a negative or non-finite moment, and of empty, unequal or non-finite columns are executed. The range is not intersected with the correlations the marginals can attain (the module states this), so a declared range wider than the attainable one is returned as declared. The nonlinear, mixture and envelope routes are not reviewed here. The composition-dispatch contract is checked by its own inline and facade tests, which this record lists, not by a frozen reference."
 sources = ["https://docs.python.org/3/library/fractions.html", "https://docs.python.org/3/library/decimal.html"]
 findings_resolved = ["No defect found: paired moments and the endpoint ranges agree with exact rational values, including at offsets where cancellation would destroy a one-pass formula."]
-record_sha256 = "45bc1a6c206445513be82335c7c495bf12efd6937a912d95375eb4534c8efb58"
+record_sha256 = "d3b993fde681489b7a151edfa88f2ada0025e900da921af0a9b9c5adbe8c3a17"
 
 [[method_review.artifacts]]
 role = "implementation"

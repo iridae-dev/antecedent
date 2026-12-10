@@ -47,7 +47,7 @@ sha256 = "b28442615a8fdaefd6f7fdb9163b55358325df412c0249c46c6029c18c79f2f5"
 role = "implementation"
 path = "crates/antecedent-prob/src/likelihood_terms.rs"
 items = ["module"]
-sha256 = "b7804944a908db663e669a82248e3242ba32503c6b463fcfcf1d0bc91d2d9280"
+sha256 = "f2a247c633bdac99d6df0c4bbed732fd3c6a2f2d935e6c872e5345d3eb6917a6"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -59,7 +59,7 @@ sha256 = "db54f0b3632d525bdddf1ae8de8d45b0ecb55b488a1f98cd65baee3c8e2d9133"
 role = "implementation"
 path = "crates/antecedent-kernels/src/special.rs"
 items = ["module"]
-sha256 = "c7d8d437ff37891a6438fa250f17dc8feb2081c0be66d55439188106c92259c0"
+sha256 = "001b674d86b3a6b5f745a3b74f56afa4a684aaada215d9e1fa8de4dedcf994d7"
 
 [[method_review.artifacts]]
 role = "assertion"
@@ -75,4 +75,4 @@ sha256 = "7887eb3d5124fee4717a055558eb07b800dbcd1fe9970aaec3aa3390db17902d"
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/bayesian/laplace_glm/expected.json"
-sha256 = "c1ce3be5fcd759295ad5726542d3b7c4713404583d0912666aead59e4b2ef15e"
+sha256 = "5fae38343cf36bd0f2905e1e04e4adc39b7490d8e0c65b5ff7399db81560a674"

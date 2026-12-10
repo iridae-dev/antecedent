@@ -61,13 +61,13 @@ kind = "wrapper"
 rationale = "Portable composed-result container: a typed directed graph of embedded or referenced nodes whose edges carry the Merkle digest of the upstream node. Each node is decoded by the verifier registered for its artifact kind: a standard verifier, or for the host-replayed fit, predictive chain-decision and sequential reliability kinds, a verifier the composition facade registers with its execution context. from_bytes rebuilds a bundle from its container and refuses it unless the recomputed edges equal the stored edges and the recomputed identity equals both the stored identity and the independently retained one. Cancellation and execution or admission budget refusals are reported at their own stages."
 no_independent_algorithm = "Graph construction, digest recomputation and cross-edge fact comparison only; no estimator, interval or density appears in the module."
 covered_by = ["propagation_chain.composition_verifiers", "composition.provenance", "propagation_chain.composition_multi_source"]
-record_sha256 = "d50135c8a885de2c16f37bf83f7071d6df68108883323f53239300b0cde276d6"
+record_sha256 = "5f0920abfc75e7439f81f7b4ac39c9e41b0c6db1d96791a4598ebb8c6e53a3aa"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/composition_bundle.rs"
 items = ["const BINDING_FACTS", "const BODY_SECTION", "const BUNDLE_KIND", "const BUNDLE_VERSION", "const FACT_EVIDENCE_DIGEST", "const FACT_LAW", "const FACT_QUANTITY_DIGEST", "const FACT_REQUEST", "const FACT_REQUIRES_LAW", "const FACT_SNAPSHOT", "const LAW_JOINT", "const LAW_MEAN_ONLY", "enum BundleError", "enum BundleStage", "enum ClaimLabel", "enum NodeStatus", "fn adjacency", "fn all_verified", "fn as_str", "fn body", "fn bundle_identity", "fn chain_digest", "fn chain_refusal", "fn check_producer", "fn claim_label", "fn code", "fn consume", "fn decode", "fn derive", "fn detail", "fn edges", "fn embedded_section", "fn evaluate", "fn failed", "fn find_conflict", "fn from", "fn from_bytes", "fn graph_error", "fn identity", "fn is_failed", "fn ledger_parent_checked", "fn new", "fn node", "fn node_digest", "fn node_from_wire", "fn node_to_wire", "fn nodes", "fn refused", "fn register", "fn require_verified", "fn resolve_reference", "fn stage", "fn to_bytes", "fn to_refusal", "fn topological", "fn validate_nodes", "fn value", "fn verify_embedded", "fn with_data", "fn with_provider", "struct BodyWire", "struct BundleConsumer", "struct CompositionBundle", "struct ConsumedBundle", "struct ConsumedNode", "struct Decoded", "struct Derived", "struct EdgeWire", "struct NodeFailure", "struct NodeState", "struct NodeWire", "struct SuppliedData", "struct SuppliedProvider", "struct SuppliedSources", "struct UpstreamNode", "struct VerifiedNode", "trait NodeVerifier", "type Adjacency"]
-sha256 = "ad36d8b560d1690b668a318589e1386f4a6de5402bbe5a227df6791fe36d949e"
+sha256 = "07c724b766d3c963a93330d14db8f3a5e5f085d2b388b6f6238e27d6af78e452"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -85,7 +85,7 @@ sha256 = "874a8b9cb5102d6703e6d88508e1c38fd994e2fc4c0e4ffe3094d4999cd12c70"
 role = "implementation"
 path = "crates/antecedent/src/analysis/composition_cohort_decision.rs"
 items = ["fn admit_transport_bundle", "fn compile_affine_decision_bundle", "fn compile_counterfactual_transport_decision_bundle_recomputation", "fn consume_portable_affine_decision_bundle", "fn consume_portable_counterfactual_transport_decision_bundle_recomputation", "fn direct_parent", "fn execute", "fn export_portable", "fn transport_intake"]
-sha256 = "0439bddc2d30a0914ce4b259b38f51997151f1b61c17fad6de22223d287f6b25"
+sha256 = "d314ad4c5bdeccc80fba4663cdc3d2fd06d7a6c32da065ed1ac31bc350a6a616"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -97,4 +97,4 @@ sha256 = "fba7d7111e5790e6ba7d60aea6cff589413847785dbd2bf8ed6cd59346cdf41e"
 role = "assertion"
 path = "python/tests/test_counterfactual_transport_compiled_bundle.py"
 items = ["fn test_transport_bundle_compiles_and_replays_affine_decision"]
-sha256 = "ed364cb06470fdcb890aca1615730e6e457c9679e2cae6966356519354a91613"
+sha256 = "75b93eddedf38f4f77ca502bbda29f4dc9aac9391468847b4e77936cadcfa25f"

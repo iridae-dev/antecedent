@@ -31,13 +31,13 @@ redistribution = "The reference script and frozen output are repository-authored
 limitations = "The Aitken paper and the Borenstein et al. book were not retrieved (nothing downloaded, no local copy); the check is of the code against the generalized least squares definition. The comparison covers seven covariances: two and three studies with cross-covariance, equicorrelated k = 3 to 6 at correlations 0.95, 0.999, -0.2 and 0.5, and a diagonal covariance spanning sixteen orders of magnitude with estimates offset by 1e6, at 1e-9 relative (1e-7 for the widest). It does not examine covariances with more than a few dozen studies, ill-conditioned dense matrices beyond correlation 0.999, or how the covariance was obtained."
 sources = ["https://doi.org/10.1017/S0370164600014346", "https://doi.org/10.1002/9780470743386", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["Defect fixed: fixed_effect_gls refused a covariance as singular when the ratio of its largest to smallest eigenvalue was below 1e-10, which for independent studies is the ratio of their variances, so studies with variances 1e-8 and 1e8 were refused as 'perfectly correlated'. Singularity is now judged on the covariance scaled to a unit diagonal (collinear studies are still refused at every scale).", "The pooled estimate, variance, weights (negative under strong positive correlation, as expected) and generalized Q agree with the explicit solve on every covariance."]
-record_sha256 = "21272d18f528298a252d6a1ca70cbacf34b538f8171f5708ef1360ce66b5d203"
+record_sha256 = "4a8a89f71d3ba369f285f1894cd28a851d8e559a5119340868ffce54e17c42e8"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/synthesis.rs"
 items = ["const MAX_JACOBI_SWEEPS", "const MAX_STUDIES", "const MAX_TAU_SUPPORT", "const PRIOR_SUM_TOLERANCE", "const PSD_RELATIVE_TOLERANCE", "const REML_BISECTIONS", "const REML_BRACKET_DOUBLINGS", "const SYMMETRY_RELATIVE_TOLERANCE", "enum BetweenStudyMethod", "enum MeanPrior", "enum SynthesisError", "fn check_covariance", "fn check_equicorrelated_inputs", "fn check_summaries", "fn conditional_on_tau", "fn denominator", "fn equicorrelated_gls", "fn estimate", "fn finite_extremes", "fn fixed_effect_gls", "fn fixed_effect_inverse_variance", "fn hierarchical_normal_borrowing", "fn new", "fn pooled_dependence_envelope", "fn random_effects_at", "fn random_effects_dersimonian_laird", "fn random_effects_reml", "fn reml_score", "fn scaled_eigenvalue_extremes", "fn symmetric_eigenvalues", "fn validate", "fn variance", "fn variance_stationary_points", "struct ConditionalPosterior", "struct CovarianceCheck", "struct DependenceEnvelope", "struct EquicorrelationTerms", "struct HierarchicalPosterior", "struct PooledEstimate", "struct RandomEffectsEstimate", "struct TauPrior", "type EnvelopeExtremes"]
-sha256 = "8f7b682c011c85858a04db909bd0c975788c2aab6bd6472018c59938cf8e9727"
+sha256 = "ad869866792567214bdf225204dd69c4d7d259569beb774f50b9f10995d0238b"
 
 [[method_review.artifacts]]
 role = "assertion"

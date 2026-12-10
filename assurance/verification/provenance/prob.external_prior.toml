@@ -42,7 +42,7 @@ record_sha256 = "961fae25330a98d991eb143573b0202a5e6a6fdceff40460f7fd42524f442a4
 role = "implementation"
 path = "crates/antecedent-prob/src/external_prior.rs"
 items = ["enum CoordinateMapping", "fn compose_dense", "fn compose_external_priors", "fn compose_external_priors_with_alphas", "fn compose_mixture", "fn compose_power_add", "fn composition_assumption", "fn dense_scale", "fn effective_ess_per_source", "fn kish_weights_for_composition", "fn new", "fn power", "fn power_composed_ess", "fn power_mixture", "fn rename_coordinates", "fn select_coordinates_by_name", "fn validate", "fn validate_mixture_weights", "fn with_coefficient_names", "struct ComposedPrior", "struct ExternalPriorSource", "struct ExternalPriorWeight", "struct NamedCoordinateSelection"]
-sha256 = "7fc6461ee5129bdc07d96721714121fc88e5824f84338de17546f991c9b34cb2"
+sha256 = "0bf6e2b16feabdd67e6df156d310867d65b2a35f2dddaf94f26e48b6857c076d"
 
 [[method_review.artifacts]]
 role = "assertion"

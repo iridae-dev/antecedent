@@ -48,7 +48,7 @@ sha256 = "ee9b8f3a2ba2e42748c8683c66e057c3802e7badfda64e65db1baa69e63d7e32"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/joint_if_reference.rs"
 items = ["fn an_atom_with_zero_weight_is_not_mixed_even_when_its_scores_are_not_finite", "fn cases", "fn close", "fn floats", "fn invalid_declarations_are_refused_not_ignored", "fn means_and_joint_covariance_match_the_exact_rational_reference", "fn the_mixture_column_and_its_standard_error_match_the_exact_reference", "fn tolerance"]
-sha256 = "6daf95428b14abbe01b45e028440b82ec438ec09dda8ac3dc6edb5ad14ee5848"
+sha256 = "8dd6889e2f12378f07744c6be8b1b0db0c8669fe82fc798d0eca54fdbc956fed"
 
 [[method_review.artifacts]]
 role = "reference"

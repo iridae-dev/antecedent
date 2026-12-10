@@ -63,7 +63,7 @@ sha256 = "759d1b9b0afda05c951239d1a6ea7664587fc3e6e3ac5f6860fd12163f4558e1"
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
 items = ["fn expected_max_affine", "fn for_supplied_posteriors", "fn name", "fn noise_variance", "fn prior_expected_utility", "fn supplied_posterior_value", "struct ConstrainedBelief"]
-sha256 = "8f1aed879f3bd17b724cac70cf0a1c63d955745e7fb21eb8ba45ce20159422e4"
+sha256 = "55e90f40c8ced3ba0718fca3c7bfffa1c3946ad9e0418edb060a1d9ad4eb25d6"
 
 [[method_review.artifacts]]
 role = "assertion"

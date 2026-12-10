@@ -45,4 +45,4 @@ sha256 = "33bcb1638b68bc01517211f5e6fc26b2e2390100c3f52eedb9557828c2d6eddc"
 role = "assertion"
 path = "crates/antecedent-validate/src/evalue_oracle_tests.rs"
 items = ["fn evalue_inverts_the_confounding_bound_and_is_its_smallest_equal_strength_root", "fn standardized_difference_conversion_is_finite_then_infinite_never_nan"]
-sha256 = "ab60db20790ea801472006b3c51bf8a86a2405350aae914b8c8294580714d288"
+sha256 = "cffd6ab9f336f489e752fd48125ca14b500d4f799338bd1566038ade371c0ade"

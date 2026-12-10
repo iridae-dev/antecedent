@@ -28,13 +28,13 @@ record_sha256 = "9ba1da0824bd1aa864980fff849307a8ddcab8ad16340e14eae5e22a04adf8c
 role = "implementation"
 path = "crates/antecedent/src/analysis/joint_participant_inference.rs"
 items = ["module"]
-sha256 = "ea5d8ab0635444528653ab41246700d223b63b4ac826c665c7d1fd3579c8d111"
+sha256 = "09397922ad6bd08a1fdb98007006431e7990dc8a68ab29c1a3925e92beed05e8"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_joint_participant_inference.py"
 items = ["fn test_overlapping_sources_compose_through_one_joint_term_per_participant", "fn test_hierarchical_groups_integrate_group_parameters_exactly", "fn test_unidentified_inconsistent_and_unsupported_evidence_is_refused"]
-sha256 = "da8def267e44828c6a38ccb2014985dbd43b623c337c02383e131dfe24ff5b8e"
+sha256 = "ad794c5c35ec572ef9045d02f01c8e3ad6c09b6a10bef45aa2a31b6f5ce3f769"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

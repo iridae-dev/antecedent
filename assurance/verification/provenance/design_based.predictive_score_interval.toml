@@ -28,13 +28,13 @@ redistribution = "The reference script, its frozen output and the test are repos
 limitations = "The primary sources were not re-read in this review (nothing downloaded, no local copy), so the statements of the PIT, the non-randomized PIT of discrete laws and the HAC construction rest on the record and the code comments. The reference is one 60-case Gaussian study (an outlier included), a 60-case Bernoulli study, a 40-case finite law and a 40-case ensemble of seven coarse draws with ties, and boundaries at decimal edges are avoided on purpose (a PIT or forecast probability exactly on a bin edge is decided by floating-point rounding in either direction and is not a defect); Student-t critical values are computed by the reference from the incomplete beta function and compared with the library's student_t_ppf at 1e-7. No claim of calibration or coverage is made: every diagnostic is labelled not measured and the intervals are constructed without a coverage record and carry a calibration slot that states whether one measured them (that resolution is exercised by the facade tests)."
 sources = ["https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["For a mean CRPS and a CRPS difference of two Gaussian predictors over 60 cases, at levels 0.9 and 0.5, the mean, standard error, degrees of freedom and interval ends under iid dependence, serial dependence with lag 3 (a shuffled time index) and twelve clusters (labels assigned out of case order) agree with the reference to 1e-9 on the standard error and 1e-7 on the ends. No defect was found in the interval construction and no product code changed for this record."]
-record_sha256 = "da0f90c4cd2864c76f15af0e0c6c58c4a8599c625637fd0d20f4914bbeb98fce"
+record_sha256 = "41f69395d17b0e68d32e7a37afcde357ecd01293c94aa74497629ff9cfb5fc33"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-validate/src/predictive_assessment/interval.rs"
 items = ["const SCORE_INTERVAL_ASSUMPTIONS", "const SCORE_INTERVAL_MAX_LEVEL", "const SCORE_INTERVAL_MIN_LEVEL", "const SCORE_INTERVAL_QUERY", "fn construct_expected_score_interval", "fn expected_score_interval", "fn interval_law_family", "fn interval_overlap_label", "fn interval_request_invalid", "fn score_interval_basis", "fn score_interval_construction", "struct ConstructedInterval", "struct IntervalFacts", "struct ScoreInterval", "struct ScoreIntervalQuery"]
-sha256 = "08f4eef4876ce7de3eb1bb89eb128a96285fbd5755f2c62eb876bf1bed828e93"
+sha256 = "ef8a74262f9f2e9b1a509b1dcd713f628306943676f78f742053fa48c0ec690e"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -46,7 +46,7 @@ sha256 = "1acb9b5f2663b598127d9d015510340c1879c8e2ae9879f6b2fdd09fe0a5d15f"
 role = "assertion"
 path = "crates/antecedent-validate/tests/predictive_assessment_reference.rs"
 items = ["fn a_two_point_finite_law_has_the_interval_of_the_bernoulli_law", "fn bernoulli_diagnostics_include_the_rounding_boundary_of_the_central_interval", "fn check_coverage", "fn check_pit", "fn close", "fn finite_and_ensemble_diagnostics_equal_the_definitions", "fn gaussian_diagnostics_equal_the_definitions", "fn key", "fn predictor", "fn reference", "fn score_intervals_are_the_student_t_intervals_of_the_declared_dependence", "fn spec", "fn target", "fn vec_of"]
-sha256 = "b18a88a970e49ad2048433fa6fca7395e091e59148c4b99afafcf3c5fbc9ab82"
+sha256 = "0e24106b91de5ae51acf4622e8f038a1f7fc83de8ac52b9ff478c88bc8385744"
 
 [[method_review.artifacts]]
 role = "reference"

@@ -42,7 +42,7 @@ record_sha256 = "b75b085c06f72eac3ec8cbf2d417c2deb0cb7d2f152280f7f3e37b44a885164
 role = "implementation"
 path = "crates/antecedent-discovery/src/exact_marginals.rs"
 items = ["const EXACT_MARGINAL_WORK_BUDGET", "fn admit_exact_marginals", "fn exact_dag_marginals", "fn exact_marginal_work", "fn fold_subsets", "fn log_add", "fn marginal_table_bytes", "fn marginals_from_factors", "fn scaled_total", "struct ExactDagMarginals"]
-sha256 = "e26ec57cd59d6223e3d3e32f60d4342390d14194e28d035d0f1e81be440c2c9c"
+sha256 = "a314b1d753d2004a619380682b9daf086b90a1c52e8bb994cb8a6e4ca80b864b"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -54,7 +54,7 @@ sha256 = "ea589171ef2063a5f95fe1a003a8d442cc76c4e32de9397aeb15fe0a1923382f"
 role = "assertion"
 path = "crates/antecedent-discovery/tests/exact_marginals_reference.rs"
 items = ["fn dynamic_programme_matches_brute_force_enumeration_of_every_dag", "fn link", "fn order_and_structure_samplers_match_the_enumerated_marginals_under_priors_and_constraints", "fn problems", "struct Problem"]
-sha256 = "2a2679b69ade0650702ac3cb42a6295f4e1cd7d79e8e0142a003d636be62c621"
+sha256 = "2a7bd60db776e046f627b85df2c83c50e18ff6e99083d701b132d1508b13ae68"
 
 [[method_review.artifacts]]
 role = "reference"
@@ -76,4 +76,4 @@ sha256 = "d7041156dd42c95e3462aa2ba98603e7206b98b5f036d5d1ff21a4619c3759bb"
 role = "assertion"
 path = "crates/antecedent-discovery/tests/edge_prior_reference.rs"
 items = ["fn per_edge_marginals_equal_brute_force_enumeration_over_all_dags", "fn soft_tier_penalty_is_the_hand_computed_posterior_ratio", "fn hard_tiers_win_over_soft_tiers", "fn reweighted_marginals", "fn enumerated", "fn listed_edges", "fn edge_prior_probability", "fn against_order"]
-sha256 = "2671502d5f4ecdc8ebf91d4673cd9e07e51175e5f1244ee2959dc8a5d3e9c563"
+sha256 = "01f26d0ef70e2c97f3aed8e165d24cd483d2c3013a2949135bf704b262605abb"

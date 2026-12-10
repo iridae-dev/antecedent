@@ -45,7 +45,7 @@ record_sha256 = "5ca084a52f7b979c1912cee2c5c9a9fb76f26a886cf53367b55ecbf9e088df8
 role = "implementation"
 path = "crates/antecedent-prob/src/conjugate.rs"
 items = ["fn check_preprocess_cancelled", "fn draw_mvn_known_sigma", "fn draw_nig", "fn ensure_conjugate_gram", "fn fit", "fn fit_conjugate_gaussian", "fn fit_conjugate_gaussian_resolved", "fn fit_with_absolute_scale_resolved", "fn inverse", "fn ols_residual_variance", "fn posterior_known_sigma2", "fn posterior_nig", "fn residual_ss_from_design", "fn residual_ss_from_moments", "fn solve_posterior_mean", "struct NigMoments", "struct NigPosterior", "struct ScaledSolve"]
-sha256 = "636803f0edcb36083b9864041b4cdd9a4af19f54705a091368ae8679d9da32b8"
+sha256 = "440a04d7dec66e691ae2a55fa8e4b36ea2a6b8b4cf51d091454ef5998b9b721b"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -57,7 +57,7 @@ sha256 = "db54f0b3632d525bdddf1ae8de8d45b0ecb55b488a1f98cd65baee3c8e2d9133"
 role = "implementation"
 path = "crates/antecedent-prob/src/likelihood_terms.rs"
 items = ["module"]
-sha256 = "b7804944a908db663e669a82248e3242ba32503c6b463fcfcf1d0bc91d2d9280"
+sha256 = "f2a247c633bdac99d6df0c4bbed732fd3c6a2f2d935e6c872e5345d3eb6917a6"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -80,4 +80,4 @@ sha256 = "2341fc2fb5f7d353a116d05ab4985623ec991ebb8c04588868053f4de6d0eb90"
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/bayesian/conjugate_gaussian/expected.json"
-sha256 = "514cc895bcf5601de576b88ca785c804c58323c531bc194937ef3cedd46c03ee"
+sha256 = "66300a24e8190337ee81359e2c15eb034edde81418ce52adfa323569c3992df6"

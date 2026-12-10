@@ -40,4 +40,4 @@ sha256 = "84159f6646e073e09a5a581db860b61efd3f3d906a57ecc202a01d6920fb868c"
 role = "assertion"
 path = "crates/antecedent/tests/source_projection.rs"
 items = ["fn contract", "fn pin", "fn prepared", "fn project", "fn source", "fn source_projection_original_native_mean_and_affine_utility_match_independent_truth"]
-sha256 = "aba2947160b11957855bd895a6a31f9f798f1edd97b9b6019dbd2429ad4ad41b"
+sha256 = "8eceab29ed9ecd695c72397a33631cf6a061060634f5a520aa7049740968b379"

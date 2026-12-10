@@ -61,7 +61,7 @@ record_sha256 = "5b08d0629465647cdf17ef0543ceaf1fb99571a744fa1d69d5287709cbe0702
 role = "implementation"
 path = "crates/antecedent-estimate/src/bayesian_synthetic_control.rs"
 items = ["const CHAINS", "const CHAIN_SEED_STRIDE", "const MAX_RHAT", "const MAX_TRANSFER", "const MIN_BULK_ESS", "const PATH_SEED_STRIDE", "const STEP_SCALES", "const THIN", "fn assemble", "fn below", "fn effect_draw", "fn fit_bayesian_synthetic_control", "fn new", "fn parse_panel", "fn period_paths", "fn power", "fn residuals", "fn run_chain", "fn transfer_step", "fn transfer_units", "fn validate", "fn whitened_ss", "struct BayesianSyntheticControlEstimate", "struct BayesianSyntheticControlSpec", "struct ChainDraws", "struct ChainState", "struct ScPanel"]
-sha256 = "d3d1369f8e427376696f8a5cc7690b9af7bc45a712d393ba88103cbc60ef8fec"
+sha256 = "6ad9c97f6e8bf6ba26d37ef70dfa4a7ba6238ae22edd025d011fd91ad2cd9679"
 
 [[method_review.artifacts]]
 role = "assertion"

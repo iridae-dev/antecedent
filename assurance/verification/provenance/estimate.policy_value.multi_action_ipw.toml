@@ -50,7 +50,7 @@ sha256 = "39d1aeb44ea155f9b0ba0ddb860497a73ebdff24a329f5a05efafc58fbbafc24"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/policy_value_reference.rs"
 items = ["fn binary_scores_standard_errors_and_point_values_match_the_exact_scores", "fn bools", "fn cases", "fn close", "fn finite_class_regret_interval_matches_the_exact_bonferroni_contrasts", "fn floats", "fn idx", "fn multi_action_scores_point_values_and_stratum_effects_match_the_exact_scores", "fn multi_inputs", "fn uplift_bins_match_the_exact_scores_and_a_singleton_bin_is_handled_as_documented"]
-sha256 = "f09711ea9d9c6e9362ca7828084847f89a9b63caee64f5fcf0e1fb8540aa7d7c"
+sha256 = "62ae0ddf2c2ed3ec33f1c8602377b67d751fe63341694658fb4f7d1172160de6"
 
 [[method_review.artifacts]]
 role = "reference"

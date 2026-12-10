@@ -40,13 +40,13 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Five cases at 50 digits: a mild intercept shift (p about 0.31), the smallest admissible samples (5 rows each), two parents offset by 10000 with a large shift (p below 1e-200), a scale-only difference, and identical samples (statistic 0, p = 1). Parameters and covariances are asserted to 1e-9 relative, the statistic to 1e-8 and the p-value to 1e-6, the rejection decision at 0.05 and either side of the p-value, and the refusal of a target not on the source design. Only the Gaussian family with a linear mean and the Wald step are reviewed; the other families, the Monte Carlo contrast and its delta-method uncertainty remain covered only by the conformance fixture and unit tests named in the record, so this record is a bounded review of its Gaussian and Wald part and not of the whole route. Coverage and power of the invariance test are not measured."
 sources = ["External Validity: From Do-Calculus to Transportability Across Populations (Pearl and Bareinboim, 2014), https://doi.org/10.1214/14-STS486, cited and not retrieved"]
 findings_resolved = ["No defect found in the reviewed part: Gaussian fits, the Wald statistic and its chi-square tail match the 50-digit reference, including offset covariates and identical samples."]
-record_sha256 = "764f25d35b3b7a6042df11875c623a903ef8375a75e41eca77c7178cb2c88197"
+record_sha256 = "d22b2d574b1ceda9b9c9bd5225081554d4c364f6f3b2dd0a9c1ea49027830d92"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/typed_mechanism_transport.rs"
 items = ["const DETAIL_DESIGN_NOT_SHARED", "const DETAIL_TARGET_SPEC_DIFFERS", "const MAX_EXPRESSION_PARAMETERS", "const MAX_POLYNOMIAL_DEGREE", "const MAX_TYPED_PARENTS", "enum MeanSpec", "enum ResponseFamily", "enum TypedFitError", "fn as_str", "fn context", "fn covariance", "fn eta_with", "fn invariance_check", "fn logistic", "fn n_obs", "fn parameters", "fn polynomial_features", "fn polynomial_width", "fn provenance", "fn scale_dim", "fn scaling", "fn single", "fn softplus", "fn spec", "fn standardize", "fn variable", "struct FittedMechanism", "struct InvarianceCheck", "struct MechanismSpec"]
-sha256 = "575c559940667dce7aa9960adbb247442485578c306e717c2dcc268b6ff80418"
+sha256 = "f8673c48e0adf0bcfe0bdb807de8911055cdcb310622eb3ab90f0bf57d5a6453"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -58,7 +58,7 @@ sha256 = "36c369029506c740a82b7f7956141bcfdfefba0b18141910c74631629ba0a02e"
 role = "implementation"
 path = "crates/antecedent-model/src/typed_mechanism_transport/fitting.rs"
 items = ["enum Link", "fn check_support", "fn column", "fn eta", "fn fit_heteroscedastic", "fn fit_mean", "fn fit_mechanism", "fn fit_mechanism_polled", "fn jacobian", "fn matvec", "fn mean", "fn new", "fn objective", "fn refit_in_target", "fn refit_in_target_polled", "fn score_and_weight", "fn validate_spec", "struct MeanProblem"]
-sha256 = "8b23c8ef0030c83279250de8f2f23cafe2a155b2a52a7fa3118e31774238e063"
+sha256 = "ef7a3956d205ef65e9a42caa5561f1cd4c2991926ddf36cd26ecd60d7966dd0a"
 
 [[method_review.artifacts]]
 role = "assertion"

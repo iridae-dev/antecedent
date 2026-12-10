@@ -42,7 +42,7 @@ record_sha256 = "c6ff96f197efe5dc2e72608ebdbb5541f94e492003535dfbe065e4f143e92cf
 role = "implementation"
 path = "crates/antecedent-stats/src/interference.rs"
 items = ["enum ExposureProbabilityMethod", "fn admit_exposure_probability_work", "fn admit_exposure_probability_work_for_shape", "fn check_exposure_cancelled", "fn enumerate_assignments", "fn exposure_probabilities", "fn exposures_into", "fn new", "fn same_exposure", "fn sample_into", "fn validate_design", "fn validate_exposure_inputs", "struct AssignmentSampler", "struct ExposureProbabilities"]
-sha256 = "ac2762121b77e37804bde96e97e50492f9c4d7ebe70e66731cf696cce64ce4f9"
+sha256 = "8d6709e67561fa4fb65354b934e510d426dc9355d1266758e2f2c98fd3e8324e"
 
 [[method_review.artifacts]]
 role = "assertion"
@@ -53,4 +53,4 @@ sha256 = "72e46dc57a9a2c35f66ccc82589484edc52a447564610d3c869203d2a4b8556c"
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/response/randomized_interference/expected.json"
-sha256 = "dc42740e43c6cd91e63f335ff29bb428d355186fe83f4c13fa3b4cdada957bb3"
+sha256 = "279f024e8ae6791de1235e245d2f642f6adf95323f58b14859bc57d3c47a3e9a"

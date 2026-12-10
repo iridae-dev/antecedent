@@ -71,7 +71,7 @@ sha256 = "9416ad4229799c3e12b7beabe0771323dc0ca6122a824ec736c2898363ba3a03"
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/sealing.rs"
 items = ["fn decision_wire", "fn law_wire", "fn likelihood_law", "fn prepared_for_seal", "fn provider_wire", "fn request_wire", "fn seal", "fn seal_with_laws", "struct SealInputs"]
-sha256 = "6e002428e68160343f7abd065733a824f27e6de8e9440257f244d3f490477bb6"
+sha256 = "8f55d928847b679a43b8adca191eed091b7e6544790121baa2a67b12c62184d6"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -98,5 +98,5 @@ sha256 = "afa44467152e659f0a3cf7c44fa7129dfa8c69a1d1c251379dea01ac05fb28bd"
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/design_ranking_stacked_reference.rs"
-items = ["const FIXTURE", "fn a_sealed_stacked_belief_replays_to_the_exact_rational_value_of_information", "fn a_sealed_weighted_prior_replays_to_the_exact_rational_value_of_information", "fn candidate", "fn close", "fn compare", "fn floats", "fn quantity", "fn replay", "fn request", "fn sealed", "type Wire"]
-sha256 = "2896d2ca2ba9d966a35b2ba6df5defc51071a9434b66ba004eae4dc0e4d38027"
+items = ["const FIXTURE", "fn a_sealed_stacked_belief_replays_to_the_exact_rational_value_of_information", "fn a_sealed_weighted_prior_replays_to_the_exact_rational_value_of_information", "fn candidate", "fn close", "fn compare", "fn floats", "fn quantity", "fn replay", "fn sealed", "type Wire"]
+sha256 = "9cd51af5777f07c22b90d1bb220b4f2c75c2c82781b16e83f5df868a13079d24"

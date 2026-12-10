@@ -26,7 +26,7 @@ record_sha256 = "ca1c0a6845a234100b2347fc58a95a32284575454c7a5453ba507b5f18ae1a6
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
 items = ["fn from_constrained", "fn posterior_constrained_value", "fn posterior_feasible_actions"]
-sha256 = "ccadd38adbba3e36dc413c03ddbfb9b183d34246447e741e860e6e55a7ccf699"
+sha256 = "a9e8a22e4775f7bb1a64a38067627506ccf436cade98b942ea1050c8c203fb10"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -38,7 +38,7 @@ sha256 = "2fa95406e3f006156f1a4db9936882f8a6aefd113e3f5aba49ae7ad423a1e9b7"
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_truth.rs"
 items = ["fn a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row", "fn a_finite_signal_over_weighted_rows_keeps_the_terminal_constraint_on_each_posterior"]
-sha256 = "93d84064020ce38a4090783c4eb2cc73e217f4472c9708bd201c6fdab1608fd6"
+sha256 = "749dee373ee0d522dcb6a0fd7976fb5ec0215037a24175ba798b8d75f99b2e31"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

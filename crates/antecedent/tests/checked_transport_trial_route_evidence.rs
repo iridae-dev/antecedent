@@ -799,12 +799,11 @@ mod declared_design {
                     antecedent_core::reason_details::transport_trial_declaration::CLUSTER_LABELS_LENGTH,
                 ),
             );
-            // Labels beside a design that does not read them, and a lag beside a clustered panel:
-            // the builder's own dependence/design gate refuses first and names the code only.
+            // Labels beside a design that does not read them, and labels beside a time-series design.
             refused(
                 run(builder(table(&base["rows"]))
                     .score_dependence(ScoreDependence::clusters(vec![1_u32; n]))),
-                None,
+                Some(antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH),
             );
             refused(
                 run(builder(table(&base["rows"]))
@@ -812,7 +811,7 @@ mod declared_design {
                     .score_dependence(ScoreDependence::clusters(
                         (0..u32::try_from(n).unwrap()).collect::<Vec<_>>(),
                     ))),
-                None,
+                Some(antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH),
             );
             // Sampling weights declared on an estimator the route does not run.
             let declared = antecedent_estimate::SamplingWeights::new(vec![1.0; n]).unwrap();

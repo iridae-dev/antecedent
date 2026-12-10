@@ -25,7 +25,7 @@ rationale = "Exceedance probability of a composed quantity with its Monte Carlo 
 no_independent_algorithm = "Weighted sum of component exceedances and the binomial Monte Carlo standard error."
 covered_by = ["propagation_chain.joint_law_mixture", "joint_law.composed_spread_and_exceedance"]
 derivation = "For a known-weight mixture, P(X > c) = sum_i w_i p_i with standard error sqrt(sum_i w_i^2 var_i); for aligned rows it is the fraction of rows exceeding c with standard error sqrt(p(1-p)/n)."
-record_sha256 = "cd2c087885e28271ed5146e3bb4d772165b23ab9a7c38abf481f658c5f96b58f"
+record_sha256 = "4716ac4cb13e9828474b933f97e1665dc75ece4a58f0de2f62dc5ce5a8b75600"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

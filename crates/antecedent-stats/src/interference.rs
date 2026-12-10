@@ -538,21 +538,21 @@ pub fn randomization_mean(
     let mut exposed_units = 0;
     for i in 0..n {
         if !outcomes[i].is_finite() || !probabilities[i].is_finite() {
-            return Err(StatsError::Backend(format!(
-                "{}invalid_argument: {}: non-finite outcome or exposure probability",
-                antecedent_core::reason_code::PREFIX,
-                antecedent_core::reason_details::interference_exposure::NON_FINITE_INPUT
-            )));
+            return Err(StatsError::Coded {
+                code: antecedent_core::reason_code!("invalid_argument"),
+                detail: antecedent_core::reason_details::interference_exposure::NON_FINITE_INPUT,
+                explanation: "non-finite outcome or exposure probability",
+            });
         }
         // Population HT for an exposure-specific mean is only defined when every unit can
         // realize the exposure. Checking only observed exposures would let πᵢ=0 units dilute
         // the `/n` average with no contribution and no error.
         if probabilities[i] <= 0.0 {
-            return Err(StatsError::Backend(format!(
-                "{}positivity_violated: {}: exposure positivity violation: every unit needs strictly positive probability for the requested exposure",
-                antecedent_core::reason_code::PREFIX,
-                antecedent_core::reason_details::interference_exposure::ZERO_EXPOSURE_PROBABILITY
-            )));
+            return Err(StatsError::Coded {
+                code: antecedent_core::reason_code!("positivity_violated"),
+                detail: antecedent_core::reason_details::interference_exposure::ZERO_EXPOSURE_PROBABILITY,
+                explanation: "exposure positivity violation: every unit needs strictly positive probability for the requested exposure",
+ });
         }
         if same_exposure(observed[i], level) {
             let weighted = outcomes[i] / probabilities[i];
@@ -564,11 +564,11 @@ pub fn randomization_mean(
         }
     }
     if exposed_units == 0 || weight_sum == 0.0 {
-        return Err(StatsError::Backend(format!(
-            "{}invalid_argument: {}: requested exposure is absent from observed data",
-            antecedent_core::reason_code::PREFIX,
-            antecedent_core::reason_details::interference_exposure::EXPOSURE_ABSENT
-        )));
+        return Err(StatsError::Coded {
+            code: antecedent_core::reason_code!("invalid_argument"),
+            detail: antecedent_core::reason_details::interference_exposure::EXPOSURE_ABSENT,
+            explanation: "requested exposure is absent from observed data",
+        });
     }
     let ht = weighted_sum / n as f64;
     // Young's inequality bounds every unknown covariance by the corresponding diagonal

@@ -36,13 +36,13 @@ kind = "wrapper"
 rationale = "Per-proposal receipt binding an identification repair and a design ranking by identities and digests, with re-identification on arrived data. The receipt's rank is the count of strictly better candidates under the order verified-sufficient studies first, then the ranking's own rank, so an insufficient study never outranks a sufficient one; verification recomputes it from the two artifacts. The fixture pins the rule with hand-derived values: the sufficient 20 USD study (net value 1/20) gets rank 0 although the insufficient 5 USD study has the larger net value 3/40 and the ranking itself places it first, which gets rank 1. Rank order inside a sufficiency group follows the ranking's rank and is not independently pinned, and no all-insufficient or tied-rank case is exercised."
 no_independent_algorithm = "Digest binding and re-invocation of the repair and identifiers; no numerics of its own."
 covered_by = ["planning.identification_repair", "planning.z_transport_evidence_planning", "propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision"]
-record_sha256 = "e67a8dfd4fed99753481896d0696a1cbe6cdb4589dee3a9d567c7ed536e81c3c"
+record_sha256 = "54d6c79ccdae23c6d81bbc1b831a3dcda4177444886e640b16d5a9e19d2126c7"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/proposal_receipt.rs"
 items = ["const RECEIPT_DOMAIN", "enum ArrivalVerdict", "enum ArrivedEvidence", "enum ChangedPremise", "enum EvidenceState", "fn amount_of", "fn arrived_regimes", "fn build", "fn cancelled", "fn changed_premise", "fn check_coverage", "fn check_declared", "fn check_receipt", "fn check_receipt_matches", "fn check_seals", "fn compute_identity", "fn derivation_digest", "fn derive_receipt", "fn evidence_state", "fn find_scored", "fn from_receipts", "fn hypothetical_of", "fn ids_of", "fn invalid", "fn is_available_evidence", "fn list_digest", "fn mismatch", "fn not_evidence", "fn observed_regime", "fn on_arrival", "fn owner", "fn proposal", "fn proposal_rank", "fn regimes_digest", "fn regimes_wire_digest", "fn run_family", "fn sealed", "fn signatures", "fn singleton_outcome", "fn snapshots_of", "fn sorted", "fn verdict_of", "fn verify", "struct Arrival", "struct BaseFailureBinding", "struct CostBinding", "struct DecisionReceipt", "struct HypotheticalBinding", "struct LineageBinding", "struct ObservedLaw", "struct ProposalBundle", "struct ProposalReceipt", "struct ProposalReceiptError", "struct ValuationBinding", "type Result"]
-sha256 = "631739b5c1aa42153737f37a6c8905c1cbc11be46b129bc5bf332fce11a90526"
+sha256 = "78c4ab1e552779aff6aacaa8a6707308b80f2ed85b2437a4bb93fdd3512be9a5"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

@@ -50,7 +50,7 @@ record_sha256 = "86d09ded561963d3b03d5f3ad6827bff1f68578ac2c40526bdcd9e74d2a64e0
 role = "implementation"
 path = "crates/antecedent-kernels/src/special.rs"
 items = ["const A", "const B", "const C", "const CODY_A", "const CODY_B", "const CODY_C", "const CODY_D", "const CODY_P", "const CODY_Q", "const CODY_THRESH", "const CODY_XBIG", "const D", "const FRAC_1_SQRT_2_HI", "const FRAC_1_SQRT_2_LO", "const INV_SQRT_2PI", "const LN_SQRT_2PI", "const LOG_CDF_TAIL_FROM", "const P_HIGH", "const P_LOW", "const SQRT_PI_INV", "enum GaussianDensityError", "fn erf", "fn erfc", "fn erfc_split", "fn exp_neg_square_split", "fn exp_neg_square_split_shifted", "fn gaussian_constants", "fn gaussian_log_density", "fn log_norm_cdf", "fn log_norm_pdf", "fn mills_left_tail", "fn norm_cdf", "fn norm_inv", "fn norm_inv_acklam", "fn norm_pdf", "fn norm_sf", "fn over_sqrt_2"]
-sha256 = "53d08075f02a83d1e4a6c8c7b59cd7ee5c1535861fd927096384d4f519904da5"
+sha256 = "02d46813321b49f0267ee814c4a2e5d5f874fc0edb3721fd3dc8e2e1c1ce485a"
 
 [[method_review.artifacts]]
 role = "assertion"

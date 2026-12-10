@@ -29,13 +29,13 @@ record_sha256 = "8534142645a176f24e2954f770161a5a11015f75d412398e3d1a36476368b94
 role = "implementation"
 path = "crates/antecedent/src/analysis/dependent_policy.rs"
 items = ["module"]
-sha256 = "788f4bd48a0589c344f866eb6fd03d9e13e08b446e950bf4eb96dbb5a99ca9ff"
+sha256 = "03203f20ad0394ec51046eddaa91b3d447595c554400de6f5af1f6e736889afd"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_dependent_policy_evaluation.py"
 items = ["fn _enumerated_value", "fn test_policy_values_match_exact_enumeration_of_assignments", "fn test_no_interference_evaluation_ranks_policies_wrongly_and_is_refused_for_network_responses", "fn test_uncertainty_resamples_clusters_not_units"]
-sha256 = "aff8cff62e608913ac0a4664669b59b2cf45f0c4458af21e54931fa4029be033"
+sha256 = "67c6244166dd4f2dde7fed9249d439d5db0ce39fb881504b052cb0345ca47e6f"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

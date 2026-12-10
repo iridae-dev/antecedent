@@ -21503,3 +21503,21 @@ id = "joint_panel.obligations_not_discharged"
 family = "joint_panel"
 codes = ["invalid_argument"]
 meaning = "The model fit does not discharge the retained world and design obligations, so the response is not identified within the model."
+
+[[detail]]
+id = "period_refresh.summary_only"
+family = "period_refresh"
+codes = ["invalid_argument"]
+meaning = "A summary-only period refresh keeps no rows, so it cannot be read as the full ledger; load it with the summary-only reader."
+
+[[detail]]
+id = "temporal_observation.delayed_entry_unsupported"
+family = "temporal_observation"
+codes = ["option_not_applicable"]
+meaning = "A temporal response with an observation correction does not read delayed entry; remove the delayed-entry column or use a route that models it."
+
+[[detail]]
+id = "temporal_admg_mediation.single_horizon_only"
+family = "temporal_admg_mediation"
+codes = ["option_not_applicable"]
+meaning = "Mediation under a temporal ADMG reads one outcome horizon; run one study per horizon."

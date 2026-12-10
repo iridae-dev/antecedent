@@ -45,7 +45,7 @@ redistribution = "The reference script and its frozen output are repository-auth
 limitations = "Twelve designs on 3 to 5 nodes (80 rows or fewer; seven rows with three residual degrees of freedom; columns shifted by 1e8 and scaled by 1e-6; a column duplicated to within 1e-4; a p-value exactly equal to the significance level; a complete graph; chains with large equivalent shares; the same small graph at the default and at a declared equivalence threshold), every count compared exactly and every implication's statistic and p-value at relative 1e-6. With the default threshold (the significance level) no graph on four nodes can be informative, which the review exercises with a declared threshold; the verdict on four nodes therefore rests on the declared share. Exhaustive enumeration only (the sampled branch draws relabellings from a stream and is not compared). The paper's own procedure was not retrieved, so only the repository definition stated in the record is checked. Scoped 2026-11-07 source comparison verifies that graph-node validation, duplicate detection, column lookup and finiteness refusals remain in their original order after extraction. The exact invalid-input engineering test does not extend the frozen numerical comparison. A subsequent scoped comparison verifies the allocation estimate and overflow refusal retain their original order before the admission lease and work limit; the synthetic engineering test does not extend numerical evidence. A later scoped comparison verifies the equivalent-signature count and cancellation check retain permutation ordering and behavior. The synthetic engineering test does not extend the numerical comparison. Further scoped comparison confirms the estimated work, saturation, limit refusal and position after admission remain unchanged. The synthetic engineering test does not add numerical evidence. The p-value is a permutation comparison against relabellings of the same graph, not a calibrated test, and the reference does not measure its error rates."
 sources = ["https://doi.org/10.48550/arXiv.2305.09565"]
 findings_resolved = ["No defect found: implication sets, violation counts for the graph and all relabellings, equivalence counts, p-values, statistics and verdicts matched the definition in every design."]
-record_sha256 = "d9f689c587faeeea3c2212af9461612ca879acbf318717e0b988bb7bb363973c"
+record_sha256 = "3f5f61285403dfd5a1e2938df01e1f8a458f7987c34b4d6cc796375965d906df"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -57,13 +57,13 @@ sha256 = "9309c686e894469a7f3bdc93a2f594423a5429b012acca31a299e076f88da848"
 role = "implementation"
 path = "crates/antecedent-model/src/falsify.rs"
 items = ["const DEFAULT_MAX_CI_TESTS", "const MAX_ENUMERATED_RELABELLINGS", "const MAX_FALSIFICATION_WORK", "const PERMUTATION_STREAM", "enum GraphFalsificationOutcome", "enum GraphUninformativeReason", "enum RelabellingPlan", "fn below", "fn check_falsification_work", "fn count_equivalent_permutations", "fn default", "fn draw_permutations", "fn ensure", "fn factorial_within", "fn falsification_permutation_allocation", "fn falsify_graph", "fn graph_falsification_columns", "fn iter", "fn key_under", "fn len", "fn limitations", "fn local_markov_implications", "fn next_permutation", "fn of", "fn refuse", "fn relabelled", "fn shuffle", "fn stopped", "fn validate", "fn violations", "struct CiKey", "struct CiSession", "struct EquivalenceSignature", "struct GraphFalsificationConfig", "struct GraphFalsificationReport", "struct Implication", "struct MarkovImplicationTest", "type GraphFalsificationColumns"]
-sha256 = "a2e1c2150143707b41b3f09152d5088e07a89b2d5b9d9385844d161920741289"
+sha256 = "9d900c8cba136a4797425cd73744c31efb80649dc9c35e2cb921c1884e3f5c5b"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/graph_falsification_reference.rs"
 items = ["fn counts_p_values_equivalence_and_verdicts_match_the_definition", "fn floats", "fn table"]
-sha256 = "57f777ac02ae06f2928b328f2ed74ef582e01ba595d5225fb1e9028336d1ee84"
+sha256 = "977b517dbe94d619f4ed27505cbe5246c0f865f8ac6ac406c93d8d5a5dbca83f"
 
 [[method_review.artifacts]]
 role = "reference"

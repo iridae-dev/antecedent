@@ -54,4 +54,4 @@ sha256 = "0060ccbb8a11c2bbfbdf70f3080f635ac0a16108be80e9d9355c31aae57788a0"
 role = "assertion"
 path = "crates/antecedent-discovery/tests/fci_pag_class_exhaustive.rs"
 items = ["fn adjacent", "fn ancestral", "fn classes", "fn connects", "fn fci_returns_the_invariant_pag_of_every_five_node_class", "fn fci_returns_the_invariant_pag_of_every_four_node_class", "fn fci_returns_the_invariant_pag_of_every_three_node_class", "fn head_at", "fn mark", "fn mark_in", "fn maximal", "fn msep", "fn new", "fn pairs", "fn rfci_returns_the_invariant_pag_of_every_three_and_four_node_class", "fn run_fci", "fn sweep", "fn table", "struct Mixed", "struct TableOracle", "type Code"]
-sha256 = "a9ec56fc64c478eb4321b8d2fb34f4b8497417b8a6bd2809b7a71eff0c0dfe8a"
+sha256 = "b6f4329f65bd4211bef13163f20e1479a7af10960035c30af8caf2c825e1420d"

@@ -41,19 +41,19 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Four finite samples of 100 to 140 subjects with one or two covariates, two to four folds, horizons of 0.1 to 1.5 and events in 37 to 76 rows; arm summaries, contrasts, standard errors, support minima and every row score are compared to 1e-6 relative. The reference fixes the fold of every row (the test asserts the product's plan equals it) and fits the nuisances itself, so it reviews the orthogonal score and its integrals, not the learner or the fold plan; flexible learners, repeated cross-fitting, delayed entry, competing risks, time-varying covariates and informative censoring are out of scope, and the standard error's coverage is not reviewed. Tied event and censoring times are reviewed at one grid of 0.25. The cited papers were not retrieved in this review: the correspondence is between the product and the efficient-influence-function score its documentation writes, verified numerically against step-function definitions. The reference script is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test."
 sources = ["https://doi.org/10.1080/01621459.2023.2205060", "https://doi.org/10.1111/ectj.12097", "https://doi.org/10.1080/01621459.1995.10476494", "https://mpmath.org/"]
 findings_resolved = ["No defect found: both arms' doubly robust S(t*) and restricted mean survival time, their influence-function standard errors, the survival and restricted-mean contrasts, the smallest propensity and smallest censoring survival and every per-row score equal the 40-digit reference on the recorded folds, including Breslow ties, a left-continuous censoring survival at event times and a horizon with no event jump in some training folds."]
-record_sha256 = "7f182fde1f1a9f04112beda660be761e36fd1b7f588523e74ae3ea960106dadd"
+record_sha256 = "da3bdf113bfcc8a15d22afb86e963c5794fee4c16c447d962a930afe13a99f7e"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/observational_survival.rs"
 items = ["const DEFAULT_MIN_CENSORING_SURVIVAL", "const DEFAULT_SURVIVAL_FOLDS", "const DEFAULT_SURVIVAL_MIN_PROPENSITY", "enum CensoringAssumption", "fn as_str", "fn covariate_row", "fn estimate", "fn evaluate", "fn finish", "fn fit_arm", "fn new", "fn score_fold", "fn validate", "struct ArmGrid", "struct ArmModels", "struct ArmSurvival", "struct ObservationalSurvival", "struct ObservationalSurvivalEstimate", "struct Prepared", "struct RowEvaluation", "struct Scores", "struct SurvivalContrast", "struct SurvivalData"]
-sha256 = "43ff1bdcaae6b4edbe755a5bce5addb4ea251ea7026a7da9b17cef6a0efa2094"
+sha256 = "6631135a0df592c65eb1ab1c4973083f6856447effbd56f1ff6e61040a88299b"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/src/observational_survival_reference_tests.rs"
 items = ["const SEED", "fn arm_summaries_contrasts_and_scores_match_the_recorded_fold_reference", "fn cases", "fn close", "fn floats", "fn plan_folds", "fn run"]
-sha256 = "7b2940de3f17516f027052076e7f610c1209e2a4665a112056ef68a25a1aa888"
+sha256 = "0a7c033d461d8a3fb176c2368679e8e0e26013850344f0442854d9c1c2dc77bd"
 
 [[method_review.artifacts]]
 role = "reference"

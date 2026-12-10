@@ -28,19 +28,19 @@ limitations = "Three seeded heteroskedastic designs (no modifier with 40 rows, o
 assumptions = ["The cohort is drawn from the model's own population (a shifted cohort is point-only), and the rows are independent with a correctly specified linear conditional effect; the review checks arithmetic, not those assumptions.", "HC3 is undefined at a row with leverage one and the fit refuses there; with near-unit leverage the covariance is dominated by one row.", "The interval treats the cohort mean basis as fixed and so excludes cohort-sampling variability; it is conditional on the cohort rows."]
 sources = ["https://doi.org/10.1016/0304-4076(85)90158-7", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["The effect coefficients and the HC3 covariance of the effect block equal the 50-digit refit on the uncentred basis for zero, one and two modifiers, so the centring and the affine back-map to the uncentred basis preserve both the coefficients and the sandwich.", "The cohort point c'phibar, its standard error sqrt(phibar' V phibar) and the lower and upper bands equal the reference at all three levels, with the critical value of the Student-t distribution on n - p degrees of freedom.", "The compiler-backed native fit and compact refit use the same OLS/HC3 operations. The numerical loops report controlled cancellation without changing the normal equations, covariance transformation or Student-t endpoints. The new compact coordinate adds the original training snapshot; legacy interval bytes use the previous compact identity and still require reproduced model parameters.", "No product defect was found in the reviewed interval arithmetic."]
-record_sha256 = "121d5b59a42ee45141b18c5e2a1deaa923bcbc9ad9fec0c1358e3275ee94b00d"
+record_sha256 = "f79ac974625d290fe2867d35a0ec2bc47b09de5ed331ce614660b6e0da0647fd"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/cohort_linear_effect.rs"
 items = ["const DETAIL_LEVEL_INVALID", "const DETAIL_NOT_SUPPORTED", "const DETAIL_REQUIRES_NATIVE_FIT", "const FIT_DIGEST_VARIABLE", "const FIT_PROCEDURE_ID", "const FIT_PROCEDURE_VARIABLE", "const FIT_TRAINING_VARIABLE", "const FIT_ROWS_VARIABLE", "const FIT_WIDTH_VARIABLE", "const MIN_LEVERAGE_COMPLEMENT", "fn declared_export_refusal", "fn digest", "fn export", "fn fit", "fn fit_controlled", "fn fit_cohort_linear_effect", "fn fit_cohort_linear_effect_controlled", "fn fit_with_snapshot", "fn native_cohort_interval", "fn native_cohort_interval_for", "fn native_fit_conditioning", "fn refusal", "fn replay", "fn replay_controlled", "fn rows", "fn size", "fn spd_inverse", "fn to_compact_export", "fn training_identity", "fn unsupported", "struct CohortIntervalRefusal", "struct CohortLinearFit", "struct CohortMeanInterval", "struct NativeCohortFit", "struct NativeFitRows", "struct NativeFitSize"]
-sha256 = "0c2be6aad49b5bf7ea1ff30418cee42c56757bc21ef25dcdb6b4313b3f544078"
+sha256 = "1732d5700cd994542b2adf945653556ef31baeaa2a7aa9c9a7d0219981fd8856"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/cohort_linear_effect.rs"
 items = ["fn a_declared_export_cannot_claim_a_native_fit", "fn a_fit_with_too_few_rows_or_a_singular_design_is_refused", "fn a_shifted_cohort_stays_point_only", "fn coefficients_and_hc3_covariance_equal_the_multiprecision_fit_with_zero_one_and_two_modifiers", "fn cohort_of", "fn column", "fn lcg", "fn native_of", "fn noiseless_data_recover_the_effect_coefficients_exactly", "fn one_modifier", "fn reference", "fn rel_close", "fn response", "fn student_t_critical_values_equal_the_inverted_incomplete_beta", "fn the_cohort_mean_interval_equals_the_reference_point_standard_error_and_bands", "fn the_fit_matches_the_two_group_closed_form_for_the_sandwich", "fn the_native_interval_is_a_symmetric_student_t_band_over_the_recomputed_standard_error", "fn wire"]
-sha256 = "3e1a3d0415ef9ee632daa904a480d9f1326de21b76715b6b4f39a36603d13ecf"
+sha256 = "7a3ef3263ad849e6962915d7c280a7f8d2fadb2376c5f9f1ad0a52469d08779a"
 
 [[method_review.artifacts]]
 role = "reference"

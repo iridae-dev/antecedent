@@ -27,7 +27,7 @@ record_sha256 = "5192fb0e35aca3e25fbd1fdb9e150e96c090b25bafb48fadb35d8ac6ff1fab4
 role = "implementation"
 path = "crates/antecedent-contract/src/external_refusal.rs"
 items = ["fn capability_name", "fn new", "fn refusal", "fn snake_case", "fn to_refusal", "fn validate", "struct ExternalRefusal"]
-sha256 = "1955da8c28be37c896f49b55933573c9ff8fdee3268704701a7fb7dac9fa5467"
+sha256 = "ec790856b297c01179f14e7778c6ac3afd6eeca1d3cf6d03aff4689bf9b26cc6"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

@@ -62,4 +62,4 @@ sha256 = "73ba89f2b057765611fd150bd9b79c658bdf3fa91f32031866f8a3cdcfaedd2f"
 role = "assertion"
 path = "crates/antecedent/tests/estimate_uncertainty_reference.rs"
 items = ["fn a_bootstrap_interval_ignores_declared_reference_degrees_of_freedom", "fn a_declared_interval_is_published_verbatim_ahead_of_every_other_rule", "fn estimate", "fn fixture", "fn method_tag", "fn num", "fn the_critical_value_and_interval_match_the_exact_quantiles", "fn the_selector_matches_the_enumerated_rule_for_every_combination"]
-sha256 = "667ffbabc7f50d27075606f01cd95648b6cdc1277b8159943dd85644819ac429"
+sha256 = "1d823d90a770dcce36ea30ce5fe9cd7a200a2a7ecd24137689ae03e8682335aa"

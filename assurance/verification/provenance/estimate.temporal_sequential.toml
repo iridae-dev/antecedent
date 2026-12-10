@@ -24,7 +24,7 @@ record_sha256 = "c208a30242ef81530bf742f09c47409babf15d9aeb63cfde832fde7703f1cdc
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_sequential.rs"
 items = ["const SEQUENTIAL_BLOCK_STREAM", "enum SequentialEval", "fn assigned", "fn block_length", "fn build_with_gaps", "fn coefficients_of", "fn dependence_block_length_with", "fn estimate", "fn estimate_sequence_mechanisms", "fn estimate_sequential", "fn estimate_sequential_with_gaps", "fn estimate_sustained_window", "fn estimate_sustained_window_gaps_if", "fn estimate_sustained_window_gaps_if_within", "fn estimate_sustained_window_with_gaps", "fn estimate_sustained_window_with_validation", "fn evaluate", "fn evaluate_into", "fn fit_full", "fn fit_ols", "fn from", "fn gradient", "fn influence", "fn influence_from", "fn linear_natural", "fn marginal_parent_slope", "fn mean_target_assumption", "fn modifier_mean", "fn modifier_mean_scores", "fn normal_equation_scores_of", "fn propagate", "fn propagate_linear_level", "fn root_mean_gradient", "fn root_mean_scores", "fn sustained_contrast_overlays", "struct FullFit", "struct SequenceTarget", "struct SequentialBayesianMechanism", "struct SequentialContrastDesign", "struct SequentialInference", "struct SequentialMechanismOverlay", "struct SequentialNodeOverlay", "struct SequentialProblem", "struct SequentialSetup", "struct SustainedOverlays"]
-sha256 = "262a5e89872163a0dadf8f9761878e9b7f61ad58b00da9f2678c749f7faf0837"
+sha256 = "fa111075daae524649f742445b56c540d671b4a89f97d8fdcbbff144efd25997"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -54,19 +54,19 @@ sha256 = "ab7d89bd175fe687677b9ec46d40f52bc458ab00a73bb2c1c67e3c8dc3fdf728"
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_sequential/bayesian.rs"
 items = ["fn compose_posterior", "fn contrast_gradient", "fn estimate", "fn fit_mechanisms", "fn level_posterior_assumption", "fn mechanism_serial_dependence", "fn modifier_mean_posterior_assumption", "fn parent_columns", "struct BayesianComposition", "struct FittedMechanisms"]
-sha256 = "0463baf3c36a8fca307efddf62cd4c9b96fbd5f4cef0771d35b41cfef95099ae"
+sha256 = "db298b306775e45bbcc6422a2efcb3d865c14ad0a7e6d22e791c63fcd584f79b"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/serial_dependence.rs"
 items = ["const DELTA_STEP", "const DEPENDENCE_NOTE_PREFIX", "const EXACT_FIT_RELATIVE_SS", "const MAX_PARTIAL_AUTOCORRELATION", "const NEWTON_POLISH_SLACK", "const NEWTON_POLISH_STEPS", "const NEWTON_POLISH_TOL", "const Q", "const MAX_STEP", "fn block", "fn cholesky", "fn cholesky_into", "fn cholesky_solve", "fn coefficients", "fn correlate", "fn effective_rows", "fn from_pacf", "fn predictor", "fn phi_to_pacf", "fn from_z", "fn information_matrix", "fn quasi_newton", "fn gradient", "const BFGS_ITERATIONS_PER_DIM", "const GRADIENT_STEP", "const GRADIENT_TOL", "const ARMIJO", "const LINE_SEARCH_HALVINGS", "fn new", "fn newey_west_bandwidth", "fn newton_polish", "fn note", "fn observed_information", "fn order", "fn pacf_to_phi", "fn pacf_to_phi_into", "fn projected_trace", "fn recolour", "fn recolour_any", "fn recolour_transpose", "fn recolour_transpose_any", "fn reml_autoregression", "fn reml_kernel_bytes", "fn reml_log_likelihood", "fn reml_poll", "fn solve_into", "fn solve_transpose_into", "fn tempering_kappa_from_notes", "fn whitened_gram", "fn z_to_phi", "struct ArErrorModel", "struct RemlKernel", "struct Whitener"]
-sha256 = "e73ec7d7870fbe263897bafe4160b683c6e5de55aa8fe3a27d9b1173b83bf374"
+sha256 = "3ff4da0432bdec868380943ace1fc93d9aad25b068e768ebd7d953ca931cb9c1"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-prob/src/conjugate.rs"
 items = ["module"]
-sha256 = "f5cf1cda28f58df8e564b78764fe244ff6c0ea252a249985627af6028b4ba6d7"
+sha256 = "f5d7f12c6dbd06cafee2b5c7bfc32d76973d1964eb083c05add95d94403afdc7"
 
 [[method_review.artifacts]]
 role = "assertion"

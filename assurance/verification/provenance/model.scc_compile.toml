@@ -40,7 +40,7 @@ record_sha256 = "d87163f6c867461cd9669bf1b15eb8bc1b2f4b16d89d8a8981016b3b4728667
 role = "implementation"
 path = "crates/antecedent-model/src/scc_compile.rs"
 items = ["enum SccCompileError", "fn admission", "fn blocks", "fn bytes", "fn compile_attempt", "fn compile_checked", "fn compile_gaussian_equilibrium", "fn component_id", "fn covariance", "fn dimension", "fn finish_compile", "fn free_block_equation", "fn from", "fn identification", "fn mean", "fn model_dimension_u64", "fn physical_stability", "fn psd_verified", "fn rechecked_solvability", "fn reject_compile_inputs", "fn require_psd_once", "fn residual_inf", "fn route_work", "fn schedule", "fn solver", "fn support_blocks", "fn try_new", "fn unlimited", "fn work", "struct AdmissionCost", "struct BlockDiagnostic", "struct CompileBudget", "struct CompiledEquilibrium", "struct GaussianDisturbance", "struct PlannedSchedule", "struct PsdVerdict"]
-sha256 = "876cb9266d492d0e911c29b4ec3ac630366d76a2ab297f7aa286ed6717a7f029"
+sha256 = "045369d0a7783ac6de0dc4a04b3c09aafc68c0705557192df16ceeea5ab87671"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -51,14 +51,14 @@ sha256 = "281cada9922ca7248727184e59349e7a472e30e7a96239b5e944966f1595f8ca"
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/scc_compile/numerics.rs"
-items = ["fn block_residual", "fn condition_of", "fn exact_infinity_kappa", "fn eye_minus_block", "fn finite_matrix", "fn hager_one_norm_inverse", "fn positions", "fn require_psd", "fn solve_row_major", "fn solve_vector", "fn structural_coefficient", "fn structural_residual", "fn symmetrize"]
-sha256 = "b6385d2d72b36090b5876431cf6f76852d5251665b2ff232ffe5248a06b2035a"
+items = ["fn block_residual", "fn condition_of", "fn exact_infinity_kappa", "fn eye_minus_block", "fn finite_matrix", "fn hager_one_norm_inverse", "fn positions", "fn require_psd", "fn solve_row_major", "fn solve", "fn solve_transpose", "fn factor", "fn structural_coefficient", "fn structural_residual", "fn symmetrize"]
+sha256 = "c85488850c5b6c54c1b8b42ec847e1250e7f910da2111a6f21488475b22fd8df"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/scc_compile/propagation.rs"
 items = ["fn batch_columns", "fn cross_input", "fn disturbance_block", "fn disturbance_cross", "fn earlier_covariance", "fn mean_right_hand_side", "fn parent_coefficients", "fn propagate", "fn solve_block", "struct Moments", "struct ParentInputs", "struct Propagated"]
-sha256 = "0377e5156511bd9123da04b7ef08f64ed9f548c32f1b554ed809670513162f7e"
+sha256 = "57156fe900ecaaf97e2a4a2b6a5fae569a616e7c75f7bb98c83627c4d8b9fd88"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -70,7 +70,7 @@ sha256 = "ab3f54d1c409e563bdb59c691d65714c97d9cb8f96f6fc04b70d0e11c835676c"
 role = "implementation"
 path = "crates/antecedent-model/src/linear_solution.rs"
 items = ["const ADMISSION_GAP", "const FREE_BLOCK_EQUATION", "const ILL_CONDITIONED_KAPPA", "const NONZERO_DIAGONAL_NEXT_ATTEMPT", "const PIVOT_TEST_ORDER_LIMIT", "const POWER_ITERATIONS", "enum Conditioning", "enum ConsistencyWitness", "enum FamilyCertificate", "enum IdentificationStatus", "enum LinearSolutionError", "enum NextAttempt", "enum PhysicalStability", "enum SolvabilityRefusal", "enum SolverConvergence", "enum Uniqueness", "fn abs_matvec", "fn abs_radius_upper", "fn assess", "fn assignment_row_count", "fn certify_family", "fn closed_form_singular", "fn coefficient", "fn coefficients", "fn collatz_wielandt_upper", "fn decide", "fn dimension", "fn eye_minus_k", "fn free_batch_rhs", "fn free_indices", "fn gather_k_fh", "fn hard_clamp_mean_batch", "fn identification", "fn indices", "fn intercept", "fn is_admitted", "fn means", "fn neumann_block", "fn none", "fn not_estimated", "fn pivots_regular", "fn positive_ratio_max", "fn principal", "fn query_block", "fn revalidate_free_block", "fn rho_abs_upper", "fn row", "fn rows", "fn scatter_clamp_means", "fn small_block_non_finite", "fn smaller_upper", "fn solvability_refusal", "fn solve_free_means", "fn try_new", "fn two_by_two_conditioning", "fn undetermined", "struct FactorDescription", "struct HardClamp", "struct HardClampMeanBatch", "struct LinearStructuralMap", "struct QueryBlock", "struct SingularBlock", "struct SolutionAssessment"]
-sha256 = "fe9b2d420b044d65d8765cc296f9e470bb90a454a01f2988005e7acb8d48e3f1"
+sha256 = "5bdf7622df803d1348c35620302c7055b12257f08887f80c38f98edc7a2e75ef"
 
 [[method_review.artifacts]]
 role = "assertion"

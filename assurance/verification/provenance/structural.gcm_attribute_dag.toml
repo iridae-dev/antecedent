@@ -66,13 +66,13 @@ findings_resolved = [
  "No defect found by reading: every replicate refits all selected mechanisms from the original assignments under the replicate's weights or counts and recomputes the attribution on that refit; a change, root-cause or structure-change target draws one weight vector per population from separately derived streams and the other targets draw one whole-table vector; the column set is checked to be identical across replicates; a failed replicate is failed mass under counts and an error under weights; the Student-t reference leaves path columns and non-finite columns as drawn and re-centres each scaled column, so sums across columns are kept.",
  "Executing evidence for the weight-draw wiring is limited to the change route (closed-form comparison with regenerated weights); the other targets are covered by smoke assertions that a posterior with finite means and positive spread and a disclosed bootstrap exist.",
 ]
-record_sha256 = "4bf673036628e2c3b469c80a74c36dc6177b09789da02e2407a16ab60cda8523"
+record_sha256 = "508828a832ad383f5bdf6cf1ae73594a2f92c888a3a14b70492214cf9ddaf63b"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/execute/checked_attribution/model_uncertainty.rs"
 items = ["fn attribute_replicate", "fn attribute_replicates", "fn draw_row_counts", "fn draw_row_weights", "fn mechanism_refit_path_column", "fn mechanism_refit_reference", "fn mechanism_refit_units", "fn model_bootstrap", "fn model_posterior", "fn whole_table_replicate"]
-sha256 = "e493dd55933ff7c8e690a80af98a3ee3dab3f248f0f0fe2b75a2c70bd0f4e8d3"
+sha256 = "cfd15f2cb895755725bd605998c4698f1c89d5ca2830fe900b314cf1c87a6247"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -84,7 +84,7 @@ sha256 = "e7c17968b3c698d014bed11c137271e42196dfea83a62177f21e76db1f90c86b"
 role = "assertion"
 path = "crates/antecedent/tests/attribute_mechanism_posterior.rs"
 items = ["fn ctx", "fn on_large_stack", "struct Stream", "impl Stream", "fn two_period_table", "fn two_node_dag", "fn change_target", "fn bayesian", "fn change_study", "fn refit_targets", "fn target_study", "fn shifted_series", "fn series_with_shift", "fn temporal_chain", "fn temporal_study", "fn a_change_attribution_has_a_posterior_over_the_mechanisms", "fn a_change_attribution_has_a_bootstrap_beside_its_posterior", "fn every_refit_target_has_a_posterior_and_a_bootstrap", "fn mechanism_change_detection_has_no_posterior_and_says_why", "fn a_temporal_dag_attribution_resamples_blocks_in_both_inference_modes", "fn a_small_change_attribution_posterior_is_referred_to_its_student_t_reference"]
-sha256 = "7fac00b27b41abbb273650a50c87c07b83cc7486be489e290d2ad8e9a760e763"
+sha256 = "9f7e3d9f62beccce4913d645720d25777e84ce685f3eb5ca86b80ab9af35302e"
 
 [[method_review.artifacts]]
 role = "assertion"

@@ -41,10 +41,10 @@ record_sha256 = "ff407d78ed064f2f98c3bf9043b12626d0301977caebc055785600def71b94d
 role = "implementation"
 path = "crates/antecedent-model/src/compose/stacked.rs"
 items = ["module"]
-sha256 = "0ce1d833fd8ed0afce88b341dc64f2718908923ef2aea21176db08a1196f676c"
+sha256 = "6205c5610550d08f5ca4dbc50e114ce948d48dee31bd435c9b0fd8731668af44"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/mechanism_revision_interventional_verification.rs"
 items = ["module"]
-sha256 = "8aa6b66583d5e0e6a31efaa566496f05609f5d64c4aafeeb71cbe579b2f1b9d5"
+sha256 = "c21ef7d24e3de580ccd3c06ab608b08976f7257f70d3eb0bae8217db71045d42"

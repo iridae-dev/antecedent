@@ -47,21 +47,21 @@ redistribution = "The reference and its frozen output are repository-authored un
 limitations = "The primary sources were not re-read in this review (no downloads were made). The retained reference is a standard-library Python script (not mpmath) whose variance uses a numerical influence function by central finite difference of the arm mean under a perturbed observation weight, and whose selection model is evaluated through Bayes' rule on the logistic selection mechanism rather than the closed tilted mean; it is binary64 and agrees with the implementation to 1e-6 in the standard error, so differences below that are not resolved. The frozen output covers a closed-form shift case, a binary tilt with a closed-form expit anchor and one seeded continuous case with opposite loadings. The sampling variance is a first-order delta-method quantity, so its small-sample accuracy is not established and calibration remains not measured. The reference script was being edited by another author at the time of the review (an encoding argument only) and is therefore not digest-bound here; its frozen output is."
 sources = ["https://www.nap.edu/catalog/12955"]
 findings_resolved = ["Re-ran the retained reference check (frozen output reproduces) and the facade-independent crate tests (15 MNAR tests pass): effects agree to 1e-9, sampling standard errors to 1e-6, and tipping points to 1e-7 against the independently computed values, including the logistic selection model evaluated by explicit Bayes and a variance from a finite-difference influence function.", "Derived by hand that the implemented variance (ybar - g)^2 pi (1 - pi) / n + Var(pi y + (1 - pi) psi) / n_obs is the first-order variance of pi ybar + (1 - pi) g, using psi = y - ybar for the shift and w (y - g) / mean(w) for the tilt, and that it matches the reference's numerically differentiated influence; no defect found, no product change."]
-record_sha256 = "5e44eb12973dc98f9f81c71a14f012cc0554b9a41e42b46d9219782f4512a157"
+record_sha256 = "ec3f678953fe40b6ac5018102d3301a9ce8906556ba1771a8a387dc14cfc3c31"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-validate/src/mnar_sensitivity.rs"
 items = ["const MNAR_ASSIGNMENT_ASSUMPTION_ID", "const MNAR_ASSUMPTION_RANGE_CLAIM", "const MNAR_CELL_SUBSTEPS", "const MNAR_DEPARTURE_ASSUMPTION_ID", "const MNAR_DEPARTURE_ASSUMPTION_STATUS", "const MNAR_EMPIRICAL_STATUS", "const MNAR_FAMILY", "const MNAR_INTERPRETATION", "const MNAR_MAX_BISECTIONS", "const MNAR_MAX_BOOTSTRAP", "const MNAR_MAX_COVARIATES", "const MNAR_MAX_DECISIONS", "const MNAR_MAX_DELTA", "const MNAR_MAX_GRID_POINTS", "const MNAR_MAX_ROWS", "const MNAR_MAX_TILT", "const MNAR_MAX_TOLERANCE", "const MNAR_MAX_WORK", "const MNAR_METHOD", "const MNAR_MIN_BOOTSTRAP", "const MNAR_MIN_TOLERANCE", "const MNAR_SAMPLING_BASIS", "const MNAR_SAMPLING_DETAIL", "const MNAR_SAMPLING_STATUS", "const MNAR_TARGET", "enum MnarConclusionKind", "enum MnarEstimator", "enum MnarModel", "fn arm_mean", "fn assumptions", "fn cheap_interval", "fn check_spec", "fn detail", "fn first_change", "fn make_arm", "fn max_magnitude", "fn mnar_sensitivity", "fn mnar_sensitivity_impl", "fn name", "fn new", "fn null_label", "fn parameter_grid", "fn point", "fn prepare", "fn reason_code", "fn refuse", "fn sample_variance", "fn sign_label", "fn size", "fn tipping_of", "fn try_point", "fn uses_covariates", "struct Arm", "struct ArmLoading", "struct Context", "struct MnarAssumptionRange", "struct MnarAssumptionRecord", "struct MnarData", "struct MnarDecision", "struct MnarDecisionReport", "struct MnarMechanism", "struct MnarPoint", "struct MnarSamplingInterval", "struct MnarSensitivityError", "struct MnarSensitivityResult", "struct MnarSensitivitySpec", "struct MnarTipping", "struct MnarTippingSide", "struct Prepared"]
-sha256 = "a79a4decf83535b9c865637de86a6dc41148c88e023cc9224627ddc7c2a96882"
+sha256 = "fa73d4303a6de693e3fc7bf1e2150e56806249e9163719d7e4a6a28071196b9f"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-validate/tests/mnar_sensitivity.rs"
 items = ["fn close", "fn mnar_matches_the_independent_reference", "fn run"]
-sha256 = "94ff5b062b71945e8c10b5fbb29555486e3ef699d0e07d777751ed6dd63ac3fa"
+sha256 = "fed88e2dfcf9e2ff9a9af4118162c3ceab731b73a86abfda2b51913086a74d66"
 
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/validate/mnar_sensitivity/expected.json"
-sha256 = "61f482b5f904a511b8b4343cc8a97f0a80d03c682d738b9510daffe74679f96b"
+sha256 = "0b269b081b957a8bdb880987793ffcc2eba8757505a2fbe655bc4370732ee61b"

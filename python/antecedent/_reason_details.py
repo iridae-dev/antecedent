@@ -2876,6 +2876,10 @@ class penalized_propensity:  # noqa: N801
     SELECTION_NOT_SUPPORTED: Final = "penalized_propensity.selection_not_supported"
 
 
+class period_refresh:  # noqa: N801
+    SUMMARY_ONLY: Final = "period_refresh.summary_only"
+
+
 class planning:  # noqa: N801
     ADAPTIVE: Final = "planning.adaptive"
     ALLOCATION: Final = "planning.allocation"
@@ -4284,6 +4288,10 @@ class synthetic_control_panel:  # noqa: N801
     OBSERVED_WINDOW_OPTION: Final = "synthetic_control_panel.observed_window_option"
 
 
+class temporal_admg_mediation:  # noqa: N801
+    SINGLE_HORIZON_ONLY: Final = "temporal_admg_mediation.single_horizon_only"
+
+
 class temporal_class:  # noqa: N801
     NO_EVALUABLE_COMPLETION: Final = "temporal_class.no_evaluable_completion"
     SEQUENCE_TRANSFER_REFUSED: Final = "temporal_class.sequence_transfer_refused"
@@ -4337,6 +4345,10 @@ class temporal_interval:  # noqa: N801
 
 class temporal_linear_prediction:  # noqa: N801
     REENTRY: Final = "temporal_linear_prediction.reentry"
+
+
+class temporal_observation:  # noqa: N801
+    DELAYED_ENTRY_UNSUPPORTED: Final = "temporal_observation.delayed_entry_unsupported"
 
 
 class temporal_pag_mediation:  # noqa: N801
@@ -6882,6 +6894,7 @@ ALL: Final[tuple[str, ...]] = (
     "penalized_propensity.invalid_penalty",
     "penalized_propensity.scope",
     "penalized_propensity.selection_not_supported",
+    "period_refresh.summary_only",
     "planning.adaptive",
     "planning.allocation",
     "planning.allocation_ratio",
@@ -8020,6 +8033,7 @@ ALL: Final[tuple[str, ...]] = (
     "switchback_posterior.carryover_unrestricted",
     "switchback_posterior.dependence_undeclared",
     "synthetic_control_panel.observed_window_option",
+    "temporal_admg_mediation.single_horizon_only",
     "temporal_class.no_evaluable_completion",
     "temporal_class.sequence_transfer_refused",
     "temporal_counterfactual.artifact_changed",
@@ -8055,6 +8069,7 @@ ALL: Final[tuple[str, ...]] = (
     "temporal_interval.unknown_units",
     "temporal_interval.unsupported_history",
     "temporal_linear_prediction.reentry",
+    "temporal_observation.delayed_entry_unsupported",
     "temporal_pag_mediation.single_horizon_only",
     "temporal_panel.independent_histories_unsupported",
     "temporal_panel.longitudinal_baseline_not_prior",
@@ -10521,6 +10536,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "penalized_propensity.invalid_penalty": ("invalid_argument",),
     "penalized_propensity.scope": ("route_not_supported",),
     "penalized_propensity.selection_not_supported": ("selection_inference_not_supported",),
+    "period_refresh.summary_only": ("invalid_argument",),
     "planning.adaptive": ("adaptive_contract_incomplete", "route_not_supported"),
     "planning.allocation": ("invalid_argument",),
     "planning.allocation_ratio": ("invalid_argument",),
@@ -11716,6 +11732,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "switchback_posterior.carryover_unrestricted": ("not_supported", "effect_not_identified"),
     "switchback_posterior.dependence_undeclared": ("not_supported", "sampling_dependence_unknown"),
     "synthetic_control_panel.observed_window_option": ("option_not_applicable",),
+    "temporal_admg_mediation.single_horizon_only": ("option_not_applicable",),
     "temporal_class.no_evaluable_completion": ("route_not_supported",),
     "temporal_class.sequence_transfer_refused": ("route_not_supported",),
     "temporal_counterfactual.artifact_changed": ("route_not_supported",),
@@ -11751,6 +11768,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "temporal_interval.unknown_units": ("route_not_supported",),
     "temporal_interval.unsupported_history": ("route_not_supported",),
     "temporal_linear_prediction.reentry": ("public_builder_reentry",),
+    "temporal_observation.delayed_entry_unsupported": ("option_not_applicable",),
     "temporal_pag_mediation.single_horizon_only": ("route_not_supported",),
     "temporal_panel.independent_histories_unsupported": ("route_not_supported",),
     "temporal_panel.longitudinal_baseline_not_prior": ("invalid_argument",),

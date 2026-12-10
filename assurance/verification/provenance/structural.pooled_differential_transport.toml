@@ -30,7 +30,7 @@ kind = "contract"
 rationale = "Semantic contract for measurement models: what a model supports for which population, regime, arm and representation, and what is refused. The route cards and refusal reasons name where an unsupported request is answered instead: a misclassified binary exposure by the exposure-misclassification correction and a calibrated per-unit probability of exposure by the soft-exposure effect, both in antecedent-estimate; the contract text points to them and decides nothing numerically."
 no_independent_algorithm = "The module states that the numerical correction lives elsewhere and decides only whether a request may use a model."
 covered_by = ["propagation_chain.binary_misclassification", "propagation_chain.classical_measurement_error"]
-record_sha256 = "dc8fdb7aa39b734cad8c2c0963bcbceace1bcf33ea4313115dc1945a8b4a8c82"
+record_sha256 = "92f284e91e5ec98c4bbea85ba2dd482a50263f0111e33ac3b26795fa04943433"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

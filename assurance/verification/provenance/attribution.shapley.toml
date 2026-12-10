@@ -41,14 +41,14 @@ record_sha256 = "63492f07a8c8823f6a40c15547c622a295d3489dab05ed45ba7e0c74b487a0c
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-attribution/src/shapley.rs"
-items = ["const MAX_COALITION_SAMPLE_BUDGET", "const MAX_DENSE_TABLE_PLAYERS", "const MAX_PREFETCHED", "const MIN_PARALLEL_COALITIONS", "const PREFETCH_BLOCK", "const PREFETCH_PERMUTATIONS", "const PROGRESS_REPORTS", "enum Evaluator", "fn check_shapley_sample_budget", "fn check_shapley_size", "fn estimate_shapley", "fn estimate_exact_shapley", "fn evaluate_coalition", "fn factorial_weights", "fn fork", "fn fork_workers", "fn into_contributions", "fn new", "fn permutation_masks", "fn prefetch", "fn samples_per_evaluation", "fn threads", "fn value", "struct Prefetched", "struct ShapleyEstimate", "trait CoalitionPayoff"]
-sha256 = "23a4584450dd671f010e6100f702211506c60f10c9a11a6e371f31a51f266295"
+items = ["const MAX_DENSE_TABLE_PLAYERS", "const MAX_PREFETCHED", "const MIN_PARALLEL_COALITIONS", "const PREFETCH_BLOCK", "const PREFETCH_PERMUTATIONS", "const PROGRESS_REPORTS", "enum Evaluator", "fn check_coalition_sample_budget", "fn check_shapley_sample_budget", "fn check_shapley_size", "fn estimate_shapley", "fn estimate_exact_shapley", "fn evaluate_coalition", "fn factorial_weights", "fn fork", "fn fork_workers", "fn into_contributions", "fn new", "fn permutation_masks", "fn prefetch", "fn samples_per_evaluation", "fn threads", "fn value", "struct Prefetched", "struct ShapleyEstimate", "trait CoalitionPayoff"]
+sha256 = "3df839433e7e7ff16c60b9611e483e6f11e06f11776f1221427eaca35df2a606"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-attribution/tests/shapley_reference.rs"
 items = ["fn exact_mode_matches_rational_shapley_on_every_game", "fn fixture", "fn null_player_and_symmetric_players_are_recognized", "fn players", "fn run", "fn sampled_modes_are_efficient_per_permutation_and_unbiased", "fn scale", "fn single_player_receives_the_whole_difference", "struct Fixture", "struct Game", "struct TablePayoff"]
-sha256 = "2e34892c60c4d6ed505f5174707c3b1d00862cbdc0c07fe50e49ab93037116ca"
+sha256 = "b84151cb0514f815214ec475c9ce416c42461d1eb756574df237a920490eff6a"
 
 [[method_review.artifacts]]
 role = "reference"

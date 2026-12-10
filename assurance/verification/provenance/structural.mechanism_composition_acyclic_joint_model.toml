@@ -39,7 +39,7 @@ redistribution = "The reference script and its frozen output are repository-auth
 limitations = "Three random linear-Gaussian compositions (six nodes with two shared latents, four nodes with a child that is -1.25 times its parent plus noise of standard deviation 1/256, eight nodes with a latent shared by a source and a sink) and two finite compositions (four variables of two to three levels with unsorted level names and exact zero cells, and a second with odds up to 997 to 1): laws under zero to four interventions at 1e-11 relative, conditioning on two observed values (including the near-singular parent-and-child block, evidence log density near -2.7e5 at 1e-9 relative) , the contrast and its delta-method gradient and variance under three dependence declarations at 1e-10 relative with a rank-deficient parameter covariance, and every joint state of the finite laws to 1e-12. All coefficients are dyadic so the floats equal the rationals. Larger graphs, intervention values outside a consumer's fitted domain, cyclic inputs, tolerance-edge positive semidefiniteness of the assembled covariance, and the scale-parameter uncertainty (not propagated, by design) are not exercised. The primary sources (Pearl, Bollen, Pearl and Bareinboim) were not retrieved in this review: the correspondence is to the standard identities they state (path algebra, truncated factorization), verified numerically, not to a page-level reading. The sampling path is not newly covered."
 sources = ["crates/antecedent-model/tests/acyclic_joint_model_reference.rs", "crates/antecedent-model/tests/oracle_data/acyclic_joint_model_reference.py"]
 findings_resolved = ["No defect found: the joint mean and covariance under every tested intervention, the Schur-complement conditional law and evidence log density, the contrast, the gradient and the first-order variance under all three dependence declarations, and every joint state probability of the finite laws agree with the exact rational references.", "Added randomised worst cases (shared latents across non-adjacent nodes, a near-deterministic child, eight-node path products, unsorted names, zero cells, extreme odds, a rank-deficient parameter covariance) to the hand-computed three-variable chain and the single enumerated finite model that were the only executing evidence."]
-record_sha256 = "b355908c6b2035da512b4783aeabd9d33c882cf0d46279d59acda5534d30839c"
+record_sha256 = "4f9dde67e5827796bc43b594791d995f677c005c8deb99c14d607ddc61fec384"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -51,13 +51,13 @@ sha256 = "e542ecbde3d75c4562577e9eddbfec41375c0f1e3b70d0164456d77888994288"
 role = "implementation"
 path = "crates/antecedent-model/src/compose/gaussian.rs"
 items = ["enum GaussianConditioningError", "fn add", "fn backward_solve", "fn cholesky_lower", "fn compile", "fn condition", "fn covariance_of", "fn div", "fn evidence_log_density", "fn forward_solve", "fn from_finite", "fn law", "fn law_with", "fn mean", "fn mean_contrast", "fn mean_contrast_uncertainty", "fn mean_of", "fn mul", "fn neg", "fn normalized", "fn observed", "fn position", "fn resolve", "fn spec", "fn sum", "fn to_f64", "fn variables", "fn variance_of", "struct ComposedLinearGaussian", "struct ConditionedGaussian", "struct ContrastArm", "struct FunctionalUncertainty", "struct JointGaussian", "struct MeanContrast", "struct Node", "struct Wide"]
-sha256 = "983c8935f31522ec4ef82ad0fd95317a289494dbf245a8977a1488b5eb937722"
+sha256 = "219d7337baaa35914aa87d46cc7d33581ae5a101e2a8b8ac6e0db9e29e2f3cdd"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/compose/tabular.rs"
 items = ["fn compile", "fn config", "fn law", "fn levels", "fn normalize_probability_rows", "fn probabilities", "fn probability", "fn resolve", "fn spec", "fn variables", "struct ComposedFinite", "struct FiniteLaw"]
-sha256 = "953c59cd1b683aa4c25c537e358f15b6badc193098e83855f6aa09026dded805"
+sha256 = "e06d13026529354bb1d61a91dc0555a9b62ad71f25ceda4e0a5fa5b862edcab4"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -52,19 +52,19 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "One structural model (five binary variables, every probability a multiple of 1/4, 18 observation patterns) with one exact-count table of 4096 rows and one sampled table of 1500 rows. Only the recovery formula for that graph is derived in the reference; other m-graphs go through the exact recovery row and its own record. The bootstrap effects are a frozen input: the reference does not reproduce the resampling stream, so it checks the BCa arithmetic and the delete-one effects but not that each replicate is the recovery of a with-replacement resample, which the golden selection digests and the receipt replay cover. The cases do not reach the BCa refusals on boundary ranks, ties or poles beyond what the in-crate unit test pins, and no small-sample or near-zero-cell table is compared. The coverage of the interval is not part of this review; the retired percentile failures and the later whole-method measurements recorded above are separate evidence. The cited publications were not retrieved. The reference script is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file."
 sources = ["https://doi.org/10.1080/01621459.1987.10478410", "https://mpmath.org/doc/1.3.0/", "https://docs.python.org/3/library/fractions.html"]
 findings_resolved = ["The table of 4096 rows whose pattern counts are exactly 4096 times the enumerated pattern probabilities recovers the exact backdoor effect 1/4 and the exact recovered joint, so the tabulation and the recovery formula return the finite-SCM truth when the sample is the population.", "On a 1500-row sampled table the point effect and each of the 18 delete-one-row effects equal the 50-digit values from the independently derived recovery formula, and the BCa bias correction, acceleration, both adjusted tail probabilities and the interval endpoints equal the 50-digit transformation of the product's 2000 bootstrap effects and those delete-one effects, including the midrank rule for ties and the type-7 interpolation.", "No product defect was found in this record."]
-record_sha256 = "fc80a35ccf451e4c134daf26d76fe361eeced7ccb3aea8831366a697c487637a"
+record_sha256 = "18a615e14fe2453621dd9534f52c335840287c59f87b809962de65837d382a0a"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/recovery_sampled.rs"
 items = ["const SAMPLED_RECOVERY_INTERVAL_LEVEL", "const SAMPLED_RECOVERY_MAX_ROWS", "enum Role", "enum SampledIntervalMethod", "enum SampledRecoveryDetail", "fn bca", "fn bca_receipt", "fn bootstrap", "fn cancelled", "fn cell", "fn check_input", "fn covariance", "fn derive_sampled_recovery", "fn detail", "fn diagnostics", "fn effect_variables", "fn estimate_sampled_recovery", "fn from_recovery", "fn input_digest", "fn jackknife", "fn level", "fn level_probability", "fn name", "fn new", "fn outcome_one_probability", "fn pattern", "fn recompute_digest", "fn recover", "fn refusal", "fn replicate", "fn resample", "fn sampled_recovery_calibration", "fn tabulate", "fn to_u64", "fn too_many_failed", "fn type7_quantile", "fn unrecoverable", "fn valid", "fn validate_config", "fn write_pattern", "fn zero_complete_cells", "struct Bootstrap", "struct Layout", "struct ObservationPattern", "struct ObservationRow", "struct Replicated", "struct Run", "struct SampledBcaReceipt", "struct SampledEffectInterval", "struct SampledJackknifeRecord", "struct SampledObservationInput", "struct SampledRecoveryConfig", "struct SampledRecoveryDiagnostics", "struct SampledRecoveryError", "struct SampledRecoveryReceipt", "struct SampledRecoveryResult", "struct SampledReplicateRecord"]
-sha256 = "c95df4093f8e5119054086db8d2a868dc871ac50ef3d27b6d0cf54e2aee4ca8b"
+sha256 = "8f557a3a356d6a2215e92cd381180cf49341ac29d7304501e28b0f2d8e477295"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/recovery_sampled_observation_reference.rs"
 items = ["const EDGES", "const SEED", "fn an_exact_count_table_recovers_the_exact_backdoor_effect_and_joint", "fn config", "fn ctx", "fn derivation", "fn dump_replicate_stream", "fn model", "fn pattern", "fn point_delete_one_effects_and_the_bca_interval_equal_the_multiprecision_construction", "fn reference", "fn rows"]
-sha256 = "1d10bc884a01bb63cde12b0d10f2d994bb9e2fd9e604ff285ab9a659006f2447"
+sha256 = "944c06f649cc90d279b07fd9ee9710c485e35bb14b25f385ae4204b3a1f9220a"
 
 [[method_review.artifacts]]
 role = "reference"

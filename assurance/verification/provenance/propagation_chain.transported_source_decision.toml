@@ -27,7 +27,7 @@ kind = "wrapper"
 rationale = "A transported response, policy value or synthesis as a supported decision source: it validates declared populations, support and identity and forwards the transported point or law."
 no_independent_algorithm = "The single square root takes the standard deviation of a synthesis variance that a transport record already produced; no transport estimator is implemented here."
 covered_by = ["propagation_chain.contract_law_decision", "propagation_chain.contract_attached_decision", "structural.cohort_declared_shift"]
-record_sha256 = "e5e5580e026b8574ee7cafb6e4b52b7c45734badb2b519bae7644b1d563be231"
+record_sha256 = "0ad6a75129f8489d11d0899b8af78e5be67a41cc0010a0abbf9fe6f9eb88b8d2"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

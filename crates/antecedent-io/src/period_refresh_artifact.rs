@@ -452,12 +452,16 @@ impl PeriodRefreshArtifactWire {
             Ok(wire) => wire,
             Err(error) => {
                 if PeriodRefreshSummaryWire::decode(bytes).is_ok() {
-                    return Err(refused(
-                        "summary_only",
-                        "this is the summary-only form, which keeps no rows, so it cannot be \
-                         read as the full ledger; load it with the summary-only reader, or \
-                         export the full ledger from a fit that still retains its rows",
-                    ));
+                    return Err(IoError::Refused {
+                        code: reason_code!("invalid_argument"),
+                        message: format!(
+                            "{}: this is the summary-only form, which keeps no rows, so it \
+                             cannot be read as the full ledger; load it with the summary-only \
+                             reader, or export the full ledger from a fit that still retains \
+                             its rows",
+                            antecedent_core::reason_details::period_refresh::SUMMARY_ONLY
+                        ),
+                    });
                 }
                 return Err(error);
             }

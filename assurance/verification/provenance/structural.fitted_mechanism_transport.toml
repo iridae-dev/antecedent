@@ -35,7 +35,7 @@ kind = "wrapper"
 rationale = "Admission of fitted additive-noise linear-Gaussian mechanisms from a source population into a target composed model under a declared selection diagram, with typed refusals and a disposition for every component."
 no_independent_algorithm = "Admission is set membership against the diagram's selection targets plus the declared latent invariance; mean_contrast and mean_contrast_uncertainty forward to ComposedLinearGaussian unchanged, so every sum, covariance and delta-method variance is computed by the composition engine."
 covered_by = ["structural.mechanism_composition_acyclic_joint_model"]
-record_sha256 = "3d36e214f11a4979314edc7862c00682ba1079f23523c2d542ca21a334d92c73"
+record_sha256 = "2b93027e2aaa659df790080dca03446d8cc8d29cebcff42493750abb0b26c8d4"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

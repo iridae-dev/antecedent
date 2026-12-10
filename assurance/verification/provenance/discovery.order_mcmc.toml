@@ -44,13 +44,13 @@ record_sha256 = "2875af831840471be351d579265a1088e877b27168ca7bc168ec1d8b4a746e7
 role = "implementation"
 path = "crates/antecedent-discovery/src/order_mcmc.rs"
 items = ["const ORDER_DP_MAX_STATES", "fn default", "fn log_topological_order_count", "fn new", "fn order_dp_max_nodes", "fn run", "fn run_via_structure_mcmc", "fn schedule", "fn with_diagnostics_gate", "fn with_schedule", "struct OrderMcmc", "struct OrderWalker"]
-sha256 = "a06c88161ad60ce35ec6179fd05089243896e7efab71712a40279836fd3990dc"
+sha256 = "03c322b1e6f878ac2a31711153e0db96705bf9478d72229854671304fb0b395e"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-discovery/tests/exact_marginals_reference.rs"
 items = ["fn dynamic_programme_matches_brute_force_enumeration_of_every_dag", "fn link", "fn order_and_structure_samplers_match_the_enumerated_marginals_under_priors_and_constraints", "fn problems", "struct Problem"]
-sha256 = "2a2679b69ade0650702ac3cb42a6295f4e1cd7d79e8e0142a003d636be62c621"
+sha256 = "2a7bd60db776e046f627b85df2c83c50e18ff6e99083d701b132d1508b13ae68"
 
 [[method_review.artifacts]]
 role = "reference"

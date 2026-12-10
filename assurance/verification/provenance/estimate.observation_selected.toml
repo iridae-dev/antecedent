@@ -53,7 +53,7 @@ record_sha256 = "a9155893e062295882c311b644fb65d416f8635e019be02ab1096041e5f3260
 role = "implementation"
 path = "crates/antecedent-stats/src/observation.rs"
 items = ["fn censoring_product_limit", "fn censoring_tail_restriction", "fn first_step_below_floor", "fn kaplan_meier_ipcw", "fn selected_outcome_pseudo_values", "struct KaplanMeierIpcw"]
-sha256 = "081c91ceec1e1c3ed35d525ec72d24c413d0d37a639ea37d92da213ee616b077"
+sha256 = "967e6a1d5914b9344249ea372ce12184b7cc3a43b44a1f871771acf9d6bcd8ec"
 
 [[method_review.artifacts]]
 role = "assertion"

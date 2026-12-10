@@ -42,7 +42,7 @@ record_sha256 = "8bcf04a085bc107eee37a44d883a759121adc9a28fab67ed24c3cac9aa7f49d
 role = "implementation"
 path = "crates/antecedent-estimate/src/glm_adjustment.rs"
 items = ["fn with_treatment_declaration", "fn attach_bootstrap", "fn bootstrap_se", "fn default", "fn fit", "fn fit_point", "fn new", "fn prepare", "fn with_sampling_weights", "struct GlmAdjustmentAte", "struct GlmAdjustmentWorkspace", "struct PreparedGlmProblem"]
-sha256 = "ce86f6e6ec8167d6af8a872dfb74d347104c11a7d5390f5123f2021be8bf4000"
+sha256 = "e2980a3590e8daeca6fbf02afb0e43d09c071d074ef8f36990b5e7983356d71e"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -54,7 +54,7 @@ sha256 = "9b6d604377a97ccd888aad1772378bdb320abca1e7d18753861e63204fc0269f"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/glm_adjustment_reference.rs"
 items = ["fn contrast_and_delta_method_standard_error_match_the_exact_reference", "fn floats"]
-sha256 = "a53b887b1972121aa55f1da2a599431c053dd1b14c64b3b03a18c436e1f3e4a7"
+sha256 = "cbd01e7884383fb66df05e0472a1c8d65e166ad97eb77cde048db19379dcfd88"
 
 [[method_review.artifacts]]
 role = "reference"

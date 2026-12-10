@@ -32,4 +32,4 @@ sha256 = "9301da753f225df0efd7337a94c98e37b958b9d2d88ca371a8a82c0b1b07a1db"
 role = "assertion"
 path = "crates/antecedent/tests/recalc_attempt.rs"
 items = ["fn adjusted", "fn configurable_aipw_request", "fn original_adjusted_attempts_match_success_counters_and_failed_state_is_not_published", "fn original_adjusted_law_summary_failure_does_not_modify_the_fit", "fn original_glm_nonconvergence_retains_completed_solves_and_old_model", "fn original_mapped_prior_construction_failure_and_reuse_have_separate_attempt_counts", "fn original_provider_failure_and_post_callback_cancellation_preserve_exact_attempts", "fn original_score_retarget_summary_reuses_fits_but_records_actual_law_work", "fn original_static_mid_execution_cancellation_preserves_completed_work_and_old_state", "fn recalc_rejects_unrepresentable_aipw_uncertainty_and_preserves_live_state", "fn recalc_warm_aipw_configuration_refresh_matches_fresh_fit", "fn response", "fn utility"]
-sha256 = "22d0791d3ffbf57b9407d9faf7cdf34587a277f7ec7a1a2dac820dce47f09f79"
+sha256 = "204700c9801c750fabaa7624b667f449937ea2c2f3c4f002a247a604e19875e4"

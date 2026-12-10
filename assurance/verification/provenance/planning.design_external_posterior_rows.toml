@@ -45,13 +45,13 @@ sha256 = "6d62820849e76d9a976c768f9bc4ab0178435780f428537d2f26aab25c4207c2"
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
 items = ["fn posterior_rows_value"]
-sha256 = "1bfd2f110a076dd0d662d8928f65d4b031d24c9364da66482277176f0a982ad3"
+sha256 = "3c340b46b9a270e3f745d547fb60e2e9d03dd01e5d9feff1990aaa67ea2fa2d4"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_constrained_design_composition.py"
 items = ["fn _engine", "fn _engine_posteriors", "fn test_engine_enumeration_is_exact", "fn test_engine_posteriors_are_revalued_under_the_constraint_and_replayed_from_the_artifact", "fn test_engine_posteriors_that_do_not_match_the_decision_refuse"]
-sha256 = "7658a40664e1ecab9aa97f810d76008733c37da0b874a214a5747291e28befa0"
+sha256 = "f8fb06f6079f5a6a6b405a268e5fcf9580dbe54a32904113b5422a26a61f0df7"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

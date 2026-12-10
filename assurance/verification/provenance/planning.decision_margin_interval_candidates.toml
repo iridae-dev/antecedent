@@ -33,13 +33,13 @@ redistribution = "Primary work is cited, not redistributed. The reference genera
 limitations = "Four hand cases (a product margin with separate arm covariances, the same margin with a fixed cost input, a matched-pair and a switchback margin with a joint-arm covariance) agree with exact rational gradients and quadratic forms at a relative 1e-10, with the normal quantile and the Student quantile with 29 degrees of freedom. The interval is a first-order sampling interval: its coverage is a separate measured question, reported through the calibration slot, and is not established here. Expressions with a minimum or maximum have no interval."
 sources = ["https://docs.python.org/3/library/fractions.html", "https://docs.python.org/3/library/statistics.html"]
 findings_resolved = ["No defect found: contrast, standard error, interval ends and critical values agree with the closed-form reference on all four cases."]
-record_sha256 = "99881396669d50e7e225a4aaeb06ec0581d43326a3139d96eb29dc06c44af3ea"
+record_sha256 = "63394564109522d3fe456c48550ddd03aa5ec89555767bb04f7f3fc77461d3b6"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_evidence/derive.rs"
 items = ["fn derive", "fn derive_uncalibrated"]
-sha256 = "6b7679ebcb655007ce46edaf8dd5245769b195d51321259deca62fbedbf15c46"
+sha256 = "146adfba711796a996e1cea5ecf4fb54c5567234a3820e85b9e65cb50e6db397"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -51,20 +51,20 @@ sha256 = "85c91714a26b53adda28701a0611ede87b3b4f59b029f4b4e3d8f58e2107e407"
 role = "implementation"
 path = "crates/antecedent-design/src/decision_evidence/derive/decision.rs"
 items = ["fn decision_interval_calibration_slot"]
-sha256 = "545962479d2b60689d5b88b42f6d3e819cb9b864ce37d4adb40a91a3e6aea327"
+sha256 = "672fd9fbaaac32ab63ab0bdfd24c46d29998d10a5a180be08440c158ad1f538d"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/decision_evidence_workflow.rs"
 items = ["fn pinned_expression", "fn pinned_numbers", "fn the_margin_interval_equals_the_independent_delta_method_truth"]
-sha256 = "f6f25ec346ba86fbf349c4f63216102d6f35c4d0c9a3992d359b5bebd135a5b3"
+sha256 = "c1b5f66bbb922c2609ea71e5a401d4ea289c19775b1496a6a8775cbda2f6c9e7"
 
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/design/decision_margin_interval/reference.py"
-sha256 = "641ea806d34b5ea7fcf6c310a6b7a22879f123c2c3a84de85ecef17f0559dd9f"
+sha256 = "8bfce8e78647f27d309da60e6478d6082b9a106af267c8051e8c126430515168"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/design/decision_margin_interval/expected.json"
-sha256 = "7695e9458f9874dbee63a122d2ec33413073ebbf398227779cb582fe80e6a4da"
+sha256 = "652d7d457ff89e3cbab8991aaebdbef14def4dbabff41f196dfabe79c19f5acf"

@@ -47,7 +47,7 @@ sha256 = "ee5d0ee1f7f9f35958d57df457b1dee96f13d017909b57404639e83749867d03"
 role = "implementation"
 path = "crates/antecedent-stats/src/glm/binomial.rs"
 items = ["enum PenaltyScope", "fn accumulate_weighted_normal_equations", "fn binomial_diagnostics_at", "fn fit_binomial_penalized", "fn fit_binomial_ridge", "fn fit_glm_ridge", "fn fit_glm_ridge_weighted", "fn fit_logit_laplace", "fn logit_working_row", "fn separated", "struct BinomialDiagnostics", "struct GlmLaplaceFit"]
-sha256 = "eb7060f0a1a34aa70e330453ebc0658ce377ca6e0a264b3dd485d9b6b04371ee"
+sha256 = "9d6c0ec257c1a79a9dbe0118a3189389e20485152833b0d0ded1aeb78322e51f"
 
 [[method_review.artifacts]]
 role = "implementation"

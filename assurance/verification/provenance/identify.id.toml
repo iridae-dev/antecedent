@@ -46,7 +46,7 @@ record_sha256 = "dd71ff24d784b54b1ebaa3b7d2536e2624ae7b8a804d2d9d5578cce1b729ca5
 role = "implementation"
 path = "crates/antecedent-identify/src/id.rs"
 items = ["enum DistCtx", "enum Factor", "enum IdOutcome", "fn enter", "fn expectation_contrast", "fn get", "fn identify", "fn identify_ate", "fn identify_ate_impl", "fn identify_response", "fn identify_schedule_contrast", "fn identify_sets", "fn insert", "fn intervention_value", "fn leave", "fn len", "fn new", "fn not_identified_with_hedge", "fn prepare", "fn prepare_with_assumptions", "fn require_disjoint", "fn subproblem_hash", "fn admitted", "fn validate_distribution_query", "fn var", "fn with_causal_markov", "struct IdIdentifier", "struct IdMemo", "struct IdMeter", "struct IdQuery", "struct IdRun", "struct Law", "struct ScheduleContrast", "struct SubproblemKey", "type Assign"]
-sha256 = "e5fac21c5ac93c7cf68639837a398659b13e6ff7aa67a26b43d2e548708fd627"
+sha256 = "5d4d66517aa67e24798d876b1d84cb6ef15025ef7ae36089d9752996c7e03acb"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -70,7 +70,7 @@ sha256 = "966088b64ebedfc7d8a78ff05900e8f6c890d9e7f5a61fb17d2ad1bcac0834c9"
 role = "assertion"
 path = "crates/antecedent-identify/tests/id_completeness.rs"
 items = ["const PARAMETERIZATIONS", "fn admg", "fn assert_matches_truth", "fn bit", "fn constraints", "fn d", "fn distribution_query", "fn every_small_admg_query_is_identified_correctly_or_refuted_by_a_verified_hedge", "fn frontdoor_with_confounded_mediator_is_a_verified_hedge", "fn frozen_id_cases_keep_status_lines_certificate_and_truth", "fn has_ratio", "fn idc_matches_exact_conditional_intervention_on_every_three_node_admg", "fn idc_post_treatment_conditioning_with_confounded_mediator", "fn inputs", "fn joint", "fn level", "fn mass", "fn napkin", "fn napkin_ate_contrast_matches_exact_intervention", "fn napkin_distribution_matches_exact_intervention_for_every_z", "fn nested_napkin_needs_a_conditional_of_a_conditional", "fn overlapping_outcome_and_intervention_is_refused", "fn random", "fn ratio_depth", "fn sampled_larger_admgs_with_joint_queries_keep_the_two_way_contract", "fn v", "fn walk", "struct JointProvider", "struct Scm"]
-sha256 = "0e09e5f2cd0cc1c6155a03c50c8aeb031c21eda5206fc977f590722896759e02"
+sha256 = "588b0bf59e5ec8459f1a8f9d276558b6df232e2bec5c84be941e6a82742c6467"
 
 [[method_review.artifacts]]
 role = "assertion"

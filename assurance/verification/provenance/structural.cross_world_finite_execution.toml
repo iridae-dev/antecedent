@@ -36,31 +36,31 @@ redistribution = "The reference script and frozen output are repository-authored
 limitations = "Pearl's Causality, Balke and Pearl and Pearl 2001 were not retrieved (nothing downloaded, no local copy); the semantics are those stated in the module documentation and the record. The comparison covers 120 random models with three to six variables of two or three levels, shared exogenous terms in 90 of them, two or three worlds with up to two interventions each and cross-world routes in 93, one to three units per request with evidence on a random subset of variables (including none), and all three quantities, with dyadic masses so that every value is exact; and a chain of seventeen binary exogenous terms with a route and an intervention, executed by variable elimination, against the same enumeration. Values and evidence probabilities agree to 1e-12. It does not examine models near the 65536-state boundary, evidence of very small positive mass (the executor refuses underflow), levels above three, or multi-parent routes across more than three worlds. Scoped 2026-11-07 source re-review compared enumeration admission to the previously bound executor: the same saturating abduction and evaluation work bounds are checked in the same order only for joint enumeration, before matrix decisions or retained-state mutation; variable elimination is unchanged. Subsequent scoped source comparison verified that dependency closure preserves query and evidence seeds, reverse topological traversal, intervention cutoffs, world routing and exogenous-term selection. Subsequent scoped comparison verified initial factor holders, adjacency, deterministic weight ordering and query-node exclusion are unchanged when graph initialization moves to its helper. Subsequent scoped source comparison verifies unchanged answer-table order, normalization, query lookup and intervention/evidence constant fallback. A further scoped comparison verified factor ordering, intervention handling, parent routing, assignment enumeration, bounds and cancellation polling are unchanged in the extracted factor builder. The exact enumeration-boundary engineering test does not extend the independent reference; no independent reference or calibration artifact was regenerated."
 sources = ["https://doi.org/10.1017/CBO9780511803161"]
 findings_resolved = ["No defect found: unit values, evidence probabilities and the mean over units agree with the exact enumeration for all 120 random models on the enumerating route and for the 17-term chain on the variable-elimination route, so the two exact engines agree with each other and with the definition.", "The coupling premise holds in the executor as declared: a variable shared by several mechanisms takes one state in every world, and a route reads the source world's value of the parent evaluated under the same state."]
-record_sha256 = "50f3f1ed33a274d060880cd8628e159c97f9d9106c4ee97a63ac47bb1eb8357d"
+record_sha256 = "6f92857a075d2e91341d69afcf2562bb4f3c3cbe427f6d304606af014a1a86ed"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-counterfactual/src/selective/finite_scm.rs"
 items = ["const MAX_WORLDS", "enum FiniteQuantity", "fn bounds", "fn from_validated", "fn new", "fn unique_nonempty", "fn validate_unique_routes", "fn validate_worlds", "struct ExogenousVariable", "struct FactualUnit", "struct FiniteScm", "struct FiniteVariable", "struct FiniteWorld", "struct WorldAtom", "struct WorldRoute"]
-sha256 = "fe9e9bb0ab6e4f220575f032de99e75d556c9ed577b324095485bcf735b16e64"
+sha256 = "3d270b64d35dee499ad92086ea85c4e0689d10100a3bef3e781f4ce015aa2aad"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-counterfactual/src/selective/finite_executor.rs"
 items = ["const INFERENCE_LABEL", "const MAX_RETAINED", "const SPREAD_LABEL", "enum ExogenousInference", "enum ExogenousMethod", "enum NoiseCoupling", "fn abduction_identity", "fn check_pairing", "fn check_enumeration_work", "fn classify", "fn counters", "fn default", "fn digest", "fn draws_digest", "fn execute", "fn execute_eliminated", "fn matrix_error", "fn max_retained", "fn name", "fn new", "fn noise_spread", "fn receipts", "fn retained", "fn static_checks", "fn unit_spread", "fn with_max_retained", "struct EliminationReceipt", "struct ExecutionReceipt", "struct FiniteExecutionRequest", "struct FiniteExecutionResult", "struct FiniteScmExecutor", "struct NoiseSpread", "struct RetainedAbduction", "struct UnitAnswer", "struct UnitSpread"]
-sha256 = "ed0855ef3682bd1ab3d8762ff2d756727481255805cc29cca91bd99e6b70f41d"
+sha256 = "4ea2b6c8c4369d06525a7a8389aebf58075adb9de523cb9ed2846bcc02398987"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-counterfactual/src/selective/factorized.rs"
 items = ["module"]
-sha256 = "fbd81117d23d7d897125fa8b9db0551fbbb76399886fc568081fc6a42c7feb4b"
+sha256 = "c7219fd1ecb7b499c789b37d0a5dfd65988aeac0f24ad3f23a5f33cf2a3186d0"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-counterfactual/tests/finite_scm_reference.rs"
 items = ["fn a_model_beyond_the_enumeration_bound_is_executed_exactly_by_variable_elimination", "fn atom", "fn check", "fn index", "fn random_finite_models_match_brute_force_enumeration", "fn reference", "fn request", "fn scm"]
-sha256 = "3548506d0a2d3a36890648440cd61fb84868e802d53740ef9f59eb3c0fe51430"
+sha256 = "32f06a47a5da53c0ef74048352329a21ea1a47c9a39e41428cabf23bc42094cf"
 
 [[method_review.artifacts]]
 role = "reference"

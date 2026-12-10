@@ -463,15 +463,10 @@ fn incomplete_conditioning_sets_and_delayed_entry_are_refused() {
         .build()
         .and_then(|s| s.run(&ExecutionContext::for_tests(SEED)))
         .unwrap_err();
-    // The refusal is an uncoded `Unsupported` of the observation route: it carries no reason
-    // code or detail id, so the variant and its fixed message are the typed fact.
-    assert!(
-        matches!(
-            error.peeled(),
-            CausalError::Unsupported {
-                message: "delayed entry is not supported for temporal observation"
-            }
-        ),
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::temporal_observation::DELAYED_ENTRY_UNSUPPORTED),
         "{error}"
     );
 }

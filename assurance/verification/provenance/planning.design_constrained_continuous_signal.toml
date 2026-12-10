@@ -26,13 +26,13 @@ record_sha256 = "90a8b9058662ea31c5538f1b7414a1f06e37a487499b4fb0cb3395319b32b8e
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
 items = ["fn constrained_monte_carlo_value", "fn constrained_replicate", "fn draw_evsi_replicate", "fn evaluation", "fn exact_evsi", "struct ConstrainedBelief"]
-sha256 = "d425f0d7649f55ee8dcaa8dbc614b02e9c82ea3d0903a13628ab1d3c75ca997b"
+sha256 = "46b007b23d487f3aa8cebf0f140fdda6f3e28610cd83f95bc018c34cfb6307f0"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
 items = ["fn recompute", "fn resimulate_constrained"]
-sha256 = "0f1f338d1999359ae48a771ddc916feb482c0b9479d928110a6c109571db3bba"
+sha256 = "ad84947f705f03a0b9fac77a1a5b0246548145bef16cb595d1ce175e876dd014"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
@@ -44,7 +44,7 @@ sha256 = "ca0c8a8f6a5af43a1abb857e6ce08a215ec9a4d341e127220b07bcee480c4c0a"
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_replay.rs"
 items = ["fn a_constrained_continuous_value_is_re_simulated_from_its_seed_and_replicate_count"]
-sha256 = "30cd77f9ecf518d94578fb2b48e35c088eda2e5f852d25f5aedf62030ee5e85d"
+sha256 = "bdc09a7d7dab7ac8af387e28580d4f4d01f6987676da1c0408c0e5a458df3f77"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

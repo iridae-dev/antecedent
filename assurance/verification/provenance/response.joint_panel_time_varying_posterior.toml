@@ -44,10 +44,10 @@ record_sha256 = "e3210b6da64a8b921f55b148c4a55e9827783737f200705e69cfe60477f6e4b
 role = "implementation"
 path = "crates/antecedent-estimate/src/joint_panel/time_varying.rs"
 items = ["fn simulated_outcomes_yield_the_same_refit_as_a_rebuilt_panel", "const SPECIFICATION_MOVE_PROBABILITY", "struct Whitening", "fn position", "fn whiten", "fn sample_model_mixture", "fn candidate_choices", "fn choice_index", "fn path_log_prior", "fn fit_temporal_inner", "fn specification_sampler_recovers_posterior_masses_across_whitenings", "fn whitening", "fn fit_candidates"]
-sha256 = "8240bcd36ac2e6368cb4b20e0268c4951889e36bfb798fe5b30b4f1f71ff89a8"
+sha256 = "728b1adad6b5f60e3b67502b882542135fe08d09dcf46a873618463f48e9574f"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/joint_panel_measurement.rs"
 items = ["fn calibration_reading", "fn measure_calibration", "macro calibration_test", "fn joint_panel_experiment_update_weights_time_varying_bayesian_l95", "fn joint_panel_future_sample_value_standard_error_time_varying_bayesian_l95"]
-sha256 = "ce241c867ee375b96b9d29b98b068e03234083adc8113c59649fd78c3d89fc82"
+sha256 = "41d05cc999325d4d95e153d7e405d8dd9740cc891a0600e5ebba0f88f249e24d"

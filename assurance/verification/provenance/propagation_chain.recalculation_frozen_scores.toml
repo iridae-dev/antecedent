@@ -40,16 +40,16 @@ kind = "wrapper"
 rationale = "Cell-AIPW retention with portable frozen scores: a compatible target-weight retarget reweights the frozen cell scores with zero refits."
 no_independent_algorithm = "recalc_cell.rs freezes the estimator's score table, validates weights and calls antecedent_estimate::retarget; the fits and the reweighted mean are the covered estimator and retarget routines. The only arithmetic besides delegated estimator calls is the shared decision net benefit benefit_per_unit * ate - cost (one fused multiply-add) in recalc_receipt.rs."
 covered_by = ["estimate.cell.aipw", "estimate.aipw"]
-record_sha256 = "a792e1170d2631ccc969a23a8d95dcea1aed243cf2c7f8162b0e178d9d9002b2"
+record_sha256 = "d648bb4e5eb3ece7c9c3604910b3104ee7fcc1fa44afab1c3b12981aecd4f0bf"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/recalc_cell.rs"
 items = ["enum ScoreQuantity", "fn artifact_identity", "fn cell_n_variables", "fn check_rows", "fn dag_of", "fn data", "fn default", "fn descendants", "fn estimation", "fn execute_cell_with_receipt", "fn execute_resumed_retarget", "fn export_scores", "fn fit_cells", "fn freeze", "fn freeze_crossfit_scores", "fn graph_identity", "fn has_run", "fn identify_cells", "fn identities", "fn is_live", "fn is_recomputed", "fn is_reused", "fn new", "fn plan", "fn quantity_value", "fn refusal_plan", "fn requested", "fn resume_from_score_bytes", "fn resume_from_scores", "fn rows", "fn run", "fn run_cell_stages", "fn score_law", "fn score_table", "fn screen_adjustment", "fn set_retarget_support", "fn snapshot_identity", "fn supported_plan", "fn tag", "fn target_identity", "fn to_u64", "fn utility_identity", "struct CellLive", "struct CellRequest", "struct CellSession", "struct CellSpec", "struct ScoreResumeRequest", "struct ScoreResumeSession", "type Columns"]
-sha256 = "34dfc79524f5706f06d56cd88f22422e4374b4383a7e5593ce70a6ed6a62047b"
+sha256 = "7a6b5bce29578b2fa8fb4bf0b94266ec75a74897f068128039c09e53795f0594"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/recalc_cell.rs"
 items = ["const A", "const D", "const FIRST_RUN_FITS", "const N", "const SEED", "const STAGES", "const TARGET_ONLY", "const W", "const Y", "const Y2", "const Z", "fn base_edges", "fn cell_an_undeclared_retarget_refits_instead_of_reusing_scores", "fn cell_changed_folds_and_new_outcomes_refit_without_reidentifying", "fn cell_compatible_target_weight_change_reuses_the_frozen_cell_scores", "fn cell_crossfit_scores_resume_the_same_way", "fn cell_first_run_counts_the_cell_fits_and_matches_an_independent_fit", "fn cell_graph_or_query_change_reidentifies_and_refits", "fn cell_refusals_run_no_work_and_leave_the_session_usable", "fn cell_resume_in_a_fresh_session_retargets_the_exported_scores_with_zero_fits", "fn cell_resume_refuses_every_request_that_needs_data_or_a_fit", "fn cell_resume_refuses_resealed_or_foreign_artifact_bytes", "fn cell_resume_rejects_overridden_request_identities_without_changing_live_state", "fn cell_resume_with_an_unchanged_request_reproduces_the_first_run", "fn cell_resumed_contrast_change_reduces_scores_without_reusing_the_old_law", "fn cell_utility_only_change_recomputes_the_decision_with_zero_fits", "fn close", "fn columns", "fn crossfit_columns", "fn ctx", "fn expected", "fn go", "fn independent", "fn refused_plan", "fn request", "fn request_detail", "fn rerun", "fn reused_string", "fn table", "fn utility", "fn z_weights", "type Columns", "type Table"]
-sha256 = "64058367506d5ed8ad75225810043fdbbf59d8af1a01ff1d0d0a8050a9f64a8b"
+sha256 = "46d4a7f456fc36b22da8378f59868ce4ea803200f42cdeb0e020325fd2a4f25f"

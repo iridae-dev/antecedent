@@ -78,11 +78,10 @@ fn interference(
     builder.build()?.run(&ctx())
 }
 
-/// A stats-layer backend refusal carries its code and registered detail id only in its text
-/// (`reason=<code>: <detail>: ...`); no typed accessor reads it, so the pair is matched there.
+/// A stats-layer refusal carries its registered code and detail id as typed facts.
 fn assert_backend_refusal(error: &CausalError, code: &str, detail: &str) {
-    let lead = format!("{}{code}: {detail}: ", antecedent_core::reason_code::PREFIX);
-    assert!(error.to_string().contains(&lead), "{error}");
+    assert_eq!(error.reason_code(), Some(code), "{error}");
+    assert_eq!(error.detail(), Some(detail), "{error}");
 }
 
 fn assert_exact_enumeration(result: &antecedent::StudyResult) {

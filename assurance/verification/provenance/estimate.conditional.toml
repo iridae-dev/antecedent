@@ -47,7 +47,7 @@ sha256 = "63447f8e8f968eee32dc4583b0f1bf7901b67a32b0842d81be4435603e797a8d"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/conditional_reference.rs"
 items = ["fn a_threshold_functional_is_refused_not_read_as_the_mean_contrast", "fn case", "fn declared_levels_modifiers_and_population_are_used_or_refused", "fn effect_standard_error_arm_means_and_influences_equal_the_multiprecision_fit", "fn floats", "fn near", "fn near_vec", "fn reference", "struct Case"]
-sha256 = "b242f675cc24961373670aeab724f81eeb3c7f9553ae20935d29168307e10fa0"
+sha256 = "7fba8855a9b9c252e48244e6b306bef6afc2b38f6bc969b82b97b8b518d8e790"
 
 [[method_review.artifacts]]
 role = "reference"

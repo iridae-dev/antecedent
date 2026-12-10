@@ -73,10 +73,10 @@ sha256 = "f69cbc541db6c8ac55f6e296655f9d9d139fa0489fc04053d9624c8173ed7f5c"
 role = "assertion"
 path = "crates/antecedent/tests/estimate_response_kennedy_dr_declarations.rs"
 items = ["fn a_declared_dependence_is_refused_with_or_without_a_bootstrap_setting", "fn assert_refused", "fn run"]
-sha256 = "dfb54b2fd26a5505b0cd1be23fcc289c6a87c7a2aab6f0ea21fc1b5bb39670b2"
+sha256 = "603e97cff072c8b357f07b73f99a45697536ed60d963096a7057abf56fb6749d"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/builder/finish.rs"
 items = ["fn admit_executable_route", "fn require_declared_dependence_read"]
-sha256 = "d8174c253843de480f67394af50abe81aae6bb4c7667730808a2b579f1754a3b"
+sha256 = "6153619caa16427fe68b31a16631cff15572c770d1366fe6bde7cdc065771773"

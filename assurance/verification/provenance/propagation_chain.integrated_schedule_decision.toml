@@ -38,22 +38,22 @@ findings_resolved = [
   "Confirmed that the one common region yields simultaneous comparisons within every prespecified world. Shared early-action terms cancel exactly under the first-action-only model. Strict elimination at a negative upper endpoint retains ties.",
   "Replay checks binary observed endpoints and the source-to-target row-count ratio for the fixed Bernoulli calibration keys. A regression adds one target row and verifies that the result retains its analytic lower bound without a measured basis. Refused overlap replicates remain in the repeated-study denominator.",
 ]
-record_sha256 = "6e73dfac89849bc9afbe6caa58b169b89e99bdbb2c344fdf5cec1673a6269ad4"
+record_sha256 = "68258f5c8bd55ca06e14d3f2e2424dc7208555a5ced9305552b1117884302740"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/intervention_schedule_decision.rs"
 items = ["impl ScheduleSourceFit", "fn calibration_basis", "impl Region", "fn mix", "fn difference", "impl PreparedIntegratedScheduleDecision"]
-sha256 = "7559d8cea1a27c329f5c7d16efaf8f3d29007adfdad778fd27a55087272f6465"
+sha256 = "518628b526327337b818aa82ad58e7fc3faee5e427f4cadf82eed77f308fef39"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
 items = ["impl CompiledScheduleEvidence", "fn verified_evidence", "fn run", "impl DecisionVerifier"]
-sha256 = "f4045efba4c6fdc1dc84fd9766a052f66e28888a33de859938ae4b781e92b8e1"
+sha256 = "718169610a29c8e3a79aaf3aa1b44dcf2166cb6b547e8acb9741980a54d36e2c"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/integrated_schedule_decision.rs"
 items = ["const OUTCOME", "const EARLY", "const LATE", "const RETAIN", "const TARGET_PREVALENCE", "fn true_optima", "fn point_oracle_replays_and_changed_parent_invalidates_terminal", "fn empirical_schedule_scope_requires_verified_binary_endpoints", "fn coverage", "fn sampled_decision"]
-sha256 = "54311ef4ad5091233443c256cb2f4c7c7533edf302e420ff5a76e1b6960bb558"
+sha256 = "d974d04becc0c2df485fc561f43e2fb4cb7dd0d7011ab8348b601a61367c126a"

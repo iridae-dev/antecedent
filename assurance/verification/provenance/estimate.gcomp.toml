@@ -56,15 +56,15 @@ sha256 = "56fa68ade0896df6101f94d1b01fa69bce13ab16ddb44e8c6439d3896521d288"
 role = "implementation"
 path = "crates/antecedent-kernels/src/numeric.rs"
 items = ["module"]
-sha256 = "090b1b721ff0a4520d8c7d2364ddc3e45ca1c0e7174cb509f7b9c80a07cb8b7c"
+sha256 = "e422d5bdb521d23f14e4c09eecb56e0d5f799b22fce3cad055a9bfdc2d396595"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/src/glm_adjustment/tests.rs"
 items = ["fn ctx", "fn glm_adjustment_matches_pinned_statsmodels_oracle", "fn oracle_cell_table"]
-sha256 = "e0634ce76ad6b90306e7272bc615e3ec100e2a9a252293dd5f7e099dcdda5c4b"
+sha256 = "34d9a5dbcd257e1efb29561fefeb3119c78432653dc37f5a96af6627461893cf"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/estimate/glm_adjustment_grid/expected.json"
-sha256 = "a2f9bfbf56b2e14dbb3d851416c0bae85a2edafcb21f29860e905fb97f82cf64"
+sha256 = "732604c657011aa847a8f2e05c879c09639ac859159235c679e59ac365a26627"

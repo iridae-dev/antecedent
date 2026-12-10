@@ -48,19 +48,19 @@ rationale = "Transport under graph uncertainty: the structural transport verdict
 no_independent_algorithm = "Each member verdict is the transport identifier's; the module's own steps are copying directed and bidirected edges of a completion into an ADMG, adding a bidirected edge for each edge the generalized-adjustment code reports invisible, sorting members, counting identified members and comparing formula texts. Probability, weights and intervals are not produced."
 covered_by = ["identify.transport_sid", "structural.cpdag_completion_estimate", "graph.completion", "identify.generalized_adjustment"]
 inline_tests = true
-record_sha256 = "d319d68fea94f122a9c7e144b7f9468b8ec6f266f2b5602e0e86f0b1809983b2"
+record_sha256 = "68be15e7a2e01e138568137c425e01959ff2620e8a0d6bf2a30978b6f1239d9e"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-identify/src/class_transport.rs"
 items = ["module"]
-sha256 = "2490490f16768804dab549abe48b127c157ecab31685a035bba031b7e5095088"
+sha256 = "a791ae860718b1893557f6b94dbce048d869b4a5214d737abab544ef3fb5509a"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-identify/src/discovered_transport.rs"
 items = ["const DISCOVERED_TRANSPORT_REASON", "enum DiscoveredTransportError", "enum DiscoveredTransportOperationalKind", "enum EnvelopeStatus", "enum MemberVerdict", "fn check_request", "fn check_transport_context", "fn enumeration_complete", "fn formulas_agree", "fn formulas_agree_over", "fn kind", "fn mag_member", "fn member_bound", "fn member_of", "fn members", "fn pag_unresolved_pairs", "fn refusal", "fn sort_members", "fn static_variable", "fn static_variables", "fn status", "fn status_of", "fn transport_across_class", "fn transport_across_class_with_context", "fn transport_across_pag", "fn transport_across_pag_with_context", "fn unresolved", "fn unresolved_pairs", "fn variable_of", "fn variables", "fn verdict_with_context", "struct DiscoveredTransportOperational", "struct DiscoveredTransportRefusal", "struct DiscoveredTransportRequest", "struct EnvelopeMember", "struct MagMember", "struct PagTransportRequest", "struct RequestFacts", "struct StructuralTransportEnvelope", "struct UnresolvedPair"]
-sha256 = "5f4f2954d430de10c8e7ea81da34f7908008ca0dac3994d4a7a6bb4fe4628eee"
+sha256 = "7b09b99900e42d04067256b5ba46f3ba5211abddf8f85904e0e3dafb3a10341b"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

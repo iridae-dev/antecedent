@@ -68,4 +68,4 @@ sha256 = "15de9bdb2749a3d5e68fb813bbb3caabe298f6f301a14ea798ec457793e22c38"
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/response/observation_primitives/expected.json"
-sha256 = "ac37d83b47e82a185bb981346ca75c74f2e9034480052edddede3a9677d08e94"
+sha256 = "03424b340762317bc27e64152cbaab8e1b8ec9bb990aee7f233ec45d10d268d9"

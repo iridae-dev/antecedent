@@ -32,22 +32,22 @@ kind = "unsupported_variant"
 rationale = "The closed transported row of the cross-world capability matrix: every transported request outside the static additive linear theorem route is refused with the closed row's code, detail, remedy and named unmet prerequisites, before any work. Scoped 2026-11-07 source re-review compared enumeration admission to the previously bound executor: the same saturating abduction and evaluation work bounds are checked in the same order only for joint enumeration, before matrix decisions or retained-state mutation; variable elimination is unchanged. The exact enumeration-boundary engineering test passed; no independent reference or calibration artifact was regenerated."
 no_independent_algorithm = "matrix.rs decide() and the executor's static check only look up the rows the executors declare or the typed unsupported rows and build a refusal; there is no estimator, no abduction in a target population and no numerical step. The one opened transported cell is the theorem-scoped static additive route covered by counterfactual.transported_additive."
 covered_by = ["structural.transported_path_specific"]
-record_sha256 = "704ee066af295db9a273bb2fa90d47530c112a3619f5c5041daa25a76e4229b5"
+record_sha256 = "747d233fe35343a1c935d19e58925a63802bfde26d2be12b147a42b9251126c3"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-counterfactual/src/selective/matrix.rs"
 items = ["const ALL_ROWS", "enum CapabilityStatus", "enum ConditioningKind", "enum CouplingKind", "enum EvidenceKind", "enum HistoryKind", "enum InterventionKind", "enum ModelClass", "enum PopulationKind", "enum QuantityClass", "enum UnsupportedRow", "fn decide", "fn name", "fn refusal", "fn refuses", "fn row", "fn rows", "fn transported_refusal", "struct MatrixRefusal", "struct MatrixRequest", "struct MatrixRow", "type MatrixDecision"]
-sha256 = "85e9fdce764ee598eee757e3f0d5ba3c38d4cd69a83b04d048c503817a975753"
+sha256 = "50492a9e017afa3959a1f0cd14aa3bb785e079cea2eb8c04fd268e6b76a1126c"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-counterfactual/src/selective/finite_executor.rs"
 items = ["const FINITE_THEOREM", "const INFERENCE_LABEL", "const MAX_RETAINED", "const SERVES", "const SHARED_THEOREM", "const SPREAD_LABEL", "enum ExogenousInference", "enum ExogenousMethod", "enum NoiseCoupling", "fn abduction_identity", "fn check_pairing", "fn check_enumeration_work", "fn classify", "fn counters", "fn default", "fn digest", "fn draws_digest", "fn execute", "fn execute_eliminated", "fn matrix_error", "fn max_retained", "fn name", "fn new", "fn noise_spread", "fn receipts", "fn retained", "fn retained_len", "fn static_checks", "fn unit_spread", "fn with_max_retained", "struct EliminationReceipt", "struct ExecutionReceipt", "struct FiniteExecutionRequest", "struct FiniteExecutionResult", "struct FiniteScmExecutor", "struct NoiseSpread", "struct RetainedAbduction", "struct UnitAnswer", "struct UnitSpread"]
-sha256 = "e6a21708e6a6a89a5b43c9bb7fb8770b9c86b82866c5abd1d5e167148a454659"
+sha256 = "3e9f7b2d24cb7e84ae0cff3fb0c230cfa3c28077251ba005cf5b4fabb1130d09"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-counterfactual/tests/cross_world_execution_transported_row.rs"
 items = ["const MODELS", "const QUANTITIES", "fn a_different_target_population_refuses_before_any_work_and_the_declared_one_executes", "fn every_transported_cell_is_not_supported_except_the_static_additive_theorem_route", "fn request", "fn scm"]
-sha256 = "ddff046bc1722f805fda8f879192f823b259ef77161abd0e945c5965d98bcfe5"
+sha256 = "a4444369a4441ab1abc8b7b1559edc65f3d890339aa63693507a0be3a6e9d7b2"

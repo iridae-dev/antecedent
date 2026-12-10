@@ -45,7 +45,7 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "Three trials (60 and 60, 45 and 45, 40 and 40 assigned units; 26 to 40 responders per arm) with two covariates and an observation probability that depends on both; the third trial has every control unit observed. The Hajek means agree to 1e-9 relative, the arm variances to 1e-6 relative, the minimum fitted responder probability and the Kish size to 1e-8, and the contrast and its variance to the same tolerances. The logistic fit is the maximum-likelihood fit (coefficients agree with an independent Newton iteration to 1e-15). Not exercised: more than two covariates, near-separated or near-floor fits, tiny arms (the three-participant minimum is covered by the in-module refusals), covariate interactions and coverage; the 300-replication spread check of the in-module test remains the only repeated-sampling evidence. The cited publications were not retrieved."
 sources = ["https://doi.org/10.1080/01621459.1994.10476818", "https://doi.org/10.1177/0962280210395740", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["Defect repaired: the stats fit clips fitted observation probabilities symmetrically to [0.02, 0.98], and the module used the clipped values. A responder with a fitted probability of 0.991 therefore received weight 1/0.98 instead of 1/0.991, shifting the Hajek mean (1.10565 against 1.10520 on the first reference arm, 4e-4 relative) and distorting the information and score terms, although the record's own rule is that clipping changes the estimand and so only the lower end is refused. The module now uses the unclipped logistic probabilities from the fitted coefficients and keeps the lower-floor refusal.", "With unclipped probabilities the means, the influence-function variances (including the estimated-probability term) and the weight diagnostics agree with the exact stacked estimator."]
-record_sha256 = "db9060329d9108b22f18da7d90b6074d2f2ca6174bfd8665bbcf39558e3c151a"
+record_sha256 = "8e33259e64b0f5d42544a100b56fd8688004ffddad3a595a59032749d23cf67f"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -57,7 +57,7 @@ sha256 = "66618f12ece77e275c97aaa73a9d2ccbf24fd35caf6f171632466bef9e1a3a18"
 role = "implementation"
 path = "crates/antecedent-stats/src/observation.rs"
 items = ["fn fit_observation_logistic", "fn fit_observation_logistic_admitting", "struct ObservationProbabilityFit"]
-sha256 = "9256d8c6f8c6910cee7a5190653bf4fe03d0bff9fc1330387d96838c403567e1"
+sha256 = "a140dae87dbf8f9a9bb965c1e25edf28f57e2213c85a3eb9e2c21da999f0fec3"
 
 [[method_review.artifacts]]
 role = "assertion"

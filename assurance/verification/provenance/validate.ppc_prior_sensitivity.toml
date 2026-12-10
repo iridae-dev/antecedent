@@ -48,7 +48,7 @@ record_sha256 = "b4b0fbb5b6d697c07029cc879b6383c8031b55900fb35eee8702faa9d5839c4
 role = "implementation"
 path = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
 items = ["const REPLICATE_NOISE_STREAM", "enum PredictiveCheckKind", "enum PredictiveNoise", "enum PriorResidual", "enum ResidualStatistic", "fn add_observation_noise", "fn check", "fn check_temporal", "fn check_with_prior", "fn conditional_residual_sd", "fn default", "fn fitted_means", "fn lag1_autocorrelation", "fn name", "fn new", "fn push", "fn replicates", "fn sample_poisson", "fn serial_discrepancy", "fn strided_draw_index", "struct PosteriorPredictiveCheck", "struct PredictiveCheckReport", "struct PriorPredictiveCheck", "struct ResidualDiscrepancy", "struct SerialDiscrepancy"]
-sha256 = "26563ddfe1d60a1921176d515f103dca82544282f85193d0d5d384cc1e6acdf6"
+sha256 = "28221d6d74a8ff14753fb61eae710e8fc4504b681bf9fa50f3286adcf2e7ba28"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -66,13 +66,13 @@ sha256 = "a55af4ed5aa350eaf1c2dabcff0718d06ee9a76f5728483b1a84c0f5493d4cf7"
 role = "implementation"
 path = "crates/antecedent-validate/src/bayesian_checks/prior_sensitivity.rs"
 items = ["const DEFAULT_MAX_RELATIVE_PRIOR_RANGE", "fn default", "fn evaluate", "fn evaluate_external_alpha", "fn evaluate_in_force", "fn evaluate_resolved_prior", "fn grid_len", "fn scale_coefficient_variances", "fn standard_grid", "fn to_report", "struct ExternalAlphaSensitivity", "struct PriorSensitivity"]
-sha256 = "79079bb6c034491c8f28b158061c586b6a701e678e71af159fee4b093794d3b6"
+sha256 = "cda9a439286ada243421edca8d65a103acf86af1109b662feef314ea2991711b"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-validate/src/bayesian_checks/ppc_prior_sensitivity_reference_tests.rs"
 items = ["const REPLICATE_NOISE", "const SERIAL_PPC", "fn arr", "fn arr2", "fn assert_report", "fn assert_residual", "fn close", "fn ctx", "fn design_json", "fn fit", "fn glm_family", "fn merge", "fn post_check", "fn post_estimator", "fn ppc_prior_sensitivity_posterior_predictive_equals_the_exact_reference", "fn ppc_prior_sensitivity_prior_predictive_equals_the_exact_reference", "fn ppc_prior_sensitivity_prior_predictive_mean_follows_the_exact_law", "fn ppc_prior_sensitivity_replicate_noise_variance_is_the_conjugate_conditional", "fn prior_check", "fn prior_set", "fn problem", "fn reference", "fn regen_post", "fn regen_prior", "fn same"]
-sha256 = "d1228a88b2011c1d92b516d7c638af422d476876a3a0615d386e7f74a56387e6"
+sha256 = "ea1a33c77674e61ab18c5f3d916975763e4649b428f790c6101d6884505931e1"
 
 [[method_review.artifacts]]
 role = "reference"

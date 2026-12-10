@@ -45,7 +45,7 @@ record_sha256 = "0fb4cd22a112ca48d900d8d6c4cfd995fd0147533328cdcb23529d0655a052e
 role = "implementation"
 path = "crates/antecedent-stats/src/response.rs"
 items = ["fn diagonal_low_rank_quadratic_traces", "fn fit_local_quadratic", "fn gaussian_local_quadratic_influence", "fn gaussian_local_quadratic_influence_with", "fn inverse_3x3", "fn local_variance_degrees_of_freedom", "struct LocalPolynomialInfluence", "struct LocalPolynomialPoint", "struct LocalQuadraticWorkspace"]
-sha256 = "929009239013731c4187b033670d959c08e0594abe22b0708671401db8ef9844"
+sha256 = "d61406937f317d77f9c697aced38f90fc7e43433eaa6aac1dcae2af765c8b7fb"
 
 [[method_review.artifacts]]
 role = "assertion"

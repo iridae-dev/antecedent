@@ -48,7 +48,7 @@ sha256 = "08dcec8373b67d514a2b141b040792041fa6bd06e0e991be29b16106378df294"
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_schedule_route.rs"
 items = ["fn fixture", "fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contrast_family", "fn learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajectory_support"]
-sha256 = "89353c51d03a29068b4dcadb977a1bf85900e3293a5883afa517e2bdf965099c"
+sha256 = "12979528ff87f168538e44c3dedf6523e10537a5b14b092e0343811151436bf7"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -60,7 +60,7 @@ sha256 = "e4883f3338b84a4fb04688ee05a8fdebbfa7a116f999ae9e05dfa8c95862e237"
 role = "assertion"
 path = "crates/antecedent-stats/tests/longitudinal_regime_reference.rs"
 items = ["fn bools", "fn close", "fn floats", "fn regime_values_match_the_exact_rational_references"]
-sha256 = "03ed4a3b385e751c60d1d4c89a57e75e8f5e659ad019188d610c8500c1768484"
+sha256 = "a1f9f54d4379561e96f4670001ca1cf33e394670ad3a0f6d3fb6262d7746d1f0"
 
 [[method_review.artifacts]]
 role = "reference"

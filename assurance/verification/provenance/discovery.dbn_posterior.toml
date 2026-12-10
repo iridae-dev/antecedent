@@ -39,7 +39,7 @@ record_sha256 = "1ded5e0e12ea7f92063171c1e61bbd57effd05867e75e3f3336633156567640
 role = "implementation"
 path = "crates/antecedent-discovery/src/dbn_posterior.rs"
 items = ["const DBN_EXACT_MAX_TEMPLATES", "const LABELED_DAG_COUNTS", "fn accumulate_lagged_marginals", "fn build_lagged_score_data", "fn exact_fits_budget", "fn has_lag_edge", "fn increment_lag_mask", "fn initial_dbn_state", "fn lag_bit", "fn new", "fn run", "fn run_exact", "fn run_mcmc", "fn run_panel", "fn run_units", "fn score_cache", "fn score_dbn_template", "fn template_bytes", "fn template_product", "fn with_template_limit", "struct DbnPosterior", "struct DbnTarget", "struct DbnWalker"]
-sha256 = "9d10351847d8d8e09b30443ad4d30408990037ab8b91808626d553146f0d3891"
+sha256 = "2d2f3033664ec393b37b2c608c29c7132aed3f7dd4acad2240bcd2ca3b737f83"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -57,4 +57,4 @@ sha256 = "afe1bda5e8f77179b4b0f35d04f3145b033c766f98883fb4660b71a8724e5f7a"
 role = "assertion"
 path = "crates/antecedent-discovery/tests/graph_mcmc_oracle.rs"
 items = ["fn dbn_exact_template_posterior_matches_brute_force_over_a_two_unit_panel", "fn naive_rss", "fn series_unit", "fn time_series"]
-sha256 = "157e038d2f543be3fa2175013d94b00344d334d32fbfd062e0a62064dacf7019"
+sha256 = "bb83243d8d5ead328301e8aa665e1fac08d643ddbd0daffa6014f3ac99db267b"

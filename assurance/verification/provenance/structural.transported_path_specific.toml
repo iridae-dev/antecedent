@@ -46,7 +46,7 @@ redistribution = "The references are repository-authored under MIT OR Apache-2.0
 limitations = "No paper was retrieved or re-read (no downloads were made and no copy is available from this environment), and the record states that the combining theorem is derived in-repo rather than taken from a paper: the reference checks the arithmetic of that theorem against the definition (it feeds one explicit noise draw to both worlds, sums over an explicit three-point noise law per mechanism and over the target covariate law, and never uses the claim that the contrast is free of the noise), but it cannot detect an error in the identification argument itself, only that the computed number equals the defined number inside the declared class. The noise supports are three-point laws chosen for exactness; the class allows any law, and that independence from the noise law is exactly what the agreement exercises, not proves. Selection nodes on covariates and the treatment are accepted without any check that the covariate law was the only thing that changed. Weights summing to one only within 1e-9 are not renormalized. Covariate offsets near 1e6 and weights 2^-20 apart are covered; offsets that make the affine form lose precision beyond 1e11 in the answer are not. Calibration remains not measured and the claim is point-only."
 sources = ["https://doi.org/10.1214/14-STS486"]
 findings_resolved = ["Across 12 non-refusing cases (a diamond with covariate-dependent intercepts, slopes and coefficients under the direct, indirect, total and empty edge assignments, two non-dyadic variants, covariates near 1e6 with weights 2^-20 apart whose contrast is 9e10, a treatment contrast offset by 1e6, and a two-covariate chain of two mediators with a direct edge under four assignments) the target and source contrasts equal the noise-summing exact reference: exactly on every dyadic case and to 1.8e-15 on the non-dyadic ones.", "Selection on a mediator: when the contrast is sensitive the refusal is transport_proven_non_transportable and carries the witness the reference computes by the documented search order (node, parent, constant before slopes, first coefficient whose +1 perturbation moves the target contrast; contrasts 9.9609375 and 16.1015625 on the diamond), and when the contrast is identically zero it is not_supported with no witness. Replacing only the target law moves the target contrast and leaves the source contrast unchanged, so neither law is ignored. No defect was found and no product code changed."]
-record_sha256 = "68b0d7eedbb327406d3d9f8b5658d07a166224fafb988ba310f485ff54348ba8"
+record_sha256 = "fd4d70e3bb0855ec8d8909532259fdd0830ab88dd07440692b0b172fff84dcf0"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -58,7 +58,7 @@ sha256 = "4032d2b68128ab23eebf19b536cf55391d84a85faa200e57e9ef2fa6ab5872b2"
 role = "assertion"
 path = "crates/antecedent-counterfactual/tests/transported_additive_reference.rs"
 items = ["const DECLARED", "fn affine", "fn cases", "fn diagram", "fn evidence", "fn f", "fn law", "fn model", "fn product_matches_the_noise_summing_structural_reference", "fn query", "fn selection_on_a_mediator_returns_the_reference_witness_or_no_witness", "fn target_and_source_laws_are_not_interchangeable", "fn tol"]
-sha256 = "b25a874490f19f73b26af4f19047c8dc48c4c0c66a451dbdde2d28e2ffc3e0f2"
+sha256 = "600674390354d1ab181bd23ffed3314011031d59f9b4fa0aeecdbb21a5b2acad"
 
 [[method_review.artifacts]]
 role = "reference"

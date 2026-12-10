@@ -25,7 +25,7 @@ rationale = "Posterior mean of the dummy-coded categorical coefficients under in
 no_independent_algorithm = "full_coefficient_posterior_mean (vector_treatment.rs) forms (X'X + (sigma2/tau^2) D)^-1 X'y with D the identity on non-intercept columns and inverts it; this is the closed-form conjugate normal posterior mean, not a new procedure. Only that function and the refusal wrappers in posterior_mean.rs were mapped: vector_treatment.rs also holds the frequentist joint fit (square roots, Cholesky) and posterior_mean.rs the Gaussian-kernel local-quadratic route, which belong to other records."
 covered_by = ["prob.conjugate_gaussian", "stats.regularized"]
 derivation = "Normal likelihood with variance sigma2 (plug-in rss/(n-p)) and independent N(0, tau^2) priors on non-intercept coefficients (intercept unpenalized) give posterior mean (X'X + (sigma2/tau^2) D)^-1 X'y, the ridge normal equations; verified against full_coefficient_posterior_mean."
-record_sha256 = "875cb2cbeabb74b482686b8d024f416a00f0f17cbbd7b48dae0f90d248ad33b9"
+record_sha256 = "db0cf97194522f52cdf09cf47583999a5f5533b8df737e40164ece8eb0345896"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

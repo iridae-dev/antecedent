@@ -38,7 +38,7 @@ record_sha256 = "97290f05304ae914f2bdbf2c7a9f5b5c4d118fd4b20a8edcbc1d655c3026583
 role = "implementation"
 path = "crates/antecedent-estimate/src/randomized_scores.rs"
 items = ["const MIN_ACTION_PROBABILITY_FOR_INTERVAL", "const MIN_ACTION_ROWS_FOR_INTERVAL", "const MIN_EXPECTED_ARM_ROWS_FOR_INTERVAL", "const MIN_ROWS_FOR_INTERVAL", "fn cuped_ht_effect", "fn independent_action_contrast", "struct CupedHtEffect", "struct IndependentActionContrast"]
-sha256 = "6c46c7c242eef3efe0fc9cc07325fdeb98ce748b55f16751f3d486bd93f5b4b6"
+sha256 = "366fad7e75e3fcd2ad78f360cd929a53ac99f1479413a4b0499b22893d2209a3"
 
 [[method_review.artifacts]]
 role = "assertion"

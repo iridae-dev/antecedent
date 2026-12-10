@@ -43,13 +43,13 @@ record_sha256 = "d914846c6fec61d044306624c6313f20470ec267a774bd3838406cd510b0cb6
 role = "implementation"
 path = "crates/antecedent-estimate/src/propensity/weighting.rs"
 items = ["fn apply_target_weights", "fn arm_weighted_sums", "fn attach_bootstrap", "fn bootstrap_se", "fn clusters", "fn compute_ipw_weights", "fn compute_ipw_weights_into", "fn default", "fn fit", "fn fit_point", "fn fit_point_influence", "fn hajek_difference", "fn hajek_iid_se", "fn hajek_influence_values", "fn hajek_weighted_mean", "fn new", "fn prepare", "fn replicate_ate", "fn with_overlap", "fn with_sampling_weights", "struct HajekPropensity", "struct IpwReplicate", "struct PropensityWeighting"]
-sha256 = "a1934b842b45556060027e521848b8a5b52a6fd398dd389b91716581960a4c84"
+sha256 = "f5fba8bb715670433a06eeb2d4805a12a8538c42532c7ac759b0d3af7883ce9e"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/ipw_weighting_reference.rs"
 items = ["fn cases", "fn close", "fn floats", "fn weighted_effect_and_standard_error_match_the_multiprecision_refit"]
-sha256 = "63d4e268b67d1436a3765ae973b4336b0b66819b3b4501993f74677e367261e0"
+sha256 = "fc0ddc27ab330eb6e9abee58423b7d4f87d6785daa2b04603d8f217e5bf658c1"
 
 [[method_review.artifacts]]
 role = "reference"

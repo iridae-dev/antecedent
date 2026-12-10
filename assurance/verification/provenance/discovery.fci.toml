@@ -46,7 +46,7 @@ record_sha256 = "b5e716cb18cf74a1e82318d01b44069709faa010717ac2c61e18496400f8cfa
 role = "implementation"
 path = "crates/antecedent-discovery/src/fci.rs"
 items = ["const ALGORITHM", "const DEFAULT_PDS_MAX_NODES", "fn apply_background_marks", "fn build_pag_circle_skeleton", "fn default", "fn load_sepsets_into_state", "fn new", "fn pds_budget_err", "fn run", "fn with_ci", "fn with_fdr", "struct Fci", "type StaticPagDiscoveryResult", "fn prune_possible_d_sep", "struct PdsWork"]
-sha256 = "3fc986c561faf59ff652d9ebd9be21015efd955d8adbeade5d6eda9f909a7abe"
+sha256 = "d25374236e67abab1422e4d4a65fb72fdf7cdcad77416de6739e17e85db6907d"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -58,4 +58,4 @@ sha256 = "068eedacaef562a18003aea2fdac4a6d604011d732e6993cd7315fe22f86f544"
 role = "assertion"
 path = "crates/antecedent-discovery/src/fci_latent_oracle_tests.rs"
 items = ["fn ancestor_matrix", "fn d_separated", "fn fci_under_a_dsep_oracle_recovers_the_mag_skeleton_and_colliders_with_sound_marks", "fn mark_at", "fn next", "fn random_case", "fn subsets_of", "struct Dag", "struct DsepOracle", "struct Lcg"]
-sha256 = "b25ca5ef8542450b4ed51ab21bd04bec37244659a1d888d6f092a0485d25e411"
+sha256 = "54b3da6879bb0e3897029d10206a0c767789d846ed8989e0566e9c82889d6f7f"

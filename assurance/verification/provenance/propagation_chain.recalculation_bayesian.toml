@@ -18,7 +18,7 @@ limitations = "Eight draw sets (2 to 1001 draws, ties, a threshold equal to a dr
 assumptions = ["The draws are the aligned rows issued by the native checked execution; this review treats them as given data.", "Quantile probabilities are strictly inside (0,1) with lower below upper; threshold comparisons are strict.", "The mean uses compensated summation in the kernel and the quantile arithmetic is binary64 on the order statistics, so agreement is to a few ulps of the draw scale."]
 sources = ["https://doi.org/10.1080/00031305.1996.10473566", "https://docs.python.org/3/library/fractions.html"]
 findings_resolved = ["The posterior mean, standard deviation, both type-7 quantiles and the strict proportion below equal the exact rational reference on all eight draw sets, including ties, a threshold that equals a draw (counted as not below), the top order statistic and a set offset by 1e9 where cancellation would show.", "Fewer than two draws, a non-finite draw and every invalid probability pair (zero, one, reversed, equal, NaN) are refused.", "No product defect was found in this record."]
-record_sha256 = "0e97a3930bc4acad9b652b0450641495f184451ab2dbb8b0f2001e43b90cc711"
+record_sha256 = "361d48eed9fcbf7743a090d94386bf82b512f40169594cd85647a2f7f4b42aca"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -30,7 +30,7 @@ sha256 = "c21fe34be3aa49cab1e6e3bd8c2c626d7f71d1a2422647ca773e830e18117ba8"
 role = "assertion"
 path = "crates/antecedent/src/analysis/recalc_bayesian_summary_tests.rs"
 items = ["fn close", "fn floats", "fn projections_equal_the_exact_rational_mean_sd_type7_quantiles_and_strict_proportion"]
-sha256 = "44db9a386a9fba36486a3363ab04e747b1b0bc7229e1048144602e732a74b558"
+sha256 = "85a775e1082d187a17a6867d5996f00d61d83e9a17a80340c12adcd6cc815ce4"
 
 [[method_review.artifacts]]
 role = "reference"

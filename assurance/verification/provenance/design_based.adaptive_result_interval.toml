@@ -23,7 +23,7 @@ status = "justified_non_algorithm"
 kind = "unsupported_variant"
 rationale = "A unsupported adjacent variant: a guarantee no construction yields (the error rate of a posterior stopping rule, a stagewise adjustment of a group-sequential result) is an unsupported claim that refuses with its own code and detail. Intervals are not such claims: they are reported with a calibration annotation and are covered by the other adaptive_inference records."
 no_independent_algorithm = "adaptive_inference.rs gives the stopping decision and the group-sequential result an UnsupportedClaim whose refusal names the unsupported guarantee (estimator_inference_mismatch for the stopping-rule error rate, route_not_supported otherwise); the estimators' own numerics belong to the other adaptive_inference records and no interval is computed here."
-record_sha256 = "a681b9363dc3763367db4d8fc1d4f7fe0d200f2243720048cbe87faa61ea3ee2"
+record_sha256 = "555b6cfa22c3e1cce3e7662b13068ff80fe30f159742f62a6b2fe178e9f32cec"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

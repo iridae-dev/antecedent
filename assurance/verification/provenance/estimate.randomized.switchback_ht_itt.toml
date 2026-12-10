@@ -39,7 +39,7 @@ record_sha256 = "d276e8d5f3cc9550b16ec49db96663b6a02ffb8b0fca484f297287d8468a7cf
 role = "implementation"
 path = "crates/antecedent-estimate/src/switchback.rs"
 items = ["const MIN_ARM_PROBABILITY_FOR_INTERVAL", "const MIN_SEQUENCES_FOR_INTERVAL", "fn switchback_history_means", "fn switchback_itt", "struct HistoryAssignment", "struct HistorySwitchbackFit", "struct SwitchbackItt"]
-sha256 = "2abf9a0c4ecba51f3376b8efa5e107169c44ce18bb71297075cb03d175c1ad8e"
+sha256 = "bade45f45fb5dff097a1c07baa0b0a1cf4acf264105560d360852b0cada6d12f"
 
 [[method_review.artifacts]]
 role = "assertion"

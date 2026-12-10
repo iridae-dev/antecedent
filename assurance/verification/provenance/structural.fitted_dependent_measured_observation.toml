@@ -42,13 +42,13 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "Three random dyadic models of four variables (a three-level root, a binary child, a ternary indicator with a level of zero probability under every parent, and a ternary outcome with two parents) with 5 to 6 conditionings, 4 interventions, 3 observations after intervention, 11 measured-indicator queries (likelihoods including zeros and an indicator that excludes a construct level) and 28 to 42 threshold queries per model (thresholds at an attained conditional, at the extremes and just above the largest), plus the zero-evidence and unreachable refusals, all compared at 1e-12. The measured-indicator oracle adds the indicator as an extra variable and conditions the enlarged model, which is the definition the product's summation formula must agree with. Models are small (at most 54 joint cells); wide laws, large level counts and the cancellation guards of a long chain are covered only by the existing tests of the module, not by this reference. Conditioning on an observation of probability zero is checked as a refusal only for the routes listed. The Rogan-Gladen citation supplies the sensitivity/specificity parameterisation only and nothing of it is implemented; no paper was retrieved."
 sources = ["https://doi.org/10.1017/CBO9780511803161"]
 findings_resolved = ["No defect found: condition, intervene, condition_after_intervention, condition_on_measured and threshold_crossing_observations agreed with the exact enumeration on every query, including refusals. Level order of the law is the model's own and differs from the declared order of a table; the review matches levels by name."]
-record_sha256 = "895b436aa0fc87b278c0d308db59fc73701fa8cb2d4b85b04267202cfbe5a165"
+record_sha256 = "953a635f0f257029b9780a63f737d604cdd2ef941adf82b90fb37226810e0db8"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/observation_query.rs"
 items = ["const LEVEL_TOLERANCE", "const MAX_BAYES_HYPOTHESES", "const MAX_BAYES_OBSERVATION_LEVELS", "const MAX_BAYES_TABLE_CELLS", "const MAX_BAYES_UPDATE_WORK", "const SIMPLEX_TOLERANCE", "enum Direction", "enum ObservationQueryError", "enum UnreachableBound", "fn alpha", "fn beta", "fn bucketed", "fn check_closed_probability", "fn check_update_work", "fn composition", "fn condition", "fn condition_after_intervention", "fn condition_gaussian", "fn condition_on_measured", "fn distinct_names", "fn hypotheses", "fn intervene", "fn intervened_law", "fn level_index", "fn likelihood", "fn mean", "fn named_levels", "fn new", "fn observation_levels", "fn posterior", "fn posterior_from_counts", "fn prior", "fn resolve_assignments", "fn threshold_crossing_observations", "fn variable_index", "struct BayesPosterior", "struct ConditionalDistribution", "struct GaussianConditional", "struct MeasuredConditional", "struct SignalLevelOutcome", "struct ThresholdCrossing"]
-sha256 = "8543bea014ce170c1141bd893f3b6bfcc477a0e750af8501b26e5acbab531a22"
+sha256 = "dbf4c564f54019fa0d8d12e68c4ceb8f62b695d55203184cb0c3e656f84df1eb"
 
 [[method_review.artifacts]]
 role = "assertion"

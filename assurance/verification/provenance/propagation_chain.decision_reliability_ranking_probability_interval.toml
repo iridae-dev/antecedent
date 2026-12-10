@@ -34,13 +34,13 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "Four scenarios with ranking requests (3 to 4 candidates on shared draws; 100 to 900 draws; a baseline and top-k of 1, 2 and 3; marginal and simultaneous multiplicity; exact ties on a coarse grid; lognormal(0, 1.2) importance weights; an AR(1) stream with batch means) compare every probability, its standard error, its effective size and its Wilson end points with a direct enumeration at 1e-8 to 1e-12 relative. The Hsu (1981) simultaneous-intervals paper is cited for the best-candidate set, which the product builds with Bonferroni critical values instead; that set is checked in the derived_uncertainty review, not here, and neither paper was retrieved. Not covered: many candidates (the rank tables are quadratic in candidates), top-k of the full candidate count, ranking under non-expected-utility functionals, and the support table. No coverage of the Wilson interval for dependent or weighted streams is measured."
 sources = ["https://doi.org/10.1080/01621459.1927.10502953"]
 findings_resolved = ["No defect found: best, top-k and baseline probabilities (ties shared, baseline ties one half) and their Wilson intervals agree with direct enumeration, the clamp to [0, 1] holds at probabilities of 0 and 1, and a simultaneous request refuses to publish a ranking probability."]
-record_sha256 = "daea6da0edcf1a3ab5020fc5eb9af95dd39a5a1715c8756f7747781da9f2fa94"
+record_sha256 = "f14f8cc8f4d52a92f9536fb7b53adb0c9db304e3d8852b1e795a792994fc10a8"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_reliability/ranking.rs"
 items = ["enum CalibrationStatus", "enum CandidateScope", "fn rank_tables", "fn rank_validated", "fn top_share", "struct CandidateRankStatement", "struct RankingReport", "struct RankingRequest", "struct StatementLabel", "struct TopKEstimate"]
-sha256 = "847a12690bceef42d1f587242a51dfb3e04aa38643c5bc00638b2ffa1528090e"
+sha256 = "2dc8a20bec2d1ef3c124c7df28d4949f89d11d57d50711398dad4fb37ecaa35b"
 
 [[method_review.artifacts]]
 role = "implementation"

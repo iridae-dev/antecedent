@@ -60,10 +60,10 @@ record_sha256 = "fe8769bab138ae97cf0cc1b40207b5f17338f783734eccee720136c5f0675ed
 role = "implementation"
 path = "crates/antecedent-attribution/src/structure_change.rs"
 items = ["fn baseline_law", "fn default", "fn law_memo", "fn measure", "fn parent_sets_differ", "fn sorted_parents", "fn structure_change", "fn structure_change_impl", "fn structure_players", "fn validate_shared_layout", "fn value", "struct StructureChangeOptions", "struct StructureFits", "struct StructureSwapPayoff", "type RefitWeights"]
-sha256 = "dd1a953819883251527665e131371d54be8ff8b03c54e88879df1da795ea6a00"
+sha256 = "b10b55955643b87823527eae1cd1fa91827865434467365b9da318d15d9deeff"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/attribution.rs"
 items = ["fn claims_03_distribution_change_y_shift_recovers_the_exact_five", "fn distribution_change_y_shift_conformance", "fn fixture", "fn mechanism_change_change_point_conformance", "fn mechanism_change_detect_conformance", "fn mechanism_change_kernel_conformance", "fn parent_swap_graphs", "fn structure_change_parent_swap_conformance", "fn two_period_chain"]
-sha256 = "ec3318d97aedf95c1fae53ac910698cb32e7ee0c3546e7f22abb289353dacff6"
+sha256 = "8710e6b582047b99ac0be81fdafc1d20e1d9c3a029284794cbefafe5d03db32d"

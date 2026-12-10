@@ -53,13 +53,13 @@ record_sha256 = "93bcab6706c4a84f3d409aeec0a73fa257d271f19b97e19ed2298b2fd932906
 role = "implementation"
 path = "crates/antecedent-estimate/src/prediction.rs"
 items = ["fn fit", "fn predict_conditional", "struct TemporalLinearPredictor"]
-sha256 = "6d5eec9a7f5983c873030aa264b1c68b7183df9e1c80083144a79a0a6b3af3db"
+sha256 = "7fdf681697253eea9bfc0fceea5cb8d5f116fa5f35f259b1b8518c7dbd2baeeb"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/temporal_linear_predictor_reference.rs"
 items = ["fn coefficients_and_held_level_predictions_equal_the_multiprecision_fit", "fn floats", "fn lagged", "fn series", "fn texts"]
-sha256 = "47c8a6d7f62fe03f9aa5c967db2b9f9eac56decba9c77009d7301c315965925f"
+sha256 = "88367ee2dde88f8941673a40577b2329972bc71f3d636bfd97ecd68b26928626"
 
 [[method_review.artifacts]]
 role = "reference"

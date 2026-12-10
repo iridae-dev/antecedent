@@ -368,4 +368,9 @@ fn temporal_pag_mediation_is_a_window_route_and_reads_one_horizon() {
         Some("option_not_applicable"),
         "TemporalPag mediation reads one horizon per study, got {error}"
     );
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::temporal_admg_mediation::SINGLE_HORIZON_ONLY),
+        "{error}"
+    );
 }

@@ -62,6 +62,8 @@ pub(crate) fn window_effect_query_within(
         _ => {
             return Err(crate::unsupported_reason!(
                 "option_not_applicable",
+                detail =
+                    antecedent_core::reason_details::temporal_admg_mediation::SINGLE_HORIZON_ONLY,
                 "mediation on a temporal ADMG or PAG window reads one outcome horizon; next attempt: one \
                  study per horizon"
             ));

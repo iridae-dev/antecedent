@@ -49,7 +49,7 @@ sha256 = "5f0a74083d04f8b13dbf03b5619ac44bfd6281aee28a77fb108f59ddf841971c"
 role = "implementation"
 path = "crates/antecedent/src/analysis/structure_stability.rs"
 items = ["module"]
-sha256 = "40d9c996be7c9e3f58baf72320166e9ed57387b521dbacb6d0f5ed7d6592f427"
+sha256 = "43b8124722bc6360a7766f777c29110c3f3b189d0991ec7e628cb6292cae2904"
 
 [[method_review.artifacts]]
 role = "assertion"

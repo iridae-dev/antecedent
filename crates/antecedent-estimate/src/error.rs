@@ -744,6 +744,9 @@ impl EstimationError {
                     },
                 )
             }
+            Self::Stats(error @ StatsError::Coded { .. }) => {
+                error.coded_reason().map(|(code, _)| code)
+            }
             Self::Stats(StatsError::RankDeficient { .. }) => {
                 Some(reason_code!("design_rank_deficient"))
             }

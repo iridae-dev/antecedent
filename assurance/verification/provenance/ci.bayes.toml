@@ -43,9 +43,9 @@ sha256 = "d2126c466450175fa61f1c0f387cec55de0f0e96efc1aa684f1df33207730875"
 role = "assertion"
 path = "crates/antecedent-stats/tests/bayesian_ci_oracle.rs"
 items = ["fn columns", "fn fixture", "fn g_prior_bayes_factor_and_posterior_probability_match_closed_form", "fn partial_correlation", "fn posterior_predictive_statistic_and_tail_probability_match_external_calibration", "fn run"]
-sha256 = "f150a06ed33a3e5e02be17bcd5705936cd68cb1817f99d09d7f99fba7df0be68"
+sha256 = "c5381156cb74c8a5c6dbbcae1c8814b49d9573b45dae6f523a5183ed91f3e4a0"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/discovery/bayesian_ci/expected.json"
-sha256 = "c07498b981530b5a5f8ce7b9a877aab920cffc48b99f97fe554a4b7faade3e3b"
+sha256 = "d1a62382c2f59eb466685e5809b798a89cf59abeb145f6e3f9e5aa89c4697e92"

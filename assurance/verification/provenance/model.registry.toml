@@ -102,7 +102,7 @@ record_sha256 = "e0bf6ade4ac9926f12be84ae705fa6c376b124b9fe0dcffd84b2feadc9a466e
 role = "implementation"
 path = "crates/antecedent-model/src/registry/mod.rs"
 items = ["enum MechanismFamily", "enum MechanismTyping", "enum SelectionPolicy", "fn assign_and_fit", "fn assign_and_fit_polled", "fn assign_and_fit_with", "fn assign_and_fit_with_polled", "fn default", "fn id", "fn mechanism_family_id", "fn refit_frequency_weighted_polled", "fn refit_weighted", "fn refit_weighted_polled", "fn refit_with_weights", "fn select", "fn standard", "fn validate_constraints", "fn with_bayesian_families", "struct MechanismAssignment", "struct MechanismCandidate", "struct MechanismRegistry"]
-sha256 = "c5e1cfad056077030ec30d9e3076c3f74c28b017dcf44d76079ff9fe07fe53cd"
+sha256 = "520a61721f088cb988fe9b9e6c8bcd35e9b8cbd9f9b3c8b53860401bc38e0a69"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -126,25 +126,25 @@ sha256 = "2f832f03d841a4497470ebf9abea7d0800b4a4a02c0091238f121803959e23c1"
 role = "implementation"
 path = "crates/antecedent-model/src/registry/fit/mod.rs"
 items = ["module"]
-sha256 = "9b65837b0617f7d6085cd48d1914626dbeb4e37a6dd4f994602ae46847e959d8"
+sha256 = "87ae48195106bbd871cd89288bab155a84260c3238c2273d84b2f67c51f380bb"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/registry/fit/linear.rs"
 items = ["module"]
-sha256 = "ec5190df2d93945940c765e303f160a36108d71c544e7e5d0c7d3692af1a4e4c"
+sha256 = "30e2caa693b78d7e8816104312a519988409790a61cc0b1f2c567afefdc22222"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/registry/fit/hierarchical.rs"
 items = ["module"]
-sha256 = "3067051cdc381de61c9e3c60744e6c1ea0188b36d9a0f4e3bd9a7f9c85b5afd5"
+sha256 = "4f2dc39c670985bc46ee4600ca6cffa4c149a5fe889e0f233ea0fb7a428a843b"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/registry/fit/basis.rs"
 items = ["module"]
-sha256 = "5fd9e1b9b5fd5a4ed95e7edaea6564ca71ac7406c065659269dddb2f32a21ae1"
+sha256 = "618d3007b53a09a55a55d09b2968aa3afbd1f1c1a0ed6504c65fe8da6bba4098"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -156,7 +156,7 @@ sha256 = "4cb99e1f50b18580c70bf2e618c011b33b7e1bd5ff3acacb146eaed736e9500c"
 role = "implementation"
 path = "crates/antecedent-model/src/registry/fit/gp.rs"
 items = ["module"]
-sha256 = "402455cd5253e289032622cefdf2aa30e90700786ee409c6bb50af0085cf04e3"
+sha256 = "1212096d78cba90feb604ac5c6d9f6d91fec4a7aac0ee375382b8d3f657faa74"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -186,55 +186,55 @@ sha256 = "0856fe08dffdcbf2dfcda194a05b9ecc5aff1670f6ffd0c117d1af66dbe6e713"
 role = "assertion"
 path = "crates/antecedent-model/tests/registry_weighted_refit_reference.rs"
 items = ["fn close", "fn floats", "fn table", "fn weighted_linear_gaussian_refits_match_exact_weighted_least_squares"]
-sha256 = "78d412dd924cba9c26917e9076dc062178d49b1d7e2234cea585137073d360e5"
+sha256 = "6f8ef8556e388fa8e9b7c9cd3e9c916d1fe791d37870ccbcf00bce9856808ee1"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/registry_glm_reference.rs"
 items = ["fn floats", "fn registry_glm_reference_hierarchical_glm_refuses_a_declared_unit_structure", "fn required"]
-sha256 = "62ff31a607af32acc84918f4cda5f7dc70c04b81ab1691ac5b9a2f0b2b6a831b"
+sha256 = "5cd65886e3f7bab9fdb9e31c6a3d65e5a08bbb94fe37fc9669e68cb52a56b1fb"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/registry_linear_families_reference.rs"
 items = ["fn close", "fn fit", "fn floats", "fn registry_linear_families_reference_penalised_and_expanded_fits_match_exact_solves", "fn required", "fn table"]
-sha256 = "97a356809da99c2050c5e232cade1c88838572d9db792fcefcd53222821d181c"
+sha256 = "cf42e0067175d7bbab5246d1122a766cb9a6ba594d1152a74fab6eaef6fa9cf4"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/registry_state_space_reference.rs"
 items = ["fn all_close", "fn close", "fn floats", "fn registry_state_space_reference_em_fit_matches_joint_law_em", "fn registry_state_space_reference_filter_and_smoother_match_exact_rational_recursions", "fn registry_state_space_reference_predictive_density_is_unit_free", "fn table"]
-sha256 = "8d311d83aafebbce7895643eb9ea98ff52db09524bb514dd74373471a9c2d813"
+sha256 = "e48dfa69d97e107cc5ef8794dab67877b19f3c185a3eceeeace5b5c18fee060d"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/registry_gaussian_process_reference.rs"
 items = ["fn close", "fn floats", "fn registry_gaussian_process_reference_selects_the_exact_marginal_likelihood_cell", "fn table"]
-sha256 = "9d0c4fb29204c55c2840dc5e0b2634467eb86c575686e143adfa3485dd873984"
+sha256 = "684bfd5e13872b5da85a250c2fd64fcd4e9a2fb76762d5a0c00c395bbf96f26c"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/registry_tree_ensemble_reference.rs"
 items = ["fn close", "fn column_major", "fn ensemble", "fn floats", "fn registry_tree_ensemble_reference_maps_densities_and_class_probabilities_match_exact_values"]
-sha256 = "6fee180f7cb66ef41ee662ba2c6d7f87af5d32b4414ed97ba10f6d6d381cfa8b"
+sha256 = "e6fb2b4716e7e64f6d1e45d5d49d04801acfc345441439bdfd38b425fb3d13eb"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/registry_tree_fit_wiring_reference.rs"
 items = ["const SEED", "fn direct", "fn fit", "fn predict", "fn registry_tree_fit_wiring_reference_additive_fits_use_the_documented_settings_and_folds", "fn registry_tree_fit_wiring_reference_classifiers_fit_the_indicator_of_each_level", "fn series", "fn table"]
-sha256 = "b001eeddda3e6de15d414a98202a1b2b4a83d38e4f8faeb3f20009ad59ec1e28"
+sha256 = "466974ff2c7b01bd1bb4ddc1e08ea82f677cae66d239162e3277ef5db832bffd"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/registry_family_selection_reference.rs"
 items = ["const CV_FOLD_SEED", "fn assert_score", "fn check_candidates", "fn floats", "fn model3", "fn registry", "fn registry_family_selection_reference_scores_and_ranking_match_exact_refits", "fn roots_linear", "fn table"]
-sha256 = "4f1298a568b1a78527c63a9fba60f71327adc747ee6c333460ed3b1b5c360328"
+sha256 = "230c2f72dd129cdc329a6465dc7c3668e04c03358c4cdec6526f5e9ec005d7ac"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/mechanism_selection.rs"
 items = ["const CHILD", "const ROOT", "fn child", "fn fit", "fn gaussian_noise", "fn interaction", "fn is_tree", "fn quadratic", "fn score", "fn threshold", "fn truth", "fn uniform", "struct Truth", "fn a_required_family_that_cannot_be_fit_names_its_failure", "fn a_root_cannot_be_a_tree_ensemble_and_the_failure_is_recorded", "fn a_tree_family_is_scored_or_listed_as_failed_never_dropped", "fn every_candidate_is_scored_on_the_same_folds_with_a_comparable_decomposition", "fn inconsistent_constraints_are_refused_before_any_fit", "fn per_node_constraints_are_honoured_and_recorded", "fn time_ordered_splits_are_recorded_deterministic_and_seedless"]
-sha256 = "afb0b0084c4eec9595aca50f6178dfd2f07460835541fe484718d4a98b1ec3b2"
+sha256 = "6199d5035c9ed823284effc617a5026634a476d6101f910a8576f9ebdb1289d0"
 
 [[method_review.artifacts]]
 role = "reference"

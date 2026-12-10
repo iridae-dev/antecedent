@@ -47,17 +47,17 @@ sha256 = "08e19dd893a4f2636fa05d5ff83524e3d3d577e7a23322e3cc59b13f610988d0"
 role = "assertion"
 path = "crates/antecedent-identify/tests/binary_iv_lp_oracle.rs"
 items = ["fn law_of", "fn matches_independent_linear_program_cases"]
-sha256 = "542092fe52bb8883c9a228e5e816050035d7490ce9f63550c21308ad312c46b6"
+sha256 = "8aa8ae5cfc353601d926f6fea24f9a478cab5975c93b9a5fed1167ed52eb5203"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/identify/binary_iv_lp/expected.json"
-sha256 = "9be09fec84e3861b13fe04be3dd207ef4c394173e7ec4efb155aa834d1e19477"
+sha256 = "564fac729061a7719131a2fd4009605bbdb1974680ae691762c0102696b395b1"
 
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/identify/binary_iv_lp/reference.py"
-sha256 = "f646ca79d7f069313ed918c7196853abe23c1a87beb5886d175ef15fdf1db37d"
+sha256 = "48c77c71a5dde970ecb09c47d7fc6a583a3199e014a2058b486abec9d0373faf"
 
 [[method_review.artifacts]]
 role = "environment"
@@ -67,4 +67,4 @@ sha256 = "87774211723939884a170d86e8670db50824f24dae6ac357b443a107d4915711"
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/response/binary_iv_balke_pearl_table1/expected.json"
-sha256 = "37cceaf4a730ca360e971502c966d4a1ebdfa87fab5b5b925a8049103ab4eefa"
+sha256 = "32d729ed307523bfb0f3ab0841b93829f14b40acd46b83d32854a8686c0f94b9"

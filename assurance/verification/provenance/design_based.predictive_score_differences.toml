@@ -26,7 +26,7 @@ redistribution = "The reference script and frozen output are repository-authored
 limitations = "The Diebold-Mariano and Newey-West papers were not retrieved (nothing downloaded, no local copy); the estimator is checked against the formulas restated in the module and the record. The comparison is exact-rational (the doubles' exact values) for 15 series: serial with lags 0, 1, 2, 4, 10, 12 and n - 1 at n from 2 to 200 including an autocorrelated series and one offset by 1e8 with a spread of 1e-3, iid at n from 2 to 400, and clusters of sizes 2 to 40 with up to 40 groups, at 1e-9 relative. It does not examine the size of the statistic, small-sample corrections, or whether the declared lag is adequate."
 sources = ["https://doi.org/10.1080/07350015.1995.10524599", "https://doi.org/10.2307/1913610", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["Numerical defect fixed: the differences were centred on their floating-point mean, so a series far from zero with a small spread (1e8 plus 1e-3) carried the rounding of its own mean into every deviation and the serial variance was off by 1.3e-7 relative; deviations are now taken from the first difference and then from the mean of those, and the exact-rational comparison passes.", "The Bartlett weights, the divisor n of the autocovariances, the lag n - 1 limit, the iid n - 1 divisor and the G/(G-1) cluster factor agree with the exact computation on every series."]
-record_sha256 = "bbc878765f3409dff5978029dc30e8726bf17044c5935bcfca94c7b69174937b"
+record_sha256 = "93c697ef8843d9ddea68e8618743f89d70f438fb67dd7a73c8905458bd8d82e6"
 
 [[method_review.artifacts]]
 role = "implementation"

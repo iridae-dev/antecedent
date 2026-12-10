@@ -51,7 +51,7 @@ sha256 = "9dbd301f2644512fa3e0162575d408103ab638daf90281e90ebd479feb7d4e08"
 role = "implementation"
 path = "crates/antecedent/src/analysis/execute/checked_randomized/bayesian_arms.rs"
 items = ["module"]
-sha256 = "1e90977642bf4908ef920b5053055c0828913f06f6d7079e8e3f58e4993fac8d"
+sha256 = "c2e9b34d114af297137b549571f713314174feae17ed61630f798b34a4d884a1"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -69,7 +69,7 @@ sha256 = "48ba6480b3d6d1673edde537373a5e8f8e6d2a3b4d0c30aec570e7bf87f7ee1d"
 role = "implementation"
 path = "crates/antecedent-io-core/src/contract_section/verify.rs"
 items = ["module"]
-sha256 = "3a537843298a7ff39ee7b4969ea3562d2c4d6e67b8176155cf25cd5761186e84"
+sha256 = "3e163ddf9e010cf0e3c14cd9eafea10954e132bdfcbb4b5a775e59757bc3a5d3"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -81,7 +81,7 @@ sha256 = "d86dc9ebd4686b51cf3e612eb8e964bc3fac9d57a197094d818951c5115100e6"
 role = "assertion"
 path = "crates/antecedent/tests/bayesian_randomized_routes.rs"
 items = ["const ASSIGNMENT", "const DOSE", "const IPW_MISSING", "const IPW_OUTCOME", "const OUTCOME", "const ROUTE", "const TRIAL", "fn a_declared_first_order_carryover_adds_the_carryover_and_sustained_effects", "fn a_first_stage_that_reaches_zero_is_refused_not_published_as_a_ratio", "fn a_tampered_bayesian_dose_grid_artifact_is_refused_with_its_exact_typed_error", "fn assert_bound_only_to_the_retained_claim", "fn bayes", "fn close", "fn column", "fn consume", "fn encouragement", "fn four_arm_data", "fn gaussian_arms", "fn inverse_probability", "fn ipw_trial", "fn live", "fn many_arms_report_every_arm_against_the_reference", "fn request", "fn run", "fn run_weighted", "fn supported_ipow_posterior_recovers_the_causal_target_and_declared_prior_update", "fn supported_ipow_posterior_replays_after_the_builder_is_dropped", "fn switchback", "fn switchback_model", "fn the_bayesian_dose_grid_route_replays_to_the_conjugate_reference_through_a_fresh_consumer", "fn the_boundaries_are_refused_with_their_next_attempt", "fn the_complier_posterior_recovers_the_known_effect_and_is_unsupported", "fn the_complier_posterior_refuses_an_arm_contrast_estimator", "fn the_default_bayesian_route_is_the_finite_population_posterior_of_the_design_based_target", "fn the_factorial_main_effects_and_interaction_match_the_exact_moments", "fn the_retained_artifact_carries_the_posterior_and_an_independent_loader_recomputes_it", "fn the_superpopulation_estimator_answers_the_other_estimand", "fn the_switchback_posterior_matches_the_whitened_least_squares_reference", "fn the_weighted_posterior_is_not_the_responder_only_posterior", "fn trial", "fn uniform_arms", "fn units", "fn unrestricted_carryover_and_an_unspecified_dependence_are_typed_refusals", "fn unsupported_multi_arm_and_factorial_ipow_are_typed_refusals", "fn weighted_bayesian_boundaries_are_typed_refusals", "fn weighted_conjugate_update_matches_the_closed_form_pseudo_outcome_posterior"]
-sha256 = "3a3df4a53428491a0e039a058e0d2e77731631c66337831eaf15f6ccea91c237"
+sha256 = "13e50b88bcef5b2d679e34db20f75312cbc69186cab15356836d073af2085f15"
 
 [[method_review.artifacts]]
 role = "implementation"

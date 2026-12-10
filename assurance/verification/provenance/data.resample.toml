@@ -49,7 +49,7 @@ sha256 = "ff973abcfdee4d752d0668302c1cb172d2368bc5a1157cf8a94a32323fa8a7ec"
 role = "implementation"
 path = "crates/antecedent-data/src/resample/replicates.rs"
 items = ["fn check_resampling_cancelled", "fn fill_resample_index_replicate", "fn fill_resample_weight_replicate", "fn fill_resample_weights", "fn resample_rng"]
-sha256 = "c2acea92ac5f49f082308f1f65a7aa3287d6f5cfbbc0208d59864d3a3c5df174"
+sha256 = "12e208370fdd25363bd5301c38fa13d54f081523e4b2809d03265d7b735557d4"
 
 [[method_review.artifacts]]
 role = "assertion"

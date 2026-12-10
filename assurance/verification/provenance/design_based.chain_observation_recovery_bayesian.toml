@@ -25,7 +25,7 @@ rationale = "Dirichlet posterior mean of the supplied finite law (ChainRecovery 
 no_independent_algorithm = "dirichlet_posterior_mean / dirichlet_supported_mean return (w_i + c)/(sum w + k c) and the downstream evaluation is the covered route's existing finite computation. posterior_mean.rs also holds the normal and ridge routes and the Gaussian-kernel local-quadratic route, which belong to other records."
 covered_by = ["estimate.posterior_mean_kernel", "design_based.chain_recovery_identification", "structural.chain_observation_recovery"]
 derivation = "Dirichlet(c,...,c) prior and weights w on k atoms give posterior mean (w_i + c) / (sum w + k c); structural zeros are held at zero and updated as a (k-1)-atom law; checked against exact rationals in posterior_mean_reference.rs and in the route's own test."
-record_sha256 = "60333d969c7178e3a4a07ab2e44a7ab31847ce9d0b038e283c8facdedff3e6e0"
+record_sha256 = "840697c09fc027bf3dc2b541c172668565e2ce74fdeb04308029c710c04e03bf"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -37,7 +37,7 @@ sha256 = "4d92ec840144292fc528750bee65061fc89dca05b4e2cb417d05c4db01db6fa1"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/posterior_mean_reference.rs"
 items = ["fn close", "fn dirichlet_means_equal_the_exact_pseudo_count_update_and_keep_structural_zeros", "fn fixture", "fn floats", "fn known_variance_and_covariance_entries_equal_the_exact_update", "fn normal", "fn normal_mean_and_score_contrast_equal_the_exact_conjugate_update", "fn num", "fn ridge_coefficient_posterior_equals_the_exact_penalized_normal_equations", "fn the_updates_have_the_prior_and_flat_limits_and_refuse_invalid_scales"]
-sha256 = "797f8cafc3029d0e15baeff295478c1e44048060c621667045881e97d823a09f"
+sha256 = "f8d81c85cc3b63de55eb17c4c94e45c5c53a4279a979e2c6d9b0110755241f7d"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

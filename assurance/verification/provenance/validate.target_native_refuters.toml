@@ -56,7 +56,7 @@ sha256 = "743444e21a226433168383a95a63c302e59ad2c4122425f79ddcc9a4ce6420ac"
 role = "assertion"
 path = "crates/antecedent-validate/tests/target_native_numerics_reference.rs"
 items = ["fn floats", "fn joint_mahalanobis_equals_the_rational_quadratic_form_and_its_chi_square_tail", "fn local_linearity_equals_the_second_difference_definition", "fn lookup", "fn reference", "fn relative", "fn richardson_difference_truncation_and_standardisation_equal_their_definitions", "fn text"]
-sha256 = "d7394d2c3206557e4b594f43623d09d7d0b2931115101b2e0e5d1bc520ed60f3"
+sha256 = "bb06393c369e7472d0cf00911bbcf9ce9ae175c566ef183b17ae763e0fbd55d7"
 
 [[method_review.artifacts]]
 role = "reference"

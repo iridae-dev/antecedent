@@ -39,13 +39,13 @@ redistribution = "The reference script and its frozen output are repository-auth
 limitations = "Regression: nine designs (60 to 100 rows, up to five covariates) with columns offset by 1e5 to 1e9, a covariate within 1e-4 and 1e-6 of the treatment, the smallest admissible sample (n = k + 2), tiny-scale columns and an exact collinearity (refused); coefficient, standard error and interval at five levels agree with exact least squares to 1e-6 relative at worst (the check is at 1e-6, not tighter). Route: one 800-row five-variable dataset with one split seed, where the split rows equal the definition exactly and the interval equals exact least squares on those rows to 1e-9; discovery is not reproduced in the reference, so that the adjustment set is the true parents is asserted rather than derived. Not covered: heteroskedastic errors (the standard error is the classical one by construction, and the measured calibration is the only evidence about its adequacy), a confounder the search misses, designs with exact ties in a PC test, and any claim about the discovered graph. The primary sources (Cox 1975; Spirtes, Glymour and Scheines) were not retrieved in this review; the single-split idea and the PC algorithm are cited as context, and the reference executes the least-squares definitions, not those texts."
 sources = ["crates/antecedent-io/tests/sample_split_effect_reference.rs", "crates/antecedent-io/tests/oracle_data/sample_split_effect_reference.py", "crates/antecedent-io/tests/oracle_data/sample_split_pipeline_reference.py", "https://mpmath.org/"]
 findings_resolved = ["Defect repaired (failing first): adjusted_effect formed the uncentred normal equations X'X and refused a well-posed design as singular once the columns carried a large offset (a design with outcome near 1e6, treatment near 1e5 and a covariate near -1e6 was refused with split_effect.design_singular, where exact least squares has a unique solution), and lost digits well before that. It now centres the columns (the slopes and their covariance are unchanged by the intercept) and solves by Householder QR, refusing only a column that is constant or within 1e-9 of its own length from the span of the earlier columns. The facade suites for both routes (35 tests) still pass.", "Added an exhaustive check of the fixed-graph acceptance rule over all acyclic marked graphs on four nodes (7,212 patterns, two treatment/outcome choices each): the adjustment set equals the sources of directed edges into the treatment and every unresolved edge anywhere or an outcome parent is refused, with no disagreement.", "The seeded split used by the route equals its splitmix64 Fisher-Yates definition row for row on the frozen data, and the full route's coefficient, standard error and interval equal exact least squares on those rows."]
-record_sha256 = "54d479d5627b79c89383202bd252aafbc27e2c75763389caddc86feecafd7ff5"
+record_sha256 = "9d933c1ac1fe1f617d50abb1e9b8a98892b706340970ec30e6fb278df45706ab"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-io/src/measured_inference/split_effect.rs"
 items = ["const ALPHA", "const CI_TEST", "const DISCOVERY_FRACTION", "const FORMAT_VERSION", "const LEVEL", "const MAX_ROWS", "fn adjusted_effect", "fn centred_least_squares", "fn directed_parents", "fn discovery_refusal", "fn effect_on_structure", "fn frame", "fn new", "fn run", "fn validate", "struct AdjustedEffect", "struct SplitEffectRun", "struct SplitEffectSource"]
-sha256 = "5bb317201789f99fb16b868d9ffc3ff4be1936ede103f375d87d0345b1c4321a"
+sha256 = "ad134b703671fec2f3812d1afec7466d4cde6d2c9e5e66628ba8129945480b91"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -75,13 +75,13 @@ sha256 = "44ac3273efb2810b54707c9b275e8a864554afe943bb5d3e1882499ac312b364"
 role = "assertion"
 path = "crates/antecedent-io/tests/sample_split_effect_reference.rs"
 items = ["fn adjusted_effect_equals_exact_least_squares_including_offsets_and_near_collinearity", "fn column", "fn rel_err", "fn the_split_effect_route_equals_the_split_by_definition_and_exact_least_squares"]
-sha256 = "d001a141be0f79203d060f26e7b9e8f20370d7f564d9847574ba61841b24c76b"
+sha256 = "12d8a31058296fcdc1b3e2a952486e0c9e606ea62bfb93216769b07d1f51efa5"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-io/tests/sample_split_parent_set_effect_reference.rs"
 items = ["const PAIRS", "fn frame", "fn ids", "fn pairs", "fn parent_set_and_fixed_graph_acceptance_agree_with_the_definition_on_every_pattern", "fn structure", "fn the_parent_set_route_equals_exact_least_squares_for_both_versions_and_scales"]
-sha256 = "6fee99f94172ff71636af8860c67402233564334d754f5742dedd58820a32ca9"
+sha256 = "ddbf00201d5326a3ce9cdf413f8b0e29f299f06a9c78bab3e72d6b486023444a"
 
 [[method_review.artifacts]]
 role = "reference"

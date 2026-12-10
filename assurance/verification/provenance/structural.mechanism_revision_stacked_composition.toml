@@ -48,13 +48,13 @@ record_sha256 = "335669b9930fb50f96f06fdff5895aabc7b365d67d7fe521fba55ceb64bfc40
 role = "implementation"
 path = "crates/antecedent-stats/src/stacking.rs"
 items = ["module"]
-sha256 = "2b1591be4fe585d74bf358bea5667d43ec95856eabdee10d7406bad8339782cf"
+sha256 = "207336f7f5ced149f701a238a840185ad2af6b8e24943fade43fa152933a505c"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/compose/stacked.rs"
 items = ["module"]
-sha256 = "0ce1d833fd8ed0afce88b341dc64f2718908923ef2aea21176db08a1196f676c"
+sha256 = "6205c5610550d08f5ca4dbc50e114ce948d48dee31bd435c9b0fd8731668af44"
 
 [[method_review.artifacts]]
 role = "implementation"

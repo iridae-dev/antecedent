@@ -33,13 +33,13 @@ redistribution = "Primary work is cited, not redistributed. The assertions are r
 limitations = "Two fixtures, both with known mechanism coefficients supplied directly: an additive linear mechanism with two parents (12 units, exact and seven-permutation modes), and a three-parent basis mechanism with two product terms (9 units, exact mode) whose reference is an enumeration of all six orders. The interaction fixture is evaluated by the test's own copy of the mean function, so it checks allocation and abduction, not the basis expansion itself. Fitted mechanisms, discrete outcomes and non-additive noise are not exercised. Budhathoki, Michailidis and Janzing was not retrieved. "
 sources = ["https://doi.org/10.48550/arXiv.2206.12986"]
 findings_resolved = ["For a linear mechanism with an intercept and a nonzero abducted noise the per-unit value of each parent equals its slope times the unit's deviation from the parent mean on every unit, in exact mode and for a seven-permutation sample (whose standard error is then zero), so the intercept and noise cancel in the allocation as they must.", "For a mechanism with two product terms the per-unit values equal the average marginal contribution over all six orders of the parents, they sum to the factual-minus-reference outcome change, and the fixture is verified to be non-additive (a parent's solo effect differs from its Shapley value).", "No product defect was found in this record."]
-record_sha256 = "56c1d7f9ce223d509df35045138a0ddf4c831b8d4370cf56d8a451007f7198aa"
+record_sha256 = "d1f2831922148d808ae5c094d5dc06409117eb7f4772a59b5998e45da457fefb"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-attribution/src/unit_change.rs"
 items = ["fn pooled_stderr", "fn unit_change", "fn unit_seed", "fn value", "struct UnitPayoff"]
-sha256 = "a44d4ce8b0ed61fa5e985248f074dae06a78787c1c55ea56a6b73af1097fd88c"
+sha256 = "611fea9789e55abb3723d2279b945d6bd3d9bdc8b1ca8b42a4ce29afdc0e2768"
 
 [[method_review.artifacts]]
 role = "assertion"

@@ -39,22 +39,22 @@ rationale = "Decision wrapper over the cyclic equilibrium solver, the equilibriu
 no_independent_algorithm = "The only numerics added are the Cholesky factor of the supplied disturbance covariance and standard-normal draws through the repository kernels, and a row-wise average over the declared target baseline rows; the equilibrium solve, the posterior and the utility evaluation are those of the covered records."
 covered_by = ["cyclic.local_cyclic_callback", "cyclic.cyclic_family", "prob.mcmc_diagnostics", "propagation_chain.contract_law_decision", "propagation_chain.contract_attached_decision", "propagation_chain.decision_functional_value"]
 inline_tests = true
-record_sha256 = "75ccbf53c9ddda7b293345d3a1f46c8a2443af2d4dbab4fb7cf01db4ce8964da"
+record_sha256 = "334c5abd6ef82b54f1d879a89fccc9ebc222e665a43f7e8578ef2e2695a41298"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/cyclic_action_world_decision.rs"
 items = ["module"]
-sha256 = "72008cd901c7b124a233fa5166ed1f6088cc765e14dbb016fbb998a63034f874"
+sha256 = "5718e9aaa141b49bb1880ad3c4446b5709d41462e391e0f636761eb66d9296e0"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"
 items = ["module"]
-sha256 = "95ed343cd2c6dcf0a2094f19ebb5b48721c1b4b3dcc8eebb5f1d0a710d166806"
+sha256 = "60469b982343704425ea971d201e4886001926b96b2c29cd6e3685c51cacd700"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs"
 items = ["module"]
-sha256 = "1510a227119fd867e3296171e166d42da1b0698bd5b3b7667f12baf1b1b1c704"
+sha256 = "8516773d1465eb6fdac2662202409bb603986ae1066f83f1cbc9451489af0137"

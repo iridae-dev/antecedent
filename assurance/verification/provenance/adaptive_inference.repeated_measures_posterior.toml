@@ -52,7 +52,7 @@ sha256 = "7f39c3d45e7940fed84f5454e059bde2b538e47acc3c4dbb2654f268afa0b893"
 role = "implementation"
 path = "crates/antecedent-stats/src/adaptive_inference/procedure_repeated_measures/covariance.rs"
 items = ["enum Dependence", "fn build", "fn correlation_matrix", "fn gls_unit_summary", "fn summary_variance", "fn weights", "struct Covariance"]
-sha256 = "8b488b59da2e6414444967c08d0813f370204fb53f464aa574fe6d39cf3250f7"
+sha256 = "b0ba5c5b17239eda33b03ae37edb6a5fe32403c2edd200b1c52e1d9c8484b491"
 
 [[method_review.artifacts]]
 role = "assertion"

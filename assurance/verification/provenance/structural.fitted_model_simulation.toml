@@ -61,13 +61,13 @@ findings_resolved = [
  "No defect found by reading: simulate_replicate draws one weight or count vector per replicate, refits all mechanisms from the held assignments, reruns the same simulation query on the refit (on the unfolding for a rollout) and returns named quantities; the rollout's extra path uses a seed drawn from the replicate stream so that its innovation noise differs in every refit while the mean columns share the query seed; path columns are skipped by the Student-t reference; a policy value's point is the paired mean difference.",
  "Executing evidence is smoke and band assertions, not an independent closed-form comparison of a refit interval of a simulation; the limitation is stated rather than resolved.",
 ]
-record_sha256 = "306922967bc00d0b4bc27df6bf8af8f822b644a34faca00f9c369da688d94545"
+record_sha256 = "b0de54adeb1a2a294ea5ce212139dac5519230d13100817d127a6ae9281b55ef"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/execute/checked_attribution/model_uncertainty.rs"
 items = ["fn attribute_replicates", "fn draw_row_counts", "fn draw_row_weights", "fn mechanism_refit_path_column", "fn mechanism_refit_reference", "fn mechanism_refit_units", "fn model_bootstrap", "fn model_posterior", "fn published_quantity", "fn simulate_replicate"]
-sha256 = "85113469ce12bf0a4a8f78cc1931499e1724760ce8f8517323ef67f94369fa36"
+sha256 = "c7c5da3fca19873d862213e60cc113e6acefbd7c154cd9930c910e9a13dcfc03"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -79,4 +79,4 @@ sha256 = "eb316c537604b4d483ca73aa57b6036fdec5d2bb0b42899f00aa328c04164672"
 role = "assertion"
 path = "crates/antecedent/tests/attribute_mechanism_posterior.rs"
 items = ["fn ctx", "fn on_large_stack", "struct Stream", "impl Stream", "fn bayesian", "fn chain_table", "fn chain_dag", "fn shifted_series", "fn series_with_shift", "fn temporal_chain", "fn rollout_study", "fn every_simulation_target_carries_refit_uncertainty_in_both_modes", "fn a_temporal_rollout_steps_the_fitted_dynamics_and_carries_block_refit_uncertainty", "fn a_small_change_attribution_posterior_is_referred_to_its_student_t_reference"]
-sha256 = "54fd5a67a166f4049569fbbc87935b7c92489962be5e2ca2181a633234d27a52"
+sha256 = "39aee22b8907e00a3fe70983efdee8511c8915986a117846fc1c71e795b2c7f6"

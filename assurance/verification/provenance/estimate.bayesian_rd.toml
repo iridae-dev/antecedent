@@ -55,7 +55,7 @@ record_sha256 = "4f0562f95472cb3c309c5afc208993fee20808a4c9f0c993cff67686470599c
 role = "implementation"
 path = "crates/antecedent-estimate/src/bayesian_rd.rs"
 items = ["fn draw_column", "fn fit_bayesian_sharp_rd", "fn invert", "fn posterior", "fn q", "struct BayesianRdEstimate", "struct RdSample"]
-sha256 = "295e7deca023b1cc22d51fc6ba87600121ebc4c72ba3e9b7ceb4a56d52b6b9c1"
+sha256 = "93b49072a537a989f2a0bba9a575945899d9f226fad4a00200c58dff3e29fa63"
 
 [[method_review.artifacts]]
 role = "assertion"

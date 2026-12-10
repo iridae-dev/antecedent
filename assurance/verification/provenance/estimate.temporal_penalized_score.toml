@@ -41,7 +41,7 @@ record_sha256 = "90cb935103300686274124f8047e848bef71333000a55ccaa459c0d935906e8
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_penalized_score.rs"
 items = ["enum TrajectoryDependence", "fn as_ref", "fn at", "fn at_mode", "fn binary_outcomes", "fn column_is_ones", "fn finite_column", "fn fit", "fn fit_borrowed", "fn linear_predictor", "fn new", "fn positive_finite", "fn refuse_series", "fn shape", "fn try_new", "struct BayesianTemporalPropensity", "struct FrequentistTemporalPropensity", "struct PenalizedPropensityScore", "struct TemporalPropensityDesign", "struct TemporalPropensityDesignRef"]
-sha256 = "e63e86243f5a6233fdc4d86d6b09406bb5078c2b3d6f20402be7be689e163c37"
+sha256 = "de16779376ae961ca7459d03734993d52fea47db4bd3508b1046ff0bdb84d03f"
 
 [[method_review.artifacts]]
 role = "assertion"

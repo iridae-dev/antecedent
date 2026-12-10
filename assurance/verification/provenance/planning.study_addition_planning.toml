@@ -25,7 +25,7 @@ kind = "wrapper"
 rationale = "Study planning enumerates declared hypothetical evidence deltas, ranks the subsets by declared cost, and decides each with the existing multi-source limited-experiment identification routine under one shared search budget. Candidate validation and subset enumeration moved to study_planning/subsets.rs; all named bound definitions and other bound artifacts were compared unchanged apart from visibility and formatting. Preview replay and proposal construction moved to study_planning/preview.rs; every named bound definition and the other bound artifacts were compared unchanged apart from visibility and formatting. The current pre-entry check rejects a candidate universe larger than its declared operation budget. Operation, depth and memory defaults are no longer independent maxima. The existing fixture now admits declarations above the former operation and depth ceilings, including the mixed route, and retains the impossible-design and lineage assertions."
 no_independent_algorithm = "Every identification decision is delegated to the covered multi-source route; the planner owns only subset enumeration, cost ordering, budget accounting and the replayable plan artifact."
 covered_by = ["structural.multi_source_limited_experiment_bayesian"]
-record_sha256 = "ae96b76611ad5e5ff324a35c7e9cb7a98614ad404b4cc974ab21750d597202ab"
+record_sha256 = "cece96566c51f02fe698025ee4d35faf503e100a07ebc6ba8c821e8fe89f21be"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

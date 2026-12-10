@@ -37,7 +37,7 @@ redistribution = "Primary papers are linked, not redistributed. The retained rep
 limitations = "Five bounded p-value cases (ordinary, ties/boundaries, permutation, singleton and local empty contract), two declared lag-zero routing policies and existing invalid-input/unit checks. No general error control is established for adaptive discovery callers. When contemporaneous tests are left raw, correction of the lagged family does not establish FDR control for their union. The empty/invalid-input behavior is local policy, not an upstream numerical comparison. Calibration remains deferred."
 sources = ["https://www.math.tau.ac.il/~ybenja/MyPapers/benjamini_hochberg1995.pdf", "https://www.math.tau.ac.il/~ybenja/MyPapers/benjamini_yekutieli_ANNSTAT2001.pdf", "https://www.ime.usp.br/~abe/lista/pdf4R8xPVzCnX.pdf", "https://www.jstor.org/stable/4615733", "https://www.statsmodels.org/v0.14.4/generated/statsmodels.stats.multitest.multipletests.html"]
 findings_resolved = ["Repaired the missing Holm/Bonferroni primary trace to the original ordered-p scheme, theorem and union-bound discussion; retain the publisher stable identifier without inventing a DOI-registry verification.", "Verified the reverse cumulative minimum, harmonic factor, cumulative maximum and input-order restoration against the primary rejection rules and retained independent API values.", "Recorded invalid-test family preservation and the limited family corrected when contemporaneous tests are excluded; neither policy supports adaptive/global discovery error control.", "Linked the actual executing external comparator and its original atol=1e-15/rtol=1e-13 assertions, rather than citing only generic unit tests."]
-record_sha256 = "7c03ca3f4fd59b515a2e32be2a405db44fa0285b0f6cf72a41de747db6ee7ba7"
+record_sha256 = "c514053d3b35cceaafe154c2a30767bb522e812b334087ff40fabdf1bffc74fb"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -55,17 +55,17 @@ sha256 = "49f05aa009444b2b5e5f82cc5cba37e576d4e3b6987d39252cec1dece0def4df"
 role = "assertion"
 path = "crates/antecedent-discovery/tests/multiplicity_oracle.rs"
 items = ["fn all_adjustment_methods_match_statsmodels", "fn close", "fn discovery_family_routing_matches_statsmodels_with_and_without_lag_zero", "fn fixture", "fn method", "fn routing_links"]
-sha256 = "b4d88784e4c77b0ce95b3055ccad851c9e2984477b4a4e207bc571eb39e4b55b"
+sha256 = "6e20f86dc55ff90433ca40c013895c4c1953740311503538f7fd14e1f6b5a350"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/discovery/multiplicity/expected.json"
-sha256 = "c3062c2adfcff779e400065ed22fd3664d9331616cc7f088a86e2541d91dddd5"
+sha256 = "a93dcc9b616a8bbf7cd44d7ca4b51b2516d7eb5a417169a538c8a7c78468ce80"
 
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/stats/ols_wls/reference.py"
-sha256 = "2fec65f98c935a30a0d44590a9b0accd25467d638ba4d696831fc47e1253bd5d"
+sha256 = "e751a5e39f9e3817350254db25b9708528cd538420daed3f8b6c6d6e2ebbcf9b"
 
 [[method_review.artifacts]]
 role = "reference"

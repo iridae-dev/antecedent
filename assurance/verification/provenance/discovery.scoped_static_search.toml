@@ -34,22 +34,22 @@ redistribution = "No external reference script or fixture is bound: the comparis
 limitations = "The comparison is small oracle fixtures and a hand count; finite-sample behaviour is covered by the measurement assays."
 sources = ["crates/antecedent/tests/scoped_static_search_verification.rs", "crates/antecedent-discovery/src/selective/scope.rs"]
 findings_resolved = []
-record_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+record_sha256 = "720f29304f2e1bc860414c8e9fef5f06ebf4bbce3fc9afdd83c3d119fd9d7f70"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/selective/scope.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "a1f2f254406566e37baafaa306de7a1a8470134d7cb430cfa2024adb39e5820a"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/static_skeleton.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "393cb982bc269f7dbe5bc4148b8224b16dbd282725fde6549c9d98646da42303"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/scoped_static_search_verification.rs"
 items = ["module"]
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "cf4a638f6d3f40d3b877d6deb3a5bfc1354cfe2b8d00f744d56bfe8b1130bc30"

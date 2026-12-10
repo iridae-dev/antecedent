@@ -2,7 +2,7 @@
   "schema": 1,
   "policy": "nix-darwin-private-tmp-audit-v1",
   "target": "aarch64-apple-darwin",
-  "cargo_lock_sha256": "c26ea8ac023f3312b7a5dc673f90ddbc02e55a253df1834e4ab6f00bca93b541",
+  "cargo_lock_sha256": "582f8d94cec22fcdb5d0d10b1780d10066b42edebe9c6cc698f5e5026a4143ee",
   "scope": "Scoped source audit for ambient /private/tmp reads; trusted local Nix daemon, pinned Nix toolchain and signed-cache dependencies, macOS runtime, and the reviewed helper code are explicit assumptions. New units/features fail closed.",
   "units": [
     {
@@ -2632,6 +2632,76 @@
         "observed_package_source_inputs": []
       },
       "source_projection": "reviewed-safe"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.157",
+      "mode": "build",
+      "target_kind": [
+        "custom-build"
+      ],
+      "target_path": "build.rs",
+      "features": [
+        "alloc",
+        "default",
+        "float_roundtrip",
+        "std"
+      ],
+      "platform": null,
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+      "source_projection": "unresolved"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.157",
+      "mode": "build",
+      "target_kind": [
+        "custom-build"
+      ],
+      "target_path": "build.rs",
+      "features": [
+        "default",
+        "float_roundtrip",
+        "std"
+      ],
+      "platform": null,
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+      "source_projection": "unresolved"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.157",
+      "mode": "run-custom-build",
+      "target_kind": [
+        "custom-build"
+      ],
+      "target_path": "build.rs",
+      "features": [
+        "alloc",
+        "default",
+        "float_roundtrip",
+        "std"
+      ],
+      "platform": null,
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+      "source_projection": "unresolved"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.157",
+      "mode": "run-custom-build",
+      "target_kind": [
+        "custom-build"
+      ],
+      "target_path": "build.rs",
+      "features": [
+        "default",
+        "float_roundtrip",
+        "std"
+      ],
+      "platform": null,
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+      "source_projection": "unresolved"
     },
     {
       "name": "shlex",

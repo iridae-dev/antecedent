@@ -38,7 +38,7 @@ redistribution = "No work is redistributed; the identities are textbook conjugat
 limitations = "Fourteen cases of 3 to 20 rows with polynomial widths 1 to 5. Known-variance exact moments agree to a relative 1e-8 (1e-5 when the doses sit at 1e6 or -3e5 and the rescaling loses digits). The retained draws (1e5) agree with the reference mean within five Monte Carlo standard errors and with the covariance to 3 percent (known variance) or 6 percent (inverse-gamma) of the geometric mean variance, so the draws are not compared more tightly than that, and the inverse-gamma moments are the Student-t covariance b_n/(a_n - 1) V, reached only through those draws. The posterior of the coefficients is Gaussian or Student-t exactly, so no approximation error is assessed; the interval is equal-tailed from draws and its frequentist coverage is not measured. Not exercised: widths above 5, thousands of rows, heavy-tailed outcomes, and the streaming of tiles larger than the memory admission. The cited conjugate theory was not retrieved in this review; the reference states the identities it checks. The reference script is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file."
 sources = ["https://mpmath.org/doc/1.3.0/", "https://en.wikipedia.org/wiki/Bayesian_linear_regression"]
 findings_resolved = ["Replaced the record's description: it described the point-only Gaussian-kernel local-quadratic posterior mean and cited its test, while the executing route this record is linked to (bayesian.dose_grid, the joint polynomial posterior in dose_grid_posterior.rs) had no description or reference of its own. The local-quadratic route is now named as a separate route covered by estimate.quadratic_dose.bayesian.", "Under a known residual variance the exact mean and covariance of every level, derivative and contrast equal the 50-digit (X'X + diag(1/s^2))^-1 X'y and v (X'X + diag(1/s^2))^-1 pushed through the functional rows, including a support wider than the data, doses offset by 1e6, more coefficients than rows and three rows.", "The retained draws reproduce the same moments (and the Student-t moments b_n/(a_n - 1) V for an inverse-gamma prior), the pointwise interval is the normal quantile pair of the exact moments, and the joint covariance across grid doses is the exact off-diagonal, not independent per-point draws.", "No product defect was found in this record."]
-record_sha256 = "137b80f2733058f4c2eb98654fc45e904e31bfe6e3b3d8b7fbe93f797ca7299f"
+record_sha256 = "2dd847f2809c7cd0f3413d54a9285488596a97e342d812897cb6605b0470dc7b"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -50,13 +50,13 @@ sha256 = "6989dbbf03cb0d012027ec958e89ab05cc4a097f9b3433740bfbdadb79b01656"
 role = "implementation"
 path = "crates/antecedent-estimate/src/dose_basis_regression.rs"
 items = ["const MAX_BASIS_DRAWS", "const MIN_BASIS_DRAWS", "enum ResidualPrior", "fn checked_basis_prior", "fn fit_basis_regression", "struct BasisPosterior"]
-sha256 = "32c6220a7019d7446a7ed07dc0e3947e3e2c878026f2dd36ba7daf998fb63d63"
+sha256 = "870939dcb25ab52f8439bd12a8d0857082b16a590f39aa035b3bb1b24b28dec0"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/dose_grid_functional_bayesian_reference.rs"
 items = ["const DRAWS", "fn declarations_are_used_or_refused_never_ignored", "fn fit", "fn floats", "fn gaussian_intervals_are_the_normal_quantiles_of_the_exact_moments", "fn known_variance_exact_moments_equal_the_multiprecision_conjugate_posterior", "fn new", "fn reference", "fn refusal", "fn request", "fn retained_draws_reproduce_the_reference_moments_and_the_joint_covariance", "struct Case"]
-sha256 = "1e98c22651b310f695697e8ac39664d197737be533cebd9f254453270db4b1b9"
+sha256 = "c1471bafa95a3a48c7ad8a471bf5abbf7749e4236e08e18191496a95ef6a6776"
 
 [[method_review.artifacts]]
 role = "reference"

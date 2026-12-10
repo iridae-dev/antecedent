@@ -52,13 +52,13 @@ sha256 = "307d44b1841021c7b8843e252caef8d9b906aba5729e8b874c7138f12b11d394"
 role = "implementation"
 path = "crates/antecedent-discovery/src/notears/mod.rs"
 items = ["const ALGORITHM", "fn default", "fn dense_edge_ids", "fn new", "fn notears_cycle_refusal", "fn pairwise_accounting", "fn pairwise_factor", "fn run", "fn with_lambda", "fn with_standardize", "fn with_threshold", "struct Notears", "struct NotearsDiscoveryResult", "struct PairwiseFactor", "fn prepare_design", "fn candidate_edges"]
-sha256 = "15b20680ec4646f383b7e4e484bcd15f311998d3f51f886b86cbffa3e293ed98"
+sha256 = "bb1b1a234a64fdfdabf6926cc6ea21fee834229f5a356fa5a28e402cd78ebf11"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-discovery/tests/notears_reference.rs"
 items = ["fn cases", "fn float", "fn objective", "fn weights_reach_the_exhaustive_constrained_optimum"]
-sha256 = "691f1acace5ceec22a9664361cc3adbce014acd249ca62fb305294d5e8828471"
+sha256 = "e70aad941a9db98cc70513f7cbcf40adafefa8dc4a83df555989a4b199b07e2f"
 
 [[method_review.artifacts]]
 role = "assertion"

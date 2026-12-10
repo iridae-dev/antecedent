@@ -25,7 +25,7 @@ rationale = "Normal posterior mean of the refreshed period's outcomes with the p
 no_independent_algorithm = "normal_mean_posterior returns the sample mean times n tau^2 / (n tau^2 + s2); the refreshed outcomes come from the covered refresh. No interval."
 covered_by = ["estimate.posterior_mean_kernel", "temporal.new_period_refresh"]
 derivation = "Normal likelihood for a mean with plug-in precision P = n / s2 and an independent N(0, tau^2) prior give posterior mean P / (P + 1 / tau^2) * mean = mean * n tau^2 / (n tau^2 + s2); checked against exact rationals in posterior_mean_reference.rs and in the route's own test."
-record_sha256 = "2996816ab6568bcab624a314d8379a27605a28d3cd552e8c5e7961ad5e37f91e"
+record_sha256 = "181e0b694fd9ee50f5f90088cd78d731ac55a04e3a451ba5d7672db86bbe8ed5"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -37,7 +37,7 @@ sha256 = "4d92ec840144292fc528750bee65061fc89dca05b4e2cb417d05c4db01db6fa1"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/posterior_mean_reference.rs"
 items = ["fn close", "fn dirichlet_means_equal_the_exact_pseudo_count_update_and_keep_structural_zeros", "fn fixture", "fn floats", "fn known_variance_and_covariance_entries_equal_the_exact_update", "fn normal", "fn normal_mean_and_score_contrast_equal_the_exact_conjugate_update", "fn num", "fn ridge_coefficient_posterior_equals_the_exact_penalized_normal_equations", "fn the_updates_have_the_prior_and_flat_limits_and_refuse_invalid_scales"]
-sha256 = "797f8cafc3029d0e15baeff295478c1e44048060c621667045881e97d823a09f"
+sha256 = "f8d81c85cc3b63de55eb17c4c94e45c5c53a4279a979e2c6d9b0110755241f7d"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

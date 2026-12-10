@@ -40,7 +40,7 @@ record_sha256 = "aa6960eab89d60175f532e5da512f993caeb808eded97d363770edddb1c2fe2
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_link.rs"
 items = ["enum TemporalOutcomeLink", "enum TrajectoryDependence", "fn binary_outcomes", "fn column_is_ones", "fn column_value", "fn default", "fn delta_method_se", "fn family", "fn finite_column", "fn fit", "fn kernel", "fn mean_contrast", "fn new", "fn observed_eta", "fn refuse_series", "fn regime_coefficients", "fn regime_eta", "fn shape", "fn stats", "fn try_new", "struct BayesianTemporalLink", "struct FrequentistLinkContrast", "struct FrequentistTemporalLink", "struct RegimeColumn", "struct TemporalContrastDesign"]
-sha256 = "f452d7bd7392b4e7fef1c475ed6028327bc361dcc6b59b37417139fbadb6904e"
+sha256 = "e5fb2af516c805c7b4296938aed80f6ad99fcb3c3e449cb4e20dc7d7e5ffdb15"
 
 [[method_review.artifacts]]
 role = "assertion"

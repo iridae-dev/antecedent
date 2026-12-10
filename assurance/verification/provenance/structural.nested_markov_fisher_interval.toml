@@ -34,7 +34,7 @@ redistribution = "The references are repository-authored under MIT OR Apache-2.0
 limitations = "The primary paper's theorem on regularity of the model (Evans and Richardson 2019, Theorem 5.5 and Corollary 5.6, recorded as read in the record) is not re-read here; the reference checks the arithmetic of the information and the delta step, not that the model is regular, so the asymptotic claim stays an assumption. The reference parameters come from an optimizer whose accuracy bounds the comparison at a relative 2e-4 of the larger variance; the check is not tighter than that. Ten tables are checked (28 to 1e6 counts; heavy-tailed, tiny, mixed decades). The condition number of the information is at most about 6e5 in these tables, so a near-singular information (the product refuses beyond residual 1e-8) is not exercised numerically. The existing test pins the symmetric analytic case. Coverage of the intervals is not measured; the intervals are candidates, not supported."
 sources = ["Evans and Richardson (2019), Smooth, identifiable supermodels of discrete DAG models with latent variables, Bernoulli 25(2) (Theorem 5.5 and Corollary 5.6 recorded as read in the record text)"]
 findings_resolved = ["On ten interior tables the product's 3 x 3 effect covariance of (mean0, mean1, contrast) equals the high-precision information inverse with delta propagation to a relative 2e-4 of the larger variance, the inverse residual stays below 1e-8, the interval candidates equal centre +/- 1.959963984540054 sd with the centre equal to the reference do-mean, and the sample count equals the table total.", "No defect was found and no product code changed."]
-record_sha256 = "a8f9cde1e3e73678d5fb29ad018ea6f3d868616e820468ca97d0ecfe24ff8d24"
+record_sha256 = "059602641637fa171ebcbb3aac90d2cde8a67d5a8c06cdba11977619d1d1fd1c"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -46,7 +46,7 @@ sha256 = "65938157414903223bf85374bbf1a116dda3a791f1bdbf3fff40d0ddaf44fcce"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/nested_markov_fisher_reference.rs"
 items = ["fn delta_covariance_matches_high_precision_information_inverse"]
-sha256 = "a8b3b674902aa821768574af2635e71f55bc3114d88c58b1b10cfae0a840492a"
+sha256 = "bdf505967cc54735879675f5d9497b9771ea774b92ef13369672f52742bef21d"
 
 [[method_review.artifacts]]
 role = "reference"

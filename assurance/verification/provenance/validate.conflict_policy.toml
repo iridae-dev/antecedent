@@ -38,7 +38,7 @@ record_sha256 = "bfb64ea27d3265f78d5ac27c01696c5f6fcd3b95ff242cfe713641a3ad03ec0
 role = "implementation"
 path = "crates/antecedent-validate/src/conflict.rs"
 items = ["fn apply_conflict_and_compose", "fn compose_with_conflict_policy", "fn estimate_conflict_signals", "fn new", "fn shrink_alpha", "fn try_new", "fn validate", "struct ConflictPolicy", "struct ConflictSignals"]
-sha256 = "4259b5454bc3bfe700adca0d9ad7b37d6dbe6af3daf30aaa7d80368e841f1545"
+sha256 = "9c0e4cbf645ae65e4b8f887d61c8d16f646a74c154cf477a321b19b12caf8ab2"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -50,7 +50,7 @@ sha256 = "9235b2e8940d7bcd2696b4f9d9a07a602d62fae3187086f51987576c79a36433"
 role = "assertion"
 path = "crates/antecedent-validate/tests/conflict_policy_reference.rs"
 items = ["fn alpha_shrink_equals_the_stated_formula", "fn gauss", "fn gaussian_divergence_matches_high_precision_across_variance_ratios", "fn invalid_signals_drop_the_source_instead_of_passing_it", "fn opt", "fn reference", "fn shrink_then_compose_equals_the_precision_weighted_reference"]
-sha256 = "ea77ae8bdbc34ed2b5fa7890e6c7b66edf8c76d063d7f4a73101eff87a67336e"
+sha256 = "ffb0c5028e3ac0bd2e8c9b92c2476e47d0516cd76901c792c832558cf70324db"
 
 [[method_review.artifacts]]
 role = "reference"

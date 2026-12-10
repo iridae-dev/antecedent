@@ -411,9 +411,11 @@ impl super::super::Study {
             None
         } else {
             if self.observation_delayed_entry.is_some() {
-                return Err(CausalError::Unsupported {
-                    message: "delayed entry is not supported for temporal observation",
-                });
+                return Err(crate::unsupported_reason!(
+                    "option_not_applicable",
+                    detail = antecedent_core::reason_details::temporal_observation::DELAYED_ENTRY_UNSUPPORTED,
+                    "delayed entry is not supported for temporal observation"
+                ));
             }
             let outcome_regressors = antecedent_estimate::temporal_curve_outcome_regressors(
                 &qh,

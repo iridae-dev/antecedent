@@ -43,13 +43,13 @@ kind = "wrapper"
 rationale = "Restating the evidence a failed identification owes as study candidates, ordering the repair options by the identification gate and then by declared value, and valuing one study with the existing preposterior expected value of sample information."
 no_independent_algorithm = "evidence_plan.rs, candidate_generation.rs, structure_identification.rs and confounder_value.rs order options, list obligations and build the decision problem on the grid coordinates; the value is computed by the covered EVSI and the identification verdicts by the covered repair search."
 covered_by = ["propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision", "planning.identification_repair", "planning.z_transport_evidence_planning"]
-record_sha256 = "69d750df8408177ae9dd9cc20cf7278bb65c5e771c23e9c64dfcbf9c3c20ec2d"
+record_sha256 = "8f070dd873598f7d9d8cb1a854e6bb28478561f2b30c1f6511922fce991a4696"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/evidence_plan.rs"
 items = ["const PLAN_RANKING_GUARANTEE", "const SUBSET_VALUE_NOTE", "enum PlanOutcome", "enum PlanValueBasis", "fn as_str", "fn build", "fn calibration", "fn closing", "fn compare", "fn from_ranking", "fn gate_rank", "fn identity", "fn invalid", "fn mark_close_calls", "fn obligation", "fn of", "fn plan_calibration", "fn rank_options", "fn ranking_guarantee", "fn score", "fn status", "fn units", "fn value_of", "struct EvidencePlan", "struct EvidencePlanError", "struct OptionValue", "struct PlanCost", "struct PlanInputs", "struct PlanOption", "struct PlanRoute", "struct PlanValuation", "struct PlanValue", "struct PlanValueRow", "struct RouteBudget", "struct UnverifiedRoute"]
-sha256 = "ec9a63627bf75929a0428d5866b05b19aa58aa775e836ab2ed8e7fd2c9f6d16f"
+sha256 = "b7d5897b0cbee89374166ead850b5e4d8de26e0804786e69a725b925e6c8aae1"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -67,10 +67,10 @@ sha256 = "26f569a83c3559ba8f4ea075d759b036bd4a594262a4f79e10c04d79f42c4b2b"
 role = "implementation"
 path = "crates/antecedent-design/src/confounder_value.rs"
 items = ["const MAX_PRIOR_DRAWS", "fn decision_prior", "fn from_table", "fn identity", "fn new", "fn prior", "fn prior_draws", "fn problem", "fn rows", "fn source_digests", "fn states", "fn surface", "struct ConfounderPriorDeclaration", "struct ConfounderValueError", "struct ConfounderValueFrame", "struct GridUtility"]
-sha256 = "fd272f3acf67120a6b5b3008e1a56fb16e2bdc7de61e6a5b47b6ad6fcf15059c"
+sha256 = "8e331420fc4024010fc9ed892f9254e1add61e6da6e6bd13d39070eff2264b14"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-design/tests/evidence_plan.rs"
 items = ["const T", "const Y", "const Z", "fn a_hedge_is_answered_by_experiments_and_a_sampling_candidate_is_never_verified", "fn a_resealed_edit_of_an_option_a_value_or_the_outcome_is_refused", "fn a_study_of_part_of_the_adjustment_set_does_not_identify", "fn admg", "fn an_instrument_is_not_certified_by_a_study_and_the_assumptions_remain", "fn artifact_fixture", "fn backdoor", "fn bet", "fn budget_exhaustion_is_reported_as_a_budget_and_never_as_impossibility", "fn costs_are_compared_only_in_one_unit", "fn ctx", "fn dag", "fn evaluate", "fn evsi_candidate", "fn gate_of", "fn limits", "fn measuring_a_named_confounder_is_valued_under_the_declared_prior", "fn observation", "fn plan_of", "fn quantity", "fn request", "fn routes_without_a_theorem_checker_are_listed_and_not_scored", "fn run", "fn several_routes_are_compared_in_one_plan_each_stating_what_it_resolves", "fn study", "fn the_plan_artifact_round_trips_and_replays_every_route_and_value", "fn v", "fn value_of", "fn vars", "fn verified_options_come_first_and_are_ordered_by_net_value_under_the_declared_cost_map"]
-sha256 = "641942c3c653c28c5f38c61325a91b5272f6f4a8364f0f34179cc604c355634f"
+sha256 = "cd512956b166b85917e670ba8e23f6375a8c2f93c0a92b6f124f8887b81ac8ce"

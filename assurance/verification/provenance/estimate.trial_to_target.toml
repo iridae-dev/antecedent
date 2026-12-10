@@ -39,7 +39,7 @@ record_sha256 = "e3128488c209b5fe5e983ab3d542a4f141c5d5674f0783623dbd2f0fdf2c836
 role = "implementation"
 path = "crates/antecedent-estimate/src/transport.rs"
 items = ["const EXTREME_WEIGHT_THRESHOLD", "fn catalog", "fn diagnostic", "fn ipw_influence", "fn kish_effective_sample_size", "fn outcomes", "fn require_dahabreh_compatible_formula", "fn treatments", "fn trial_aipw_row_scores", "fn trial_to_target_effect", "fn trial_to_target_ipw_se", "fn trial_to_target_parts", "fn validate_trial_to_target_inputs", "struct TransportEffectEstimate", "struct TransportOverlapDiagnostic", "struct TransportOverlapReport"]
-sha256 = "8729ab4dca0bab61361fe614d91345831a0c91e463b7e6ff2aa4cb69607ef6b1"
+sha256 = "681c39ea42fe94c940feb1d17f4b2f7a946f0e486bd28e128a9430d0daa23907"
 
 [[method_review.artifacts]]
 role = "assertion"
@@ -50,4 +50,4 @@ sha256 = "7bd4510622eb5136f4703b63780436d07f2e72f59292025663e2c354f7a93e61"
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/response/trial_transport/expected.json"
-sha256 = "19e4c23dfc33761ce3b8804722cde3c405e4f6f257c68c1b18192e070dd6d31e"
+sha256 = "a3ede467e617735083a7eb4623f6636d3791c7534f978c6586a9c03cef3f21c4"

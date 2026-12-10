@@ -46,7 +46,7 @@ sha256 = "63e38f7952b09ded6358543beaa88c6ee1a0187e3351c8099eb8c0cb4ced3237"
 role = "assertion"
 path = "crates/antecedent-stats/tests/longitudinal_regime_reference.rs"
 items = ["fn bools", "fn close", "fn floats", "fn regime_values_match_the_exact_rational_references"]
-sha256 = "03ed4a3b385e751c60d1d4c89a57e75e8f5e659ad019188d610c8500c1768484"
+sha256 = "a1f9f54d4379561e96f4670001ca1cf33e394670ad3a0f6d3fb6262d7746d1f0"
 
 [[method_review.artifacts]]
 role = "reference"
@@ -62,16 +62,16 @@ sha256 = "60f311b89d5a0a2195a12d885eedf2267dd5129c24ca94e015b4cf2271491fe1"
 role = "implementation"
 path = "crates/antecedent-stats/src/fitted_regime_q.rs"
 items = ["impl Cell", "fn prediction_sum", "fn estimate", "fn estimate_fitted_regime_q"]
-sha256 = "cc7871ecefa506b301c850b959322f00bd841eacc41f5bab3b30f0a549f59655"
+sha256 = "fd12bf2dc2ba8ccd1ab7ea117f068f1fa406905cd9e17819bd59f51c04ea12fb"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_regime_route.rs"
 items = ["fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps"]
-sha256 = "ac917fb5e6924256e91a65ac5274801a594489a31b12cae054390ceb4eee32ef"
+sha256 = "c7f7d03c07ad5a05c82ea1c2f3a5fc8dfee40c3ece68cd5fd2955d9022a8da15"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_regime_measurement.rs"
 items = ["fn fitted_q_coverage", "fn two_period_fitted_q_internal_crossfit_coverage", "fn two_period_fitted_q_external_split_coverage"]
-sha256 = "e86c8f8ec225f0d5c4653b3324ce1248e87c6ffd16521892fa1e482b24251b59"
+sha256 = "82f96df466ca84718cdff10ca277746f037989756c2dbfe2779afb30f77ce18e"

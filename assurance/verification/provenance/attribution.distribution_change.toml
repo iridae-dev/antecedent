@@ -36,7 +36,7 @@ record_sha256 = "f043c6dc0a0225ceab83663df360fa20a5239d0fca2488e486ed50de22df28f
 role = "implementation"
 path = "crates/antecedent-attribution/src/distribution_change.rs"
 items = ["enum PlayerKind", "fn baseline", "fn baseline_law", "fn comparison", "fn default", "fn distribution_change", "fn distribution_change_on_populations", "fn distribution_change_with_mechanisms", "fn joint_players", "fn law_memo", "fn measure", "fn parts", "fn validate_distribution_change_query", "fn value", "struct DistributionChangeOptions", "struct MechanismSwapPayoff"]
-sha256 = "e91a4180049099741402bf1599944bfb717238453ce5e81df005207d71a913fa"
+sha256 = "a28614213802e57ce57a7a093cbed6e56ab5905ee770a32b0ca41f8b7f7489d1"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -48,7 +48,7 @@ sha256 = "e87cb627c4c308e80404606f12065edf96c0a8646f4235ab86eac14c27c0ca32"
 role = "assertion"
 path = "crates/antecedent-attribution/tests/distribution_change_reference.rs"
 items = ["fn close", "fn f", "fn query", "fn reference", "fn registry_fits_equal_least_squares_with_the_unbiased_residual_variance", "fn regression_hybrid_path_equals_the_exact_mean_shapley_values", "fn rows_of", "fn sampling_path_matches_the_exact_laws_within_its_sampling_error", "fn setup", "fn table"]
-sha256 = "a6199c10d951d6d53aee41b7e3dcf454410b984a9ad11bd8a5662a68da60ea5d"
+sha256 = "9bcf26161741186a56c45f788739253c7625d04e6c7a967a5b49dd1da5b4a5fb"
 
 [[method_review.artifacts]]
 role = "reference"

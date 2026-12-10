@@ -55,13 +55,13 @@ record_sha256 = "9960cf3d5b854008a6f2c847af6769a3aff3a0f08c42549504c96b6352f4f12
 role = "implementation"
 path = "crates/antecedent-design/src/decision.rs"
 items = ["fn affine_in_state", "fn bayes_action", "fn build", "fn coefficients", "fn evaluate_batch", "fn evaluate_decision", "fn new", "fn utility", "struct AffineUtility", "struct DecisionEvaluation", "struct DecisionProblem", "struct DecisionTable", "trait DecisionConstraint", "trait Utility"]
-sha256 = "275d6c7daab928bafb4344e8cb632e68e18e11a716afd518651adca59f1496a9"
+sha256 = "96c85fd948f6484d9ff55d11d1f5de2ff1ed49185ad7251fa6730cfc760073d4"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
 items = ["enum DecisionPrior", "enum Model", "fn bayes_action", "fn best_gap", "fn evaluation", "fn exact_evsi", "fn expected_max_affine", "fn expected_value_of_perfect_information", "fn finite_max", "fn finite_state", "fn finite_support", "fn gaussian_noise_variance", "fn log_likelihood", "fn name", "fn new", "fn new_weighted", "fn noise_variance", "fn prior_expected_utility", "fn require_observations", "fn sample_size", "fn sample_statistic", "fn signal", "fn update_finite_belief", "struct BinomialSignal", "struct PreposteriorAnalysis", "trait DecisionSignal"]
-sha256 = "66e48760bf1c2706bdb1de875ad54370fffd941dee6c8f8300ab7030aa5b44de"
+sha256 = "58f9203f5ecdf7f00fe5bc91435ff89e165fdb4d854c65bb247c2c5201e76d56"
 
 [[method_review.artifacts]]
 role = "assertion"
@@ -72,9 +72,9 @@ sha256 = "ce204277f47742451dbf33dc7d343d08ddd5d1b3689adf33c02dd5a3ed594e46"
 [[method_review.artifacts]]
 role = "reference"
 path = "crates/antecedent-design/tests/oracle_data/decision_exact_reference.py"
-sha256 = "6899db90fe32b2738704eccca184b47bb429fed7e9e2f9558be3f45f1eae6838"
+sha256 = "b9474077b9aa5dbb055a89cb9b5d34efd8958cfdd06a992e577d975a9f969397"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "crates/antecedent-design/tests/oracle_data/decision_exact_reference.json"
-sha256 = "5e68051a42cd53586b75f8428c20aa119bfbdac8ccf8d98f4243f18fec2716fe"
+sha256 = "afa44467152e659f0a3cf7c44fa7129dfa8c69a1d1c251379dea01ac05fb28bd"

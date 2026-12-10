@@ -44,7 +44,7 @@ sha256 = "480ba9185c7a70914c39abbda7c11dbbe9887aaffa27c2859cc7d5dd3aa11e5f"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/marginal_structural_model_reference.rs"
 items = ["fn close", "fn coefficients_variances_and_weights_match_the_exact_reference", "fn declarations_that_would_be_ignored_are_refused", "fn fit", "fn floats"]
-sha256 = "50e5ef2347714cf22036d902a0cb2fc13fa91c1f0452f27c1d9537ad92f76d91"
+sha256 = "df2649ff1163c77af506aee06b7281519a409c0a12888f0b378b2b7206cb1ef5"
 
 [[method_review.artifacts]]
 role = "reference"

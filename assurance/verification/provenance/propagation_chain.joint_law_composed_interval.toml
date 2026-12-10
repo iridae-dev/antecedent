@@ -36,19 +36,19 @@ redistribution = "The reference script and its frozen output are repository-auth
 limitations = "This review checks the arithmetic of the two constructions against mpmath (normal quantile, five levels) and exact enumeration (mixture quantiles, three mixtures), not their coverage, which is not measured and owned by calibration work. The shared equal-tail quantile rules (exchangeable rank, interpolated) used by draw_interval_candidate are in another module and were not reviewed here."
 sources = ["https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["No numerical defect was found: the normal interval half-width z*sd agrees with mpmath to 1e-9 (relative to the standard deviation) including zero variance, and the mixture equal-tail quantiles equal the exact generalized inverse of the enumerated mixture law at three levels; both carry the 'not_measured' status."]
-record_sha256 = "d826b579b05c3d910803b4214595ffc213663eb31de8b2a92d5e99c88f4fdbbe"
+record_sha256 = "bc5a386be2aed3849f497c0e18f07159dfbefb929255137091ca7335c4b2ae73"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/joint_law.rs"
 items = ["const CALIBRATION_STATUS", "const CANCEL_STRIDE", "const MASS_TOLERANCE", "const MAX_COMPONENTS", "const MAX_LATTICE_CHECKS", "const MAX_MARGINAL_ATOMS", "const STRUCTURE_RELATIVE_SLACK", "enum JointLawError", "enum PairStructure", "enum ValueFunctional", "fn as_str", "fn check_cancel", "fn correlation_range_envelope", "fn draw_spread", "fn linear_combination_moments", "fn mixture_moments", "fn ordered", "fn require_finite", "fn structure", "fn value", "struct CorrelationRangeEnvelope", "struct DrawSpread", "struct LinearMoments", "struct MixtureMoments", "struct MomentSummary", "struct ValueBounds"]
-sha256 = "8db868a38fb9329ccc302687353e239bfb4da246125b07435c6261810f57ae3b"
+sha256 = "2967423308c85df19b9263ec99185406a1aa48426cedafffa9b67ffd4e0693d5"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/joint_law/projection.rs"
 items = ["const DRAW_EXCHANGEABLE_RANK_CONSTRUCTION", "const DRAW_INTERPOLATED_CONSTRUCTION", "const MIXTURE_EQUAL_TAIL_CONSTRUCTION", "const NORMAL_APPROXIMATION_CONSTRUCTION", "enum DecisionVerdict", "fn as_str", "fn check_level", "fn composed_exceedance_decision", "fn draw_interval_candidate", "fn exceedance_verdict", "fn marginal_interval_candidate", "fn mixture_exceedance", "fn mixture_marginal", "fn normal_interval_candidate", "struct ExceedanceDecision", "struct IntervalCandidate"]
-sha256 = "ae494255faae4ac9350c4249cce53d7d9e353a25cfc8ef555292df65d40a0748"
+sha256 = "fa33326d7ebb0aaba2a573b9d7e590cdcd11103b9029811e868ff9259fe7b1c1"
 
 [[method_review.artifacts]]
 role = "implementation"

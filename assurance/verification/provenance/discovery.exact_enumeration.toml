@@ -42,7 +42,7 @@ record_sha256 = "d5097d1d7331f221b8a7aae2091b66060951eb31e6eef103eb91d598df3c63a
 role = "implementation"
 path = "crates/antecedent-discovery/src/exact_enumeration.rs"
 items = ["const MAX_ENUM_NODES", "fn default", "fn enumerate_unique_dags", "fn enumeration_bytes", "fn exact_dag_count", "fn grow_dags", "fn new", "fn run", "fn sample_instead", "struct ExactDagPosterior"]
-sha256 = "cd3f8e3f5ce929bbe4372433da40ae08e9cae05e885554d52c862939bbf36d51"
+sha256 = "4fef6ef6054eb2c3b699658d6118aad89ed624829ae68357f5cd542a6c17d112"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -54,7 +54,7 @@ sha256 = "3d89901b02154c89a7bfb94db984fb9a829e28c12009bfac72c3620fbc0ac81e"
 role = "assertion"
 path = "crates/antecedent-discovery/tests/graph_mcmc_oracle.rs"
 items = ["fn case_data", "fn case_data_permuted", "fn ci_screened_structure_mcmc_against_exact_restricted_targets", "fn exact_enumeration_matches_the_independent_stdlib_enumeration_to_rounding", "fn expected", "fn fixture", "fn graph_mcmc_fixture_records_exact_target_and_the_retained_generator", "fn graph_mcmc_marginals_against_exact_exhaustive_targets", "fn max_error", "fn named_marginals", "fn order_mcmc_named_marginals_invariant_to_column_relabeling", "fn schedule"]
-sha256 = "1aefab5a98510a914041368f17688492202530f25869725408714e4c320477e0"
+sha256 = "c9a37846817b9a000678bf58709c909c6859fc392a7d391b42a328da7cc7ba87"
 
 [[method_review.artifacts]]
 role = "reference"
@@ -74,4 +74,4 @@ sha256 = "f594b55f602cc09de7a5400219125fdff71e7fcfd6720cb952e430b6cc9fe50f"
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/discovery/graph_mcmc_exact/expected.json"
-sha256 = "161236e1acb8748bbbbf7bd2c0941ba8d180b10a8b7c7724c7c78c796c068c0a"
+sha256 = "f0f2f2a7a063819dcc737437cf24baa37684ae788bbd67e3459cac6a0b573e9b"

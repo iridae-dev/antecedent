@@ -56,7 +56,7 @@ sha256 = "5d8ee2bd1d3a785a387075b9622758df88f4ab105d0ca425afa93098cc43a333"
 role = "assertion"
 path = "crates/antecedent-learn/tests/nested_markov_bayesian_reference.rs"
 items = ["fn asymmetric_counts_posterior_means_match_independent_quadrature", "fn coordinate_law_satisfies_the_verma_nested_markov_constraints", "fn gauss", "fn integrate", "fn low_count_full_joint_posterior_matches_independent_integration_and_prior_sensitivity", "fn moment", "fn terms", "fn weighted_quantile", "struct Reference", "struct Term"]
-sha256 = "cb4a72cd04537336d707643962e3d76bd42abe7c09dcd61ef1002ec42b483808"
+sha256 = "1480ca254ff231a2d0761d056274996fdf4fd09d1ff2db5c1be303cd431c6017"
 
 [[method_review.artifacts]]
 role = "reference"

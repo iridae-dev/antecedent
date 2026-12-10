@@ -27,19 +27,19 @@ redistribution = "The reference script and its frozen output are repository-auth
 limitations = "No paper is cited by the record and none was retrieved. Tie sharing is verified against an independent definition (average over all m! candidate orderings with a stable sort) on six cases: five candidates with heavy ties and three top-k sizes, weighted draws with ties, all-tied draws, two batch layouts for an autocorrelated stream (square-root and a fixed count with leftover draws), and signed zeros. Errors are checked against exact rational definitions to 1e-12 relative. Candidate counts above five, thousands of draws, huge weight ratios and cancellation in the weighted error are not exercised, and the coverage of the batch-means or self-normalized errors is not examined: they remain uncalibrated diagnostics."
 sources = ["https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["No numerical defect was found: P(best), P(top k), P(better than baseline), the expected utility and each statement's standard error and effective size agree with exact enumeration; best probabilities sum to one at every case, including when all candidates tie at a draw and when -0.0 ties 0.0."]
-record_sha256 = "8a329a175f17fdf8fc751cad2ff85e7b2df687de351b40e6836c2f7d1a676974"
+record_sha256 = "e77ded37c58ad653f32008e66711d84abe71e878d3d9f2b495567f2c76b12b88"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_reliability/ranking.rs"
 items = ["enum CalibrationStatus", "enum CandidateScope", "fn rank", "fn rank_tables", "fn rank_validated", "fn top_share", "struct CandidateRankStatement", "struct RankingReport", "struct RankingRequest", "struct StatementLabel", "struct TopKEstimate"]
-sha256 = "93ecb885f3222fd070781873a5b2e0a97a5ece877d410fab56d0e6becb1b055e"
+sha256 = "596570ee5566eed204d6bb18fb9d3b812193a67049102fa36dca5388c5efda91"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_reliability/mc_error.rs"
 items = ["const EPS", "const MAX_ITERATIONS", "const TINY", "enum BatchPlan", "enum Functional", "enum RiskTail", "enum StandardErrorMethod", "enum ThresholdSide", "fn batch_means", "fn batch_quantiles", "fn batches", "fn beta_continued_fraction", "fn cvar_lower", "fn estimate", "fn finite_checked", "fn influence_method", "fn maritz_jarrett_se", "fn mean_like", "fn order_index", "fn quantile_estimate", "fn regularized_beta", "fn series_stats", "fn sorted_copy", "fn validate", "fn welford", "struct FunctionalEstimate", "struct McEstimate", "struct SeriesStats", "type MeanLikeSeries"]
-sha256 = "e5d209582c885edea1e07f8213948290f5f2c490cec43343663862c53f34dbef"
+sha256 = "68b26c9f7661c7cf314eb044ec58ee4187b380957cd8ad815c1c3c54ede4af9a"
 
 [[method_review.artifacts]]
 role = "assertion"

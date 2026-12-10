@@ -25,7 +25,7 @@ rationale = "Exact enumeration of a caller-supplied action list against an alrea
 no_independent_algorithm = "No estimator: each action is classified by the sign of m(a) - t (within tol) after budget and constraint filtering, which is the definition of the superlevel set restricted to the enumerated actions."
 derivation = "For enumerated action a with forward mean m(a)=E[Y^do(a)] and threshold t, a is feasible for the at-least goal iff m(a) - t >= -tol (for at-most iff m(a) - t <= tol); constraints and budget exclude actions before the estimate is read. The set is relative to the enumerated actions, never interpolated."
 inline_tests = true
-record_sha256 = "4591f593fcae6be62cc6d1dc4d85798b4000ab9caac2dfaaa6488f5d04947e73"
+record_sha256 = "e93bfe8d8ebd83ec0b9e75c987b965454eeb2e13c895d1fe4fa8cdde12ca71bc"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

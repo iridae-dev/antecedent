@@ -79,6 +79,19 @@ pub enum StatsError {
     /// Backend failure.
     #[error("backend error: {0}")]
     Backend(String),
+    /// A refusal that carries its registered reason code and detail id as typed facts. It
+    /// renders exactly as the [`Self::Backend`] text it replaces
+    /// (`reason=<code>: <detail>: <explanation>`), and a caller reads the code and detail
+    /// from [`Self::coded_reason`] instead of parsing the message.
+    #[error("backend error: {}{}: {}: {}", antecedent_core::reason_code::PREFIX, .code, .detail, .explanation)]
+    Coded {
+        /// Registered reason code.
+        code: &'static str,
+        /// Registered detail id.
+        detail: &'static str,
+        /// What was refused.
+        explanation: &'static str,
+    },
     /// A foreign callback (a user-supplied conditional-independence test) raised. The
     /// failure is structured data, so a host binding finds the exception it retained from
     /// the error chain; the text is the same as the [`Self::Backend`] it replaces.
@@ -165,6 +178,15 @@ impl StatsError {
         let stop = receipt.stop.code();
         let summary = receipt.summary();
         Self::Search { stop, summary, receipt: Box::new(receipt) }
+    }
+
+    /// The registered `(code, detail)` of a coded refusal.
+    #[must_use]
+    pub const fn coded_reason(&self) -> Option<(&'static str, &'static str)> {
+        match self {
+            Self::Coded { code, detail, .. } => Some((*code, *detail)),
+            _ => None,
+        }
     }
 
     /// Smallest fitted-probability margin of a refused GLM fit, when it was measured.

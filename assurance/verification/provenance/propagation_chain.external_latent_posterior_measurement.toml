@@ -35,13 +35,13 @@ redistribution = "The reference script, its frozen output and the test are repos
 limitations = "The book chapters were not re-read in this review (nothing downloaded, no local copy), so the regression-calibration and variance-component statements rest on the record and the code comments. The reference is one study of 150 rows with mixed replicate counts of one to three, one covariate and a coarse replicate study of 20 units with sizes one to five; the classical additive error model with a linear outcome, a single error-prone regressor and error-free covariates is the only case, and non-Gaussian errors, heteroscedastic errors and non-linear outcome models are not exercised. The estimate-variance part of the covariance is compared at 1e-7 because the reference differentiates the corrected solve numerically. Coverage of the resulting intervals is not measured here and no interval is claimed. Calibration remains deferred. The proper-imputation condition is declared by the model and cannot be checked from the draws; the reference draws are generated with independent noise around the true regressor, which is neither proper nor Berkson in the sense of the book, and only the arithmetic of the combination is verified."
 sources = ["https://doi.org/10.1002/9780470316696", "https://doi.org/10.1201/9781420010138", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["The pooled coefficients, the within and between covariances and the total covariance of five imputations, and the posterior means, agree with the 60-digit reference (1e-10 for the coefficients, 1e-8 for the covariances); a single imputation is refused. No defect was found and no product code changed."]
-record_sha256 = "2fb56d512c515d61519a78ea4ad0568bf18eaf548584d9bf427804b4c5b4d130"
+record_sha256 = "9e4df88e3a1f515bf8b7612fecdca768a7268bc0a3d57d19e69380b04f5080aa"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/measurement_error.rs"
 items = ["const MAX_MEASUREMENT_COVARIATES", "const MAX_MEASUREMENT_ROWS", "enum MeasurementErrorError", "fn accumulate", "fn finite_all", "fn from_external_replicates", "fn from_main_sample_replicates", "fn from_validation", "fn group_statistics", "fn implied_reliability", "fn known", "fn linear_functional", "fn matmul", "fn matvec", "fn replicate_variance_components", "fn solve", "fn standard_error", "fn transpose", "struct CorrectedLinear", "struct ErrorVariance", "struct LinearErrorData", "struct LinearMoments", "struct ValidationSummary", "struct VarianceComponents"]
-sha256 = "4cd2e5d71be4050314b2c1e362d65c83c5720125ac0c33649660a41b51bb504e"
+sha256 = "76288aac4f5b599b901a00b38ed5ed6ea0db224d7636d939b8f668e62968e836"
 
 [[method_review.artifacts]]
 role = "implementation"

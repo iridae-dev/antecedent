@@ -44,7 +44,7 @@ record_sha256 = "12fa4156eb08c3c72c316423380b8193684cad87ce558e6af2b467837ca83e8
 role = "implementation"
 path = "crates/antecedent-estimate/src/frontdoor.rs"
 items = ["const LINEAR_PATH_PRODUCT_ASSUMPTION_ID", "const STAGE1_NCOLS", "const STAGE1_TREATMENT_COL", "const STAGE2_FIRST_MEDIATOR_COL", "const STAGE2_TREATMENT_COL", "fn attach_bootstrap", "fn bootstrap_se", "fn default", "fn fit", "fn fit_stage1", "fn fit_stage2", "fn linear_path_product_restriction", "fn new", "fn point_estimate", "fn prepare", "fn prepare_frontdoor_problem", "fn problem", "fn require_read_inference", "fn stage1_matrix", "fn stage2_matrix", "struct FrontDoorTwoStage", "struct FrontDoorWorkspace", "struct PreparedFrontDoorProblem"]
-sha256 = "797c4ce2b8bd200815b952161c25dd3830006a03bd5680e996d67019a60e12ec"
+sha256 = "3b5a7f0884bb028a4290374dc389e4483563aab9252abaf32f2a37645a9e783c"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -56,7 +56,7 @@ sha256 = "ea040dd9defe4db49a889edc693e6ff1e1a9e5532b7c3d85d3e5df6ff42b93dd"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/frontdoor_two_stage_reference.rs"
 items = ["fn close", "fn floats", "fn path_sum_and_stacked_standard_errors_match_the_exact_reference"]
-sha256 = "8af770eaab79d377d744729d5de6222f9d9b4f86b426c35b5aaee8a5472e4b53"
+sha256 = "9a792f1ad0faef2b7643ee2bc457f6d870ca06934b439da0e202ca255ceb1cb9"
 
 [[method_review.artifacts]]
 role = "reference"

@@ -32,13 +32,13 @@ rationale = "The contract, qualification and routing layers of choice inference:
 no_independent_algorithm = "Scope comparison, ledger overlap refusal, matrix lookup, threshold comparison, artifact sealing and replay, and application of the fixed preposterior decision-value formula to predictive counts; the posterior, hierarchical posterior and procedure law are separate numerical owners."
 covered_by = ["adaptive_inference.dirichlet_choice", "adaptive_inference.hierarchical_choice", "adaptive_inference.choice_procedure_law", "adaptive_inference.analysis_contract", "adaptive_inference.procedure_matrix", "propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision"]
 inline_tests = true
-record_sha256 = "d5f65233f2dacca5741d5ae53441609e851d11296f2451f01a205e2380806b39"
+record_sha256 = "f48443996ca7972f21a21433a67493291cbdc41b2f3419766e26046d6c0afbf3"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-contract/src/adaptive_design/choice.rs"
 items = ["const CHOICE_DESIGN_VERSION", "const MAX_CHOICES_PER_RESPONDENT", "const MAX_CHOICE_CONTRACT_OPTIONS", "const MAX_CHOICE_RESPONDENTS", "const MAX_CHOICE_SOURCES", "const ROW_DOMAIN", "const STAGE_BIND", "const STAGE_DECLARE", "fn account", "fn admit_paradigm", "fn cell", "fn check_frame", "fn check_monitoring_and_rule", "fn check_overlap", "fn check_respondents", "fn check_sources", "fn declaration", "fn details", "fn distinct_labels", "fn ensure_current", "fn evidence", "fn identity", "fn identity_of", "fn invalid", "fn looks", "fn new", "fn options", "fn respondent_rows", "fn respondents_at", "fn row_id", "fn scope", "fn source_row", "fn withdraw_retained_source", "struct ChoiceContractError", "struct ChoiceDesignContract", "struct ChoiceDesignDeclaration", "struct ChoiceEvidence", "struct ChoiceLook", "struct ChoiceRespondent", "struct RetainedChoiceProof", "struct RetainedChoiceSource"]
-sha256 = "cd4190302b5811c53244fbd431a9a730bece722729496e5fefb9b8fc4d052af0"
+sha256 = "0f627c4fb47145c3d7dd7fa05353f1630ca1517e9825fe8bd8fbba0d06d51e80"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -50,13 +50,13 @@ sha256 = "eebe0b35896a1fb312b240ceada2f3fc7b61600e722ea9b7b4a2bd501bfdbc94"
 role = "implementation"
 path = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
 items = ["const ARTIFACT_KIND", "const CHOICE_INFERENCE_RESULT_ARTIFACT_FEATURE", "const CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION", "const CHOICE_RESULT_REPLAY_TOLERANCE", "const MAX_CHOICE_INFERENCE_RESULT_BYTES", "const META_SECTION", "const REPLAY", "const SOURCE_DEPTH", "enum ChoiceResultSpec", "fn bits", "fn check", "fn choice_inference_calibration", "fn compute_choice_result", "fn compute_identity", "fn contract", "fn contract_from", "fn contract_refusal", "fn declaration_from_wire", "fn declaration_to_wire", "fn decode_meta", "fn decode_unchecked", "fn drop", "fn encode_meta", "fn from", "fn from_bytes", "fn from_meta", "fn hierarchical_inputs", "fn identity", "fn live_result_unit", "fn look", "fn malformed", "fn measure_live_interval", "fn outcome", "fn paradigm", "fn reals", "fn replay_choice_result", "fn request_invalid", "fn require_matching_outcome", "fn reseal_identity", "fn result", "fn result_refusal", "fn retained_choice_source_from_artifact", "fn seal", "fn seal_result", "fn source_admission_error", "fn spec", "fn spec_from_wire", "fn spec_to_wire", "fn to_bytes", "fn verify_retained_choice_sources", "struct ChoiceDeclarationWire", "struct ChoiceInferenceResultArtifact", "struct ChoiceResult", "struct ChoiceResultError", "struct ChoiceResultMeta", "struct ChoiceSpecWire", "struct DepthGuard", "struct RespondentWire", "struct SourceWire", "type Error"]
-sha256 = "283d2bbea1c8f1d77cbfceebba58ae312a28cfb9d45201f351fb26dbc09ad048"
+sha256 = "004427a66908728c5be944af2de1572f2b115b671a5301fa68d75d6a83cbd2f9"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/choice_evsi.rs"
 items = ["module"]
-sha256 = "53ec7f074b477779882a8ecdb06c7a3e7f1e4c00bb11126751f32e89de6c7d1d"
+sha256 = "e6a021f60f240095dad7f35adfafec9c52a34aa34f6d0ab710bc749721e1d2a6"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -80,4 +80,4 @@ sha256 = "a964f84faccc1b02f2bee3631aca33909e94c4134a0ae441cc841597ef209077"
 role = "assertion"
 path = "crates/antecedent-io/tests/choice_inference_result_artifact.rs"
 items = ["fn a_conflicting_source_is_reported_in_the_values_not_hidden", "fn a_measured_interval_is_reported_with_ordered_bounds_at_its_level", "fn a_route_is_refused_for_the_wrong_outcome_or_an_unsupported_paradigm", "fn a_single_retained_source_is_screened_against_the_current_look", "fn a_source_on_the_respondents_rows_is_refused_at_consumption", "fn a_stopping_decision_is_the_contracts_rule_on_the_posterior", "fn a_study_outside_the_measured_cells_reports_its_interval_as_not_measured", "fn a_symmetric_history_has_equal_probability_best", "fn categorical", "fn cell", "fn close", "fn contract", "fn ctx", "fn every_route_seals_and_a_fresh_consumer_replays_it", "fn hierarchical", "fn labels", "fn repeated", "fn resealed_semantic_edits_are_refused", "fn retained_native_posterior_is_replayed_and_bound_to_its_original_rows", "fn rule", "fn sealed", "fn source", "fn the_hierarchical_posterior_carries_the_respondents_dependence", "fn the_posterior_is_the_dirichlet_closed_form_on_the_qualified_prior", "fn uniform_final_only", "type Artifact", "type Error"]
-sha256 = "5c4721d2477d7fb56a35ddf9b8f904403593c1b7a95ef8269a9454de136768c6"
+sha256 = "5b540ba0d272a15de5cb39c8596bba78d290b8f2eb944d397edda3a55957eb11"

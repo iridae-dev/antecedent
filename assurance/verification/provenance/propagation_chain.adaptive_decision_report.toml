@@ -24,7 +24,7 @@ rationale = "Exact stopping-time law, expected enrolment, decision law, wrong-de
 no_independent_algorithm = "This projection consumes the finite terminal law computed by adaptive_inference.procedure_law. Its context entry point passes admission and cancellation through to that enumerator."
 covered_by = ["propagation_chain.adaptive_procedure_law"]
 derivation = "The terminal law already incorporates the probabilities of the declared assignment, exposure, outcomes and loss transitions under the supplied truth. The report sums terminal weights by stop look and decision and weights enrolment and regret by terminal mass."
-record_sha256 = "861c64b689dd877e0c78605bf35498235950125873c20385cf4d8f8bb8162ed5"
+record_sha256 = "dbf22a473b13587daaf9aa08b99dee3c0f6c356bd6958ed443e1a17d128493b8"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

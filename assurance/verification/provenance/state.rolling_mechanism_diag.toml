@@ -40,4 +40,4 @@ sha256 = "99ec92ec538832aa9542b2293276f8e7f56412eb61d49a722d20e207a9147b36"
 role = "assertion"
 path = "crates/antecedent-state/tests/rolling_mechanism_oracle.rs"
 items = ["const FIXTURE", "fn close", "fn idx_f64", "fn json_usize", "fn rolling_summaries_match_independent_batch_windows", "fn row", "fn row_and_batch_append_replay_identically"]
-sha256 = "bab2946632031f7a309dfa51a6a8a7cbf71f1278584d5963e3fa0e174fbc1ca7"
+sha256 = "b077ccf9ab068fc88f8b1abed64639d91ae0b06692dfba8108d102f63ad79a39"

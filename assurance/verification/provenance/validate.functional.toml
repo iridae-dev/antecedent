@@ -37,7 +37,7 @@ record_sha256 = "ca1ca5a2875ba23604cd564c11ed82551fecd22666c3810632187177a00a892
 role = "implementation"
 path = "crates/antecedent-validate/src/functional.rs"
 items = ["const SPLIT_HALF_REPLICATES", "fn max_conditional_tv", "fn refute_distribution", "fn refute_path", "fn refute_window_contrast", "fn rotate_columns", "fn row_range", "fn split_half", "fn subset_stream"]
-sha256 = "4be76d339558b237a940cc53171cb1be299b31c35226ab99fd9cad26133942ee"
+sha256 = "fea28690ec66d183cf496ede5f750ebdc6d38eb73726f39a509c871bcfa565a2"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -55,7 +55,7 @@ sha256 = "890757cd415463e6c6c11fddd2d2f3676d839490db90b437205200ca4430b542"
 role = "implementation"
 path = "crates/antecedent-validate/src/common/replicates.rs"
 items = ["const RELATIVE_ROUNDOFF", "fn finish_p_report", "fn replicate_mean", "fn replicate_p_value"]
-sha256 = "ffe7ce3e0e377c4e2a4689aa4330db0f7a3da9cf1d1c34739224c31cf930d05a"
+sha256 = "bd74431cc2e03496039f28e44b4db3c5288a77d7647f3564c0f1c7924bc9d504"
 
 [[method_review.artifacts]]
 role = "implementation"

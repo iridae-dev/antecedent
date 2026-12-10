@@ -36,7 +36,7 @@ rationale = "An exact finite mixture over a supplied target initial-state law: t
 no_independent_algorithm = "temporal_initial_state.rs validates a law (distinct states, finite non-negative masses summing to one), forms R(s0) = sum_l P(l | s0, a1) E[y | s0, a1, l, a2] from the covered temporal fit and sums mass times response; no sqrt, ln, exp or solve."
 covered_by = ["identify.id"]
 derivation = "With initial-state law pi over S0 and conditional response R(s0), the target response is sum_s0 pi(s0) R(s0) (the law of total expectation over S0); the test evaluates it by hand to 0.421 and compares to 1e-12, with each contribution's mass and response checked separately."
-record_sha256 = "9651c4c5e2e25c7fb45400a1ae1c09bc766f550bec40b173d5acf140b5775257"
+record_sha256 = "1bf0019cbdde72c05d0db940f2f8b39589f43d686d388293ae7ba0514e5479fd"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

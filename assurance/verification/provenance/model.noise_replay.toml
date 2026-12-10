@@ -48,19 +48,19 @@ sha256 = "9309c686e894469a7f3bdc93a2f594423a5429b012acca31a299e076f88da848"
 role = "implementation"
 path = "crates/antecedent-model/src/noise_replay.rs"
 items = ["const NOISE_REPLAY_STREAM_DOMAIN", "const NOISE_ROLE", "const NOISE_ROW_BLOCK", "const NOISE_TABLE_BUDGET", "const POLICY_ROLE", "enum Fixed", "enum NoiseOrigin", "enum NoiseSource", "fn bytes_for", "fn check_budget", "fn check_cancelled", "fn coalition", "fn column", "fn draw_column", "fn from_abducted", "fn n_nodes", "fn n_rows", "fn new", "fn noise_stream_index", "fn origins", "fn policy_stream_index", "fn replay", "fn replay_admitted", "fn replay_into", "fn sample", "fn sample_admitted", "fn shape_table", "fn values", "struct NoiseReplayer", "struct NoiseTable", "struct ReplayOutcome"]
-sha256 = "cc24242ab07fbe43d8ffc0497743ba088b000fd4d06415398e0254f194bb1012"
+sha256 = "0943e0ce5527471ddd4044b764c8f0969fa58eaee398fa7162074d61e9dfbcd8"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/sample.rs"
 items = ["enum NodeNoise", "fn admit_cells", "fn apply_shift", "fn count_param", "fn evaluate_node", "fn noise_kind_override", "fn noise_kind_slot", "fn positive", "fn refuse_cross_family_soft", "fn sample_stochastic", "fn sample_with_overlay", "fn sample_with_overlay_admitted", "fn sample_with_overlay_ctx", "fn sample_with_overlay_polled", "fn soft_discrete_slot", "fn soft_gp_slot", "fn soft_to_slot", "struct NodeEvaluation"]
-sha256 = "a9ff5c9ac722ab96e2b40ac31b587405a3f70ea4d815c2e78780bbf864810555"
+sha256 = "c9358af1049580918ee9d448f1fd95918d8be75943e198788ccbfcd62029d9e5"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/scm_replay_reference.rs"
 items = ["const TINY_SIGMA", "fn a_declared_activation_mask_is_refused_rather_than_ignored", "fn a_node_that_is_both_hard_set_and_shifted_is_refused", "fn ancestral_sampling_with_a_vanishing_noise_scale_follows_the_deterministic_part", "fn close", "fn compile", "fn compiled_evaluation_and_replay_match_the_structural_equations_exactly", "fn gathered", "fn node", "fn num", "fn overlay", "fn table"]
-sha256 = "8c3a8bff62f55c319548757dc693ac62cfba168581f7b9e2905e25cd93ed1fc1"
+sha256 = "2111953dd2fafb88050b172acd8ab6bd8a56270d2d92430e9a88b7e3d1b7737c"
 
 [[method_review.artifacts]]
 role = "reference"

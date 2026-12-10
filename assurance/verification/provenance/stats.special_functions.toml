@@ -53,13 +53,13 @@ record_sha256 = "f5722191d4159658d5759c8d3613100fc44a7d4790a6589f62e95f98073d9f0
 role = "implementation"
 path = "crates/antecedent-stats/src/special.rs"
 items = ["const C", "const G", "const STUDENT_T_NORMAL_SERIES_FROM_DF", "const TINY", "fn chi_square_sf", "fn deviance_bd0", "fn gamma_density_factor", "fn gamma_p_series", "fn gamma_q", "fn gamma_q_cf", "fn ln_beta", "fn ln_gamma", "fn normal_ppf", "fn regularized_incomplete_beta", "fn regularized_incomplete_beta_with_complement", "fn stirling_error", "fn student_t_beta_arguments", "fn student_t_central_mass", "fn student_t_ppf", "fn student_t_sf"]
-sha256 = "bca01b44733810516cf8096be6d88fa61bfc9ea2891a03a613620c1816485ef1"
+sha256 = "260d44f7a23f89a87a0876ec2bb5e3bbe82d8b52346bd1cda8ca6bd48f1322fa"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-kernels/src/special.rs"
 items = ["const A", "const B", "const C", "const CODY_A", "const CODY_B", "const CODY_C", "const CODY_D", "const CODY_P", "const CODY_Q", "const CODY_THRESH", "const CODY_XBIG", "const D", "const FRAC_1_SQRT_2_HI", "const FRAC_1_SQRT_2_LO", "const INV_SQRT_2PI", "const LN_SQRT_2PI", "const LOG_CDF_TAIL_FROM", "const P_HIGH", "const P_LOW", "const SQRT_PI_INV", "fn erf", "fn erfc", "fn erfc_split", "fn exp_neg_square_split", "fn exp_neg_square_split_shifted", "fn log_norm_cdf", "fn log_norm_pdf", "fn mills_left_tail", "fn norm_cdf", "fn norm_inv", "fn norm_inv_acklam", "fn norm_pdf", "fn norm_sf", "fn over_sqrt_2"]
-sha256 = "45dd0350b38f40f1aaef9ff2f01dceb9e83a835f470770b7219a770cba197acc"
+sha256 = "bdb0215457d9c4e2261e22b1d032039a89c797d0e37ef4aaaa79d2d76868be67"
 
 [[method_review.artifacts]]
 role = "assertion"

@@ -43,7 +43,7 @@ record_sha256 = "900461dd5e683e12a9d5e4915b9f9750b2d64d13fecab599f25fd819f0267eb
 role = "implementation"
 path = "crates/antecedent-estimate/src/dml.rs"
 items = ["const AIPW_SCORE_BUILDS", "enum DmlScore", "fn aipw_marginal_from_nuisance", "fn aipw_score_table_clipped", "fn attach_crossfit_aipw_table", "fn default", "fn finish_dml", "fn fit", "fn fit_aipw", "fn fit_kernel", "fn fit_plr", "fn fit_plr_from_nuisances", "fn fit_point", "fn fit_with_factories_kernel", "fn new", "fn prepare", "fn require_binary_treatment", "fn require_outcome_prior_scope", "fn score_table_kernel", "fn scores_retargetable", "fn with_interval_construction", "fn with_interval_level", "fn with_sampling_weights", "struct AipwMarginal", "struct CrossfitAipwTableContext", "struct DmlAte"]
-sha256 = "9c4f86cab296764128b4313686410edd42a559fbf09ae82329610e5124f0ea71"
+sha256 = "7f24b7e1da5ae72bf8a977ecbf461bbb553e12759a8fc18479d8e1ae5d63e984"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -82,12 +82,12 @@ sha256 = "e9133468c75fb0a4dae5ae8989cc55ea0b37fad3048b7168082e344ed20c8559"
 role = "assertion"
 path = "crates/antecedent/tests/external_cross_fit_verification.rs"
 items = ["const DOUBLEML", "const ECONML", "fn assert_against_doubleml", "fn assert_interval", "fn close", "fn entry_folds", "fn floats", "fn folds", "fn overlap", "fn the_dml_routes_match_doubleml_irm_and_plr", "fn through_the_entry"]
-sha256 = "88ddf8c6d6a4413783a0bc0dbae72c8f4b248ea60efbafe5824c3e8105baf7df"
+sha256 = "c2e4686e735db5bc94cd345217ddc9529af344a33ca1d99c6a71c6dbdcdfa4e4"
 
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py"
-sha256 = "a0ea534a4a2acaebb475096c5d94bea5cd9ce619284cee6cc0ce92f92e1875f4"
+sha256 = "05d82f9372fc4d72a3850c79948ad1e688ae9f2c07babf928fdd140e80c974be"
 
 [[method_review.artifacts]]
 role = "fixture"

@@ -39,7 +39,7 @@ record_sha256 = "1a12dd6ff06e5ef5dd408669bd3dc1e3a1f5e6ee66b7e0475d3346dc312c0c7
 role = "implementation"
 path = "crates/antecedent-estimate/src/complier_posterior.rs"
 items = ["fn bayesian_complier_effect", "struct ComplierEffectPosterior"]
-sha256 = "74077f84cfc924c67108acb66f4dcb54fb778da6e7fdd7eff74624eeefa708fc"
+sha256 = "d29ffe93d24e50cec2a0902b982fd53c3032553ba22113d0377612610b3707ba"
 
 [[method_review.artifacts]]
 role = "implementation"

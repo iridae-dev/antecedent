@@ -45,7 +45,7 @@ sha256 = "5c0f4f2529ae9080cf78d1e74c6845fef003cdca30a437455290a9afb6022743"
 role = "implementation"
 path = "crates/antecedent-state/src/suff_stats.rs"
 items = ["const MAX_OLS_COLUMNS", "fn append_row", "fn append_validated", "fn moments_close", "fn n", "fn ncols", "fn new", "fn published_matches_scatter", "fn rebuilt_moment", "fn square_len", "fn unsupported", "fn validate_row", "fn xtx", "fn xty", "fn yty", "struct LinearOlsSuffStats"]
-sha256 = "9f35547fba5c498cc4d4d6de5a91cb45d0cf4173891cfddd61d9442836dd9017"
+sha256 = "b80284da8a0c6af0f6680f59f132431b89a0cb6afc70233353d745e3b035498a"
 
 [[method_review.artifacts]]
 role = "implementation"

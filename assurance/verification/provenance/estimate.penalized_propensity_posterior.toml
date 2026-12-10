@@ -39,7 +39,7 @@ record_sha256 = "d834a1b64a980bcb9ef2ec959b3c3d82abcfeb49023d16b9b3416a52a96bd52
 role = "implementation"
 path = "crates/antecedent-estimate/src/penalized_propensity_posterior.rs"
 items = ["fn as_ref", "fn fit", "fn fit_borrowed", "fn is_exactly", "fn new", "fn score_at", "fn shape", "fn try_new", "struct PropensityCoefficientPosterior", "struct PropensityCoefficientPrior", "struct PropensityScoreSummary", "struct StaticPropensityDesign", "struct StaticPropensityDesignRef"]
-sha256 = "5c805e2c3ce8ca359d5b2e86abbedca1b9b22c81281c9e3d430bbd882b3b2b15"
+sha256 = "0ea602e1b93affffb6a9d0d50225e4c1c62648fd80d9f1037719a82eaa74366b"
 
 [[method_review.artifacts]]
 role = "implementation"

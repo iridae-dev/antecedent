@@ -28,13 +28,13 @@ kind = "contract"
 rationale = "Durable decision contract: actions by semantic id, the quantities each utility reads, a closed replayable utility expression, constraints and a canonical identity. Scoped re-review compared all bound item definitions across both paths; search contract definitions are unchanged. Admissibility definitions were likewise compared across both paths and are unchanged."
 no_independent_algorithm = "Expression syntax and checks. Evaluating a closed sum/product/max/min expression is arithmetic on supplied draws and is the functional arithmetic recorded under decision.functionals."
 covered_by = ["propagation_chain.decision_functional_value"]
-record_sha256 = "8a9c2591191278a99e7ca9192a0829297a22afdcd79d9979c645f62b659a263c"
+record_sha256 = "50ad5f2623c9ccccfc8c211bd42460a69b2b11722c00354f8284ce892050639c"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_contract.rs"
-items = ["const MAX_ACTIONS", "const MAX_DEPTH", "const MAX_INPUTS", "enum ActionKind", "enum DecisionContractError", "enum DecisionCriterion", "enum DecisionFunctional", "enum SourceRepresentation", "enum StructuralPolicy", "enum Tail", "enum UtilityExpr", "fn all_finite", "fn binary", "fn check", "fn collect_inputs", "fn depth", "fn encode", "fn functional", "fn identity", "fn inputs_used", "fn is_affine", "fn is_constant", "fn minimum", "fn product", "fn put_list", "fn requirement", "fn sum", "fn tag", "fn valid", "fn validate", "fn validate_action", "fn validate_action_count", "fn validated_identity", "struct DecisionAction", "struct DecisionContract", "struct HardConstraint", "struct SourceMode", "struct SourceRequirement"]
-sha256 = "01e71c059bd2595fa9cf392b7242e5fd71407856f396611e1cc494543ae4ad8d"
+items = ["const ACTION_BYTES", "fn declared_fits_memory", "const MAX_DEPTH", "const INPUT_BYTES", "enum ActionKind", "enum DecisionContractError", "enum DecisionCriterion", "enum DecisionFunctional", "enum SourceRepresentation", "enum StructuralPolicy", "enum Tail", "enum UtilityExpr", "fn all_finite", "fn binary", "fn check", "fn collect_inputs", "fn depth", "fn encode", "fn functional", "fn identity", "fn inputs_used", "fn is_affine", "fn is_constant", "fn minimum", "fn product", "fn put_list", "fn requirement", "fn sum", "fn tag", "fn valid", "fn validate", "fn validate_action", "fn validate_action_count", "fn validated_identity", "struct DecisionAction", "struct DecisionContract", "struct HardConstraint", "struct SourceMode", "struct SourceRequirement"]
+sha256 = "17108453038e22e30fb63bc1d0c559d8fd47f8e36cf71aa0c3762a33a625f2de"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -46,7 +46,7 @@ sha256 = "0b6365527c436f8eb6a88031d0ea0d8840f9e9a4e25e4c9e467f14a9560445a3"
 role = "implementation"
 path = "crates/antecedent-design/src/decision_contract/search.rs"
 items = ["fn expr", "fn identity", "fn requirement", "fn validate"]
-sha256 = "bbb2ec0155fa02fd9178df129bd344fcbf0fde02bd61a136a79d613018e57713"
+sha256 = "c3489cd2e3d9710be702b5917e428baf4228b8914cf2f5317ff7aa45123b0c0d"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

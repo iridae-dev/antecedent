@@ -52,16 +52,16 @@ kind = "wrapper"
 rationale = "The structure-uncertainty routes of the facade run a declared search or posterior engine over the data and publish what it returns: the frequentist searches (PC, FCI, RFCI, GES, LiNGAM, NOTEARS) return their structure with no interval; the exact DAG posterior, order MCMC, structure MCMC and the CI-screened posterior return a graph posterior over DAGs; the exact and sampled PAG posteriors return one over PAG classes; the bounded-lag DBN posterior returns one over templates. The equivalence-class collapse, the stability tabulation and the credible set are read from those results."
 no_independent_algorithm = "Every function mapped constructs its engine from the declared parameters (constraints, FDR adjustment, CI test, prior, score family, chain schedule), runs it on a fresh workspace and labels the posterior with the producing algorithm; none contains a score, a sampler, a resample, a summation of posterior mass or a decision rule of its own. The scores and samplers, the class collapse, the stability tabulation and the template posterior are the engines of the records it is covered by, and the credible set is a reading of their published atoms and weights, with coverage measured outside this record."
 covered_by = ["discovery.exact_enumeration", "discovery.exact_marginals", "discovery.graph_mcmc", "discovery.order_mcmc", "discovery.structure_mcmc", "discovery.ci_screened_posterior", "discovery.exact_pag_posterior", "discovery.class_posterior", "discovery.dbn_posterior", "discovery.bootstrap_stability", "discovery.pc", "discovery.fci", "discovery.rfci", "discovery.ges"]
-record_sha256 = "8ceb2041d04c83a9a81af17326b294d47d94674be1924e438484de06e3183b59"
+record_sha256 = "5f2cef99c51cb2a5a5cb204667e6e1e40f5899b7d639044bd142ccfce1b13c2d"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/discovery/engines.rs"
 items = ["fn dbn_posterior_for", "fn discover_ci_screened_posterior", "fn discover_dbn_posterior", "fn discover_dbn_posterior_panel", "fn discover_exact_dag_marginals", "fn discover_exact_dag_posterior", "fn discover_exact_pag_posterior", "fn discover_fci", "fn discover_ges", "fn discover_order_mcmc", "fn discover_pag_mcmc", "fn discover_pc", "fn discover_rfci", "fn discover_structure_mcmc", "fn static_constraints", "fn static_fdr"]
-sha256 = "cec0ed861debfba41a6b0245f78789324837316f39a6a355385a2e6848e54a9d"
+sha256 = "dec56d4b98ba3b71dd70565f3bd6965e8ba3b7754c6b6c690aa6af27a4df2839"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/structure_uncertainty_routes.rs"
 items = ["fn v", "fn ctx", "fn on_large_stack", "fn chain_table", "fn lag1_series", "fn static_params", "fn temporal_params", "fn three", "fn compiled", "fn node", "fn a_class_posterior_collapses_the_dag_posterior_it_wraps", "fn a_stability_search_tabulates_the_resamples_of_its_engine", "fn a_template_posterior_collapses_onto_temporal_equivalence_classes"]
-sha256 = "d68f3800b831b305692c40d12872e33a915511db9cf8aebf96191bdb2b080080"
+sha256 = "a75a8fb2d3d184b3a4ca3fc1a777e3e71eefd8365387d0cf415ca79c1e7f21a7"

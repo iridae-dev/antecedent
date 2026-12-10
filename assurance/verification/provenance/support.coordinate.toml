@@ -37,4 +37,4 @@ sha256 = "7ec8496d7e71dfbe18c7578e947b55c22ba5ac819bfee33bd25c503c391f29fc"
 role = "implementation"
 path = "crates/antecedent-estimate/src/response/support.rs"
 items = ["module"]
-sha256 = "d1494c0ca80936babee4d2a69381303339e2c0b85688c17f8138a50989e25ddd"
+sha256 = "6c22366d0bc54f2ffc105fc325f0e6d42ad6f52016699f6c14f1015fcfdb7cc3"

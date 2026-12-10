@@ -45,7 +45,7 @@ sha256 = "567fee305811f4333a8b581cb28953ac6382390793a72590313a6bb842ec3bcb"
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_design/linalg.rs"
 items = ["module"]
-sha256 = "b981c92ab883668e27ddaaa569d28e1311cede0fee399ebab9cc5a935923a26f"
+sha256 = "cfeff0e10d38a3ed69cec87d987aac47467c6576551e5d3ff1542fae4cf62acf"
 
 [[method_review.artifacts]]
 role = "assertion"

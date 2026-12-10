@@ -25,7 +25,7 @@ rationale = "Mean, spread and Monte Carlo standard error of a nonlinear function
 no_independent_algorithm = "Row-wise evaluation of g on aligned draws and sample moments of the resulting rows."
 covered_by = ["propagation_chain.joint_law_aligned_functional"]
 derivation = "Rows g(theta_i) are formed from one alignment; the mean is their average, the spread the n-1 divisor sample variance, and the Monte Carlo standard error sqrt(var/n)."
-record_sha256 = "c854b75181cf2b001d9b02a1ccaeb2bbea3955be549fc3f03ec3a252cf72252a"
+record_sha256 = "a4073edf4104db84275d1ab24c42dfeb1c93cb487b59bd62eab6fe2601feb905"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

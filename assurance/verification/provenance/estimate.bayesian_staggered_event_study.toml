@@ -40,13 +40,13 @@ record_sha256 = "ad2fac59ba73f0fd1850330aedbf2f997328bd20069f7bd510670626f4f2889
 role = "implementation"
 path = "crates/antecedent-estimate/src/bayesian_staggered_event_study.rs"
 items = ["const CONTRAST_SEED_STRIDE", "fn balanced_panel", "fn change_score", "fn fit_bayesian_event_study", "struct BayesianEventTimeEffect", "type Panel"]
-sha256 = "8b83dee2a1ddd7179637a0533a569f36b2387c59ce1d9ae2cf7c56dec381b447"
+sha256 = "758b10d64836b7851eb0c9362344700bb3128ee50697b20391b31b0f2cb9e8cb"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/bayesian_panel_did.rs"
 items = ["fn fit_nig", "fn new", "fn summarize", "fn validate", "struct DidPrior"]
-sha256 = "60eb9a3b6848b96d05bed5536e709a08f37eeebddb14ed82e9d6a61af58d2643"
+sha256 = "462c61b60863b4058414f6c82b688b74cc22ce2d8b63bd251dffcbd7407885de"
 
 [[method_review.artifacts]]
 role = "assertion"

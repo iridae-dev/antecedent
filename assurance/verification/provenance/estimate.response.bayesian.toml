@@ -25,7 +25,7 @@ record_sha256 = "637e26ad81ff0e68c71025eee7bc7f66b8f0d3b8f6b04338d4019e56a3576bc
 role = "implementation"
 path = "crates/antecedent-estimate/src/response/bayes.rs"
 items = ["const RESPONSE_ROWS_PER_CHUNK", "fn admit_bayesian_response", "fn aligned_coefficient_draws", "fn average_derivative_posterior", "fn bayesian_response_support", "fn credible_scalar_uncertainty", "fn derivative_baseline", "fn derivative_draws", "fn derivative_inputs", "fn estimate_bayesian", "fn estimate_bayesian_derivative", "fn from_columns", "fn inflate_draws_by_edf", "fn into_response", "fn non_derivative_functional", "fn non_gaussian_row_features", "fn posterior_coefficient_columns", "fn prepare_bayesian_response_design", "fn refit_derivative_posterior", "fn stream_response_grid", "fn summarize_gam_derivative_draws", "fn summarize_point_derivative_draws", "fn summarize_scalar_draws", "struct BayesianResponseAdmission", "struct BayesianResponseSummary", "struct BayesianSupportRequest", "struct DerivativeDraw", "struct DerivativeInputs", "struct DerivativePosterior", "struct ResponseGrid"]
-sha256 = "60b2c08793b1dededcd53cdc0486ba05e94098e71b88d6e4bae0bd5e0b2b5e2f"
+sha256 = "29e8acc21f00e1610e0880501079a66e16d9e5e64c17bb7ce52868db5708387a"
 
 [[method_review.artifacts]]
 role = "implementation"

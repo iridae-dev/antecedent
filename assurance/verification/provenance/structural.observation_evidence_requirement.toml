@@ -38,13 +38,13 @@ redistribution = "The reference script and frozen output are repository-authored
 limitations = "Kass and Raftery and Gelman et al. were not retrieved (nothing downloaded, no local copy); the check is of the code against the odds-ratio and conjugate identities. The comparison covers 72 Bayes-factor requests (priors from 1e-12 to 1 - 2^-30, levels from 1e-9 to 1 - 2^-20, both directions), 18 binary-signal requests (counts up to 575991 verified against 60-digit logarithms and, below 3000, against exact rational powers; infinite and zero factors; non-moving signals; an exhausted budget), and 9 Beta-Bernoulli requests including shapes 1e-3 and 1e6. The reference applies the declared 1e-12 tolerance to the exact rational ceiling. The tolerance is absolute, so for large shapes it admits a level that is short by up to 1e-12 (Beta(1e6, 1e6) reaches the level 0.5000005 after 2 successes, where exactly 3 are needed, because the shortfall is 2.5e-13); that is the documented behaviour and a limit on the solve, not a defect. It does not examine counts above 2^24 or signals whose likelihoods are themselves estimated."
 sources = ["https://doi.org/10.1080/01621459.1995.10476572", "https://doi.org/10.1201/b16018", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["No defect found: required factors, the smallest reading counts (including the one-reading settled case and the 575991-reading near-uninformative signal), the probabilities reached and the refusal kinds agree with the exact computation; Beta-Bernoulli counts equal the exact rational ceiling.", "The unreachable refusals classify correctly: an infinite factor that points the wrong way (a positive-only signal asked to lower) is SignalDoesNotMove, not a one-reading solution."]
-record_sha256 = "1ba21fac5ba2d4875d53d765400f0c376e19031c2b5e2188a0c128f194bd7208"
+record_sha256 = "8a600252d8796ae75e0fb96cf969b4cef33456f3a0494c7743f93c8ef41dc680"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-model/src/observation_query.rs"
 items = ["const EXACT", "const LEVEL_TOLERANCE", "const MAX_BAYES_HYPOTHESES", "const MAX_BAYES_OBSERVATION_LEVELS", "const MAX_BAYES_TABLE_CELLS", "const MAX_BAYES_UPDATE_WORK", "const MAX_REQUIRED_OBSERVATIONS", "const SIMPLEX_TOLERANCE", "enum Direction", "enum ObservationQueryError", "enum UnreachableBound", "fn alpha", "fn beta", "fn check_closed_probability", "fn check_open_probability", "fn check_update_work", "fn distinct_names", "fn from_log_odds", "fn hypotheses", "fn likelihood", "fn log_odds", "fn mean", "fn new", "fn observation_levels", "fn observations_required_binary_signal", "fn observations_required_conjugate", "fn posterior", "fn posterior_from_counts", "fn prior", "fn required_bayes_factor", "fn satisfied_log_odds", "fn update", "struct BayesPosterior", "struct BetaBernoulli", "struct EvidenceRequirement", "struct FiniteBayesModel", "struct RequiredBayesFactor"]
-sha256 = "af89b8c7dc138322622698d2786fff88207588129f49a217b12e4fab7c629119"
+sha256 = "10fa0389b2470de9907651470a6c764668b9e008bbbea02555ee039e9bac81ea"
 
 [[method_review.artifacts]]
 role = "assertion"

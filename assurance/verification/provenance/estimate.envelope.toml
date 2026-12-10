@@ -85,7 +85,7 @@ sha256 = "096e882d0f47faf4b3d453524d411a3513a29525cfc228df5e9945c2bd089dd6"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/envelope_reference.rs"
 items = ["fn cases", "fn renormalizing_over_positive_unidentified_mass_is_refused", "fn run", "fn the_envelope_does_not_depend_on_the_atom_order", "fn the_published_moments_are_the_exact_mixture_moments"]
-sha256 = "982c0d6ed2789a781df2f290f5c045f55027eca6c481a34e1d216c637c254ba9"
+sha256 = "05d6a427e9a21c31f0f1dcfc1236517c61b4c5e0774dd7920b26ee8390f69a58"
 
 [[method_review.artifacts]]
 role = "reference"

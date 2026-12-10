@@ -37,7 +37,7 @@ record_sha256 = "3833bb9b85f3102c6897eba8b442e99a8e892b91a82ba7be8269bb425eeaaf7
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_design/survival.rs"
 items = ["const BOOTSTRAP_STREAM", "const GFORMULA_PATHS", "const GFORMULA_STREAM", "const MAX_FAILED_SHARE", "const MIN_REPLICATES", "fn current_features", "fn fit_outcome_models", "fn fit_regime_survival", "fn gformula_procedure_on", "fn new", "fn period_feature", "fn person_periods", "fn probability_of", "fn regime_positivity", "fn subjects", "fn treatment_features", "fn width", "struct OutcomeModels", "struct PathNoise", "struct ProcedureDesign", "struct Subject", "struct SurvivalFit", "struct Trajectories", "struct TrajectoryRows"]
-sha256 = "4c0c5e89e06a52c6871a03484a518325ad43ed08267e9fc0b8696c9a3b8489f1"
+sha256 = "998136fafd1c7925a193b022fc9b3c4de6a50498f6bef5d2db1efa140f203536"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -49,7 +49,7 @@ sha256 = "c9129e5de19d635fcaf9c1909050ca28df91e3fcb5dded7a62ec75b8b589c672"
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_design/linalg.rs"
 items = ["module"]
-sha256 = "b981c92ab883668e27ddaaa569d28e1311cede0fee399ebab9cc5a935923a26f"
+sha256 = "cfeff0e10d38a3ed69cec87d987aac47467c6576551e5d3ff1542fae4cf62acf"
 
 [[method_review.artifacts]]
 role = "assertion"

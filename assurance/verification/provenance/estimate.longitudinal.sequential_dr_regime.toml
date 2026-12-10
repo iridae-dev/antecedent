@@ -39,13 +39,13 @@ record_sha256 = "31d416cae1b6e703e61bc220a6d4e1c9998b300f4c4cfc378ab06f0d6b16e63
 role = "implementation"
 path = "crates/antecedent-stats/src/longitudinal_regime.rs"
 items = ["fn evaluate_g_formula_value", "fn evaluate_regime_value", "fn evaluate_sequential_dr_value_with_subject_scores", "fn four_period_sequential_dr_support", "fn sequential_dr_pointwise_interval_95", "fn from_message", "fn message", "fn route", "struct RegimeKernelError", "struct RegimeValueSummary", "struct SequentialDrInputs", "struct SubjectHistories"]
-sha256 = "7fca756342e13504090460159089fd593f787aecac461f6ccf99e7f4a770f58a"
+sha256 = "40ceda65f7fd4a77bae78c91da6555c36c070192a70ce63023858fe1f0f92a11"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-stats/tests/longitudinal_regime_reference.rs"
 items = ["fn bools", "fn close", "fn floats", "fn regime_values_match_the_exact_rational_references"]
-sha256 = "03ed4a3b385e751c60d1d4c89a57e75e8f5e659ad019188d610c8500c1768484"
+sha256 = "a1f9f54d4379561e96f4670001ca1cf33e394670ad3a0f6d3fb6262d7746d1f0"
 
 [[method_review.artifacts]]
 role = "reference"
@@ -61,10 +61,10 @@ sha256 = "60f311b89d5a0a2195a12d885eedf2267dd5129c24ca94e015b4cf2271491fe1"
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_regime_route.rs"
 items = ["fn four_period_sequential_dr_interval_matches_the_forward_score_and_replays"]
-sha256 = "0140489df97bfaa0ac3548d37a529b0476f4c81826effa1696160bdf299b446f"
+sha256 = "f14157516e1eae30a41b0c4f6c32f52d5bf5476c105877dea698b9d276d078da"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_regime_measurement.rs"
 items = ["fn four_period_sequential_dr_coverage", "fn four_period_sequential_dr_coverage_and_publication"]
-sha256 = "132b43def2d529992d0f4d50c45aef2ff2a651d3b14aef6f64a7566684b76176"
+sha256 = "2f55dfae91e58de23021d57ae9e9601dcd31483c3676f1f05284b32075a755ff"

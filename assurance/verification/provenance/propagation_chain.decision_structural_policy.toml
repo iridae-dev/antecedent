@@ -25,7 +25,7 @@ kind = "contract"
 rationale = "Decisions under structural uncertainty: each structure is an atom evaluated on its own draws; the contract's policy then decides what may be combined."
 no_independent_algorithm = "The entry point evaluates each atom with the decision evaluator and combines declared probabilities without renormalizing; no estimator. After extracting atom evaluation and action collection, the error mapping, exclusion conditions, leader ordering and weighted ranges were re-read against the prior implementation."
 covered_by = ["propagation_chain.decision_functional_value", "propagation_chain.contract_law_decision", "propagation_chain.contract_attached_decision"]
-record_sha256 = "04edb1863fad491e275bb0bf4027e4c4562116382bcf86d994547c0dda51d63d"
+record_sha256 = "89d2e141fd2390f1e45a6e61e56b40d3d08aa0699bc26ffe1a1ca87a5bd87c93"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

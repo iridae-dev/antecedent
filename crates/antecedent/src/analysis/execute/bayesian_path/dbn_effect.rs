@@ -294,16 +294,19 @@ fn dbn_bayesian_diagnostics(
     diagnostics.push(overlap_diagnostic(estimate.provenance.overlap));
     diagnostics.extend(overlap_limit_diagnostic(estimate.diagnostics.overlap_report.as_ref()));
     diagnostics.push(envelope_mass_diagnostic("estimate.dbn_posterior.envelope", posterior));
-    diagnostics.push(Diagnostic::new(
-        "estimate.dbn_posterior.atom_demotion",
-        DiagnosticKind::Scientific,
-        if prepare_demoted + fit_demoted + draws_demoted > 0 {
-            DiagnosticSeverity::Warning
-        } else {
-            DiagnosticSeverity::Info
-        },
-        identify_demotion.summary(prepare_demoted, fit_demoted, draws_demoted),
-    ));
+    diagnostics.push(
+        Diagnostic::new(
+            "estimate.dbn_posterior.atom_demotion",
+            DiagnosticKind::Scientific,
+            if prepare_demoted + fit_demoted + draws_demoted > 0 {
+                DiagnosticSeverity::Warning
+            } else {
+                DiagnosticSeverity::Info
+            },
+            identify_demotion.summary(prepare_demoted, fit_demoted, draws_demoted),
+        )
+        .with_fields(identify_demotion.fields(prepare_demoted, fit_demoted, draws_demoted)),
+    );
     if let Some(cs) = posterior.conflict_summary.as_ref() {
         push_conflict_diagnostics(&mut diagnostics, cs);
     }

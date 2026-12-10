@@ -44,7 +44,7 @@ sha256 = "ce7d74edb44b41ab20af9f56ba1a7628d9531c5716b206ecca7e8d53050cea13"
 role = "assertion"
 path = "crates/antecedent-validate/tests/bootstrap_refute_reference.rs"
 items = ["const SEED", "const STREAM", "fn build", "fn close", "fn coverage_report_equals_the_exact_percentile_interval", "fn emit_indices", "fn floats", "fn frozen_resample_indices_are_the_library_stream", "fn indices", "fn reference", "fn verdicts_cover_both_outcomes"]
-sha256 = "ba87180d853dc348b4bd9b5594896a09bf752799c954241528adcb290bccf43e"
+sha256 = "01f7a1cee16edc09f0dcd00c27aab682237227eeb857e026e030af7bb29bd9da"
 
 [[method_review.artifacts]]
 role = "reference"

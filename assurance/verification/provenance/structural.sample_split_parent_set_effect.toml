@@ -46,19 +46,19 @@ redistribution = "The reference script and its frozen output are repository-auth
 limitations = "Acceptance: every acyclic marked graph on four nodes with two treatment/outcome choices (7,212 cases) agrees with the definition. Route: one 1,000-row ten-variable dataset, one split seed, both protocol versions, the linear and the log-linear scale, and shifts of 0.5 and -0.75 (which reverses the interval before ordering), agreeing with exact least squares on the definition-level split rows to 1e-8 relative; a unit test also covers shifts 1.0 and 0.001. Not covered: conflicting-orientation resolution, a parent limit that binds, background knowledge, graphs above ten variables, the collider budget, heteroskedastic errors, and any coverage claim (the measured calibration is the evidence). The data have a version that was first drafted with a near-cancelling path and was discarded because PC then failed to orient the treatment, which is a property of the draft, not of the product. The Maathuis, Kalisch and Buhlmann identifiability argument that the treatment's parents are the same in every member of the class was not retrieved or re-derived in this review; the executed check is that the code accepts exactly the patterns with every treatment edge directed."
 sources = ["crates/antecedent-io/tests/sample_split_parent_set_effect_reference.rs", "crates/antecedent-io/tests/oracle_data/sample_split_pipeline_reference.py", "crates/antecedent-io/tests/oracle_data/sample_split_parent_set_effect_reference.py", "https://mpmath.org/"]
 findings_resolved = ["The regression this route shares with structural.sample_split_effect and design_based.split_effect_estimate refused designs with large offsets as singular; it is repaired there (centring and Householder QR) and this route inherits the repair; the facade suite of this route (35 tests) passes.", "No defect found in the acceptance rule, the reported effect (including a negative shift) or the split fractions: all agree with the definition-level references.", "Added a unit test of reported_effect for shifts 0.5, 1, -2 and 0.001 and the linear passthrough."]
-record_sha256 = "a60129b8b6122eed46ca1201cc820f12612368c9890cf364741b5c6bc37e5343"
+record_sha256 = "6e9f27fae4fbc87868ec56711ab3a1508205a4b13653b68f7c1848756b8a6ed8"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-io/src/measured_inference/split_parent_set_effect.rs"
 items = ["const DISCOVERY_FRACTION", "const FORMAT_VERSION", "const MAX_CONFLICTING_COLLIDERS", "const MAX_ROWS", "const MEAN_RATIO", "const PARENT_LIMIT_DIAGNOSTIC", "const TOTAL_EFFECT", "enum Transformation", "fn discovery_fraction", "fn frame", "fn label", "fn name", "fn neighbourhood", "fn new", "fn parse", "fn reported_effect", "fn run", "fn run_with_collider_bound", "fn treatment_parent_set", "fn treatment_parent_set_under_conflicts", "fn unresolved_reason", "fn validate", "struct ConflictEvidence", "struct Knowledge", "struct ParentSetEffectRun", "struct ParentSetEffectSource", "struct ReportedEffect", "struct TreatmentNeighbourhood", "struct UnresolvedPair"]
-sha256 = "c4eae6c49f8a5b168523f6bc6bb88fec7d3917f387ab245dfcf483ab1695b3dd"
+sha256 = "ca93ede151b2fcb6241732036247b6e2e89465d398940f1608400900df6ae498"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-io/src/measured_inference/split_effect.rs"
 items = ["const ALPHA", "const CI_TEST", "const DISCOVERY_FRACTION", "const FORMAT_VERSION", "const LEVEL", "const MAX_ROWS", "fn adjusted_effect", "fn centred_least_squares", "fn directed_parents", "fn discovery_refusal", "fn effect_on_structure", "fn frame", "fn new", "fn run", "fn validate", "struct AdjustedEffect", "struct SplitEffectRun", "struct SplitEffectSource"]
-sha256 = "5bb317201789f99fb16b868d9ffc3ff4be1936ede103f375d87d0345b1c4321a"
+sha256 = "ad134b703671fec2f3812d1afec7466d4cde6d2c9e5e66628ba8129945480b91"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -76,7 +76,7 @@ sha256 = "44ac3273efb2810b54707c9b275e8a864554afe943bb5d3e1882499ac312b364"
 role = "assertion"
 path = "crates/antecedent-io/tests/sample_split_parent_set_effect_reference.rs"
 items = ["const PAIRS", "fn frame", "fn ids", "fn pairs", "fn parent_set_and_fixed_graph_acceptance_agree_with_the_definition_on_every_pattern", "fn structure", "fn the_parent_set_route_equals_exact_least_squares_for_both_versions_and_scales"]
-sha256 = "6fee99f94172ff71636af8860c67402233564334d754f5742dedd58820a32ca9"
+sha256 = "ddbf00201d5326a3ce9cdf413f8b0e29f299f06a9c78bab3e72d6b486023444a"
 
 [[method_review.artifacts]]
 role = "reference"

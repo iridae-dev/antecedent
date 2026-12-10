@@ -25,19 +25,19 @@ kind = "derivation"
 rationale = "Finite weighted expectation, population variance, threshold probability, left-inverse quantile and a fractional-boundary tail mean on the draws of a supplied law. Scoped re-review compared all bound item definitions across both paths; search contract definitions are unchanged. Admissibility definitions were likewise compared across both paths and are unchanged."
 no_independent_algorithm = "Arithmetic on a supplied finite law; no estimator and no sampling theorem. Variance is that of the finite law and the tail mean splits the boundary atom, both stated in the rustdoc."
 derivation = "E[g(X)] = sum_i w_i g(x_i); Var = sum_i w_i (g(x_i)-E)^2; P(g>t) = sum of weights above t; quantile = inf{x: F(x) >= p}."
-record_sha256 = "8f9856feea6034e7cf6ae1b1443aa7b045f7ffb65c670e8b575aed50f5062692"
+record_sha256 = "974e4b061b3715f42031de6de4d8a33cd4b08324b3904cd54a5b1d0b2d89def5"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_eval.rs"
 items = ["const MASS_TOLERANCE", "enum DecisionEvalError", "enum Verdict", "fn build_table", "fn build_table_with", "fn check_functional", "fn constraint_fails", "fn evaluate_contract", "fn evaluate_contract_validated", "fn evaluate_functional", "fn fractional_tail_mean", "fn from_table", "fn functional", "fn law_criterion_label", "fn left_inverse", "fn locate", "fn parsed_quantities", "fn positive_mass_max", "fn rank_table", "fn reason_code", "fn resolve_action", "fn weighted_mean", "struct ActionLaw", "struct ActionOutcome", "struct ConstraintExclusion", "struct DecisionResult", "struct FunctionalValue", "struct SourceReceipt", "struct Table"]
-sha256 = "02b99dca49bf1e9d33a3fd661928e6ddce97c2df3028b8e991f5d7c4a8f723ce"
+sha256 = "0f19b71e584eabe1c5155e5d67e4f78f8d7eae4cca681b651087d7f69df79637"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_contract.rs"
-items = ["const MAX_ACTIONS", "const MAX_DEPTH", "const MAX_INPUTS", "enum ActionKind", "enum DecisionContractError", "enum DecisionCriterion", "enum DecisionFunctional", "enum SourceRepresentation", "enum StructuralPolicy", "enum Tail", "enum UtilityExpr", "fn all_finite", "fn binary", "fn collect_inputs", "fn depth", "fn encode", "fn functional", "fn identity", "fn inputs_used", "fn minimum", "fn product", "fn put_list", "fn tag", "fn valid", "fn validate", "fn validate_action", "fn validate_action_count", "fn validated_identity", "struct DecisionAction", "struct DecisionContract", "struct HardConstraint"]
-sha256 = "3c48e2adca8304a20482eb9fdd959568ddd8887cb7f2cc956eff2998d258256e"
+items = ["const ACTION_BYTES", "fn declared_fits_memory", "const MAX_DEPTH", "const INPUT_BYTES", "enum ActionKind", "enum DecisionContractError", "enum DecisionCriterion", "enum DecisionFunctional", "enum SourceRepresentation", "enum StructuralPolicy", "enum Tail", "enum UtilityExpr", "fn all_finite", "fn binary", "fn collect_inputs", "fn depth", "fn encode", "fn functional", "fn identity", "fn inputs_used", "fn minimum", "fn product", "fn put_list", "fn tag", "fn valid", "fn validate", "fn validate_action", "fn validate_action_count", "fn validated_identity", "struct DecisionAction", "struct DecisionContract", "struct HardConstraint"]
+sha256 = "a59868bd97c0ed2ab9b20c0dfc47cb3ce18542ac004178ee4f9a85760816e9a7"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -49,7 +49,7 @@ sha256 = "8dcbf670764fcce25c34517aaa0709a5d39647c34284e4efbecce5f1411333e6"
 role = "implementation"
 path = "crates/antecedent-design/src/decision_contract/search.rs"
 items = ["fn expr", "fn identity", "fn validate"]
-sha256 = "1f29c38105765e6a4562eef8d2d1b6397362f8a8c7e88f7aafec11685aaafc4a"
+sha256 = "a3f2956631a03daeef41f453abb9fd041dc450de52c218c53cde159d341997d4"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

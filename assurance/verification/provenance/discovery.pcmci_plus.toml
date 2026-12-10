@@ -42,10 +42,10 @@ record_sha256 = "45129327cfbf61d41bf74c8d3d97de1d47b538d0437a42eb8daf0b4694a0788
 role = "implementation"
 path = "crates/antecedent-discovery/src/pcmci_plus.rs"
 items = ["fn contemp_mci_phase_inner", "fn declared_mci_family", "fn default", "fn is_contemp_node", "fn lagged_pc1_parents", "fn majority_is_collider", "fn majority_sep_counts", "fn new", "fn node_var_lag", "fn orient_fixed_directions", "fn orient_majority_colliders", "fn orient_majority_leg", "fn run", "fn run_on_frame", "struct MajorityVote", "struct PcmciPlus", "type AdjMap", "type ScoreMap", "fn admit_frame", "fn initial_mci_adjacency", "fn scored_surviving_mci_links"]
-sha256 = "67fc231f1b1e2a4f4793adf2476413fc0fc2ba577b899f838c3e7f6c18280a1c"
+sha256 = "6a75eda3694b29214a3bde9bda083be18cb3356053d3bfd735d8389f805a98d8"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-discovery/src/pcmci_oracle_tests.rs"
 items = ["const MAX_LAG", "const NOW", "const STEPS", "fn ancestors_or_self", "fn chance", "fn constraints", "fn d_separated", "fn key_of", "fn next", "fn node", "fn pcmci_plus_under_a_dsep_oracle_recovers_adjacencies_and_sound_orientations", "fn pcmci_under_a_dsep_oracle_returns_exactly_the_lagged_parents", "fn random_case", "fn series", "struct Lcg", "struct TemporalDsepOracle", "struct Unrolled", "type Case"]
-sha256 = "60981e4471cc5f39f3bf26ed53634ba2f6c4af9650dce2d425dc7708db291a83"
+sha256 = "201d7f261df7d995d71b2c49e1317bdbcf7588bb4b5f9c91cbdccd01f1750513"

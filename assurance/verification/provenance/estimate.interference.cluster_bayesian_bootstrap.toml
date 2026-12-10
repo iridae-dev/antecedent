@@ -38,7 +38,7 @@ record_sha256 = "d4ec76416f2c2dfd446213ae085b064f9ccaa544f20f4e0aa5b8948fd487152
 role = "implementation"
 path = "crates/antecedent-estimate/src/interference.rs"
 items = ["fn estimate_cluster_interference_bayesian_bootstrap", "fn estimate_cluster_interference_total", "fn estimate_cluster_interference_total_with_inference", "struct ClusterTotalInterval", "struct InterferenceEstimate"]
-sha256 = "daa4ef523667195641e182ef51967f02635b5873a00be8aa9d9d6322f33b1cba"
+sha256 = "3488335612e17e3d04809ed3ce79a0c4e559010d3e88d6d875c14889c9a028aa"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -50,4 +50,4 @@ sha256 = "8a9ac8bf2efeb0ffdd9075b5c54dbdd0a2237235f1a85a5192e4a05018d05a4a"
 role = "assertion"
 path = "crates/antecedent/tests/interference_interval_route.rs"
 items = ["const K", "const TREATED", "fn assert_support_round_trips_and_refuses_forgery", "fn cluster_bayesian_bootstrap_centres_on_the_design_estimate_with_a_matching_spread", "fn cluster_bayesian_bootstrap_refuses_a_thin_arm_at_prepare", "fn cluster_fixture", "fn externally_estimated_observational_stays_point_only", "fn group_mean_contrast", "fn run", "fn supported_cluster_total_interval_round_trips_and_refuses_forgery", "fn supported_observational_known_interval_round_trips_and_refuses_forgery", "fn supported_saturation_interval_round_trips_and_refuses_forgery", "fn thin_cluster_total_cannot_forge_a_support"]
-sha256 = "2bdf710cf283a8e14690799976931871dca8bb443feb9c9ef8a75e931493d0ed"
+sha256 = "a0aa21e3d5faf045e92838a7fcdebad1c09c1fa38a388808357e805524cc17f9"

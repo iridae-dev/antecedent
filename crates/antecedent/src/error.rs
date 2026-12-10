@@ -1217,7 +1217,12 @@ impl CausalError {
     pub fn detail(&self) -> Option<&str> {
         let message = match self.peeled() {
             Self::Estimate(error) | Self::Validate(ValidationError::Estimation(error)) => {
-                return error.coded_refusal().and_then(|(_, message)| message.detail());
+                let typed = match error {
+                    EstimationError::Stats(stats) => stats.coded_reason().map(|(_, detail)| detail),
+                    _ => None,
+                };
+                return typed
+                    .or_else(|| error.coded_refusal().and_then(|(_, message)| message.detail()));
             }
             // A retention or refresh refusal leads its text with the registered detail id.
             Self::Compile { message }

@@ -28,7 +28,7 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Five synthetic sources of 6 to 9 draws of three coefficients: a three-cycle target order, coordinates offset by 1e6 and -3e5 with spreads of 1e-3 and 5e-4, a correlation within 3e-9 of one, a known variance of 1e4 and the identity order, with known variances from 0.04 to 1e4. The prior mean is asserted to 1e-9, the variance to 1e-6 relative (the variance of a coordinate offset by 1e6 with a spread of 1e-3 is the hardest) and the correlation to 1e-9 absolute; the N - 1 sample covariance to 1e-7. The route is two-pass in binary64, which these regimes support; a source with spread below about 1e-10 of its offset would not be. A source whose covariance is not positive definite (a constant coordinate) takes the diagonal fallback, which existing tests assert but this review does not bind to a reference. The route's consequence for a fit (sequential updating equals pooling) is the existing mapped_posterior_transfer test and is not repeated. The reference script is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test."
 sources = ["https://docs.python.org/3/library/fractions.html"]
 findings_resolved = ["No defect found: the prior mean, the variance converted to V0 and the permuted correlation equal the exact rational moments of the finite draws for every case, including a non-trivial three-cycle permutation, a source with offsets of 1e6 and a near-singular correlation, and the sample covariance of the posterior-artifact hydration equals the exact N - 1 covariance.", "The route reuses the dense-covariance hydration (the posterior-moment kernel) and adds the stable-ID bijection and the permutation, which is what this review exercises.", "The aligned draw table and its moments are unchanged by the optional method snapshot. Its digest is checked against the metadata and draw bytes. It neither supplies a missing posterior coordinate nor grants native producer authority."]
-record_sha256 = "81f37b7da62aad936df0b73178c2db9dda74d59d79bb29d952e8bb49ddc0deb2"
+record_sha256 = "d5f55219658c3083ee702f4f07fea8c0a0adba92cc013d89fd177c126a828d3f"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -40,7 +40,7 @@ sha256 = "be07126586983f1e402802e149ba7f49a049c998ce69d59a3ab833756c92bbe5"
 role = "implementation"
 path = "crates/antecedent/src/inference.rs"
 items = ["const RESIDUAL_VARIANCE_TOLERANCE", "fn as_str", "fn build_coefficient_map", "fn check_residual_variance", "fn check_source_meaning", "fn hydrate_mapped_prior", "fn map_refuse", "fn mapped_posterior_transfer_with", "fn meaning_refuse", "fn prior", "fn transfer_refusal", "fn variance_refuse", "struct MappedCoefficient", "struct MappedTransferSpec"]
-sha256 = "efd5f42ead9e2b6603aa799f706df3d241d4b89ee8999256384dde995d736394"
+sha256 = "855ad44383e544f2ab176106358120b7a01a73f639085d07019d7c5a2e53b129"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -52,13 +52,13 @@ sha256 = "fbaf7223dcfd55d6ebee518e51097c7e4359fa9c8d9cc8c317952f52554d61db"
 role = "implementation"
 path = "crates/antecedent-io-core/src/distribution_artifact.rs"
 items = ["const ARTIFACT_KIND", "const DRAW_SECTION", "const MAX_DISTRIBUTION_ARTIFACT_BYTES", "const MAX_DISTRIBUTION_COORDINATES", "const MAX_DISTRIBUTION_DRAWS", "const META_SECTION", "enum DistributionCalibration", "enum DistributionTrust", "enum DrawAlignment", "fn default", "fn draws", "fn mean", "fn metadata", "fn new", "fn quantities", "fn require_coordinate", "fn semantic", "fn to_bytes", "fn to_bytes_within", "fn validate", "fn validate_within", "fn weights", "struct DistributionArtifact", "struct DistributionIdentity", "struct DistributionIntakeLimits", "struct DistributionMetadata", "struct DistributionProvenance", "struct LegacyPosteriorBinding"]
-sha256 = "1db0b1435e18221d0f70bd91ce5259a24cf88a99ea3ce3ee1cc7c403526e86f3"
+sha256 = "6d4c0a5be87498c05e6767cfbd3294a41d8a8045721c68b60778e801f2eeb21f"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/mapped_posterior_transfer_reference.rs"
 items = ["fn close", "fn floats", "fn mapped_prior_matches_the_exact_moments_under_a_permuted_bijection", "fn quantity"]
-sha256 = "fea62eb03115c4db4d5718b9c1de6cd18b0e8673ade114350b7fa4adac1e4487"
+sha256 = "fabc9754daa36cd07e207a2fba1bcc139a098492c51f26ee94bc0cabbe79e55e"
 
 [[method_review.artifacts]]
 role = "reference"

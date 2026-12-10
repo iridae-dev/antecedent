@@ -49,7 +49,7 @@ sha256 = "9aa98e80e81f8449b412a41a52c063de626af04b4fabf2152051b58ccd7872a5"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/overlap_reference.rs"
 items = ["fn close", "fn floats", "fn the_overlap_report_matches_the_exact_diagnostics", "fn the_undeclared_default_computes_as_the_declared_one_percent_clip"]
-sha256 = "baaede835d91cea1c79769eb7663916e9786c99aec6989198d90239a2d2d315c"
+sha256 = "0ad3eff48746a72cc5303327763bdaa4786e3400b192423b92d0e3dc8d51c9c5"
 
 [[method_review.artifacts]]
 role = "reference"

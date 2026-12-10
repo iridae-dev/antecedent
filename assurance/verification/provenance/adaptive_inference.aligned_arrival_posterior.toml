@@ -26,7 +26,7 @@ record_sha256 = "141c75a5b388939e2c06345d3b4dc492427359fa26ed06c15d1c5078ff101fe
 role = "implementation"
 path = "crates/antecedent/src/analysis/adaptive_arrival_adapter.rs"
 items = ["fn replay_adaptive_arrival", "fn aligned_arrival_posterior"]
-sha256 = "9d643aa613ef4cc070e38e44ad78586d267cf7b9f97d27159201298d7c792e37"
+sha256 = "23403f6fba8c0faba598800dc03d6923078bf8d4c26e6e29c65d9270f4d5ca32"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

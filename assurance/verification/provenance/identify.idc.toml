@@ -48,7 +48,7 @@ sha256 = "6eba0e977b8b3ab46c3e5b5fef8b61e0cd6911876c1a84b79571a194f1314b69"
 role = "implementation"
 path = "crates/antecedent-identify/src/id.rs"
 items = ["enum DistCtx", "enum Factor", "enum IdOutcome", "fn enter", "fn expectation_contrast", "fn get", "fn identify", "fn identify_ate", "fn identify_ate_impl", "fn identify_response", "fn identify_sets", "fn insert", "fn intervention_value", "fn leave", "fn len", "fn new", "fn not_identified_with_hedge", "fn prepare", "fn prepare_with_assumptions", "fn require_disjoint", "fn subproblem_hash", "fn admitted", "fn validate_distribution_query", "fn var", "fn with_causal_markov", "struct IdIdentifier", "struct IdMemo", "struct IdMeter", "struct IdQuery", "struct IdRun", "struct Law", "struct SubproblemKey", "type Assign"]
-sha256 = "afdcc63d41eeed72d7f4dc6d31344104ea0ea61ab7a538910377ea0a53aa1bf6"
+sha256 = "91dc6fbb1a9e88f56e7b76ab23b38ceb243a43378a6849c4f12ff866ab55bd91"
 
 [[method_review.artifacts]]
 role = "implementation"

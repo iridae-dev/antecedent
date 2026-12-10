@@ -25,7 +25,7 @@ rationale = "Variance of a linear composition of component estimates. Scoped re-
 no_independent_algorithm = "Exact linear-algebra identity from the supplied covariance or aligned rows."
 covered_by = ["propagation_chain.joint_law_linear_moments"]
 derivation = "For c'theta with covariance S, Var(c'theta) = c' S c; from aligned rows it is the n-1 divisor sample variance of the row values c'theta_i; the standard error is its square root."
-record_sha256 = "a6450c232e6919ee604de417c71793eb41e3865e2fa6982b248aae1702565390"
+record_sha256 = "fd6fb712a8dcc0fb59156cd381175d8b1641f1a662da4c14205de857b050a496"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

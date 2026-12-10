@@ -105,7 +105,10 @@ pub(in crate::analysis_result_artifact) fn validate_temporal_design(
         || result.interval_lower.is_some()
         || result.interval_upper.is_some()
     {
-        return fail("a temporal-design result claims no support, calibration or scalar interval");
+        return Err(super::refusal::refuse(
+            antecedent_core::reason_details::analysis_result::SUPPORT_ROW_UNMET,
+            "temporal design section: a temporal-design result claims no support, calibration or scalar interval",
+        ));
     }
     let k = section.coordinates.len();
     if k == 0

@@ -34,7 +34,7 @@ record_sha256 = "1b970312a152ae35bc1dec4e93758b38205ff7d25ccf9f66c6c3653bb566364
 role = "implementation"
 path = "crates/antecedent-contract/src/adaptive_design/declaration.rs"
 items = ["const ADAPTIVE_DESIGN_VERSION", "const MAX_CONTRACT_UNITS", "const PROBABILITY_ROW_TOLERANCE", "const STAGE_BIND", "enum BoundarySidedness", "enum DelayMechanism", "enum SpendingKind", "enum StoppingSpec", "fn admit_paradigm", "fn analysis_units", "fn arms", "fn as_str", "fn authorize_cell", "fn cell", "fn check_history", "fn check_monitoring", "fn check_rule", "fn check_shapes", "fn declaration", "fn declare_bind", "fn details", "fn identity", "fn identity_of", "fn invalid", "fn is_adaptive", "fn is_binary", "fn looks", "fn missing", "fn new", "fn participant_source", "fn required_elements", "fn units", "fn with_participant_source", "struct AdaptiveContractError", "struct AdaptiveDesignContract", "struct AdaptiveDesignDeclaration", "struct InterimAnalysis", "struct OutcomeAvailability", "struct ParticipantAggregateSource", "struct ParticipantSourceRow", "struct PolicyEpoch", "struct RouteAuthorization", "struct StoppingRuleDeclaration"]
-sha256 = "42d2a6588a453c72b163a773d23671eb0c16d58071b0ca1d8286eb4e3385598d"
+sha256 = "83e8dd381b191905fe8b14af1edca856e1c2c6dc8734dd3109aacfa2b07d71ad"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -52,7 +52,7 @@ sha256 = "b073e47ec1e8ccab2ea820ad91a9369e3c60ff452a3ffd2a85f91a700ae13935"
 role = "assertion"
 path = "crates/antecedent-contract/tests/adaptive_design.rs"
 items = ["fn a_choice_outcome_has_no_assignment_among_arms", "fn a_complete_declaration_is_accepted", "fn a_futility_rule_has_its_own_spec_with_parameters_in_range_and_part_of_the_identity", "fn a_paradigm_never_transfers_to_a_cell_it_is_not_supported_for", "fn cell", "fn declaration", "fn delayed_outcomes_enter_the_analysis_only_when_observed", "fn delays_change_the_accounting_by_the_sizes_of_the_nested_looks", "fn details", "fn digest", "fn every_cell_is_classified_from_the_analyzer_declarations_with_registered_text", "fn every_missing_element_is_its_own_typed_refusal", "fn exactly_the_delivered_cells_are_supported_with_their_own_paradigms", "fn fixed_sample_inference_of_adaptive_data_is_refused", "fn futility_declaration", "fn identity_is_deterministic_and_sensitive_to_every_element", "fn incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details", "fn inconsistent_records_are_refused_with_distinct_details", "fn interim_looks_count_each_observation_once", "fn noncompliance_and_outcome_dependent_delay_are_refused_before_any_number", "fn observation_identities_are_stable_per_contract_and_unit", "fn rule_for", "fn the_looks_are_never_pooled_as_independent_evidence", "fn the_matrix_lists_every_combination_once_and_classifies_each", "fn thompson", "fn thompson_cell"]
-sha256 = "d3fa6451e24e798f84067918590be6746d3eb7a46a51ccbe4dec6eb74b54a087"
+sha256 = "5424f31cbe80e974a9b6600967d64e0248ac2d9a04c14088e9730553545a7d3b"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

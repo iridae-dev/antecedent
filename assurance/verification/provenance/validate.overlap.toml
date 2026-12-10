@@ -42,7 +42,7 @@ record_sha256 = "cf7862c13c7568ce1db9dc41abce0d899ad40140e2282b19019aa379e019a27
 role = "implementation"
 path = "crates/antecedent-validate/src/overlap.rs"
 items = ["fn binary_report", "fn continuous_report", "fn continuous_support", "fn default", "fn estimation_row_count", "fn new", "fn refute", "fn refute_with_propensity", "fn separated_report", "struct OverlapRefuter"]
-sha256 = "c840e1ad4cb1d451c3199ec95c0d9349e0184095ad4a4ebebd0430df6415b359"
+sha256 = "e8567d53b9a8edb56b3a4e79d2ac64051e44382bd7f6eb1da7085ac14dd3d5a0"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -54,7 +54,7 @@ sha256 = "b54c1a059a0489071860ae11f72a350e951b0edd1c101efe555686657aa157de"
 role = "assertion"
 path = "crates/antecedent-validate/tests/diagnostic_propensity_reference.rs"
 items = ["fn column", "fn continuous_treatment_support_counts_rows_with_both_doses_inside_the_residual_band", "fn estimate", "fn f", "fn near", "fn overlap_assessment_reports_unsupported_ess_mass_and_judges_range_and_ess", "fn overlap_rule_retains_the_mass_inside_the_declared_band", "fn reference", "fn riesz_tips_at_the_first_grid_delta_whose_worst_case_bias_reaches_the_estimate", "fn study"]
-sha256 = "d4db74c2200ce294275c75d2c88f3e43deb57ddddf8c8600d158ebaf9ca4d464"
+sha256 = "93a917742e115cca9ce252c1de434453cfb1503cb701c9a7023b4e8212b446a6"
 
 [[method_review.artifacts]]
 role = "reference"

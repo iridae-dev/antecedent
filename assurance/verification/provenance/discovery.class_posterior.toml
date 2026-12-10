@@ -37,7 +37,7 @@ redistribution = "New tests are repository-authored under MIT OR Apache-2.0; no 
 limitations = "Verified for three and four variables only, on one random linear-Gaussian dataset per size; the pooled masses are exact for the BIC posterior but the classes of larger graphs rely on the same code path. The temporal collapse, which treats lagged parents as exogenous and may count a collider the stationary unrolling would shield as unshielded, has no independent reference and keeps its documented deviation unreviewed. MCMC-derived class posteriors inherit sampling error and are not covered. GES now explicitly refuses the signed-uniform score. Its Gaussian BIC search and the equivalence-class mapping retain the reviewed behavior."
 sources = ["https://doi.org/10.1214/aos/1176344136", "crates/antecedent-discovery/tests/graph_mcmc_oracle.rs"]
 findings_resolved = ["No defect found: for all 25 three-variable and 543 four-variable DAGs the collapsed atoms are exactly the skeleton-plus-collider classes, each atom equals the union of its members' directed edges, and each class mass equals the sum of its members' exact posterior mass.", "Replaced hand-built chain/collider atoms as the only executing evidence for the collapse with an exhaustive partition check that does not use the product's essential-graph code."]
-record_sha256 = "9567a8b949080c0f09c31bce36fadcea07c5ce74bca2813a6ea525ecdbd8d2ab"
+record_sha256 = "65ee45dbd40b2123f3dddf39a2a4ecc0aed9d79bf4e7a6dcefff53b07b384203"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -49,10 +49,10 @@ sha256 = "1ab623df9306d1bb902ddb032ab9927860cc99ad44bc9f15b7465f3191bb2e44"
 role = "implementation"
 path = "crates/antecedent-discovery/src/ges.rs"
 items = ["const ALGORITHM", "const GES_SCHEDULE", "enum SearchPhase", "fn assemble", "fn contains", "fn default", "fn empty_cpdag", "fn ges_score_data", "fn get", "fn has_edge", "fn local_score_or_degenerate", "fn new", "fn orient_by_knowledge", "fn pc_skeleton_pairs", "fn pdag_to_dag", "fn run", "fn run_ges_schedule", "fn score_family_label", "fn score_gain_tolerance", "fn seed_required_edges", "fn validate_request", "fn with_ci", "fn with_constraints", "fn with_fdr_adjustment", "struct Footprint", "struct Ges", "struct GesDeltaCache", "struct GesSearch", "struct InsertPairCache", "struct PairInsert", "struct ReverseCache", "struct ReverseInsert"]
-sha256 = "b20c118c0cf9b1e71f84fd1678b9189291f33e5e96fa23c65948b22ac342e638"
+sha256 = "abe72e2c1617bf5de6b78307602afbe068f7df3de2374b2228d00a423b4d3e14"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-discovery/tests/graph_mcmc_oracle.rs"
 items = ["fn class_collapse_partitions_every_dag_by_skeleton_and_unshielded_colliders", "fn equivalence_signature", "type Signature"]
-sha256 = "fad817ae1dcdb2b0500b3f4507d3cfd3194069b668e92c0cf2ef7efa285ba358"
+sha256 = "8fc0ea92839960e4cdf9b630d8a095b56495ad505fdbffa76b225451a0da29c4"

@@ -40,7 +40,7 @@ record_sha256 = "33102e7520c9ef36d107925c94ac6816139017fd7301fc0d2ed941c277808c4
 role = "implementation"
 path = "crates/antecedent-stats/src/divergence.rs"
 items = ["const DEFAULT_MECHANISM_PERMUTATIONS", "const LR_ASYMPTOTIC_MIN_SEGMENT", "const MEDIAN_HEURISTIC_EXACT_PAIR_CAP", "const MEDIAN_HEURISTIC_SAMPLE_SIZE", "const MMD_GRAM_CACHE_MAX_POOLED", "const MMD_TIE_TOLERANCE", "fn biased_mmd2", "fn classifier_two_sample", "fn draw_index", "fn fisher_yates_shuffle", "fn fisher_yates_shuffle_index", "fn gaussian_kl", "fn gaussian_segment_lr", "fn is_constant", "fn kernel_two_sample_with_permutations", "fn mean_diff_two_sample", "fn mean_var", "fn mmd2_from_labels", "fn new", "fn partition_labels", "fn pooled_rbf_gram", "fn rbf", "fn rbf_bandwidth_median_heuristic", "fn residual_likelihood_ratio", "fn segment_order_seed", "fn x_minus_ln1p", "struct PermutationTestResult"]
-sha256 = "f868daf87c4266dac0ff978268f6c8bf067ccddba10136a62e47578a9f8a9e9f"
+sha256 = "fc3c0b37951ff317ff213dc48ba2bb149f9baea2c6b432884d9ef531aac96dbc"
 
 [[method_review.artifacts]]
 role = "assertion"

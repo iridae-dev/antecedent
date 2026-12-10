@@ -33,9 +33,9 @@ covered_by = ["propagation_chain.contract_law_decision", "propagation_chain.cont
 inline_tests = true
 record_sha256 = "6bbe02c9fb7abebb1973231068c2d1f61f60721b097d6e91003af8d75797d02a"
 artifacts = [
- { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/derive.rs", items = ["module"], sha256 = "7423a3350e1a0aafe497c32113940141d3d927935789926da895d6cf077e2144" },
- { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/derive/decision.rs", items = ["module"], sha256 = "9c2060cc6184f327aa1cca7fe53d125a931c2e0e655176b888bb435604587ab1" },
- { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/mod.rs", items = ["module"], sha256 = "819481cd9a469f6809645890a5b66960b26add7aae15da8afdc3ffa08c5791de" },
+ { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/derive.rs", items = ["module"], sha256 = "56fce7b9dd85b5c1a5c94c27ccb091ea10b93044a500cdad65f94b44f50d9729" },
+ { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/derive/decision.rs", items = ["module"], sha256 = "962cfab5db7a5c0ff1a5b78feb3a84f4c21cf98acfc2e04825bbb2cbf29f2002" },
+ { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/mod.rs", items = ["module"], sha256 = "4a4557f7ca5246b1ee9f239cd05db2670b1418431835b71dead3ff48e40cd9c5" },
  { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/compile.rs", items = ["module"], sha256 = "2465ac71566e57a7a2d8e122656de0f9036385dd9cf7b27f802d0382dcc6521c" },
  { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/plan.rs", items = ["module"], sha256 = "a836ae7256d8d2f9e14c218ab7b376e49c4493a4a977a98aaac8401b171931b3" },
  { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/reuse.rs", items = ["module"], sha256 = "8d1dfede9a0f805f41616142afc2bf9d70d62e9bbd7f65f9c0267719584196ea" },

@@ -23,7 +23,7 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "Noise-free quadratic data on an uneven 40-row design at bandwidths 0.8, 2.5 and 40 and dose offsets 0 and 1e4, two grid doses: level and contrast agree with the truth to 1e-8 and the derivative to 1e-7; four noisy cases agree with the 40-digit unpenalised fit to a relative 1e-9. The reproduction property itself is an algebraic fact about weighted least squares and is checked, not derived, here. Not exercised: designs where the kernel weight sum is near three, a mean that is only approximately quadratic (the unrestricted bias-aware route covers that), and any coverage. The record cites no publication."
 sources = ["https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["No numerical defect was found: the level, derivative and contrast reproduce an exact quadratic for every bandwidth and offset tested, and noisy fits equal the multiprecision weighted fit.", "The quadratic-mean entry changes only the smoothing_bias_included label: the level and the standard error are bitwise equal to the unrestricted row."]
-record_sha256 = "f886b1e0ad18932b53328d428f23a5147a9a0626bc106d8e70fb5378af1486b1"
+record_sha256 = "452d1e1cde897ff960d758d848d2a2c8d9b51ee8b8149c60ace1e89607748ada"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -49,4 +49,4 @@ sha256 = "00b31fae7413ec542cc2573bf107e7fb290d1bad46f1f0649e432c71084cd017"
 role = "assertion"
 path = "crates/antecedent-attribution/tests/root_cause_ranking.rs"
 items = ["fn attribution", "fn draws", "fn graphs", "fn half_an_ensemble_is_refused_not_silently_ignored", "fn weighted_graph_ranks_match_a_hand_computed_weighted_mean_and_spread"]
-sha256 = "7a3719bd9cb7febcb5beb55abfac64936594018227ea0a5aa4003e5490edf237"
+sha256 = "0cd9f55cfb47ee8069647868c297015c4df44c7e59a57579773d9348bcbc5b3f"

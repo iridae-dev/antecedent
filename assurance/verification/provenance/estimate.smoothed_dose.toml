@@ -46,7 +46,7 @@ sha256 = "da506c6a52c96cf93b810fc68a1476f6c5ab64f3dec8f0f1966686903122027c"
 role = "assertion"
 path = "crates/antecedent/tests/smoothed_dose_reference.rs"
 items = ["fn close", "fn cross_fitted_smoothed_score_matches_the_multiprecision_reference", "fn floats", "fn input"]
-sha256 = "eff2e2cfa4ba5780e9df03b0d9fb4d814d5040c5edc09e4136583335f971ea0d"
+sha256 = "f050e0576b9eea1864c1e303c1671e30e062a2c225d2649093593561ee273190"
 
 [[method_review.artifacts]]
 role = "reference"

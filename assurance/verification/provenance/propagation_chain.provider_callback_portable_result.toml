@@ -34,7 +34,7 @@ status = "justified_non_algorithm"
 kind = "contract"
 rationale = "Callback adapter protocol: declaration, negotiation, request identity, reuse planning and acceptance of a returned output as a law of the declared quantity. This record's slice: portable result."
 no_independent_algorithm = "A declaration runs nothing; planning takes no provider; output validation checks shape against the query. No estimator of its own."
-record_sha256 = "d36e6cba02a4e528f06fb5f61c7cc3a18689506fae875c2037e46ac184bf4d25"
+record_sha256 = "984a10ae69fd09ca89b7917044a8c82f22c74357e8427f5558690ed42fd301ec"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -52,7 +52,7 @@ sha256 = "301e32b09d8a6a3e4b0284f9a9a4bd53778b0e7400afe53783052cc6b6bc0f77"
 role = "implementation"
 path = "crates/antecedent-contract/src/callback_protocol/query.rs"
 items = ["enum CallbackOutput", "enum CallbackQuery", "fn check_cdf", "fn expected_values", "fn holds_mean", "fn holds_value", "fn operation", "fn output", "fn query", "fn require_finite", "fn require_in_support", "fn support_bounds", "fn validate", "fn validate_output", "fn value_count", "fn values", "struct Bounds", "struct ValidatedOutput"]
-sha256 = "56107c0cfdec0301a61df5afe81e078079855cffa2a691696a77b58b1e0c8332"
+sha256 = "1efe6e794dad9bd8cd78b1862cdca68c82b2ebf6673a41db8b505d199a4af462"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

@@ -26,7 +26,7 @@ record_sha256 = "609c00e2f3a0edf80ff48a17a4051bf3d4d1455fa5304a85cce2adc151a64ef
 role = "implementation"
 path = "crates/antecedent/src/analysis/recalc_update.rs"
 items = ["fn execute_update_with_receipt", "fn law_of", "struct UpdateSession", "struct UpdateRequest"]
-sha256 = "4bbfde06760632dffec393bf0e598cf9687d5194fa155a18dfd996956cbd9854"
+sha256 = "adb0434df56fb9541b9afd0199c48409c692c673a500444ec3d28dc329ef930a"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

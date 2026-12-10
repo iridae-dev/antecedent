@@ -49,13 +49,13 @@ findings_resolved = [
   "Retained bytes are admitted before manifest, section and source parsing. The continued lease covers restored inputs and their compiler encoding, and the numerical result's readout has a separate quote. Standalone and bundle replay preserve resource and cancellation stops.",
   "The extracted source and row helpers retain the coordinate, domain, ordering, weighting, and cancellation checks. Independent and shared trial construction retain separate source laws and their original bootstrap streams. Boxed replay payloads leave the serialized fields and their numerical identities intact. The whole-refit assay names its measured interval unit explicitly.",
 ]
-record_sha256 = "dba1e8dd7ca67ec8e9f1ed5cf91cec8c4b7edb379fa0b5ae4794000a650791d0"
+record_sha256 = "57d21df054dc70f5c8e8398687108b77f8103fa1677561a18a4b5bd8154b0364"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-io-core/src/bridge_distribution.rs"
 items = ["fn map_affine", "struct TrialResamples", "impl TrialResamples", "fn shared_trial_metadata", "fn shared_trial_bootstrap_source", "fn shared_trial_bootstrap_source_cancellable", "fn map_trial_bootstrap", "fn bridge_draws_cancellable", "fn source_column", "fn shared_trial_source", "fn bridged_table"]
-sha256 = "558d6beffdf91f21144ca89c8acc53b0d566f7e190d60398c2015dd3b08e97bf"
+sha256 = "54320eb2d0a30282273e537653a3a43dd2b9bc36b3c7dac0c27f674bcc4ebeab"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -67,25 +67,25 @@ sha256 = "f8914e3790cf3ed302c2e8df89fb342804153ddb20362a2855e5d622672d8cda"
 role = "implementation"
 path = "crates/antecedent-io-core/src/bridge_joint_outcomes.rs"
 items = ["impl JointOutcomeMap", "fn output_column", "fn map_rows"]
-sha256 = "1b29aa3f86d856087ba8c62a2bde1dd361db6402f7948b105a6c260f93e81f25"
+sha256 = "fb59121f0b423e8ea454465f751e996ca14595aad36e014fe10db41f9df6982e"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-io-core/src/bridge_posterior_interval.rs"
 items = ["impl PosteriorAffineBridge"]
-sha256 = "2d87f7304735af7c790d90a4af9f94f752db707182f5389559ecc3499ea39823"
+sha256 = "4859b339106f7bc0fd48ac4aa73aa19480fbfd8ac8529a1602b90af3419bba16"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-io-core/src/bridge_trial_interval.rs"
 items = ["enum TrialBridgeReleaseDesign", "impl TrialBridgeReleaseDesign", "impl TrialBridgeConfidenceInterval", "impl TrialBridgeExperiment"]
-sha256 = "d45b1b0838e10af0aea79a51313a7aa393ba227b4ac702f4b76217e4e00678d4"
+sha256 = "21894f2d05c7c6dc3d47cd489a3a106964ffa81812a495bd777e4e2f028e7e4f"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-io-core/src/bridge_image_artifact.rs"
 items = ["enum BridgeImageResult", "enum RestoreInput", "enum InputWire", "impl BridgeImageResult", "impl BridgeImageRequest", "impl RestoreInput", "impl InputWire", "impl StoredBridgeImage", "impl BridgeImageReplayBinding", "fn decoded_size", "fn decision_numerical_receipt_does_not_depend_on_current_coverage_registry"]
-sha256 = "8ea3f67320fdc2c2a7c68b83f68e13bb60cccd6655b7f5383b0e37eded659612"
+sha256 = "8243ba36edae91b3c13caacad37aaf980412f1b594d4e15518e7e1e921c8ca50"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -97,26 +97,26 @@ sha256 = "63d7a34fd1293201b2546b0e04effcf4fabeb9f0d5ad3ae341512911fb3b5af4"
 role = "assertion"
 path = "crates/antecedent-io-core/src/bridge_distribution_tests.rs"
 items = ["fn fitted_trial_bridge_pairs_the_source_mean_with_its_own_bootstrap_refit", "fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass", "fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles", "fn trial_bootstrap_publication_is_keyed_to_the_declared_release_design"]
-sha256 = "42a4d595402726d1407d22e4c14366f09ed70460e3a4e30e85d2e09f9d316dcd"
+sha256 = "2da1a3a9d3b56b5789326105d10846fcff3836dd9f5a77084144b8a21b9a3a17"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-io-core/src/bridge_image_tests.rs"
 items = ["fn fixed_bridge_maps_sharp_sets_including_decreasing_and_constant_images", "fn affine_vector_map_preserves_the_weighted_joint_table_and_refuses_unpaired_inputs", "fn verify_portable_request"]
-sha256 = "403fd7da7c564410dbc48fc79175cbf8ea1f6ead21f3b710108e0a09d1a698fa"
+sha256 = "effda2df52998561c1a8aa117beebe356dadcfd776f7cd12ae997fc680f915c9"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/scientific_bridge_interval_measurement.rs"
 items = ["fn run", "fn score_trial_bootstrap", "fn shared_evidence_trial_bridge_percentile_interval_l95", "fn independent_studies_trial_bridge_percentile_interval_l95"]
-sha256 = "bde730e9df5f8ddcfe59772d1153807b0a5ed383907efe380f00c5d39dc10e17"
+sha256 = "d3913373110f4d2478f5b74ec78fae9e348dd2611abe78384d2616399357af5e"
 
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
 items = ["fn stored_trial_images_replay_numerically_without_current_coverage_and_preserve_resource_stops"]
-sha256 = "773400658a0c6e6b715ad05c7a52b9d926940938c725bc4b537c570d09c470c3"
+sha256 = "6a80b59a175628a2c819f77ac73627dc186af3d94d9d2fc9b477719854fa9eed"
 
 [[method_review.artifacts]]
 role = "implementation"

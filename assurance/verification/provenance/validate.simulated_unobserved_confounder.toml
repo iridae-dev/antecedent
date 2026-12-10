@@ -45,7 +45,7 @@ sha256 = "7d48c4ecf1af0c6113b6cbb1aba85279854e0f1aa5bc91df11a8b32cb700a765"
 role = "assertion"
 path = "crates/antecedent-validate/tests/simulated_unobserved_confounder_reference.rs"
 items = ["const SEED", "fn an_outcome_determined_by_the_adjustment_set_is_refused", "fn build", "fn floats"]
-sha256 = "2f04ab3d6ad9f40063f55b54a4cefa715e5b4cf40b7dfea6be943316977d5d99"
+sha256 = "2253aae7976df19fa3bada9955a84e017d569c4cae37ce205be8b80d6e6eadc6"
 
 [[method_review.artifacts]]
 role = "reference"

@@ -42,10 +42,10 @@ record_sha256 = "1f5987dd845de0a3ae83767122502d78a4448326066e45a467e3cbdcb7be426
 role = "implementation"
 path = "crates/antecedent-discovery/src/lingam.rs"
 items = ["const ALGORITHM", "fn causal_order", "fn center_inplace", "fn default", "fn excess_kurtosis", "fn fill_gram", "fn fit_edges", "fn gaussian_consistent_residuals", "fn insert_forward", "fn new", "fn predecessor_regression", "fn prepare_columns", "fn require_finite_column", "fn residual_diagnostics", "fn residual_into", "fn residual_looks_gaussian", "fn residual_on_predecessors", "fn run", "fn slope_from_gram", "struct DirectLingam", "type ParentCoefs", "type StaticDagDiscoveryResult"]
-sha256 = "b78fd8fa40fe67988ffe87450809b06f60c01629960b1507548adad37907fa17"
+sha256 = "3d4670f924fb1557fa2ba97efa4f852cd15c17e6827435d01d3b222dc74111bc"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-discovery/src/lingam_oracle_tests.rs"
 items = ["fn assert_recovers", "fn columns", "fn dcor_definition", "fn distance_correlation_matches_its_definition", "fn known_structures_are_recovered_exactly", "fn marginal", "fn next", "fn product_grid_errors_are_exactly_uncorrelated_and_independent", "fn random", "fn random_models_recover_their_order_edges_and_coefficients", "fn run", "fn unit", "struct Lcg", "struct Model"]
-sha256 = "3c1671c4375f814acddafa67525bbe2d78c2bf5ee8bd840db83a92a88047c363"
+sha256 = "c961c4f0c4b627c334a34f8b1fff509ae4f6aa20e400c361fbe416fc383fd6cf"

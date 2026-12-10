@@ -43,13 +43,13 @@ record_sha256 = "7491eea357aa00bc1d73a0456a2a46938a9de87982cc24de510e27e0664e2e0
 role = "implementation"
 path = "crates/antecedent-discovery/src/lpcmci_phases.rs"
 items = ["module"]
-sha256 = "bd4bbd83e890deb6769068391011aaff81244354754c1f33f6d659b18cce1b0e"
+sha256 = "79dc2cea3d77b00f4452d83ca3dbee37f2ab390fce14c40d5b99eb534768ee1d"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/lpcmci.rs"
 items = ["fn default", "fn new", "fn run", "struct Lpcmci"]
-sha256 = "be3d7bebac69ff0871f2eb1de8870b795bcf21a5722914a52732b2800b517e91"
+sha256 = "27e1e0ac0a9f4b34527c2c2e4fbf319e8ee65b994f85c45b716ab6d07c0cb2f0"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -61,4 +61,4 @@ sha256 = "6a2eec7e8cf0b75f1d32ab3faa0da01205a8ffadf91abbfcfa40ec3d65c73001"
 role = "assertion"
 path = "crates/antecedent-discovery/src/lpcmci_oracle_tests.rs"
 items = ["const MAX_LAG", "const NOW", "const STEPS", "fn ancestors_or_self", "fn bayes_ball_reference_matches_textbook_cases", "fn chance", "fn d_separated", "fn is_ancestor", "fn lagged_key", "fn lpcmci_under_a_dsep_oracle_recovers_window_adjacencies_with_sound_marks_and_sepsets", "fn next", "fn node", "fn random_case", "fn series", "fn subsets_of", "struct Lcg", "struct TemporalDsepOracle", "struct Unrolled"]
-sha256 = "972175bf109200663f5056d75ba10d80774148fa2fad6f3b16214102ba93b86e"
+sha256 = "de48cfb2a1117ae304ec4b0f7d878002f656ec5d1b09f44d4b3d6530c00a7122"

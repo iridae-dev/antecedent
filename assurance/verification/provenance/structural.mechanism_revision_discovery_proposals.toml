@@ -53,4 +53,4 @@ sha256 = "d50fd27ef2b4c62d45a0d256faad6b95a92fe01a03b78ce79283228170878e8a"
 role = "assertion"
 path = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 items = ["module"]
-sha256 = "b235f6e724c1a38806097a2b711389c68327e785f5b2e7fed7e9ad09db90b6d9"
+sha256 = "3447d1534381cd20e6984dc9c59ea894a3e8c93dc1e797f6f519779dfc9e44e6"

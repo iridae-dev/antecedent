@@ -37,16 +37,16 @@ record_sha256 = "7416887a6d7e0b7223435698d151f52f5675e6b570f3a1f5573f353eec973db
 role = "implementation"
 path = "crates/antecedent-estimate/src/interference_observational.rs"
 items = ["fn estimate_observational_exposure", "struct ObservationalExposureEstimate", "struct ObservationalExposureInterval", "struct ObservationalExposureSpec"]
-sha256 = "c6bb431ea5f00f401e9b2f1ae0181c2690547ed9bf2e71211d098df5dac792c6"
+sha256 = "080e5c21b8776492a5d8dd210d69f3bd82689c8fd09ac68ae253b2f68de40d80"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/observational_interference_route.rs"
 items = ["fn fixture", "fn known_probabilities_retain_pointwise_interval_and_artifact", "fn observational_network_contrast_retains_truth_assumptions_and_artifact", "fn observational_network_refuses_missing_assumption_and_cross_cluster_edge"]
-sha256 = "955dae2d8f789a00835fcb80d3ccc26bed69766d7c12cc5e9daef71e03a267cc"
+sha256 = "fab9f37d34526db45993f522b0d97c127170c8feb279f75eec8e9b04de7f0b0e"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/interference_interval_route.rs"
 items = ["const K", "const TREATED", "fn assert_support_round_trips_and_refuses_forgery", "fn cluster_bayesian_bootstrap_centres_on_the_design_estimate_with_a_matching_spread", "fn cluster_bayesian_bootstrap_refuses_a_thin_arm_at_prepare", "fn cluster_fixture", "fn externally_estimated_observational_stays_point_only", "fn group_mean_contrast", "fn run", "fn supported_cluster_total_interval_round_trips_and_refuses_forgery", "fn supported_observational_known_interval_round_trips_and_refuses_forgery", "fn supported_saturation_interval_round_trips_and_refuses_forgery", "fn thin_cluster_total_cannot_forge_a_support"]
-sha256 = "2bdf710cf283a8e14690799976931871dca8bb443feb9c9ef8a75e931493d0ed"
+sha256 = "a0aa21e3d5faf045e92838a7fcdebad1c09c1fa38a388808357e805524cc17f9"

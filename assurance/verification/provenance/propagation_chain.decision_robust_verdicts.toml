@@ -24,7 +24,7 @@ kind = "derivation"
 rationale = "Robustness verdict of a decision across supplied structures: per-structure expected utilities, the leader of each structure and the range of each action."
 no_independent_algorithm = "Enumeration and range arithmetic over supplied per-structure values; no estimator. After extracting atom evaluation and action collection, the action ranges, leader order and exclusions were re-read against the prior implementation."
 derivation = "Each structure s supplies a point value v_s(a) per action a. The action ranges are [min_s v_s(a), max_s v_s(a)]. An action is structurally robust when it is the argmax in every structure; otherwise the verdict is graph-dependent, listing each structure's leader and selecting no action."
-record_sha256 = "6cb82817f8d9ce8e7ed5cbc545377465e0400a32e2cfaaa7bf9586034f5dac09"
+record_sha256 = "4c5f28116a8a848dc5952c58168bdf7b74508aff40af260659d7eeaa825c987a"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

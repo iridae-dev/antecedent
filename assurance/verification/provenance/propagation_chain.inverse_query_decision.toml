@@ -37,7 +37,7 @@ rationale = "A finite inverse decision query: enumerate a declared ordered actio
 no_independent_algorithm = "Enumeration over at most 4096 grid points through the forward evaluator; finite_enumeration_baseline is the in-module cross-check. Gaussian functional evaluation is delegated to the composed forward-source implementation; there is no inverse search or optimization."
 covered_by = ["propagation_chain.decision_functional_value", "propagation_chain.composed_source_inverse", "propagation_chain.composed_forward_source"]
 derivation = "For each declared action a, evaluate the forward functional F(a) (mean, left-inverse quantile, threshold probability or utility) with the decision engine and report whether F(a) meets the target; feasibility is relative to the grid."
-record_sha256 = "41d6a52b4e1f5dc5b9b94c8c9cced6e8c0451f328af2bf03ae6441fc98e398df"
+record_sha256 = "e812e11f6cd58a424bccb5264689ccf4731cf5c1f22aeb289de996573c0d5c1c"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

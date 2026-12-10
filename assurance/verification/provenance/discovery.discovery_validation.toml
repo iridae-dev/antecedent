@@ -49,7 +49,7 @@ redistribution = "The reference script, frozen record and Rust test are reposito
 limitations = "One seeded design per wrapper over two or three variables and at most 240 rows: three gapped layouts (blocks of 7, 45 and 10), an eight-replicate PCMCI block bootstrap, an eight-replicate PCMCI+ orientation run on a strong collider and on a weak two-variable coupling (the latter with fractional undirected frequency), a five-replicate labelled-regime run in which one regime is skipped in one replicate, ten-replicate column-permute and phase-randomised false-positive checks at alpha 0.3 (one passing, one failing), a twelve-run synthetic-null band, six environment-holdout splits including empty discovery sets, and alpha, lag-window and CI-test grids. Frequencies and rates agree with the exact counts to 1e-14; the verdicts have a margin of at least 1e-9 from their boundaries. The discovery decisions on each perturbed series are not independently recomputed (the engines are reviewed elsewhere), so a defect that changes what an engine returns on a gapped series would pass here unless the labelled-regime window definition catches it; that no lag window mixes two blocks rests on the separator width of twice the maximum lag being the frame depth of the engines, which is read, not tested against a series built to straddle a junction. The Jaccard index of two empty link sets (undefined) is covered only by the module's own unit test, not by a wrapper run, since the design never produced two empty sets. The orientation conflict rate is zero in both designs, so the conflict branch is not exercised. The coverage of retention frequencies as a measure of structural reliability, the calibration of the false-positive bands for other designs, and panel or masked-data behaviour beyond the existing refusal tests are not measured. Since the original frozen comparison, the bound engines gained CI-resolution checks and changes to FDR families, collider orientation and LPCMCI evidence. Those engine changes can affect replicate results. The current central rerun of the stability tests, including the frozen tabulation reference, passes, but the tabulation reference does not independently validate the engines' decisions. The full-series moving-block refusal is checked by a module unit test, not by the frozen independent reference; no new reference campaign was run for this change. The cited papers were not retrieved. Scoped 2026-11-07 source re-review compared the bound PCMCI+ and LPCMCI files with 875f575bd and 73e7c5c6b respectively: frame admission remains before workspace mutation and the MCI adjacency and ordered result assembly preserve their prior behavior. PCMCI+/JPCMCI+ and LPCMCI focused unit tests passed. This check did not rerun the independent frozen stability reference or extend its engine-decision scope. Scoped 2026-11-07 source re-review compared J-PCMCI+ admission and dummy-CI preparation against the previously bound implementation: empty and overlapping variables, temporal options, memory/CI checks, logical dummy blocks and workspace preparation retain their ordering. Exact pre-pooling refusal and multivariate-dummy engineering tests passed; no independent reference or calibration artifact was regenerated. Scoped 2026-11-07 follow-up source re-review compared phase-score orientation against the preceding bound implementation: exogenous/system partition, system-only symmetrization, ordering and forced exogenous orientation are unchanged after thresholding. The exact rejected-context engineering test passed; no independent reference or calibration artifact was regenerated. Scoped 2026-11-07 follow-up source re-review compared ancestral conditioning-candidate extraction with the preceding bound module: shifted known parents, sorted deduplication, endpoint exclusions and removal of definite parents from the search pool retain their original order. The exact survivor-score engineering test passed; no independent reference or calibration artifact was regenerated."
 sources = ["crates/antecedent-validate/src/discovery_stability_reference_tests.rs", "crates/antecedent-validate/tests/oracle_data/discovery_stability_reference.py"]
 findings_resolved = ["A workspace reused from one replicate to the next replayed a validity mask cached for the previous replicate's lagged frame (same shape, different missing rows) in PCMCI+, J-PCMCI+ and LPCMCI frames; a replicate then lost links silently (a regime found none where a fresh workspace finds two), biasing every stability frequency built on PCMCI+-family replicates. The mask cache is now cleared where each frame is installed; failing-first test discovery_stability_reused_workspace_does_not_replay_validity_masks.", "SyntheticNullCalibration declared an alpha, reported it as the level used for discovery, and judged the empirical rate against it, while discovery ran at the level of the supplied PCMCI configuration. It now runs discovery at the declared alpha; failing-first test discovery_stability_synthetic_null_runs_discovery_at_the_declared_alpha.", "EnvironmentHoldout accepted a split whose estimation (holdout) environments included a discovery environment, so the holdout was not held out. It now refuses an overlapping split; failing-first test discovery_stability_environment_holdout_refuses_overlapping_environments.", "A full-series moving block has only one possible start and therefore reproduces the input on every replicate. Block-bootstrap, orientation and regime stability now refuse block_size equal to the series length; the module unit test checks all three refusals.", "In the original reference designs, layouts, link frequencies and order, the standard error, family sizes, verdicts and the holdout agreement match the exact reference."]
-record_sha256 = "c9ec3e3bf09ac4d0caf94aa86e4bc70d53c02fea00baa8ba0da0ed418139bb8e"
+record_sha256 = "b739953555f8c8e42a771ed879b17aa91d7fc8b0c6fa21e638f6728139ff6b46"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -61,37 +61,37 @@ sha256 = "f13f76515203d4f9bed944b9a7a04fadb3e76e015ceeb092462aea6abbc0696b"
 role = "implementation"
 path = "crates/antecedent-validate/src/stability/pcmci_grid.rs"
 items = ["fn default", "fn new", "fn report_from_counts", "fn run", "struct DiscoveryStabilityReport", "struct LinkStability"]
-sha256 = "14d164a06e779bfaec151aade35cfeff0f0fcf803b57ffdf270f26ce4c0f5537"
+sha256 = "9a8e0dd41204cbbf293f031a49629714abfc8e8a291d2a42ace97a39018d4eb9"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-validate/src/stability/orientation.rs"
 items = ["fn default", "fn lagged_var_lag0", "fn new", "fn orientation_findings", "fn run", "struct OrientationFindings", "struct OrientationStabilityReport", "struct UndirectedLinkStability"]
-sha256 = "97c03d44ddbf5f3ada97e19d6e87ab87ae3266261bcda36d8596908f993776a7"
+sha256 = "a3674318f47249516ba1330a765f41239369257ba142426c5d5e9f36814df136"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-validate/src/stability/regime.rs"
 items = ["fn new", "fn run", "struct RegimeStabilityReport"]
-sha256 = "00ce7ffb904fe4e9d8576a947a1d6da7ad6749538984b7612559c259e19714af"
+sha256 = "670b7185431060022e7ab5f178c3d36aa8224e216303dcf28dfddba5ce7ea2fa"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-validate/src/stability/false_positive.rs"
 items = ["enum NullTransform", "fn new", "fn run", "struct FalsePositiveCheckReport"]
-sha256 = "1ff3a05f329db6e26968e74da9e7e4eabd155db11dead144cf1360210486b9b9"
+sha256 = "af31ce72c97be98784c3de83a7f4784ea296ee9ff4b32af61c565c1b87607c40"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-validate/src/stability/null_calibration.rs"
 items = ["fn independent_noise_series", "fn new", "fn run", "struct NullCalibrationReport", "struct SyntheticNullCalibration"]
-sha256 = "78e2931392037c391a096a0010dd1c46ca55006a03ef39a20dddefa210e97504"
+sha256 = "e26525ccbc4919994fe2e9c0a5f648e52216f072ee537ad10093f4983d3c3419"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-validate/src/stability/env_holdout.rs"
 items = ["fn agreement", "fn new", "fn run", "fn subset_envs", "struct EnvironmentHoldout", "struct EnvironmentHoldoutReport"]
-sha256 = "5f43634f21a4cf04cd552dbf06110b23c42f65935c5eac30cac90f4ed2ecb2fb"
+sha256 = "7baec2b0124220992ab739d8d783475cc503a549c2278723d65f579882a58072"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -103,25 +103,25 @@ sha256 = "4ef8b7ca3945ae12a75154063bcb65b8ba3b30a62008592215a4caad6efcf64a"
 role = "implementation"
 path = "crates/antecedent-discovery/src/pcmci_plus.rs"
 items = ["fn contemp_mci_phase_inner", "fn declared_mci_family", "fn default", "fn is_contemp_node", "fn lagged_pc1_parents", "fn majority_is_collider", "fn majority_sep_counts", "fn new", "fn node_var_lag", "fn orient_fixed_directions", "fn orient_majority_colliders", "fn orient_majority_leg", "fn run", "fn run_on_frame", "struct MajorityVote", "struct PcmciPlus", "type AdjMap", "type ScoreMap", "fn admit_frame", "fn initial_mci_adjacency", "fn scored_surviving_mci_links"]
-sha256 = "67fc231f1b1e2a4f4793adf2476413fc0fc2ba577b899f838c3e7f6c18280a1c"
+sha256 = "6a75eda3694b29214a3bde9bda083be18cb3356053d3bfd735d8389f805a98d8"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/jpcmci_plus.rs"
 items = ["fn admit_inputs", "fn prepare_dummy_ci", "fn orient_phase_scores", "type PreparedDummyCi", "fn cpdag_from_jpcmci_links", "fn default", "fn directed_exogenous_links", "fn exogenous_parents_from_scored", "fn force_orient_exogenous", "fn logical_exogenous_ids", "fn new", "fn orient_exogenous_links", "fn remap_dummy_block_links", "fn replace_exogenous_parents", "fn run", "struct JpcmciPlus", "type JpcmciPlusDiscoveryResult"]
-sha256 = "63d80e29a265e8130be08a85405a92d668c2f52716d4dd100ed7a7f6a6624bc0"
+sha256 = "2efd4c427c2cf81d465a27dc734fdac2cd3fa9846b6a1476965b588d5367f0a9"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/lpcmci_phases.rs"
 items = ["module"]
-sha256 = "bd4bbd83e890deb6769068391011aaff81244354754c1f33f6d659b18cce1b0e"
+sha256 = "79dc2cea3d77b00f4452d83ca3dbee37f2ab390fce14c40d5b99eb534768ee1d"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-validate/src/discovery_stability_reference_tests.rs"
 items = ["const REGIME_MIN_LEN", "fn constraints", "fn ctx", "fn discovery_stability_environment_holdout_refuses_overlapping_environments", "fn discovery_stability_reused_workspace_does_not_replay_validity_masks", "fn discovery_stability_synthetic_null_runs_discovery_at_the_declared_alpha", "fn env_series", "fn env_setup", "fn explicit_regime_links", "fn gauss_stream", "fn ids", "fn link_key", "fn links_json", "fn pcmci", "fn regime_replicates", "fn regime_setup", "fn two_regime"]
-sha256 = "b4b9832841b93ff9a1ca84c0b190238040c79dd5f794d54ff6054dff26b7f980"
+sha256 = "7e792516e3da6dabc4faac9bbada6ef1baecab72e7e8d3bc5f0bd5af8739654c"
 
 [[method_review.artifacts]]
 role = "reference"

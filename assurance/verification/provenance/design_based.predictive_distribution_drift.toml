@@ -24,19 +24,19 @@ redistribution = "The reference script and frozen output are repository-authored
 limitations = "Sixty-five cases compare the distance to 1e-13 and the index to 1e-11 relative: identical and disjoint windows, ties at bin edges and at 0 and 1, tenth-edge decimals with ten bins, a single-case window against forty values, and sixty seeded random pairs with 1 to 60 values, 2 to 20 bins and shifted windows. Symmetry of both statistics under swapping the windows and invariance to case order are checked on every case. No significance level, power or detection-delay claim is examined (none is made), the pseudocount is not calibrated, and the reference script is not run in a locked environment: its output is frozen in the JSON file."
 sources = ["https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["The distance equals the exact rational supremum of the empirical-distribution-function gap on every case, including windows of unequal size and heavy ties.", "The index equals the 60-digit sum on every case; the pseudocount makes empty bins finite and the index is symmetric and non-negative.", "No product defect was found in this record."]
-record_sha256 = "84414a6662f73028fb94a7adbd331c6212e0e6bb520a92ec66db85a14f2c9a47"
+record_sha256 = "1147b6ba116ccceb908a92402fdfa070726eb270a209c7be07988005a37e6c50"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
 items = ["const DIAGNOSTIC_LABEL", "const MAX_BINS", "const PSI_PSEUDOCOUNT", "fn bin_of", "fn distribution_drift", "struct DistributionDrift"]
-sha256 = "64439fca1876b777ae31b40abd47eec90636731a6bce03c489590eda6920a698"
+sha256 = "358bd61f9ed37cae8d63d15a4bd6efee9d7a23458078e73c502c7a749ef4742f"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-validate/tests/distribution_drift_reference.rs"
 items = ["fn ks_distance_and_population_stability_index_equal_their_definitions", "fn reference", "fn swapping_the_windows_or_permuting_cases_changes_nothing_that_should_not_change", "fn window"]
-sha256 = "40a63743d195a8c7ce501534cb626e5174883d2788ed7eb5b96992ca7b19cfa3"
+sha256 = "5f8804dd33459849d02c413a849c6221e01a9901a7bb38ab72a3f1f9bd592041"
 
 [[method_review.artifacts]]
 role = "reference"

@@ -43,7 +43,7 @@ sha256 = "5ca03261b6bc36590a9782fe847bf193f7127ea89c7dea6e9705e7da5565afab"
 role = "assertion"
 path = "crates/antecedent-validate/tests/graph_refute_reference.rs"
 items = ["fn build", "fn close", "fn empty_adjustment_set_has_nothing_to_drop", "fn floats", "fn leave_one_out_equals_the_exact_reference", "fn original", "fn reference"]
-sha256 = "1cb590c35ed0e222174485ecdd9cd559f3db0dfa6fbda0e3f7bdb59a30296864"
+sha256 = "8b343bdf661c38209e6dc5af540748edf9834def2df5a86477839a9bc544521f"
 
 [[method_review.artifacts]]
 role = "reference"

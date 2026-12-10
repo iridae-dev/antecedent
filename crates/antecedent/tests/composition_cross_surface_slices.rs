@@ -1033,11 +1033,9 @@ fn a_tampered_reduced_summary_never_reads_as_a_different_summary() {
     // The summary is not the full ledger, in either direction.
     let downgrade = PeriodRefreshArtifactWire::consume(&bytes).unwrap_err();
     assert_eq!(downgrade.reason_code(), Some("invalid_argument"), "{downgrade}");
-    // The summary-only detail id is not a registered reason detail, so the typed accessor
-    // reads none; the refusal names it as the head of its message.
-    assert_eq!(downgrade.reason_detail(), None, "{downgrade}");
-    assert!(
-        downgrade.to_string().starts_with("reason=invalid_argument: period_refresh.summary_only:"),
+    assert_eq!(
+        downgrade.reason_detail(),
+        Some(antecedent_core::reason_details::period_refresh::SUMMARY_ONLY),
         "{downgrade}"
     );
 }

@@ -37,19 +37,19 @@ redistribution = "The reference script and frozen output are repository-authored
 limitations = "The Rogan and Gladen paper was not retrieved (nothing downloaded, no local copy); the check is of the code against the stated inversion and a hand derivation of the delta method. The comparison covers eight prevalence cases (counts of zero and all, a perfect test, a Youden index of 0.15, validation counts from 1 to 5000, rare events), four shared-rate and two per-arm risk differences, at 1e-12 relative in exact rationals. The delta-method variance is first order: it is not shown to approximate the sampling variance of the estimator, which degrades as the Youden index approaches zero, and no interval or coverage is claimed or measured. Differential correction assumes the two arms' validation samples are independent."
 sources = ["https://doi.org/10.1093/oxfordjournals.aje.a112510", "https://doi.org/10.1201/9781420010138", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["No defect found: the corrected values, the sampling and rate variance components, the shared-rate arm covariance (the rate part of the difference is RD^2 (Var(Se) + Var(Sp))/J^2, not a sum over arms), the per-arm sums and the unit-interval flag agree with the exact rational computation on every case.", "A two-category categorical correction reproduces the binary prevalence and its variance (corrected proportion to 1e-13, variance to 1e-12), tying the two routes together."]
-record_sha256 = "d5fbc3875067a724fbd2d14ee3268c97699217f5de6b9d92700375dfcac38095"
+record_sha256 = "bd3e90dadc311036c08edf5ed85a51d3ca365d7ad68b64bbc07d4f0a0c36800a"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/measurement_error.rs"
 items = ["enum MeasurementErrorError", "fn matvec"]
-sha256 = "ef1c3ef5c606e4adc0a5c92addedf455130e81d259fc3f00d7098fcc19394328"
+sha256 = "49fbae4658ab1efc81eaef5043b761159d779ddcc54a955410eca99f858cfbe6"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/measurement_error/classification.rs"
 items = ["fn category_outcome_means", "fn check_count", "fn column_counts", "fn congruence", "fn corrected_categories", "fn corrected_prevalence", "fn corrected_risk_difference_differential", "fn corrected_risk_difference_nondifferential", "fn from_validation_counts", "fn levels", "fn matrix", "fn new", "fn one_norm", "fn require_youden", "fn youden", "struct BinaryErrorRates", "struct ConfusionMatrix", "struct CorrectedCategorical", "struct CorrectedProportion", "struct CorrectedRiskDifference", "struct ObservedClassSummary", "struct TwoByTwoCounts"]
-sha256 = "caf7a5dc4c04f0705c127283e5d8a8e4c89de072bff2c6c829aebaeb9ec02a46"
+sha256 = "e175d31951e70fcc9af99945d9af63e2289f9ed16e50a1778053e236bfd4420a"
 
 [[method_review.artifacts]]
 role = "assertion"

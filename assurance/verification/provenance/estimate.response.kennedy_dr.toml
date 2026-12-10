@@ -59,7 +59,7 @@ sha256 = "ef3dc0f86341a2b7f3371174289ad9f5992c04400d5919d26fa651a97b57500b"
 role = "implementation"
 path = "crates/antecedent-estimate/src/response/nuisance.rs"
 items = ["module"]
-sha256 = "20fbcd5973b1c287519f98d9786ec268a1ed7f4432f7af4dfa61d8c27c057c18"
+sha256 = "c8fe52e2d9e84db4f1c8e652f1a8e6ba3b85318ec890bda49fd4eb376cf7480e"
 
 [[method_review.artifacts]]
 role = "implementation"

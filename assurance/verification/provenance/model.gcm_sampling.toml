@@ -47,13 +47,13 @@ record_sha256 = "cc0cf6ac3d6265838d6acd3f2477dae4a4dfd453982c045110c81d3efb3bc92
 role = "implementation"
 path = "crates/antecedent-model/src/do_sampler.rs"
 items = ["const DEFAULT_ROOT_MATCH_TOLERANCE", "fn confounded_ipw_weights", "fn default", "fn density", "fn estimate", "fn new", "fn sample", "fn silverman_bandwidth", "fn weighted_mean", "fn with_root_match_tolerance", "struct DoSampleResult", "struct KdeDoSampler", "struct McmcDoSampler", "struct WeightingDoSampler"]
-sha256 = "ae2e989c4b8bebd935d6783e7cfbb9156f33248576fc615117c6e3cc1c4b6d2e"
+sha256 = "e2429f6d79443ac83582d5a5c95441a093b2761402a5ad5e0b388a7a4e5e05c4"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-model/tests/gcm_sampling_reference.rs"
 items = ["fn confounded_weights_ess_and_mean_match_the_definition", "fn floats", "fn linear", "fn model", "fn near", "fn reference", "fn table", "fn the_kde_sampler_reports_the_silverman_bandwidth_of_its_own_draws", "fn the_kernel_density_matches_the_definition_including_the_bandwidth_floor", "fn the_metropolis_chain_has_the_kernel_density_of_its_pilot_as_stationary_law", "fn the_root_matching_window_selects_exactly_the_units_the_definition_selects", "fn the_silverman_bandwidth_reference_agrees_on_the_frozen_samples", "fn the_weighting_sampler_honours_cancellation_and_the_memory_limit"]
-sha256 = "db8226303daf1b2e066a7c10f614e43006a44be8aa87907d0eb958037a8bbfdd"
+sha256 = "29e7fe02ac236565af918d907d84b610973311bb063f5de8fd58f57def95a306"
 
 [[method_review.artifacts]]
 role = "reference"

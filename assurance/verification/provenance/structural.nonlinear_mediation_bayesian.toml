@@ -25,7 +25,7 @@ rationale = "Posterior means of the mediator and outcome coefficient vectors und
 no_independent_algorithm = "mediation_coefficient_posterior calls full_coefficient_posterior_mean on the mediator and outcome design summaries produced by the covered mediation estimator. No interval."
 covered_by = ["estimate.posterior_mean_kernel", "structural.nonlinear_mediation_estimate"]
 derivation = "Normal likelihood with plug-in variance sigma2 = rss / (n - p) and independent N(0, tau^2) priors on the non-intercept coefficients (intercept unpenalized) give posterior mean (X'X + (sigma2 / tau^2) D)^-1 X'y; checked against the exact penalized normal equations in posterior_mean_reference.rs and in the route's own test."
-record_sha256 = "1522c2a856674d423a541539766fec1f15ef96f6a2e2db2b05a2f8569ba34823"
+record_sha256 = "4a84c3126271643bc82eadc1813dad66622af12159f0a8dec3ebef266daf14ac"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -37,7 +37,7 @@ sha256 = "7188f334c43370b183abe5818c30aac6a80ad8ef120f56224ff2d86b5cb46d6c"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/posterior_mean_reference.rs"
 items = ["fn close", "fn dirichlet_means_equal_the_exact_pseudo_count_update_and_keep_structural_zeros", "fn fixture", "fn floats", "fn known_variance_and_covariance_entries_equal_the_exact_update", "fn normal", "fn normal_mean_and_score_contrast_equal_the_exact_conjugate_update", "fn num", "fn ridge_coefficient_posterior_equals_the_exact_penalized_normal_equations", "fn the_updates_have_the_prior_and_flat_limits_and_refuse_invalid_scales"]
-sha256 = "797f8cafc3029d0e15baeff295478c1e44048060c621667045881e97d823a09f"
+sha256 = "f8d81c85cc3b63de55eb17c4c94e45c5c53a4279a979e2c6d9b0110755241f7d"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

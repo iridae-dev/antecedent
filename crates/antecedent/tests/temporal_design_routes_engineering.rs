@@ -742,7 +742,7 @@ fn the_exported_artifact_carries_the_section_and_a_fresh_consumer_rejects_forger
         "forged-support",
     )
     .unwrap_err();
-    assert!(matches!(error, IoError::Convert(_)), "{error}");
+    assert_support_row_unmet(&error);
     let mut reversed = body.clone();
     let section = reversed.temporal_design.as_mut().unwrap();
     section.lower[0] = section.upper[0] + 1.0;
@@ -827,7 +827,7 @@ fn supported_two_arm_excursion_interval_round_trips_and_refuses_forgery() {
     // The section's own flag is never a statement: a body that sets it is refused.
     let mut flagged = body.clone();
     flagged.temporal_design.as_mut().unwrap().supported = true;
-    assert!(matches!(refused(&flagged), IoError::Convert(_)));
+    assert_support_row_unmet(&refused(&flagged));
     // A result may state less than its row grants; it then loads as an unsupported result.
     let mut unclaimed = body;
     unclaimed.diagnostics.retain(|diagnostic| diagnostic.code != DESIGN_ROW);

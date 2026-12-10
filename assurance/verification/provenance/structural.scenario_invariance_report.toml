@@ -41,7 +41,7 @@ kind = "wrapper"
 rationale = "A report over the checked classical transport derivation: it lists, per scenario, the selection targets, the factors the formula takes from the source population with their conditioning and regime, or the structural obstruction of a scenario that did not identify."
 no_independent_algorithm = "The invariances are read from the leaves and proof steps of the already verified derivation and are never re-decided or re-derived; the only graph computation is the descriptive set of selection targets inside a factor's bidirected district, and the scenario-set layer only pairs these reports with evaluated statuses and envelope extremes. No sum, solve, logarithm or sampling remains in either module."
 covered_by = ["identify.transport_sid"]
-record_sha256 = "99d18953a86691f5eb5d3e9add91461f4a39395856961000100b4c13fa9e4238"
+record_sha256 = "0fb6ebc9ea9c73860e07831a9d90b82f23bfbaa57b68f80eadc9ee98d3e17060"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -65,4 +65,4 @@ sha256 = "51c049107901ec54a181a2f6cdd0f2ae201a23d6779ba2584e1a290cc0f80d48"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/scenario_invariance_report.rs"
 items = ["const DIRECT", "const SOURCE", "const STANDARDIZED", "const TARGET", "const X", "const Y", "const Z", "fn assert_refused", "fn axis", "fn four", "fn invariances", "fn laws", "fn prepared", "fn regime", "fn run", "fn scenario", "fn scenario_invariance_a_report_for_another_set_is_refused", "fn scenario_invariance_each_envelope_extreme_lists_the_edges_selections_and_invariances_behind_it", "fn scenario_invariance_every_scenario_is_reported_and_an_unidentified_one_has_no_invariances", "fn scenario_invariance_the_report_is_independent_of_scenario_supply_order", "fn v", "fn y_given_do_x"]
-sha256 = "757959a8d874de2a18b494a09edc4cc0c404ba83d279ffa208f3abcfaf05ef44"
+sha256 = "1f5ef6ffc6d869b7385818c5b51243ead1f35f43a7823aa70e5cbca077ef352d"

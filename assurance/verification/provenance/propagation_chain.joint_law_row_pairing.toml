@@ -22,7 +22,7 @@ status = "justified_non_algorithm"
 kind = "contract"
 rationale = "Dependence decision for propagation inputs from ledger row overlap and alignment identities. Scoped re-review retained every bound definition across both source paths; the composed coordinate identity is unchanged."
 no_independent_algorithm = "Set-disjointness and identity checks over declared rows; no estimator."
-record_sha256 = "3b5ae2558efdf524ef13e615dcac91755547286047b7ef840a97b7e3834032aa"
+record_sha256 = "2711e8b7b20bb7c729c2bd0bd2f7035e1392321fe1fcb5632050b6694a1ce09a"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

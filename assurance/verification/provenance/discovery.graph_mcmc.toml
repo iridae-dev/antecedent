@@ -35,7 +35,7 @@ redistribution = "The reference script and new tests are repository-authored und
 limitations = "Exact-path agreement is shown on two three-variable data sets and two priors only. Order and structure MCMC kernels (proposal ratios, tempering, the topological-order count correction) are not independently re-derived; their evidence remains the 0.08-band exhaustive comparisons and the existing unit tests. Constrained priors (forbidden or required edges, parent caps) are not covered by the new reference. Calibration remains deferred. The signed-uniform score has its own dispatch path. The Gaussian BIC factors and normalization covered by this numerical review retain their definitions. Calibration of edge probabilities is assessed separately."
 sources = ["https://doi.org/10.1214/aos/1176344136", "assurance/verification/conformance/discovery/graph_mcmc_exact/reference_exact.py", "assurance/verification/conformance/discovery/graph_mcmc_exact/expected.json"]
 findings_resolved = ["No defect found in the exact normalisation, parent-set score decomposition, Bernoulli edge prior or acyclicity filter: the independent enumeration matches product marginals to better than 1e-9 for both priors.", "The fixture's only generator was an unretained external script; a standard-library generator that reproduces its marginals to 2.5e-14 is now retained, and the exact path is asserted against the fixture at rounding level rather than only through a sampler band.", "Recorded that the noise-variance parameter is omitted from the penalty count and why this does not change the posterior."]
-record_sha256 = "ce7f0aa944cd6a869923a21db5a71f11a3da43e3ae26aa7790e9375f848b9f8c"
+record_sha256 = "023838b0638ab4fa3375ed985b8e84a4900005684bc98da146964ca942bec6de"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -47,13 +47,13 @@ sha256 = "ea589171ef2063a5f95fe1a003a8d442cc76c4e32de9397aeb15fe0a1923382f"
 role = "implementation"
 path = "crates/antecedent-discovery/src/graph_score.rs"
 items = ["const GRAPH_SCORE_DATA_VERSION", "fn clone", "fn graph_score_cache_key", "fn new"]
-sha256 = "d845f04f6d17923e16183380169b183c85e4d8e3112402bdc098413fa7c72825"
+sha256 = "f46a9fdc6948f5b0fc129fd9d3bdde382d47ad140deca87128a1c5784dc36df2"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/exact_enumeration.rs"
 items = ["const MAX_ENUM_NODES", "fn default", "fn enumerate_unique_dags", "fn grow_dags", "fn new", "fn run", "fn sample_instead", "struct ExactDagPosterior"]
-sha256 = "966adeef0d176a178cf98c3fb7a55aa4cbb72139bed690543efb8239bd234ea8"
+sha256 = "90af887a9e03d80c3a15687c92027980e834dc552b93fd87baf1f99159be1f0f"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -65,12 +65,12 @@ sha256 = "7eb892baef2956dea84ce213b54fc288332a2fbecdfe75855e2507a70a0cf338"
 role = "assertion"
 path = "crates/antecedent-discovery/tests/graph_mcmc_oracle.rs"
 items = ["fn case_data", "fn exact_enumeration_matches_the_independent_stdlib_enumeration_to_rounding", "fn expected", "fn fixture", "fn max_error", "fn named_marginals"]
-sha256 = "306dfe12af534ea5ca4694c747a33e4f4ac0e44d0840693e6bceeff51fb6a662"
+sha256 = "390040be0e05ef6a35cd23a4d17c24db53ceda5667ea1cec8ac23162ab3e20e8"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "assurance/verification/conformance/discovery/graph_mcmc_exact/expected.json"
-sha256 = "161236e1acb8748bbbbf7bd2c0941ba8d180b10a8b7c7724c7c78c796c068c0a"
+sha256 = "f0f2f2a7a063819dcc737437cf24baa37684ae788bbd67e3459cac6a0b573e9b"
 
 [[method_review.artifacts]]
 role = "reference"

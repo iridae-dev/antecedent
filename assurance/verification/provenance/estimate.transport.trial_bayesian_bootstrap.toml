@@ -56,7 +56,7 @@ record_sha256 = "8b5b3ebb9cb98119eef6666f085d88ce399d67beaa4bf532e18665a04bc9694
 role = "implementation"
 path = "crates/antecedent-estimate/src/transport.rs"
 items = ["fn require_dahabreh_compatible_formula", "fn trial_to_target_bayesian_bootstrap", "fn trial_to_target_bayesian_bootstrap_blocks", "fn validate_trial_to_target_inputs"]
-sha256 = "8de6c6dddea15fc911405db4f7fe8efc43b03ab5aa3d72dbb22d933e5eb5e0ae"
+sha256 = "ffca867f6a7812a467f32bd9b94ec7b911b4e1cdcfccb46395c4c12520a78b86"
 
 [[method_review.artifacts]]
 role = "assertion"

@@ -42,13 +42,13 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Eight compared tables of 80 to 120 rows with three or four levels, one or two covariates and three to five folds, whose level-stratified fold plan for the recorded seed is part of the case and asserted equal to the product's: a floor that binds on fitted propensities down to 0.01, an outcome offset of 1e7, a covariate offset of 1e3 at scale 250, two covariates 1e-2 apart, and two covariates 1e-4 apart (correlation 1 - 5e-9). Level means and contrasts are asserted to 1e-6 and standard errors to 1e-5 relative. Not examined: the choice of the plan itself (crossfit_plan), separation handling by the ridge fallback of the GLM, a training fold with a sparse level (refused, tested only by the module's own tests), the pairwise-subpopulation target, cluster or weighted rows, and the 95% interval, whose publication depends on a coverage record. The reference script is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test."
 sources = ["https://doi.org/10.1093/biomet/87.3.706", "https://doi.org/10.1016/j.jeconom.2009.09.023", "https://doi.org/10.1111/ectj.12097", "https://mpmath.org/"]
 findings_resolved = ["No numerical defect: level means, every pairwise contrast and its standard error equal the 60-digit fixed-fold reference on every compared case, including a binding floor and a covariate offset of 1e3.", "An undeclared treatment level is refused rather than dropped, and a declared trim is refused rather than ignored, so neither declaration is silently unused.", "Recorded limit: the multinomial-logit IRLS does not converge on two covariates differing by 1e-4 and refuses with a non-convergence error, where the binary logistic of the cross-fitted AIPW score converges on a comparable design."]
-record_sha256 = "f0745903dccc1281ee26628f69e318c557350282fa5def4aa32d1d6e9f028cab"
+record_sha256 = "9fd37528bb774d8f66a85e8d9d5781d7d8f27a227eea898b00548deb6c4a750a"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/propensity/generalized.rs"
 items = ["const GENERALIZED_PROPENSITY_PROVENANCE", "enum MultiLevelPopulation", "enum MultiLevelTarget", "fn as_str", "fn crossfit_scores", "fn fit", "fn fit_category_probabilities", "fn fit_full_population", "fn fit_pairwise", "fn full_population", "fn index_of", "fn multinomial_probabilities", "fn new", "fn population", "fn with_folds", "fn with_overlap", "fn with_target", "struct CategoryTrainingRows", "struct LevelMean", "struct LevelRows", "struct MultiLevelAipw", "struct MultiLevelEstimate", "struct PreparedLevels"]
-sha256 = "632be73b9604718712e713eea987150e98b76f83e561e9b393ffaebed96893b9"
+sha256 = "17a97dacee10a24d898cac3f209434c8fa4b92d24b5b6369c0bc02cb1a66ddf3"
 
 [[method_review.artifacts]]
 role = "assertion"
