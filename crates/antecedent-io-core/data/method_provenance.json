@@ -19099,7 +19099,7 @@
    ],
    "digest": "ff22b5c1a20c51c015ba7f35794aa7ebd4768101f63f0f0dcfb44cb3b314f04e",
    "id": "structural.mechanism_revision_discovery_proposals",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {

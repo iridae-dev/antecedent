@@ -34,14 +34,14 @@ historical_exposure = "Historical author exposure cannot be independently establ
 redistribution = "No external reference script or fixture is bound: the comparison is the hand enumeration written in the repository-authored verification test (MIT OR Apache-2.0)."
 limitations = "The comparison is small fixtures with hand-enumerated proposal sets. Larger structures are covered by the order-independence and the pair-linear construction, not by an independent enumeration."
 sources = ["crates/antecedent/tests/mechanism_revision_discovery_verification.rs", "crates/antecedent-contract/src/mechanism_revision/proposal.rs"]
-findings_resolved = []
+findings_resolved = ["A defect was found and resolved: in propose_revisions the arm for a directed discovered edge with no live edge proposed an added parent even when the structure reported an orientation conflict, although the module contract says an orientation read under a conflict proposes nothing (only the arms that compare with a live edge honoured the flag). The arm now reports the pair as unresolved structure with the reason orientation_conflict and proposes nothing, covered by an inline test and by a facade verification test that also checks the typed refusal.", "The rest of the review found no defect: the endpoint-mark reading, the live-versus-discovered pair comparison, the class verdict with the live orientations of the other undirected edges as baseline, the equivalent-member grouping, the order-independent identity and the lineage-wide rule that an observation used in any role of an earlier step is refused as validation (with an uncomputable overlap refused) all match their definitions. The verification test now hand-counts the collider case exactly (three proposals, the reversal and the orientation of the new edge away from the collider are members and the collider is outside the class) and covers a removed parent."]
 record_sha256 = "ff22b5c1a20c51c015ba7f35794aa7ebd4768101f63f0f0dcfb44cb3b314f04e"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-contract/src/mechanism_revision/proposal.rs"
 items = ["module"]
-sha256 = "6db03bfccefa1cc7b3bb0772f49d9830a218f0577eadd8f45209cf25caabbf5a"
+sha256 = "88bb2ff51c29c172c49eab9887ea225e4972da42d50cbbd8cb15f6bfb1af8622"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -53,4 +53,4 @@ sha256 = "d50fd27ef2b4c62d45a0d256faad6b95a92fe01a03b78ce79283228170878e8a"
 role = "assertion"
 path = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 items = ["module"]
-sha256 = "3447d1534381cd20e6984dc9c59ea894a3e8c93dc1e797f6f519779dfc9e44e6"
+sha256 = "c3288ec82a501513ecae88804dd1047fa6b85dc517ebaa40cf28de36472b4046"
