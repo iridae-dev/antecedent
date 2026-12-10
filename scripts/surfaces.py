@@ -373,10 +373,32 @@ _FN_NAME = re.compile(r"\bfn\s+(\w+)")
 CALLER_HOPS = 4
 
 
+# A module constant aliasing a cell (`const STACKED_CELL: ProgramCell = ProgramCell::X;`), named
+# by that alias where the code publishes, possibly from a child module that imports it.
+_CELL_ALIAS = re.compile(
+    r"\bconst\s+([A-Z][A-Z0-9_]*)\s*:\s*[\w:]*\b(?:PlanRoute|ProgramCell)\s*=\s*[\w:]*\b(?:PlanRoute|ProgramCell)::(\w+)\s*;")
+_CELL_ALIASES: dict[str, set[str]] = {}
+
+
+def _load_cell_aliases(root: Path) -> None:
+    """Every cell alias of the production code, by alias name (one name may alias several
+    cells in different modules; each is a target the alias may name)."""
+    if _CELL_ALIASES:
+        return
+    for file in production_files(root):
+        for alias, cell in _CELL_ALIAS.findall(production_text(file)):
+            _CELL_ALIASES.setdefault(alias, set()).add(cell)
+
+
 def _named_targets(text: str, routes: dict, capabilities: set[str], constants: dict) -> set[str]:
     """The routes and capability units a source text names: a `PlanRoute`/`ProgramCell`
-    variant, a generated unit constant, or a `&str` constant spelling a route name."""
+    variant, a cell alias constant, a generated unit constant, or a `&str` constant spelling a
+    route name."""
     named = {name for name in _FAMILY_REFERENCE.findall(text) if name in routes}
+    if _CELL_ALIASES:
+        words = set(re.findall(r"\b[A-Z][A-Z0-9_]*\b", text))
+        named |= {cell for alias in words & _CELL_ALIASES.keys()
+                  for cell in _CELL_ALIASES[alias] if cell in routes}
     named |= {constants[name] for name in _UNIT_CONSTANT.findall(text) if constants.get(name) in capabilities}
     named |= {name for name in _ROUTE_NAME_CONST.findall(text) if name in routes}
     return named
@@ -518,6 +540,7 @@ def audited_entries(root: Path, manifest: dict, routes: dict, capabilities: set[
     returns no result type (only a refusal or nothing) is not an entry point."""
     import gate_compiled_path
 
+    _load_cell_aliases(root)
     snapshots = gate_compiled_path.Snapshots(root)
     study_types = {fn.owner.rsplit("::", 1)[-1] for fn in snapshots.fns
                    if fn.owner and STUDY_RESULT in _types(fn.ret)}
