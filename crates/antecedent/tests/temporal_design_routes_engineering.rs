@@ -1455,6 +1455,7 @@ fn assert_support_row_round_trips_and_refuses_forgery(label: &'static str, case:
             "forged-support",
         )
         .unwrap_err();
+        assert!(matches!(error, IoError::Refused { .. }), "{what}: {error}");
         assert_support_row_unmet(&error);
     }
     // A result may state less than its row grants; it then loads as an unsupported result.

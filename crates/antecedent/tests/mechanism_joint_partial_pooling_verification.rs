@@ -661,13 +661,15 @@ fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
         assert!(
             matches!(
                 &refused,
-                antecedent::analysis::design_ranking::DesignRankingError::InvalidRequest(_)
+                antecedent::analysis::design_ranking::DesignRankingError::SignalBeliefMismatch(_)
             ),
             "{refused:?}"
         );
         assert_eq!(
             refused.refusal().map(|refusal| refusal.detail),
-            Some(antecedent_core::reason_details::design_ranking::INVALID_REQUEST.to_owned())
+            Some(
+                antecedent_core::reason_details::design_ranking::SIGNAL_BELIEF_MISMATCH.to_owned()
+            )
         );
         evsi.push(row.evsi);
     }
