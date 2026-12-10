@@ -25,11 +25,11 @@ recorded_at = "2026-12-10T16:32:24+00:00"
 [[record]]
 surface = "boundary:antecedent"
 evidence = "fuzz"
-fingerprint = "231c925c4792402d9a297624189d616a4b838176e3f3715ad99247a5ca814fd1"
+fingerprint = "c60710634d2687c054436ddf88e75219ffcd972e759c843ec8b90799aa332ba5"
 outcome = "e595218b3ee042f9f4bb93c23083ceabbad56db90e4261abe680b2cc8c816b5a"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_facade_a\", \"boundaries_facade_b\", \"boundaries_modules\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"estimator_inputs\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"mechanism_revision\", \"model_gcm_entries\", \"raw_numeric_entries\", \"retained_entries\", \"study_inputs\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\", \"validate_entries\"]}"
-commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
-recorded_at = "2026-12-10T16:04:31+00:00"
+commit = "395532f65825df086e9f08481710d4d7b022eced"
+recorded_at = "2026-12-10T20:47:09+00:00"
 
 [[record]]
 surface = "boundary:antecedent-contract"
@@ -43,11 +43,11 @@ recorded_at = "2026-12-10T16:55:06+00:00"
 [[record]]
 surface = "boundary:antecedent-contract"
 evidence = "fuzz"
-fingerprint = "62ee11933c1022b9911a32484a2cfd341de16a560be070a3d92069df65647902"
+fingerprint = "dff5eef5f635e763f60049263e00e67287b5fe30f2e0714c3e272a441c393ee1"
 outcome = "e21c38b53729ffdb8093ae192d6fedf25f4d861352794fb27a2c07178cd7d984"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_facade_a\", \"boundaries_kernel\", \"dag_ops\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"mechanism_revision\", \"model_gcm_entries\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\"]}"
-commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
-recorded_at = "2026-12-10T16:04:31+00:00"
+commit = "395532f65825df086e9f08481710d4d7b022eced"
+recorded_at = "2026-12-10T20:47:09+00:00"
 
 [[record]]
 surface = "boundary:antecedent-core"
@@ -2415,6 +2415,15 @@ commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
 
 [[record]]
+surface = "entry:MechanismJointPartialPooling"
+evidence = "fuzz"
+fingerprint = "f2b51b17aa26c0186b1b65425a7a71f83744d8c1e9494cbb2bb6e1ea12d9e9cd"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "395532f65825df086e9f08481710d4d7b022eced"
+recorded_at = "2026-12-10T20:47:09+00:00"
+
+[[record]]
 surface = "entry:MechanismJointPartialPooling+4~ba16ac8116"
 evidence = "adversarial"
 fingerprint = "4632e467ca0ccb80c2cf2251d730e453263d1295e6fc5be97ba14ccdc7575d90"
@@ -2426,11 +2435,29 @@ recorded_at = "2026-12-10T19:33:52+00:00"
 [[record]]
 surface = "entry:MechanismJointPartialPooling+4~ba16ac8116"
 evidence = "fuzz"
-fingerprint = "8098d25347db2447d831802152b922f2d2d58128a5e376d14a50b85a15fbd427"
+fingerprint = "69c0aa51e116fe317780d18e340f9b66afd636bbef861a62452bab3a2c75cab7"
 outcome = "e34c12d610bcfdde5998ffe1d6449d4849c4e31892bc3a1f67a92228bef0a70f"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\", \"mechanism_revision\"]}"
-commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
-recorded_at = "2026-12-10T16:04:31+00:00"
+commit = "395532f65825df086e9f08481710d4d7b022eced"
+recorded_at = "2026-12-10T20:47:09+00:00"
+
+[[record]]
+surface = "entry:MechanismRevisionDiscoveryProposals"
+evidence = "fuzz"
+fingerprint = "dab4a961a1b59690becde584d20600920f177daf42779d10b2a232f797729b22"
+outcome = "02468f12e312dc757d78d8587f85e92f084fcc4dca5c31cbc2965c850446bde4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"mechanism_revision\"]}"
+commit = "395532f65825df086e9f08481710d4d7b022eced"
+recorded_at = "2026-12-10T20:47:09+00:00"
+
+[[record]]
+surface = "entry:MechanismRevisionStackedComposition"
+evidence = "fuzz"
+fingerprint = "e7b302f007ff95f459327a2a2aecb41a16275624e0b5681ff73acb077fc07c2c"
+outcome = "02468f12e312dc757d78d8587f85e92f084fcc4dca5c31cbc2965c850446bde4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"mechanism_revision\"]}"
+commit = "395532f65825df086e9f08481710d4d7b022eced"
+recorded_at = "2026-12-10T20:47:09+00:00"
 
 [[record]]
 surface = "entry:MixedSourceIdentification"
