@@ -61,6 +61,7 @@ TRACE_OUTPUTS: frozenset[str] = frozenset({
     GRAPHLESS_DOC,
     MEASUREMENT_STANDING,
     COVERAGE_SNAPSHOT,
+    "crates/antecedent-io-core/data/surface_standing.rs",  # SURFACE_STANDING, declared below
 })
 
 # Written by `generate_support_matrix_docs.py` from `contract/` alone: a trace never changes
