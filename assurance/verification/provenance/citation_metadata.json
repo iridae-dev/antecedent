@@ -2803,6 +2803,18 @@
     "url": "https://api.crossref.org/works/10.1214/aos/1176345338",
     "year": 1981
   },
+  "10.1214/aos/1176346785": {
+    "authors": [
+      "Donald B. Rubin"
+    ],
+    "doi": "10.1214/aos/1176346785",
+    "response_sha256": "574e0734b8f873d6a6736e5ab4e56fc0b12e2346a16ba332b2ea45069fddee3d",
+    "titles": [
+      "Bayesianly Justifiable and Relevant Frequency Calculations for the Applied Statistician"
+    ],
+    "url": "https://api.crossref.org/works/10.1214/aos/1176346785",
+    "year": 1984
+  },
   "10.1214/aos/1176347265": {
     "authors": [
       "Hans R. Kunsch"

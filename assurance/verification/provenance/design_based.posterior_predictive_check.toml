@@ -1,0 +1,58 @@
+feature_id = "design_based.posterior_predictive_check"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Bayesianly Justifiable and Relevant Frequency Calculations for the Applied Statistician", citation_note = "Previously recorded title and bibliographic detail: Bayesianly Justifiable and Relevant Frequency Calculations for the Applied Statistician (Rubin, Ann. Statist. 12(4), 1984)", doi = "10.1214/aos/1176346785", sections = ["the posterior predictive distribution of replicated data and the posterior predictive tail probability of a test quantity"] },
+ { title = "Posterior Predictive Assessment of Model Fitness via Realized Discrepancies", citation_note = "Previously recorded title and bibliographic detail: Posterior Predictive Assessment of Model Fitness via Realized Discrepancies (Gelman, Meng and Stern, Statistica Sinica 6(4), 1996); no DOI recorded", sections = ["discrepancies that depend on the parameters, compared at each posterior draw between the observed and the replicated data"] },
+]
+implementation_deviations = [
+  "The summary statistics of the location and dispersion axes are the mean and the cross-row standard deviation of the replicated outcome vector, compared with the observed outcome's own mean and standard deviation; the residual axes (skewness, excess kurtosis, curvature against the fitted mean, variance trend) are realized discrepancies of Pearson residuals evaluated at each posterior draw, observed against replicate, and the verdict uses one omnibus upper-tail p-value of the largest standardized departure of the four.",
+  "The Monte Carlo tail probabilities use the (1 + count) / (1 + n) form with ties counted in both tails, so a tail is never zero; the two-sided p-value of an axis is twice the smaller tail capped at 1. No uniformity or calibration of the p-value is claimed.",
+  "For the Gaussian family the replicate residual variance at draw d is sigma2_d = SSR(beta_d) / chi2_{n+p}, the conditional posterior under a diffuse conjugate prior, because the residual-variance column is not retained on effect posteriors; the prior's finite contribution to that conditional is omitted.",
+  "At most n_sims posterior draws are used, spread evenly over the stored draws (draw k of n is stored draw floor(k * total / n)) so chain-concatenated draws are not truncated to the start of the first chain; negative binomial replicates use the Poisson draw, and the residual axes are not computed for that family or for fewer than eight rows.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/predictive_check_verification.rs", "crates/antecedent-validate/src/bayesian_checks/tests.rs"]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "PosteriorPredictiveCheck::check_with_context_kernel and its replicate construction in crates/antecedent-validate/src/bayesian_checks/predictive.rs, with the summaries of calibration.rs it publishes through: for each of up to n_sims stored posterior draws (evenly strided over the store) the fitted means g^-1(X beta_d), the residual scale (sigma2_d = SSR / chi2_{n+p} for a Gaussian outcome) and the family's observation noise (Gaussian, Bernoulli, Poisson); the per-draw mean and cross-row standard deviation of the replicate against the observed outcome's mean and standard deviation, with lower and upper Monte Carlo tails (1 + count) / (1 + n), ties within 1e-12 of the largest summary counted in both, and the two-sided p-value as twice the smaller tail capped at 1; and the four realized residual discrepancies (Pearson-residual skewness, excess kurtosis, correlation with the squared centred fitted mean, and correlation of the squared residuals with the fitted mean) evaluated at the same draw for the observed outcome and for the replicate, each with its own tails and the omnibus (1 + count) / (1 + n) p-value of the largest standardized departure. The refusals reviewed are a posterior with no draws, a missing coefficient column and a draw count beyond the context budget. Not a review of the posterior sampler, of the temporal lag-1 discrepancy, of the replicate scoring surface, or of any decision made from the p-values."
+assumptions = ["Replicates are draws y_rep ~ p(y | beta_d, sigma2_d) at stored posterior draws, so the check compares the observed outcome with the posterior predictive law of the fitted model; the posterior draws are taken as given and are not themselves verified here.", "A tail of a summary is the proportion of replicate summaries at or beyond the observed summary, (1 + count) / (1 + n), with ties within 1e-12 of the largest absolute summary counted in both tails; the two-sided p-value is min(1, 2 min(lower, upper)).", "A realized discrepancy is compared between the observed and the replicated data at the same parameter draw (Gelman, Meng and Stern), the statistics are scale-free on Pearson residuals so the Gaussian residual scale cancels, and the omnibus p-value counts draws whose replicate departure is at least the observed departure."]
+historical_exposure = "Historical author exposure cannot be independently established. This review read the product source named in its scope and compared its published values with a PyMC and ArviZ reference written from the stated replicate laws; no upstream implementation or test source was consulted or copied."
+redistribution = "The reference script, its lock file and frozen output and the test are repository-authored under MIT OR Apache-2.0; PyMC, ArviZ and SciPy are not product dependencies. The cited primary sources are linked, not redistributed."
+limitations = "The primary sources were not re-read in this review (nothing downloaded, no local copy), so the statements of the posterior predictive check and of realized discrepancies rest on the record and the code comments. A posterior predictive p-value is not uniform under the model: the data are used twice, once to fit and once to check, so the p-values are conservative and a value near one half is weak evidence of fit; the mean axis of a regression with an intercept and the Gaussian dispersion axis are close to ancillary by construction, and the residual axes carry the power against misspecification. The reference is one 20-row linear data set with the default conjugate prior sampled by NUTS in four chains; it covers the replicate mean and cross-row standard deviation laws and their raw tails, and the finite-sample (1 + count) / (1 + n) convention, the two-sided doubling capped at 1 and the omnibus rule are asserted from the stated rule, not from PyMC or ArviZ, which publish none of them; the residual-shape and serial axes are not compared with an external reference, and tolerances are six Monte Carlo standard errors of the 200-replicate summary. No claim of calibration or coverage is made: the check is a Monte Carlo comparison of summaries against the fitted model, its p-values are descriptive, and a small p-value shows a misfit of the summary, not which assumption is wrong."
+sources = ["https://doi.org/10.1214/aos/1176346785", "https://www3.stat.sinica.edu.tw/statistica/j6n4/j6n41/j6n41.htm"]
+findings_resolved = ["The observed outcome mean and standard deviation, the replicate mean and cross-row standard deviation laws under the library's conditional replicate y ~ N(X beta, SSR(beta) / chi2_{n+p}), their lower and upper tails and the two-sided p-values agree with the pinned PyMC and ArviZ reference within six Monte Carlo standard errors, and the published tail convention and two-sided doubling are asserted from the stated rule."]
+record_sha256 = "b7a54c1946dbccb06ca49f1f5dc587fcd235cec3e3cca0d2247a883806d17a4a"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
+items = ["impl PosteriorPredictiveCheck", "fn conditional_residual_sd", "fn strided_draw_index", "fn fitted_means", "fn add_observation_noise", "fn sample_poisson", "fn pearson_scale", "fn correlation", "fn residual_statistics", "impl ResidualTracker"]
+sha256 = "eb9184cbb84a48cd7c4adcb4a21f37f205f6298a7384a2787af7ef16b638a357"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-validate/src/bayesian_checks/calibration.rs"
+items = ["fn summarize_check", "fn push_mean_and_dispersion", "fn summarize_predictive_check"]
+sha256 = "360606af4bca9a75996a0f96f4f454f7cbafc45a9c701d3c2bcd35091a6c8d90"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/predictive_check_verification.rs"
+items = ["fn the_posterior_predictive_check_scores_the_observed_outcome_against_the_fitted_replicates", "fn oracle", "fn number", "fn count", "fn column", "fn close", "fn against", "fn against_tail", "fn checks", "fn only", "fn two_sided"]
+sha256 = "c597a37b129880d0d5dfcad221cac28910c1c2d86d0496fa2aed4485a601f752"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/bayesian/predictive_checks/reference.py"
+sha256 = "abf9efd01a4d42e64312d4215592a37b2a23415a13b5ef3d700d5b4e03f3e686"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/bayesian/predictive_checks/expected.json"
+sha256 = "e94c9e1185d401a72afd3fe467661762ff642d3f4f29055c8b8e219e2cf0e0b3"

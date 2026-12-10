@@ -1,0 +1,57 @@
+feature_id = "design_based.prior_predictive_check"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Sampling and Bayes' Inference in Scientific Modelling and Robustness", citation_note = "Previously recorded title and bibliographic detail: Sampling and Bayes' Inference in Scientific Modelling and Robustness (Box, J. R. Stat. Soc. A 143(4), 1980)", doi = "10.2307/2982063", sections = ["the prior predictive distribution of the data as the reference for checking a model before the data update it"] },
+]
+implementation_deviations = [
+  "The discrepancy statistics are two summaries of the replicated outcome vector, its mean over the design rows (location) and its sample standard deviation across rows (dispersion), not a test quantity chosen by the caller; each replicate is compared with the observed outcome's own mean and standard deviation.",
+  "The Monte Carlo tail probabilities use the (1 + count) / (1 + n) form with ties counted in both tails, so a tail is never zero; the two-sided p-value is twice the smaller tail capped at 1. No uniformity or calibration of the p-value is claimed.",
+  "A Gaussian outcome draws the coefficients from the conjugate prior the estimator fits with, beta | sigma2 ~ N(m, sigma2 V0), with sigma2 fixed when known and one inverse-gamma draw per simulation otherwise; a non-Gaussian family draws the independent Gaussian prior with the stated variance. A residual prior without a finite mean (inverse-gamma shape at most 1) gives mean-only replicates, and the dispersion upper tail is then reported as 1.",
+  "Negative binomial replicates use the Poisson draw because the dispersion parameter is not carried, a lower bound on their spread.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/predictive_check_verification.rs", "crates/antecedent-validate/src/bayesian_checks/tests.rs"]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "PriorPredictiveCheck::check_with_prior_kernel in crates/antecedent-validate/src/bayesian_checks/predictive.rs and the summaries of calibration.rs it publishes through: n_sims simulations, each drawing the residual scale (known, or one inverse-gamma draw), the coefficient vector from the stated Gaussian coefficient prior (conjugate beta | sigma2 form for a Gaussian outcome, optionally with the prior's correlation), the fitted means g^-1(X beta) and, unless the residual prior has no finite mean, the family's observation noise (Gaussian, Bernoulli, Poisson); the per-simulation mean and cross-row standard deviation of the replicate; the observed outcome mean and standard deviation; the lower and upper Monte Carlo tails (1 + count) / (1 + n) with ties within 1e-12 of the largest summary counted in both, the two-sided p-value as twice the smaller tail capped at 1, and the mean-only rule for the dispersion upper tail; and the refusals (an empty design, a prior without Gaussian coefficients, a coefficient dimension mismatch, an invalid residual variance specification, a simulation count beyond the context budget). Not a review of the posterior predictive check, of the prior composition that supplies the prior, or of any decision made from the p-values."
+assumptions = ["The replicates are draws from the prior predictive law of the stated prior and observation family, so under that law the observed outcome is exchangeable with a replicate and the two tails of a summary are each at least 1 / (n + 1).", "A tail of a summary is the proportion of replicate summaries at or beyond the observed summary, (1 + count) / (1 + n), with a summary within 1e-12 of the largest absolute summary of the observed value counted as a tie in both tails; the two-sided p-value is min(1, 2 min(lower, upper)).", "A residual-variance prior without a finite mean gives fitted-mean replicates without noise; unbounded noise reaches any larger spread, so the dispersion upper tail is reported as 1 and only the lower tail carries information."]
+historical_exposure = "Historical author exposure cannot be independently established. This review read the product source named in its scope and compared its published values with a PyMC and ArviZ reference written from the stated replicate laws; no upstream implementation or test source was consulted or copied."
+redistribution = "The reference script, its lock file and frozen output and the test are repository-authored under MIT OR Apache-2.0; PyMC, ArviZ and SciPy are not product dependencies. The cited primary source is linked, not redistributed."
+limitations = "The primary source was not re-read in this review (nothing downloaded, no local copy), so the statement of the prior predictive check rests on the record and the code comments. The reference is one 20-row linear data set with a tight explicit coefficient prior and a mean-only replicate; it covers the replicate mean and cross-row standard deviation laws and their raw tails, and the finite-sample (1 + count) / (1 + n) convention, the two-sided doubling capped at 1 and the mean-only dispersion rule are asserted from the stated rule, not from PyMC or ArviZ, which publish none of them; tolerances are six Monte Carlo standard errors of the 200-replicate summary. No Gaussian-noise, Bernoulli, Poisson or correlated-prior replicate is compared with the reference. No claim of calibration or coverage is made: the check is a Monte Carlo comparison of two summaries against the stated prior, its p-values are descriptive, and a small p-value shows a conflict between the prior and the observed summary, not which assumption is wrong."
+sources = ["https://doi.org/10.2307/2982063"]
+findings_resolved = ["The observed outcome mean and standard deviation, the replicate mean and cross-row standard deviation laws, their lower and upper tails, the two-sided p-value of the location axis and the one-sided dispersion rule of a mean-only replicate agree with the pinned PyMC and ArviZ reference within six Monte Carlo standard errors, and the published tail convention and two-sided doubling are asserted bit for bit from the stated rule."]
+record_sha256 = "31ad6b47447f4d62768f3fa32a33a03057b691ad27af17e517d689490adbd55f"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
+items = ["impl PriorPredictiveCheck", "fn fitted_means", "fn add_observation_noise", "fn sample_poisson", "enum PriorResidual"]
+sha256 = "b823d2e82518d0bc4f9a1ba4cee227bf542db88fe22cebf6bd242c54558d1024"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-validate/src/bayesian_checks/calibration.rs"
+items = ["fn summarize_check", "fn push_mean_and_dispersion", "fn summarize_predictive_check"]
+sha256 = "360606af4bca9a75996a0f96f4f454f7cbafc45a9c701d3c2bcd35091a6c8d90"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/predictive_check_verification.rs"
+items = ["fn the_prior_predictive_check_scores_the_observed_outcome_against_the_stated_prior_law", "fn oracle", "fn number", "fn count", "fn column", "fn close", "fn against", "fn against_tail", "fn checks", "fn only", "fn two_sided"]
+sha256 = "1229b67ac82c92c2e4640117863b97bf828cdd22742a8960643c43f24b90651f"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/bayesian/predictive_checks/reference.py"
+sha256 = "abf9efd01a4d42e64312d4215592a37b2a23415a13b5ef3d700d5b4e03f3e686"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/bayesian/predictive_checks/expected.json"
+sha256 = "e94c9e1185d401a72afd3fe467661762ff642d3f4f29055c8b8e219e2cf0e0b3"
