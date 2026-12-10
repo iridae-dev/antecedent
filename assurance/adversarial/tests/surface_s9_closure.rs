@@ -856,9 +856,11 @@ fn s9_select_claim_refuses_an_identification_with_no_estimand_and_selects_the_li
         antecedent_core::AssumptionSet::new(),
         antecedent_identify::IdentificationPerformanceRecord::default(),
     );
-    let refused =
-        antecedent::strategy_table::select_claim(failed, antecedent::EstimatorId::GeneralId)
-            .expect_err("an identification with no estimand selects no claim");
+    let refused = antecedent::strategy_table::select_claim(
+        failed,
+        antecedent::EstimatorId::LinearAdjustmentAte,
+    )
+    .expect_err("an identification with no estimand selects no claim");
     assert!(format!("{refused:?}").contains("no estimand"), "{refused:?}");
 
     let mut graph = antecedent_graph::Admg::with_variables(2);
@@ -874,9 +876,11 @@ fn s9_select_claim_refuses_an_identification_with_no_estimand_and_selects_the_li
         .identify_ate(&prepared, &query, &mut workspace)
         .expect("a single directed edge is identified");
     assert_eq!(identified.estimands.len(), 1);
-    let (claim, estimand) =
-        antecedent::strategy_table::select_claim(identified, antecedent::EstimatorId::GeneralId)
-            .expect("the listed estimand is selected");
+    let (claim, estimand) = antecedent::strategy_table::select_claim(
+        identified,
+        antecedent::EstimatorId::LinearAdjustmentAte,
+    )
+    .expect("the listed estimand is selected");
     assert_eq!(claim.estimands.len(), 1);
     drop(estimand);
 }
@@ -1048,6 +1052,10 @@ fn s9_a_bridged_draws_interval_refuses_a_level_outside_the_unit_interval_and_an_
         slope_variance: 0.04,
         intercept_slope_covariance: -0.005,
     });
+    uncertain.source_dependence =
+        Some(antecedent_contract::bridge::SourceMappingDependence::Independent {
+            evidence: "the calibration fit and the draws share no sample".into(),
+        });
     let refused = bridged_draws(uncertain)
         .bridged_interval(0.95)
         .expect_err("uncertain coefficients are outside the measured scope");
@@ -1057,6 +1065,12 @@ fn s9_a_bridged_draws_interval_refuses_a_level_outside_the_unit_interval_and_an_
     );
 
     let mut covaried = draw_contract();
+    covaried.mapping_uncertainty = Some(antecedent_contract::bridge::MappingUncertainty {
+        id: "calibration-fit".into(),
+        intercept_variance: 0.01,
+        slope_variance: 0.04,
+        intercept_slope_covariance: -0.005,
+    });
     covaried.source_dependence =
         Some(antecedent_contract::bridge::SourceMappingDependence::SlopeCovariance {
             covariance: 0.02,
