@@ -15,7 +15,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use antecedent::analysis::EvidenceSearch;
-use antecedent::analysis::PreparedScientificBridge;
 use antecedent::analysis::api::transport_trial_to_weighted_target;
 use antecedent::analysis::claim_decision_programs::SuppliedClaimSet;
 use antecedent::analysis::compiled_discovered_temporal_transport::{
@@ -35,6 +34,8 @@ use antecedent::analysis::kernel_programs::external_feedback::CompiledExternalFe
 use antecedent::analysis::kernel_programs::learned_joint_transport::{
     CompiledJointBayesianTransport, CompiledLearnedJointTransport,
 };
+use antecedent::analysis::scientific_bridge::PreparedScientificBridgeDistribution;
+use antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting;
 use antecedent::analysis::temporal_counterfactual::{PopulationRole, RegimeFactorKey};
 use antecedent::analysis::tradeoff_decision_programs::{
     CompiledTradeoffCertifiedStructuralDecision, CompiledTradeoffStructuralDecision,
@@ -54,6 +55,9 @@ use antecedent::analysis::typed_transported_mechanism::{
     compile_typed_mechanism_transport, fit_typed_mechanism, refit_typed_mechanism_in_target,
     transport_typed_mechanisms, verify_typed_transport,
 };
+use antecedent::analysis::{
+    MeasurementAnalysisBinding, PreparedScientificBridge, ScientificBridgeDistributionResult,
+};
 use antecedent::estimate::external_learner::{
     DesignView, FittedPredictor, LearnError, LearnerCapabilities, LearnerFactory,
     LearnerProvenance, PredictionTask, TargetView, cross_fit_aipw_with_factories,
@@ -70,13 +74,14 @@ use antecedent::{
 };
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
-    BridgeScope, BridgeSource, QuantityClass, SourceMappingDependence, TrialEffectPair,
-    TrialLevelValidation, ValueKind,
+    BridgeScope, BridgeSource, MappingUncertainty, QuantityClass, SourceMappingDependence,
+    TrialEffectPair, TrialLevelValidation, ValueKind,
 };
 use antecedent_contract::{
     ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
     ScientificQuantity, SlotAvailability,
 };
+use antecedent_core::measurement_model::{MeasurementModel, RepresentationVersion};
 use antecedent_core::{
     AverageEffectQuery, CausalSchemaBuilder, ContinuousDomain, ContractIdentities,
     DistributionAvailability, EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext,
@@ -121,6 +126,7 @@ use antecedent_identify::{
     ClassicalTransportQuery, MissingEvidenceCertificate, PopulationFactor, TransportCertificate,
     TransportFormula, TransportIdentification,
 };
+use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::external_cyclic_artifact::ExternalCyclicRequest;
 use antecedent_io::joint_bayesian_transport_artifact::JointBayesianArtifactWire;
 use antecedent_io::learned_joint_transport_artifact::LearnedJointArtifactWire;
@@ -1715,10 +1721,123 @@ fn bridge_derivation(r: &mut Reader, contract: &BridgeContract) {
     let _ = bridge.derive_with_standard_error(&source, standard_error);
 }
 
+/// The measurement-prevalence bridge producer on bytes that are no retained measurement artifact:
+/// a retained identity that is not the bytes' own, bytes that are not a measurement model and an
+/// empty model set are each a refusal; nothing is derived.
+fn bridge_measurement(r: &mut Reader, contract: &BridgeContract) {
+    let Ok(bridge) = PreparedScientificBridge::prepare(contract.clone()) else {
+        return;
+    };
+    let length = r.0.len().min(64);
+    let bytes = r.0[..length].to_vec();
+    let retained = if r.flag() {
+        RetainedArtifactIdentity::of_bytes(&bytes)
+    } else {
+        RetainedArtifactIdentity::of_bytes(b"foreign")
+    };
+    let binding = MeasurementAnalysisBinding::for_construct(
+        &contract.source.quantity,
+        None,
+        RepresentationVersion {
+            coordinate_system_id: "sensor".into(),
+            version: u32::from(r.byte()),
+        },
+    );
+    let models: &[MeasurementModel] = &[];
+    let expected = format!("{:064x}", r.seed());
+    let _ = derive_measurement_bridge_expecting(
+        &bridge, &bytes, &retained, &expected, models, None, &binding, &expected,
+    );
+}
+
+/// The interval of a bridge of posterior draws at a byte-derived level, over a draw table with
+/// byte-derived values and a mapping that is exact or carries uncertain coefficients or a declared
+/// slope covariance: a level outside (0, 1), a mapping outside the measured scope and a table
+/// that is no valid distribution are typed refusals.
+fn bridge_distribution_interval(r: &mut Reader) {
+    let mut contract = bridge_experiment(r).contract;
+    contract.source_value = ValueKind::Posterior;
+    contract.target_value = ValueKind::Posterior;
+    contract.mapping = BridgeMapping::Affine { intercept: 0.5, slope: 4.0 * r.unit() - 2.0 };
+    contract.source_dependence = None;
+    contract.mapping_uncertainty = None;
+    match r.byte() % 3 {
+        0 => {}
+        1 => {
+            contract.mapping_uncertainty = Some(MappingUncertainty {
+                id: "calibration-fit".into(),
+                intercept_variance: 0.01,
+                slope_variance: 0.04,
+                intercept_slope_covariance: -0.005,
+            });
+        }
+        _ => {
+            contract.source_dependence = Some(SourceMappingDependence::SlopeCovariance {
+                covariance: 0.1 * r.unit(),
+                evidence: "shared-sample".into(),
+            });
+        }
+    }
+    let rows = 8 + r.count(56);
+    let columns =
+        [bridge_quantity("trial:biomarker", "mmol_per_l"), bridge_quantity("trial:cost", "usd")];
+    let Ok(identity) = DistributionIdentity::new(
+        DistributionMeaningWire::CausalFunctionalPosterior,
+        &columns,
+        DrawAlignment::Joint,
+        DistributionProvenance {
+            source_id: "study-1".into(),
+            provider_id: "posterior.provider".into(),
+            rng_id: "seed:11".into(),
+            snapshot_id: "snapshot-1".into(),
+            causal_contract_id: "contract-1".into(),
+        },
+    ) else {
+        return;
+    };
+    let draws: Vec<f64> = (0..rows * 2).map(|_| 4.0 * r.unit() - 1.0).collect();
+    let Ok(table) = DistributionArtifact::new(
+        DistributionMetadata {
+            version: 1,
+            identity,
+            axes: ["draw".into(), "quantity".into()],
+            shape: [rows, 2],
+            weights: None,
+            supported: None,
+            calibration: DistributionCalibration::NotMeasured,
+            trust: DistributionTrust::Unverified,
+            legacy_posterior: None,
+            legacy_bindings: None,
+        },
+        draws,
+    ) else {
+        return;
+    };
+    let Ok(prepared) = PreparedScientificBridgeDistribution::prepare(contract) else {
+        return;
+    };
+    let ctx = ExecutionContext::production_default(0);
+    let Ok(result) = prepared.derive_in(&table, None, r.seed(), &ctx) else {
+        return;
+    };
+    let result: ScientificBridgeDistributionResult = result;
+    let level = match r.byte() % 6 {
+        0 => f64::NAN,
+        1 => 0.0,
+        2 => 1.0,
+        3 => -0.5,
+        4 => 1.5,
+        _ => 0.5 + 0.49 * r.unit(),
+    };
+    let _ = result.bridged_interval(level);
+}
+
 fn bridge_images(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
     let experiment = bridge_experiment(r);
     bridge_derivation(r, &experiment.contract);
+    bridge_measurement(r, &experiment.contract);
+    bridge_distribution_interval(r);
     let _ = TrialBridgeExperiment::construct(&experiment, &ctx);
     invariants::checked(TrialBridgeExperiment::interval(&experiment, &ctx));
     let request = BridgeImageRequest::TrialConfidence(Box::new(experiment));

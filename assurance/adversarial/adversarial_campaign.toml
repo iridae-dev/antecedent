@@ -1888,6 +1888,24 @@ runner = "rust"
 test = "s9_a_bridge_refuses_a_foreign_source_quantity_and_an_unusable_standard_error"
 
 [[cases]]
+id = "surface.s9_select_claim_refuses_an_identification_with_no_estimand_and_selects_the_listed_one"
+kind = "invalid"
+runner = "rust"
+test = "s9_select_claim_refuses_an_identification_with_no_estimand_and_selects_the_listed_one"
+
+[[cases]]
+id = "surface.s9_a_measurement_bridge_refuses_bytes_that_are_no_retained_measurement_artifact"
+kind = "invalid"
+runner = "rust"
+test = "s9_a_measurement_bridge_refuses_bytes_that_are_no_retained_measurement_artifact"
+
+[[cases]]
+id = "surface.s9_a_bridged_draws_interval_refuses_a_level_outside_the_unit_interval_and_an_unmeasured_mapping"
+kind = "invalid"
+runner = "rust"
+test = "s9_a_bridged_draws_interval_refuses_a_level_outside_the_unit_interval_and_an_unmeasured_mapping"
+
+[[cases]]
 id = "surface.s9_a_statistical_transport_refuses_a_stale_execution_identity_and_answers_the_frozen_one"
 kind = "invalid"
 runner = "rust"
