@@ -411,6 +411,8 @@
 #[doc(hidden)] pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn observation_ids(&self) -> core::option::Option<&[alloc::string::String]>
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::CompiledContractDecision>::fn execute_with_evidence(&self, ctx: &antecedent_core::execution::context::ExecutionContext, evidence: core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::decision_eval::DecisionEvalError>>
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::SuppliedClaimSet>::fn adapt(self, policy: antecedent_design::decision_contract::StructuralPolicy) -> core::result::Result<antecedent_design::decision_adapters::AdaptedClaims, antecedent_design::decision_adapters::AdapterError>
+#[doc(hidden)] pub fn <antecedent::analysis::joint_panel::JointPanelDesignAttempt>::fn detail_id(&self) -> core::option::Option<&str>
+#[doc(hidden)] pub fn <antecedent::analysis::joint_panel::JointPanelError>::fn detail(&self) -> core::option::Option<&str>
 #[doc(hidden)] pub fn <antecedent::analysis::mechanism_revision::StackedDecisionPrior>::fn from_structures(labels: alloc::vec::Vec<alloc::string::String>, weights: alloc::vec::Vec<f64>, states: alloc::vec::Vec<alloc::vec::Vec<f64>>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::MechanismCompositionRefusal>
 #[doc(hidden)] pub fn <antecedent::analysis::mechanism_revision::StackedDecisionPrior>::fn weighted_rows(&self) -> (alloc::vec::Vec<f64>, alloc::vec::Vec<f64>)
 #[doc(hidden)] pub fn <antecedent::analysis::recalc_temporal::TemporalSession>::fn candidate_interval_internal(&self, config: &antecedent_estimate::temporal_dependent_interval::DependentIntervalConfig, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::temporal_dependent_interval::DependentInterval, antecedent::analysis::recalc_temporal::TemporalRunError>
@@ -22046,6 +22048,7 @@ pub fn <antecedent::CausalContract>::fn identification_details(&self) -> core::r
 pub fn <antecedent::CausalContract>::fn preview_transform(&self, intent: antecedent_contract::transform::TransformIntent) -> antecedent_contract::transform::TransformationReport
 pub fn <antecedent::CausalError>::fn blocker_id(&self) -> core::option::Option<antecedent_contract::capability::BlockedOperation>
 pub fn <antecedent::CausalError>::fn compile_message(&self) -> core::option::Option<&str>
+pub fn <antecedent::CausalError>::fn detail(&self) -> core::option::Option<&str>
 pub fn <antecedent::CausalError>::fn diagnosed(self, fields: antecedent_estimate::error::RefusalFields) -> Self
 pub fn <antecedent::CausalError>::fn into_peeled(self) -> Self
 pub fn <antecedent::CausalError>::fn is_identification_refusal(&self) -> bool
@@ -35638,6 +35641,7 @@ pub variant antecedent::analysis::design_ranking::DesignRankingError::Compile(an
 pub variant antecedent::analysis::design_ranking::DesignRankingError::Evsi(antecedent_design::evsi::EvsiError)
 pub variant antecedent::analysis::design_ranking::DesignRankingError::InvalidRequest(alloc::string::String)
 pub variant antecedent::analysis::design_ranking::DesignRankingError::Ranking(antecedent_design::ranking::RankingError)
+pub variant antecedent::analysis::design_ranking::DesignRankingError::SignalBeliefMismatch(alloc::string::String)
 pub variant antecedent::analysis::design_ranking::DesignRankingError::Support(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::design_ranking::ExternalLawDeclWire::DecisionValues { branch_probabilities: alloc::vec::Vec<f64>, action_ids: alloc::vec::Vec<alloc::string::String>, values: alloc::vec::Vec<alloc::vec::Vec<f64>> }
 pub variant antecedent::analysis::design_ranking::ExternalLawDeclWire::Likelihood { states: alloc::vec::Vec<f64>, statistics: alloc::vec::Vec<f64>, probabilities: alloc::vec::Vec<alloc::vec::Vec<f64>> }

@@ -5,7 +5,17 @@
 #[deprecated(since = "3.1.0")] pub const antecedent_estimate::SAMPLED_RECOVERY_MAX_ROWS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_estimate::cohort_linear_effect::MAX_FIT_FEATURES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_estimate::cohort_linear_effect::MAX_FIT_ROWS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::count_fitted_posterior::MAX_ASSIGNMENTS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::count_fitted_posterior::MAX_DRAWS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::count_fitted_posterior::MAX_ENUMERATION_WORK: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::dose_basis_regression::MAX_BASIS_DRAWS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_estimate::multiple_imputation::MULTIPLE_IMPUTATION_NEXT_ATTEMPTS: [antecedent_core::refusal::NextAttempt; 5]
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::quantile_posterior::MAX_QUANTILE_POSTERIOR_DRAWS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::survival_posterior::MAX_HAZARD_POSTERIOR_DRAWS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_REPLICATES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_UNITS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::temporal_design::MAX_BAND_REPLICATES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::temporal_design::MAX_BAND_WORK: u128
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, fold_seed: u64, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_aipw::StreamedAipwEstimate, antecedent_estimate::EstimationError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
@@ -79,16 +89,7 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::transport_scenarios::ScenarioSetReport, antecedent_estimate::EstimationError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_estimate::counterfactual_transport_sampled::cited_identities(derivation: &antecedent_identify::sid::counterfactual_transport::CounterfactualTransportDerivation) -> alloc::vec::Vec<(alloc::sync::Arc<str>, antecedent_core::ids::RegimeId)>
 #[deprecated(since = "3.1.0")] pub fn antecedent_estimate::rollout_resampling::moving_block_starts(length: usize, block: usize, rng: &mut antecedent_core::execution::rng::CausalRng) -> alloc::vec::Vec<usize>
-#[deprecated] pub const antecedent_estimate::count_fitted_posterior::MAX_ASSIGNMENTS: usize
-#[deprecated] pub const antecedent_estimate::count_fitted_posterior::MAX_DRAWS: usize
-#[deprecated] pub const antecedent_estimate::count_fitted_posterior::MAX_ENUMERATION_WORK: usize
-#[deprecated] pub const antecedent_estimate::dose_basis_regression::MAX_BASIS_DRAWS: usize
-#[deprecated] pub const antecedent_estimate::quantile_posterior::MAX_QUANTILE_POSTERIOR_DRAWS: usize
-#[deprecated] pub const antecedent_estimate::survival_posterior::MAX_HAZARD_POSTERIOR_DRAWS: usize
-#[deprecated] pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_REPLICATES: usize
-#[deprecated] pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_UNITS: usize
-#[deprecated] pub const antecedent_estimate::temporal_design::MAX_BAND_REPLICATES: usize
-#[deprecated] pub const antecedent_estimate::temporal_design::MAX_BAND_WORK: u128
+#[doc(hidden)] pub const antecedent_estimate::PROPENSITY_NOT_KNOWN_REASON: &str
 #[doc(hidden)] pub const antecedent_estimate::randomized_scores::MIN_ACTION_PROBABILITY_FOR_INTERVAL: f64
 #[doc(hidden)] pub const antecedent_estimate::randomized_scores::MIN_ACTION_ROWS_FOR_INTERVAL: usize
 #[doc(hidden)] pub const antecedent_estimate::randomized_scores::MIN_ROWS_FOR_INTERVAL: usize

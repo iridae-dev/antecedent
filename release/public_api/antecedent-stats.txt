@@ -4,16 +4,16 @@
 #[deprecated(since = "3.1.0")] pub const antecedent_stats::MAX_CLUSTER_DIMENSIONS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_stats::MAX_EXPRESSION_TERMS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_stats::MAX_MULTIWAY_WORK: u64
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::continuous_error::MAX_SIMEX_LAMBDAS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_stats::joint_law::MAX_COMPONENTS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_CATEGORIES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_COVARIATES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_ROWS: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_stats::synthesis::MAX_STUDIES: usize
 #[deprecated(since = "3.1.0")] pub const antecedent_stats::synthesis::MAX_TAU_SUPPORT: usize
 #[deprecated(since = "3.1.0")] pub fn <antecedent_stats::adaptive_inference::EstimatorLaw>::fn probability_at_most(&self, x: f64) -> f64
 #[deprecated(since = "3.1.0")] pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn correlation_model(&self) -> antecedent_stats::adaptive_inference::CorrelationModel
 #[deprecated(since = "3.1.0")] pub fn antecedent_stats::adaptive_inference::procedure_repeated_measures::incomplete_reason_code() -> &'static str
-#[deprecated] pub const antecedent_stats::continuous_error::MAX_SIMEX_LAMBDAS: usize
-#[deprecated] pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_CATEGORIES: usize
-#[deprecated] pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_COVARIATES: usize
-#[deprecated] pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_ROWS: usize
 #[doc(hidden)] pub fn <antecedent_stats::FaerBackend>::const fn shared_design_least_squares<'a>(&self, x_colmajor: &'a [f64], nrows: usize, ncols: usize) -> antecedent_stats::faer_backend::SharedDesignLeastSquares<'a>
 #[doc(hidden)] pub fn <antecedent_stats::FaerBackend>::fn least_squares_coefficients_and_rss(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, y: &[f64]) -> core::result::Result<(alloc::vec::Vec<f64>, f64), antecedent_stats::StatsError>
 #[doc(hidden)] pub fn <antecedent_stats::PartialCorrelation>::fn test_one(&self, columns: &[&[f64]], z_flat: &[usize], significance: antecedent_stats::SignificanceMethod, workspace: &mut antecedent_stats::CiWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::CiResult, antecedent_stats::StatsError>
@@ -6989,6 +6989,7 @@ pub variant antecedent_stats::StatsError::CallbackFailed(antecedent_core::callba
 pub variant antecedent_stats::StatsError::Cancelled
 pub variant antecedent_stats::StatsError::FewClusters { clusters: u64, minimum: u64, rendered: &'static str }
 pub variant antecedent_stats::StatsError::GlmRefused { kind: antecedent_stats::GlmRefusalKind, message: &'static str, iterations: u32, boundary_margin_bits: core::option::Option<u64>, boundary_count: core::option::Option<u64> }
+pub variant antecedent_stats::StatsError::InsufficientLocalWeight { order: usize }
 pub variant antecedent_stats::StatsError::NonPositiveVariance { message: &'static str }
 pub variant antecedent_stats::StatsError::RankDeficient { rank: usize, ncols: usize }
 pub variant antecedent_stats::StatsError::ResourceLimit { message: &'static str, required_bytes: u64, limit_bytes: u64 }

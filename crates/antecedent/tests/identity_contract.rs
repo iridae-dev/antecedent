@@ -127,11 +127,20 @@ fn assert_executed_binary_ate(query: &CausalQueryWire, names: &[String]) {
     );
 }
 
-/// Whether a temporal observation refusal declined the request rather than treating the
-/// bounds as missing at random.
-fn refuses_without_identification(err: &antecedent::CausalError) -> bool {
-    err.reason_code().is_some()
-        || matches!(err.peeled(), antecedent::CausalError::Unsupported { .. })
+/// Whether the refusal is the typed temporal-observation refusal: the query itself names an
+/// observation pair the temporal response route does not perform, so the bounds are never
+/// treated as missing at random.
+fn refuses_temporal_observation(err: &antecedent::CausalError) -> bool {
+    matches!(
+        err.peeled(),
+        antecedent::CausalError::Rejected(failure)
+            if matches!(
+                failure.cause(),
+                antecedent::CompileCause::Query(antecedent_core::QueryError::InvalidResponse(
+                    antecedent_core::ResponseFault::TemporalObservationUnsupported
+                ))
+            )
+    )
 }
 
 #[test]
@@ -4380,7 +4389,7 @@ fn supported_family_response_interval_censored_observation_inspects() {
         .and_then(|prepared| prepared.estimate_series(&series, &ctx))
         .unwrap_err();
     assert!(
-        refuses_without_identification(&err),
+        refuses_temporal_observation(&err),
         "IntervalCensored must refuse without treating bounds as MAR, got {err}"
     );
 }
@@ -4404,7 +4413,7 @@ fn supported_family_response_truncated_observation_inspects() {
         .and_then(|prepared| prepared.estimate_series(&series, &ctx))
         .unwrap_err();
     assert!(
-        refuses_without_identification(&err),
+        refuses_temporal_observation(&err),
         "Truncated must refuse without treating bounds as MAR, got {err}"
     );
 }

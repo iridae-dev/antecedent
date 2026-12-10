@@ -1373,6 +1373,7 @@ pub fn <antecedent_state::retention::RetentionRefusal>::const fn operation(self)
 pub fn antecedent_state::evict_mechanism_diag(map: &mut std::collections::hash::map::HashMap<alloc::sync::Arc<str>, antecedent_state::RollingMechanismDiagnostics>, key: &str, budget: &mut antecedent_core::execution::budget::CacheBudget) -> core::option::Option<antecedent_state::RollingMechanismDiagnostics>
 pub fn antecedent_state::full_graph_score(data: &antecedent_state::GraphScoreData, family: antecedent_state::GraphScoreFamily, parents: &std::collections::hash::map::HashMap<u32, alloc::sync::Arc<[u32]>>) -> core::result::Result<f64, antecedent_state::StateError>
 pub fn antecedent_state::insert_mechanism_diag(map: &mut std::collections::hash::map::HashMap<alloc::sync::Arc<str>, antecedent_state::RollingMechanismDiagnostics>, key: alloc::sync::Arc<str>, diag: antecedent_state::RollingMechanismDiagnostics, budget: &mut antecedent_core::execution::budget::CacheBudget) -> core::result::Result<(), antecedent_state::StateError>
+pub fn antecedent_state::retention::refusal_head(mode: antecedent_state::retention::RetentionMode) -> alloc::string::String
 pub mod antecedent_state::conjugate_block_refresh
 pub mod antecedent_state::conjugate_refresh
 pub mod antecedent_state::covariance_refresh
@@ -1641,8 +1642,11 @@ pub variant antecedent_state::StateError::CacheBudget { need: u64, remaining: u6
 pub variant antecedent_state::StateError::DegenerateScore(alloc::string::String)
 pub variant antecedent_state::StateError::InvalidEvent(alloc::string::String)
 pub variant antecedent_state::StateError::Numerical(alloc::string::String)
+pub variant antecedent_state::StateError::RepublishedBeforeDataEvent { query: u64 }
+pub variant antecedent_state::StateError::RetentionRefused(antecedent_state::retention::RetentionRefusal)
 pub variant antecedent_state::StateError::Shape(alloc::string::String)
 pub variant antecedent_state::StateError::StaleCache(alloc::string::String)
+pub variant antecedent_state::StateError::StaleCommit { expected: u64, actual: u64 }
 pub variant antecedent_state::StateError::UnknownId(alloc::string::String)
 pub variant antecedent_state::StateError::UpdateRefused(antecedent_state::UpdateRefusal)
 pub variant antecedent_state::StateEvent::AddConstraint(antecedent_state::GraphConstraintRecord)

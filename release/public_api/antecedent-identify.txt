@@ -3996,7 +3996,9 @@ pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS: antecede
 pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES: usize
 pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_LIMITS: antecedent_core::search::SearchLimits
 pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES: u64
+pub const antecedent_identify::HISTORY_LIMIT_REFUSAL: &str
 pub const antecedent_identify::JOINT_SEARCH_BOUNDED_DIAGNOSTIC_CODE: &str
+pub const antecedent_identify::LAGGED_CYCLE_REFUSAL: &str
 pub const antecedent_identify::LATENT_VARIABLE_EXPANSION_ATTEMPT: &str
 pub const antecedent_identify::MAG_SEARCH_BOUNDED_DIAGNOSTIC_CODE: &str
 pub const antecedent_identify::MIXED_SOURCE_DEFAULT_LIMITS: antecedent_core::search::SearchLimits
@@ -4009,6 +4011,7 @@ pub const antecedent_identify::NO_LATENT_TO_OUTCOME: &str
 pub const antecedent_identify::PAG_ADMG_SEARCH_BOUNDED_DIAGNOSTIC_CODE: &str
 pub const antecedent_identify::PAG_TRANSPORT_SEARCH_BOUNDED_DIAGNOSTIC_CODE: &str
 pub const antecedent_identify::PARENT_ADJUSTMENT_RULE: &str
+pub const antecedent_identify::PARENT_BEYOND_HISTORY_LAG_REFUSAL: &str
 pub const antecedent_identify::PRIOR_REGULARIZATION_ATTEMPT: &str
 pub const antecedent_identify::RECOVERY_DEFAULT_LIMITS: antecedent_identify::RecoveryLimits
 pub const antecedent_identify::RECOVERY_RULE_VERSION: &str
@@ -6427,7 +6430,10 @@ pub use antecedent_identify::sid::render_quantity = antecedent_identify::render_
 pub use antecedent_identify::sid::replay_counterfactual_transport = antecedent_identify::replay_counterfactual_transport
 pub use antecedent_identify::sid::search_conditional_witness = antecedent_identify::search_conditional_witness
 pub use antecedent_identify::sid::search_conditional_witness_within = antecedent_identify::search_conditional_witness_within
+pub use antecedent_identify::temporal_backdoor::HISTORY_LIMIT_REFUSAL = antecedent_identify::HISTORY_LIMIT_REFUSAL
+pub use antecedent_identify::temporal_backdoor::LAGGED_CYCLE_REFUSAL = antecedent_identify::LAGGED_CYCLE_REFUSAL
 pub use antecedent_identify::temporal_backdoor::PARENT_ADJUSTMENT_RULE = antecedent_identify::PARENT_ADJUSTMENT_RULE
+pub use antecedent_identify::temporal_backdoor::PARENT_BEYOND_HISTORY_LAG_REFUSAL = antecedent_identify::PARENT_BEYOND_HISTORY_LAG_REFUSAL
 pub use antecedent_identify::temporal_backdoor::TemporalBackdoorIdentifier = antecedent_identify::TemporalBackdoorIdentifier
 pub use antecedent_identify::temporal_backdoor::TemporalIdentificationResult = antecedent_identify::TemporalIdentificationResult
 pub use antecedent_identify::temporal_generalized::TemporalClassEnvelope = antecedent_identify::TemporalClassEnvelope

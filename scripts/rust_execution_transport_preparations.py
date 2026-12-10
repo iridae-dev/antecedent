@@ -213,7 +213,7 @@ def _replacement(root) -> bool:
             err interventions.sort_by_key l.regime law.axes.clone law.interventions.clone law.origin.as_str
             law.population.as_str laws.iter query.functional.catalog query.functional.derivation
             rebind_snapshots rows.sort s.snapshot_identity.as_ref self.state.query.clone shape
-        """)
+        """, {"format"})
         and _ordered(body,
                      "letcatalog=rebind_snapshots(query.functional.catalog(),",
                      "frozen.rng=antecedent_core::RngFactory::from_seed(self.state.seed);",
@@ -449,12 +449,12 @@ def classify_transport_preparation(root, index, fn, definition, body: str) -> di
 
     if source == _GRID and (owner == (_BUILDER if name == "transport_grid" else _GRID_OWNER)):
         parts = _GRID_ENTRY.get(name)
-        proven = (parts and _entry(body, parts, _GRID_CALLS) and _grid_builder(root)
+        proven = (parts and _entry(body, parts, _GRID_CALLS, {"format"}) and _grid_builder(root)
                   and (name not in {"defer_execution", "deferred_snapshot"} or _deferred_builder(root))
                   and (name != "replace_snapshot" or _replacement(root)))
     elif source == _DEFERRED and owner == _DEFERRED_OWNER:
         parts = _DEFERRED_ENTRY.get(name)
-        proven = (parts and _entry(body, parts, _DEFERRED_CALLS, {"vec"}) and _deferred_builder(root)
+        proven = (parts and _entry(body, parts, _DEFERRED_CALLS, {"format", "vec"}) and _deferred_builder(root)
                   and (name != "materialize" or _grid_builder(root)))
     elif source == _SCENARIOS and owner == (_SCENARIO_OWNER if name.startswith("refresh") else _BUILDER):
         proven = (_normalize(body) == _SCENARIO_ENTRY.get(name)

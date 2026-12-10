@@ -59,6 +59,7 @@
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::survival_band_key(delayed_entry: bool, fixed_known_censoring: bool, competing_incidence: bool) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::survival_pointwise_key(delayed_entry: bool, fixed_known_censoring: bool, competing_incidence: bool) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
 #[doc(hidden)] pub enum antecedent_io_core::graphless_support::ThresholdValue
+#[doc(hidden)] pub fn <antecedent_io_core::IoError>::fn reason_detail(&self) -> core::option::Option<&str>
 #[doc(hidden)] pub fn <antecedent_io_core::ObservationResultWire>::fn evidence_reading(&self, query: core::option::Option<&antecedent_io_core::ObservationQueryWire>) -> core::option::Option<antecedent_io_core::observation_query_artifact::EvidenceReading>
 #[doc(hidden)] pub fn <antecedent_io_core::PropagationChainRecordWire>::fn seal_kernel(draft: Self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
 #[doc(hidden)] pub fn <antecedent_io_core::PropagationChainRecordWire>::fn seal_within(draft: Self, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>

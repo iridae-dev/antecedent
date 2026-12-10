@@ -365,7 +365,7 @@ def _prepares(root, source: str, owner: str, body: str) -> bool:
         "letprograms=request.worlds.iter().map(|world|world.program.clone()).collect::<Vec<_>>();"
         "engine::validate_panel_programs(&data,&programs)?;"
         "ifletSome(spec)=&request.temporal{ifdata.is_weighted()||data.has_excluded_periods(){"
-        'returnErr(engine::PanelError::Invalid("".into(),).into());}'
+        'returnErr(engine::PanelError::Invalid(format!("","")).into());}'
         "engine::time_varying::validate_temporal_spec(&data,spec)?;}"
         "contracts::validate_target(source.schema(),&request)?;"
         "let(identification,attempts)=contracts::compile_support(&data,&request)?;"

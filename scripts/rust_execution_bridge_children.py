@@ -273,9 +273,9 @@ def _replay_numeric_stage(root, source: str) -> bool:
             action.id.clone action.inputs.len actions.iter actions.push applicable.iter applicable.len
             bits.iter bits.len candidate.id.clone chain.output_envelope constraint.applies_to.contains
             constraint.applies_to.is_empty constraint.id.clone constraints.iter ctx.enter_lowered_dispatch
-            f64::from_bits inputs.fill lower.is_empty lower.len scoped.cancellation.is_cancelled
+            bound.required.to_bits f64::from_bits inputs.fill lower.is_empty lower.len scoped.cancellation.is_cancelled
             self.contract.actions.len self.contract.constraints.iter self.contract.identity self.lowered.identity
-            stored_weights.map_or total_weight.is_finite upper.len weight.is_finite
+            stored_weights.map_or to_bits total_weight.is_finite upper.len weight.is_finite
         """, {"vec"})
     return (
         score_checked
