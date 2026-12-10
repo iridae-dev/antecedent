@@ -461,6 +461,19 @@ const LAW_BYTES: u64 = 4096;
 /// Bytes one stored law cell holds (`f64` probability).
 const LAW_CELL_BYTES: u64 = 8;
 
+/// `baseline` scaled by the context's composition work limit.
+fn scaled_replay_bound(ctx: &antecedent_core::ExecutionContext, baseline: usize) -> usize {
+    let scaled = (baseline as u128).saturating_mul(u128::from(ctx.composition_work_limit()))
+        / u128::from(antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT);
+    usize::try_from(scaled).unwrap_or(usize::MAX)
+}
+
+/// The most units the context's memory limit holds at `unit_bytes` each, if it sets one.
+fn memory_replay_cap(ctx: &antecedent_core::ExecutionContext, unit_bytes: u64) -> Option<usize> {
+    ctx.memory_limit_bytes()
+        .map(|limit| usize::try_from(limit / unit_bytes.max(1)).unwrap_or(usize::MAX))
+}
+
 /// The bound `ctx` admits for a replay count that is `baseline` under the default
 /// composition work limit: `baseline` scaled by the context's composition work limit and,
 /// when the context sets a memory limit, no more than fit in it at `unit_bytes` each.
@@ -470,12 +483,37 @@ pub fn context_replay_bound(
     baseline: usize,
     unit_bytes: u64,
 ) -> usize {
-    let scaled = (baseline as u128).saturating_mul(u128::from(ctx.composition_work_limit()))
-        / u128::from(antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT);
-    let scaled = usize::try_from(scaled).unwrap_or(usize::MAX);
-    match ctx.memory_limit_bytes() {
-        Some(limit) => scaled.min(usize::try_from(limit / unit_bytes.max(1)).unwrap_or(usize::MAX)),
-        None => scaled,
+    let scaled = scaled_replay_bound(ctx, baseline);
+    memory_replay_cap(ctx, unit_bytes).map_or(scaled, |cap| scaled.min(cap))
+}
+
+/// Which limit a replay count breaches.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReplayBreach {
+    /// The count exceeds the bound the composition work limit admits.
+    Bound,
+    /// The count fits the composition work limit but not the context's memory limit.
+    Memory,
+}
+
+/// The limit `count` breaches under `ctx`, or `None` when it is within
+/// [`context_replay_bound`]. A count over the work-limit-scaled bound is `Bound`; one that
+/// exceeds only the memory-limit cap is `Memory`.
+#[doc(hidden)]
+#[must_use]
+pub fn context_replay_breach(
+    ctx: &antecedent_core::ExecutionContext,
+    baseline: usize,
+    unit_bytes: u64,
+    count: usize,
+) -> Option<ReplayBreach> {
+    if count > scaled_replay_bound(ctx, baseline) {
+        Some(ReplayBreach::Bound)
+    } else if memory_replay_cap(ctx, unit_bytes).is_some_and(|cap| count > cap) {
+        Some(ReplayBreach::Memory)
+    } else {
+        None
     }
 }
 

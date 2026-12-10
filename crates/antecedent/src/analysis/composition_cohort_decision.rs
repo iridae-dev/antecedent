@@ -25,7 +25,7 @@ use super::cohort_decision::{CohortDecisionSource, CohortExpectation};
 use super::composition::{
     BundleBuilder, BundleConsumer, BundleError, BundleLimits, BundleNode, BundleStage,
     CompositionBundle, NodeKind, NodeSource, ReplayedBundleDependency, SuppliedSources,
-    export_bundle, portable_bytes_exceed, standard_consumer_with_context,
+    breach_stage, export_bundle, portable_bytes_breach, standard_consumer_with_context,
 };
 use super::composition_decision_terminal::{
     DecisionBundleRecomputationReceipt, DecisionBundleRecomputeError,
@@ -649,9 +649,9 @@ impl CompiledAffineDecisionBundleRecomputation {
             bundle_bytes: export_bundle(&self.bundle, self.carrier.artifact_id())?,
             receipt: receipt.clone(),
         })?;
-        if portable_bytes_exceed(ctx, bytes.len()) {
+        if let Some(breach) = portable_bytes_breach(ctx, bytes.len()) {
             return Err(refused(
-                BundleStage::Oversized,
+                breach_stage(breach),
                 "the portable affine decision exceeds its byte bound",
                 None,
             ));
@@ -724,9 +724,9 @@ pub(super) fn consume_portable_affine_decision_bundle(
     carrier: AffineDecisionSource,
 ) -> Result<DecisionBundleRecomputationReceipt, Error> {
     require_program(ctx, &SupportKey::Unit(bundle_unit(carrier.cell())), carrier.consume_route())?;
-    if portable_bytes_exceed(ctx, bytes.len()) {
+    if let Some(breach) = portable_bytes_breach(ctx, bytes.len()) {
         return Err(refused(
-            BundleStage::Oversized,
+            breach_stage(breach),
             "the portable affine decision exceeds its byte bound",
             None,
         ));
