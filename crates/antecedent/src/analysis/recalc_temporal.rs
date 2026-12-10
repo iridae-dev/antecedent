@@ -140,12 +140,16 @@ fn validate(r: &TemporalRequest, ctx: &ExecutionContext) -> Result<(), TemporalR
         return Err(RecalcRunError::Request(RecalcRequestCode::Cancelled).into());
     }
     // The retained source joint has two levels per coordinate.
-    let max_joint_cells =
-        antecedent_io::context_replay_bound(ctx, BASELINE_JOINT_CELLS, JOINT_CELL_BYTES);
     let joint_cells = u32::try_from(coordinate_count(r.horizon))
         .ok()
         .and_then(|coordinates| 1_usize.checked_shl(coordinates));
-    if r.horizon == 0 || joint_cells.is_none_or(|cells| cells > max_joint_cells) {
+    let breach = joint_cells.map(|cells| {
+        antecedent_io::context_replay_breach(ctx, BASELINE_JOINT_CELLS, JOINT_CELL_BYTES, cells)
+    });
+    if r.horizon != 0 && breach == Some(Some(antecedent_io::ReplayBreach::Memory)) {
+        return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded).into());
+    }
+    if r.horizon == 0 || breach.is_none_or(|breach| breach.is_some()) {
         return Err(refusal(
             "temporal_transport.horizon: the joint over a history's binary coordinates must fit \
              the retained joint cells",
