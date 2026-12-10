@@ -1313,14 +1313,6 @@ reason = "The source change since this observation is the refusal classification
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-target = "period_refresh_reference"
-receipt_digest = "cd6dd4421e66f4d91061fe2f3230a2b41d44d24f99823a6c7a280cd0c2574a61"
-from_source = "027c390e10c77a95e23c5f8494e1c194b95bec9bde98600fb5fbd6c0620c4a01"
-to_source = "3bda61959ee31c3f368ea6f113702eb823ec36302f70710dd81deb8ff7569010"
-reason = "The source change since this observation is the refusal classification of byte and joint-cell bounds under a context memory limit (a memory-limit breach refuses as a resource limit, a work-limit breach stays oversized) and two corrected test assertions in other targets. This target's tests set no memory limit, so its support decisions, routes, producers and intervals are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
 target = "planning_known_truth"
 receipt_digest = "451a5557c1bc47e40fdc6681812d1e2a3c9e7c8ed4483f1011114a64a1fb4289"
 from_source = "df5f3be1e330df0465ac9ae5b4ea6a734a80657e24f3672a4737d79e3ab0fee4"
