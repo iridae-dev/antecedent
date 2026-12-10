@@ -1537,6 +1537,7 @@ entry_points = ["antecedent::StackedMechanismComposition::decision_prior", "ante
 files = ["crates/antecedent/src/analysis/mechanism_revision/voi.rs"]
 lowers_to = ["MechanismRevisionStackedComposition"]
 units = 1
+fuzz = ["mechanism_revision"]
 cases = ["surface.mechanism_belief_binding_changing", "surface.mechanism_decision_prior_refused", "surface.mechanism_stacked_belief_binding_changing", "surface.mechanism_stacking_declared_split_changing", "surface.mechanism_stacking_tie_refused"]
 
 [[surface]]

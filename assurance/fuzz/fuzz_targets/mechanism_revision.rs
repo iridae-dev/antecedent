@@ -24,13 +24,14 @@ mod invariants;
 use antecedent::analysis::mechanism_revision::{
     DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
     FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
-    StackedQueryWire, consume_mechanism_revision_artifact,
+    StackedDecisionState, StackedPriorConfig, StackedQueryWire, StateUncertainty,
+    consume_mechanism_revision_artifact,
 };
 use antecedent::{
     DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
     MechanismPoolingRequest, MechanismRefit, MechanismRevisionSession, MechanismSource,
-    PoolingMemberSpec, RevisionOptions, StackCandidate, StackValidation, StackingConfig,
-    StudyBuilder,
+    PoolingMemberSpec, RevisionOptions, StackCandidate, StackValidation,
+    StackedMechanismComposition, StackingConfig, StudyBuilder,
 };
 use antecedent_contract::evidence_ledger::{
     ObservationId, SourceDeclaration, SourceId, SourceKind,
@@ -470,6 +471,16 @@ fn stacking(r: &mut Reader) {
     let _ = stacked.mixture_mean_contrast(&at_one());
     invariants::checked(stacked.contrast_interval(&at_one(), f64::from(r.byte()) / 255.0));
     let _ = stacked.sample(&[("X", r.float())], usize::from(r.byte() % 5), &ctx);
+    let state = StackedDecisionState::MeanContrast {
+        contrast: at_one(),
+        uncertainty: StateUncertainty::PointOnly,
+    };
+    let _ = StackedMechanismComposition::decision_prior(
+        &stacked,
+        &state,
+        StackedPriorConfig::new(usize::from(r.byte() % 4)),
+        &ctx,
+    );
     let query = StackedQueryWire::ContrastInterval {
         outcome: "Y".into(),
         arms: vec![(1.0, vec![("X".into(), r.float())])],
