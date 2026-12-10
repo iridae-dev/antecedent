@@ -623,11 +623,11 @@ mod tests {
         assert_eq!(error.reason_code(), Some("transport_budget_cancel"));
         assert!(error.to_string().contains("work_limit"));
 
-        let nodes = (0..3)
+        let nodes = (0..3u32)
             .map(|i| CountNode {
                 cardinality: 2,
-                parents: (0..i).collect(),
-                table: NodeTable::Declared(vec![0.5; 2usize.pow((i + 1) as u32)]),
+                parents: (0..i as usize).collect(),
+                table: NodeTable::Declared(vec![0.5; 2usize.pow(i + 1)]),
             })
             .collect();
         let model = CountFittedModel::new(nodes, 2).unwrap();
