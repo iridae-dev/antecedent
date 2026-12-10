@@ -6471,210 +6471,230 @@ dependency_manifest = "pass:verification:antecedent::mechanism_partial_pooling_v
 test = "antecedent::mechanism_revision_discovery_verification::a_bidirected_edge_proposes_a_latent_cause_and_reports_the_confounding"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_bidirected_edge_proposes_a_latent_cause_and_reports_the_confounding"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_collider_class_proposes_the_added_parent_with_its_obligation"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_collider_class_proposes_the_added_parent_with_its_obligation"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_decision_under_a_non_bayes_policy_keeps_the_declared_policy_and_no_probabilities"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_decision_under_a_non_bayes_policy_keeps_the_declared_policy_and_no_probabilities"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_discovered_added_parent_composes_stacks_and_decides"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_discovered_added_parent_composes_stacks_and_decides"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_discovered_reversal_composes_stacks_and_decides"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_discovered_reversal_composes_stacks_and_decides"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_lagged_structure_is_refused_by_name"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_lagged_structure_is_refused_by_name"
+
+[[record]]
+test = "antecedent::mechanism_revision_discovery_verification::a_live_parent_the_structure_lacks_proposes_its_removal"
+roles = ["verification"]
+passed = true
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
+dirty = false
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
+dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_live_parent_the_structure_lacks_proposes_its_removal"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_new_collider_is_not_a_member_of_the_discovered_class"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_new_collider_is_not_a_member_of_the_discovered_class"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_specialization_with_another_parent_set_is_not_poolable_with_its_parent"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_specialization_with_another_parent_set_is_not_poolable_with_its_parent"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_structural_identity_ignores_the_fit_and_follows_the_parents"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_structural_identity_ignores_the_fit_and_follows_the_parents"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_structurally_different_successor_withdraws_what_rests_on_the_superseded_version"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_structurally_different_successor_withdraws_what_rests_on_the_superseded_version"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::a_study_binding_follows_the_structure_of_the_live_mechanisms"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::a_study_binding_follows_the_structure_of_the_live_mechanisms"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::an_accepted_proposal_adds_the_alternative_and_needs_reidentification"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::an_accepted_proposal_adds_the_alternative_and_needs_reidentification"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::an_alternative_identical_to_a_live_version_is_refused"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::an_alternative_identical_to_a_live_version_is_refused"
+
+[[record]]
+test = "antecedent::mechanism_revision_discovery_verification::an_orientation_conflict_leaves_an_added_directed_edge_unresolved"
+roles = ["verification"]
+passed = true
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
+dirty = false
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
+dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::an_orientation_conflict_leaves_an_added_directed_edge_unresolved"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::an_unchanged_structure_proposes_nothing"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::an_unchanged_structure_proposes_nothing"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::an_undirected_edge_keeps_the_current_orientation_and_proposes_the_reverse"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::an_undirected_edge_keeps_the_current_orientation_and_proposes_the_reverse"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::an_unresolved_edge_proposes_nothing_and_is_reported"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::an_unresolved_edge_proposes_nothing_and_is_reported"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::later_validation_never_reuses_earlier_rows_of_any_role"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::later_validation_never_reuses_earlier_rows_of_any_role"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::retiring_a_version_shared_by_every_candidate_withdraws_the_stacked_claim"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::retiring_a_version_shared_by_every_candidate_withdraws_the_stacked_claim"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::swapping_merging_or_superseding_estimates_under_a_joint_law_is_refused"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::swapping_merging_or_superseding_estimates_under_a_joint_law_is_refused"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::the_proposal_identity_does_not_depend_on_variable_or_edge_order"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::the_proposal_identity_does_not_depend_on_variable_or_edge_order"
 
 [[record]]
 test = "antecedent::mechanism_revision_discovery_verification::withdrawing_the_rows_a_derived_fit_source_came_from_withdraws_the_claim"
 roles = ["verification"]
 passed = true
-commit = "c1504dd23437b326985fa0de1967eee25961cb77"
+commit = "68216c34330f166d1a28c629ca95a7fb347c2d5d"
 dirty = false
-fingerprint = "d4532846919c08213e2345fbb09be80848d3357e546b8f677ce228bc10660ebc"
-recorded_at = "2026-12-09T16:18:51Z"
+fingerprint = "f1a862c809ec17eb24a08f24955d1c8bf2111d05223ef5beaa68e551de72e4fe"
+recorded_at = "2026-12-10T10:24:14Z"
 dependency_manifest = "pass:verification:antecedent::mechanism_revision_discovery_verification::withdrawing_the_rows_a_derived_fit_source_came_from_withdraws_the_claim"
 
 [[record]]
