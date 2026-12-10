@@ -1879,26 +1879,20 @@
     },
     {
       "id": "design_based.posterior_predictive_check",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "design_based.predictive_assessment_sealed_report",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.predictive_assessment_sealed_report: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "design_based.predictive_calibration_diagnostics",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.predictive_calibration_diagnostics: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1921,10 +1915,8 @@
     },
     {
       "id": "design_based.predictive_score_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.predictive_score_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1947,10 +1939,8 @@
     },
     {
       "id": "design_based.prior_predictive_check",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
