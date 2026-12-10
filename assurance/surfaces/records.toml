@@ -25,11 +25,11 @@ recorded_at = "2026-12-08T21:22:48+00:00"
 [[record]]
 surface = "boundary:antecedent"
 evidence = "fuzz"
-fingerprint = "6944a343b7423611553600ead8e3fd72e849cdb3e292b8741d411ced7778c62e"
+fingerprint = "231c925c4792402d9a297624189d616a4b838176e3f3715ad99247a5ca814fd1"
 outcome = "e595218b3ee042f9f4bb93c23083ceabbad56db90e4261abe680b2cc8c816b5a"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_facade_a\", \"boundaries_facade_b\", \"boundaries_modules\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"estimator_inputs\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"mechanism_revision\", \"model_gcm_entries\", \"raw_numeric_entries\", \"retained_entries\", \"study_inputs\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\", \"validate_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "boundary:antecedent-contract"
@@ -43,11 +43,11 @@ recorded_at = "2026-12-08T21:22:48+00:00"
 [[record]]
 surface = "boundary:antecedent-contract"
 evidence = "fuzz"
-fingerprint = "efc5725b1bca7dc122280b62231c1964dcfda3ae1940fb66ee518a416aa07e51"
+fingerprint = "62ee11933c1022b9911a32484a2cfd341de16a560be070a3d92069df65647902"
 outcome = "e21c38b53729ffdb8093ae192d6fedf25f4d861352794fb27a2c07178cd7d984"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_facade_a\", \"boundaries_kernel\", \"dag_ops\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"mechanism_revision\", \"model_gcm_entries\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "boundary:antecedent-core"
@@ -61,11 +61,11 @@ recorded_at = "2026-12-08T21:22:48+00:00"
 [[record]]
 surface = "boundary:antecedent-core"
 evidence = "fuzz"
-fingerprint = "ce2b22211f3a2de284cb96a585dd8fb26e85f07fcee3f43ac5f30803e882d1f0"
+fingerprint = "bbd0e1a5808f453487e1bbb4c67c5b4d3d5b56647ef63cae8598ad0c18f0c223"
 outcome = "59a0af822fb4ef1db77dd557d83bfca2f0051bdd6b2fd3fa52db22798d59dcde"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_kernel\", \"boundaries_modules\", \"entry_handles\", \"identification_kernels\", \"model_gcm_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "boundary:antecedent-data"
@@ -79,11 +79,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "boundary:antecedent-data"
 evidence = "fuzz"
-fingerprint = "f10c3e9347cd2dd85cc8c7865340e358c45ef68a984f29107dda29c1b4371821"
+fingerprint = "305edac2adde50928c58a953565f749a50f59addc3f48ad89017602ebde16006"
 outcome = "245500a0fd9436ae02e45f3c5d723810028306cfac12cefba0c87cd5662d904d"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_modules\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"handle_inputs_a\", \"handle_inputs_b\", \"model_gcm_entries\", \"registry_executor_entries\", \"sample_plan\", \"scoped_search\", \"study_inputs\", \"table_ingest\", \"tail_inputs_b\", \"validate_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "boundary:antecedent-design"
@@ -97,11 +97,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "boundary:antecedent-design"
 evidence = "fuzz"
-fingerprint = "9780232718ecde002d8d4e516add23bdb73457711b77fa416644f0d3db24002c"
+fingerprint = "93511ded328d759c11d4751f2dca87632789cf70ca836e0588e48dfbacf421c4"
 outcome = "c6a29afd89fe4af1c64d610a5dd1d16ea856bf1c2affbc0a423f880c0c98d038"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_kernel\", \"boundaries_modules\", \"decision_artifacts\", \"decision_design_entries\", \"decision_inputs\", \"entry_handles\", \"formats_design\", \"graph_inputs\", \"handle_inputs_b\", \"identification_kernels\", \"inference_event_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\", \"validate_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "boundary:antecedent-estimate"
@@ -115,11 +115,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "boundary:antecedent-estimate"
 evidence = "fuzz"
-fingerprint = "221536dfb37201a373ad44749bce1801e9ca82b43cf618172a0950a4fb8642b1"
+fingerprint = "b9514548f58e725b47329ada70a4082e2c57d80ff77d65145dfd7653a5d5b230"
 outcome = "c7c693e638fd5d2b2e79a721bf35e78c2d65320d30ad706b855145b6f8baa9a4"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_modules\", \"entry_handles\", \"estimate_panel_entries\", \"estimator_inputs\", \"handle_inputs_a\", \"handle_inputs_b\", \"raw_numeric_entries\", \"study_inputs\", \"table_ingest\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\", \"validate_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "boundary:antecedent-expr"
@@ -133,11 +133,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "boundary:antecedent-expr"
 evidence = "fuzz"
-fingerprint = "d37ccd45e4fa1e21fcff8124f4e58b5f077c24d3c1a17552c7e7bcce9ccbae5c"
+fingerprint = "9238450ae0e8731e7e20bd0b94957a958aa8c55249ab32dd2aeddc4bb7824c32"
 outcome = "3e6b25e47ea217b4e6c8ce9c2e952bec89d424c19badc3e140d09e97392d7ebf"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"entry_handles\", \"model_gcm_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "boundary:antecedent-graph"
@@ -205,11 +205,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "boundary:antecedent-io-core"
 evidence = "fuzz"
-fingerprint = "f825306ff257d63bea4f53a3328224a884c19d9daa7a73714185a74804ddc181"
+fingerprint = "e74b4f7a161a7beb0fdc0fcea03282e3a5a5d6d2a9d16f6144291673425dd69b"
 outcome = "746e97bb088d192de50bf609ccdf1db19b5a8551ea2457e652c9f8cde8d16e75"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\", \"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_facade_b\", \"boundaries_kernel\", \"boundaries_modules\", \"causal_payload\", \"cohort_decision\", \"decision_design_entries\", \"decision_inputs\", \"entry_handles\", \"estimate_panel_entries\", \"formats_design\", \"formats_io\", \"formats_io_core\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"tail_inputs_a\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "boundary:antecedent-learn"
@@ -223,11 +223,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "boundary:antecedent-learn"
 evidence = "fuzz"
-fingerprint = "749ed38adc196f871155dbfdd50e113d2801b5838e1ee956ba2ebae082e15dfc"
+fingerprint = "2fa39a2f9bcf4f1944b8769b9342bc0832dc3083319ecedeabd9efcf384c4807"
 outcome = "c92c2fb45fa784a27ced2f6dd6533dd9fd92856fb763a92fd89da43f6ce06482"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\", \"transport_identify_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "boundary:antecedent-model"
@@ -295,11 +295,11 @@ recorded_at = "2026-12-08T21:22:48+00:00"
 [[record]]
 surface = "boundary:antecedent-validate"
 evidence = "fuzz"
-fingerprint = "0785bde0bbbb291ab3571fc38f97de14b341d78e418e9e86af49de2cfd9f2cad"
+fingerprint = "cc241380628a18546a03cb60424ba717cae681a4530194337f90cbf655b5815e"
 outcome = "b03fc8e3039959766cfb4fb73a17a4babc6fac779c7487743ab8044eaa670986"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"estimator_inputs\", \"handle_inputs_a\", \"tail_inputs_a\", \"transport_identify_entries\", \"validate_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:AdaptiveChoiceArrival"
@@ -331,11 +331,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:AdaptiveLiveBayesianPosterior+5~4894201719"
 evidence = "fuzz"
-fingerprint = "30a9d9f8c80ffd9ee9c28bda7b774c07c33acb6c0d14c8f9c3e429ce4fcd56ce"
+fingerprint = "8bd2358e3e84b9d2071459043f0ca35a3b8771ac12433d500451008feeeb84c2"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:AdaptiveLiveBayesianPosterior+6~29d6127d2a"
@@ -422,11 +422,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:AdaptiveResultInterval"
 evidence = "fuzz"
-fingerprint = "f5aad7e98e83a2e92220a5a2ba2b7049731038479e31182433499ff39cb0c2d4"
+fingerprint = "086ddc842b9f2c0fb9fafde6ffdd9ff3c924659680bf8332fc8de4a54eeee098"
 outcome = "92c3f13b16734a321a78dd96277f135432a266c6bd436ee1fed5053c0f67bd26"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"inference_event_entries\", \"raw_numeric_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:AdaptiveTrialTransport"
@@ -530,11 +530,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:BatchRetargetCovariance"
 evidence = "fuzz"
-fingerprint = "d11e01bff6410080d5bacb62339a0fabfe8187f19e4b5775df8f1081fbf45e7d"
+fingerprint = "f32b2333194a7dcf34010aee9fc050f5fd1860e53b86601ee1171b87d1797b22"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:BinaryNestedMarkovPilot"
@@ -584,11 +584,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:CategoricalPosteriorCandidate"
 evidence = "fuzz"
-fingerprint = "1597d5c1c02d3078fc8d867922187cbfd961cb795b84137091b9898506845a82"
+fingerprint = "6f16a154002233a68fd3896e5e75030cc67f3a591a8b785124e438e4239de707"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:CategoricalTreatmentDeclared"
@@ -656,11 +656,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:ChoiceHierarchicalPosterior+6~e6af1d5952"
 evidence = "fuzz"
-fingerprint = "2c718fd5917088cd428c2bdf8c033187e0ec0798d0056c06d1050cb5489f4003"
+fingerprint = "ce5a0448eacebb41e7b864679649c1771d8e737326a215b02a6c58be54855f17"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:ChoiceHierarchicalPosterior+7~cf46c17782"
@@ -693,11 +693,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:ChoiceResultInterval"
 evidence = "fuzz"
-fingerprint = "fe60022457c008d62147b3557cf4206b0422bf1aa9cf892e443a956c679380a1"
+fingerprint = "a68852409fa06d6ca7eba4b7f34dccc818bb6541bcee7a49675753e2ed9807ec"
 outcome = "f257a226b77bb0e1f1176bb52478a057591fbaf1dcbc2df91659dfc7935cecc7"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\", \"raw_numeric_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:ChoiceStudyRanking"
@@ -711,11 +711,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:ChoiceStudyRanking"
 evidence = "fuzz"
-fingerprint = "e466abac14b5fc952eb8c2441e49bb3c2514c7015dc55e67126b52c6ecac036f"
+fingerprint = "4bb5250df76b6e1ac566f2ba1f0bf607e62e6fd3379d1462fe17a2dface29108"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:ClassicalTransportIdentification"
@@ -801,11 +801,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:CompactExportEvaluation"
 evidence = "fuzz"
-fingerprint = "1c9235544fbb87fedc9bfc1a8bb7f34bb4ee9458410c52e09fb93e3d94912641"
+fingerprint = "fe9770527c6f74175c51cc4d557c8d9e17908d1050a14356ef0113a8a8cbc9bb"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:CompactModelRefit"
@@ -1053,11 +1053,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:CyclicEvidenceJointLaw+5~299e4dff38"
 evidence = "fuzz"
-fingerprint = "b8f4d4ea1b296ef23c06fdb36eeeba805687813e61951f86c3f1c85e6dfb2fad"
+fingerprint = "b524609b696c83188faca20f8bfd21bd5c2616d85220354ef16819dbac45654e"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:CyclicFamily"
@@ -1107,11 +1107,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:DecisionFunctionalValue"
 evidence = "fuzz"
-fingerprint = "598775d41fc155ec8f228ff9f924ba84cbae252a0dca20f394831e7d5c0ac435"
+fingerprint = "60d33e80840fe4e24aeca7b3ea42cbad2a1d72704973aa221f17c2c97805b359"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:DecisionReliabilityAssessment"
@@ -1287,11 +1287,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:DiscoverStatic"
 evidence = "fuzz"
-fingerprint = "8269d5a709a8b0b88075ff2de6e69337f3cbe5bd997871be1edf49298af5921e"
+fingerprint = "bbc8d159d8f3a00bf3d4c229379cd2bd0ce8ad6c9f699df7c3891910b8f63871"
 outcome = "f4dc6910e7323ecb1f916adc252d2d35f79aeed7e4306f1337a3458cc9d98fe9"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"entry_handles\", \"estimate_panel_entries\", \"scoped_search\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:DiscoverTemporal"
@@ -1305,11 +1305,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:DiscoverTemporal"
 evidence = "fuzz"
-fingerprint = "cfbeebe591340005785a6993036a6d0db4bdd43b92517b15aa107c66ed7a35ce"
+fingerprint = "c9ccce52bb00d3fe225ba8fe7347c09238f9d3c7a08152c05725905f3ef2cceb"
 outcome = "3b0ef4911c38deeffe84c0ca6b855d828a8f28f365cadbef18a0207d6b67f4c9"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\", \"model_gcm_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:DiscoveredClassTransport"
@@ -1323,11 +1323,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:DiscoveredClassTransport"
 evidence = "fuzz"
-fingerprint = "97983e2be2d6896912720a7b402bc7b0e6d130a2fa5e80422b698d796a30e0ba"
+fingerprint = "6a8838e063815094921964ee6a4a0242f7d21614fe09a4d039a744ec167fe796"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:DiscoveredTemporalClassEnvelope"
@@ -1341,11 +1341,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:DiscoveredTemporalClassEnvelope"
 evidence = "fuzz"
-fingerprint = "7cc9d21ae4513310623d9ff27ee0267349592e05ee9d1e14448251af3aab5daa"
+fingerprint = "38731729e657421229cfc99006ae89a340605e5bc4a1ef370b2a9a27458babfc"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:DiscoveryValidation"
@@ -1449,11 +1449,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:EventCountInterval"
 evidence = "fuzz"
-fingerprint = "95a76a4b64aa2f567b5fab1e787e791d536e1f94bf71966e833a901c3413050d"
+fingerprint = "7c4d415077608794d8c3f54c89142e3b1f35ef894249563fc20d29acc3173a48"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:EventProcess"
@@ -1467,11 +1467,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:EventProcess"
 evidence = "fuzz"
-fingerprint = "05d13848eb3500177d630359e39ec4bd7af92c9894bce63c64ef232c49b4d611"
+fingerprint = "bf63882d932d36b51526d8ea137f168cb7deaf26bb6c01fa965018f37377eeac"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:EvidenceObligations"
@@ -1485,11 +1485,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:EvidenceObligations"
 evidence = "fuzz"
-fingerprint = "0ca93224d58d11661f0a75a09e671bc36d1e88faaae18d09c4f5affb291ac7f8"
+fingerprint = "52424e904bd0d5912649026639c98b762ae2c185edeeb95d0f0dc8a9f1e30f02"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:EvsiAttachedDecision"
@@ -1557,11 +1557,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:ExternalFeedbackEquilibrium"
 evidence = "fuzz"
-fingerprint = "5c7b053b1e089feaf7e226fb0c7925e11d335904a8d1c27b65986a27dd4b95a5"
+fingerprint = "815cf7f26cfdd01cf5b3546bfc71e70eb80d64b2ac2f22142456daad893d33f5"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:ExternalFeedbackFit"
@@ -1647,11 +1647,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:FiniteActionInverse"
 evidence = "fuzz"
-fingerprint = "d01ac3312e6f6bf194f0b67c71e62c6f0bd3fcffe05f07fa2bee0ff8a97f401f"
+fingerprint = "8884ac48f7c7a75272c82addcebc791927132c4f415399b926c453011691b442"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:FiniteJointObservationDecision"
@@ -1719,11 +1719,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:FittedMechanismTransport"
 evidence = "fuzz"
-fingerprint = "69dc54173482c7db4b15c406538ad7c6cc34fc0fb0166b94f902930959919f8d"
+fingerprint = "0d0535bab571ed642ec0bf0959f30aef4f52deb76e901df0cc04d2307ee24bdf"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:FittedModelAttribution"
@@ -1881,11 +1881,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:HawkesExcitation"
 evidence = "fuzz"
-fingerprint = "718fcf24a68f848e9ce10a9d70feae33121ef7df7f933d4e9c47feadb22e2ff9"
+fingerprint = "f82c4553b0dee527147715b35c4f75b5cab091897a09c3164905fea1330dbcdd"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:HawkesParameterBridge"
@@ -1899,11 +1899,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:HawkesParameterBridge"
 evidence = "fuzz"
-fingerprint = "53412001f66c0f2287e5c31310c907618cf4ba72b496525505853bd34b167756"
+fingerprint = "28e5101d12fa131707fc7124ede667168e5355e03dfc09af75cbc8961a78cfb2"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:HorizonCompositionFunctional+1~fb76e25fbe"
@@ -1935,11 +1935,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:IdentificationRepair"
 evidence = "fuzz"
-fingerprint = "e0357178a0e7cabcc97b03a8306ebf4fe9b2ded4960d8b6808a4c3ba700129b1"
+fingerprint = "27ba116ccf3346c27ae835d6983a37c56e37cf3b639510a6d745427d04eea1d6"
 outcome = "1cfc248f254755692d38e42162c5e461a9583178c3328295483f9756b106b564"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"decision_design_entries\", \"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:IdentifiedSetBridge"
@@ -1953,11 +1953,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:IdentifiedSetBridge"
 evidence = "fuzz"
-fingerprint = "f2ae75110da0e0da8a70ac5d316bd518f6edeb1e580490a4d4f5f24a8760d907"
+fingerprint = "adeb7cfd44ce068f7983021d3bf2e41686fdd200073acad839747591769d9730"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:IdentifiedSetDecision"
@@ -2007,11 +2007,11 @@ recorded_at = "2026-12-08T21:22:48+00:00"
 [[record]]
 surface = "entry:InterferenceDag"
 evidence = "fuzz"
-fingerprint = "f26ae3f0357cddc82968c7b42927d7d3c79f0b3608e21fdfcf97cb55cf029d32"
+fingerprint = "e9d21e22c6a951f48146daeb2c6beb4d7a294e23c5c331d983199029138694b9"
 outcome = "3de48c418a3ae37cf0d0fc18e6ac9805321f008fc1a7777c1d2a1da3208fcdbe"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\", \"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_modules\", \"causal_payload\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"inference_event_entries\", \"model_gcm_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:InverseQueryDecision"
@@ -2079,11 +2079,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:JointBayesianTransport"
 evidence = "fuzz"
-fingerprint = "852ef1c9ce1fc050ee76f9947654271bff3d690000380cf93c2a81088817d4c1"
+fingerprint = "eeb6cb58a44a6d5ea690410bdd282d352e942aae34d32e3e678f427e5d639d93"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:JointCellsLearnerFit"
@@ -2259,11 +2259,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:LearnedJointTransport"
 evidence = "fuzz"
-fingerprint = "e3dfce0d80a7c28c80421817dddf41b983c12fa3a141f956a4f5c181b4e403e6"
+fingerprint = "924a7138609b208444e8c744da2190da52bc6c0e5584dab35f8c1e5dd7054fff"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:LearnedRpcmciDiscovery"
@@ -2367,11 +2367,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:MarkedEventProcess"
 evidence = "fuzz"
-fingerprint = "2d295da515078d019cb80d9df622b76b3f0e33970b7aa9f017563f7f73d2e720"
+fingerprint = "3123665d96599797d5712dabba673a224097bfe363817edb01a5c89e9704007c"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:MatchedCaseControl"
@@ -2529,11 +2529,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:MechanismJointPartialPooling+4~ba16ac8116"
 evidence = "fuzz"
-fingerprint = "2ac23e32a77cdfc51ceb25b64aebd6c6474620ba3abe3d80fe0d8813d31f78af"
+fingerprint = "8098d25347db2447d831802152b922f2d2d58128a5e376d14a50b85a15fbd427"
 outcome = "e34c12d610bcfdde5998ffe1d6449d4849c4e31892bc3a1f67a92228bef0a70f"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\", \"mechanism_revision\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:MixedSourceIdentification"
@@ -2565,11 +2565,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:MnarFixedShift"
 evidence = "fuzz"
-fingerprint = "6fa1eb5027724339dc6af1d4bf929ba1284a99a26a9456e4d04b1fc84b66ea9e"
+fingerprint = "5c66d4d0d9082b7121593f122c5e9f66009bb68e91f2db8643c58a2148db861f"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:MsmBoundsEstimate"
@@ -2727,11 +2727,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:ObservationalScenarioInverse"
 evidence = "fuzz"
-fingerprint = "d8c38ad91bd522e2c8b994a4104c3945f53328acb775e34ba05860d1614747b2"
+fingerprint = "db63978b11648438c03baa692b1e7132855e6ed597f5ee8f94789ba2e0a99f7d"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:PanelDid"
@@ -2858,6 +2858,15 @@ outcome = "b912339563ca037b721285f93a4da9ea3660a6c54276a469f499413f37adbe16"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"validate_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+
+[[record]]
+surface = "entry:PosteriorPredictiveCheck+2~0ce896af0d"
+evidence = "fuzz"
+fingerprint = "b46924dcf7c6f23a71acf5bce0c0632502206fa1a4f750a9652244110842e8ec"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:PosteriorPredictiveCheck+6~2cfe4c9944"
@@ -3285,11 +3294,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:SamplingDistributionBridge+2~2655d6f813"
 evidence = "fuzz"
-fingerprint = "6d59993a5af2aea42fcb0e30026930ac1ded94fad910a7dde9ce83879e5cb6c4"
+fingerprint = "80b8125f84c07be16ee5ba38f40fe960d0dfdf432d7511facb940c91b9fc3f18"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:ScenarioEnvelopeEstimate+1~b94879a8b9"
@@ -3303,11 +3312,29 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:ScenarioEnvelopeEstimate+1~b94879a8b9"
 evidence = "fuzz"
-fingerprint = "2f98bd6716a7d74543bb02564e70ceda4d9ae0eabb4d2a21e9cc71cfb9994c31"
+fingerprint = "ef139f0dee4b404a659eb3b3a631aa04a302eeb8caa4445d799aa7e100ab0454"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
+
+[[record]]
+surface = "entry:ScientificBridgeClaim"
+evidence = "fuzz"
+fingerprint = "44fc4b10eadfd4029d24b20679c7043597b5df9938c5124e5f7e5856e3832b9b"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
+
+[[record]]
+surface = "entry:ScientificBridgeInterval"
+evidence = "fuzz"
+fingerprint = "2ce173e895d46530001f6ec0ba6bdcef7bb981e4f8082dc1beef5f73a0a6e0c2"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:ScopedStaticSearch"
@@ -3393,11 +3420,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:SmoothedDoseLearnerTransport"
 evidence = "fuzz"
-fingerprint = "8bfb967b3b0a7717daa0bfbbebe81713cf72b13880a2d3644d2115708dba6516"
+fingerprint = "0e89452513e2bd7d891473340350b2ad3cb5a2f51e17887f27382d9c616de287"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:SoftExposureCorrection"
@@ -3447,11 +3474,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:StaticAteDag"
 evidence = "fuzz"
-fingerprint = "04de078c517dabe6abb88693d3a3674709277dda6a1311e7568d0396f7171e7f"
+fingerprint = "6db63e009b0caa27c07e85a51fb15de46f8481e35fa76ccc365e38b9d0e893c2"
 outcome = "8e17c346da8b3d1738fbee072140916e557302faae5b8c5624a6b0bfca3558a6"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"entry_handles\", \"estimator_inputs\", \"handle_inputs_a\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:StaticMediationDag"
@@ -3519,11 +3546,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:StatisticalPlugin"
 evidence = "fuzz"
-fingerprint = "67ea45bf7fd8918f2714dd3e2e6e4b1831ef8aae74232b14c4a60883ae01eabd"
+fingerprint = "ff2716fe253c6392afa26bf197357528d1d918436d956e931d045afd3a9c5b4f"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:StructureIdentification"
@@ -3663,11 +3690,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TemporalDependentInterval"
 evidence = "fuzz"
-fingerprint = "6d3152f011d2d4b290016582a0fbebcb3a14902a8a6369a7a0588b97e6c4a294"
+fingerprint = "4f6d260e6e46542f3836188ca27a510437975d2f966cd4e03342bdf6a54bd8ab"
 outcome = "51784ba07d7fd331330602b4c4a073c473f48e9b04f14fb25478d0d9f34a012d"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\", \"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TemporalFixedPopulation+1~70d59c151a"
@@ -3825,11 +3852,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TradeoffCertifiedStructuralDecision"
 evidence = "fuzz"
-fingerprint = "bc12e5f26953ab0337f7b1c9eb8f71674941f754a72fbce7874a248d0315be38"
+fingerprint = "0abed8cd8c7a575d777f15f6ca37e97e1e0054e7e50a2a5d216c97d8086cd397"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TradeoffLawDecision"
@@ -3861,11 +3888,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TradeoffStructuralDecision"
 evidence = "fuzz"
-fingerprint = "3afb197eb4596c9747e3964e45e2201a146268ec677b92f6922a54e203827406"
+fingerprint = "d5697e1635b0c09b40b2877d409dc00bffc955a91e3b1e585086ab9b122e6704"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TransportAssumptionRange"
@@ -3897,11 +3924,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TransportMixed"
 evidence = "fuzz"
-fingerprint = "3552934891480914a6d1564b1ccbc231c1526c674ca2796abf29aba51e37644c"
+fingerprint = "ace79cf86bafe5274af2b6de6f311a5a20c17330af9ef10e6be362e938e11f02"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TransportResponseGrid"
@@ -3915,11 +3942,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TransportResponseGrid"
 evidence = "fuzz"
-fingerprint = "45c9c3f5a859fb78b0ed4d9af31b5bca2aa492e2ffb4428bd435f8ad823e27cb"
+fingerprint = "7f2bff9e4d0a76ae482f6ec3aa4713927e52ba6fc321fb6e72d5917adc34e252"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TransportScenarioSet"
@@ -3969,11 +3996,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TransportedPathSpecific"
 evidence = "fuzz"
-fingerprint = "c4e6e0af030d13c966337e47c6e37ad8eb1a6a7689bcad2a2cbf9b824c4c14bf"
+fingerprint = "e478868c7ea95e90f7ff55fb3fe636495036a0c8f2b78fb4e805c157d9c095ae"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TransportedPolicyEvaluation"
@@ -4023,11 +4050,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TransportedSourceInverse"
 evidence = "fuzz"
-fingerprint = "991c6f9dc7651d2399cd0d9f0acc840d8260c184726ed53db5967361e23076c7"
+fingerprint = "81b55cf15835bbc0cee52e075aaf48cff1db0ec05729e172dbd845a2e9b24f40"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TrialAipwLearnerTransport"
@@ -4041,11 +4068,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TrialAipwLearnerTransport"
 evidence = "fuzz"
-fingerprint = "48c810fd04be171dda773b623a970629a8c88cf9b7de15fea9028f48bdee8891"
+fingerprint = "108fcffa3e9e431a2c0e6b22bd55377c0e2345fc10952152e888558158ec8aad"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TrialBridgePercentileInterval"
@@ -4059,11 +4086,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TrialBridgePercentileInterval"
 evidence = "fuzz"
-fingerprint = "6edec08c0adc3edb8616d4cb6d5bac0784953b774fb2834ae738a1ed3280c5bd"
+fingerprint = "d0ad9fcdb6a7632e7f35d584f15a7456d7c0b8e430e5020330ce63c3dd28370e"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TrialIpwTransportDecision"
@@ -4096,11 +4123,11 @@ carry = { kind = "judgment", from_commit = "8f74eb618eee186219948199e8497f33bfd6
 [[record]]
 surface = "entry:TypedMechanismFit"
 evidence = "fuzz"
-fingerprint = "8e622bf5a0879169651d4a14784d71bb8db626474bfde6d7da299c25f90fbbea"
+fingerprint = "bb2706a1ff2b686a263e7ee357ccafe55ef8e3abd569233ea98bd3048042e888"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TypedMechanismFit+5~73df34322d"
@@ -4114,11 +4141,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:TypedMechanismFit+5~73df34322d"
 evidence = "fuzz"
-fingerprint = "4015e6cb81538d84d58f46059de3ac65bd7388662662fb4e099c4d9ab316a6b8"
+fingerprint = "dc596c7d8a17a0471f70da9ba66c632794f1f760c24364dcccf38f0dae73e6ff"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TypedMechanismRefit"
@@ -4133,11 +4160,11 @@ carry = { kind = "judgment", from_commit = "8f74eb618eee186219948199e8497f33bfd6
 [[record]]
 surface = "entry:TypedMechanismRefit"
 evidence = "fuzz"
-fingerprint = "bfdc6801228a8ce9ad3d8e235aa2cb12e7a9909b07272f2ce96942289468500a"
+fingerprint = "8e9429eeedc5689497beba6557e618412618890ac926251eb381455f5b266d2c"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TypedMechanismTransport"
@@ -4152,11 +4179,11 @@ carry = { kind = "judgment", from_commit = "8f74eb618eee186219948199e8497f33bfd6
 [[record]]
 surface = "entry:TypedMechanismTransport"
 evidence = "fuzz"
-fingerprint = "224011f8ae745b24dab65cbe4385fa809d52191854bbc80e7a4a0855c3255b56"
+fingerprint = "5f1fe338d8b5a835be728122d88dda3a2673bccfa56c09c4a25a25555152f525"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TypedTransportContrast"
@@ -4171,11 +4198,11 @@ carry = { kind = "judgment", from_commit = "8f74eb618eee186219948199e8497f33bfd6
 [[record]]
 surface = "entry:TypedTransportContrast"
 evidence = "fuzz"
-fingerprint = "1ab8e86478464e7030462c472fdeb2b286edfcd1d3b4ed7e5021e4ee7873bb6b"
+fingerprint = "5f63aeab0ad7030848a5036e6520eee24c6e54d6b29ca31d8ca27688a420e06a"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TypedTransportInterval"
@@ -4190,11 +4217,11 @@ carry = { kind = "judgment", from_commit = "8f74eb618eee186219948199e8497f33bfd6
 [[record]]
 surface = "entry:TypedTransportInterval"
 evidence = "fuzz"
-fingerprint = "4a1c800e4ed13209dd70daa9f4240bb78a0ad4df1db559901d594515b7faa2fb"
+fingerprint = "faaba8a8e8c98c825934e53d946f05bb154f8ad7386128d2bfd30426ef19eae2"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:TypedTransportUncertainty"
@@ -4209,11 +4236,11 @@ carry = { kind = "judgment", from_commit = "8f74eb618eee186219948199e8497f33bfd6
 [[record]]
 surface = "entry:TypedTransportUncertainty"
 evidence = "fuzz"
-fingerprint = "08b8d0fa6121e3a5a10e84975dccc15d4af7ecef9494e6d424a603bf189ad64f"
+fingerprint = "fc2307449ecfb603f6ac462bf93a5f0af3e796c6f88c68a9b1d686fd9b2f98ac"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:VectorTreatmentFit"
@@ -4317,11 +4344,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:design_based.adaptive_result_interval"
 evidence = "fuzz"
-fingerprint = "af4c20eeaf9a254a3808626252e2ae729d7510c490f3490f8124d134dd83989e"
+fingerprint = "b012074f4af65832b1577c58755cea24ebc921a571b685d83f1f9297598fe0e8"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:design_based.choice_result_interval"
@@ -4335,11 +4362,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:design_based.choice_result_interval"
 evidence = "fuzz"
-fingerprint = "e946ff6cf3630c48887cbbf7d5becad7064fda31f50a017594038a92dff1262e"
+fingerprint = "36614b64d2a0a84afd924eb348756352209df0a3e9603d6030ccbae5e1ad195f"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:discovery.structure_stability_frequencies"
@@ -4371,11 +4398,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:propagation_chain.adaptive_live_group_sequential"
 evidence = "fuzz"
-fingerprint = "4deb05bfc2f3d504cd781c718f6900cab6ef04c34349fb7a58d79cac8e043775"
+fingerprint = "959543052ac1152947719a60de8201b2b0b84e12cc0a6e6a36f0e1827bea72a3"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:propagation_chain.evidence_ledger_pooled_interval"
@@ -4389,11 +4416,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:propagation_chain.evidence_ledger_pooled_interval"
 evidence = "fuzz"
-fingerprint = "47776341ca9a802b6cca1a9eb04d94cf6810551af7a783509c5e74159ae04bf3"
+fingerprint = "a4864fc02165e1a0553982227c673d4e9d770b554f9fb0232cc2e23a5dd7509d"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:propagation_chain.recalculation_temporal"
@@ -4407,11 +4434,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:propagation_chain.recalculation_temporal"
 evidence = "fuzz"
-fingerprint = "0f6de47074d43200622c2ff27711c4b26c6251105679c4b2a1566d5a7a409ee8"
+fingerprint = "5bc2d12b5c13739afb09b6eaedf1751c45b631648a0a8841e94fa9121c095676"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "entry:structural.intrinsic_influence_attribution"
@@ -4479,11 +4506,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "entry:study"
 evidence = "fuzz"
-fingerprint = "81ff6eaadb530dc12132eac7ba4e206866fd3da75df7bfef49f4a31dc2becc8e"
+fingerprint = "db067d3e2624df330ef2aa03c1fc8d52f2f50ea9a11bd4e2d43e510c4031bedb"
 outcome = "94845098d4ec5d65196225aafa65f1512bf4b8c6c87b1e23683c6281879356dc"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_facade_a\", \"boundaries_modules\", \"decision_design_entries\", \"entry_handles\", \"identification_kernels\", \"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:adaptive_inference_result_v1"
@@ -4497,11 +4524,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:adaptive_inference_result_v1"
 evidence = "fuzz"
-fingerprint = "537230c8bd07f926f568c86656800ca6eb200bcc84d16f48ab007b4dcec054ed"
+fingerprint = "64ab8b7d4d5894b3f8cdc710d7e64b31f216bce260e225082ab334d013ea150f"
 outcome = "03d6a3b292192f5de5c38478fa386237bf25beca2345ea826e88c1bf73794ddf"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"adaptive_artifacts\", \"boundaries_modules\", \"decision_inputs\", \"inference_event_entries\", \"raw_numeric_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:adaptive_monitoring_contract_v1"
@@ -4515,11 +4542,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:adaptive_monitoring_contract_v1"
 evidence = "fuzz"
-fingerprint = "a350c3028cb52cb159f7bf36cc04517395cdd4a8f8a5527587999cdc31e5ed88"
+fingerprint = "56062e8f9b81f3dba8030367d22c7ec248a8e2610358d4aec5b23ea1f13798ad"
 outcome = "a7dea48818558e6def4a53ccfaf1e608738df1cadbce8713b006295a3dd6cd95"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"adaptive_artifacts\", \"boundaries_modules\", \"entry_handles\", \"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:admissible_decision_contract_v1"
@@ -4551,11 +4578,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:analysis_result"
 evidence = "fuzz"
-fingerprint = "83344f60275014e01879f4fc78fe5f27bbaaa2dca0c372990f6a3c7d334ea4d2"
+fingerprint = "03a64e445eccacf8a5b4f652be183cd5f74c650a4fe94695c529e40f4eb3840d"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:beta_binomial_participants"
@@ -4569,11 +4596,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:beta_binomial_participants"
 evidence = "fuzz"
-fingerprint = "d494fe630fcbdb9495ced5be85ec852d82a451475e723d0861b869b43b4846d5"
+fingerprint = "e64215b016dbe537cff2a991652d92b69e7172b0d98d4d9910f643e58849ac49"
 outcome = "a7dea48818558e6def4a53ccfaf1e608738df1cadbce8713b006295a3dd6cd95"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"adaptive_artifacts\", \"boundaries_modules\", \"entry_handles\", \"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:categorical_treatment_v1"
@@ -4587,11 +4614,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:categorical_treatment_v1"
 evidence = "fuzz"
-fingerprint = "c456c6c1055cc735c124d0a710ba7d5ecdc82dc1e21968b569ed380c032dae09"
+fingerprint = "08f33332adbb9de861c4e61b17a8f54958836acc270be0d0c92b04e93ce2f8c5"
 outcome = "8ffc385a869a04233d9186b9af87d829c981cf3d4ba5aafd60be6aca7ea68d6a"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\", \"handle_inputs_b\", \"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:causal_payload"
@@ -4641,11 +4668,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:choice_inference_result_v1"
 evidence = "fuzz"
-fingerprint = "8dc3a8c22b59339bbec592fda3ca2bea170f9d15248886e87423652f7f0c6b79"
+fingerprint = "7b4b4926dcb43a1a2377c555c0694bd0327ef8cd41fe45cf7ad3bde21cbd44be"
 outcome = "541630b7fd4e12cfa13aae4778e20ec3ff3dd517391c022cb73762228c4d74b6"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"decision_inputs\", \"inference_event_entries\", \"raw_numeric_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:cohort_decision_source_v1"
@@ -4659,11 +4686,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:cohort_decision_source_v1"
 evidence = "fuzz"
-fingerprint = "7688c25de068e3fa8d5df78b4b211abe9c7537814f9b7c455bb1cbf80447d4aa"
+fingerprint = "7226d8c2ed2275aabc34df4d40b399ba0dab2539269b37a3e3a4c35456c8e262"
 outcome = "33c7877815dd2e7389225c98c7b1666aba33bdb1fcdb3e917703ccbf4b2fbba8"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_modules\", \"cohort_decision\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"handle_inputs_a\", \"inference_event_entries\", \"tail_inputs_a\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:compact_runtime_export_v1"
@@ -4677,11 +4704,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:compact_runtime_export_v1"
 evidence = "fuzz"
-fingerprint = "0864b98ec92f6aa330df4f8b502f2df6f7a85cc1c72e00cf232df13aa91dacf6"
+fingerprint = "2256d7eea82edc1dafedfe438eeca28f6ceca4fd15917a0032c6efdffd65778a"
 outcome = "2053d4441266a8d5b7923c71f3270b23ee93c8f5acfad8c69334a46fff284da7"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io_core\", \"handle_inputs_a\", \"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:compiled_study_v1"
@@ -4875,11 +4902,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:design_ranking_v1"
 evidence = "fuzz"
-fingerprint = "48601e1735e0d680b4be919ac66f08b6a621a8f07d2222d3e13a32bd9057d5e7"
+fingerprint = "c6aa0301cf497d1f869e4e77c4519cb2935889db8bbd9ab814565acfe25f22fc"
 outcome = "72b6851f9443ee2d2f113be5451e72f841d0c72b9707e7c43263e232fc87994b"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"design_ranking\", \"entry_handles\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:effect_constancy_v1"
@@ -4947,11 +4974,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:external_cyclic_equilibrium"
 evidence = "fuzz"
-fingerprint = "8ed175758d5d9f1f1d9fd37649ad08be1dc0db544b0245a2d004bf307a08587b"
+fingerprint = "a8b16549500014f9f057cf478ec67c41950ea000b1fc0484d3110688be2b3905"
 outcome = "c6faf500ab24e243546b0f1dc1ec34845f3388e039454cb83b086e576ee5e063"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\", \"formats_io\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:external_response_claim_v1"
@@ -5037,11 +5064,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:interface_contract_v1"
 evidence = "fuzz"
-fingerprint = "d9d605dbd5f2ad8d2b1cd06bc5bbe8f41cc87176855ab795e735d424c6658600"
+fingerprint = "3abf4a432f3c70c13d5a3807cf8f5d0ab7e685f390f6881288c724ef4483969f"
 outcome = "fd2a4f9241c2b7b3490fdb1b38b7dfd3ddab4e860d5f479c41258a931678845c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"entry_handles\", \"interface_contract\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:inverse_functional_query_v1"
@@ -5073,11 +5100,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:joint_distribution_v1"
 evidence = "fuzz"
-fingerprint = "7df224448af338a792627a4e24112d6530bb2e0cafec0b18eb9d1ea5ca423284"
+fingerprint = "4067ff4b1de21ce2b8ddb18266ccec63142ab64f103de24cce2cb4c913c65d3e"
 outcome = "28c1e2d542e0ca943397d3fcd458387e2af68e82e3c9d607585ab4a827a87f18"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\", \"decision_inputs\", \"entry_handles\", \"estimate_panel_entries\", \"formats_design\", \"inference_event_entries\", \"tail_inputs_a\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:joint_mechanism_sensitivity"
@@ -5091,11 +5118,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:joint_mechanism_sensitivity"
 evidence = "fuzz"
-fingerprint = "1d3f7559737bb5019d2edf96cf271d90a8de1315831777cfbebf405fe22e2c0e"
+fingerprint = "8c45140176d0514bf608ba36ffa511c4d7fba3d53ffba6694085270977e644e3"
 outcome = "a0cb358961bfc60004e3ea7c0b038878488e33425ef4faca1ca6a122c04c7643"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_kernel\", \"boundaries_modules\", \"decision_artifacts\", \"decision_design_entries\", \"decision_inputs\", \"decision_json\", \"entry_handles\", \"handle_inputs_b\", \"inference_event_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:latent_class_effects_v1"
@@ -5415,11 +5442,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:sensitivity_decision_v1"
 evidence = "fuzz"
-fingerprint = "0587ba96ca45bb5fa8121fd67306e9c3e201b4bcca404f27dfc7cc5b05dfeb37"
+fingerprint = "9bdf16562c522369a45dcafe64c525e9dc68142b277e7af61e84d8c159940664"
 outcome = "7d53e30131e0689a297ac8c00b0f37be32c1975769db8e69be6615b02898f6c0"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_kernel\", \"boundaries_modules\", \"decision_artifacts\", \"decision_design_entries\", \"decision_inputs\", \"decision_json\", \"entry_handles\", \"formats_design\", \"handle_inputs_b\", \"inference_event_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:sequential_evaluation_v1"
@@ -5433,11 +5460,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:sequential_evaluation_v1"
 evidence = "fuzz"
-fingerprint = "470fec3fde4c5a455802c45a8a74780dfc24374bc13735f26946eea086b05d6b"
+fingerprint = "f4a25bc3aafd2a096bba9ef0fd2fc539acd48a03e298b74ff0592de2749e97ed"
 outcome = "8f258adb68abaec280ffc8c0774040f731c5bc97f0b0aa7e354301cd9b8a81cb"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"entry_handles\", \"sequential_evaluation_artifact\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:staleness_baseline_v1"
@@ -5523,11 +5550,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:temporal_initial_state_marginalization"
 evidence = "fuzz"
-fingerprint = "34548c863465b206fc35cb818584e969cb4182fd4d4cf167507355e59d2a76c7"
+fingerprint = "9c6ab80f432e051bf845ff614885f2dd410022950af0377572d6ae7de57c3abf"
 outcome = "1d77cf4cc6dc018a3749d0304247045c0e7aa774357ef3845f549ee69eb4ff18"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\", \"formats_io\", \"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:temporal_new_period_refresh"
@@ -5541,11 +5568,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:temporal_new_period_refresh"
 evidence = "fuzz"
-fingerprint = "adcfc943c83bb757242c41b45e96c16858ac2ac18271e1f65d8bfc6bcbb01fbe"
+fingerprint = "a549976b6ba9b5ecb25a7e968891e5447dab1ed87ee065cb49552fb0d8b5c9d6"
 outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:transport_certificate"
@@ -5613,11 +5640,11 @@ recorded_at = "2026-12-10T13:31:04+00:00"
 [[record]]
 surface = "format:transported_counterfactual_v1"
 evidence = "fuzz"
-fingerprint = "4ab615272397f73b2d7d91e9abcc570c7ce642d6534645de0f68734d01e9dcc5"
+fingerprint = "742898f58f410086700cd1bee050e839d78fe28a753320438dfdc1db68394308"
 outcome = "2a630d07e37609f85aeb6bac68693da09be4d77cbedcf9fb2bb17d8f270eb862"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"counterfactual_transport\", \"entry_handles\", \"estimate_panel_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
+commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
+recorded_at = "2026-12-10T16:04:31+00:00"
 
 [[record]]
 surface = "format:vector_treatment_v1"
