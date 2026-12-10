@@ -792,6 +792,17 @@ pub fn legacy_assessment_identity(
     spec: &PredictiveAssessmentSpec,
 ) -> Result<AssessmentIdentity, PredictiveAssessmentError> {
     let resolved = resolve_design(&spec.design, spec.dependence.as_ref(), &spec.observations.ids)?;
+    // The identity indexes outcomes and laws by case; a declaration whose lengths disagree is
+    // refused with the refusal the assessment's own validation gives.
+    let cases = spec.observations.ids.len();
+    if spec.observations.outcomes.len() != cases {
+        spec.observations.validate()?;
+    }
+    for predictor in &spec.predictors {
+        if predictor.laws.len() != cases {
+            predictor.validate(cases)?;
+        }
+    }
     Ok(assessment_identity_with_provenance(spec, &resolved, false))
 }
 
