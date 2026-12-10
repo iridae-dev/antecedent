@@ -2649,7 +2649,15 @@
       ],
       "platform": null,
       "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
-      "source_projection": "unresolved"
+      "repo_source_review": {
+        "observed_package_source_inputs": [],
+        "categories": [
+          "controlled-build-script"
+        ],
+        "projection": "reviewed-safe",
+        "reason": "Build script reads target cfg variables and the package patch version; writes two constant modules to its output directory."
+      },
+      "source_projection": "reviewed-safe"
     },
     {
       "name": "serde_json",
@@ -2666,7 +2674,15 @@
       ],
       "platform": null,
       "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
-      "source_projection": "unresolved"
+      "repo_source_review": {
+        "categories": [
+          "direct-config-or-pure-helper"
+        ],
+        "projection": "reviewed-safe",
+        "reason": "Reviewed package and its helper role do not select repository function text or source positions under the pinned Darwin graph and controlled build environment; registry and toolchain sources remain trusted inputs.",
+        "observed_package_source_inputs": []
+      },
+      "source_projection": "reviewed-safe"
     },
     {
       "name": "serde_json",
@@ -2684,7 +2700,15 @@
       ],
       "platform": null,
       "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
-      "source_projection": "unresolved"
+      "repo_source_review": {
+        "observed_package_source_inputs": [],
+        "categories": [
+          "controlled-build-script"
+        ],
+        "projection": "reviewed-safe",
+        "reason": "Build script reads target cfg variables and the package patch version; writes two constant modules to its output directory."
+      },
+      "source_projection": "reviewed-safe"
     },
     {
       "name": "serde_json",
@@ -2701,7 +2725,15 @@
       ],
       "platform": null,
       "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
-      "source_projection": "unresolved"
+      "repo_source_review": {
+        "categories": [
+          "direct-config-or-pure-helper"
+        ],
+        "projection": "reviewed-safe",
+        "reason": "Reviewed package and its helper role do not select repository function text or source positions under the pinned Darwin graph and controlled build environment; registry and toolchain sources remain trusted inputs.",
+        "observed_package_source_inputs": []
+      },
+      "source_projection": "reviewed-safe"
     },
     {
       "name": "shlex",
