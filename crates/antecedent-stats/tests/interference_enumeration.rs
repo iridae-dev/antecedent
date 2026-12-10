@@ -15,7 +15,7 @@
 use std::sync::Arc;
 
 use antecedent_core::{AssignmentDesign, ExposureLevel, ExposureMapping};
-use antecedent_stats::{StatsError, exposure_probabilities, exposures, randomization_mean};
+use antecedent_stats::{exposure_probabilities, exposures, randomization_mean};
 
 const N: usize = 6;
 
