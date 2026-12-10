@@ -57,9 +57,9 @@ use antecedent::analysis::transported_mechanism::{
 };
 use antecedent::analysis::typed_transported_mechanism::{
     self, DETAIL_INVARIANCE_CONTRADICTED, DETAIL_INVARIANCE_LEVEL, DETAIL_SELECTION_TARGET_UNKNOWN,
-    DETAIL_SHIFTED_WITHOUT_TARGET_EVIDENCE, DETAIL_UNKNOWN_VARIABLE, FittedMechanism,
-    MAX_TYPED_DRAWS, MeanSpec, MechanismRole, MechanismSpec, ParameterDependence, ResponseFamily,
-    TypedTransportRequest, TypedTransportedComposition,
+    DETAIL_SHIFTED_WITHOUT_TARGET_EVIDENCE, DETAIL_UNKNOWN_VARIABLE, FittedMechanism, MeanSpec,
+    MechanismRole, MechanismSpec, ParameterDependence, ResponseFamily, TypedTransportRequest,
+    TypedTransportedComposition,
 };
 use antecedent::gcm::compose::{
     ContrastArm, MeanContrast, MechanismContext, MechanismOrigin, MechanismProvenance,
@@ -2066,12 +2066,41 @@ fn typed_mechanism_fit_and_refit_refuse_malformed_specifications_and_data() {
         "mechanism_composition_incoherent",
         detail::FIT_REFUSED,
     );
-    for degree in [0, 7] {
-        let mut spec = x_spec();
-        spec.mean = MeanSpec::Polynomial { degree, interactions: false };
+    let mut zero_degree = x_spec();
+    zero_degree.mean = MeanSpec::Polynomial { degree: 0, interactions: false };
+    assert_fit_refused(
+        "a polynomial degree of zero",
+        fit(&zero_degree, &four_rows()),
+        "mechanism_composition_incoherent",
+        detail::FIT_REFUSED,
+    );
+    // The degree has no fixed cap: it is charged to the fit work limit. One parent and 40
+    // rows cost 40 * (2 + degree)^2 operations a pass, so a limit of 1 000 admits degree 1
+    // (360) and refuses degree 6 (2 560).
+    {
+        let x: Vec<f64> = (0..40).map(|i| f64::from(i) / 10.0 - 2.0).collect();
+        let y: Vec<f64> =
+            x.iter().enumerate().map(|(i, v)| 0.5 * v + 0.1 * (i as f64).sin()).collect();
+        let rows = columns_of(&x, &y);
+        let limited = ctx.with_fit_work_limit(1_000);
+        let fit_limited = |degree: u8| {
+            let mut spec = y_spec();
+            spec.mean = MeanSpec::Polynomial { degree, interactions: false };
+            antecedent_core::numerical_admission::with_context(&limited, || {
+                typed_transported_mechanism::fit_typed_mechanism(
+                    &spec,
+                    &rows,
+                    mechanism_context("source"),
+                    mechanism_provenance("source", &spec.variable),
+                    None,
+                    &limited,
+                )
+            })
+        };
+        admitted("a degree within the fit work limit", fit_limited(1));
         assert_fit_refused(
-            "a polynomial degree outside 1..=6",
-            fit(&spec, &four_rows()),
+            "a polynomial degree beyond the fit work limit",
+            fit_limited(6),
             "mechanism_composition_incoherent",
             detail::FIT_REFUSED,
         );
@@ -2288,7 +2317,7 @@ fn point_contrast(outcome: &str, interventions: Vec<(String, f64)>) -> MeanContr
 }
 
 /// A transported contrast, its first-order uncertainty and its interval refuse a draw count
-/// outside `1..=MAX_TYPED_DRAWS`, a contrast over an unknown variable or without arms, and an
+/// of zero or beyond the composition work limit, a contrast over an unknown variable or without arms, and an
 /// interval level outside `(0, 1)`; the controls are the sample mean 0.5 of four rows, the
 /// variance (5 / 3) / 4 = 5 / 12 of that mean and its Wald interval.
 #[test]
@@ -2318,20 +2347,22 @@ fn typed_transported_contrast_refuses_what_it_documents() {
     assert!(close(interval.lower, 0.5 - half, 1e-8));
     assert!(close(interval.upper, 0.5 + half, 1e-8));
 
-    // A draw count outside 1..=MAX_TYPED_DRAWS is outside the bounded route.
+    // Zero draws, and draws whose work exceeds the context's composition work limit, are
+    // outside the budgeted route; the count itself has no fixed cap.
     let request_unsupported =
         antecedent_core::reason_details::mechanism_composition::REQUEST_UNSUPPORTED;
-    for draws in [0, MAX_TYPED_DRAWS + 1] {
+    let small = ctx.with_composition_work_limit(100);
+    for (draws, ctx) in [(0, &ctx), (1_000, &small)] {
         for (route, refusal) in [
-            ("point", refused("point", composition.mean_contrast(&contrast, draws, &ctx))),
+            ("point", refused("point", composition.mean_contrast(&contrast, draws, ctx))),
             (
                 "uncertainty",
                 refused(
                     "uncertainty",
-                    composition.mean_contrast_uncertainty(&contrast, draws, &ctx),
+                    composition.mean_contrast_uncertainty(&contrast, draws, ctx),
                 ),
             ),
-            ("interval", refused("interval", composition.interval(&contrast, draws, &ctx, 0.95))),
+            ("interval", refused("interval", composition.interval(&contrast, draws, ctx, 0.95))),
         ] {
             assert_eq!(refusal.code(), "route_not_supported", "{route} at {draws} draws");
             assert_eq!(refusal.details(), vec![request_unsupported], "{route} at {draws} draws");
