@@ -2970,13 +2970,13 @@ why = "Only the study of (T, Y, Z1, Z2) repairs the contract (minimal back-door 
 [[test]]
 evidence_test = "crates/antecedent/tests/design_ranking_stacked_reference.rs"
 evidence_assertion = "a_sealed_stacked_belief_replays_to_the_exact_rational_value_of_information"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/design_ranking_stacked_reference.rs"
 evidence_assertion = "a_sealed_weighted_prior_replays_to_the_exact_rational_value_of_information"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -3631,13 +3631,13 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/external_cross_fit_verification.rs"
 evidence_assertion = "the_dml_routes_match_doubleml_irm_and_plr"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/external_cross_fit_verification.rs"
 evidence_assertion = "the_dr_learner_matches_econml_cate_standard_errors_and_pointwise_intervals"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -3896,7 +3896,7 @@ why = "Independent check previously cited by the claim of matrix `AverageDerivat
 [[test]]
 evidence_test = "crates/antecedent/tests/graph_posterior_weighted_target.rs"
 evidence_assertion = "every_refuter_re_estimates_the_targeted_effect_under_bayesian_inference"
-basis = ["declares", "returns"]
+basis = ["declares"]
 fixtures = []
 why = "Under Bayesian inference the random-common-cause and data-subset refuters re-estimate the model-based effect on the declared target, reporting the targeted value and not the all-rows effect."
 
@@ -5195,7 +5195,7 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_live_parent_the_structure_lacks_proposes_its_removal"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5207,13 +5207,13 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_specialization_with_another_parent_set_is_not_poolable_with_its_parent"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_structural_identity_ignores_the_fit_and_follows_the_parents"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5237,13 +5237,13 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "an_alternative_identical_to_a_live_version_is_refused"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "an_orientation_conflict_leaves_an_added_directed_edge_unresolved"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5279,7 +5279,7 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "swapping_merging_or_superseding_estimates_under_a_joint_law_is_refused"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -5291,7 +5291,7 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "withdrawing_the_rows_a_derived_fit_source_came_from_withdraws_the_claim"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -6590,14 +6590,14 @@ why = "The sealed assessment of a standard-normal forecast at the outcomes 0 and
 [[test]]
 evidence_test = "crates/antecedent/tests/predictive_check_verification.rs"
 evidence_assertion = "the_posterior_predictive_check_scores_the_observed_outcome_against_the_fitted_replicates"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "The posterior predictive check of the default prior on the linear data against the pinned posterior-predictive replicate law (closed-form mean moments, simulated spread and tails)."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/predictive_check_verification.rs"
 evidence_assertion = "the_prior_predictive_check_scores_the_observed_outcome_against_the_stated_prior_law"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "The prior predictive check of a tight explicit prior centred at 4 against the pinned Gaussian and half-normal replicate laws and their tails."
 
@@ -7561,7 +7561,7 @@ why = "without a separating set for v0, v2 the triple v0 - v1 - v2 is left unres
 [[test]]
 evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
 evidence_assertion = "a_justification_from_the_same_rows_is_refused"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "a source sharing rows with the data, one that is disjoint, and one with unknown rows"
 
