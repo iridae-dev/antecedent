@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from antecedent import Admg, _native
+from antecedent import _reason_details as reason_details
 from antecedent.errors import (
     CausalError,
     CausalResourceError,
@@ -26,7 +27,6 @@ from antecedent.transport import advanced as transport
 from antecedent.transport._advanced_producers import _sampled_observation_recovery_candidate
 
 from test_observation_recovery import catalog, graph, query
-from antecedent import _reason_details as reason_details
 
 
 def rows():

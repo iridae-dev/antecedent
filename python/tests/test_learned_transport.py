@@ -4,6 +4,7 @@ import dataclasses
 
 import antecedent as ac
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent import transport as tr
 from antecedent.errors import CausalUnsupportedError
 from antecedent.learners import Linear, Logistic
@@ -11,7 +12,6 @@ from antecedent.outcomes import require_success
 from antecedent.transport import advanced
 
 from test_transport_statistical import fixture
-from antecedent import _reason_details as reason_details
 
 
 def test_categorical_provider_uses_common_lifecycle_and_verified_load():

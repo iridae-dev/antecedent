@@ -13,9 +13,9 @@ from typing import Any
 import antecedent as ant
 import numpy as np
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent.errors import CausalEstimateError, CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
-from antecedent import _reason_details as reason_details
 
 STATIC_DAG = [("z", "t"), ("z", "y"), ("t", "y")]
 EFFECT = 0.4

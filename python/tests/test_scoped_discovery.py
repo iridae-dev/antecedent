@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent import selective_discovery as sd
 from antecedent.evidence_ledger import EvidenceLedger
 
 from _refusal import assert_registered_refusal
-from antecedent import _reason_details as reason_details
 
 N = 4000
 VARIABLES = ("a", "b", "c", "d")

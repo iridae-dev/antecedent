@@ -6,6 +6,7 @@ import antecedent
 import numpy as np
 import pandas as pd
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent import intervention
 from antecedent.errors import (
     CausalCompileError,
@@ -16,7 +17,6 @@ from antecedent.errors import (
 )
 from antecedent.observation import IndependentGiven
 from antecedent.outcomes import require_success
-from antecedent import _reason_details as reason_details
 
 
 def _survival_data() -> pd.DataFrame:
@@ -90,7 +90,9 @@ def test_survival_missing_conditional_columns_carry_the_detail() -> None:
     with pytest.raises(StructuredRefusal) as error:
         require_success(antecedent.analyze(_survival_data(), query=query))
     assert error.value.reason_code == "route_not_supported"
-    assert error.value.detail == reason_details.survival.CONDITIONAL_OBSERVATION_IDENTIFICATION_INPUTS
+    assert (
+        error.value.detail == reason_details.survival.CONDITIONAL_OBSERVATION_IDENTIFICATION_INPUTS
+    )
 
 
 def test_survival_missing_known_censoring_columns_are_refused() -> None:
