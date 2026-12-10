@@ -5,13 +5,7 @@ const FORMATS: &[FormatStanding] = &[
 ];
 
 const ENTRY_GROUPS: &[&str] = &[
-    "surface records not current for 1 entry surface(s) reaching this unit: entry:MechanismJointPartialPooling (python3 scripts/surfaces.py report --owed)",
-    "surface records not current for 1 entry surface(s) reaching this unit: entry:MechanismRevisionDiscoveryProposals (python3 scripts/surfaces.py report --owed)",
-    "surface records not current for 1 entry surface(s) reaching this unit: entry:MechanismRevisionStackedComposition (python3 scripts/surfaces.py report --owed)",
 ];
 
 const UNIT_ENTRIES: &[UnitEntries] = &[
-    UnitEntries { unit: "capability:structural.mechanism_joint_partial_pooling", group: 0 },
-    UnitEntries { unit: "capability:structural.mechanism_revision_discovery_proposals", group: 1 },
-    UnitEntries { unit: "capability:structural.mechanism_revision_stacked_composition", group: 2 },
 ];

@@ -2416,6 +2416,15 @@ recorded_at = "2026-12-10T12:39:11+00:00"
 
 [[record]]
 surface = "entry:MechanismJointPartialPooling"
+evidence = "adversarial"
+fingerprint = "aa5a9be3447055829aa32a5bea7f60bec6471f1e846a36b81afe59aba7371748"
+outcome = "75cd64efe097ec59b44e2e24067ee28e08215f3f72f7bbcac8fe35b09b8f39cc"
+ran = "{\"cases\": [\"surface.s9_a_pooled_joint_law_refuses_a_draw_count_not_above_its_columns\"], \"detected_by\": {}}"
+commit = "6f2037b7dcfddf3ac3bee7366872cde7edbf5e58"
+recorded_at = "2026-12-10T20:54:37+00:00"
+
+[[record]]
+surface = "entry:MechanismJointPartialPooling"
 evidence = "fuzz"
 fingerprint = "f2b51b17aa26c0186b1b65425a7a71f83744d8c1e9494cbb2bb6e1ea12d9e9cd"
 outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
@@ -2443,12 +2452,30 @@ recorded_at = "2026-12-10T20:47:09+00:00"
 
 [[record]]
 surface = "entry:MechanismRevisionDiscoveryProposals"
+evidence = "adversarial"
+fingerprint = "a1f8a318bb5d579327f0225ddd46b200a231764ba89f22e033296aac12068ef2"
+outcome = "95aba1f9a8b07c41e8653fe0b7a011a9eab49680749aba7fa67bba10c9efbcbf"
+ran = "{\"cases\": [\"surface.mechanism_proposal_discovery_order_preserving\", \"surface.mechanism_proposal_lineage_validation_changing\", \"surface.mechanism_proposal_unsupported_input_refused\"], \"detected_by\": {}}"
+commit = "6f2037b7dcfddf3ac3bee7366872cde7edbf5e58"
+recorded_at = "2026-12-10T20:54:37+00:00"
+
+[[record]]
+surface = "entry:MechanismRevisionDiscoveryProposals"
 evidence = "fuzz"
 fingerprint = "dab4a961a1b59690becde584d20600920f177daf42779d10b2a232f797729b22"
 outcome = "02468f12e312dc757d78d8587f85e92f084fcc4dca5c31cbc2965c850446bde4"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"mechanism_revision\"]}"
 commit = "395532f65825df086e9f08481710d4d7b022eced"
 recorded_at = "2026-12-10T20:47:09+00:00"
+
+[[record]]
+surface = "entry:MechanismRevisionStackedComposition"
+evidence = "adversarial"
+fingerprint = "8f5942da0a2c71dca95ad55f5f946e3aa4c9b54bfbdfbaa9948b2d505ed3f68b"
+outcome = "dfc002c8a2da185486a331f7db0210c81858cc10a6f3687038672f27b9896bd3"
+ran = "{\"cases\": [\"surface.mechanism_belief_binding_changing\", \"surface.mechanism_decision_prior_refused\", \"surface.mechanism_stacked_belief_binding_changing\", \"surface.mechanism_stacking_declared_split_changing\", \"surface.mechanism_stacking_tie_refused\"], \"detected_by\": {}}"
+commit = "6f2037b7dcfddf3ac3bee7366872cde7edbf5e58"
+recorded_at = "2026-12-10T20:54:37+00:00"
 
 [[record]]
 surface = "entry:MechanismRevisionStackedComposition"
