@@ -754,6 +754,9 @@ fn propose(
                 unsettled(&mut unresolved, &mut touched, [p, q], reason);
             }
             (None, Relation::Absent) => {}
+            (None, Relation::Directed { .. }) if structure.orientation_conflict => {
+                unsettled(&mut unresolved, &mut touched, [p, q], "orientation_conflict");
+            }
             (None, Relation::Directed { from, to }) => {
                 touched.extend([p, q]);
                 drafts.push(Draft {

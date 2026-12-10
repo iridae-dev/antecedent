@@ -1405,6 +1405,24 @@ fn an_orientation_conflict_leaves_a_reversal_unresolved() {
 }
 
 #[test]
+fn an_orientation_conflict_leaves_an_added_directed_edge_unresolved() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &[])]);
+    let mut structure = view_of(&["x", "y"], vec![arrow("x", "y")]);
+    structure.orientation_conflict = true;
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert!(report.proposals().is_empty());
+    assert_eq!(report.unresolved().len(), 1);
+    assert!(report.unchanged().is_empty());
+    assert!(matches!(
+        &report.unresolved()[0],
+        UnresolvedRevisionIssue::UnresolvedStructure { reason, .. } if reason == "orientation_conflict"
+    ));
+    let clear = view_of(&["x", "y"], vec![arrow("x", "y")]);
+    assert_eq!(propose(&live, &clear, &sources).unwrap().proposals().len(), 1);
+}
+
+#[test]
 fn live_variables_the_search_did_not_cover_are_not_searched() {
     let (_, sources) = two_sources();
     let live = live_of(&[("x", &[]), ("y", &["x"]), ("w", &[])]);

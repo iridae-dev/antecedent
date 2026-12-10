@@ -659,8 +659,8 @@ fn a_new_collider_is_not_a_member_of_the_discovered_class() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
     let fx = fixture();
     let session = session(&fx);
-    // X - M - Z with both edges undirected: M -> X and M -> Z are members (a fork), and so is
-    // the chain X -> M -> Z; X -> M <- Z is a new collider and is not.
+    // X - M - Z with both edges undirected: M -> X and M -> Z are members; X -> M <- Z is a new
+    // collider and is not.
     let structure = view(
         &["X", "Z", "M"],
         vec![
@@ -669,17 +669,63 @@ fn a_new_collider_is_not_a_member_of_the_discovered_class() {
         ],
     );
     let report = propose(&session, &fx, &structure);
-    let mut members = 0;
+    // Each difference from the live X -> M is proposed alone: the other orientation of X - M
+    // (M -> X) and the two orientations of the new edge Z - M (M -> Z, and Z -> M which makes
+    // the collider X -> M <- Z). The reversal and M -> Z are members; the collider is not.
+    assert_eq!(report.proposals().len(), 3);
+    let (mut members, mut outside) = (0, 0);
     for proposal in report.proposals() {
-        let Some(verdict) = proposal.class_verdict() else { continue };
+        let verdict = proposal.class_verdict().expect("every proposal reads the class");
         if parents_of(proposal) == ["X", "Z"] {
             assert_eq!(verdict, ClassVerdict::Outside);
+            outside += 1;
         } else {
             assert_eq!(verdict, ClassVerdict::Member);
             members += 1;
         }
     }
-    assert!(members > 0);
+    assert_eq!((members, outside), (2, 1));
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn a_live_parent_the_structure_lacks_proposes_its_removal() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let session = session(&fx);
+    // The search covers X, Z and M and finds no edge at all: the live X -> M is the only
+    // difference, so exactly one proposal removes X from M's parents.
+    let report = propose(&session, &fx, &view(&["X", "Z", "M"], Vec::new()));
+    assert_eq!(report.proposals().len(), 1);
+    let proposal = &report.proposals()[0];
+    assert_eq!(proposal.kind(), ProposalKind::RemovedParent);
+    assert_eq!(proposal.changes().len(), 1);
+    assert_eq!(proposal.changes()[0].variable_id, "M");
+    assert!(parents_of(proposal).is_empty());
+    assert!(report.unresolved().is_empty());
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn an_orientation_conflict_leaves_an_added_directed_edge_unresolved() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let session = session(&fx);
+    // Z -> M has no live edge: which variable gets the parent is an orientation read, so under
+    // a conflict nothing is proposed and the pair is reported as unresolved structure.
+    let mut structure = view(&["X", "Z", "M"], vec![arrow("X", "M"), arrow("Z", "M")]);
+    structure.orientation_conflict = true;
+    let report = propose(&session, &fx, &structure);
+    assert!(report.proposals().is_empty());
+    assert_eq!(report.unresolved().len(), 1);
+    assert_eq!(
+        report.refusals().iter().map(|r| r.to_external().detail).collect::<Vec<_>>(),
+        [reason::UNRESOLVED_STRUCTURE]
+    );
+    assert!(matches!(
+        report.unresolved(),
+        [UnresolvedRevisionIssue::UnresolvedStructure { reason, .. }] if reason == "orientation_conflict"
+    ));
 }
 
 fn digest(byte: u8) -> SemanticDigest {
