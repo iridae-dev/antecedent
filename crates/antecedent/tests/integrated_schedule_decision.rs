@@ -216,7 +216,14 @@ fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
         CompositionBundle::new(built.bundle.nodes().to_vec(), &removed, &limits).unwrap();
     let data = incomplete.to_bytes("missing-dependency", &limits).unwrap();
     let error = consume_schedule_decision_bundle(&data, incomplete.identity()).unwrap_err();
-    assert!(matches!(error, ScheduleBundleError::MissingParent), "{error}");
+    assert!(
+        matches!(
+            &error,
+            ScheduleBundleError::Bundle(bundle)
+                if bundle.stage() == Some(BundleStage::CallbackUnavailable)
+        ),
+        "{error}"
+    );
 
     let mut changed_preferences = problem;
     changed_preferences.preference_costs[1][0] = 0.25;
