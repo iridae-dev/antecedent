@@ -13586,7 +13586,7 @@
    ],
    "digest": "dd7424321ca6b36517c1c935ced7123e5072a7e69972730d185a3d9cc69f5ed2",
    "id": "propagation_chain.assessed_bridge_posterior_node_decision_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13682,7 +13682,7 @@
    ],
    "digest": "8bce8abe283a57edca8fe3629308af44253c5fab4c34f7496fcb55c4dc6b2420",
    "id": "propagation_chain.bridge_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13750,7 +13750,7 @@
    ],
    "digest": "4e6277b98e450dcbb70efea6d3aced4775d2bdf36002eff41cb20eadc8c04e10",
    "id": "propagation_chain.bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13984,7 +13984,7 @@
    ],
    "digest": "43d791a1edd7620b7e92728e63b87015a505192105afec9b237281a6472cb741",
    "id": "propagation_chain.cohort_decision_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14071,7 +14071,7 @@
    ],
    "digest": "cb6ff6d3d852396db20966458c75c8ee45a33f35f0b0702655b888e20c09f294",
    "id": "propagation_chain.composition_multi_source",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14167,7 +14167,7 @@
    ],
    "digest": "b4709c56e445f691bbae8e06994e82f77eb40928ac213464b8d82fb0793f8245",
    "id": "propagation_chain.counterfactual_transport_decision_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14195,7 +14195,7 @@
    ],
    "digest": "0969e9e96fc5073cab91376721158728bae813f6da3f12312067e414091d410f",
    "id": "propagation_chain.cyclic_posterior_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14223,7 +14223,7 @@
    ],
    "digest": "5e21968ece8ceac906ed3b7debf848d87b99bfb087835537371bfcadcd8dd532",
    "id": "propagation_chain.cyclic_posterior_node_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14251,7 +14251,7 @@
    ],
    "digest": "2164cce10b40e74931538b97fbc9fafbdcf69b3d8ec509c227e49d1a4d2f4264",
    "id": "propagation_chain.cyclic_target_feedback_node_decision_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14872,7 +14872,7 @@
    ],
    "digest": "699d9662866a3f6f71a99cda8773b601ceed292e5fd421c356602f9fd17842b3",
    "id": "propagation_chain.graph_imputation_predictive_node_decision_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14900,7 +14900,7 @@
    ],
    "digest": "9ea1123861dc248394dff3b9cf5bccb1bef5d9b3ebe65943b09e3f17f26fa299",
    "id": "propagation_chain.graph_imputation_transport_node_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15082,7 +15082,7 @@
    ],
    "digest": "68258f5c8bd55ca06e14d3f2e2424dc7208555a5ced9305552b1117884302740",
    "id": "propagation_chain.integrated_schedule_decision",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -15412,7 +15412,7 @@
    ],
    "digest": "a8a32952613cc4e2d7208ff4da4ebd6b95c2ef3acad23ab4668fdc5713b10a6b",
    "id": "propagation_chain.joint_transport_effect_node_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15440,7 +15440,7 @@
    ],
    "digest": "b30b935a073e18e25df20faf9a63d29b6cc447c0a4031acc7e6a0338c9d980f4",
    "id": "propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15468,7 +15468,7 @@
    ],
    "digest": "4a4cba0057e429b611ef4b89d09ea42470b004cdda12aa19ce5295354b977221",
    "id": "propagation_chain.ledger_pooled_decision_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15852,7 +15852,7 @@
    ],
    "digest": "fe59b84eb05bfd8d55299576d68e39b9acce00d39b873da6b0d40f6724663ae3",
    "id": "propagation_chain.posterior_decision_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16324,7 +16324,7 @@
    ],
    "digest": "dcc52c5d014026bdc1b9872c1890d2b1f746e2d9c78c590a18538fdf1e07d9d3",
    "id": "propagation_chain.recalculation_temporal",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16711,7 +16711,7 @@
    ],
    "digest": "014dd978ab08df18a9c579a4afcb78d0e149b0ee84607e8b2f27a16403b967c0",
    "id": "propagation_chain.sequential_policy_reliability_node_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -17370,7 +17370,7 @@
    ],
    "digest": "ed1853e205fe8d2d91460aa5e19eb89202e1941d4e7a5b5df418c3a78e750b7e",
    "id": "propagation_chain.trial_ipw_node_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -17398,7 +17398,7 @@
    ],
    "digest": "60673c49426175d1b14bf6831e16521d59cdb81e397cd1889bc7fce5f010af7b",
    "id": "propagation_chain.trial_ipw_predictive_node_decision_bundle_recomputation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -17794,7 +17794,7 @@
    ],
    "digest": "5f0920abfc75e7439f81f7b4ac39c9e41b0c6db1d96791a4598ebb8c6e53a3aa",
    "id": "structural.compact_model_refit",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
