@@ -2528,12 +2528,11 @@ recorded_at = "2026-12-08T19:33:29+00:00"
 [[record]]
 surface = "entry:MechanismJointPartialPooling+4~ba16ac8116"
 evidence = "adversarial"
-fingerprint = "f8cfadc5214d183f1cac45b3ec06667e959751b9d426577593190984e92f9adc"
-outcome = "22e6ae4416d0b5880ff19c5d4ba0e1a49aab8807c64b29c0c6d4f0b2db951902"
-ran = "{\"cases\": [\"surface.mechanism_joint_pooling_artifact_changing\", \"surface.mechanism_joint_pooling_covariance_refused\", \"surface.mechanism_joint_pooling_member_order_preserving\", \"surface.mechanism_pooling_gate_refused\", \"surface.s9_a_pooled_joint_law_refuses_a_draw_count_not_above_its_columns\", \"surface.s9_a_stacked_composition_refuses_a_sample_of_no_rows\"], \"detected_by\": {}}"
-commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d"
-recorded_at = "2026-12-10T13:31:04+00:00"
-carry = { kind = "judgment", from_commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d", from_fingerprint = "f8cfadc5214d183f1cac45b3ec06667e959751b9d426577593190984e92f9adc", to_commit = "e71d9f728dcdd1e54b9b49a169b2f5722028720a", to_fingerprint = "2a7e37121bb32b3aa06660fca5bf2f9669fbafc6cbbf406301c87c1e67fd23ba", reason = "Only other cases in the shared adversarial test files changed (new closure cases; typed-transport cases rewritten to the context budgets); this record's own cases and bound product code are unchanged and passed when earned.", author = "Charles Hinshaw", input_scope = "manifest", covers = ["assurance/adversarial/tests/surface_s9_closure.rs"] }
+fingerprint = "4632e467ca0ccb80c2cf2251d730e453263d1295e6fc5be97ba14ccdc7575d90"
+outcome = "994230e089105040a93148147eecd0dda1e0a7569a664d8fdae9e1b7d0d4bf06"
+ran = "{\"cases\": [\"surface.mechanism_belief_binding_changing\", \"surface.mechanism_decision_prior_refused\", \"surface.mechanism_interventional_regime_changing\", \"surface.mechanism_interventional_regime_refused\", \"surface.mechanism_interventional_row_order_preserving\", \"surface.mechanism_joint_pooling_artifact_changing\", \"surface.mechanism_joint_pooling_covariance_refused\", \"surface.mechanism_joint_pooling_member_order_preserving\", \"surface.mechanism_pooling_gate_refused\", \"surface.mechanism_stacked_belief_binding_changing\", \"surface.mechanism_stacking_context_mix_refused\", \"surface.mechanism_stacking_declared_policy_preserved\", \"surface.mechanism_stacking_declared_split_changing\", \"surface.mechanism_stacking_input_refused\", \"surface.mechanism_stacking_tie_refused\", \"surface.mechanism_stacking_validation_overlap_refused\", \"surface.mechanism_stacking_weight_basis_refused\", \"surface.s9_a_pooled_joint_law_refuses_a_draw_count_not_above_its_columns\", \"surface.s9_a_stacked_composition_refuses_a_sample_of_no_rows\"], \"detected_by\": {}}"
+commit = "5a754ae3970e2308ced0fa015a1a30d29c63564c"
+recorded_at = "2026-12-10T19:33:52+00:00"
 
 [[record]]
 surface = "entry:MechanismJointPartialPooling+4~ba16ac8116"
