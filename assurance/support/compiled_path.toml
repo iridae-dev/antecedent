@@ -5407,6 +5407,18 @@ disposition = "prepared"
 witness = "let program = KernelProgram::compile(&SCM, input, &bytes, ctx)"
 
 [[rust_result]]
+path = "antecedent::Study::prepare_experimental_recovery"
+source = "crates/antecedent/src/analysis/cyclic.rs"
+disposition = "prepared"
+witness = "Self::prepare_cyclic_family(request, ctx)"
+
+[[rust_result]]
+path = "antecedent::Study::prepare_recovered_linear"
+source = "crates/antecedent/src/analysis/cyclic.rs"
+disposition = "prepared"
+witness = "Self::prepare_cyclic_family(request, ctx)"
+
+[[rust_result]]
 path = "antecedent::Study::prepare_marked_draw"
 source = "crates/antecedent/src/analysis/events/marked.rs"
 disposition = "prepared"

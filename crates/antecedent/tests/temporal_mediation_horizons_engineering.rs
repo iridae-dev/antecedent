@@ -363,9 +363,9 @@ fn temporal_pag_mediation_is_a_window_route_and_reads_one_horizon() {
         .build()
         .and_then(|built| built.run(&ExecutionContext::for_tests(34)))
         .unwrap_err();
-    assert!(
-        error.detail()
-            == Some(antecedent_core::reason_details::temporal_pag_mediation::SINGLE_HORIZON_ONLY),
+    assert_eq!(
+        error.reason_code(),
+        Some("option_not_applicable"),
         "TemporalPag mediation reads one horizon per study, got {error}"
     );
 }

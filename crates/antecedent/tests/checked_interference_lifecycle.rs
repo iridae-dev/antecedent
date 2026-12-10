@@ -474,11 +474,13 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
     assert!(matches!(absent.estimate(&data, &low), Err(CausalError::Resource { .. })));
     let point_error = absent.estimate(&data, &exact).unwrap_err();
     assert!(!matches!(point_error, CausalError::Resource { .. }), "{point_error}");
-    assert_eq!(
-        point_error.detail(),
-        Some(antecedent_core::reason_details::interference_exposure::EXPOSURE_ABSENT),
-        "{point_error}"
+    // The stats backend carries its code and detail id only in its text.
+    let lead = format!(
+        "{}invalid_argument: {}: ",
+        antecedent_core::reason_code::PREFIX,
+        antecedent_core::reason_details::interference_exposure::EXPOSURE_ABSENT
     );
+    assert!(point_error.to_string().contains(&lead), "{point_error}");
 
     // The re-randomization count is the check's own, and a mean test needs two.
     let network = NetworkData::try_new(data.clone(), []).unwrap();

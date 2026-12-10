@@ -456,6 +456,9 @@ class CausalResponseView(ResultModel, ResultAPI):
     validation: ResponseValidationView | None = None
     evidence_status: str | None = None
     diagnostics: Sequence[str] = ()
+    #: Structured ``key=value`` fields of each diagnostic, aligned with ``diagnostics`` (an
+    #: empty mapping for a diagnostic that carries none).
+    diagnostic_fields: Sequence[Mapping[str, str]] = ()
     certificate: Mapping[str, Any] | None = None
     reasoning: ReasoningSlots | None = None
     #: The missing-data policy, its assumption and the row accounting, when the route reports it.

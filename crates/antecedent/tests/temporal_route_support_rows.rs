@@ -110,6 +110,13 @@ fn refusal_error(wire: &AnalysisResultWire, names: &[String]) -> Option<IoError>
     antecedent_io::encode_analysis_result_artifact(wire, names.to_vec(), "forged-support").err()
 }
 
+/// Whether `error` is the coded refusal of a stated support row the section does not meet.
+fn is_support_row_unmet(error: &IoError) -> bool {
+    matches!(error, IoError::Refused { .. })
+        && error.reason_detail()
+            == Some(antecedent_core::reason_details::analysis_result::SUPPORT_ROW_UNMET)
+}
+
 /// Run a study through the retained path and export it: the result, the decoded body and
 /// the artifact's variable names.
 fn run_and_export(
@@ -296,7 +303,7 @@ fn supported_sequential_contrast_wald_interval_round_trips_and_refuses_forgery()
         let mut stated = body.clone();
         stated.diagnostics.push(claim.clone());
         assert!(
-            matches!(refusal_error(&stated, &names), Some(IoError::Convert(_))),
+            refusal_error(&stated, &names).is_some_and(|error| is_support_row_unmet(&error)),
             "{label}: a forged statement is refused"
         );
         let mut forged = body;
@@ -641,7 +648,7 @@ fn supported_period_history_interval_round_trips_and_refuses_forgery() {
         let mut stated = body.clone();
         stated.diagnostics.push(claim.clone());
         assert!(
-            matches!(refusal_error(&stated, &names), Some(IoError::Convert(_))),
+            refusal_error(&stated, &names).is_some_and(|error| is_support_row_unmet(&error)),
             "{label}: a forged statement is refused"
         );
         let mut forged = body;

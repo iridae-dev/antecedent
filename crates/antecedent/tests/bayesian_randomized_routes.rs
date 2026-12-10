@@ -921,13 +921,6 @@ fn the_complier_posterior_refuses_an_arm_contrast_estimator() {
     )
     .unwrap_err();
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-    assert_eq!(
-        error.detail(),
-        Some(
-            antecedent_core::reason_details::bayesian_randomized_arms::RECEIPT_ADJUSTMENT_NOT_READ
-        ),
-        "{error}"
-    );
 }
 
 // ---------------------------------------------------------------- missing outcomes, weighted

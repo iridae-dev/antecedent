@@ -492,6 +492,8 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "TerminalSpec",
         "bounds",
     ),
+    ("counterfactual_id/mod.rs", "compile_evaluation", "TerminalSpec", "point"),
+    ("cross_world/mod.rs", "compile_cross_world_effect", "TerminalSpec", "point"),
 ];
 
 /// One construction that states a claim demand.
@@ -813,6 +815,8 @@ fn a_terminal_program_demands_the_kind_its_functional_publishes() {
             // A search, plan, chain adaptation or obligation list publishes no claim.
             "StructureSearch" | "PropagatedChain" | "InterventionalDistribution" => &["none"],
             "PolicyValue" | "RegimeValue" => &["decision", "point", "forwarded"],
+            // A counterfactual or path-specific contrast is a causal point.
+            "Counterfactual" | "PathSpecific" => &["point"],
             // The declared-observation route picks its functional per query form (a variable,
             // not a literal), and its claim is a mixture for a posterior reading, else a point.
             "functional" => &["derived:Mixture,Point"],

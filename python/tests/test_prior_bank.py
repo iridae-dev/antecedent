@@ -1138,20 +1138,25 @@ def test_mapped_posterior_transfer_refuses_identity_meaning_map_scale_and_coordi
         _transfer(boot_data, boot)
     assert meaning.value.reason_code == "distribution_meaning_mismatch"
     # The map must be a complete bijection with unique stable ids and identical coordinates.
+    details = reason_details.mapped_posterior_transfer
     reused = {"source:x": "target:x", "source:y": "target:x"}
     partial = {"source:x": "target:x"}
-    for bad_map in (reused, partial):
-        with pytest.raises(errors.CausalError, match="coefficient_map") as mapped:
+    bad_maps = ((reused, details.COEFFICIENT_REUSE), (partial, details.COEFFICIENT_BIJECTION))
+    for bad_map, detail in bad_maps:
+        with pytest.raises(errors.CausalError) as mapped:
             _transfer(data, expected, source_to_target=bad_map)
         assert mapped.value.reason_code == "quantity_semantics_mismatch"
-    with pytest.raises(errors.CausalError, match="coefficient_map"):
+        assert mapped.value.detail == detail
+    with pytest.raises(errors.CausalError) as coordinates:
         _transfer(
             data,
             expected,
             target_quantities=(_coefficient("target:y", units="meters"), _coefficient("target:x")),
         )
-    with pytest.raises(errors.CausalError, match="snapshot"):
+    assert coordinates.value.detail == details.COORDINATES_DIFFER
+    with pytest.raises(errors.CausalError) as identity:
         _transfer(data, expected, target_snapshot_id="")
+    assert identity.value.detail == details.TARGET_IDENTITY_REQUIRED
     # The source's residual variance must equal the target's known variance.
     with pytest.raises(errors.CausalError, match="residual_variance") as scale:
         _transfer(data, expected, known_residual_variance=2.0)

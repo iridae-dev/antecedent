@@ -199,6 +199,16 @@ fn the_prepared_route_matches_the_one_shot_route_at_any_thread_count() {
     assert_eq!(section(&one_shot).estimate, section(&threaded).estimate);
 }
 
+/// The coded refusal of a stated support row the section does not meet.
+fn assert_support_row_unmet(error: &IoError) {
+    assert!(matches!(error, IoError::Refused { .. }), "{error}");
+    assert_eq!(
+        error.reason_detail(),
+        Some(antecedent_core::reason_details::analysis_result::SUPPORT_ROW_UNMET),
+        "{error}"
+    );
+}
+
 #[test]
 fn a_tiny_admission_pool_refuses_the_posterior_and_returns_its_lease() {
     let panel = two_arm_panel(60, 5, 1.0, 9);
@@ -214,7 +224,15 @@ fn a_tiny_admission_pool_refuses_the_posterior_and_returns_its_lease() {
         .with_admission(antecedent_core::execution::AdmissionPool::fixed(1, 64));
     let before = tiny.admission.available();
     let error = prepared.estimate(&data, &tiny).unwrap_err();
-    assert!(matches!(error.peeled(), CausalError::Resource { .. }), "{error}");
+    assert!(
+        matches!(
+            error.peeled(),
+            CausalError::Estimate(antecedent_estimate::EstimationError::ResampleBuffer(
+                antecedent_estimate::ResampleBufferFault::DrawBufferAdmission(_)
+            ))
+        ),
+        "{error}"
+    );
     assert_eq!(tiny.admission.available(), before);
 }
 
@@ -799,13 +817,13 @@ fn supported_two_arm_excursion_interval_round_trips_and_refuses_forgery() {
     };
     let mut thin = body.clone();
     thin.temporal_design.as_mut().unwrap().clusters = 149;
-    assert!(matches!(refused(&thin), IoError::Convert(_)));
+    assert_support_row_unmet(&refused(&thin));
     let mut weak = body.clone();
     weak.temporal_design.as_mut().unwrap().minimum_probability = Some(0.3);
-    assert!(matches!(refused(&weak), IoError::Convert(_)));
+    assert_support_row_unmet(&refused(&weak));
     let mut other = body.clone();
     other.temporal_design.as_mut().unwrap().uncertainty = "another_method".to_owned();
-    assert!(matches!(refused(&other), IoError::Convert(_)));
+    assert_support_row_unmet(&refused(&other));
     // The section's own flag is never a statement: a body that sets it is refused.
     let mut flagged = body.clone();
     flagged.temporal_design.as_mut().unwrap().supported = true;
@@ -1437,7 +1455,7 @@ fn assert_support_row_round_trips_and_refuses_forgery(label: &'static str, case:
             "forged-support",
         )
         .unwrap_err();
-        assert!(matches!(error, IoError::Convert(_)), "{label} ({what}): {error}");
+        assert_support_row_unmet(&error);
     }
     // A result may state less than its row grants; it then loads as an unsupported result.
     let mut unclaimed = body;

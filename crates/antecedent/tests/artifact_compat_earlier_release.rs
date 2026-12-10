@@ -69,8 +69,12 @@ fn an_earlier_sampled_recovery_artifact_with_the_old_calibration_label_is_malfor
     // `not_measured` with no alias: the artifact is malformed and decoding refuses it.
     let error = SampledRecoveryArtifactWire::decode(SAMPLED_RECOVERY)
         .expect_err("the old calibration label is not accepted");
-    let error = format!("{error:?}");
-    assert!(error.contains("UnsupportedSemantics"), "{error}");
+    match &error {
+        antecedent_io::IoError::Refused { code, message } => {
+            assert_eq!(*code, "invalid_argument", "{message}");
+        }
+        other => panic!("the old calibration label is refused as invalid: {other:?}"),
+    }
     let outcome = SampledRecoveryArtifactWire::consume_with_limits(
         SAMPLED_RECOVERY,
         SampledRecoveryConsumeLimits::default(),

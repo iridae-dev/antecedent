@@ -78,6 +78,13 @@ fn interference(
     builder.build()?.run(&ctx())
 }
 
+/// A stats-layer backend refusal carries its code and registered detail id only in its text
+/// (`reason=<code>: <detail>: ...`); no typed accessor reads it, so the pair is matched there.
+fn assert_backend_refusal(error: &CausalError, code: &str, detail: &str) {
+    let lead = format!("{}{code}: {detail}: ", antecedent_core::reason_code::PREFIX);
+    assert!(error.to_string().contains(&lead), "{error}");
+}
+
 fn assert_exact_enumeration(result: &antecedent::StudyResult) {
     let estimated = result.interference().expect("interference estimate");
     assert!((estimated.contrast.horvitz_thompson + 6.0).abs() < 1e-12);
@@ -114,11 +121,10 @@ fn a_missing_outcome_or_declared_missing_policy_is_refused_by_the_interference_c
     // An outcome cell that is not observed is not dropped or imputed: the contrast is refused.
     let refused = interference([1.0, f64::NAN], contrast(0.0, 1.0), NONE)
         .expect_err("a missing outcome was averaged over");
-    assert_eq!(refused.reason_code(), Some("invalid_argument"), "{refused}");
-    assert_eq!(
-        refused.detail(),
-        Some(antecedent_core::reason_details::interference_exposure::NON_FINITE_INPUT),
-        "{refused}"
+    assert_backend_refusal(
+        &refused,
+        "invalid_argument",
+        antecedent_core::reason_details::interference_exposure::NON_FINITE_INPUT,
     );
     // And no missing-data policy is executed: each is refused at build with the policy named.
     for (policy, name) in [
@@ -142,11 +148,10 @@ fn an_exposure_level_beyond_the_binary_assignment_is_refused_not_estimated() {
     // realised by any unit and its exposure probability is zero.
     let refused = interference([1.0, 4.0], contrast(0.0, 2.0), NONE)
         .expect_err("an unrealisable exposure level was estimated");
-    assert_eq!(refused.reason_code(), Some("positivity_violated"), "{refused}");
-    assert_eq!(
-        refused.detail(),
-        Some(antecedent_core::reason_details::interference_exposure::ZERO_EXPOSURE_PROBABILITY),
-        "{refused}"
+    assert_backend_refusal(
+        &refused,
+        "positivity_violated",
+        antecedent_core::reason_details::interference_exposure::ZERO_EXPOSURE_PROBABILITY,
     );
 }
 

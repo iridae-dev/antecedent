@@ -629,6 +629,10 @@ def _wrap_prepared_response(
         validation=validation,
         evidence_status=getattr(raw, "evidence_status", None),
         diagnostics=tuple(getattr(raw, "diagnostics", ()) or ()),
+        diagnostic_fields=tuple(
+            {str(key): str(value) for key, value in fields}
+            for fields in getattr(raw, "diagnostic_fields", ()) or ()
+        ),
         missing_data=_missing_data_from_raw(raw, prepared),
         interval_bindings=_interval_bindings_from_raw(raw),
         _prepared=prepared,

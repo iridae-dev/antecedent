@@ -360,7 +360,7 @@ mod tests {
             },
         ]);
         assert_eq!(env.truncated_completions, 0);
-        assert_eq!((env.truncated_weight()).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(env.truncated_weight().partial_cmp(&0.0), Some(std::cmp::Ordering::Equal));
         assert_eq!(env.unidentified_weight.0.to_bits(), 0.5_f64.to_bits());
     }
 
@@ -421,7 +421,7 @@ mod tests {
             result: dummy_result(IdentificationStatus::NotIdentified),
             weight: ProbabilityMass(1.0),
         }]);
-        assert_eq!((complete.truncated_weight()).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(complete.truncated_weight().partial_cmp(&0.0), Some(std::cmp::Ordering::Equal));
     }
 
     /// A general-ID estimand has no adjustment set, instruments or mediators: its functional

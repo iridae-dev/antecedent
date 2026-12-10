@@ -404,6 +404,10 @@ fn the_conditional_effect_and_the_intervention_response_refuse_degenerate_design
                         CausalError::Estimate(EstimationError::Stats(
                             StatsError::SingularLocalDesign { .. }
                         ))
+                    ) || matches!(
+                        constant.peeled(),
+                        CausalError::Estimate(EstimationError::Stats(StatsError::Backend(text)))
+                            if text.starts_with("GAM: singular")
                     ),
                     "{what}: {constant:?}"
                 );

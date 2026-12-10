@@ -8,7 +8,7 @@
 //! copy of another leaves the design rank deficient and is refused under both refuter suites; a
 //! constant outcome has effect zero to rounding, and the e-value refuter then does not pass.
 
-use antecedent::{CausalError, RefuteSuite, Study};
+use antecedent::{CausalError, RefuteSuite, Study, SupportRefusal};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ExecutionContext, Lag, TemporalEffectQuery, VariableId,
 };
@@ -83,7 +83,14 @@ fn cells_01_a_pulse_on_every_static_graph_class_is_not_applicable() {
             .map(|_| ())
             .expect_err(&format!("{class}: a pulse needs a time index"));
         assert!(
-            error.reason_code().is_some_and(|code| code.contains("not_applicable")),
+            matches!(&error, CausalError::Support { id: SupportRefusal::NotApplicable, .. }),
+            "{class}: {error}"
+        );
+        assert_eq!(
+            error.detail(),
+            Some(
+                antecedent_core::reason_details::support_recipe::TEMPORAL_CONTRAST_ON_STATIC_GRAPH
+            ),
             "{class}: {error}"
         );
     }

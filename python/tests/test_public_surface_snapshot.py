@@ -542,6 +542,7 @@ SNAPSHOT: dict[str, set[str]] = {
         "history_match",
         "posterior_row",
         "route_diagnostics",
+        "diagnostic_fields",
         "sequential_contrast",
         "estimand_text",
         "fitted_model",

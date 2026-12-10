@@ -49,7 +49,9 @@ impl Covariance {
                     }
                     WithinUnitCorrelation::Autoregressive { rho } => (
                         Dependence::Autoregressive(rho),
-                        correlation_matrix(m, |i, j| rho.powi(i32::try_from(i.abs_diff(j)).unwrap_or(i32::MAX))),
+                        correlation_matrix(m, |i, j| {
+                            rho.powi(i32::try_from(i.abs_diff(j)).unwrap_or(i32::MAX))
+                        }),
                     ),
                 };
                 let factor = crate::gram::cholesky_spd(&matrix, m)?;

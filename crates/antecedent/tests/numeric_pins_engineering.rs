@@ -69,22 +69,6 @@ fn ate_study(
 
 const PIN_ABS: f64 = 1e-12;
 
-/// Whether `error` is a refusal of an unsupported request, whichever layer raised it.
-fn is_unsupported(error: &antecedent::CausalError) -> bool {
-    use antecedent::CausalError;
-    use antecedent::estimate::EstimationError;
-    matches!(
-        error.peeled(),
-        CausalError::Unsupported { .. }
-            | CausalError::Estimate(
-                EstimationError::Unsupported { .. }
-                    | EstimationError::UnsupportedCoded { .. }
-                    | EstimationError::UnsupportedWithFields { .. }
-                    | EstimationError::UnsupportedWithRemedy { .. }
-            )
-    )
-}
-
 /// The structured reason a refusal carries in its diagnostic fields.
 fn refusal_reason(error: &antecedent::CausalError) -> Option<String> {
     error.peeled().refusal_fields().and_then(|fields| fields.reason.as_deref().map(str::to_owned))
@@ -725,7 +709,8 @@ fn cell_aipw_k3_and_empty_cell_refuse() {
         .unwrap()
         .run(&ExecutionContext::for_tests(21))
         .unwrap_err();
-    assert!(is_unsupported(&err), "{err}");
+    assert_eq!(err.reason_code(), Some("joint_cell_unsupported"), "{err}");
+    assert_eq!(err.detail(), Some(antecedent_core::reason_details::cell_aipw::EMPTY_CELL), "{err}");
 }
 
 #[test]
@@ -973,13 +958,10 @@ fn joint_response_honors_requested_cell_and_retarget() {
     let retargeted = prepared.retarget(&vec![1.0; table.n_rows], &[], &ctx).unwrap();
     assert!((response_value(&retargeted) - response_value(&active)).abs() < 1e-12);
     let invalid = make(2.0, 1.0).run(&ctx).unwrap_err();
-    assert!(
-        matches!(
-            invalid.peeled(),
-            antecedent::CausalError::Estimate(antecedent::estimate::EstimationError::Data(
-                antecedent_data::DataError::InvalidArgument { .. }
-            ))
-        ),
+    assert_eq!(invalid.reason_code(), Some("joint_cell_unsupported"), "{invalid}");
+    assert_eq!(
+        invalid.detail(),
+        Some(antecedent_core::reason_details::cell_aipw::NON_BINARY_LEVEL),
         "{invalid}"
     );
 }
@@ -3445,7 +3427,16 @@ fn unknown_tier_joint_has_no_single_admg() {
         .bootstrap_replicates(0)
         .prepare_cells(&[query], &ctx)
         .unwrap_err();
-    assert_eq!(batch_err.reason_code(), Some("route_not_supported"), "{batch_err}");
+    // The batch route surfaces the identification refusal itself, which carries no reason code.
+    assert!(
+        matches!(
+            batch_err.peeled(),
+            antecedent::CausalError::Identify(
+                antecedent_identify::IdentificationError::UnsupportedQuery { .. }
+            )
+        ),
+        "{batch_err}"
+    );
 }
 
 /// 45 same-tier co-facets. The generic subset search for a smaller set stops at its budget

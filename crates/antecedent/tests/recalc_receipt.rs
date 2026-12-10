@@ -565,13 +565,21 @@ fn recalc_failed_refresh_law_and_decision_preserve_successful_state() {
         Some(TargetWeights { weights: vec![0.; N], depends_on: vec![VariableId::from_raw(Z)] });
     let mut bad_decision = base.clone();
     bad_decision.utility.benefit_per_unit = f64::MAX;
-    for (bad, want) in [
-        (bad_refresh, "invalid argument: AIPW cross-fit fold is missing a treatment arm"),
-        (bad_law, "invalid argument: weights have no positive mass"),
-        (bad_decision, antecedent_core::reason_details::recalc::INVALID_REQUEST),
+    for (bad, want, detail) in [
+        (bad_refresh, "", Some(antecedent_core::reason_details::cross_fit::ARM_MISSING_IN_FOLD)),
+        (bad_law, "invalid argument: weights have no positive mass", None),
+        (bad_decision, antecedent_core::reason_details::recalc::INVALID_REQUEST, None),
     ] {
-        let refused = execute_with_receipt(&mut session, &bad, &ctx(SEED)).unwrap_err().to_string();
-        assert_eq!(refused, want);
+        let refused = execute_with_receipt(&mut session, &bad, &ctx(SEED)).unwrap_err();
+        if let Some(detail) = detail {
+            let RecalcRunError::Execution(error) = &refused else {
+                panic!("expected a refused execution, got {refused:?}");
+            };
+            assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+            assert_eq!(error.detail(), Some(detail), "{error}");
+        } else {
+            assert_eq!(refused.to_string(), want);
+        }
         assert!(session.is_live());
         assert_eq!(session.identities(), &identities);
         assert_eq!(

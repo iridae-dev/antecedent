@@ -528,14 +528,20 @@ fn refresh_keeps_the_proof_and_refuses_changed_evidence_identity() {
         message(relabelled_error),
         (
             "transport_missing_provider",
-            "exact provider snapshot does not match catalog binding".to_owned()
+            format!(
+                "{}: exact provider snapshot does not match catalog binding",
+                antecedent_core::reason_details::transport_exact::CATALOG_BINDING_MISMATCH
+            )
         )
     );
     assert_eq!(
         message(foreign_error),
         (
             "transport_missing_provider",
-            "exact provider names an unknown evidence regime".to_owned()
+            format!(
+                "{}: exact provider names an unknown evidence regime",
+                antecedent_core::reason_details::transport_exact::UNKNOWN_EVIDENCE_REGIME
+            )
         )
     );
     let (code, text) = message(counts_error);

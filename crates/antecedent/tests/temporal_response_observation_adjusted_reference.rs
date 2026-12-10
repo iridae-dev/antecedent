@@ -463,7 +463,17 @@ fn incomplete_conditioning_sets_and_delayed_entry_are_refused() {
         .build()
         .and_then(|s| s.run(&ExecutionContext::for_tests(SEED)))
         .unwrap_err();
-    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+    // The refusal is an uncoded `Unsupported` of the observation route: it carries no reason
+    // code or detail id, so the variant and its fixed message are the typed fact.
+    assert!(
+        matches!(
+            error.peeled(),
+            CausalError::Unsupported {
+                message: "delayed entry is not supported for temporal observation"
+            }
+        ),
+        "{error}"
+    );
 }
 
 /// `censoring_survival_floor` is read by the censoring branch: a floor above the estimated

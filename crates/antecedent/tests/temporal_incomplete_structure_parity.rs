@@ -140,19 +140,24 @@ fn assert_completion_or_adjustment_refusal(
             .run(&ctx)
             .expect_err(&format!("{label}/{suite:?}: uncertified adjustment must not estimate"));
         if label.contains("cpdag") {
-            assert!(
-                matches!(
-                    err.peeled(),
-                    antecedent::CausalError::Graph(
-                        antecedent_graph::GraphError::InvalidEndpoints { .. }
-                    ) | antecedent::CausalError::Estimate(
-                        antecedent_estimate::EstimationError::Graph(
-                            antecedent_graph::GraphError::InvalidEndpoints { .. }
-                        )
-                    )
-                ),
-                "{label}/{suite:?}: {err}"
-            );
+            let invalid = |graph: &antecedent_graph::GraphError| {
+                matches!(graph, antecedent_graph::GraphError::InvalidEndpoints { .. })
+            };
+            let refused_completion = match err.peeled() {
+                antecedent::CausalError::Graph(graph)
+                | antecedent::CausalError::Estimate(antecedent_estimate::EstimationError::Graph(
+                    graph,
+                )) => invalid(graph),
+                antecedent::CausalError::Rejected(failure) => match failure.cause() {
+                    antecedent::CompileCause::Graph(graph)
+                    | antecedent::CompileCause::Estimation(
+                        antecedent_estimate::EstimationError::Graph(graph),
+                    ) => invalid(graph),
+                    _ => false,
+                },
+                _ => false,
+            };
+            assert!(refused_completion, "{label}/{suite:?}: {err}");
         } else {
             assert_eq!(
                 err.reason_code(),

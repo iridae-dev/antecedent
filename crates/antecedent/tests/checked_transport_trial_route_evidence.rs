@@ -777,29 +777,34 @@ mod declared_design {
             let estimate = reference()["estimate"].as_array().unwrap().clone();
             let base = &estimate[0];
             let n = base["rows"]["outcome"].as_array().unwrap().len();
-            let refused = |result: Result<StudyResult, CausalError>, detail: &str| {
+            let refused = |result: Result<StudyResult, CausalError>, detail: Option<&str>| {
                 let error = result.expect_err("an estimate was published");
                 assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-                assert_eq!(error.detail(), Some(detail), "{error}");
+                assert_eq!(error.detail(), detail, "{error}");
             };
             // A clustered panel without labels: no whole cluster can be formed.
             refused(
                 run(builder(table(&base["rows"]))
                     .sampling_design(DeclaredSamplingDesign::ClusteredPanel)),
-                antecedent_core::reason_details::transport_trial_declaration::CLUSTERED_PANEL_WITHOUT_LABELS,
+                Some(
+                    antecedent_core::reason_details::transport_trial_declaration::CLUSTERED_PANEL_WITHOUT_LABELS,
+                ),
             );
             // Labels for fewer rows than the table has.
             refused(
                 run(builder(table(&base["rows"]))
                     .sampling_design(DeclaredSamplingDesign::ClusteredPanel)
                     .score_dependence(ScoreDependence::clusters(vec![1_u32; n - 1]))),
-                antecedent_core::reason_details::transport_trial_declaration::CLUSTER_LABELS_LENGTH,
+                Some(
+                    antecedent_core::reason_details::transport_trial_declaration::CLUSTER_LABELS_LENGTH,
+                ),
             );
-            // Labels beside a design that does not read them, and a lag beside a clustered panel.
+            // Labels beside a design that does not read them, and a lag beside a clustered panel:
+            // the builder's own dependence/design gate refuses first and names the code only.
             refused(
                 run(builder(table(&base["rows"]))
                     .score_dependence(ScoreDependence::clusters(vec![1_u32; n]))),
-                antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH,
+                None,
             );
             refused(
                 run(builder(table(&base["rows"]))
@@ -807,7 +812,7 @@ mod declared_design {
                     .score_dependence(ScoreDependence::clusters(
                         (0..u32::try_from(n).unwrap()).collect::<Vec<_>>(),
                     ))),
-                antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH,
+                None,
             );
             // Sampling weights declared on an estimator the route does not run.
             let declared = antecedent_estimate::SamplingWeights::new(vec![1.0; n]).unwrap();

@@ -12,7 +12,9 @@
 
 use std::sync::Arc;
 
-use antecedent::{BayesianConfig, CausalError, InferenceMode, RefuteSuite, Study, StudyResult};
+use antecedent::{
+    BayesianConfig, CausalError, InferenceMode, RefuteSuite, Study, StudyResult, SupportRefusal,
+};
 use antecedent_core::{
     CategoryDomainId, CausalQuery, CausalSchemaBuilder, ExecutionContext, Lag, MeasurementSpec,
     RoleHint, SmallRoleSet, TemporalEffectQuery, TemporalPolicy, ValueType, VariableId,
@@ -117,7 +119,14 @@ fn cells_00_sustained_contrast_is_refused_on_every_static_graph_class() {
             .and_then(|study| study.run(&ExecutionContext::for_tests(5)))
             .expect_err(&format!("{class}: a sustained contrast needs a temporal graph"));
         assert!(
-            error.reason_code().is_some_and(|code| code.contains("not_applicable")),
+            matches!(&error, CausalError::Support { id: SupportRefusal::NotApplicable, .. }),
+            "{class}: {error}"
+        );
+        assert_eq!(
+            error.detail(),
+            Some(
+                antecedent_core::reason_details::support_recipe::TEMPORAL_CONTRAST_ON_STATIC_GRAPH
+            ),
             "{class}: {error}"
         );
     }
