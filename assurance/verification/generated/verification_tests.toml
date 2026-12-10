@@ -5194,6 +5194,12 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_live_parent_the_structure_lacks_proposes_its_removal"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "a_new_collider_is_not_a_member_of_the_discovered_class"
 basis = ["declares", "returns"]
 fixtures = []
@@ -5231,6 +5237,12 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
 evidence_assertion = "an_alternative_identical_to_a_live_version_is_refused"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "an_orientation_conflict_leaves_an_added_directed_edge_unresolved"
 basis = ["declares"]
 fixtures = []
 
