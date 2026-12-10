@@ -114,18 +114,14 @@ print(json.dumps([result.replayed, result.program_identity, result.decision_fing
     assert json.loads(child.stdout) == [True, plan.program_identity, result.decision_fingerprint]
 
     limited = Execution(limits=ResourceLimits(memory_bytes=1))
-    # Running under the limit is refused at admission; replaying reads a receipt over the byte
-    # bound the limit allows.
-    for run, detail in (
-        (
-            lambda: require_success(plan.execute(execution=limited)),
-            reason_details.composition_bundle.RESOURCE_REFUSED,
-        ),
-        (lambda: replay(execution=limited), reason_details.composition_bundle.OVERSIZED),
+    # Running or replaying under the memory limit is refused as a resource limit.
+    for run in (
+        lambda: require_success(plan.execute(execution=limited)),
+        lambda: replay(execution=limited),
     ):
         with pytest.raises(cb.CompositionBundleRefusal) as refused:
             run()
-        assert refused.value.detail == detail
+        assert refused.value.detail == reason_details.composition_bundle.RESOURCE_REFUSED
 
     changed = require_success(
         cb.compile_counterfactual_transport_decision_bundle_recomputation(

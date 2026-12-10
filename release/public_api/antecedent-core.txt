@@ -10077,6 +10077,7 @@ pub const antecedent_core::reason_details::penalized_propensity::GRID_ALLOCATION
 pub const antecedent_core::reason_details::penalized_propensity::INVALID_PENALTY: &str
 pub const antecedent_core::reason_details::penalized_propensity::SCOPE: &str
 pub const antecedent_core::reason_details::penalized_propensity::SELECTION_NOT_SUPPORTED: &str
+pub const antecedent_core::reason_details::period_refresh::SUMMARY_ONLY: &str
 pub const antecedent_core::reason_details::planning::ADAPTIVE: &str
 pub const antecedent_core::reason_details::planning::ALLOCATION: &str
 pub const antecedent_core::reason_details::planning::ALLOCATION_RATIO: &str
@@ -11215,6 +11216,7 @@ pub const antecedent_core::reason_details::survival_posterior::MODEL_NOT_DECLARE
 pub const antecedent_core::reason_details::switchback_posterior::CARRYOVER_UNRESTRICTED: &str
 pub const antecedent_core::reason_details::switchback_posterior::DEPENDENCE_UNDECLARED: &str
 pub const antecedent_core::reason_details::synthetic_control_panel::OBSERVED_WINDOW_OPTION: &str
+pub const antecedent_core::reason_details::temporal_admg_mediation::SINGLE_HORIZON_ONLY: &str
 pub const antecedent_core::reason_details::temporal_class::NO_EVALUABLE_COMPLETION: &str
 pub const antecedent_core::reason_details::temporal_class::SEQUENCE_TRANSFER_REFUSED: &str
 pub const antecedent_core::reason_details::temporal_counterfactual::ARTIFACT_CHANGED: &str
@@ -11250,6 +11252,7 @@ pub const antecedent_core::reason_details::temporal_interval::TOO_MANY_REPLICATE
 pub const antecedent_core::reason_details::temporal_interval::UNKNOWN_UNITS: &str
 pub const antecedent_core::reason_details::temporal_interval::UNSUPPORTED_HISTORY: &str
 pub const antecedent_core::reason_details::temporal_linear_prediction::REENTRY: &str
+pub const antecedent_core::reason_details::temporal_observation::DELAYED_ENTRY_UNSUPPORTED: &str
 pub const antecedent_core::reason_details::temporal_pag_mediation::SINGLE_HORIZON_ONLY: &str
 pub const antecedent_core::reason_details::temporal_panel::INDEPENDENT_HISTORIES_UNSUPPORTED: &str
 pub const antecedent_core::reason_details::temporal_panel::LONGITUDINAL_BASELINE_NOT_PRIOR: &str
@@ -14427,6 +14430,7 @@ pub mod antecedent_core::reason_details::parent_set_effect
 pub mod antecedent_core::reason_details::patient_surrogate
 pub mod antecedent_core::reason_details::penalized_posterior
 pub mod antecedent_core::reason_details::penalized_propensity
+pub mod antecedent_core::reason_details::period_refresh
 pub mod antecedent_core::reason_details::planning
 pub mod antecedent_core::reason_details::policy_value
 pub mod antecedent_core::reason_details::predictive_assessment
@@ -14501,12 +14505,14 @@ pub mod antecedent_core::reason_details::survival_effect
 pub mod antecedent_core::reason_details::survival_posterior
 pub mod antecedent_core::reason_details::switchback_posterior
 pub mod antecedent_core::reason_details::synthetic_control_panel
+pub mod antecedent_core::reason_details::temporal_admg_mediation
 pub mod antecedent_core::reason_details::temporal_class
 pub mod antecedent_core::reason_details::temporal_counterfactual
 pub mod antecedent_core::reason_details::temporal_design
 pub mod antecedent_core::reason_details::temporal_effect
 pub mod antecedent_core::reason_details::temporal_interval
 pub mod antecedent_core::reason_details::temporal_linear_prediction
+pub mod antecedent_core::reason_details::temporal_observation
 pub mod antecedent_core::reason_details::temporal_pag_mediation
 pub mod antecedent_core::reason_details::temporal_panel
 pub mod antecedent_core::reason_details::temporal_path

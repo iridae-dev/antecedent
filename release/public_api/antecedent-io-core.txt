@@ -58,6 +58,7 @@
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::incidence_min_arm(fixed_known_censoring: bool) -> usize
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::survival_band_key(delayed_entry: bool, fixed_known_censoring: bool, competing_incidence: bool) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::survival_pointwise_key(delayed_entry: bool, fixed_known_censoring: bool, competing_incidence: bool) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
+#[doc(hidden)] pub enum antecedent_io_core::ReplayBreach
 #[doc(hidden)] pub enum antecedent_io_core::graphless_support::ThresholdValue
 #[doc(hidden)] pub fn <antecedent_io_core::IoError>::fn reason_detail(&self) -> core::option::Option<&str>
 #[doc(hidden)] pub fn <antecedent_io_core::ObservationResultWire>::fn evidence_reading(&self, query: core::option::Option<&antecedent_io_core::ObservationQueryWire>) -> core::option::Option<antecedent_io_core::observation_query_artifact::EvidenceReading>
@@ -115,6 +116,7 @@
 #[doc(hidden)] pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::transport_revalidation_artifact::TransportRevalidationMeta) -> core::result::Result<(), antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
 #[doc(hidden)] pub fn antecedent_io_core::analysis_result_artifact::encode_analysis_result_artifact_with_unit(result: &antecedent_io_core::AnalysisResultWire, variable_names: alloc::vec::Vec<alloc::string::String>, artifact_id: &str, contract: core::option::Option<&antecedent_io_core::AnalysisResultContractWire>, source: core::option::Option<&antecedent_io_core::SourceWitnessWire>, provenance: core::option::Option<&antecedent_io_core::MethodProvenanceWire>, unit: core::option::Option<(&str, &str)>) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::analysis_wire::identification_status_pascal(status: antecedent_core::identification::IdentificationStatus) -> &'static str
+#[doc(hidden)] pub fn antecedent_io_core::artifact_codec::context_replay_breach(ctx: &antecedent_core::execution::context::ExecutionContext, baseline: usize, unit_bytes: u64, count: usize) -> core::option::Option<antecedent_io_core::ReplayBreach>
 #[doc(hidden)] pub fn antecedent_io_core::artifact_codec::f64s_from_le_bytes(bytes: &[u8]) -> alloc::vec::Vec<f64>
 #[doc(hidden)] pub fn antecedent_io_core::artifact_codec::f64s_to_le_bytes(values: &[f64]) -> alloc::vec::Vec<u8>
 #[doc(hidden)] pub fn antecedent_io_core::artifact_codec::split_reals<'a>(values: &mut &'a [f64], len: usize) -> &'a [f64]
@@ -494,6 +496,7 @@ impl core::clone::Clone for antecedent_io_core::RecordedContrastWire
 impl core::clone::Clone for antecedent_io_core::RedrawPriorWire
 impl core::clone::Clone for antecedent_io_core::RedrawTargetWire
 impl core::clone::Clone for antecedent_io_core::RefutationReportWire
+impl core::clone::Clone for antecedent_io_core::ReplayBreach
 impl core::clone::Clone for antecedent_io_core::ReplayOptions
 impl core::clone::Clone for antecedent_io_core::ReplayReport
 impl core::clone::Clone for antecedent_io_core::ResponseEnvelopeWire
@@ -1323,6 +1326,7 @@ impl core::cmp::Eq for antecedent_io_core::RandomizationDesignWire
 impl core::cmp::Eq for antecedent_io_core::RandomizedEstimandWire
 impl core::cmp::Eq for antecedent_io_core::RedrawPriorWire
 impl core::cmp::Eq for antecedent_io_core::RedrawTargetWire
+impl core::cmp::Eq for antecedent_io_core::ReplayBreach
 impl core::cmp::Eq for antecedent_io_core::ReplayReport
 impl core::cmp::Eq for antecedent_io_core::ResponseOptionsWire
 impl core::cmp::Eq for antecedent_io_core::RetainedArtifactIdentity
@@ -1956,6 +1960,7 @@ impl core::cmp::PartialEq for antecedent_io_core::RecordedContrastWire
 impl core::cmp::PartialEq for antecedent_io_core::RedrawPriorWire
 impl core::cmp::PartialEq for antecedent_io_core::RedrawTargetWire
 impl core::cmp::PartialEq for antecedent_io_core::RefutationReportWire
+impl core::cmp::PartialEq for antecedent_io_core::ReplayBreach
 impl core::cmp::PartialEq for antecedent_io_core::ReplayReport
 impl core::cmp::PartialEq for antecedent_io_core::ResponseEnvelopeWire
 impl core::cmp::PartialEq for antecedent_io_core::ResponseFunctionalWire
@@ -3038,6 +3043,7 @@ impl core::fmt::Debug for antecedent_io_core::RecordedContrastWire
 impl core::fmt::Debug for antecedent_io_core::RedrawPriorWire
 impl core::fmt::Debug for antecedent_io_core::RedrawTargetWire
 impl core::fmt::Debug for antecedent_io_core::RefutationReportWire
+impl core::fmt::Debug for antecedent_io_core::ReplayBreach
 impl core::fmt::Debug for antecedent_io_core::ReplayOptions
 impl core::fmt::Debug for antecedent_io_core::ReplayReport
 impl core::fmt::Debug for antecedent_io_core::ResponseEnvelopeWire
@@ -3844,6 +3850,7 @@ impl core::marker::Copy for antecedent_io_core::ModelKindWire
 impl core::marker::Copy for antecedent_io_core::ProvenanceRole
 impl core::marker::Copy for antecedent_io_core::RandomizationContrastWire
 impl core::marker::Copy for antecedent_io_core::RandomizedEstimandWire
+impl core::marker::Copy for antecedent_io_core::ReplayBreach
 impl core::marker::Copy for antecedent_io_core::RetainedArtifactIdentity
 impl core::marker::Copy for antecedent_io_core::RetainedClaimIdentity
 impl core::marker::Copy for antecedent_io_core::SectionLoadStats
@@ -6134,6 +6141,7 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::RecordedContrastW
 impl core::marker::StructuralPartialEq for antecedent_io_core::RedrawPriorWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::RedrawTargetWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::RefutationReportWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::ReplayBreach
 impl core::marker::StructuralPartialEq for antecedent_io_core::ReplayReport
 impl core::marker::StructuralPartialEq for antecedent_io_core::ResponseEnvelopeWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::ResponseFunctionalWire
@@ -19462,6 +19470,7 @@ pub use antecedent_io_core::artifact_codec::CONTENT_CBOR = antecedent_io_core::C
 pub use antecedent_io_core::artifact_codec::CodecError = antecedent_io_core::CodecError
 pub use antecedent_io_core::artifact_codec::ConsumeLimits = antecedent_io_core::ConsumeLimits
 pub use antecedent_io_core::artifact_codec::OutSection = antecedent_io_core::OutSection
+pub use antecedent_io_core::artifact_codec::ReplayBreach = antecedent_io_core::ReplayBreach
 pub use antecedent_io_core::bridge_interval_decision::BridgeIntervalDecision = antecedent_io_core::bridge_image_artifact::BridgeIntervalDecision
 pub use antecedent_io_core::causal_artifact::CausalPayloadHeader = antecedent_io_core::CausalPayloadHeader
 pub use antecedent_io_core::causal_artifact::CausalPayloadKind = antecedent_io_core::CausalPayloadKind
@@ -19479,6 +19488,7 @@ pub use antecedent_io_core::container::MAGIC = antecedent_io_core::MAGIC
 pub use antecedent_io_core::container::SectionBytes = antecedent_io_core::SectionBytes
 pub use antecedent_io_core::container_kind = antecedent_io_core::artifact_codec::container_kind
 pub use antecedent_io_core::context_replay_bound = antecedent_io_core::artifact_codec::context_replay_bound
+pub use antecedent_io_core::context_replay_breach = antecedent_io_core::artifact_codec::context_replay_breach
 pub use antecedent_io_core::contract_section::AnalysisResultConsumption = antecedent_io_core::AnalysisResultConsumption
 pub use antecedent_io_core::contract_section::AnalysisResultContractWire = antecedent_io_core::AnalysisResultContractWire
 pub use antecedent_io_core::contract_section::AnalysisResultLoad = antecedent_io_core::AnalysisResultLoad
@@ -20809,6 +20819,8 @@ pub variant antecedent_io_core::RandomizedEstimandWire::Itt
 pub variant antecedent_io_core::RandomizedEstimandWire::TreatmentOnTreated
 pub variant antecedent_io_core::RedrawTargetWire::Finite { outcome: alloc::string::String, interventions: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, observed: alloc::vec::Vec<(alloc::string::String, alloc::string::String)> }
 pub variant antecedent_io_core::RedrawTargetWire::Gaussian { outcome: alloc::string::String, interventions: alloc::vec::Vec<(alloc::string::String, u64)>, observed: alloc::vec::Vec<(alloc::string::String, u64)> }
+pub variant antecedent_io_core::ReplayBreach::Bound
+pub variant antecedent_io_core::ReplayBreach::Memory
 pub variant antecedent_io_core::ResponseFunctionalWire::AverageDerivative { outcome: u32, treatment: u32, weighting: antecedent_io_core::DerivativeWeightingWire }
 pub variant antecedent_io_core::ResponseFunctionalWire::DirectionalDerivative { outcomes: alloc::vec::Vec<u32>, treatments: alloc::vec::Vec<u32>, at: alloc::vec::Vec<f64>, direction: alloc::vec::Vec<f64> }
 pub variant antecedent_io_core::ResponseFunctionalWire::InterventionResponse { outcome: u32, interventions: alloc::vec::Vec<antecedent_io_core::InterventionWire> }

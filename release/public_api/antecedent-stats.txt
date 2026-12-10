@@ -5320,6 +5320,7 @@ pub fn <antecedent_stats::SmoothSpec>::fn new(raw_col: usize, n_basis: usize, la
 pub fn <antecedent_stats::SmoothSpec>::fn with_knots(self, knots: impl core::convert::Into<alloc::sync::Arc<[f64]>>) -> Self
 pub fn <antecedent_stats::SmoothSpec>::fn with_penalty(self, penalty: antecedent_stats::RoughnessPenalty) -> Self
 pub fn <antecedent_stats::SparseDiscreteCi>::fn new(permutations: u32) -> core::result::Result<Self, antecedent_stats::StatsError>
+pub fn <antecedent_stats::StatsError>::const fn coded_reason(&self) -> core::option::Option<(&'static str, &'static str)>
 pub fn <antecedent_stats::StatsError>::const fn route_diagnostic(&self) -> core::option::Option<antecedent_core::diagnostic::RouteNativeDiagnostic>
 pub fn <antecedent_stats::StatsError>::fn glm_boundary_margin(&self) -> core::option::Option<f64>
 pub fn <antecedent_stats::SymbolicCmi>::fn new() -> Self
@@ -6987,6 +6988,7 @@ pub variant antecedent_stats::StatsError::Admission(antecedent_core::execution::
 pub variant antecedent_stats::StatsError::Backend(alloc::string::String)
 pub variant antecedent_stats::StatsError::CallbackFailed(antecedent_core::callback::CallbackFailure)
 pub variant antecedent_stats::StatsError::Cancelled
+pub variant antecedent_stats::StatsError::Coded { code: &'static str, detail: &'static str, explanation: &'static str }
 pub variant antecedent_stats::StatsError::FewClusters { clusters: u64, minimum: u64, rendered: &'static str }
 pub variant antecedent_stats::StatsError::GlmRefused { kind: antecedent_stats::GlmRefusalKind, message: &'static str, iterations: u32, boundary_margin_bits: core::option::Option<u64>, boundary_count: core::option::Option<u64> }
 pub variant antecedent_stats::StatsError::InsufficientLocalWeight { order: usize }
