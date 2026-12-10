@@ -191,6 +191,7 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 
 ### Fixed
 
+- **A predictive assessment whose predictor lists fewer laws than cases is refused again instead of panicking.** The refusal is `invalid_argument` with detail `predictive_assessment.invalid_law`, as before the question identity encoded the declaration.
 - **A memory-limit refusal is an execution resource limit again.** A portable bundle or node artifact that exceeds only the context's memory limit is refused as `execution_resource_limit` (`BundleStage::ResourceRefused`), not as an oversized artifact; one past the composition work-limit bound is still oversized.
 - **A directed edge under an orientation conflict is no longer proposed as an added parent.** When the discovered structure reports an orientation conflict, a directed edge between variables with no live edge is now reported as unresolved structure (`orientation_conflict`) rather than proposed as an added parent, as the reversal cases already were.
 - **Counterfactual transport consumers refuse over-limit artifacts as resource errors.** A stored size above the consumer's bound in the exact and sampled counterfactual transport artifacts is reason code `execution_resource_limit` (Python `CausalResourceError`), as for the z, mixed and scenario consumers, instead of `route_not_supported`.

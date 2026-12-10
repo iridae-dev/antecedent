@@ -8,7 +8,7 @@ use antecedent_validate::predictive_assessment::{
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey,
     Outcome, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws, RealizedObservations,
     ScoreIntervalQuery, ScoreKind, ValidationDesign, assess_predictive_laws,
-    construct_expected_score_interval, detail, expected_score_interval,
+    construct_expected_score_interval, detail, expected_score_interval, legacy_assessment_identity,
 };
 
 fn ctx() -> ExecutionContext {
@@ -198,4 +198,16 @@ fn a_case_count_beyond_every_measured_record_is_reported_outside_the_measured_sc
         || slot_of(&on_spec, &on_report),
         || slot_of(&off_spec, &off_report),
     );
+}
+
+#[test]
+fn a_predictor_with_fewer_laws_than_cases_is_refused_not_a_panic() {
+    let mut spec = large_iid_spec(6);
+    spec.predictors[0].laws.pop();
+    let identity = legacy_assessment_identity(&spec).expect_err("the identity is refused");
+    assert_eq!(identity.detail, detail::INVALID_LAW);
+    let assessed = assess_predictive_laws(&spec, &ctx()).expect_err("the assessment is refused");
+    assert_eq!(assessed.detail, detail::INVALID_LAW);
+    spec.predictors[0].laws.clear();
+    assert_eq!(legacy_assessment_identity(&spec).expect_err("no laws").detail, detail::INVALID_LAW);
 }

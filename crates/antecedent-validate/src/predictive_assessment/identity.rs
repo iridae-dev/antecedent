@@ -134,8 +134,14 @@ pub(crate) fn observations_digest(
     target(&mut writer, observed);
     writer.word(order.len() as u64);
     for &i in order {
-        writer.bytes(keys[i].as_bytes());
-        match &outcomes[i] {
+        let (Some(key), Some(outcome)) = (keys.get(i), outcomes.get(i)) else {
+            // A case without its identity or outcome is not a valid assessment; the marker
+            // keeps the encoding total and distinct from every valid one.
+            writer.word(u64::MAX);
+            continue;
+        };
+        writer.bytes(key.as_bytes());
+        match outcome {
             Outcome::Real(y) => {
                 writer.word(0).real(*y);
             }
@@ -150,7 +156,7 @@ pub(crate) fn observations_digest(
     if bind_provenance && keys.iter().any(super::law::ObservationKey::is_caller_minted) {
         writer.text("caller_minted_provenance_v2").word(order.len() as u64);
         for &i in order {
-            writer.word(u64::from(keys[i].is_caller_minted()));
+            writer.word(keys.get(i).map_or(u64::MAX, |key| u64::from(key.is_caller_minted())));
         }
     }
     writer.finish_hex()
@@ -222,7 +228,13 @@ pub(crate) fn predictor_digest(
     }
     writer.word(order.len() as u64);
     for &i in order {
-        law(&mut writer, &predictor.laws[i]);
+        match predictor.laws.get(i) {
+            Some(value) => law(&mut writer, value),
+            // A missing law is not a valid assessment; the marker keeps the encoding total.
+            None => {
+                writer.word(u64::MAX);
+            }
+        }
     }
     if bind_provenance && let FitDeclaration::FittedOn(keys) = &predictor.fit {
         let sorted = super::overlap::sorted_distinct(keys);
