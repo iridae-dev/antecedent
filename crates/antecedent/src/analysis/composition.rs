@@ -682,16 +682,35 @@ const BUNDLE_RECOMPUTE_BASELINE_BYTES: usize = 16 * 1024 * 1024;
 /// Bytes a portable affine decision bundle may hold under the default composition work limit.
 const PORTABLE_DECISION_BASELINE_BYTES: usize = 32 * 1024 * 1024;
 
+/// The stage a byte breach is refused at: past the work-limit-scaled bound the artifact is
+/// oversized; past only the context's memory limit it is a resource refusal.
+pub(super) fn breach_stage(breach: antecedent_io::ReplayBreach) -> BundleStage {
+    match breach {
+        antecedent_io::ReplayBreach::Bound => BundleStage::Oversized,
+        antecedent_io::ReplayBreach::Memory => BundleStage::ResourceRefused,
+    }
+}
+
+/// The limit `len` bytes breach for a receipt or node artifact under `ctx`, if any.
+pub(super) fn bundle_bytes_breach(
+    ctx: &ExecutionContext,
+    len: usize,
+) -> Option<antecedent_io::ReplayBreach> {
+    antecedent_io::context_replay_breach(ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES, 1, len)
+}
+
+/// The limit `len` bytes breach for a portable affine decision under `ctx`, if any.
+pub(super) fn portable_bytes_breach(
+    ctx: &ExecutionContext,
+    len: usize,
+) -> Option<antecedent_io::ReplayBreach> {
+    antecedent_io::context_replay_breach(ctx, PORTABLE_DECISION_BASELINE_BYTES, 1, len)
+}
+
 /// Whether `len` bytes exceed the receipt or node-artifact bound `ctx` admits: the default
 /// 16 MiB scaled by the context's composition work limit and capped by its memory limit.
 pub(super) fn bundle_bytes_exceed(ctx: &ExecutionContext, len: usize) -> bool {
     len > antecedent_io::context_replay_bound(ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES, 1)
-}
-
-/// Whether `len` bytes exceed the portable affine decision bound `ctx` admits: the default
-/// 32 MiB scaled by the context's composition work limit and capped by its memory limit.
-pub(super) fn portable_bytes_exceed(ctx: &ExecutionContext, len: usize) -> bool {
-    len > antecedent_io::context_replay_bound(ctx, PORTABLE_DECISION_BASELINE_BYTES, 1)
 }
 
 /// A bundle whose dependencies are all independently replayable, with one
@@ -1708,9 +1727,9 @@ impl NodeVerifier for CyclicPosteriorFitVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
+        if let Some(breach) = bundle_bytes_breach(&self.ctx, bytes.len()) {
             return Err(NodeFailure {
-                stage: BundleStage::Oversized,
+                stage: breach_stage(breach),
                 reason: "cyclic posterior fit node exceeds its bound".into(),
             });
         }
@@ -2429,9 +2448,9 @@ impl NodeVerifier for TrialIpwFitVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
+        if let Some(breach) = bundle_bytes_breach(&self.ctx, bytes.len()) {
             return Err(NodeFailure {
-                stage: BundleStage::Oversized,
+                stage: breach_stage(breach),
                 reason: "trial IPW fit node exceeds its bound".into(),
             });
         }
@@ -2851,9 +2870,9 @@ impl NodeVerifier for GraphImputationTransportFitVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
+        if let Some(breach) = bundle_bytes_breach(&self.ctx, bytes.len()) {
             return Err(NodeFailure {
-                stage: BundleStage::Oversized,
+                stage: breach_stage(breach),
                 reason: "graph-imputation transport fit node exceeds its bound".into(),
             });
         }
@@ -3297,9 +3316,9 @@ impl NodeVerifier for JointTransportEffectFitVerifier {
         _upstream: &[UpstreamNode<'_>],
     ) -> Result<VerifiedNode, NodeFailure> {
         let fail = |reason: String| NodeFailure { stage: BundleStage::SwappedEvidence, reason };
-        if bundle_bytes_exceed(&self.ctx, bytes.len()) {
+        if let Some(breach) = bundle_bytes_breach(&self.ctx, bytes.len()) {
             return Err(NodeFailure {
-                stage: BundleStage::Oversized,
+                stage: breach_stage(breach),
                 reason: "joint transport effect fit node exceeds its bound".into(),
             });
         }
@@ -4703,8 +4722,34 @@ mod byte_bound_tests {
         let ctx = ExecutionContext::for_tests(1);
         assert!(!bundle_bytes_exceed(&ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES));
         assert!(bundle_bytes_exceed(&ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES + 1));
-        assert!(!portable_bytes_exceed(&ctx, PORTABLE_DECISION_BASELINE_BYTES));
-        assert!(portable_bytes_exceed(&ctx, PORTABLE_DECISION_BASELINE_BYTES + 1));
+        assert_eq!(portable_bytes_breach(&ctx, PORTABLE_DECISION_BASELINE_BYTES), None);
+        assert_eq!(
+            portable_bytes_breach(&ctx, PORTABLE_DECISION_BASELINE_BYTES + 1),
+            Some(antecedent_io::ReplayBreach::Bound)
+        );
+        assert_eq!(
+            bundle_bytes_breach(&ctx, BUNDLE_RECOMPUTE_BASELINE_BYTES + 1),
+            Some(antecedent_io::ReplayBreach::Bound)
+        );
+    }
+
+    #[test]
+    fn a_memory_capped_context_breaches_the_memory_limit_not_the_bound() {
+        let limited = ExecutionContext::for_tests(1).with_memory_limit(Some(1024));
+        assert_eq!(portable_bytes_breach(&limited, 1024), None);
+        assert_eq!(
+            portable_bytes_breach(&limited, 1025),
+            Some(antecedent_io::ReplayBreach::Memory)
+        );
+        assert_eq!(breach_stage(antecedent_io::ReplayBreach::Memory), BundleStage::ResourceRefused);
+        assert_eq!(breach_stage(antecedent_io::ReplayBreach::Bound), BundleStage::Oversized);
+        let below = ExecutionContext::for_tests(1)
+            .with_composition_work_limit(ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT / 2)
+            .with_memory_limit(Some(1));
+        assert_eq!(
+            bundle_bytes_breach(&below, BUNDLE_RECOMPUTE_BASELINE_BYTES),
+            Some(antecedent_io::ReplayBreach::Bound)
+        );
     }
 
     #[test]
