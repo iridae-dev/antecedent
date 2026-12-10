@@ -840,3 +840,233 @@ mod arrival {
         assert!(carrier(&nonlinear, &ctx).compile(nonlinear, &ctx).is_err());
     }
 }
+
+/// Selecting the claim of an identification takes the estimand the identification lists: an
+/// identification that lists none is refused, and one that lists a single estimand selects it;
+/// the control differs only in whether an estimand is listed.
+#[test]
+fn s9_select_claim_refuses_an_identification_with_no_estimand_and_selects_the_listed_one() {
+    let query = antecedent_core::AverageEffectQuery::binary_ate(
+        antecedent_core::VariableId::from_raw(0),
+        antecedent_core::VariableId::from_raw(1),
+    );
+    let failed = antecedent_identify::IdentificationResult::not_identified(
+        antecedent_core::CausalQuery::average_effect(query.clone()),
+        antecedent_identify::DerivationTrace::default(),
+        antecedent_core::AssumptionSet::new(),
+        antecedent_identify::IdentificationPerformanceRecord::default(),
+    );
+    let refused =
+        antecedent::strategy_table::select_claim(failed, antecedent::EstimatorId::GeneralId)
+            .expect_err("an identification with no estimand selects no claim");
+    assert!(format!("{refused:?}").contains("no estimand"), "{refused:?}");
+
+    let mut graph = antecedent_graph::Admg::with_variables(2);
+    graph
+        .insert_directed(
+            antecedent_graph::DenseNodeId::from_raw(0),
+            antecedent_graph::DenseNodeId::from_raw(1),
+        )
+        .expect("a directed edge");
+    let prepared = antecedent_identify::IdIdentifier::new().prepare(&graph).expect("prepared");
+    let mut workspace = antecedent_identify::IdentificationWorkspace::default();
+    let identified = antecedent_identify::IdIdentifier::new()
+        .identify_ate(&prepared, &query, &mut workspace)
+        .expect("a single directed edge is identified");
+    assert_eq!(identified.estimands.len(), 1);
+    let (claim, estimand) =
+        antecedent::strategy_table::select_claim(identified, antecedent::EstimatorId::GeneralId)
+            .expect("the listed estimand is selected");
+    assert_eq!(claim.estimands.len(), 1);
+    drop(estimand);
+}
+
+fn measurement_bridge_contract() -> BridgeContract {
+    let mut contract = affine_contract();
+    contract.source.quantity = quantity("latent:prevalence");
+    contract
+}
+
+/// The measurement-prevalence bridge producer takes a retained measurement artifact: bytes that
+/// are not the retained artifact's own and bytes that are no measurement model are each refused,
+/// and nothing is derived.
+#[test]
+#[allow(deprecated, reason = "the direct entry is the surface under test")]
+fn s9_a_measurement_bridge_refuses_bytes_that_are_no_retained_measurement_artifact() {
+    use antecedent::analysis::MeasurementAnalysisBinding;
+    use antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting;
+    use antecedent_core::measurement_model::{MeasurementModel, RepresentationVersion};
+    use antecedent_io::RetainedArtifactIdentity;
+
+    let contract = measurement_bridge_contract();
+    let bridge = PreparedScientificBridge::prepare(contract.clone()).expect("a supported bridge");
+    let binding = MeasurementAnalysisBinding::for_construct(
+        &contract.source.quantity,
+        None,
+        RepresentationVersion { coordinate_system_id: "sensor".into(), version: 1 },
+    );
+    let models: &[MeasurementModel] = &[];
+    let expected = "0".repeat(64);
+    let bytes = b"not a measurement artifact".to_vec();
+    let own = RetainedArtifactIdentity::of_bytes(&bytes);
+    let foreign = RetainedArtifactIdentity::of_bytes(b"another artifact");
+    for retained in [&own, &foreign] {
+        let refused = derive_measurement_bridge_expecting(
+            &bridge, &bytes, retained, &expected, models, None, &binding, &expected,
+        );
+        assert!(refused.is_err(), "bytes that are no measurement artifact derived a bridge");
+    }
+    let empty = derive_measurement_bridge_expecting(
+        &bridge,
+        &[],
+        &RetainedArtifactIdentity::of_bytes(&[]),
+        &expected,
+        models,
+        None,
+        &binding,
+        &expected,
+    );
+    assert!(empty.is_err(), "empty bytes derived a bridge");
+}
+
+fn draw_quantity(variable: &str, units: &str) -> ScientificQuantity {
+    ScientificQuantity {
+        variable_id: variable.into(),
+        variable_name: variable.into(),
+        role: QuantityRole::Outcome,
+        units: units.into(),
+        population_id: "adults".into(),
+        regime_id: "do(t=1)".into(),
+        horizon: 0,
+        functional_id: "average_effect".into(),
+        conditioning: Vec::new(),
+        transform_id: "identity".into(),
+    }
+}
+
+fn draw_contract() -> BridgeContract {
+    BridgeContract {
+        kind: BridgeKind::SurrogateTerminalOutcome,
+        source: BridgeEndpoint {
+            quantity: draw_quantity("trial:biomarker", "mmol_per_l"),
+            class: QuantityClass::SurrogateEndpoint,
+        },
+        target: BridgeEndpoint {
+            quantity: draw_quantity("trial:survival", "log_hazard"),
+            class: QuantityClass::TerminalOutcome,
+        },
+        source_value: ValueKind::Posterior,
+        target_value: ValueKind::Posterior,
+        evidence_scope: BridgeScope { population_id: "adults".into(), regime_id: "do(t=1)".into() },
+        mapping: BridgeMapping::Affine { intercept: 0.5, slope: 2.0 },
+        assumptions: vec![BridgeAssumption {
+            id: "validation".into(),
+            kind: AssumptionKind::SurrogateValidation,
+            statement: "the surrogate is validated at the trial level".into(),
+            evidence: Some("meta-analysis:ckd-2024".into()),
+        }],
+        transport: None,
+        mapping_uncertainty: None,
+        source_dependence: None,
+        estimand_bridge: None,
+    }
+}
+
+fn draw_table() -> antecedent_io::distribution_artifact::DistributionArtifact {
+    use antecedent_io::distribution_artifact::{
+        DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
+        DistributionProvenance, DistributionTrust, DrawAlignment,
+    };
+    use antecedent_io::quantity_wire::DistributionMeaningWire;
+
+    let rows = 200_usize;
+    let source: Vec<f64> =
+        (0..rows).map(|i| 1.0 + 0.6 * ((i as f64 + 0.5) / rows as f64 - 0.5)).collect();
+    let identity = DistributionIdentity::new(
+        DistributionMeaningWire::CausalFunctionalPosterior,
+        &[draw_quantity("trial:biomarker", "mmol_per_l"), draw_quantity("trial:cost", "usd")],
+        DrawAlignment::Joint,
+        DistributionProvenance {
+            source_id: "study-1".into(),
+            provider_id: "posterior.provider".into(),
+            rng_id: "seed:11".into(),
+            snapshot_id: "snapshot-1".into(),
+            causal_contract_id: "contract-1".into(),
+        },
+    )
+    .expect("identity");
+    let mut draws = Vec::with_capacity(rows * 2);
+    for (i, value) in source.iter().enumerate() {
+        draws.push(*value);
+        draws.push(source[(i * 7) % rows]);
+    }
+    DistributionArtifact::new(
+        DistributionMetadata {
+            version: 1,
+            identity,
+            axes: ["draw".into(), "quantity".into()],
+            shape: [rows, 2],
+            weights: None,
+            supported: None,
+            calibration: DistributionCalibration::NotMeasured,
+            trust: DistributionTrust::Unverified,
+            legacy_posterior: None,
+            legacy_bindings: None,
+        },
+        draws,
+    )
+    .expect("table")
+}
+
+fn bridged_draws(
+    contract: BridgeContract,
+) -> antecedent::analysis::ScientificBridgeDistributionResult {
+    antecedent::analysis::PreparedScientificBridgeDistribution::prepare(contract)
+        .expect("a supported bridge of draws")
+        .derive_in(&draw_table(), None, 21, &antecedent_core::ExecutionContext::for_tests(0))
+        .expect("the draws bridge")
+}
+
+/// The interval of a bridge of posterior draws is published for an exact affine mapping at a level
+/// inside (0, 1); a level outside it, a mapping with uncertain coefficients and a declared
+/// source-mapping covariance are refused as outside the measured scope.
+#[test]
+#[allow(deprecated, reason = "the direct entry is the surface under test")]
+fn s9_a_bridged_draws_interval_refuses_a_level_outside_the_unit_interval_and_an_unmeasured_mapping()
+{
+    let exact = bridged_draws(draw_contract());
+    let interval = exact.bridged_interval(0.95).expect("the control publishes its interval");
+    assert!(interval.lower < interval.upper);
+    for level in [f64::NAN, 0.0, 1.0, -0.5, 1.5] {
+        assert!(exact.bridged_interval(level).is_err(), "level {level} published an interval");
+    }
+
+    let mut uncertain = draw_contract();
+    uncertain.mapping_uncertainty = Some(antecedent_contract::bridge::MappingUncertainty {
+        id: "calibration-fit".into(),
+        intercept_variance: 0.01,
+        slope_variance: 0.04,
+        intercept_slope_covariance: -0.005,
+    });
+    let refused = bridged_draws(uncertain)
+        .bridged_interval(0.95)
+        .expect_err("uncertain coefficients are outside the measured scope");
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED
+    );
+
+    let mut covaried = draw_contract();
+    covaried.source_dependence =
+        Some(antecedent_contract::bridge::SourceMappingDependence::SlopeCovariance {
+            covariance: 0.02,
+            evidence: "shared-sample".into(),
+        });
+    let refused = bridged_draws(covaried)
+        .bridged_interval(0.95)
+        .expect_err("a declared covariance is outside the measured scope");
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED
+    );
+}

@@ -39,7 +39,7 @@ use antecedent::analysis::inverse_sources::{
 use antecedent::analysis::mnar_fixed_shift::PreparedMnarFixedShift;
 use antecedent::analysis::repair;
 use antecedent::{
-    ActionSpec, AdaptiveInferenceSession, BetweenStudy, ChoiceInferenceSession,
+    ActionSpec, AdaptiveInferenceSession, BetweenStudy, ChoiceInferenceSession, EstimatorId,
     EvidenceLedgerSession, ForwardEvaluation, IntervalEstimand, InverseQuery as OutcomeQuery,
     PoolingDeclaration, PoolingRequest, Study, StudySummary, SupportBasis, TargetDirection,
 };
@@ -803,6 +803,26 @@ fn repair_obligations(r: &mut Reader) {
     let _ = repair::identification_failure_obligations(&failed, &graph, &observed, "pop", None);
 }
 
+/// Selecting the claim of a failed identification for any estimator: the identification lists no
+/// estimand, so the selection is a typed refusal and publishes no claim.
+fn select_claim_refusal(r: &mut Reader) {
+    let treatment = r.small(4);
+    let outcome = treatment + 1 + r.small(3);
+    let failed = IdentificationResult::not_identified(
+        CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+            VariableId::from_raw(treatment),
+            VariableId::from_raw(outcome),
+        )),
+        DerivationTrace::default(),
+        AssumptionSet::new(),
+        IdentificationPerformanceRecord::default(),
+    );
+    let estimators = EstimatorId::ALL;
+    let estimator = estimators[usize::from(r.byte()) % estimators.len()];
+    let selected = antecedent::strategy_table::select_claim(failed, estimator);
+    assert!(selected.is_err(), "a claim was selected from an identification with no estimand");
+}
+
 // ---------------------------------------------------------------------------------------------
 // inverse queries
 // ---------------------------------------------------------------------------------------------
@@ -1043,7 +1063,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let mut r = Reader(rest);
-    match selector % 20 {
+    match selector % 21 {
         0 => adaptive_entries(&mut r),
         1 => choice_entries(&mut r),
         2 => choice_ranking_entries(&mut r),
@@ -1063,6 +1083,7 @@ fuzz_target!(|data: &[u8]| {
         16 => inverse_outcome(&mut r),
         17 => functional_value(&mut r),
         18 => observational_inverse(&mut r),
-        _ => transported_inverse(&mut r),
+        19 => transported_inverse(&mut r),
+        _ => select_claim_refusal(&mut r),
     }
 });
