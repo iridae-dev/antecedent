@@ -7799,7 +7799,7 @@
    ],
    "digest": "720f29304f2e1bc860414c8e9fef5f06ebf4bbce3fc9afdd83c3d119fd9d7f70",
    "id": "discovery.scoped_static_search",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {
@@ -18969,7 +18969,7 @@
    ],
    "digest": "535e886b89cfc8fce262709a59db01604f9428d1fcdbd87c378cad6fc1b46b76",
    "id": "structural.mechanism_joint_partial_pooling",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: reviewed: the ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a pooled mechanism"
    ],
@@ -19157,7 +19157,7 @@
    ],
    "digest": "ff407d78ed064f2f98c3bf9043b12626d0301977caebc055785600def71b94d4",
    "id": "structural.mechanism_revision_interventional_stacking",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {
