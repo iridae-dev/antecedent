@@ -8257,3 +8257,165 @@ reason = "adds sequential decision draws to a bundle under the ambient context; 
 path = "antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking::to_bytes"
 disposition = "not_scientific"
 reason = "serializes a ranking under the ambient context; computes no estimate, identification or ranking"
+
+[[rust_result]]
+path = "antecedent::MechanismRevisionSession::accept_proposal"
+source = "crates/antecedent/src/analysis/mechanism_revision/proposals.rs"
+disposition = "prepared"
+witness = "let result = self.accept_proposal_in(proposal, inputs, options, ctx);"
+
+[[rust_result]]
+path = "antecedent::MechanismRevisionSession::propose_from_discovery"
+source = "crates/antecedent/src/analysis/mechanism_revision/proposals.rs"
+disposition = "computed"
+witness = "publish_revision( Some(ctx), PROPOSALS_CELL,"
+
+[[rust_result]]
+path = "antecedent::MechanismRevisionSession::stack"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "computed"
+witness = "publish_revision(Some(ctx), cell, entry, question, |scoped| {"
+
+[[rust_result]]
+path = "antecedent::StackedMechanismComposition::decision_prior"
+source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
+disposition = "computed"
+witness = "publish_revision( Some(ctx), STACKED_CELL,"
+
+[[rust_result]]
+path = "antecedent::StackedMechanismComposition::decision_prior_with_class_measure"
+source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
+disposition = "computed"
+witness = "publish_revision( Some(ctx), STACKED_CELL,"
+
+[[rust_result]]
+path = "antecedent::Study::compile_cross_world_envelope"
+source = "crates/antecedent/src/analysis/kernel_programs/counterfactual_seal.rs"
+disposition = "prepared"
+witness = "let program = KernelProgram::compile("
+
+[[rust_result]]
+path = "antecedent::Study::compile_gcm_mechanism_selection"
+source = "crates/antecedent/src/analysis/kernel_programs/gcm_mechanism_selection.rs"
+disposition = "prepared"
+witness = "let program = KernelProgram::compile("
+
+[[rust_result]]
+path = "antecedent::Study::compile_observation_adjusted_outcome"
+source = "crates/antecedent/src/analysis/kernel_programs/observation_adjusted_outcome.rs"
+disposition = "prepared"
+witness = "let program = KernelProgram::compile("
+
+[[rust_result]]
+path = "antecedent::Study::compile_sampled_counterfactual_transport_interval"
+source = "crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs"
+disposition = "prepared"
+witness = "let program = KernelProgram::compile(&INTERVAL, input, &canonical, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::StudyBuilder::mechanism_composition"
+source = "crates/antecedent/src/analysis/mechanism_composition.rs"
+disposition = "prepared"
+witness = "let (plan, spec, executable) = build(&request)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::PropagationClaim::check_composed_interval_in"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "computed"
+witness = "self.composed_interval_unpublished(construction, evidence_rows)"
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::replayed_inputs_within"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "consumer"
+witness = "antecedent_design::decision_artifact::DecisionContractArtifact::from_bytes_within("
+
+[[rust_result]]
+path = "antecedent::analysis::compiled_per_population_discovery::CompiledPerPopulationDiscovery::execute_on"
+source = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
+disposition = "computed"
+witness = "publication.finish_without_interval(Ok(self.lowered.identity()))"
+
+[[rust_result]]
+path = "antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits::in_context"
+source = "crates/antecedent/src/analysis/conditional_study_ranking.rs"
+disposition = "prepared"
+witness = "antecedent_io::context_replay_bound(ctx, BASELINE_MAX_BYTES, 1)"
+
+[[rust_result]]
+path = "antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking::consume_expecting_in"
+source = "crates/antecedent/src/analysis/conditional_study_ranking.rs"
+disposition = "consumer"
+witness = "Self::consume_in(bytes, session, expected_identity, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking::inspect_retained_expecting_in"
+source = "crates/antecedent/src/analysis/conditional_study_ranking.rs"
+disposition = "consumer"
+witness = "Self::inspect_retained_in(bytes, expected_identity, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking::to_bytes_in"
+source = "crates/antecedent/src/analysis/conditional_study_ranking.rs"
+disposition = "prepared"
+witness = "self.to_bytes_with_limits(ConditionalRankingLimits::in_context(ctx))"
+
+[[rust_result]]
+path = "antecedent::analysis::consume_joint_law_propagation_artifact"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "consumer"
+witness = "wire.consume(expected_identity, ctx).map_err(Refusal::from)"
+
+[[rust_result]]
+path = "antecedent::analysis::graph_imputation::CompiledGraphImputation::compile"
+source = "crates/antecedent/src/analysis/graph_imputation.rs"
+disposition = "prepared"
+witness = "Self::compile_with_candidates(source, spec, None, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::graph_imputation::CompiledGraphImputation::compile_from_masks"
+source = "crates/antecedent/src/analysis/graph_imputation.rs"
+disposition = "prepared"
+witness = "Self::compile_with_candidates(source, spec, Some(candidates), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_panel::designs::PreparedNativeJointDesign::compile"
+source = "crates/antecedent/src/analysis/joint_panel/designs/native.rs"
+disposition = "prepared"
+witness = "let program = Arc::new(design_lowering::lower("
+
+[[rust_result]]
+path = "antecedent::analysis::mechanism_reuse::admit_retained_mechanism"
+source = "crates/antecedent/src/analysis/mechanism_reuse.rs"
+disposition = "consumer"
+witness = "let prepared = query.prepare(ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::mechanism_revision::StackedDecisionPrior::from_structures"
+source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
+disposition = "prepared"
+witness = "Self::validated(labels, weights, states)"
+
+[[rust_result]]
+path = "antecedent::analysis::mechanism_revision::consume_mechanism_revision_artifact_expecting"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "consumer"
+witness = "consume_mechanism_revision_artifact(bytes, expected_premises_digest, ledger, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::selective_discovery::SelectiveDiscoverySession::plan_static"
+source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
+disposition = "prepared"
+witness = "adapter.plan(contract, data, ctx).map_err(session_error)"
+
+[[rust_result]]
+path = "antecedent::analysis::selective_discovery::SelectiveDiscoverySession::plan_temporal"
+source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
+disposition = "prepared"
+witness = "adapter.plan(contract, data, ctx).map_err(session_error)"
+
+[[rust_result]]
+path = "antecedent::analysis::sensitivity_range::msm_strata_of_columns"
+source = "crates/antecedent/src/analysis/sensitivity_range.rs"
+disposition = "prepared"
+witness = "empirical_strata(columns, control, active, ctx)"
