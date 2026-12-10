@@ -192,5 +192,12 @@ fn unreachable_exposure_for_some_unit_is_refused_not_averaged_in() {
     let observed = exposures(&a, &net, &ExposureMapping::NeighborCount).unwrap();
     let outcomes = vec![1.0; N];
     let err = randomization_mean(&outcomes, &observed, &pi, level).unwrap_err();
-    assert!(matches!(err, StatsError::Backend(_)), "{err:?}");
+    assert_eq!(
+        err.coded_reason(),
+        Some((
+            "positivity_violated",
+            antecedent_core::reason_details::interference_exposure::ZERO_EXPOSURE_PROBABILITY
+        )),
+        "{err:?}"
+    );
 }
