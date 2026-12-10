@@ -126,6 +126,6 @@ fn a_summary_is_not_read_as_the_full_ledger() {
     let bytes = fixture().checked().unwrap().export().unwrap();
     let error = PeriodRefreshArtifactWire::consume(&bytes).unwrap_err();
     let text = message(&error);
-    assert!(text.contains("period_refresh.summary_only"), "{text}");
+    assert!(text.contains(antecedent_core::reason_details::period_refresh::SUMMARY_ONLY), "{text}");
     assert!(text.contains("keeps no rows"), "{text}");
 }

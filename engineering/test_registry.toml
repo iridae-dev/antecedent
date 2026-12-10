@@ -34829,3 +34829,108 @@ crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_evidence_binding.py"
 gates = ["inventory"]
+
+[[test]]
+id = "facade-analysis-inverse-query-unit"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/inverse_query.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "facade-analysis-joint-panel-experiment-joint-unit"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/joint_panel/experiment/joint.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "facade-analysis-structure-members-unit"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/structure_members.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "facade-analysis-structure-route-model-routes-unit"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/structure_route/model_routes.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "design-decision-robust-artifact-scenario-carrier-unit"
+crate = "antecedent-design"
+cargo_target = "lib"
+path = "crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "design-design-ranking-artifact-unit"
+crate = "antecedent-design"
+cargo_target = "lib"
+path = "crates/antecedent-design/src/design_ranking_artifact.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "design-intervention-schedule-decision-artifact-unit"
+crate = "antecedent-design"
+cargo_target = "lib"
+path = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "io-core-analysis-result-artifact-graphless-panel-survival-unit"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/analysis_result_artifact/graphless/panel_survival.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "io-core-analysis-result-artifact-graphless-policy-unit"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/analysis_result_artifact/graphless/policy.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "validate-msm-sensitivity-unit"
+crate = "antecedent-validate"
+cargo_target = "lib"
+path = "crates/antecedent-validate/src/msm_sensitivity.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "count-limit-extraction-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_count_limit_extraction.py"
+gates = ["inventory"]
+
+[[test]]
+id = "factory-learner-seed-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_factory_learner_seed.py"
+gates = ["inventory"]
+
+[[test]]
+id = "operational-callback-marker-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_operational_callback_marker.py"
+gates = ["inventory"]
+
+[[test]]
+id = "refusal-detail-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_refusal_detail.py"
+gates = ["inventory"]
+
+[[test]]
+id = "row-evidence-identity-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_row_evidence_identity.py"
+gates = ["inventory"]

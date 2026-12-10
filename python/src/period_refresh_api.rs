@@ -363,7 +363,13 @@ impl NativePeriodRefresh {
     fn export_summary_only(&self, py: Python<'_>) -> Refusable<Py<PyBytes>> {
         match self.inner.export_summary_only() {
             Ok(raw) => (Some(PyBytes::new(py, &framed_with(SUMMARY_PREFIX, &raw)).unbind()), None),
-            Err(error) => (None, Some(state_refusal(&error, "period_refresh.summary_only"))),
+            Err(error) => (
+                None,
+                Some(state_refusal(
+                    &error,
+                    antecedent::reason::reason_details::period_refresh::SUMMARY_ONLY,
+                )),
+            ),
         }
     }
 
@@ -438,14 +444,20 @@ impl NativePeriodRefreshSummary {
     fn consume(artifact: &[u8]) -> Refusable<Self> {
         let Some(raw) = artifact.strip_prefix(SUMMARY_PREFIX) else {
             return refuse(
-                "period_refresh.summary_only",
+                antecedent::reason::reason_details::period_refresh::SUMMARY_ONLY,
                 "this is not a summary-only period refresh artifact; a full ledger is read with \
                  the ledger consumer",
             );
         };
         match SummaryOnlyFit::consume(raw) {
             Ok(inner) => (Some(Self { inner }), None),
-            Err(error) => (None, Some(state_refusal(&error, "period_refresh.summary_only"))),
+            Err(error) => (
+                None,
+                Some(state_refusal(
+                    &error,
+                    antecedent::reason::reason_details::period_refresh::SUMMARY_ONLY,
+                )),
+            ),
         }
     }
 

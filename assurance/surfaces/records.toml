@@ -2959,24 +2959,6 @@ commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
 
 [[record]]
-surface = "entry:PredictiveAssessmentSealedReport+5~67b56bf127"
-evidence = "adversarial"
-fingerprint = "a1c552d4a9def93e43525bbbd895e6320f750ff8ee30e1019c441397d3bb2293"
-outcome = "fd1c97ec79733a063026352bfae29b19daf9d05089df2fe7cc110da11411da6c"
-ran = "{\"cases\": [\"surface.distribution_drift_inputs_refused\"], \"detected_by\": {\"surface_brier_probability_clamped\": [\"surface.proper_scores_follow_definitions\"]}}"
-commit = "e21a048db1d657f8b4556bee03192bf4c95e10b5"
-recorded_at = "2026-12-08T20:19:21+00:00"
-
-[[record]]
-surface = "entry:PredictiveAssessmentSealedReport+5~67b56bf127"
-evidence = "fuzz"
-fingerprint = "6f46269aa4b43ad0808dbf84d17c7beaa812318f923a1970926ec1fd760849de"
-outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
-ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
-commit = "c51f462af35e37e8795d7e6e4d283f4553aa7d4f"
-recorded_at = "2026-12-08T19:33:29+00:00"
-
-[[record]]
 surface = "entry:PreferenceAttachedDecision"
 evidence = "adversarial"
 fingerprint = "e8d4e34b0d0a8dfd5b89c114f3c253e990e4f43f0e13fc06185c501ec3b23467"

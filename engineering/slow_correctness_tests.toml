@@ -191,3 +191,13 @@ path = "crates/antecedent/tests/joint_panel_measurement.rs"
 name = "joint_panel_warp_speed_validation_false_change"
 reason = "Screen validation: the screened false-change verdicts equal the nested ones on 100 paired replicates."
 expected_seconds = 1300
+
+[[other]]
+path = "crates/antecedent/tests/matrix_recipes.rs"
+name = "regenerate_matrix_recipes"
+reason = "A generator: it rewrites the committed matrix recipe files, so it runs only when they are regenerated, never in a test lane."
+
+[[other]]
+path = "crates/antecedent-io-core/src/transport_certificate.rs"
+name = "write_not_certified_fixture"
+reason = "A generator: it rewrites python/tests/fixtures/transport/not_certified_v2.cbor, so it runs only when that fixture is regenerated, never in a test lane."
