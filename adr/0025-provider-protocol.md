@@ -43,21 +43,68 @@ composition is outside the handoff.
 
 ## Provider-supplied conditional laws
 
-The provider declaration (`LawProviderContract`, with its `ExternalCapability` set) is the one
-declaration of a law a provider supplies to a composed model (ADR 0012). The capability set
-is the operation set: an operation the declaration does not list is a typed refusal that
-names the mechanism and the operation. No parallel enum of operations exists, because a
-second list could disagree with the declared one about what the law supplies.
+The provider declaration (`ProviderLawDeclaration`, built on `LawProviderContract` with its
+`ExternalCapability` set) is the one declaration of a law a provider supplies to a composed
+model (ADR 0012, which owns how the law executes). It states:
+
+- the provider contract and its operations;
+- the parents, in the order the provider reads them;
+- the output support, declared by the provider;
+- for each parent, the domain over which the law is valid. Output support and parent domain
+  are two separate declarations, and a value outside either is a typed refusal;
+- the atoms of an otherwise continuous law;
+- whether the support is discrete: finite levels, or integer-valued without bound;
+- the disturbance coupling (`DisturbanceCoupling`), with the reference point an additive
+  residual needs;
+- optionally a closed form, carried as a digest;
+- what the provider describes as invariant across regimes or populations, which is
+  information and never an admission.
+
+The capability set is the operation set: an operation the declaration does not list is a
+typed refusal that names the mechanism and the operation. No parallel enum of operations
+exists, because a second list could disagree with the declared one about what the law
+supplies.
 
 - A law the host fitted elsewhere and an external forecaster enter the same way, as a
   provider object with a declaration.
 - Provider identity, uncertainty semantics and external trust stay on every result the law
   reaches, however many mechanisms and operations lie between the law and the result.
 - A provider law runs inside a composed model only at `ExactRequestVerified` trust, with a
-  receipt that covers the exact execution request (`verifies_execution`). An
-  `ExternallyAttested` law is a supplier's assertion and can be bound as an external estimate
-  but is not executed as a mechanism, because a composition would otherwise propagate an
-  unchecked law into results that read as the library's own.
+  receipt that covers the whole declaration and the exact execution request
+  (`verifies_execution`), not the typed contract alone
+  (`ProviderVerificationReceipt::covers_conditional_law`). An `ExternallyAttested` law is a
+  supplier's assertion and can be bound as an external estimate but is not executed as a
+  mechanism, because a composition would otherwise propagate an unchecked law into results
+  that read as the library's own.
+
+Verification of a law:
+
+- The library produces the receipt by running the provider's executor at probe points drawn
+  from the declared parent domains: corners, interior points and boundaries, in the number
+  the caller's probe plan sets.
+- The probes are self-consistency checks. The quantile inverts the distribution function. The
+  sample mean agrees with the declared mean within the draws' own standard error. A seeded
+  call repeats. Outputs stay inside the output support. The coupling round trip reproduces
+  observed values, and for an additive residual it probes the parent-independence claim.
+  Where a closed form is declared, the executor agrees with it at the probes
+  (`VerificationProbeKind::ClosedFormAgreement`).
+- Passing them is sufficient for the law to execute inside a composed model. They establish
+  that the executor is coherent with its declaration at the probes. They establish nothing
+  about whether the law is scientifically right, which is the business of scoped predictive
+  assessment (ADR 0049), and the receipt says so.
+- The receipt records whether its observations were run by the library or reported by the
+  caller. Callers may report probes for providers the library cannot call, but a provider
+  law's execution requires the library-run origin: a caller-reported observation never
+  verifies a provider law.
+- An executor is bound to the receipt it was verified under. The verified pairing is the only
+  thing that can be bound as a mechanism, and a change to any declared field invalidates the
+  receipt.
+
+The identity of a provider-law mechanism includes the provider identity, the declaration
+digest and the receipt digest, so two providers with the same form are different mechanisms.
+Plan identity, bound identity and stored artifacts carry all three. Replaying a stored result
+that used an executed law requires presenting the same verified provider; without it,
+closed-form results replay and executed results refuse.
 
 ## Interop coherence
 

@@ -13,9 +13,10 @@ use std::collections::HashSet;
 use antecedent_core::identity::CanonicalWriter;
 
 use crate::{
-    ExternalCapability, ExternalContractError, ExternalPosteriorKind, ExternalScientificObject,
-    ExternalVerificationError, ProviderObjectIdentity, UtilityMonotonicity, VerificationProbe,
-    VerificationProbeKind, capability_name, probe_name,
+    DisturbanceCoupling, ExternalCapability, ExternalContractError, ExternalPosteriorKind,
+    ExternalScientificObject, ExternalVerificationError, ProviderLawDeclaration,
+    ProviderObjectIdentity, UtilityMonotonicity, VerificationProbe, VerificationProbeKind,
+    capability_name, probe_name,
 };
 use antecedent_core::named_variants;
 
@@ -37,6 +38,21 @@ pub enum VerifiedContractKind {
     Utility,
     /// An executable provider run at one exact request.
     Execution,
+    /// A conditional law with its parents, domains, support, coupling and closed form, run
+    /// at one exact request.
+    ConditionalLaw,
+    /// A conditional law as above, whose observations the library produced by running the
+    /// provider, rather than ones the caller reported.
+    ConditionalLawRun,
+}
+
+/// Who produced the observations a receipt records.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum ObservationOrigin {
+    /// The caller reported the observed values. The library cannot tell where they came from.
+    CallerReported,
+    /// The library ran the provider and recorded what it returned.
+    LibraryRun,
 }
 
 named_variants! {
@@ -47,6 +63,8 @@ named_variants! {
         Evidence => "evidence",
         Utility => "utility",
         Execution => "execution",
+        ConditionalLaw => "conditional_law",
+        ConditionalLawRun => "conditional_law_run",
     }
 }
 
@@ -106,6 +124,12 @@ pub enum VerificationSubject<'a> {
     Object(&'a ExternalScientificObject),
     /// An executable provider at one exact request.
     Execution(&'a ExecutionContract),
+    /// A conditional law: the provider contract together with everything declared beside it.
+    /// A receipt for the typed contract alone does not cover it.
+    ConditionalLaw(&'a ProviderLawDeclaration),
+    /// A conditional law whose probes the library produced by running the provider.
+    #[doc(hidden)]
+    ConditionalLawRun(&'a ProviderLawDeclaration),
 }
 
 fn write_identity(stream: &mut CanonicalWriter, identity: &ProviderObjectIdentity) {
@@ -218,6 +242,7 @@ impl VerificationSubject<'_> {
         match self {
             Self::Object(object) => object.identity(),
             Self::Execution(execution) => &execution.identity,
+            Self::ConditionalLaw(law) | Self::ConditionalLawRun(law) => &law.contract.identity,
         }
     }
 
@@ -225,6 +250,8 @@ impl VerificationSubject<'_> {
         match self {
             Self::Object(object) => object.verified_kind(),
             Self::Execution(_) => VerifiedContractKind::Execution,
+            Self::ConditionalLaw(_) => VerifiedContractKind::ConditionalLaw,
+            Self::ConditionalLawRun(_) => VerifiedContractKind::ConditionalLawRun,
         }
     }
 
@@ -232,6 +259,7 @@ impl VerificationSubject<'_> {
         match self {
             Self::Object(object) => object.contract_digest(),
             Self::Execution(execution) => execution.contract_digest(),
+            Self::ConditionalLaw(law) | Self::ConditionalLawRun(law) => law.digest(),
         }
     }
 
@@ -239,6 +267,7 @@ impl VerificationSubject<'_> {
         match self {
             Self::Object(object) => object.validate(),
             Self::Execution(execution) => execution.validate(),
+            Self::ConditionalLaw(law) | Self::ConditionalLawRun(law) => law.validate(),
         }
     }
 
@@ -256,7 +285,25 @@ impl VerificationSubject<'_> {
                 }
                 required
             }
+            Self::ConditionalLaw(law) | Self::ConditionalLawRun(law) => law.required_probes(),
         }
+    }
+}
+
+impl ProviderLawDeclaration {
+    /// Every property a receipt must show for this declaration: what a probability law of
+    /// its declared operations needs, agreement with the closed form when one is declared,
+    /// and the coupling round trip when a coupling is declared.
+    #[must_use]
+    pub fn required_probes(&self) -> Vec<VerificationProbeKind> {
+        let mut required = required_object_probes(&self.object());
+        if self.closed_form_digest.is_some() {
+            required.push(VerificationProbeKind::ClosedFormAgreement);
+        }
+        if self.coupling != DisturbanceCoupling::None {
+            required.push(VerificationProbeKind::CouplingRoundTrip);
+        }
+        required
     }
 }
 
@@ -472,6 +519,58 @@ impl ProviderVerificationReceipt {
         })
     }
 
+    /// Whether this receipt covers exactly the supplied conditional law: the provider
+    /// contract and every declared fact beside it, at the exact request, whoever produced the
+    /// observations.
+    ///
+    /// A receipt for the law's typed contract alone ([`Self::covers`]) does not cover it.
+    #[must_use]
+    pub fn covers_conditional_law(&self, law: &ProviderLawDeclaration) -> bool {
+        self.observation_origin_of(law).is_some()
+    }
+
+    /// Whether this receipt covers exactly the supplied conditional law and its observations
+    /// were produced by the library running the provider. A caller-reported observation never
+    /// satisfies this.
+    #[must_use]
+    pub fn covers_library_run_conditional_law(&self, law: &ProviderLawDeclaration) -> bool {
+        self.observation_origin_of(law) == Some(ObservationOrigin::LibraryRun)
+    }
+
+    /// Who produced the observations for exactly this conditional law, if it is covered.
+    #[must_use]
+    pub fn observation_origin_of(&self, law: &ProviderLawDeclaration) -> Option<ObservationOrigin> {
+        [
+            (VerificationSubject::ConditionalLaw(law), ObservationOrigin::CallerReported),
+            (VerificationSubject::ConditionalLawRun(law), ObservationOrigin::LibraryRun),
+        ]
+        .into_iter()
+        .find(|(subject, _)| self.covers_subject(subject))
+        .map(|(_, origin)| origin)
+    }
+
+    /// Probes that passed for exactly this conditional law, if it is covered.
+    #[must_use]
+    pub fn probes_for_conditional_law(
+        &self,
+        law: &ProviderLawDeclaration,
+    ) -> Option<&[VerificationProbe]> {
+        self.covers_conditional_law(law)
+            .then(|| self.request_for(&law.contract.identity).map(VerifiedRequest::probes))
+            .flatten()
+    }
+
+    /// The tolerance within which the covered law's quantile reproduced a value at its
+    /// abduced rank: the tolerance of the passed coupling round-trip probe. `None` when the
+    /// law is not covered or declares no coupling.
+    #[must_use]
+    pub fn coupling_round_trip_tolerance(&self, law: &ProviderLawDeclaration) -> Option<f64> {
+        self.probes_for_conditional_law(law)?
+            .iter()
+            .find(|probe| probe.kind == VerificationProbeKind::CouplingRoundTrip)
+            .map(|probe| probe.tolerance)
+    }
+
     /// Probes that passed for exactly this typed object, if it is covered.
     #[must_use]
     pub fn probes_for(&self, object: &ExternalScientificObject) -> Option<&[VerificationProbe]> {
@@ -541,6 +640,37 @@ pub fn verify_external_object(
     probes: &[VerificationProbe],
 ) -> Result<ProviderVerificationReceipt, ExternalVerificationError> {
     let request = verify_one(&VerificationSubject::Object(object), probes)?;
+    ProviderVerificationReceipt::from_requests(None, vec![request])
+}
+
+/// Verify one conditional law, with everything declared beside its provider contract,
+/// against independent probe values.
+///
+/// The receipt covers this declaration and no other, and not the law's typed contract alone.
+///
+/// # Errors
+/// As [`verify_external_object`], for the declaration's required probes.
+pub fn verify_conditional_law(
+    law: &ProviderLawDeclaration,
+    probes: &[VerificationProbe],
+) -> Result<ProviderVerificationReceipt, ExternalVerificationError> {
+    let request = verify_one(&VerificationSubject::ConditionalLaw(law), probes)?;
+    ProviderVerificationReceipt::from_requests(None, vec![request])
+}
+
+/// Verify one conditional law against probes the library produced by running the provider.
+///
+/// The receipt records that origin, and only a receipt with it verifies the law for
+/// execution.
+///
+/// # Errors
+/// As [`verify_conditional_law`].
+#[doc(hidden)]
+pub fn verify_conditional_law_run(
+    law: &ProviderLawDeclaration,
+    probes: &[VerificationProbe],
+) -> Result<ProviderVerificationReceipt, ExternalVerificationError> {
+    let request = verify_one(&VerificationSubject::ConditionalLawRun(law), probes)?;
     ProviderVerificationReceipt::from_requests(None, vec![request])
 }
 

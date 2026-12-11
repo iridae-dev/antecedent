@@ -213,6 +213,8 @@ pub fn probe_from_name(name: &str) -> Option<VerificationProbeKind> {
         P::UpdateCoherence,
         P::Monotonicity,
         P::Uncertainty,
+        P::ClosedFormAgreement,
+        P::CouplingRoundTrip,
     ]
     .into_iter()
     .find(|kind| probe_name(*kind) == name)
@@ -231,6 +233,8 @@ pub const fn probe_name(kind: VerificationProbeKind) -> &'static str {
         VerificationProbeKind::UpdateCoherence => "update_coherence",
         VerificationProbeKind::Monotonicity => "monotonicity",
         VerificationProbeKind::Uncertainty => "uncertainty",
+        VerificationProbeKind::ClosedFormAgreement => "closed_form_agreement",
+        VerificationProbeKind::CouplingRoundTrip => "coupling_round_trip",
     }
 }
 

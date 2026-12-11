@@ -476,6 +476,11 @@ pub enum VerificationProbeKind {
     Monotonicity,
     /// Reported uncertainty against an independently known reference.
     Uncertainty,
+    /// The declared closed form against the provider's own operations at probe points.
+    ClosedFormAgreement,
+    /// The declared coupling: the disturbance abduced from a value replays to that value
+    /// under the same parents, within the tolerance the round trip is held to.
+    CouplingRoundTrip,
 }
 
 /// One observed value compared with an independent expected value.
@@ -554,6 +559,18 @@ impl ExternalTrustState {
     #[must_use]
     pub fn verifies(&self, object: &ExternalScientificObject) -> bool {
         matches!(self, Self::ExactRequestVerified(receipt) if receipt.covers(object))
+    }
+
+    /// Whether this state is exact-request verification of this conditional law, with every
+    /// fact declared beside its provider contract, whose observations the library produced by
+    /// running the provider. Verification of the typed contract alone ([`Self::verifies`]) and
+    /// a receipt of caller-reported observations do not verify the law.
+    #[must_use]
+    pub fn verifies_conditional_law(&self, law: &crate::ProviderLawDeclaration) -> bool {
+        matches!(
+            self,
+            Self::ExactRequestVerified(receipt) if receipt.covers_library_run_conditional_law(law)
+        )
     }
 
     /// Whether this state is exact-request verification of an executable provider request.

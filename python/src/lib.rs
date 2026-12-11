@@ -249,6 +249,7 @@ mod period_refresh_api;
 mod posterior_boundary_api;
 mod posterior_row_api;
 mod provider_callbacks_api;
+mod provider_law_api;
 mod repair_api;
 mod response_api;
 mod retained_artifact_api;

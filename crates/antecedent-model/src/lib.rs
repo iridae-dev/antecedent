@@ -46,6 +46,7 @@ pub mod observation_query;
 pub mod observation_uncertainty;
 pub mod overlay;
 pub mod program;
+pub mod provider_law;
 pub mod registry;
 pub mod sample;
 pub mod scc_compile;
@@ -59,9 +60,9 @@ pub use batch::{
     MechanismWorkspace, NoiseBatch, NoiseBatchMut, ParentBatch, ValueBatch, ValueBatchMut,
 };
 pub use compile::{
-    CompiledCausalModel, CompiledMechanismStore, DynamicMechanism, GaussianProcessFit,
-    InvertibleStructuralCausalModel, MechanismSlot, ModelOutputLayout, ParentGatherPlan,
-    ProbabilisticCausalModel, standard_normal_log_density,
+    CompiledCausalModel, CompiledMechanismStore, DynamicMechanism, DynamicNoiseMeaning,
+    GaussianProcessFit, InvertibleStructuralCausalModel, MechanismSlot, ModelOutputLayout,
+    ParentGatherPlan, ProbabilisticCausalModel, standard_normal_log_density,
 };
 pub use cyclic_component::{
     CYCLE_GATE_NEXT_ATTEMPT, ComponentDependency, ComponentOrder, CycleGateError, CyclicComponent,
@@ -72,7 +73,7 @@ pub use do_sampler::{
     DEFAULT_ROOT_MATCH_TOLERANCE, DoSampleResult, KdeDoSampler, McmcDoSampler, WeightingDoSampler,
     interventional_mean,
 };
-pub use error::ModelError;
+pub use error::{DeclaredRegionKind, ModelError};
 pub use evaluate::{ModelEvaluationReport, ModelEvaluator};
 pub use falsify::{
     DEFAULT_MAX_CI_TESTS, GraphFalsificationConfig, GraphFalsificationOutcome,
@@ -89,7 +90,7 @@ pub use linear_solution::{
 pub use mechanism::{
     NoiseInferenceMode, evaluate_batch_topo, evaluate_column, infer_noise_column,
     infer_noise_column_rng, log_prob_column, noise_inference_mode_of, reference_noise,
-    sample_noise_column,
+    reference_noise_of, sample_noise_column,
 };
 pub use noise_replay::{
     NOISE_REPLAY_STREAM_DOMAIN, NOISE_ROW_BLOCK, NoiseFix, NoiseOrigin, NoiseReplayer, NoiseSource,
@@ -100,6 +101,7 @@ pub use program::{
     NodeProgram, PolicyRefusal, PolicyRoute, PolicySupport, ProgramKind, RouteDecision,
     apply_node_program, history_slot, policy_support,
 };
+pub use provider_law::{LawExecutor, ProviderFailure};
 pub use registry::{
     MechanismAssignment, MechanismCandidate, MechanismFamily, MechanismRegistry, MechanismTyping,
     NodeFamilyConstraint, SelectionOptions, SelectionPolicy, SelectionProvenance, SelectionRule,

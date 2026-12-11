@@ -9024,6 +9024,60 @@ codes = ["mechanism_composition_incoherent"]
 meaning = "A mechanism names no evidence identity, so dependence cannot be judged."
 
 [[detail]]
+id = "mechanism_composition.provider_law_closed_form_absent"
+family = "mechanism_composition"
+codes = ["route_not_supported"]
+meaning = "A closed-form question is asked of a provider-supplied law whose declaration carries no closed form; the law is reached only through its own operations, and no form is fitted to its draws."
+
+[[detail]]
+id = "mechanism_composition.provider_law_coupling_support_inadmissible"
+family = "mechanism_composition"
+codes = ["mechanism_composition_incoherent"]
+meaning = "A provider-supplied law declares a disturbance coupling its output support does not admit, such as an additive residual on an output that is not the whole real line."
+
+[[detail]]
+id = "mechanism_composition.provider_law_coupling_undeclared"
+family = "mechanism_composition"
+codes = ["route_not_supported"]
+meaning = "A counterfactual through a provider-supplied law whose declaration states no disturbance coupling; a coupling is never inferred from the operations the law supplies."
+
+[[detail]]
+id = "mechanism_composition.provider_law_input_not_honoured"
+family = "mechanism_composition"
+codes = ["route_not_supported"]
+meaning = "An input the composition declares, such as a parameter law or a dependence the request relies on, cannot be honoured with a provider-supplied law that is executed, because an executor answers only its declared operations and takes no such input; the law is not run as though it had."
+
+[[detail]]
+id = "mechanism_composition.provider_law_interval_needs_parameters"
+family = "mechanism_composition"
+codes = ["uncertainty_representation_insufficient"]
+meaning = "An interval that needs parameter uncertainty is unavailable through a provider-supplied law that is executed, because the executor exposes no parameters; the interval would need a parameter law the executor does not carry."
+
+[[detail]]
+id = "mechanism_composition.provider_law_operation_undeclared"
+family = "mechanism_composition"
+codes = ["external_capability_missing"]
+meaning = "A provider-supplied law is asked for an operation its declaration does not list; no other operation substitutes."
+
+[[detail]]
+id = "mechanism_composition.provider_law_origin_not_preserved"
+family = "mechanism_composition"
+codes = ["mechanism_composition_incoherent"]
+meaning = "A model built from a provider-supplied law would not carry the law's provider, version, snapshot and request identity, so its results would read as native."
+
+[[detail]]
+id = "mechanism_composition.provider_law_resource_refused"
+family = "mechanism_composition"
+codes = ["execution_resource_limit"]
+meaning = "The probe buffers of a provider-supplied law's verification were refused by the context's memory or work budget before any probe ran."
+
+[[detail]]
+id = "mechanism_composition.provider_law_region_violated"
+family = "mechanism_composition"
+codes = ["callback_output_invalid", "route_not_supported"]
+meaning = "A provider-supplied law is asked about, or produces, a value outside the region its declaration states: a parent outside its declared domain, an output outside the declared support, or an observed value outside it."
+
+[[detail]]
 id = "mechanism_composition.quantity_conditioned_event"
 family = "mechanism_composition"
 codes = ["quantity_semantics_mismatch"]

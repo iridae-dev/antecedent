@@ -19,6 +19,28 @@ pub(crate) fn admission_error(
     }
 }
 
+/// Which declared region of a provider-supplied law a value left.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[non_exhaustive]
+pub enum DeclaredRegionKind {
+    /// A parent value outside the domain over which the law is declared valid.
+    ParentDomain,
+    /// A value the law produced outside its declared output support.
+    OutputSupport,
+    /// An observed value outside the declared output support, met at abduction or scoring.
+    ObservedSupport,
+}
+
+impl std::fmt::Display for DeclaredRegionKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::ParentDomain => "the declared parent domain",
+            Self::OutputSupport => "the declared output support",
+            Self::ObservedSupport => "the declared support of the observed value",
+        })
+    }
+}
+
 /// Errors from compiling, fitting, or sampling causal models.
 #[derive(Clone, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
@@ -98,6 +120,58 @@ pub enum ModelError {
     #[error("required mechanism family unavailable: {message}")]
     RequiredFamilyUnavailable {
         /// Node, family and the failure reason.
+        message: String,
+    },
+    /// A provider-supplied law was asked for an operation its declaration does not list.
+    ///
+    /// The operation is never synthesised from another one: a density is not assumed
+    /// standard normal, a distribution function is not built from draws, and a mean is not
+    /// estimated from a sample.
+    #[error("mechanism `{mechanism}` does not declare the operation `{operation}`")]
+    OperationNotDeclared {
+        /// The mechanism whose provider declaration lacks the operation.
+        mechanism: String,
+        /// The operation that was needed, by its declared capability name.
+        operation: String,
+    },
+    /// A counterfactual through a provider-supplied law needs a declared disturbance
+    /// coupling and the operations that coupling needs.
+    #[error(
+        "a counterfactual through mechanism `{mechanism}` needs a declared disturbance coupling \
+         and its operations; the declared coupling is `{coupling}`"
+    )]
+    CounterfactualCouplingUnavailable {
+        /// The mechanism the counterfactual passes through.
+        mechanism: String,
+        /// The coupling the declaration states (`none` when it states none).
+        coupling: String,
+        /// The first operation the declared coupling needs and the law does not declare.
+        missing_operation: Option<String>,
+    },
+    /// A provider-supplied law was asked for a value outside the region it declares.
+    #[error(
+        "mechanism `{mechanism}`: {kind} violated by the value {value}; the law is valid only \
+         over its declared region"
+    )]
+    DeclaredRegionViolated {
+        /// The mechanism whose declaration the value falls outside.
+        mechanism: String,
+        /// Which declared region the value left.
+        kind: DeclaredRegionKind,
+        /// The offending value, as written by `f64`'s `Display`.
+        value: String,
+    },
+    /// The provider's executor failed or returned something the model cannot use.
+    #[error("provider law `{mechanism}` failed at `{operation}`: {message}")]
+    ProviderLawFailed {
+        /// The mechanism whose executor failed.
+        mechanism: String,
+        /// The operation that was running, by its declared capability name.
+        operation: String,
+        /// `true` when the executor returned but its output is unusable (non-finite, or a
+        /// probability outside `[0, 1]`); `false` when it did not run at all.
+        invalid_output: bool,
+        /// The failure text.
         message: String,
     },
     /// Graph error passthrough.

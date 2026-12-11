@@ -10815,6 +10815,29 @@ def mechanism_composition_fitted_source(
     model: FittedGcm, variable: str
 ) -> tuple[str | None, str | None]: ...
 
+class VerifiedProviderLaw:
+    @property
+    def declaration_digest(self) -> str: ...
+    @property
+    def receipt_digest(self) -> str: ...
+    @property
+    def provider_identity(self) -> tuple[str, str, str, str, str]: ...
+    @property
+    def trust(self) -> str: ...
+
+def provider_law_declaration_digest(declaration_json: str) -> tuple[str | None, str | None]: ...
+def provider_law_closed_form_digest(form_json: str) -> tuple[str | None, str | None]: ...
+def provider_law_verify(
+    declaration_json: str,
+    provider: object,
+    plan_json: str,
+    closed_form_json: str | None = None,
+    *,
+    seed: int = 1,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
+) -> tuple[VerifiedProviderLaw | None, str | None]: ...
+
 class RevisionProposalsHandle:
     def json(self) -> str: ...
 

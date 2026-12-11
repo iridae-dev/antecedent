@@ -321,6 +321,12 @@ pub fn refuse_cross_family_soft(
 
 fn noise_kind_slot(slot: &MechanismSlot) -> &'static str {
     match slot {
+        MechanismSlot::Dynamic { mechanism, .. }
+            if mechanism.noise_meaning() == crate::compile::DynamicNoiseMeaning::UnitUniform =>
+        {
+            // Its noise is a unit-interval rank, which no other family's override reads.
+            "dynamic_unit_uniform"
+        }
         MechanismSlot::Vacant | MechanismSlot::Pending { .. } | MechanismSlot::Dynamic { .. } => {
             "any"
         }
@@ -1589,5 +1595,31 @@ mod tests {
         assert_eq!(&*batch.values, buf.as_slice());
         sample_observational_into(&model, n_rows, &mut rng_b, &mut ws_b, &mut buf, &ctx).unwrap();
         assert_eq!(buf.len(), n_rows * n_nodes);
+    }
+
+    #[test]
+    fn a_unit_uniform_dynamic_node_refuses_every_other_familys_soft_override() {
+        use crate::provider_law::LawCoupling;
+        use crate::provider_law::test_support::{logistic_slot, plain_slot};
+        use antecedent_core::MechanismOverride;
+        let overrides = [
+            MechanismOverride::named("linear_gaussian", vec![0.0, 1.0, 1.0]),
+            MechanismOverride::named("discrete", vec![0.5]),
+            MechanismOverride::constant(1.0),
+        ];
+        for coupling in [LawCoupling::RankPreserving, LawCoupling::None] {
+            let slot = logistic_slot(coupling);
+            assert_eq!(noise_kind_slot(&slot), "dynamic_unit_uniform");
+            for soft in &overrides {
+                assert!(refuse_cross_family_soft(&slot, soft).is_err(), "{}", soft.family_id);
+            }
+        }
+        // A residual dynamic node keeps today's label and accepts any override.
+        for slot in [logistic_slot(LawCoupling::AdditiveResidual), plain_slot()] {
+            assert_eq!(noise_kind_slot(&slot), "any");
+            for soft in &overrides {
+                assert!(refuse_cross_family_soft(&slot, soft).is_ok());
+            }
+        }
     }
 }

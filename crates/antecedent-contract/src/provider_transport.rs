@@ -141,7 +141,7 @@ fn text_ok(text: &str) -> bool {
     !text.trim().is_empty()
 }
 
-fn write_support(writer: &mut CanonicalWriter, support: &SupportDomain) {
+pub(crate) fn write_support(writer: &mut CanonicalWriter, support: &SupportDomain) {
     match support {
         SupportDomain::Real => {
             writer.word(1);

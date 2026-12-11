@@ -133,6 +133,11 @@ pub use super::{
     RevisionVerification, StackCandidate, StackValidation, StackedMechanismComposition,
     StackingConfig, consume_mechanism_revision_artifact,
 };
+pub use super::{
+    DisturbanceCoupling, LawExecutor, ProbePlan, ProviderClosedForm, ProviderFailure,
+    ProviderLawDeclaration, VerifiedProviderLaw, closed_form_digest, verify_provider_law,
+    verify_provider_law_with_closed_form,
+};
 pub use super::{GraphSelectionPerImputation, estimate_with_graph_selection_per_imputation};
 pub use super::{
     IntervalEstimand, TemporalInitialState, TemporalWindow, consume_period_refresh_artifact,

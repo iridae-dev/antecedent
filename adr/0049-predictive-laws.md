@@ -43,7 +43,9 @@ A law has one draw-independent identity. It is the canonical digest of:
 - the declaration of the law;
 - its quantity coordinates: population, regime or intervention, horizon, functional and
   units;
-- the provider identity, or the mechanism version for a native law;
+- the provider identity and, for an executed provider law, the declaration and receipt
+  digests that the provider protocol's identity rule fixes, or the mechanism version for a
+  native law;
 - the intervention it is evaluated under;
 - the evidence it was fitted on, as ledger identities.
 

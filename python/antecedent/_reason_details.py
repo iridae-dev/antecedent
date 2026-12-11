@@ -2273,6 +2273,25 @@ class mechanism_composition:  # noqa: N801
     )
     PROVENANCE_MISSING_ARTIFACT: Final = "mechanism_composition.provenance_missing_artifact"
     PROVENANCE_MISSING_EVIDENCE: Final = "mechanism_composition.provenance_missing_evidence"
+    PROVIDER_LAW_CLOSED_FORM_ABSENT: Final = "mechanism_composition.provider_law_closed_form_absent"
+    PROVIDER_LAW_COUPLING_SUPPORT_INADMISSIBLE: Final = (
+        "mechanism_composition.provider_law_coupling_support_inadmissible"
+    )
+    PROVIDER_LAW_COUPLING_UNDECLARED: Final = (
+        "mechanism_composition.provider_law_coupling_undeclared"
+    )
+    PROVIDER_LAW_INPUT_NOT_HONOURED: Final = "mechanism_composition.provider_law_input_not_honoured"
+    PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS: Final = (
+        "mechanism_composition.provider_law_interval_needs_parameters"
+    )
+    PROVIDER_LAW_OPERATION_UNDECLARED: Final = (
+        "mechanism_composition.provider_law_operation_undeclared"
+    )
+    PROVIDER_LAW_ORIGIN_NOT_PRESERVED: Final = (
+        "mechanism_composition.provider_law_origin_not_preserved"
+    )
+    PROVIDER_LAW_REGION_VIOLATED: Final = "mechanism_composition.provider_law_region_violated"
+    PROVIDER_LAW_RESOURCE_REFUSED: Final = "mechanism_composition.provider_law_resource_refused"
     PUBLICATION_NOT_SUPPORTED: Final = "mechanism_composition.publication_not_supported"
     QUANTITY_CONDITIONED_EVENT: Final = "mechanism_composition.quantity_conditioned_event"
     QUANTITY_CONDITIONING_MISMATCH: Final = "mechanism_composition.quantity_conditioning_mismatch"
@@ -6440,6 +6459,15 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_composition.provenance_declared_mechanism_unacknowledged",
     "mechanism_composition.provenance_missing_artifact",
     "mechanism_composition.provenance_missing_evidence",
+    "mechanism_composition.provider_law_closed_form_absent",
+    "mechanism_composition.provider_law_coupling_support_inadmissible",
+    "mechanism_composition.provider_law_coupling_undeclared",
+    "mechanism_composition.provider_law_input_not_honoured",
+    "mechanism_composition.provider_law_interval_needs_parameters",
+    "mechanism_composition.provider_law_operation_undeclared",
+    "mechanism_composition.provider_law_origin_not_preserved",
+    "mechanism_composition.provider_law_region_violated",
+    "mechanism_composition.provider_law_resource_refused",
     "mechanism_composition.publication_not_supported",
     "mechanism_composition.quantity_conditioned_event",
     "mechanism_composition.quantity_conditioning_mismatch",
@@ -10060,6 +10088,24 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     ),
     "mechanism_composition.provenance_missing_artifact": ("mechanism_composition_incoherent",),
     "mechanism_composition.provenance_missing_evidence": ("mechanism_composition_incoherent",),
+    "mechanism_composition.provider_law_closed_form_absent": ("route_not_supported",),
+    "mechanism_composition.provider_law_coupling_support_inadmissible": (
+        "mechanism_composition_incoherent",
+    ),
+    "mechanism_composition.provider_law_coupling_undeclared": ("route_not_supported",),
+    "mechanism_composition.provider_law_input_not_honoured": ("route_not_supported",),
+    "mechanism_composition.provider_law_interval_needs_parameters": (
+        "uncertainty_representation_insufficient",
+    ),
+    "mechanism_composition.provider_law_operation_undeclared": ("external_capability_missing",),
+    "mechanism_composition.provider_law_origin_not_preserved": (
+        "mechanism_composition_incoherent",
+    ),
+    "mechanism_composition.provider_law_region_violated": (
+        "callback_output_invalid",
+        "route_not_supported",
+    ),
+    "mechanism_composition.provider_law_resource_refused": ("execution_resource_limit",),
     "mechanism_composition.publication_not_supported": ("not_supported",),
     "mechanism_composition.quantity_conditioned_event": ("quantity_semantics_mismatch",),
     "mechanism_composition.quantity_conditioning_mismatch": ("quantity_semantics_mismatch",),

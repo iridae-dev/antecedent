@@ -511,6 +511,7 @@ _LAZY_MODULES: tuple[str, ...] = (
     "proposal_arrival",
     "proposals",
     "provider_callbacks",
+    "provider_law",
     "recalc",
     "recalc_adjusted",
     "recalc_bayesian",
@@ -617,6 +618,7 @@ if _TYPE_CHECKING:
     from . import proposal_arrival as proposal_arrival
     from . import proposals as proposals
     from . import provider_callbacks as provider_callbacks
+    from . import provider_law as provider_law
     from . import recalc as recalc
     from . import recalc_adjusted as recalc_adjusted
     from . import recalc_bayesian as recalc_bayesian

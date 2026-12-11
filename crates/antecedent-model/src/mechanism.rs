@@ -60,6 +60,21 @@ pub const fn reference_noise(slot: &MechanismSlot) -> f64 {
     }
 }
 
+/// [`reference_noise`] for any slot, including a dynamic mechanism: `0.5` when its noise is a
+/// uniform draw on `(0, 1)` ([`crate::DynamicNoiseMeaning::UnitUniform`]) and
+/// [`reference_noise`] otherwise.
+#[must_use]
+pub fn reference_noise_of(slot: &MechanismSlot) -> f64 {
+    match slot {
+        MechanismSlot::Dynamic { mechanism, .. }
+            if mechanism.noise_meaning() == crate::compile::DynamicNoiseMeaning::UnitUniform =>
+        {
+            0.5
+        }
+        _ => reference_noise(slot),
+    }
+}
+
 /// How abduction recovers the noise of `slot`: [`NoiseInferenceMode::Posterior`] for the
 /// many-to-one categorical families, the mechanism's own declaration for a dynamic
 /// mechanism, and [`NoiseInferenceMode::Invertible`] for every other family.
@@ -691,8 +706,7 @@ pub fn infer_noise_column_rng(
                     ),
                 });
             }
-            mechanism.infer_noise_column(value, parents, output)?;
-            Ok(mechanism.noise_inference_mode())
+            mechanism.infer_noise_column_rng(value, parents, output, rng)
         }
         _ => Err(ModelError::Unsupported {
             message: "noise inference unsupported for this mechanism family".into(),
@@ -769,24 +783,36 @@ fn categorical_inverse_cdf_draw(
         lo += row_probs[i];
     }
     let hi = lo + row_probs[cat];
-    // The draw must land inside the observed category's own bin so that replaying it
-    // returns the observed value. Widening a vanishing bin (as an epsilon floor does)
-    // moves the draw into the neighbouring category and silently breaks factual
-    // consistency, so a bin narrower than the resolution of an `f64` uniform is refused.
-    let mut u = lo + (hi - lo) * rng.next_f64();
-    if categorical_from_u(u, row_probs) != Some(cat) {
-        u = 0.5 * (lo + hi);
-    }
-    if !(u > 0.0 && u < 1.0) || categorical_from_u(u, row_probs) != Some(cat) {
-        return Err(ModelError::Numerical {
+    draw_within_bin(lo, hi, rng, |u| categorical_from_u(u, row_probs) == Some(cat)).ok_or_else(
+        || ModelError::Numerical {
             message: format!(
                 "observed category {value} has model probability {:e}, below the resolution of \
                  a uniform draw; its noise cannot be abduced faithfully",
                 row_probs[cat]
             ),
-        });
+        },
+    )
+}
+
+/// A uniform draw inside the rank bin `[lo, hi]` of an observed outcome, or `None` when the bin
+/// is narrower than the resolution of an `f64` uniform.
+///
+/// The draw must land inside the observed outcome's own bin (`in_bin`) so that replaying it
+/// returns the observed value. Widening a vanishing bin (as an epsilon floor does) moves the
+/// draw into the neighbouring outcome and silently breaks factual consistency, so such a bin
+/// is refused. One uniform is consumed from `rng`; a draw that misses the bin falls back to the
+/// bin's midpoint.
+pub(crate) fn draw_within_bin(
+    lo: f64,
+    hi: f64,
+    rng: &mut CausalRng,
+    in_bin: impl Fn(f64) -> bool,
+) -> Option<f64> {
+    let mut u = lo + (hi - lo) * rng.next_f64();
+    if !in_bin(u) {
+        u = 0.5 * (lo + hi);
     }
-    Ok(u)
+    (u > 0.0 && u < 1.0 && in_bin(u)).then_some(u)
 }
 
 /// Tolerance used for matching an observed deterministic constant.

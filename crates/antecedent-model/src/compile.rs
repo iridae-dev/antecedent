@@ -48,6 +48,21 @@ pub struct ModelOutputLayout {
     pub variables: Arc<[VariableId]>,
 }
 
+/// What the noise column of a [`DynamicMechanism`] means.
+///
+/// The meaning decides how engines that handle noise without running the mechanism treat
+/// it: the reference value they substitute for it, the check applied to a noise value a
+/// caller fixes, and which soft overrides the node accepts.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[non_exhaustive]
+pub enum DynamicNoiseMeaning {
+    /// An additive-style residual: any finite value is valid and `0` is the reference.
+    Residual,
+    /// A uniform draw on the open unit interval, as for a categorical node: a value outside
+    /// `(0, 1)` is not a valid draw and `0.5` is the reference.
+    UnitUniform,
+}
+
 /// Slow-path dynamic mechanism.
 ///
 /// Built-ins stay on concrete [`MechanismSlot`] variants; user/Python wrappers
@@ -106,6 +121,35 @@ pub trait DynamicMechanism: Send + Sync {
             *slot = observed - *slot;
         }
         Ok(())
+    }
+
+    /// What the noise column of this mechanism means.
+    ///
+    /// The default is [`DynamicNoiseMeaning::Residual`], which is how every mechanism that
+    /// does not override it has always been treated.
+    fn noise_meaning(&self) -> DynamicNoiseMeaning {
+        DynamicNoiseMeaning::Residual
+    }
+
+    /// [`Self::infer_noise_column`] with a random stream, for a mechanism whose recovery of
+    /// its noise is a posterior draw. Returns how the noise was recovered.
+    ///
+    /// The default runs [`Self::infer_noise_column`], ignores the stream and reports
+    /// [`Self::noise_inference_mode`]. A mechanism that reports
+    /// [`crate::NoiseInferenceMode::Posterior`] overrides this to draw from the posterior.
+    ///
+    /// # Errors
+    ///
+    /// Shape / evaluation failures.
+    fn infer_noise_column_rng(
+        &self,
+        value: &[f64],
+        parents: crate::batch::ParentBatch<'_>,
+        output: &mut [f64],
+        _rng: &mut antecedent_core::CausalRng,
+    ) -> Result<crate::mechanism::NoiseInferenceMode, ModelError> {
+        self.infer_noise_column(value, parents, output)?;
+        Ok(self.noise_inference_mode())
     }
 
     /// Whether this mechanism can recover its noise from an observation.
