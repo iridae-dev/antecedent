@@ -28,7 +28,7 @@ Support, refusal codes and calibration status keep their 3.0 meaning. Verificati
 | Release | Focus | What to expect |
 | --- | --- | --- |
 | 3.1 | Formal foundations and one compiled path | Proof and verification toolchains in CI. Identity, standing and acceptance properties machine-checked across every place they apply, against production Rust where the tools reach. An adversarial campaign that fails when a known defect is introduced. Every capability that produces a scientific result runs through the compiler under one support model. Decisions across trade-offs learned from recorded choices. |
-| 3.2 | Scientific state and contracts | Proved rules for evidence withdrawal, supersession, reuse and artifact acceptance. Model-checked operation sequences replayed against the Rust implementation. Composition that keeps unresolved assumptions. External models admitted as relational learners, conditional laws and discovery proposals. Predictive laws that can be assessed, given intervals, reconciled, stacked, conditioned and replayed through the compiler. |
+| 3.2 | Scientific state and contracts | Proved rules for evidence withdrawal, supersession, reuse and artifact acceptance. Operation sequences generated from the specification and replayed against the Rust implementation. Composition that keeps unresolved assumptions. External models admitted as relational learners, conditional laws and discovery proposals. Predictive laws that can be assessed, given intervals, reconciled, stacked, conditioned and replayed through the compiler. |
 | 3.3 | Causal derivations | Proved identification rules tied to their Rust counterparts. Generated valid and invalid causal compositions checked against those rules. |
 | 3.4 | Statistical computation | Verified estimation building blocks and numerical kernels. Generated tests for invalid variance, dependence and positivity constructions. |
 | 3.5 | Proof-carrying results | Two end-to-end workflows whose results carry independently checkable assurance evidence. A dedicated adversarial release gate. |
@@ -319,7 +319,7 @@ other operations after the pilot establishes a supported boundary.
 
 ## 3.2: Scientific state and contracts
 
-3.2 applies the tools to the parts of Antecedent that track what a result is allowed to claim over time: the evidence ledger, reuse of prepared studies, and exported artifacts. These behave as state machines, so the main techniques are transition specifications and model checking, with generated traces replayed against the Rust code.
+3.2 applies the tools to the parts of Antecedent that track what a result is allowed to claim over time: the evidence ledger, reuse of prepared studies, and exported artifacts. These behave as state machines, so the main techniques are transition specifications with proved invariants, with generated traces replayed against the Rust code.
 
 3.2 also admits external models whose inputs or outputs are not a numeric matrix. The tabular factory, `learners.regressor` and `learners.classifier`, is 3.1: a scikit-learn-compatible model or an in-context model is a nuisance learner, each fold gets a fresh instance, and a live object is not a portable prediction map. What remains is a relational learner, a conditional law used as a mechanism, and a structural proposal. See [External models](#external-models).
 
@@ -331,7 +331,7 @@ What it delivers:
 - Rules for when a prepared analysis may be reused after branching, retargeting, rebinding data or changing an assumption.
 - Rules for artifact identity, replay, and current versus historical authority.
 - Machine-readable obligations on scientific contracts, and rules for keeping, discharging or passing on unresolved premises when operations compose.
-- A state-machine specification in Quint or TLA+/Apalache, whichever maps better onto the Rust API. Generated operation sequences are replayed against production code through Quint Connect or a small adapter. They cover evidence changes, preparation and retargeting, artifact export and acceptance, identity changes, reuse after a dependency changed, and composition of compatible and incompatible quantities.
+- A state-machine specification in Lean 4, the proof tool already pinned, so the release adds no tool. Invariants are proved on the specification for operation sequences of every length. A Lean program enumerates every operation sequence up to a stated length over a stated small alphabet, and a Rust test replays each one against production code and compares statuses and refusal codes. They cover evidence changes, preparation and retargeting, artifact export and acceptance, identity changes, reuse after a dependency changed, and composition of compatible and incompatible quantities.
 - Minimized counterexamples kept as permanent regression tests.
 
 Done when:
@@ -339,7 +339,7 @@ Done when:
 1. Withdrawn evidence cannot regain authority through any supported transition, reuse or artifact path without new justification.
 2. Reuse after a relevant dependency change is rejected within the verified scope.
 3. A composition of at least two operations keeps its unresolved premises and rejects incompatible meanings.
-4. Selected invariants are model-checked, and generated traces exercise the matching Rust operations.
+4. Selected invariants are proved on the transition specification. Every operation sequence up to a stated length and alphabet is generated from it and replayed against the matching Rust operations, with the same statuses and refusal codes.
 5. A deliberately introduced fault in identity checking, dependency tracking or authority transitions is caught by trace replay.
 6. Assurance records keep properties proved on the model apart from the finite set of traces run against the implementation.
 
@@ -390,6 +390,47 @@ This part is done when:
 4. Reconciled draws satisfy the aggregation structure exactly, and the uncertainty budget's parts reproduce the total.
 5. A temporal counterfactual with no change to the intervention reproduces the observed path.
 6. A forecast through discovered regimes reports the regime uncertainty it carried, and a stacked interval is wider than one that ignores selection in a case where selection matters.
+
+### Order of work
+
+The order follows what depends on what. A step is finished when its exit condition holds. Steps 3 and 4 run side by side, and step 6 fits wherever there is room.
+
+Specifications are edited in place. Before a new decision record is written, the existing ones are checked, and the record that already owns the subject is extended. A new record is written only for a subject none of them covers.
+
+1. **Decisions.**
+   - The state-machine tool. Decided: Lean 4, with sequences enumerated by a Lean program and replayed by a Rust test. A tool that needs Node or a JVM is not adopted.
+   - The form obligations take on contracts and on the intermediate structures that pass between operations, and which existing structures carry them.
+   - What a predictive law is as a compiled object: its identity, the operations it may declare, and how it relates to the mechanism, provider and decision contracts that already exist.
+   - For each capability under [Predictive laws](#predictive-laws), the method, its premises, and the pinned external reference its verification will compare against.
+
+   Exit: each decision is written into the record that owns its subject, and the open questions for 3.2 are closed or restated as narrower ones.
+2. **Foundations.**
+   - Transition rules for the evidence ledger and the state-machine specification of the ledger as it is today.
+   - Obligations carried through one existing composition.
+   - A conditional law as an executable mechanism, with the predictive law's identity.
+
+   Exit: a ledger invariant is proved on the specification and the generated traces replay against the Rust ledger. A provider-supplied conditional law runs inside a composed model, and an undeclared operation is a typed refusal.
+3. **Evidence and intervals.** Scoped assessment as an attesting record, then conformal intervals, then intervals for the routes that return a point today, then the uncertainty budget. The budget is last because it needs a variance from every layer.
+
+   Exit: every route named under "intervals where a route returns a point today" returns an interval, and the budget's parts reproduce the total on a composed result.
+4. **Temporal.** Observation queries on continuous joint laws, then nowcasting observation models, then probabilistic reconciliation, then general temporal counterfactuals. Nowcasting and reconciliation share the aggregate operators, and the counterfactuals reuse the state-space models.
+
+   Exit: a mixed-frequency nowcast with a ragged edge is reconciled over a declared structure, and a counterfactual with an unchanged intervention reproduces the observed path.
+5. **Structure.** Stacking of predictive laws with selection-aware uncertainty, then regime-aware laws, then discovery proposals. This uses the assessment evidence of step 3 and the temporal models of step 4.
+
+   Exit: a stack of laws from different families carries an interval that accounts for selection, and a proposal changes the search without raising the standing of what it proposes.
+6. **Independent of the rest.** Relational learners, and continuous and multi-surrogate indices.
+
+   Exit: the relational done-when conditions under [External models](#external-models) hold, and a surrogate index takes its standing from validation evidence that shares no observation with the fit.
+7. **Closing.**
+   - Rules for reuse of a prepared analysis and for artifact identity and authority, added to the specification once the operations they govern exist.
+   - Trace replay over the full operation set, with a deliberately introduced fault caught and minimized counterexamples kept as regression tests.
+   - The wider measured scope for joint Bayesian transport.
+   - One measurement of every interval added in this release.
+
+   Exit: the done-when lists of all three parts of 3.2 hold.
+
+The public Rust and Python surface of steps 3 to 5 lands after the 3.1 API settles. Until then that work stays behind internal boundaries.
 
 ## 3.3: Causal derivations
 
@@ -514,8 +555,8 @@ Done when:
 | Scientific semantics | Lean 4 / Lake |
 | Property testing of Lean specifications | Plausible |
 | Rust verification | Aeneas/Charon, Verus, Creusot, Kani |
-| State-machine specification and model checking | Quint, TLA+, Apalache |
-| Replaying specification traces against Rust | Quint Connect or a small adapter |
+| State-machine specification and invariants | Lean 4 |
+| Replaying specification traces against Rust | A Lean trace enumerator and a Rust replay test |
 | Property-based testing | proptest (Rust), Hypothesis (Python) |
 | Mutation testing | cargo-mutants |
 | Constraint solving | Z3 and compatible SMT solvers |
@@ -587,7 +628,7 @@ Each is settled when the work reaches it.
 
 - **3.1:** Which Rust verifier, or combination, is affordable on the first three production kernels? What correspondence can be established between Lean specifications and Rust operations?
 - **3.1 and 3.2:** Which existing contract and intermediate structures should carry obligations? Which assurance records can reuse the existing provenance and evidence-record formats unchanged? Which boundaries get adversarial tests first?
-- **3.2:** Quint or TLA+/Apalache? Is Quint Connect faithful and maintainable enough for the Rust API, or is a small adapter better? Which properties suit trace testing, property generation, bounded model checking or deductive proof?
+- **3.2:** How much of what the specification abstracts away, such as canonical digests and overlap accounting, needs its own check against the Rust code? What sequence length and alphabet does the replay need before a seeded fault in identity checking or authority transitions is always caught?
 - **3.3:** Which causal model family is formalized first?
 - **3.4:** How are stochastic equivalence and floating-point tolerance specified for metamorphic tests?
 - **3.5:** Which two workflows make the strongest demonstration? Which certificate claims can a small checker verify? How does certificate checking interact with artifact identity and standing? How is the required mutation set kept current without tuning the gate to it?
