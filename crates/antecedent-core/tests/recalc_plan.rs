@@ -85,7 +85,8 @@ fn table(plan: &RecalcPlan) -> Table {
 }
 
 fn reused_string(stage: Stage) -> String {
-    let dep = stage.dependencies(RetargetSupport::Supported).first().copied().unwrap_or(stage);
+    let dep =
+        stage.dependencies_in(RetargetSupport::Supported, &[]).first().copied().unwrap_or(stage);
     format!("reused({dep})")
 }
 
@@ -723,12 +724,264 @@ fn recalc_identity_is_canonical_and_order_independent() {
 }
 
 #[test]
-fn recalc_branch_indices_are_bounded() {
+fn recalc_branch_ordinals_are_not_capped_at_eight() {
     assert!(Branch::new(0).is_some());
-    assert!(Branch::new(antecedent_core::recalc::MAX_EXTERNAL_BRANCHES).is_none());
-    assert_eq!(Branch::new(3).unwrap().index(), 3);
+    assert!(Branch::new(8).is_some());
+    assert_eq!(Branch::new(255).unwrap().ordinal(), 255);
+    assert_eq!(Branch::new(3).unwrap().ordinal(), 3);
+    assert_eq!(Branch::at(u32::MAX).ordinal(), u32::MAX);
+    assert_eq!(Branch::at(8), Branch::new(8).unwrap());
     let boundary = Boundary::InProcess;
     assert_eq!(supported().boundary, boundary);
+}
+
+#[test]
+#[allow(deprecated, reason = "the deprecated accessor saturates")]
+fn recalc_branch_index_accessor_saturates_at_a_byte() {
+    assert_eq!(Branch::at(3).index(), 3);
+    assert_eq!(Branch::at(255).index(), 255);
+    assert_eq!(Branch::at(300).index(), 255);
+}
+
+/// The workflow with `branches` external studies, each with a provider request and a prior.
+fn branched_versions(branches: u32) -> Versions {
+    let mut v = native_versions();
+    for i in 0..branches {
+        for stage in [
+            Stage::ExternalStudy(Branch::at(i)),
+            Stage::ProviderRequest(Branch::at(i)),
+            Stage::Prior(Branch::at(i)),
+        ] {
+            v.insert(stage, "v1".to_string());
+        }
+    }
+    v
+}
+
+/// Today's effective-identity rule, written out independently of the library: the decision
+/// rests on a fixed prelude of the prior and provider request of each of the first eight
+/// branches, declared or not, and nothing else.
+fn legacy_effective(
+    ids: &StageIdentities,
+    retarget: RetargetSupport,
+) -> BTreeMap<Stage, StageIdentity> {
+    let mut out: BTreeMap<Stage, StageIdentity> = BTreeMap::new();
+    for stage in Stage::universe(8) {
+        if !ids.contains(stage) {
+            continue;
+        }
+        let dependencies = if stage == Stage::Decision {
+            let mut deps = vec![Stage::Law, Stage::Utility, Stage::Calibration, Stage::Coupling];
+            for i in 0..8 {
+                deps.push(Stage::Prior(Branch::at(i)));
+                deps.push(Stage::ProviderRequest(Branch::at(i)));
+            }
+            deps
+        } else {
+            stage.dependencies_in(retarget, &[])
+        };
+        let mut parts: Vec<Vec<u8>> = vec![ids.own(stage).as_bytes().to_vec()];
+        for dep in dependencies {
+            if dep.is_standing() && !ids.contains(dep) {
+                continue;
+            }
+            let id = out.get(&dep).copied().unwrap_or(StageIdentity::ABSENT);
+            parts.push(dep.label().into_bytes());
+            parts.push(id.as_bytes().to_vec());
+        }
+        let refs: Vec<&[u8]> = parts.iter().map(Vec::as_slice).collect();
+        out.insert(stage, StageIdentity::of(&stage.label(), &refs));
+    }
+    out
+}
+
+#[test]
+fn recalc_plans_with_many_branches_enumerate_in_canonical_order() {
+    for branches in [9_u32, 17, 100] {
+        let v = branched_versions(branches);
+        let plan = run(&v, &v, &supported());
+        let stages: Vec<Stage> = plan.entries().iter().map(|e| e.stage).collect();
+        let canonical: Vec<Stage> =
+            Stage::universe(branches).into_iter().filter(|s| v.contains_key(s)).collect();
+        assert_eq!(stages, canonical, "{branches} branches");
+        assert_eq!(stages.len(), 15 + 3 * branches as usize);
+        assert!(plan.is_executable() && plan.recomputed().is_empty(), "{branches} branches");
+        for entry in plan.entries() {
+            assert_eq!(plan.status(entry.stage), Some(&entry.status));
+            assert_eq!(plan.identity(entry.stage), Some(entry.identity));
+        }
+        // The last branch's chain, beyond the legacy prelude, reaches the decision.
+        let last = Branch::at(branches - 1);
+        let bumped = bump(&v, Stage::ExternalStudy(last));
+        let changed = run(&v, &bumped, &supported());
+        assert_identity_consistency(&v, &bumped, &supported(), &changed);
+        let table = table(&changed);
+        let find = |label: &str| table.iter().find(|(l, _)| l == label).map(|(_, s)| s.clone());
+        let tag = branches - 1;
+        assert_eq!(
+            find("decision").as_deref(),
+            Some(
+                format!("recomputed(upstream:prior.{tag}<-external_study.{tag}:modified)").as_str()
+            )
+        );
+        assert_eq!(
+            find("prior.0").as_deref(),
+            Some("reused(external_study.0)"),
+            "an unrelated branch stays reused"
+        );
+    }
+}
+
+#[test]
+fn recalc_declared_stage_order_is_the_canonical_order_for_any_ordinal() {
+    let v = branched_versions(100);
+    let ids = identities(&v);
+    let declared: Vec<Stage> = ids.stages().collect();
+    let mut sorted = declared.clone();
+    sorted.sort();
+    assert_eq!(declared, sorted);
+    let universe = Stage::universe(100);
+    let positions: Vec<usize> =
+        declared.iter().map(|s| universe.iter().position(|u| u == s).unwrap()).collect();
+    assert!(positions.windows(2).all(|w| w[0] < w[1]));
+    // The enumeration is deterministic: the same universe twice, and 8 branches is the legacy one.
+    assert_eq!(Stage::universe(8).len(), 14 + 4 * 8 + 4);
+    assert_eq!(Stage::universe(0).len(), 18);
+    assert_eq!(Stage::universe(8), Stage::universe(8));
+}
+
+#[test]
+fn recalc_effective_identities_up_to_eight_branches_equal_the_legacy_rule() {
+    for branches in 0..=8_u32 {
+        for standing in [false, true] {
+            let mut ids = identities(&branched_versions(branches));
+            if standing {
+                ids.set_calibration(&CalibrationInput::PointOnly);
+                ids.set_coupling(&CouplingInput::DeclaredIndependent);
+                ids.set_provider_standing(Branch::at(0), &ProviderStandingInput::Unverified);
+                if branches > 1 {
+                    ids.set_provider_standing(Branch::at(1), &ProviderStandingInput::Revoked);
+                }
+            }
+            for retarget in [
+                RetargetSupport::Supported,
+                RetargetSupport::NotDeclared,
+                RetargetSupport::Incompatible,
+            ] {
+                assert_eq!(
+                    ids.effective(retarget),
+                    legacy_effective(&ids, retarget),
+                    "{branches} branches, standing {standing}"
+                );
+            }
+        }
+    }
+    // A sparse set that skips ordinals below eight is also the legacy rule.
+    let mut ids = identities(&native_versions());
+    for i in [1_u32, 4, 7] {
+        ids.set(Stage::Prior(Branch::at(i)), StageIdentity::of("prior", &[&[i as u8]]));
+    }
+    assert_eq!(
+        ids.effective(RetargetSupport::Supported),
+        legacy_effective(&ids, RetargetSupport::Supported)
+    );
+}
+
+#[test]
+fn recalc_decision_identity_depends_on_branches_beyond_the_prelude() {
+    let eight = identities(&branched_versions(8));
+    let nine = identities(&branched_versions(9));
+    let decision =
+        |ids: &StageIdentities| ids.effective(RetargetSupport::Supported)[&Stage::Decision];
+    assert_ne!(decision(&eight), decision(&nine));
+    assert_eq!(
+        decision(&eight),
+        legacy_effective(&eight, RetargetSupport::Supported)[&Stage::Decision]
+    );
+    // A ninth branch is not hidden by the legacy rule: it differs from the legacy value.
+    assert_ne!(
+        decision(&nine),
+        legacy_effective(&nine, RetargetSupport::Supported)[&Stage::Decision]
+    );
+}
+
+#[test]
+fn recalc_decision_identity_separates_ordinals_and_members_beyond_the_prelude() {
+    let own = StageIdentity::of("own", &[b"x"]);
+    let with = |stages: &[Stage]| {
+        let mut ids = identities(&native_versions());
+        for stage in stages {
+            ids.set(*stage, own);
+        }
+        ids.effective(RetargetSupport::Supported)[&Stage::Decision]
+    };
+    let (b8, b9) = (Branch::at(8), Branch::at(9));
+    let prior8 = with(&[Stage::Prior(b8)]);
+    let request8 = with(&[Stage::ProviderRequest(b8)]);
+    let prior9 = with(&[Stage::Prior(b9)]);
+    let both8 = with(&[Stage::Prior(b8), Stage::ProviderRequest(b8)]);
+    let none = with(&[]);
+    let all = [prior8, request8, prior9, both8, none];
+    for (i, a) in all.iter().enumerate() {
+        for other in &all[i + 1..] {
+            assert_ne!(a, other);
+        }
+    }
+    // Branches 8 and 9 in either declaration order are one workflow.
+    assert_eq!(
+        with(&[Stage::Prior(b8), Stage::Prior(b9)]),
+        with(&[Stage::Prior(b9), Stage::Prior(b8)])
+    );
+    // A removed ninth branch is a withdrawn input to the decision, not a silent drop.
+    let before = identities(&branched_versions(9));
+    let after = identities(&branched_versions(8));
+    let plan = RecalcPlan::plan(&before, &after, &supported());
+    assert!(matches!(
+        plan.status(Stage::Decision),
+        Some(StageStatus::Recomputed {
+            because: ChangedDependency::Upstream {
+                change: antecedent_core::recalc::ChangeKind::Removed,
+                ..
+            }
+        })
+    ));
+}
+
+#[test]
+fn recalc_stage_labels_round_trip_for_any_ordinal_and_refuse_malformed_ones() {
+    for ordinal in [0_u32, 7, 8, 100, u32::MAX] {
+        let branch = Branch::at(ordinal);
+        for stage in [
+            Stage::ExternalStudy(branch),
+            Stage::ProviderStanding(branch),
+            Stage::ProviderRequest(branch),
+            Stage::Prior(branch),
+        ] {
+            assert_eq!(Stage::from_label(&stage.label()), Some(stage), "{stage}");
+        }
+    }
+    for stage in Stage::universe(8) {
+        assert_eq!(Stage::from_label(&stage.label()), Some(stage));
+    }
+    assert_eq!(
+        Stage::from_label("external_study.4294967295").map(Stage::label).as_deref(),
+        Some("external_study.4294967295")
+    );
+    for bad in [
+        "external_study.01",
+        "external_study.-1",
+        "external_study.+1",
+        "external_study.4294967296",
+        "external_study.",
+        "external_study",
+        "external_study.1.2",
+        "external_study. 1",
+        "unknown.1",
+        "graph.0",
+        "",
+    ] {
+        assert_eq!(Stage::from_label(bad), None, "{bad:?}");
+    }
 }
 
 /// Native branch plus one declared standing input of each kind and two providers.

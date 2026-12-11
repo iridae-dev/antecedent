@@ -181,22 +181,6 @@ refusal = { path = "crates/antecedent-io/src/categorical_treatment_artifact.rs",
 scope_fixture = { path = "crates/antecedent-estimate/tests/categorical_treatment.rs", pattern = "\\bcategorical_sparse_level_is_refused_by_name_never_dropped\\b" }
 
 [[bound]]
-record = "propagation_chain.recalculation_selective"
-key = "max_external_branches"
-implementation = [{ path = "crates/antecedent-core/src/recalc.rs", constant = "MAX_EXTERNAL_BRANCHES" }]
-guard = { path = "crates/antecedent-core/src/recalc.rs", pattern = "if\\ index\\ <\\ MAX_EXTERNAL_BRANCHES\\ \\{\\ Some\\(Self\\(index\\)\\)\\ \\}\\ else\\ \\{\\ None\\ \\}" }
-refusal = { path = "crates/antecedent-core/src/recalc.rs", pattern = "if index < MAX_EXTERNAL_BRANCHES \\{ Some\\(Self\\(index\\)\\) \\} else \\{ None \\}" }
-scope_fixture = { path = "crates/antecedent-core/tests/recalc_plan.rs", pattern = "\\brecalc_off_grid_and_unsupported_requests_refuse_or_name_a_supported_route\\b" }
-
-[[bound]]
-record = "recalculation.receipt"
-key = "max_stages"
-implementation = [{ path = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs", constant = "MAX_RECALC_RECEIPT_STAGES" }]
-guard = { path = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs", pattern = "if\\ wire\\.len\\(\\)\\ >\\ MAX_RECALC_RECEIPT_STAGES\\ \\{" }
-refusal = { path = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs", pattern = "if\\ wire\\.len\\(\\)\\ >\\ MAX_RECALC_RECEIPT_STAGES\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io/tests/recalc_receipt_artifact.rs", pattern = "\\bartifact_model_fits_are_bound_and_legacy_counts_remain_unchanged\\b" }
-
-[[bound]]
 record = "propagation_chain.bundle_recomputation"
 key = "max_nodes"
 implementation = [{ path = "crates/antecedent-design/src/composition_bundle/vocabulary.rs", pattern = "max_nodes: (1_024)," }]
@@ -536,14 +520,6 @@ refusal = { path = "crates/antecedent-io-core/src/frozen_scores_artifact.rs", pa
 scope_fixture = { path = "crates/antecedent-io/tests/frozen_scores_artifact.rs", pattern = '\bscores_resealed_mutation_is_refused_by_a_retained_identity\b' }
 
 [[bound]]
-record = "recalculation.operation_inventory"
-key = "max_external_branches"
-implementation = [{ path = "crates/antecedent-core/src/recalc.rs", constant = "MAX_EXTERNAL_BRANCHES" }]
-guard = { path = "crates/antecedent-core/src/recalc.rs", pattern = "if\\ index\\ <\\ MAX_EXTERNAL_BRANCHES\\ \\{\\ Some\\(Self\\(index\\)\\)\\ \\}\\ else\\ \\{\\ None\\ \\}" }
-refusal = { path = "crates/antecedent-core/src/recalc.rs", pattern = "if index < MAX_EXTERNAL_BRANCHES \\{ Some\\(Self\\(index\\)\\) \\} else \\{ None \\}" }
-scope_fixture = { path = "python/tests/test_recalc_capabilities.py", pattern = "\\btest_empty_session_and_python_predictor_wrapper_do_not_prove_retention\\b" }
-
-[[bound]]
 record = "propagation_chain.recalculation_adjusted"
 key = "input_bytes_per_value"
 implementation = [{ path = "python/src/recalc_bounds.rs", constant = "BYTES_PER_VALUE" }]
@@ -638,14 +614,6 @@ key = "input_bytes_per_value"
 implementation = [{ path = "python/src/recalc_bounds.rs", constant = "BYTES_PER_VALUE" }]
 guard = { path = "python/src/recalc_bounds.rs", pattern = "if\\ let\\ Some\\(limit\\)\\ =\\ limit\\.filter\\(\\|limit\\|\\ bytes\\ >\\ \\*limit\\)\\ \\{" }
 refusal = { path = "python/src/recalc_bounds.rs", pattern = "if\\ let\\ Some\\(limit\\)\\ =\\ limit\\.filter\\(\\|limit\\|\\ bytes\\ >\\ \\*limit\\)\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/recalc_external.rs", pattern = "\\bpure_invalid_planning_and_cooperative_budget_and_cancel_refusals\\b" }
-
-[[bound]]
-record = "recalculation.external_callback"
-key = "max_branches"
-implementation = [{ path = "crates/antecedent-core/src/recalc.rs", constant = "MAX_EXTERNAL_BRANCHES" }]
-guard = { path = "crates/antecedent-core/src/recalc.rs", pattern = "if\\ index\\ <\\ MAX_EXTERNAL_BRANCHES\\ \\{\\ Some\\(Self\\(index\\)\\)\\ \\}\\ else\\ \\{\\ None\\ \\}" }
-refusal = { path = "crates/antecedent-core/src/recalc.rs", pattern = "if index < MAX_EXTERNAL_BRANCHES \\{ Some\\(Self\\(index\\)\\) \\} else \\{ None \\}" }
 scope_fixture = { path = "crates/antecedent/tests/recalc_external.rs", pattern = "\\bpure_invalid_planning_and_cooperative_budget_and_cancel_refusals\\b" }
 
 [[bound]]

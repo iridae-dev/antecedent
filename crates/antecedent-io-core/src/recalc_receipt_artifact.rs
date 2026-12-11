@@ -68,8 +68,17 @@ pub const RECALC_RECEIPT_ARTIFACT_FEATURE: &str = "recalc_receipt_v1";
     note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
 )]
 pub const MAX_RECALC_RECEIPT_ARTIFACT_BYTES: usize = 256 * 1024;
-/// Most stage declarations or entries a receipt may carry.
+/// Fixed count once bounding the stage declarations or entries of a receipt.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced; the stage count is bounded by the byte ceiling of the execution context"
+)]
 pub const MAX_RECALC_RECEIPT_STAGES: usize = 64;
+
+/// Fewest bytes one stage declaration or entry occupies once encoded: its 64-character hex
+/// digest. A reader divides its byte ceiling by this to bound the stage count a metadata
+/// section can honestly hold, before any work sized by that count.
+const MIN_ENCODED_STAGE_BYTES: usize = 64;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::RECALC_RECEIPT;
 const META_SECTION: &str = "recalc_receipt_meta";
@@ -424,7 +433,7 @@ fn malformed(text: impl Into<String>) -> RecalcReceiptArtifactError {
 /// The stage named by `label`.
 #[must_use]
 pub fn stage_from_label(label: &str) -> Option<Stage> {
-    Stage::all().into_iter().find(|stage| stage.label() == label)
+    Stage::from_label(label)
 }
 
 // Validate and own each route with its receipt; no process-global interning.
@@ -520,9 +529,8 @@ impl CapabilitiesWire {
 /// The wire form of every declared stage, in topological order.
 #[must_use]
 pub fn identities_to_wire(identities: &StageIdentities) -> Vec<DeclaredStageWire> {
-    Stage::all()
-        .into_iter()
-        .filter(|stage| identities.contains(*stage))
+    identities
+        .stages()
         .map(|stage| DeclaredStageWire {
             stage: stage.label(),
             own: identities.own(stage).to_hex(),
@@ -530,17 +538,14 @@ pub fn identities_to_wire(identities: &StageIdentities) -> Vec<DeclaredStageWire
         .collect()
 }
 
-/// The workflow a wire declaration list names, in any order.
+/// The workflow a wire declaration list names, in any order. The list is already in memory;
+/// the reader bounds its length by the byte ceiling it was read under.
 ///
 /// # Errors
-/// More than [`MAX_RECALC_RECEIPT_STAGES`] rows, an unknown stage, a duplicate stage or a
-/// digest that is not 64 lowercase hex characters.
+/// An unknown stage, a duplicate stage or a digest that is not 64 lowercase hex characters.
 pub fn identities_from_wire(
     wire: &[DeclaredStageWire],
 ) -> Result<StageIdentities, RecalcReceiptArtifactError> {
-    if wire.len() > MAX_RECALC_RECEIPT_STAGES {
-        return Err(RecalcReceiptArtifactError::LimitsExceeded("stage declarations"));
-    }
     let mut out = StageIdentities::new();
     for row in wire {
         let stage = stage_from_label(&row.stage)
@@ -741,9 +746,14 @@ fn mismatch(stage: &str, field: &'static str) -> RecalcReceiptArtifactError {
 }
 
 /// Recompute everything from the stored declarations and require the stored table to match.
+///
+/// `max_bytes` is the byte ceiling the metadata was read under (`None` for a receipt sealed
+/// in memory): no more stage rows than that many bytes can hold are admitted, before any
+/// per-stage work.
 fn check(
     mut meta: RecalcReceiptMeta,
     expected_identity: Option<&str>,
+    max_bytes: Option<usize>,
 ) -> Result<RecalcReceiptArtifact, RecalcReceiptArtifactError> {
     let Some(rule) = planner_rule_of_version(meta.version) else {
         return Err(RecalcReceiptArtifactError::UnsupportedVersion { version: meta.version });
@@ -752,8 +762,14 @@ fn check(
         meta.feature == RECALC_RECEIPT_ARTIFACT_FEATURE,
         "feature marker",
     )?;
-    if meta.entries.len() > MAX_RECALC_RECEIPT_STAGES {
-        return Err(RecalcReceiptArtifactError::LimitsExceeded("receipt entries"));
+    if let Some(max_bytes) = max_bytes {
+        let rows = max_bytes / MIN_ENCODED_STAGE_BYTES;
+        if meta.previous.len() > rows || meta.requested.len() > rows {
+            return Err(RecalcReceiptArtifactError::LimitsExceeded("stage declarations"));
+        }
+        if meta.entries.len() > rows {
+            return Err(RecalcReceiptArtifactError::LimitsExceeded("receipt entries"));
+        }
     }
     let capabilities = meta.capabilities.to_capabilities()?;
     let previous = identities_from_wire(&meta.previous)?;
@@ -950,7 +966,7 @@ impl RecalcReceiptArtifact {
             entries,
             totals,
         };
-        check(meta, None)
+        check(meta, None, None)
     }
 
     /// The stored metadata, in canonical order.
@@ -1094,7 +1110,7 @@ impl RecalcReceiptArtifact {
         expected_identity: Option<&str>,
         max_bytes: usize,
     ) -> Result<Self, RecalcReceiptArtifactError> {
-        check(decode_parts_within(bytes, max_bytes)?, expected_identity)
+        check(decode_parts_within(bytes, max_bytes)?, expected_identity, Some(max_bytes))
     }
 
     /// As [`Self::from_bytes_within`], admitting only the artifact the consumer retained.

@@ -116,7 +116,8 @@ fn table(outcome: &RecalcOutcome) -> Table {
 }
 
 fn reused_string(stage: Stage) -> String {
-    let dep = stage.dependencies(RetargetSupport::Supported).first().copied().unwrap_or(stage);
+    let dep =
+        stage.dependencies_in(RetargetSupport::Supported, &[]).first().copied().unwrap_or(stage);
     format!("reused({dep})")
 }
 

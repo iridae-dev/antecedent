@@ -365,8 +365,61 @@ def test_external_study_change_leaves_unrelated_branches_reused() -> None:
     )
     with pytest.raises(CausalValueError, match="unknown recalculation stage"):
         recalc.plan_recalculation({"no_such_stage": "0" * 64}, {})
-    with pytest.raises(CausalValueError, match="external-study branch"):
-        Stage.external_study(8)
+    for bad in (-1, 2**32, True, 1.5, "8"):
+        with pytest.raises(CausalValueError, match="external-study branch"):
+            Stage.external_study(bad)  # type: ignore[arg-type]
+
+
+def test_branches_beyond_the_first_eight_are_accepted_and_usable_as_strings() -> None:
+    assert Stage.external_study(8) == "external_study.8"
+    assert Stage.provider_standing(100) == "provider_standing.100"
+    assert Stage.provider_request(2**32 - 1) == "provider_request.4294967295"
+    assert Stage.prior(9) == "prior.9"
+    resolved = Stage("external_study.9")
+    assert isinstance(resolved, Stage)
+    assert resolved == "external_study.9"
+    assert str(resolved) == "external_study.9"
+    assert hash(resolved) == hash("external_study.9")
+    assert resolved is Stage.external_study(9)
+    assert resolved.is_input
+    assert not Stage("prior.12").is_input
+    # The declared members keep their identity.
+    assert Stage("prior.3") is Stage.PRIOR_3
+    for bad in ("external_study.01", "external_study.-1", "external_study.4294967296", "prior.x"):
+        with pytest.raises(ValueError):
+            Stage(bad)
+
+
+def test_a_plan_over_more_than_eight_branches_names_the_changed_branch() -> None:
+    def workflow(study: str) -> dict[Stage, str]:
+        declared = {s: recalc.stage_identity(s, "v1") for s in STAGES}
+        for branch in range(12):
+            for stage in (Stage.provider_request(branch), Stage.prior(branch)):
+                declared[stage] = recalc.stage_identity(stage, "v1")
+            declared[Stage.external_study(branch)] = recalc.stage_identity(
+                Stage.external_study(branch), study if branch == 9 else "s"
+            )
+        return declared
+
+    previous, requested = workflow("s9"), workflow("s9-revised")
+    assert recalc.plan_recalculation(previous, previous).recomputed == ()
+    plan = recalc.plan_recalculation(previous, requested)
+    table = dict(plan.table)
+    assert table["decision"] == "recomputed(upstream:prior.9<-external_study.9:modified)"
+    assert set(plan.recomputed) == {
+        Stage.external_study(9),
+        Stage.provider_request(9),
+        Stage.prior(9),
+        Stage.DECISION,
+    }
+    assert plan.status(Stage.prior(11)).reused
+
+
+def test_the_deprecated_branch_constant_warns() -> None:
+    with pytest.warns(DeprecationWarning, match="MAX_EXTERNAL_BRANCHES"):
+        assert recalc.MAX_EXTERNAL_BRANCHES == 8
+    with pytest.raises(AttributeError):
+        recalc.NO_SUCH_NAME  # noqa: B018
 
 
 def test_many_dynamic_route_names_round_trip_without_process_exhaustion() -> None:

@@ -18,6 +18,10 @@ use antecedent_io::external_claim_artifact::ExternalClaimArtifact;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+/// Bytes charged to the memory limit per stage a session retains for its branches: the stage
+/// key, its own and effective digests, and its plan row.
+const BRANCH_STATE_BYTES_PER_STAGE: u64 = 256;
+
 /// Declared replay premise. These labels do not prove callback purity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CallbackPolicy {
@@ -81,7 +85,7 @@ impl ProviderDescriptor {
 /// Complete bounded callback inputs and the existing scientific program contract.
 #[derive(Clone, Debug)]
 pub struct ExternalCallbackRequest {
-    /// Shared planner branch, in `0..MAX_EXTERNAL_BRANCHES`.
+    /// Shared planner branch.
     pub branch: Branch,
     /// Existing full scientific question and explicit action grid.
     pub program: ProgramBinding,
@@ -446,7 +450,7 @@ impl ExternalCallbackRequest {
     pub fn digest(&self) -> StageIdentity {
         let mut parts = vec![
             Fields::new()
-                .word(u64::from(self.branch.index()))
+                .word(u64::from(self.branch.ordinal()))
                 .text(&self.program.identity())
                 .bytes(&claim_fields(&self.claim))
                 .bytes(&contract_fields(&self.contract))
@@ -478,9 +482,7 @@ impl ExternalCallbackRequest {
         &self,
         limits: &ExternalMetadataLimits,
     ) -> Result<(), ExternalCallbackError> {
-        if self.branch.index() >= antecedent_core::recalc::MAX_EXTERNAL_BRANCHES
-            || self.descriptor.policy == CallbackPolicy::Unknown
-        {
+        if self.descriptor.policy == CallbackPolicy::Unknown {
             return Err(ExternalCallbackError::Request(
                 antecedent_core::reason_details::external_recalc::POLICY_UNSUPPORTED,
             ));
@@ -875,6 +877,16 @@ impl ExternalCallbackSession {
         if ctx.memory_limit_bytes().into_iter().any(|limit| bytes > limit) {
             return Err(ExternalCallbackError::Request(
                 antecedent_core::reason_details::recalc::MEMORY_BUDGET_EXCEEDED,
+            ));
+        }
+        // The session keeps four stages per branch, and every plan holds a row and a status
+        // for each of them; the number of branches is bounded only by the memory limit.
+        let stages = self.previous.stages().count().saturating_add(4);
+        let branch_bytes =
+            u64::try_from(stages).unwrap_or(u64::MAX).saturating_mul(BRANCH_STATE_BYTES_PER_STAGE);
+        if ctx.memory_limit_bytes().into_iter().any(|limit| branch_bytes > limit) {
+            return Err(ExternalCallbackError::Request(
+                antecedent_core::reason_details::recalc::BRANCH_RESOURCE_LIMIT,
             ));
         }
         if provider.descriptor() != &request.descriptor {

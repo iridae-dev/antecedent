@@ -13,10 +13,10 @@ use antecedent_core::recalc::{
     StageIdentities, StageIdentity,
 };
 use antecedent_io::recalc_receipt_artifact::{
-    CountsWire, RECALC_RECEIPT_ARTIFACT_VERSION, RECALC_RECEIPT_REMOVAL_FIRST_VERSION,
-    RecalcReceiptArtifact, RecalcReceiptArtifactError, RecalcReceiptMeta, decode_parts,
-    encode_parts, identities_from_wire, identities_to_wire, plan_from_wire, plan_to_wire,
-    planner_rule_of_version,
+    CountsWire, DeclaredStageWire, RECALC_RECEIPT_ARTIFACT_VERSION,
+    RECALC_RECEIPT_REMOVAL_FIRST_VERSION, RecalcReceiptArtifact, RecalcReceiptArtifactError,
+    RecalcReceiptMeta, decode_parts, encode_parts, identities_from_wire, identities_to_wire,
+    plan_from_wire, plan_to_wire, planner_rule_of_version,
 };
 
 const ID: &str = "recalc-receipt-test";
@@ -379,7 +379,7 @@ fn artifact_a_loaded_receipt_never_claims_reuse_in_a_fresh_process() {
     let resumed =
         RecalcReceiptArtifact::seal(&previous, &requested, &supplied, &counts(&first_run)).unwrap();
     for entry in resumed.meta().entries.iter().filter(|e| e.tag != "refused") {
-        let stage = Stage::all().into_iter().find(|s| s.label() == entry.stage).unwrap();
+        let stage = Stage::from_label(&entry.stage).unwrap();
         if !stage.is_input() {
             assert_eq!(entry.status, "recomputed(fresh_process)", "{}", entry.stage);
         }
@@ -445,9 +445,13 @@ fn artifact_a_loaded_receipt_never_claims_reuse_in_a_fresh_process() {
         artifact.meta().entries.iter().find(|e| e.stage == "score_artifact").unwrap().status,
         "refused(recalc.unavailable_fit)"
     );
-    assert!(artifact.meta().entries.iter().all(|e| e.tag != "reused" || {
-        Stage::all().into_iter().find(|s| s.label() == e.stage).unwrap().is_input()
-    }));
+    assert!(
+        artifact
+            .meta()
+            .entries
+            .iter()
+            .all(|e| e.tag != "reused" || { Stage::from_label(&e.stage).unwrap().is_input() })
+    );
 }
 
 #[test]
@@ -456,7 +460,7 @@ fn artifact_identity_is_order_independent() {
     let forward = workflow("u1", "seed1");
     let mut backward = StageIdentities::new();
     for row in identities_to_wire(&forward).into_iter().rev() {
-        let stage = Stage::all().into_iter().find(|s| s.label() == row.stage).unwrap();
+        let stage = Stage::from_label(&row.stage).unwrap();
         backward.set(stage, StageIdentity::from_hex(&row.own).unwrap());
     }
     assert_eq!(forward, backward);
@@ -788,7 +792,7 @@ fn external_invocations_bind_branch_work_and_preserve_zero_extension_identity() 
     for branch in [b0, b1] {
         previous.set(
             Stage::ExternalStudy(branch),
-            digest("external", &format!("source{}", branch.index())),
+            digest("external", &format!("source{}", branch.ordinal())),
         );
         previous.set(Stage::ProviderRequest(branch), digest("provider", "checked_request"));
     }
@@ -993,4 +997,118 @@ fn artifact_planner_rule_is_named_by_the_version_and_legacy_receipts_still_repla
     let mut wrong = current.meta().clone();
     wrong.version = RECALC_RECEIPT_ARTIFACT_VERSION;
     assert!(matches!(consume(&wrong), Err(RecalcReceiptArtifactError::PlanMismatch { .. })));
+}
+
+/// The workflow with `branches` external studies, each with a provider request and a prior.
+fn branched(branches: u32, study: &str) -> StageIdentities {
+    let mut ids = workflow("u1", "seed1");
+    for i in 0..branches {
+        let branch = Branch::at(i);
+        ids.set(Stage::ExternalStudy(branch), digest("external", &format!("{study}{i}")));
+        ids.set(Stage::ProviderRequest(branch), digest("provider", "checked_request"));
+        ids.set(Stage::Prior(branch), digest("prior", "v1"));
+    }
+    ids
+}
+
+/// A receipt in which the last of `branches` external studies changed and was re-invoked.
+fn branched_receipt(branches: u32) -> RecalcReceiptArtifact {
+    let previous = branched(branches, "source");
+    let last = Branch::at(branches - 1);
+    let mut requested = previous.clone();
+    requested.set(Stage::ExternalStudy(last), digest("external", "updated"));
+    RecalcReceiptArtifact::seal(
+        &previous,
+        &requested,
+        &in_process(),
+        &counts(&[
+            (
+                Stage::ProviderRequest(last),
+                CountsWire { external_invocations: 1, ..CountsWire::default() },
+            ),
+            (Stage::Decision, decided()),
+        ]),
+    )
+    .unwrap()
+}
+
+#[test]
+fn receipts_with_more_than_eight_branches_round_trip() {
+    for branches in [9_u32, 100] {
+        let artifact = branched_receipt(branches);
+        assert_eq!(artifact.meta().entries.len(), 15 + 3 * branches as usize);
+        assert_eq!(artifact.receipt_identity(), oracle_identity(artifact.meta()));
+        let label = format!("provider_request.{}", branches - 1);
+        assert!(artifact.meta().entries.iter().any(|e| e.stage == label));
+        let bytes = artifact.to_bytes(ID).unwrap();
+        let loaded =
+            RecalcReceiptArtifact::from_bytes(&bytes, Some(artifact.receipt_identity())).unwrap();
+        assert_eq!(loaded, artifact);
+        assert_eq!(loaded.to_bytes(ID).unwrap(), bytes, "the container is canonical");
+        let declared = branched(branches, "source");
+        assert_eq!(identities_from_wire(&identities_to_wire(&declared)).unwrap(), declared);
+    }
+}
+
+#[test]
+#[allow(deprecated, reason = "the legacy enumeration is the reference")]
+fn a_receipt_with_three_branches_has_the_bytes_of_the_legacy_enumeration() {
+    let artifact = branched_receipt(3);
+    let previous = branched(3, "source");
+    let mut requested = previous.clone();
+    requested.set(Stage::ExternalStudy(Branch::at(2)), digest("external", "updated"));
+    let legacy_wire = |ids: &StageIdentities| -> Vec<DeclaredStageWire> {
+        Stage::all()
+            .into_iter()
+            .filter(|stage| ids.contains(*stage))
+            .map(|stage| DeclaredStageWire { stage: stage.label(), own: ids.own(stage).to_hex() })
+            .collect()
+    };
+    assert_eq!(artifact.meta().previous, legacy_wire(&previous));
+    assert_eq!(artifact.meta().requested, legacy_wire(&requested));
+    let legacy_order: Vec<String> = Stage::all()
+        .into_iter()
+        .filter(|stage| requested.contains(*stage))
+        .map(Stage::label)
+        .collect();
+    let stored: Vec<String> = artifact.meta().entries.iter().map(|e| e.stage.clone()).collect();
+    assert_eq!(stored, legacy_order);
+    let mut meta = artifact.meta().clone();
+    meta.previous = legacy_wire(&previous);
+    meta.requested = legacy_wire(&requested);
+    assert_eq!(encode_parts(&meta, ID).unwrap(), artifact.to_bytes(ID).unwrap());
+}
+
+#[test]
+fn a_small_byte_ceiling_refuses_a_receipt_with_many_branches() {
+    let artifact = branched_receipt(100);
+    let bytes = artifact.to_bytes(ID).unwrap();
+    assert!(bytes.len() > 4096);
+    assert!(matches!(
+        RecalcReceiptArtifact::from_bytes_within(&bytes, None, 4096),
+        Err(RecalcReceiptArtifactError::LimitsExceeded(_))
+    ));
+    assert!(matches!(
+        artifact.to_bytes_within(ID, 4096),
+        Err(RecalcReceiptArtifactError::LimitsExceeded(_))
+    ));
+    // The ceiling alone decides: the same bytes read under a ceiling that holds them.
+    assert_eq!(
+        RecalcReceiptArtifact::from_bytes_within(&bytes, None, bytes.len().max(1 << 20)).unwrap(),
+        artifact
+    );
+}
+
+#[test]
+fn stage_labels_of_any_ordinal_resolve_and_malformed_ones_do_not() {
+    use antecedent_io::recalc_receipt_artifact::stage_from_label;
+    for label in
+        ["external_study.0", "provider_request.7", "prior.8", "provider_standing.4294967295"]
+    {
+        assert_eq!(stage_from_label(label).map(Stage::label).as_deref(), Some(label));
+    }
+    for label in ["external_study.01", "external_study.-1", "external_study.4294967296", "prior.+3"]
+    {
+        assert_eq!(stage_from_label(label), None, "{label}");
+    }
 }

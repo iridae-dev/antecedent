@@ -278,13 +278,7 @@ impl PyCompositeSession {
             }
             let mut actual = Vec::new();
             for (branch, provider) in providers.iter() {
-                let branch: u8 = branch.extract()?;
-                let branch = Branch::new(branch).ok_or_else(|| {
-                    invalid(
-                        antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-                        "branch exceeds bound",
-                    )
-                })?;
+                let branch = Branch::at(branch.extract::<u32>()?);
                 let provider = provider
                     .extract::<PyRef<'_, crate::recalc_external_api::PyCallbackProvider>>()?;
                 actual.push((branch, provider.clone_actual_provider(py)?));
@@ -383,14 +377,9 @@ impl PyCompositeSession {
             })
         })
     }
-    fn export_callback(&self, branch: u8) -> PyResult<Vec<u8>> {
+    fn export_callback(&self, branch: u32) -> PyResult<Vec<u8>> {
         crate::catch_ffi(|| {
-            let branch = Branch::new(branch).ok_or_else(|| {
-                invalid(
-                    antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-                    "branch exceeds bound",
-                )
-            })?;
+            let branch = Branch::at(branch);
             self.inner
                 .callback(branch)
                 .ok_or_else(|| {

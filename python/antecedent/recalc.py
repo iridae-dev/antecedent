@@ -46,6 +46,8 @@ registered ``reason_code`` and a namespaced ``detail`` (``recalc.*`` or ``recalc
 from __future__ import annotations
 
 import json
+import re
+import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from enum import StrEnum
@@ -69,9 +71,13 @@ from .execution import Execution, native_controls
 from .outcomes import outcome_operation, require_success
 
 ARTIFACT_KIND = "recalc_receipt_v1"
-MAX_EXTERNAL_BRANCHES = 8
-"""Number of external-study branch slots in the stage layout. It is the shape of the recorded
-stage identities (the decision stage depends on every slot), not a bound on problem size."""
+
+# A branch ordinal is a non-negative integer below this bound (it is a 32-bit ordinal natively).
+_BRANCH_LIMIT = 1 << 32
+_BRANCH_LABEL = re.compile(
+    r"(?P<family>external_study|provider_standing|provider_request|prior)"
+    r"\.(?P<ordinal>0|[1-9][0-9]*)"
+)
 
 Retarget = Literal["supported", "not_declared", "incompatible"]
 """Whether a target-population change is a supported reweighting of retained scores
@@ -156,8 +162,25 @@ class Stage(StrEnum):
         }
 
     @classmethod
+    def _missing_(cls, value: object) -> Stage | None:
+        """Resolve the label of a branch stage beyond the declared members.
+
+        The result is a pseudo-member: an instance of this class equal to its label string,
+        cached under that label so repeated lookups return the same object.
+        """
+        if not isinstance(value, str):
+            return None
+        found = _BRANCH_LABEL.fullmatch(value)
+        if found is None or int(found["ordinal"]) >= _BRANCH_LIMIT:
+            return None
+        member = str.__new__(cls, value)
+        member._name_ = value.upper().replace(".", "_")
+        member._value_ = value
+        return cls._value2member_map_.setdefault(value, member)  # type: ignore[return-value]
+
+    @classmethod
     def external_study(cls, branch: int) -> Stage:
-        """The external-study input of ``branch`` (``0 <= branch < 8``)."""
+        """The external-study input of ``branch`` (any ``0 <= branch < 2**32``)."""
         return cls(f"external_study.{_branch(branch)}")
 
     @classmethod
@@ -177,12 +200,23 @@ class Stage(StrEnum):
 
 
 def _branch(branch: int) -> int:
-    if not isinstance(branch, int) or isinstance(branch, bool) or not 0 <= branch < MAX_EXTERNAL_BRANCHES:
+    if not isinstance(branch, int) or isinstance(branch, bool) or not 0 <= branch < _BRANCH_LIMIT:
         raise CausalValueError(
-            f"external-study branch must be an integer in [0, {MAX_EXTERNAL_BRANCHES}), "
-            f"got {branch!r}"
+            f"external-study branch must be an integer in [0, {_BRANCH_LIMIT}), got {branch!r}"
         )
     return branch
+
+
+def __getattr__(name: str) -> int:
+    if name == "MAX_EXTERNAL_BRANCHES":
+        warnings.warn(
+            "MAX_EXTERNAL_BRANCHES is no longer a limit: the number of external branches is "
+            "bounded by the execution context",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return 8
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def stage_identity(stage: Stage | str, *parts: bytes | str) -> str:

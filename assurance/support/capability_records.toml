@@ -6764,7 +6764,7 @@ identity_inputs = ["graph, query, regime and evidence", "source and target popul
 wire_changes = ["None: no new artifact kind in this record. The stage model, plan, counts and receipt are in-process values; the portable receipt artifact (recalc_receipt_v1) is owned by recalculation.receipt. The PyO3 bridge exchanges plans, counts and refusals as bounded JSON. Existing wires are never reinterpreted."]
 compatibility = "Additive: no existing route or wire changes, and the existing prepared-study route is driven unchanged. This record was created at implementation, so there is no frozen text to depart from. Point-only: the executor reports the point law and a net benefit and no interval. Reuse is limited to what the caller still holds in process or names in the resume context; reuse is never claimed across a process boundary for the law or the decision, and the planner trusts declared capabilities and own-input digests without verifying them. The Prior and ProviderRequest stages and external-study mutations are exercised through the plan only. Refusals use plain recalc.<snake_case> literals; the artifact record owns the recalc_receipt.* details. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_external_branches = 8 }
+bounds = { cancellation = true }
 surface = ["crates/antecedent/src/analysis/recalc_receipt.rs"]
 surface_rust = ["crates/antecedent-core/src/recalc.rs"]
 surface_pyo3 = ["python/src/recalc_api.rs"]
@@ -6948,7 +6948,7 @@ identity_inputs = ["previous and requested per-stage own-input digests", "retarg
 wire_changes = ["Allocate recalc_receipt_v1 as an additive artifact kind in the bounded sectioned container with one metadata section: the version and feature marker, the capability and boundary declarations, the previous and requested stage declarations, the canonical plan and receipt identities, the per-stage entries (stage label, status, dependency, effective identity, counts) in topological order and the totals. An optional nonzero model_fits count represents successful retained regression solves separately from nuisance folds; zero-model historical receipts preserve their wire and digest. Identities are BLAKE3. Unknown major versions and feature markers refuse before the payload is interpreted; existing wires are never reinterpreted.", "Zero-omitted posterior_draws count uses additive digest tag8; legacy zero-extension bytes and identity remain unchanged."]
 compatibility = "Additive: no existing route or wire changes. This record was created at implementation, so there is no frozen text to depart from. Decode is bounded by container bytes, stage count and route-label bytes. A consumer holding no retained receipt identity checks only internal consistency, and a consistently resealed receipt of another run passes only under its own identity. The Python bridge reports malformed declarations and oversized input under the recalc.* details of the selective recalculation record. The container version, corruption and encode failures carry no recalc_receipt detail. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_bytes = 262144, max_stages = 64 }
+bounds = { cancellation = true, max_bytes = 262144 }
 surface_rust = ["crates/antecedent-io-core/src/recalc_receipt_artifact.rs"]
 surface_exports = ["python/antecedent/recalc.py"]
 owned_exports = ["ARTIFACT_KIND", "RecalcReceipt", "RecalcReceiptRefusal", "consume"]
@@ -8583,7 +8583,7 @@ identity_inputs = ["all shared planner inputs with family-specific semantic fiel
 wire_changes = ["No new artifact or numerical wire; existing independently verified score and predictor consumers retain their own formats."]
 compatibility = "Inspection only. Existing point prediction is separate from the shared RecalcPlan workflow; generic family adapters remain open."
 search = false
-bounds = { cancellation = true, max_external_branches = 8 }
+bounds = { cancellation = true }
 surface = ["python/antecedent/recalc_capabilities.py"]
 surface_exports = ["python/antecedent/recalc_capabilities.py"]
 owned_exports = ["Adapter", "Capability", "Family", "IdentityRequirement", "Operation", "RetainedKind", "capability", "capability_matrix", "require_adapter", "retained_kind"]
@@ -10195,7 +10195,7 @@ identity_inputs = ["original scientific ProgramBinding and exact external contra
 wire_changes = ["Additive bounded external callback envelope and zero-omitted tag9 actual invocation receipt counts; existing external claim standing preserved."]
 compatibility = "Historical receipts retain identity with zero tag9. Planning is pure; provider cancellation is cooperative at invocation boundaries and supplied token polling, with no hard preemption promise. Loaded output remains attested and cannot issue live authority until real compatible replay."
 search = false
-bounds = { cancellation = true, input_bytes_per_value = 8, max_branches = 8, max_attempts = 256, max_artifact_bytes = 6291456 }
+bounds = { cancellation = true, input_bytes_per_value = 8, max_attempts = 256, max_artifact_bytes = 6291456 }
 surface_rust = ["crates/antecedent/src/analysis/recalc_external.rs", "crates/antecedent-io-core/src/external_callback_artifact.rs"]
 surface_values = ["CallbackPolicy", "ProviderDescriptor", "CallbackFailure", "CallbackContext", "InvocationAttempt", "ExternalCallbackError", "ExternalCallbackOutcome", "ExternalCallbackSession", "ExternalCallbackArtifact", "ExternalCallbackProviderHandle", "ExternalCallbackSessionHandle", "ExternalMetadataLimits"]
 surface_pyo3 = ["python/src/recalc_external_api.rs"]

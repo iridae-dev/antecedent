@@ -161,16 +161,19 @@ impl ProviderStandingInput {
     #[must_use]
     pub fn identity(&self, branch: Branch) -> StageIdentity {
         const LABEL: &str = "recalc.provider_standing_input.v1";
-        let branch = [branch.index()];
+        // An ordinal below 256 is hashed as the single byte it always was; a larger one as its
+        // four little-endian bytes. Each part is length-prefixed in the digest, so a one-byte
+        // and a four-byte encoding never collide, and within each width the encoding is
+        // injective.
+        let ordinal = branch.ordinal().to_le_bytes();
+        let branch: &[u8] = if ordinal[1..] == [0, 0, 0] { &ordinal[..1] } else { &ordinal };
         match self {
-            Self::Unverified => {
-                StageIdentity::of(LABEL, &[&tag_word(LABEL, "unverified"), &branch])
-            }
+            Self::Unverified => StageIdentity::of(LABEL, &[&tag_word(LABEL, "unverified"), branch]),
             Self::Verified { level, receipt } => StageIdentity::of(
                 LABEL,
-                &[&tag_word(LABEL, "verified"), &branch, level.as_bytes(), receipt.as_bytes()],
+                &[&tag_word(LABEL, "verified"), branch, level.as_bytes(), receipt.as_bytes()],
             ),
-            Self::Revoked => StageIdentity::of(LABEL, &[&tag_word(LABEL, "revoked"), &branch]),
+            Self::Revoked => StageIdentity::of(LABEL, &[&tag_word(LABEL, "revoked"), branch]),
         }
     }
 }
