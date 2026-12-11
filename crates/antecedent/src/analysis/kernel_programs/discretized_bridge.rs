@@ -619,6 +619,13 @@ impl CompiledDiscretizedMeanContrast {
         self.program.program_layers()
     }
 
+    /// What the measurement records say about the products of the unit the compiled route runs
+    /// under, `structural.discretized_linear_gaussian_bridge`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::route_measurement(self.lowered().route())
+    }
+
     /// Pass the support gate, then call `DiscretizedLinearGaussian::mean_contrast` with the
     /// bound bridge and contrast.
     ///

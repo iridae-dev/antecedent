@@ -104,3 +104,53 @@ def test_cumulative_incidence_direct_path_warns_and_known_censoring_analyze_matc
     assert compiled.control_incidence == direct.control_incidence
     assert compiled.treated_incidence == direct.treated_incidence
     assert compiled.incidence_difference == direct.incidence_difference
+
+
+def _compiled_result(query, table):
+    return require_success(ant.analyze(table, query=query, refute="none"))
+
+
+@pytest.mark.usefixtures("raw_native_diagnostics")
+@pytest.mark.parametrize("competing", [False, True])
+def test_point_only_known_censoring_results_carry_the_unit_of_the_direct_kernel(competing):
+    treatment, duration, cause, g = _fixture()
+    table = _table(treatment, duration, cause, g)
+    columns = tuple(f"g{j}" for j in range(len(GRID)))
+    if competing:
+        direct_query = CompetingRisksOutcome(
+            "duration", "cause", "treatment", target_cause=1, tau=TAU, randomized=True
+        )
+        compiled_query = CompetingRisksOutcome(
+            "duration",
+            "cause",
+            "treatment",
+            target_cause=1,
+            tau=TAU,
+            randomized=True,
+            observation_assumption=IndependentGiven(()),
+            known_censoring=KnownCensoringSurvival(GRID, columns),
+        )
+        expected = "raw_native.randomized_cumulative_incidence_ipcw"
+        direct_function = estimate_cumulative_incidence_ipcw
+        match = "estimate_cumulative_incidence_ipcw"
+    else:
+        direct_query = SurvivalOutcome("duration", "event", "treatment", TAU, randomized=True)
+        compiled_query = SurvivalOutcome(
+            "duration",
+            "event",
+            "treatment",
+            TAU,
+            randomized=True,
+            observation_assumption=IndependentGiven(()),
+            known_censoring=KnownCensoringSurvival(GRID, columns),
+        )
+        expected = "raw_native.randomized_survival_ipcw"
+        direct_function = estimate_survival_ipcw
+        match = "estimate_survival_ipcw"
+    with pytest.warns(AntecedentDeprecationWarning, match=match):
+        direct = direct_function(table, direct_query, times=GRID, censoring_survival=g)
+    measurement = _compiled_result(compiled_query, table).measurement
+    assert measurement.unit == f"capability:{expected}"
+    assert measurement.products
+    assert direct.direct_evidence.unit_id == expected
+    assert measurement.unit == f"capability:{direct.direct_evidence.unit_id}"

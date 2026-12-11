@@ -29,7 +29,7 @@ control in one, so `result.odds_ratio` is `2 / 1 = 2.0` (the closed form in
 | `counts` | how many sets were informative and how many carried no information (see [below](#strata-that-carry-no-information)) |
 | `set_types` | the sufficient statistic: one `(members, cases, exposed, exposed_cases, sets)` row per distinct set shape |
 | `claim` | `point_only` |
-| `interval`, `interval_level`, `interval_calibration` | present only when you pass `level=`; see [The Wald interval](#the-wald-interval) |
+| `interval`, `interval_level` | present only when you pass `level=`; see [The Wald interval](#the-wald-interval) |
 
 `result.export()` writes the point, the counts and `set_types`. Call
 `antecedent.matched.replay_matched_case_control(artifact)`. It rebuilds the sets from
@@ -111,8 +111,7 @@ takes neither. Each refusal carries the fields described in
 
 `level=` adds the Wald interval `beta_hat +- z / sqrt(I(beta_hat))` on the log scale,
 exponentiated for the odds ratio, with its calibration status. It rests on asymptotics: many
-informative sets, bounded set size, a fixed `beta` and independent sets. Its status
-(`result.interval_calibration`) is `not_measured` unless a coverage record measures the
-construction. The interval is reported either way. It is not part of the exported artifact.
+informative sets, bounded set size, a fixed `beta` and independent sets. Whether a measurement
+record covers it is read from `result.measurement`, which reads the unit the program runs under. The interval is reported either way. It is not part of the exported artifact.
 
 Implementation limits are listed in [supported input bounds](../supported-bounds.md).

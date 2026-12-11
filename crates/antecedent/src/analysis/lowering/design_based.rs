@@ -3162,6 +3162,90 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::SuppliedOmittedVariableBias,
+    states: "For a linear-adjustment coefficient computed outside the library (an estimate, its \
+        standard error and its residual degrees of freedom, a vector of such summaries, or \
+        posterior draws with the scale of their bias), how strong would an unmeasured confounder \
+        have to be, in partial R-squared with the treatment and with the outcome, to explain it \
+        away? Estimand: The partial R-squared of the treatment with the outcome, the robustness \
+        values RV_q and RV_q,alpha, the coefficient and the limit nearest zero adjusted at each \
+        probed confounder strength, and the coefficient adjusted for a confounder bounded by each \
+        supplied benchmark covariate, bound to the caller's target. Graph: None: the program \
+        reads no graph and no data. The caller supplies the summary; its estimation, adjustment \
+        set and the linearity of the outcome model are the caller's. Scope: The population the \
+        caller's summary is about; nothing is re-estimated. Cinelli and Hazlett (2020): a \
+        confounder explaining the shares R2_dz of the residual treatment variance and R2_yz of \
+        the residual outcome variance moves the coefficient toward zero by at most se sqrt(dof) \
+        sqrt(R2_yz R2_dz / (1 - R2_dz)); RV_q is the equal share at which the estimate falls by \
+        100 q percent and RV_q,alpha the equal share at which its 1 - alpha limit reaches that \
+        point. A benchmark bounds a confounder kd and ky times as strong as an observed \
+        covariate by its partial R-squared values. A vector is read at its weakest coordinate \
+        and a posterior draw by draw with the joint retention probability (repository-defined \
+        readings). An assumption range of the supplied summary: closed-form arithmetic on the \
+        supplied numbers. No interval, posterior or calibration is computed or claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SuppliedMediationSensitivity,
+    states: "For the regression summaries of a mediation analysis computed outside the library \
+        (the mediator-regression coefficient, the two residual standard deviations, their \
+        residual correlation and the total-effect coefficient of each outcome or horizon, their \
+        posterior draws, or the three path coefficients of each outcome with their standard \
+        errors and residual degrees of freedom), how large a mediator-outcome error correlation \
+        or how strong a confounder of a path, in partial R-squared, would explain the indirect or \
+        direct effect away? Estimand: The indirect or direct effect at each probed mediator-outcome \
+        error correlation and the correlation of smallest magnitude at which it reaches zero, or \
+        the share of a path coefficient left, and of its adjusted limit, at each probed \
+        confounder strength with the robustness values, read at the weakest coordinate and bound \
+        to the caller's target. Graph: None: the program reads no graph and no data. The caller \
+        supplies the summaries; their estimation, the adjustment set and the linearity of the \
+        mediator and outcome models are the caller's. Scope: The population the caller's \
+        summaries are about; nothing is re-estimated. Imai, Keele and Yamamoto (2010): the \
+        indirect effect is the mediator coefficient times the ratio of the total-effect to the \
+        mediator residual standard deviation times the residual correlation less the error \
+        correlation times sqrt((1 - residual correlation squared) / (1 - error correlation \
+        squared)). Cinelli and Hazlett (2020): a confounder explaining \
+        the shares R2_dz and R2_yz of the residual variance moves a path coefficient toward zero \
+        by at most se sqrt(dof) sqrt(R2_yz R2_dz / (1 - R2_dz)); the indirect effect is read as \
+        the product of its two paths, both confounded at the tested strength. A vector is read \
+        at its weakest coordinate and posterior draws draw by draw with the joint retention \
+        probability (repository-defined readings). An assumption range of the supplied summaries: \
+        closed-form arithmetic on the supplied numbers. No interval, posterior or calibration is \
+        computed or claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SuppliedPriorSensitivityTarget,
+    states: "How far does the posterior of a target vector move when the prior changes, for \
+        posterior draws of the target under a baseline prior and under alternative priors that a \
+        caller supplies? Estimand: The largest Mahalanobis shift of an alternative posterior \
+        mean from the baseline posterior mean under the baseline posterior covariance, in \
+        baseline posterior standard deviations, and whether it is within the tolerance the \
+        caller declared, bound to the caller's target. Graph: None: the program reads no graph \
+        and no data. The caller supplies the draws; the model, the priors and the sampler that \
+        produced them are the caller's. Scope: The posterior of the caller's target. A \
+        comparison with a declared bound: no reference law, error level or calibration is \
+        computed or claimed, and passing means only within the declared tolerance. Draw counts \
+        are the caller's: the baseline needs at least the target dimension plus two draws.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SuppliedPosteriorPredictiveTarget,
+    states: "Does the model reproduce the target it reports, for the observed target, posterior \
+        draws of the target and the target recomputed on data replicated from each draw, all \
+        supplied by a caller? Estimand: The share of posterior draws whose replicated target is \
+        at least as far from the draw as the observed target is, in the Mahalanobis discrepancy \
+        under the covariance of the replicated-minus-draw targets (Gelman, Meng and Stern 1996), \
+        and whether it reaches the diagnostic threshold alpha, bound to the caller's target. \
+        Graph: None: the program reads no graph and no data. The caller supplies the draws and \
+        the replicates; the model and the replication are the caller's. Scope: The posterior of \
+        the caller's target. The tail fraction is a finite-draw Monte Carlo estimate, not a \
+        calibrated frequentist p-value, and zero means no sampled draw exceeded the observed \
+        discrepancy; the threshold is a diagnostic convention. No interval or calibration is \
+        computed or claimed.",
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::MechanismDiscrepancyBayesian,
     states: "Can the posterior mean of a population's mechanism coefficients be consumed as a \
         point? Estimand: posterior mean of the mechanism coefficients. Graph: The same comparable \

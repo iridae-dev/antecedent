@@ -239,8 +239,11 @@ def test_retained_policy_value_honors_capacity_budget_and_availability():
     loaded = require_success(ant.load(bytes(result.export(artifact_id="retained-policy"))))
     assert loaded.answer.kind == "policy_value"
     assert loaded.answer.structured["policy_value"] == pytest.approx(5.875)
-    with pytest.raises(CausalUnsupportedError, match="bound to the prepared evaluation rows"):
-        ant.rebind(result.study, data={"y": outcome})
+    rebound = require_success(ant.estimate(ant.rebind(result.study, data={"y": outcome})))
+    assert rebound.policy_value.policy_value == pytest.approx(5.875)
+    with pytest.raises(CausalUnsupportedError, match="reconfigure") as short:
+        ant.rebind(result.study, data={"y": outcome[:6]})
+    assert short.value.reason_code == "invalid_argument"
 
     for constrained in (
         policy.BinaryPolicy([True] * 4 + [False] * 4, capacity=3),
@@ -557,8 +560,11 @@ def test_retained_multi_action_policy_matches_direct_native_value_and_artifact()
             evaluation_subject_ids=query.evaluation_subject_ids,
             baseline_groups=["x"],
         )
-    with pytest.raises(CausalUnsupportedError, match="bound to the prepared evaluation rows"):
-        ant.rebind(result.study, data={"y": outcomes})
+    rebound = require_success(ant.estimate(ant.rebind(result.study, data={"y": outcomes})))
+    assert rebound.answer.kind == "policy_value"
+    with pytest.raises(CausalUnsupportedError, match="reconfigure") as short:
+        ant.rebind(result.study, data={"y": outcomes[:-1]})
+    assert short.value.reason_code == "invalid_argument"
 
     with pytest.raises(CausalValueError, match="probability"):
         policy.MultiActionPolicyValue(

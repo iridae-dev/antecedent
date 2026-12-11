@@ -527,6 +527,7 @@ SNAPSHOT: dict[str, set[str]] = {
         "prepared",
     },
     "AnalysisResult": {
+        "noise_inference",
         "would_refuse",
         "statement_units",
         "measurement",
@@ -624,6 +625,7 @@ SNAPSHOT: dict[str, set[str]] = {
         "missing_data",
     },
     "PreparedAnalysis": {
+        "members",
         # The immutable prepared branch: compile once, then estimate, branch and inspect
         "assumption_obligations",
         "data_diagnostics",

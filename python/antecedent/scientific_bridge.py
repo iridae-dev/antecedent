@@ -115,6 +115,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._freeze import thaw
 from ._mean_binding import bind_mean_reading
 from ._refusal import StructuredRefusal, raise_refusal
@@ -2134,6 +2135,7 @@ class ChainStageParts:
     output_quantity: Any
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True, eq=False)
 class BridgedDistribution(ScientificResult):
     """A claim derived across a bridge from the aligned draws of a posterior or a predictive law.
@@ -2177,6 +2179,7 @@ class BridgedDistribution(ScientificResult):
     mapping_uncertainty: MappingUncertainty | None = None
     source_dependence: SourceDependence | None = None
     estimand_bridge: EstimandBridge | None = None
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @property
     def answer(self) -> Answer:
@@ -2391,6 +2394,7 @@ def _distribution(summary: Mapping[str, Any], handle: Any) -> BridgedDistributio
         identity=summary.get("identity"),
         _handle=handle,
         quantity=ScientificQuantity.from_wire(contract["target"]["quantity"]),
+        _measurement=summary.get("measurement"),
         **_extension(contract),
     )
 

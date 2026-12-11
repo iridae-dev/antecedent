@@ -4,7 +4,7 @@ The [2.4 to 3.0 guide](migration.md) still applies. These are the 3.1 calls. Eac
 
 ## Declare a slope the trial estimates
 
-`estimate_cuped_effect(outcomes, covariate, assignment, propensity)` still runs, warns, and does not go through the compiler. Declare the same covariate on the query. The compiled estimator is `randomized.estimated_cuped_ht_itt` (`Estimator.RANDOMIZED_ESTIMATED_CUPED_HT_ITT`). The result publishes the pooled slope as `adjustment_coefficient` and names the route in `uncertainty`.
+`estimate_cuped_effect(outcomes, covariate, assignment, propensity)` still runs, warns, and does not go through the compiler. Declare the same covariate on the query. The compiled estimator is `randomized.estimated_cuped_ht_itt` (`Estimator.RANDOMIZED_ESTIMATED_CUPED_HT_ITT`). The result publishes the pooled slope as `adjustment_coefficient` and names the route in `uncertainty`. `estimate_ancova_effect` is the same query with `ancova_covariates=(...)`; the coefficient on each covariate is `effect.adjustment_coefficients`, `(name, coefficient)` pairs in declaration order, equal to the direct call's.
 
 Nuisance models you supply are a different declaration: [Use your own outcome and treatment models](tutorials/external-learners.md). `analyze_trial_aipw` and `analyze_joint_cells` are the compiled forms of those learner routes.
 
@@ -242,4 +242,135 @@ outcome.measurement                                  # what the unit's records s
 outcome.measurement.reason                           # why nothing is measured, when nothing is
 ```
 
-`result.calibration` and `RepeatedMeasuresPosterior.calibration` and `JointDistributionArtifact.calibration` warn and point to `measurement`. `result.inspect().calibration` also warns when user code reads it and names `result.measurement`; rendering the inspection and `to_dict()` are unchanged and do not warn. In Rust, call `StudyResult::citations()` and `StudyResult::measurement()`; each family result that had a `calibration()` has a `measurement()`.
+`result.calibration` and `RepeatedMeasuresPosterior.calibration` and `JointDistributionArtifact.calibration` warn and point to `measurement`. The `calibration` fields of the family results that carry a `measurement` warn the same way when user code reads them (`ComposedInterval`, `JointResponseLaw`, `EffectConstancyResult`, `TrialConfidenceSet`, `SplitReceipt.whole_method_calibration`, `AnalysisBinding.whole_method_calibration`, and the candidate and learner results of the transport routes, which now also have `measurement`); the stored value, construction, `repr`, `==`, `to_dict()`, `dataclasses.asdict`, pickling and `match` patterns are unchanged and do not warn. The `calibration` of `TemporalDesignEstimate`, `AssociationEstimate` and `AssociationPrediction` points to the `measurement` of the result that carries them. The same holds for `QuasiRolloutEstimate`, `IvBoundsEstimate`, `PeriodHistoryMatchEstimate.calibration_measured` and `SequentialContrastEstimate.calibration_measured`. `ConsumedRanking`, `StudyRanking`, `PlanningResult`, `IntegratedScheduleDecision`, `TargetRefutation` and the predictive-assessment `Diagnostics`, `DistributionDrift`, `ScoreDifference` and `ScoreInterval` (including `calibration_sha`) have their own `measurement`, and their `calibration` warns toward it. `MatchedCaseControlResult.interval_calibration`, `MeasuredCrossWorldInterval`, `DiscretizedContrast`, `CrossFittedPolicyValueCandidate`, `PremiseAssessment`, `BridgeTransportDecision`, `CyclicDecisionResult`, `TransportDecisionResult`, `TemporalPathResult`, `SamplingAssumptionUnion`, `BridgedDistribution` and `RefusalReport` carry a `measurement` that names the unit their route runs under (none for a result replayed from an artifact), and their `calibration` warns toward it. `RepeatedMeasuresReport` and `RepeatedMeasuresPosterior` answer the unit of the repeated-measures procedure. A `calibration` a caller declares (a node's declared guarantee, an interface contract label) is an input, not a status, and is not deprecated. `result.inspect().calibration` also warns when user code reads it and names `result.measurement`; rendering the inspection and `to_dict()` are unchanged and do not warn. In Rust, call `StudyResult::citations()` and `StudyResult::measurement()`; each family result that had a `calibration()` has a `measurement()`.
+
+## Evaluate a treatment regime through a `LongitudinalRegime`
+
+`regimes.evaluate_regime_value`, `regimes.evaluate_sequential_gformula` and `regimes.evaluate_sequential_doubly_robust` warn. Their replacement is a `LongitudinalRegime` query run through `analyze`. The result's `longitudinal_regime` carries the same value, probability minima, `subject_count`, `fold_ownership` and `crossfit_status` as the deprecated result. `fold_ownership` is `None` when the query declared no `fold_ids`.
+
+A `regime=` callback becomes `LongitudinalRegime.from_dynamic_rule(...)`. It calls `rule(t, past_actions, covariates_through_t)` once per subject and period, with the old callback's arguments, and freezes the resulting action matrix. `covariate_history` becomes `predecision_covariates` and may be omitted for a rule that reads only the period and past actions. Because the rule is caller code that artifacts cannot replay, the query asks for `rule_id`, `rule_version` and `rule_provenance`. The rule is not called for periods after a declared dropout.
+
+```python
+# before
+direct = regimes.evaluate_sequential_doubly_robust(
+    outcomes, observed[:, -1], observed, treated, treat_when_low, q, propensity,
+    subject_ids=ids, fold_ids=folds, prediction_fold_ids=folds, covariate_history=scores,
+)
+
+# after
+query = LongitudinalRegime.from_dynamic_rule(
+    outcome="y", treatment_history=treated, rule=treat_when_low, predecision_covariates=scores,
+    rule_id="treat_when_low", rule_version="1", rule_provenance="example script",
+    treatment_probabilities=propensity, subject_ids=ids, method="sequential_dr",
+    q_predictions=q, observation_history=observed, fold_ids=folds,
+    prediction_fold_ids=folds, excluded_fold_predictions=True,
+)
+result = require_success(ant.analyze({"y": outcomes}, query=query)).longitudinal_regime
+```
+
+The deprecated doubly robust call accepted `prediction_fold_ids` and recorded that they matched `fold_ids`. The query also needs `excluded_fold_predictions=True`. That flag is your attestation that each Q prediction came from a model trained without that subject's fold. Antecedent cannot verify it from the predictions. The augmentation is only valid for held-out predictions. The declaration is part of the query's identity, and it chooses the excluded-fold interval policy. Passing equal fold IDs alone does not declare it, so a query that omits the flag is refused with a message saying so.
+
+## Estimate IPCW survival through `known_censoring`
+
+`survival.estimate_survival_ipcw` and `survival.estimate_cumulative_incidence_ipcw` warn. Their replacement is a `SurvivalOutcome` or `CompetingRisksOutcome` run through `analyze`, with the censoring survival matrix given directly as `KnownCensoringSurvival.from_matrix(times, matrix)`. You build no data columns. The result's `survival` carries `minimum_censoring_survival`, `minimum_event_risk_set_control` and `minimum_event_risk_set_treated`, equal to the deprecated result's fields on the same inputs. A value below the positivity floor refuses as `positivity_violated`; a row that does not start at one or increases refuses as `invalid_argument`. The matrix is a row-aligned declaration on the query: `rebind` reuses it for a table with the same number of rows and refuses another row count as `invalid_argument`; replace it with `reconfigure(study, query=...)`, or use named columns to read the probabilities from the rebound table.
+
+The same rule holds for every query family: `rebind(study, data=...)` and `estimate(study, data=...)` keep every declaration, including the query. Row-aligned arrays held on the query (a policy value's assignment, recommendations, nuisance predictions and subject ids, a longitudinal regime's histories, sequential-contrast folds, a design's realized assignment) are reused when the new table has the same number of rows. A table with another row count refuses with `invalid_argument`, naming the declaration, its length and the table's rows; prepare a new study, or replace the declaration on the same rows with `reconfigure(study, query=...)`. A held-out `PolicyValue` study no longer refuses a rebind on the same rows.
+
+```python
+# before
+direct = survival.estimate_survival_ipcw(data, query, times=times, censoring_survival=g)
+
+# after
+query = SurvivalOutcome(
+    "duration", "event", "treated", tau, randomized=True,
+    observation_assumption=IndependentGiven(()),
+    known_censoring=KnownCensoringSurvival.from_matrix(times, g),
+)
+estimate = ant.analyze(data, query=query).value.survival
+```
+
+## Bound a confounder from a study, or from summary numbers
+
+`validation.omitted_variable_bias`, `omitted_variable_bias_vector` and `omitted_variable_bias_posterior` warn. For a study the library estimated, `validation.sensitivity_range(study, "omitted_variable_bias")` fits the adjustment and benchmarks itself. It takes the prepared study, the outcome of `estimate` or the result that outcome holds; a result knows its study. For a coefficient, standard error and residual degrees of freedom computed elsewhere, the replacement is `validation.supplied_omitted_variable_bias`, with `supplied_omitted_variable_bias_vector` for one summary per label and `supplied_omitted_variable_bias_posterior` for coefficient draws with their bias scale. They take the arguments of the deprecated functions and return the same numbers, with the identity of the compiled program under `summary["program"]`. A non-positive standard error is refused as before. `evalue`, `evalue_vector` and `evalue_posterior` have the same two replacements, `sensitivity_range` and `supplied_evalue`, `supplied_evalue_vector` and `supplied_evalue_posterior`.
+
+```python
+# before
+direct = validation.omitted_variable_bias(0.8, 0.2, 120.0, benchmarks=[("age", 0.05, 0.1)])
+
+# after
+supplied = validation.supplied_omitted_variable_bias(0.8, 0.2, 120.0, benchmarks=[("age", 0.05, 0.1)])
+```
+
+## Read mediation summaries and posterior draws computed elsewhere
+
+`validation.mediation_sensitivity_posterior` warns. For draws of the regression summaries computed outside the library, the replacement is `validation.supplied_mediation_sensitivity_posterior`; for a mediation study the library estimated, it is `validation.sensitivity_range(study, "mediation_posterior")`. `validation.mediation_sensitivity_vector` and `mediation_path_sensitivity` fit raw columns and warn toward `validation.sensitivity_vector_range` over one `ant.MediationEffect` study per outcome; for the regression summaries or the three path coefficients of each outcome computed outside the library, the replacements are `validation.supplied_mediation_sensitivity_vector` and `validation.supplied_mediation_sensitivity_paths`. They take the summaries of the deprecated functions and return the same numbers and ranges, with the identity of the compiled program under `summary["program"]`. `validation.prior_sensitivity_target` and `posterior_predictive_target` warn toward `refute_target` on a Bayesian study; for draws and replicated targets computed outside the library, the replacements are `validation.supplied_prior_sensitivity_target` and `validation.supplied_posterior_predictive_target`, which return the same `TargetCheck` with `program` set to the identity of the compiled program.
+
+```python
+# before
+direct = validation.prior_sensitivity_target(labels, baseline, alternatives)
+
+# after
+check = validation.supplied_prior_sensitivity_target(labels, baseline, alternatives)
+```
+
+`AssumptionRange.calibration` warns toward `AssumptionRange.measurement`, which reports what the measurement records say about the unit the range was computed under; a range of a deprecated direct function reports that it ran under none. `SensitivityResult.measurement` and `TargetCheck.measurement` read the same.
+
+## Name the mechanism-discrepancy protocol `protocol`
+
+In `antecedent.mechanism_discrepancy` the measurement protocol (node, node unit, parents, protocol id) is now `MeasurementProtocol`, and the argument and field that hold it are `protocol`. `result.measurement` now means what it means on every result: what the measurement records say about the products of the unit the diagnostic runs under (`propagation_chain.mechanism_discrepancy_diagnostic`). That is a change of meaning, not only of name: code that read `result.measurement.node` or `result.measurement.parents` must read `result.protocol`.
+
+`mechanism_discrepancy.Measurement` still resolves to `MeasurementProtocol` and warns. The keyword `measurement=` of `diagnose_mechanism_discrepancy`, `Sample`, `Sample.from_rows` and `Sample.from_summary` still works for `protocol=` and warns; passing both refuses. `result.calibration` warns and points to `result.measurement`. In Rust, `MechanismDiscrepancyArtifact::measurement()` replaces `mechanism_discrepancy_calibration()`, and `MechanismDiscrepancyReportWire::protocol` holds what its `measurement` field held.
+
+```python
+# before
+declared = md.Measurement("V", "mg", parents=[("x", "cm")], protocol_id="protocol-1")
+result = md.diagnose_mechanism_discrepancy(source=source, target=target, measurement=declared)
+result.measurement.node        # "V": the protocol
+result.calibration             # "not_measured"
+
+# after
+declared = md.MeasurementProtocol("V", "mg", parents=[("x", "cm")], protocol_id="protocol-1")
+result = md.diagnose_mechanism_discrepancy(source=source, target=target, protocol=declared)
+result.protocol.node           # "V": the protocol
+result.measurement             # what the unit's records say about each product
+```
+
+## Answer a saturation design's three effects and a categorical difference in differences from one study
+
+`interference.estimate_saturation_effects` and `quasi.estimate_categorical_did` return several contrasts from one call, and they warn. Each has a replacement that prepares one study over all of its contrasts, so the combined result keeps the lifecycle of any other query: `prepare`, `estimate`, `rebind`, `reconfigure` and `export`.
+
+For a saturation design, make `SaturationContrasts` the `functional` of the `InterferenceQuery`. `analyze` returns a `SaturationEffectsResult`: `direct`, `spillover` and `total` are the compiled results of each effect, and `effect(name)` gives one as the `SaturationEffectEstimate` the deprecated function returned. The numbers are the deprecated function's, field by field, because both run the same exact kernel on the same unit table. `analyze` adds what a compiled result carries (exposure probabilities, a pointwise interval when its support gate passes, and the measurement and citations of each effect). The effects share no fit and no covariance is reported, as before.
+
+```python
+# before
+effects = interference.estimate_saturation_effects(
+    data, assignment=assignment, edges=edges, design=design, partial_interference=partial,
+    exposure=interference.NeighborFraction(), outcome="y",
+    reference_neighbor_exposure=0.5, low_neighbor_exposure=0.0, high_neighbor_exposure=1.0,
+)
+effects.total.hajek
+
+# after
+query = ant.InterferenceQuery(
+    design, interference.NeighborFraction(),
+    interference.SaturationContrasts("y", 0.5, 0.0, 1.0),
+    network=edges, realized_assignment=assignment, partial_interference=partial,
+)
+effects = require_success(ant.analyze(data, graph=[], query=query))
+effects.effect("total").hajek
+```
+
+For a categorical treatment, wrap the `DifferenceInDifferences`, `PanelDifferenceInDifferences` or `AugmentedPanelDiD` query in `quasi.CategoricalDifferenceInDifferences`, with the `reference` level, optionally the `levels` to contrast (every other observed level by default) and, for the augmented panel, the per-level `nuisance` columns. `analyze` returns a `CategoricalDidResult` with the `reference`, `design`, `assumptions`, the `contrasts` as the deprecated result held them and `contrast(level)`. Each contrast is fitted on the rows of its level and the reference by the compiled panel contrast, so the estimates, standard errors and subject counts equal the deprecated function's. The 2x2 form runs as a repeated cross-section, one sampled subject per row: its estimates and counts are unchanged and it now also reports the cluster-robust standard error that the point-only direct path left empty. The contrasts are not a joint model and no covariance between them is reported. A `rebind` keeps the prepared reference and levels; a level the new rows add is refused.
+
+```python
+# before
+fit = quasi.estimate_categorical_did(data, design, reference="a", nuisance=columns)
+fit.contrast("b").estimate
+
+# after
+query = quasi.CategoricalDifferenceInDifferences(design, reference="a", nuisance=columns)
+fit = require_success(ant.analyze(data, query=query))
+fit.contrast("b").estimate
+```
+
+In both, `ant.prepare` returns a study whose `members` are the compiled studies of each contrast (`study.members["total"]`), so a coordinate can be inspected, refuted or exported on its own, and `result.export()` returns one result artifact per contrast.

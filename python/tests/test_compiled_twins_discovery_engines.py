@@ -163,7 +163,8 @@ def test_the_confidence_set_and_its_replay_warn_and_equal_the_compiled_set(disco
     )
     assert compiled == direct
     assert (compiled.lower, compiled.upper) == (direct.lower, direct.upper)
-    assert compiled.calibration == direct.calibration == "not_bound_to_this_execution"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert compiled.calibration == direct.calibration == "not_bound_to_this_execution"
     receipt = bytes(direct.export())
     with pytest.warns(AntecedentDeprecationWarning, match="confidence_set_against"):
         direct_replay = tc.verify_trial_compatible_transport_confidence_set_against(

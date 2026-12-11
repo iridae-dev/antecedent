@@ -167,7 +167,7 @@ for the experiment plan. In Rust, call `PlanningResult::sampling_candidate`. Cal
 
 A plan is a point statement under its declared assumptions, not a coverage claim. The reference laws are exact for the stated models up to quadrature and series tolerances. The noncentral t calculation uses Lenth's algorithm, switching to the Johnson–Welch normal form above noncentrality 37.5.
 
-A binary-outcome Wald test, HC0 ANCOVA variance and sandwich over few sequences are normal or large-sample approximations. Simulation shows their finite-sample error under the simulated design. `plan.calibration` reports the procedures' calibration status.
+A binary-outcome Wald test, HC0 ANCOVA variance and sandwich over few sequences are normal or large-sample approximations. Simulation shows their finite-sample error under the simulated design. `plan.measurement` reports what the measurement records say about the planning procedures.
 
 ## Related
 

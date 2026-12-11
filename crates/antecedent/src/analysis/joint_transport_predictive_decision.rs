@@ -134,6 +134,17 @@ pub struct JointTransportPredictiveDecisionResult {
     pub calibration: &'static str,
 }
 
+impl JointTransportPredictiveDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `structural.joint_transport_predictive_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_JOINT_TRANSPORT_PREDICTIVE_DECISION,
+        )
+    }
+}
+
 /// Prospective coverage input for a fresh treated target outcome. It is not
 /// an earned interval or a reliability claim for the action choice.
 #[derive(Clone, Debug)]

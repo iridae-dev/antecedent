@@ -1216,6 +1216,11 @@ class AnalysisResult(ResultModel, ResultAPI):
     #: ``also_outcomes`` or a joint baseline; the first is the one ``unit_effects`` and
     #: the other per-unit fields above publish. ``None`` for a single-outcome query.
     counterfactual_contrasts: tuple[CounterfactualContrastView, ...] | None = None
+    #: How a ``Counterfactual`` obtained its noise: ``"Invertible"`` (exact inversion of the
+    #: fitted mechanisms), ``"PosteriorNoise"`` (posterior draws for a categorical node, under
+    #: its rank-preservation assumption) or ``"AssumedNoise"`` (independent assumed draws).
+    #: ``None`` for every other query.
+    noise_inference: str | None = None
     assumptions: Sequence[str] | None = None
     support: Sequence[str] | None = None
     reasoning: ReasoningSlots | None = None

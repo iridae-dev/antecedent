@@ -323,6 +323,14 @@ pub(crate) const DESIGN_BASED_SOFT_EXPOSURE_DRAWS: UnitId =
     UnitId::new("design_based.soft_exposure_draws");
 pub(crate) const DESIGN_BASED_SPLIT_EFFECT_ESTIMATE: UnitId =
     UnitId::new("design_based.split_effect_estimate");
+pub(crate) const DESIGN_BASED_SUPPLIED_MEDIATION_SENSITIVITY: UnitId =
+    UnitId::new("design_based.supplied_mediation_sensitivity");
+pub(crate) const DESIGN_BASED_SUPPLIED_OMITTED_VARIABLE_BIAS: UnitId =
+    UnitId::new("design_based.supplied_omitted_variable_bias");
+pub(crate) const DESIGN_BASED_SUPPLIED_POSTERIOR_PREDICTIVE_TARGET: UnitId =
+    UnitId::new("design_based.supplied_posterior_predictive_target");
+pub(crate) const DESIGN_BASED_SUPPLIED_PRIOR_SENSITIVITY_TARGET: UnitId =
+    UnitId::new("design_based.supplied_prior_sensitivity_target");
 pub(crate) const DESIGN_BASED_SWITCHBACK_EVIDENCE: UnitId =
     UnitId::new("design_based.switchback_evidence");
 pub(crate) const DESIGN_BASED_TARGET_REFUTATION: UnitId =

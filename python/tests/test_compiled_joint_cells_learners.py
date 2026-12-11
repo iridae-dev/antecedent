@@ -18,6 +18,7 @@ import re
 import antecedent as ac
 import pytest
 from antecedent import _reason_details as reason_details
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalUnsupportedError
 from antecedent.external_learners import declare_portable_route
 from antecedent.transport import advanced
@@ -41,7 +42,8 @@ def test_caller_learners_recover_the_known_cell_means():
     assert result.route == "JointCellsLearnerFit"
     assert re.fullmatch(r"[0-9a-f]{64}", result.program_identity)
     assert result.claim == "point_only"
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
     assert result.external_nuisances_unverified is True
     assert result.treatments == ("t0", "t1")
     assert len(result.supported) == 4

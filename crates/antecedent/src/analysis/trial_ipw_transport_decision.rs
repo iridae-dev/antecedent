@@ -131,6 +131,17 @@ pub struct TrialIpwTransportDecisionResult {
     pub calibration: &'static str,
 }
 
+impl TrialIpwTransportDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `structural.trial_ipw_transport_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_TRIAL_IPW_TRANSPORT_DECISION,
+        )
+    }
+}
+
 /// Source-only candidate for prospective effect-interval coverage and
 /// action-choice reliability studies. Neither coordinate is an earned record.
 pub struct TrialIpwCalibrationCandidate {

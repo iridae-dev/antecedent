@@ -11,6 +11,7 @@ from dataclasses import FrozenInstanceError, replace
 
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from antecedent.graph import Admg
 from antecedent.transport._advanced_producers import (
@@ -95,7 +96,8 @@ def test_nested_bayesian_candidate_cannot_be_constructed_or_mutated():
 
 def test_nested_bayesian_original_posterior_matches_the_conjugate_reference():
     result = produce()
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
     assert result.inference == "posterior_candidate_withheld_calibration_not_measured"
     assert result.identification == "nonparametrically_identified"
     assert result.coordinate_order[:11] == result.prior.coordinates

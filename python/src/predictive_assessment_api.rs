@@ -447,6 +447,7 @@ fn drift_json(drift: &antecedent::analysis::predictive_assessment::DistributionD
     json!({
         "label": drift.label,
         "calibration": drift.calibration,
+        "measurement": crate::measurement_api::measurement_value(&drift.measurement()),
         "route": drift.route,
         "reference_cases": drift.reference_cases,
         "comparison_cases": drift.comparison_cases,
@@ -478,6 +479,7 @@ fn report_json(report: &PredictiveAssessmentReport) -> Json {
                 "diagnostics": {
                     "label": d.label,
                     "calibration": d.calibration,
+                    "measurement": crate::measurement_api::measurement_value(&d.measurement()),
                     "pit": d.pit.as_ref().map(|pit| json!({
                         "bins": pit.bins,
                         "counts": pit.counts,
@@ -522,6 +524,7 @@ fn report_json(report: &PredictiveAssessmentReport) -> Json {
                 "fit_overlap": d.fit_overlap,
                 "label": d.label,
                 "calibration": d.calibration,
+                "measurement": crate::measurement_api::measurement_value(&d.measurement()),
                 "interval": d.interval,
             })
         })
@@ -619,6 +622,9 @@ impl PredictiveAssessmentHandle {
                             "coverage_record": interval.coverage_record,
                             "calibration": interval.calibration.status.as_str(),
                             "calibration_sha": interval.calibration_sha,
+                            "measurement": crate::measurement_api::measurement_value(
+                                &interval.measurement()
+                            ),
                             "assumptions": interval.assumptions,
                         })
                         .to_string(),

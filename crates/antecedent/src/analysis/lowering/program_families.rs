@@ -1104,6 +1104,14 @@ macro_rules! program_families {
             PriorPredictiveCheck => DesignBased;
             /// The posterior predictive check of a Bayesian g-computation: replicated outcomes drawn at the posterior against the observed outcome.
             PosteriorPredictiveCheck => DesignBased;
+            /// Partial-R² omitted-variable-bias ranges of a regression summary, a vector of summaries or posterior draws a caller supplies.
+            SuppliedOmittedVariableBias => DesignBased;
+            /// Mediator-outcome correlation and partial-R² ranges of mediation summaries, a vector of mediation components or mediation path summaries, or posterior draws of mediation summaries a caller supplies.
+            SuppliedMediationSensitivity => DesignBased;
+            /// The prior sensitivity check of the posterior of a target vector, from baseline and alternative-prior draws a caller supplies.
+            SuppliedPriorSensitivityTarget => DesignBased;
+            /// The posterior-predictive check of a target vector, from the observed target, posterior draws and replicated targets a caller supplies.
+            SuppliedPosteriorPredictiveTarget => DesignBased;
         }
     };
 }

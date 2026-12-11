@@ -54,6 +54,7 @@ from typing import Any, Literal, TypeVar, cast
 
 from . import _native, _retained
 from ._artifact_protocol import ArtifactExpectation, ExportedArtifact, container_bytes
+from ._deprecation import fields_deprecated
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._unit_support import read_unit_support
@@ -196,6 +197,7 @@ class BridgeDiscrepancy:
     upper: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True)
 class PremiseAssessment(ScientificResult):
     """Both fitted trial relations and the equivalence screen of their difference.
@@ -212,6 +214,7 @@ class PremiseAssessment(ScientificResult):
     equivalence_screen_passed: bool
     calibration: str
     _handle: Any = field(default=None, repr=False, compare=False)
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     def export(self) -> ExportedArtifact[PremiseAssessment]:
         """Recompute, then seal the validation evidence as a portable artifact.
@@ -268,6 +271,7 @@ def _assessment(wire: Mapping[str, Any], run: _Run | None = None) -> PremiseAsse
         equivalence_screen_passed=bool(wire["equivalence_screen_passed"]),
         calibration=wire["calibration"],
         _handle=run,
+        _measurement=wire.get("measurement"),
     )
 
 
@@ -613,6 +617,7 @@ def _law(wire: Mapping[str, Any]) -> TransportedBridgeLaw:
     )
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True, eq=False)
 class BridgeTransportDecision(ScientificResult):
     """An executed or consumed bridge transport decision.
@@ -634,6 +639,7 @@ class BridgeTransportDecision(ScientificResult):
     robust: DiscrepancyRobustDecision | None
     target_posterior_decision: PredictiveDecision | None
     _handle: Any = field(default=None, repr=False, compare=False)
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @property
     def decision(self) -> PredictiveDecision:
@@ -708,6 +714,7 @@ def _decision_result(wire: Mapping[str, Any], run: _Run) -> BridgeTransportDecis
         robust=None if robust is None else _robust(robust),
         target_posterior_decision=None if posterior is None else _decision(posterior),
         _handle=run,
+        _measurement=wire.get("measurement"),
     )
 
 

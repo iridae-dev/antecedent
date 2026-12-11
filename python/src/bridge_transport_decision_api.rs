@@ -313,7 +313,17 @@ macro_rules! fit_json {
     }};
 }
 
-fn assessment_json(result: &BridgeTransportPremiseAssessmentResult) -> Json {
+/// The measurement of a result: the unit it ran under when it was executed live, none for a
+/// result consumed from an artifact.
+fn live_measurement(measurement: antecedent::Measurement, live: bool) -> Json {
+    crate::measurement_api::measurement_value(&if live {
+        measurement
+    } else {
+        antecedent::Measurement::without_unit()
+    })
+}
+
+fn assessment_json(result: &BridgeTransportPremiseAssessmentResult, live: bool) -> Json {
     json!({
         "program_identity": result.lowered_program_identity.to_hex(),
         "source_fit": fit_json!(result.source_fit),
@@ -327,6 +337,7 @@ fn assessment_json(result: &BridgeTransportPremiseAssessmentResult) -> Json {
         })).collect::<Vec<_>>(),
         "equivalence_screen_passed": result.equivalence_screen_passed,
         "calibration": result.calibration,
+        "measurement": live_measurement(result.measurement(), live),
     })
 }
 
@@ -584,7 +595,7 @@ impl BridgePremiseAssessmentHandle {
 impl BridgePremiseAssessmentResultHandle {
     /// The fits, the grid, the screen and the calibration status, as JSON.
     fn summary_json(&self) -> String {
-        assessment_json(&self.result).to_string()
+        assessment_json(&self.result, true).to_string()
     }
 
     /// Recompute, then seal the validation evidence: the artifact bytes, or the refusal.
@@ -643,7 +654,7 @@ fn bridge_premise_assessment_consume(
         Ok(consume_bridge_transport_premise_assessment(artifact, expected, &ctx)
             .map_err(assessment_failure))
     })?;
-    settle(outcome.map(|result| assessment_json(&result).to_string()), &ctx)
+    settle(outcome.map(|result| assessment_json(&result, false).to_string()), &ctx)
 }
 
 // ---------------------------------------------------------------------------
@@ -804,7 +815,16 @@ impl RouteResult {
         }
     }
 
-    fn summary(&self) -> Json {
+    fn measurement(&self) -> antecedent::Measurement {
+        match self {
+            Self::Conditional(result) => result.measurement(),
+            Self::Assessed(result) => result.measurement(),
+            Self::Robust(result) => result.measurement(),
+            Self::TargetPosterior(result) => result.measurement(),
+        }
+    }
+
+    fn summary(&self, live: bool) -> Json {
         let bridge = self.bridge();
         let robust = match self {
             Self::Robust(result) => Some(robust_json(&result.robust)),
@@ -818,10 +838,11 @@ impl RouteResult {
             "variant": self.variant(),
             "program_identity": self.identity().to_hex(),
             "calibration": self.calibration(),
+            "measurement": live_measurement(self.measurement(), live),
             "bridge": bridge_json(&bridge.bridge),
             "bridge_program_identity": bridge.lowered_program_identity.to_hex(),
             "conditional_decision": chain_decision_json(&bridge.decision),
-            "assessment": self.assessment().map(assessment_json),
+            "assessment": self.assessment().map(|assessment| assessment_json(assessment, live)),
             "robust": robust,
             "target_posterior_decision": posterior,
         })
@@ -890,7 +911,7 @@ impl BridgeTransportDecisionHandle {
 impl BridgeTransportDecisionResultHandle {
     /// The variant, identities, bridged law, decisions, assessment and robust bounds, as JSON.
     fn summary_json(&self) -> String {
-        self.result.summary().to_string()
+        self.result.summary(self.plan.is_some()).to_string()
     }
 
     /// The bridged draw table under the declared premise, aligned with the source table.

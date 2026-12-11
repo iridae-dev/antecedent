@@ -13,6 +13,7 @@ from __future__ import annotations
 import antecedent as ant
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.descriptive import Association, AssociationEstimate
 from antecedent.errors import CausalError, CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
@@ -75,7 +76,8 @@ def test_the_compiled_study_reports_the_least_squares_line_and_is_noncausal() ->
     assert 1.0101 < ratio < 1.6237  # t(0.975, 120) / z and t(0.975, 3) / z
     assert section.terms[1].standard_error_method == "sandwich_leverage_student"
     # 120 rows, one numeric predictor: the slope's standard error meets its graphless row.
-    assert section.supported is True and section.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert section.supported is True and section.calibration == "not_measured"
     assert section.ranks_actions is False and section.is_intervention_effect is False
     assert section.refused_after is None
     assert any(premise.startswith("descriptive_only") for premise in section.assumptions)

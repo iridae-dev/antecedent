@@ -180,6 +180,7 @@ fn consumed_json(done: &antecedent::analysis::design_ranking::ConsumedDesignRank
         "identity": done.identity,
         "ranking_identity": ranking.identity(),
         "calibration": done.calibration,
+        "measurement": crate::measurement_api::measurement_value(&done.measurement()),
         "basis": ranking.basis.as_str(),
         "decision_contract_identity": ranking.decision_contract_identity,
         "decision_state": done.decision_state,

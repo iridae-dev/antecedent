@@ -319,25 +319,28 @@ mechanism is shared.
 ```python
 from antecedent import mechanism_discrepancy as md
 
-measurement = md.Measurement("V", "mg", parents=[("x", "cm")], protocol_id="protocol-1")
+protocol = md.MeasurementProtocol("V", "mg", parents=[("x", "cm")], protocol_id="protocol-1")
 source = md.Sample("source", outcome=[1.0, 3.0, 2.0, 4.0], parents={"x": [0.0, 1.0, 2.0, 3.0]})
 target = md.Sample.from_rows(
     "target",
     [(1.5, {"x": 0.0}), (4.0, {"x": 1.0}), (3.5, {"x": 2.0}), (6.0, {"x": 3.0})],
 )
 result = md.diagnose_mechanism_discrepancy(
-    source=source, target=target, measurement=measurement, compare_intercept=True
+    source=source, target=target, protocol=protocol, compare_intercept=True
 )
 result.statistic, result.degrees_of_freedom, result.p_value
 result.conclusion                       # "not_rejected" | "rejected"
 result.non_rejection_certifies_invariance   # always False
 result.coefficients                     # per-coefficient breakdown, Holm-adjusted
+result.protocol                         # the measurement protocol both populations declared
+result.measurement                      # what the measurement records say about the diagnostic
 print(result.explain())
 ```
 
 `Sample` takes columns (`outcome=`, `parents=`), `Sample.from_rows` takes
 `(outcome, {parent: value})` records, and `Sample.from_summary` takes sufficient
-statistics instead of rows. The statistic is `W = d' (V_s + V_t)^-1 d` over the
+statistics instead of rows. `protocol=` is the `MeasurementProtocol` both populations
+share; a `Sample(protocol=...)` overrides it for one population. The statistic is `W = d' (V_s + V_t)^-1 d` over the
 compared coefficients, chi-square with `df` equal to their number.
 
 Read it as a diagnostic, not a certificate:
@@ -351,7 +354,7 @@ Read it as a diagnostic, not a certificate:
   leaves it open and says nothing about selection nodes on other variables.
 - It is a linear-Gaussian-mean diagnostic: a shift in a nonlinear or higher-moment
   feature may go undetected. Type I error and power are **not_measured**
-  (`calibration == "not_measured"`, `inference_claim ==
+  (`result.measurement` states what the records say, `inference_claim ==
   "asymptotic_wald_calibration_not_measured"`).
 - The test is valid only for **independent** samples. Shared units
   (`dependence="shared_units"` or a common `unit_ids` entry) or an unknown

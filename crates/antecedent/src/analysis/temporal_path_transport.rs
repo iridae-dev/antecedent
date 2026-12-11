@@ -127,6 +127,17 @@ pub struct TemporalPathTransportResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+impl TemporalPathTransportResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `temporal.temporal_path_transport`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::TEMPORAL_TEMPORAL_PATH_TRANSPORT,
+        )
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct InnerIdentityWire {
@@ -752,6 +763,17 @@ pub struct SampledTemporalPathTransportResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+impl SampledTemporalPathTransportResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `temporal.sampled_temporal_path_transport`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::TEMPORAL_SAMPLED_TEMPORAL_PATH_TRANSPORT,
+        )
+    }
+}
+
 /// Unmeasured whole-path interval candidate and its exact method coordinate.
 /// A prospective grid may measure coverage; this carries no earned record.
 pub struct SampledTemporalPathCalibrationCandidate {
@@ -1302,6 +1324,17 @@ pub struct ContinuousChainTransportResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+impl ContinuousChainTransportResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `temporal.continuous_chain_transport`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::TEMPORAL_CONTINUOUS_CHAIN_TRANSPORT,
+        )
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ContinuousChainTransportWire {
@@ -1849,6 +1882,24 @@ impl CompiledContinuousChainTransport {
 
 #[cfg(test)]
 mod continuous_chain_tests {
+    /// Each path result names the unit of the program cell that produces it.
+    #[test]
+    fn each_path_result_names_the_unit_of_its_program_cell() {
+        use crate::analysis::supplied_terminal::family_unit;
+        use crate::planner::lowered::ProgramCell;
+        use crate::support::units_generated as units;
+        for (cell, unit) in [
+            (ProgramCell::TemporalPathTransport, units::TEMPORAL_TEMPORAL_PATH_TRANSPORT),
+            (
+                ProgramCell::SampledTemporalPathTransport,
+                units::TEMPORAL_SAMPLED_TEMPORAL_PATH_TRANSPORT,
+            ),
+            (ProgramCell::ContinuousChainTransport, units::TEMPORAL_CONTINUOUS_CHAIN_TRANSPORT),
+        ] {
+            assert_eq!(family_unit(cell).as_str(), unit.as_str());
+        }
+    }
+
     use super::*;
 
     #[cfg(feature = "evidence-trace")]

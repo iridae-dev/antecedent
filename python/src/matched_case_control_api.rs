@@ -29,13 +29,15 @@ fn program_err(error: DescriptiveProgramError) -> PyErr {
 type MatchedInterval = (f64, f64, String);
 
 /// The matched odds ratio as returned to Python.
-type MatchedOddsRatio = (f64, f64, usize, usize, usize, usize, usize, Option<MatchedInterval>);
+type MatchedOddsRatio =
+    (f64, f64, usize, usize, usize, usize, usize, Option<MatchedInterval>, String);
 
 /// Conditional odds ratio of matched sets: `(log odds ratio, odds ratio, sets, informative,
 /// exposure-concordant, outcome-degenerate, singleton, interval)`. The declared sampling
 /// design and estimand are checked before any data is read. A `level` adds the Wald interval
 /// of the odds ratio `(lower, upper, calibration slot JSON)`; no coverage record measures
-/// it, so the slot is `not_measured`.
+/// it, so the slot is `not_measured`. The last element is the measurement of the unit the
+/// program runs under, as JSON.
 #[pyfunction]
 #[pyo3(signature=(stratum, case, exposed, *, sampling, estimand, level=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
@@ -65,11 +67,13 @@ fn matched_case_control_odds_ratio(
         let outcome = compile_descriptive(request, &ctx)
             .and_then(|program| program.evaluate(&ctx))
             .map_err(program_err)?;
+        let outcome_measurement = outcome.measurement();
         let DescriptiveOutcome::MatchedOddsRatio(fitted) = outcome else {
             return Err(crate::value_err(
                 "the compiled matched case-control program returned another result kind",
             ));
         };
+        let measurement = crate::measurement_api::measurement_json(&outcome_measurement);
         let c = fitted.counts;
         let interval = level.and_then(|level| fitted.odds_ratio_interval(level)).map(|(lo, hi)| {
             let slot = antecedent::io::contract_section::CalibrationSlotWire::not_measured(
@@ -86,6 +90,7 @@ fn matched_case_control_odds_ratio(
             c.outcome_degenerate,
             c.singleton,
             interval,
+            measurement,
         ))
     })
 }

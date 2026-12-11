@@ -1,6 +1,6 @@
 # Evaluate a treatment regime over several periods
 
-What outcome would you expect if everyone followed the same treatment rule over time? The rule might be a fixed schedule, such as treating only in period 2, or adapt to each subject's history. You supply conditional predictions and assignment and censoring probabilities from your models; Antecedent combines them into a regime value and reports positivity diagnostics.
+What outcome would you expect if everyone followed the same treatment rule over time? The rule might be a fixed schedule, such as treating only in period 2, or a rule that adapts to each subject's history. You supply conditional predictions and assignment and censoring probabilities from your models; Antecedent combines them into a regime value and reports positivity diagnostics.
 
 The target is the value of regime `g`: the mean outcome had every subject followed it. For the g-formula, this is expected total reward `E[sum_t Y_t(g)]`, where `Y_t(g)` is period-`t` reward under the regime. For the doubly robust estimator, it is the expected terminal outcome `E[Y(g)]`.
 
@@ -53,12 +53,14 @@ query = LongitudinalRegime(
     subject_ids=subject_ids,
     fold_ids=fold_ids,
     prediction_fold_ids=prediction_fold_ids,
-    excluded_fold_predictions=True,           # you declare each prediction came from other folds
+    excluded_fold_predictions=True,           # your attestation: each Q prediction came from a model that excluded that subject's fold
 )
 value = require_success(
     ant.analyze({"terminal_outcome": terminal_outcome}, query=query)
 ).longitudinal_regime
 ```
+
+`excluded_fold_predictions=True` is required for this method. It attests that each subject's Q predictions came from a model trained without that subject's fold, and `prediction_fold_ids` names the fold that owns each prediction. Antecedent checks that the prediction folds equal `fold_ids` and that there are at least two folds. It cannot see how the models were trained, so the claim is yours, and a query without it is refused. The augmentation is only valid for held-out predictions, which is why the declaration cannot be left implicit. It is part of the query's identity and selects the excluded-fold interval policy.
 
 You supply terminal outcomes. You supply the observation history. You supply sequential treatment and censoring probabilities. You supply one cross-fitted conditional prediction `Q` per subject and period. For each subject the recursion starts at the terminal outcome and runs backward:
 
@@ -69,12 +71,16 @@ V[t] = Q[t] + I(observed through t and A[t] == regime[t])
 
 The reported value is the subject mean of `V[0]`. `G[t]` is the conditional probability of remaining observed from the previous period through period `t`. It is not cumulative survival. Once a subject is censored, `observation_history` stays false at later periods. A missing terminal outcome is ignored when the final observation flag is false. The augmentation divides by the assignment and censoring probabilities. Probabilities near zero inflate variance.
 
+## A rule that reads each subject's history
+
+For a rule that depends on the period, the subject's past actions and covariates, build the query with `LongitudinalRegime.from_dynamic_rule(...)`. At period `t` the rule sees `rule(t, past_actions, covariates_through_t)`: actions before `t` and covariates through `t`. Antecedent calls it once per subject and period and freezes the resulting actions into the query. Supply `rule_id`, `rule_version` and `rule_provenance`, because the rule is your code and artifacts cannot replay it. Pass `predecision_covariates` shaped subjects by periods by features, or omit it for a rule that reads only the period and past actions. Every other argument, including `method`, is the same as for an explicit action matrix, and the result also reports `subject_count`.
+
 ## What is checked and what you own
 
 | Checked by Antecedent | Declared by you |
 | --- | --- |
 | Subject IDs are unique and each subject has one fold ID | That predictions were cross-fitted: fold IDs are recorded as provenance, and Antecedent does not check that a model was trained without its held-out subjects |
-| Each prediction's fold matches its subject's fold | Sequential exchangeability, sequential positivity and consistency |
+| Each prediction's fold matches its subject's fold | That `excluded_fold_predictions=True` is true of your Q predictions. Sequential exchangeability, sequential positivity and consistency |
 | Treatment and censoring probabilities meet the positivity floor | That the supplied predictions and probabilities are valid for the regime and the censoring model |
 
 Both results are point-only. They carry no standard error or interval. They have no row in the support matrix. They train no nuisance model.

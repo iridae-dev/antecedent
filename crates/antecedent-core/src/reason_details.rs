@@ -3229,6 +3229,10 @@ pub const REASON_DETAILS: &[&str] = &[
     "study_plan.theorem_limited",
     "study_settings.stability_replicates_too_few",
     "supplied_estimate_evalue.reentry",
+    "supplied_mediation_sensitivity.reentry",
+    "supplied_omitted_variable_bias.reentry",
+    "supplied_posterior_predictive_target.reentry",
+    "supplied_prior_sensitivity_target.reentry",
     "support_recipe.change_attribution_refuters",
     "support_recipe.codetermined_tier_query",
     "support_recipe.no_admissible_estimator",
@@ -6819,6 +6823,10 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("study_plan.theorem_limited", &["transport_proven_non_transportable"]),
     ("study_settings.stability_replicates_too_few", &["invalid_argument"]),
     ("supplied_estimate_evalue.reentry", &["public_builder_reentry"]),
+    ("supplied_mediation_sensitivity.reentry", &["public_builder_reentry"]),
+    ("supplied_omitted_variable_bias.reentry", &["public_builder_reentry"]),
+    ("supplied_posterior_predictive_target.reentry", &["public_builder_reentry"]),
+    ("supplied_prior_sensitivity_target.reentry", &["public_builder_reentry"]),
     ("support_recipe.change_attribution_refuters", &["not_supported"]),
     ("support_recipe.codetermined_tier_query", &["cell_not_applicable"]),
     ("support_recipe.no_admissible_estimator", &["not_supported"]),
@@ -14689,6 +14697,30 @@ pub mod study_settings {
 pub mod supplied_estimate_evalue {
     /// Detail `supplied_estimate_evalue.reentry`.
     pub const REENTRY: &str = "supplied_estimate_evalue.reentry";
+}
+
+/// Details in the `supplied_mediation_sensitivity` family.
+pub mod supplied_mediation_sensitivity {
+    /// Detail `supplied_mediation_sensitivity.reentry`.
+    pub const REENTRY: &str = "supplied_mediation_sensitivity.reentry";
+}
+
+/// Details in the `supplied_omitted_variable_bias` family.
+pub mod supplied_omitted_variable_bias {
+    /// Detail `supplied_omitted_variable_bias.reentry`.
+    pub const REENTRY: &str = "supplied_omitted_variable_bias.reentry";
+}
+
+/// Details in the `supplied_posterior_predictive_target` family.
+pub mod supplied_posterior_predictive_target {
+    /// Detail `supplied_posterior_predictive_target.reentry`.
+    pub const REENTRY: &str = "supplied_posterior_predictive_target.reentry";
+}
+
+/// Details in the `supplied_prior_sensitivity_target` family.
+pub mod supplied_prior_sensitivity_target {
+    /// Detail `supplied_prior_sensitivity_target.reentry`.
+    pub const REENTRY: &str = "supplied_prior_sensitivity_target.reentry";
 }
 
 /// Details in the `support_recipe` family.

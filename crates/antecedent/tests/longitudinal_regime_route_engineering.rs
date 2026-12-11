@@ -936,6 +936,59 @@ fn sequential_dr_refuses_split_q_fold_and_reappearing_subject() {
     assert!(q.validate().is_err());
 }
 
+/// A point-only value is decided under the capability unit of the kernel that computed it, so
+/// the result's measurement names that unit and lists its point product.
+#[test]
+fn point_only_regime_values_carry_the_unit_of_their_kernel() {
+    let ctx = ExecutionContext::for_tests(131);
+    let run = |q: LongitudinalRegimeQuery, y: &[f64]| {
+        let data = TabularData::from_f64_columns([("outcome", y)]).unwrap();
+        let study =
+            Study::tabular(data.clone()).query(CausalQuery::LongitudinalRegime(q)).build().unwrap();
+        study.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap()
+    };
+    let unit_of = |result: &antecedent::StudyResult| {
+        assert_eq!(result.support_status(), None);
+        let measurement = result.measurement();
+        assert!(!measurement.products().is_empty(), "the point product is listed");
+        measurement.unit().map(str::to_owned)
+    };
+
+    let ipw = run(query(), &[4.0, 0.0, 0.0, 0.0]);
+    assert_eq!(
+        unit_of(&ipw).as_deref(),
+        Some("capability:raw_native.evaluate_longitudinal_regime_value")
+    );
+
+    let mut g = query();
+    g.method = antecedent_core::LongitudinalRegimeMethod::GFormula;
+    g.period_outcome_predictions = Some(Arc::from([1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0, 1.0]));
+    g.excluded_fold_predictions = true;
+    g.fold_ids = Arc::from([0, 1, 0, 1]);
+    let g_formula = run(g, &[2.0, 3.0, 4.0, 5.0]);
+    assert_eq!(
+        unit_of(&g_formula).as_deref(),
+        Some("capability:raw_native.evaluate_sequential_gformula")
+    );
+
+    let mut dr = query();
+    dr.method = antecedent_core::LongitudinalRegimeMethod::SequentialDoublyRobust;
+    dr.treatment_history = Arc::from([false, false, false, true, false, false, true, true]);
+    dr.regime_actions = Arc::from([false; 8]);
+    dr.q_predictions = Some(Arc::from([1.0, 3.0, 5.0, 4.0, 2.0, 6.0, 1.0, 1.0]));
+    dr.observation_history = Some(Arc::from([true, true, true, true, true, false, true, true]));
+    dr.outcome_observed = Arc::from([true, true, false, true]);
+    dr.censoring_probabilities = Arc::from([0.8; 8]);
+    dr.fold_ids = Arc::from([0, 1, 0, 1]);
+    dr.prediction_fold_ids = Some(Arc::from([0, 1, 0, 1]));
+    dr.excluded_fold_predictions = true;
+    let sequential = run(dr, &[7.0, 99.0, 0.0, 8.0]);
+    assert_eq!(
+        unit_of(&sequential).as_deref(),
+        Some("capability:raw_native.evaluate_sequential_doubly_robust")
+    );
+}
+
 /// Bind `data` on a new branch, materialize and estimate it, then adopt the branch as the handle.
 /// A failure leaves the handle unchanged, as the immutable lifecycle does.
 fn rebind_estimate(

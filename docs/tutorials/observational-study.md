@@ -135,10 +135,10 @@ On the real file, AIPW combines propensity weighting with an outcome model and g
 The E-value converts the study's own result into the minimum strength of association, with both quitting and weight change, that an unmeasured confounder would need to explain the estimate away. It reads the effect on a standardized scale, dividing by the residual standard deviation of the outcome:
 
 ```python
-sens = v.sensitivity_range(study, "evalue")
+sens = v.sensitivity_range(result, "evalue")
 ```
 
-`sens.range.break_even` is the E-value, on the risk-ratio scale, and `sens.range.assumption` names the untestable assumption it concerns; the example prints both and asserts that the E-value is above 1. A large E-value says the conclusion is hard to overturn with one confounder; it cannot say whether such a confounder exists.
+`sensitivity_range` takes the result, the outcome it came from or the prepared study; a result knows its study. `sens.range.break_even` is the E-value, on the risk-ratio scale, and `sens.range.assumption` names the untestable assumption it concerns; the example prints both and asserts that the E-value is above 1. A large E-value says the conclusion is hard to overturn with one confounder; it cannot say whether such a confounder exists.
 
 ## Compare with the published analysis, carefully
 

@@ -383,6 +383,7 @@ fn encode(executed: &PlannedExperiment) -> Value {
         "simulation": simulation,
         "assumptions": result.assumptions,
         "calibration": result.calibration,
+        "measurement": crate::measurement_api::measurement_value(&executed.measurement()),
     })
 }
 

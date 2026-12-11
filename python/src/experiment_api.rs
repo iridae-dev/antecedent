@@ -72,6 +72,9 @@ pub struct RandomizedEffectSection {
     pub treatment_arm: String,
     /// Pooled slope from an estimated CUPED or cluster-CUPAC fit.
     pub adjustment_coefficient: Option<f64>,
+    /// ANCOVA coefficient on each declared covariate, labelled by column name, in declaration
+    /// order.
+    pub adjustment_coefficients: Vec<(String, f64)>,
 }
 
 impl From<&antecedent::RandomizedEffectEstimate> for RandomizedEffectSection {
@@ -120,6 +123,11 @@ impl From<&antecedent::RandomizedEffectEstimate> for RandomizedEffectSection {
             assignment_units: value.assignment_units.iter().map(ToString::to_string).collect(),
             outcome_units: value.outcome_units.iter().map(ToString::to_string).collect(),
             adjustment_coefficient: value.adjustment_coefficient,
+            adjustment_coefficients: value
+                .adjustment_coefficients
+                .iter()
+                .map(|(name, coefficient)| (name.to_string(), *coefficient))
+                .collect(),
             control_arm: value.treatment_arms.0.to_string(),
             treatment_arm: value.treatment_arms.1.to_string(),
         }

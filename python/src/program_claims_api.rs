@@ -355,6 +355,12 @@ impl PyNativeResponseClaim {
         snake_case(&self.claim.calibration())
     }
 
+    /// What the measurement records of the unit the response ran under say about its products.
+    #[getter]
+    fn measurement_json(&self) -> String {
+        crate::measurement_api::measurement_json(&self.authority.result.measurement())
+    }
+
     #[getter]
     fn program_identity(&self) -> String {
         self.claim.program_identity().to_owned()

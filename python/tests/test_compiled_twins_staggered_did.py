@@ -92,3 +92,34 @@ def test_did_direct_path_warns_and_the_repeated_cross_section_query_matches():
         )
     ).panel_did
     assert compiled.estimate == direct.estimate
+
+
+@pytest.mark.usefixtures("raw_native_diagnostics")
+def test_point_only_repeated_cross_section_carries_the_unit_of_the_direct_kernel():
+    n = 80
+    treated = [bool((i // 2) % 2) for i in range(n)]
+    post = [bool(i % 2) for i in range(n)]
+    outcome = [
+        10.0 + 3.0 * post[i] + 4.0 * (treated[i] and post[i]) + 0.1 * ((i * 7) % 13)
+        for i in range(n)
+    ]
+    data = {
+        "y": outcome,
+        "unit": [f"u{i}" for i in range(n)],
+        "group": treated,
+        "after": post,
+    }
+    with pytest.warns(AntecedentDeprecationWarning, match="estimate_did"):
+        direct = estimate_did(data, DifferenceInDifferences("y", "group", "after"))
+    result = require_success(
+        ant.analyze(
+            data,
+            query=PanelDifferenceInDifferences.repeated_cross_section(
+                "y", "unit", "group", "after"
+            ),
+        )
+    )
+    assert direct.direct_evidence.unit_id is not None
+    assert result.measurement.unit == f"capability:{direct.direct_evidence.unit_id}"
+    assert result.measurement.products
+

@@ -47,30 +47,28 @@ design = interference.SaturationDesign(
     clusters, low_probability=0.2, high_probability=0.8,
     high_clusters=8, realized_saturation=saturation,  # one probability per row
 )
-contrasts = {
-    "direct": ((0.0, 0.5), (1.0, 0.5)),
-    "spillover": ((0.0, 0.0), (0.0, 1.0)),
-    "total": ((0.0, 0.0), (1.0, 1.0)),
-}
-effects = {}
-for name, (from_level, to_level) in contrasts.items():
-    query = ant.InterferenceQuery(
-        design,
-        interference.NeighborFraction(),
-        interference.ExposureContrast(
-            "y", interference.ExposureLevel(*from_level), interference.ExposureLevel(*to_level)
-        ),
-        network=edges,
-        realized_assignment=assignment,
-        partial_interference=interference.PartialInterference(clusters),
-    )
-    effects[name] = require_success(ant.analyze({"y": y}, graph=[], query=query)).interference
-effects["direct"].contrast.hajek, effects["spillover"].contrast.hajek, effects["total"].contrast.hajek
+query = ant.InterferenceQuery(
+    design,
+    interference.NeighborFraction(),
+    interference.SaturationContrasts(
+        "y",
+        reference_neighbor_exposure=0.5,
+        low_neighbor_exposure=0.0,
+        high_neighbor_exposure=1.0,
+    ),
+    network=edges,
+    realized_assignment=assignment,
+    partial_interference=interference.PartialInterference(clusters),
+)
+effects = require_success(ant.analyze({"y": y}, graph=[], query=query))
+effects.direct.interference.contrast.hajek
+effects.spillover.interference.contrast.hajek
+effects.total.interference.contrast.hajek
 ```
 
 `clusters` holds one cluster label per row. `high_clusters` is the number of clusters allocated the high saturation. The arguments are yours. The maintained executing test is `python/tests/test_saturation_interference.py`.
 
-The three queries give Horvitz-Thompson and Hajek contrasts:
+One study answers the three contrasts, and each gives Horvitz-Thompson and Hajek estimates:
 
 | Contrast | Compares |
 | --- | --- |
@@ -79,6 +77,8 @@ The three queries give Horvitz-Thompson and Hajek contrasts:
 | Total | Treated with high neighbor exposure versus untreated with low neighbor exposure |
 
 Marginal exposure probabilities are computed exactly over the declared cluster allocations and the within-cluster Bernoulli assignments. When a unit's neighbor-exposure distribution has more distinct values than the calculation's state budget, the analysis refuses. It does not approximate.
+
+`SaturationContrasts` is the `functional` of the query. `ant.analyze` returns a `SaturationEffectsResult` that holds the compiled result of each effect (`direct`, `spillover`, `total`). `ant.prepare` returns one prepared study whose `members` are the three compiled studies, and `ant.rebind`, `ant.reconfigure` and `result.export()` act on each of them. `effects.effect("total")` gives a contrast as its point estimates, variance bound and exposed support. The effects share no fit and the study reports no covariance between them. Pass `effects=("total",)` to name a subset.
 
 Each contrast reports observed unit and cluster support. It reports a covariance-free Young variance bound that covers dependence from both randomization stages. That bound is not a confidence interval. It carries no coverage claim. The `analyze` result for each contrast reports a pointwise 95% cluster interval when each saturation arm has at least 24 clusters. Each requested exposure level must be observed in at least eight clusters. That is the `two_stage_saturation` row of the [graphless support matrix](../../graphless-support-matrix.md).
 

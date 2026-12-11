@@ -20,10 +20,12 @@ use antecedent_estimate::survival::{
     randomized_survival_ipcw_summary, randomized_survival_summary,
 };
 use antecedent_stats::survival::{
-    ConditionalObservationRows, STRATIFIED_CENSORING_BAND, STRATIFIED_CENSORING_PROVENANCE,
-    randomized_survival_bootstrap_intervals_controlled, standardized_conditional_survival,
-    survival_event_code,
+    CensoringSurvivalDefect, ConditionalObservationRows, STRATIFIED_CENSORING_BAND,
+    STRATIFIED_CENSORING_PROVENANCE, randomized_survival_bootstrap_intervals_controlled,
+    standardized_conditional_survival, survival_event_code, validate_censoring_survival,
 };
+
+use crate::support::raw_native::RawNativeProduct;
 
 mod bayesian;
 
@@ -191,6 +193,7 @@ impl CheckedSurvivalOperation {
                 conditional,
                 intervals.is_some(),
                 minimum_censoring_survival,
+                summary.minimum_event_risk_set_by_arm,
                 endpoint,
             ))
             .bootstrap_replicates_ok(intervals.as_ref().map(|value| value.replicates_ok)),
@@ -221,6 +224,9 @@ impl CheckedSurvivalOperation {
         }
         if result.extras.unit.is_none() {
             result.set_graphless_admission(band_unit);
+        }
+        if let Some(product) = point_only_product(&self.query, conditional, &result) {
+            result.publish_point_product(ctx, product)?;
         }
         result.rebind_interval(false);
         Ok(result)
@@ -360,6 +366,12 @@ impl CheckedSurvivalOperation {
             }
             censoring_grid = Some((known.times.as_ref(), probabilities, known.minimum_probability));
             let (_, probabilities, _) = censoring_grid.as_ref().expect("just set");
+            validate_censoring_survival(
+                probabilities,
+                known.times.len(),
+                known.minimum_probability,
+            )
+            .map_err(censoring_defect_refusal)?;
             let (summary, minimum) = randomized_survival_ipcw_summary(
                 rows,
                 &KnownCensoring {
@@ -631,6 +643,30 @@ impl CheckedSurvivalOperation {
     }
 }
 
+/// The raw native product whose kernel computed a point-only survival or incidence result:
+/// known-censoring IPCW curves with no interval and no band. Product-limit curves without known
+/// censoring and the standardized conditional estimate run other kernels and have none.
+fn point_only_product(
+    query: &antecedent_core::SurvivalQuery,
+    conditional: bool,
+    result: &StudyResult,
+) -> Option<RawNativeProduct> {
+    let curve = result.survival()?;
+    if conditional
+        || query.known_censoring.is_none()
+        || curve.difference_band.is_some()
+        || curve.rmst_difference_interval.is_some()
+        || curve.difference_at_tau_interval.is_some()
+        || curve.bootstrap_replicates_ok.is_some()
+    {
+        return None;
+    }
+    Some(match query.functional {
+        SurvivalFunctional::SurvivalAndRmst => RawNativeProduct::SurvivalIpcw,
+        SurvivalFunctional::CumulativeIncidence { .. } => RawNativeProduct::CumulativeIncidenceIpcw,
+    })
+}
+
 /// The survival route of one published output among the routes the study selected: the full
 /// grid band (`band`) or the scalar pointwise intervals, with or without fixed known
 /// censoring weights, for the survival curve or the target-cause incidence.
@@ -659,11 +695,32 @@ fn survival_route(
     })
 }
 
+/// The refusal for a supplied censoring survival grid that cannot weight the estimate: a value
+/// below the positivity floor is a positivity violation, every other defect is a malformed
+/// argument.
+fn censoring_defect_refusal(defect: CensoringSurvivalDefect) -> CausalError {
+    match defect {
+        CensoringSurvivalDefect::BelowPositivityFloor { minimum, floor } => {
+            CausalError::Estimate(antecedent_estimate::EstimationError::refused(
+                antecedent_core::reason_code!("positivity_violated"),
+                format!(
+                    "the supplied censoring survival falls to {minimum}, below the declared positivity floor {floor}; the probability of remaining uncensored through the horizon is too small to weight the estimate"
+                ),
+            ))
+        }
+        other => CausalError::Estimate(antecedent_estimate::EstimationError::refused(
+            antecedent_core::reason_code!("invalid_argument"),
+            other.message(),
+        )),
+    }
+}
+
 /// The estimator, censoring-support and route diagnostics of one survival execution.
 fn survival_diagnostics(
     conditional: bool,
     bootstrapped: bool,
     minimum_censoring_survival: Option<f64>,
+    minimum_event_risk_set_by_arm: [Option<usize>; 2],
     endpoint: SurvivalEndpoint,
 ) -> Vec<Diagnostic> {
     vec![Diagnostic::new(
@@ -683,12 +740,17 @@ fn survival_diagnostics(
                     } else {
                         "randomized product-limit risk-set estimate; independent censoring and entry are declared; no interval or calibrated uncertainty is reported"
                     },
+                ).with_fields(
+                    ["minimum_event_risk_set_control", "minimum_event_risk_set_treated"]
+                        .into_iter()
+                        .zip(minimum_event_risk_set_by_arm)
+                        .filter_map(|(key, size)| size.map(|size| (key, size.to_string()))),
                 )].into_iter().chain(minimum_censoring_survival.map(|minimum| Diagnostic::new(
                     "estimate.survival.censoring_support",
                     DiagnosticKind::Scientific,
                     DiagnosticSeverity::Info,
                     format!("minimum {ownership} censoring survival: {minimum:.6}", ownership = if conditional { "fitted" } else { "supplied" }),
-                ))).chain(minimum_censoring_survival.map(|_| {
+                ).with_fields([("minimum_censoring_survival", minimum.to_string())]))).chain(minimum_censoring_survival.map(|_| {
                     // Every row's supplied censoring survival cleared the positivity floor on the
                     // whole grid (a row below it is a refusal), so no mass was left unevaluated.
                     antecedent_core::diagnostic::RouteNativeDiagnostic::check(

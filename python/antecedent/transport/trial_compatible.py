@@ -42,6 +42,7 @@ from .._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from .._deprecation import fields_deprecated
 from .._refusal import raise_refusal
 from .._scientific import ScientificResult
 from .._validate import count
@@ -188,6 +189,7 @@ class VerifiedTrialEstimate(ScientificResult):
     compatibility: TrialCompatibility
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class TrialConfidenceSet(ScientificResult):
     """A bounded-outcome whole-procedure set for the binary treatment mean contrast.

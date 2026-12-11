@@ -4224,6 +4224,22 @@ class supplied_estimate_evalue:  # noqa: N801
     REENTRY: Final = "supplied_estimate_evalue.reentry"
 
 
+class supplied_mediation_sensitivity:  # noqa: N801
+    REENTRY: Final = "supplied_mediation_sensitivity.reentry"
+
+
+class supplied_omitted_variable_bias:  # noqa: N801
+    REENTRY: Final = "supplied_omitted_variable_bias.reentry"
+
+
+class supplied_posterior_predictive_target:  # noqa: N801
+    REENTRY: Final = "supplied_posterior_predictive_target.reentry"
+
+
+class supplied_prior_sensitivity_target:  # noqa: N801
+    REENTRY: Final = "supplied_prior_sensitivity_target.reentry"
+
+
 class support_recipe:  # noqa: N801
     CHANGE_ATTRIBUTION_REFUTERS: Final = "support_recipe.change_attribution_refuters"
     CODETERMINED_TIER_QUERY: Final = "support_recipe.codetermined_tier_query"
@@ -7989,6 +8005,10 @@ ALL: Final[tuple[str, ...]] = (
     "study_plan.theorem_limited",
     "study_settings.stability_replicates_too_few",
     "supplied_estimate_evalue.reentry",
+    "supplied_mediation_sensitivity.reentry",
+    "supplied_omitted_variable_bias.reentry",
+    "supplied_posterior_predictive_target.reentry",
+    "supplied_prior_sensitivity_target.reentry",
     "support_recipe.change_attribution_refuters",
     "support_recipe.codetermined_tier_query",
     "support_recipe.no_admissible_estimator",
@@ -11688,6 +11708,10 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "study_plan.theorem_limited": ("transport_proven_non_transportable",),
     "study_settings.stability_replicates_too_few": ("invalid_argument",),
     "supplied_estimate_evalue.reentry": ("public_builder_reentry",),
+    "supplied_mediation_sensitivity.reentry": ("public_builder_reentry",),
+    "supplied_omitted_variable_bias.reentry": ("public_builder_reentry",),
+    "supplied_posterior_predictive_target.reentry": ("public_builder_reentry",),
+    "supplied_prior_sensitivity_target.reentry": ("public_builder_reentry",),
     "support_recipe.change_attribution_refuters": ("not_supported",),
     "support_recipe.codetermined_tier_query": ("cell_not_applicable",),
     "support_recipe.no_admissible_estimator": ("not_supported",),

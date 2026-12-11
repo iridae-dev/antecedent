@@ -5691,6 +5691,58 @@ routes = [
 ]
 
 [[record]]
+id = "design_based.supplied_omitted_variable_bias"
+lowered = true
+refusals = [
+  { code = "public_builder_reentry", detail = "supplied_omitted_variable_bias.reentry" },
+]
+routes = [
+  { route = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_omitted_variable_bias", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedOmittedVariableBias.execute", stage = "evaluate", status = "supported", claim = "assumption_range" },
+  { route = "antecedent.validation.supplied_omitted_variable_bias", stage = "evaluate", status = "supported", claim = "assumption_range" },
+  { route = "antecedent.validation.supplied_omitted_variable_bias_vector", stage = "evaluate", status = "supported", claim = "assumption_range" },
+  { route = "antecedent.validation.supplied_omitted_variable_bias_posterior", stage = "evaluate", status = "supported", claim = "assumption_range" },
+]
+
+[[record]]
+id = "design_based.supplied_mediation_sensitivity"
+lowered = true
+refusals = [
+  { code = "public_builder_reentry", detail = "supplied_mediation_sensitivity.reentry" },
+]
+routes = [
+  { route = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_mediation_sensitivity", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedMediationSensitivity.execute", stage = "evaluate", status = "supported", claim = "assumption_range" },
+  { route = "antecedent.validation.supplied_mediation_sensitivity_posterior", stage = "evaluate", status = "supported", claim = "assumption_range" },
+  { route = "antecedent.validation.supplied_mediation_sensitivity_vector", stage = "evaluate", status = "supported", claim = "assumption_range" },
+  { route = "antecedent.validation.supplied_mediation_sensitivity_paths", stage = "evaluate", status = "supported", claim = "assumption_range" },
+]
+
+[[record]]
+id = "design_based.supplied_prior_sensitivity_target"
+lowered = true
+refusals = [
+  { code = "public_builder_reentry", detail = "supplied_prior_sensitivity_target.reentry" },
+]
+routes = [
+  { route = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_prior_sensitivity_target", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedPriorSensitivityTarget.execute", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent.validation.supplied_prior_sensitivity_target", stage = "evaluate", status = "supported", claim = "none" },
+]
+
+[[record]]
+id = "design_based.supplied_posterior_predictive_target"
+lowered = true
+refusals = [
+  { code = "public_builder_reentry", detail = "supplied_posterior_predictive_target.reentry" },
+]
+routes = [
+  { route = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_posterior_predictive_target", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedPosteriorPredictiveTarget.execute", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent.validation.supplied_posterior_predictive_target", stage = "evaluate", status = "supported", claim = "none" },
+]
+
+[[record]]
 id = "structural.pooled_differential_transport"
 lowered = true
 refusals = [

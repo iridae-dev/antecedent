@@ -45,6 +45,7 @@ from .._artifact_protocol import (
     container_bytes,
 )
 from .._columns import coerce_fields
+from .._deprecation import fields_deprecated
 from .._measured_inference import MeasuredInference
 from .._native import (
     consume_temporal_initial_state_artifact as _consume_initial_state,
@@ -62,6 +63,7 @@ from .._refusal import raise_refusal
 from .._scientific import ScientificResult
 from ..errors import CausalTypeError, CausalValueError, StructuredRefusal
 from ..execution import Execution
+from ..measurement import Measurement
 from ._controls import call_native, resolve
 
 MARGINALIZED_LABEL = "marginalized_initial_state"
@@ -591,6 +593,7 @@ def temporal_new_period_refresh(
     )
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True, init=False)
 class TemporalIntervalCandidate(ScientificResult):
     """Original whole-unit candidate, available only in internal acceptance builds.
@@ -612,6 +615,11 @@ class TemporalIntervalCandidate(ScientificResult):
     seed: int
     replicate_digest: str
     _native: Any
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the temporal interval unit say about its products."""
+        return Measurement.of_route("temporal_interval")
 
     def __init__(self) -> None:
         raise CausalTypeError("use temporal_dependent_interval or load with retained identity")

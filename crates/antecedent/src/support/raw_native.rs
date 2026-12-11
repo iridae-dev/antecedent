@@ -39,7 +39,7 @@ macro_rules! raw_products {
     ($($variant:ident => $id:literal,  $operation:literal, $assertion:literal;)+) => {
         /// A raw Rust result, with its own capability and evidence obligations.
         #[derive(Clone, Copy)]
-        enum RawNativeProduct {
+        pub(crate) enum RawNativeProduct {
             $(#[doc = $operation] $variant,)+
         }
 
@@ -49,7 +49,7 @@ macro_rules! raw_products {
         impl RawNativeProduct {
             /// Exact Rust-owned inventory coordinate.
             #[must_use]
-            const fn record_id(self) -> &'static str {
+            pub(crate) const fn record_id(self) -> &'static str {
                 match self { $(Self::$variant => $id,)+ }
             }
         }
@@ -567,30 +567,33 @@ crate::support::statement! {
 
 crate::support::statement! {
     operation: RawNativeProduct::RegimeValue,
-    states: "Estimand: The value antecedent-stats::longitudinal_regime::evaluate_regime_value \
-        returns for the supplied rows. Scope: A raw native publication: the Python function \
-        evaluate_longitudinal_regime_value calls one Rust operation with no compiled route. A \
-        point publication with no interval; the rows and design are taken as supplied, and no \
-        study premise is checked.",
+    states: "Estimand: The value \
+        antecedent-stats::longitudinal_regime::evaluate_regime_value returns for \
+        the supplied rows. Scope: A raw native publication: the Python function \
+        evaluate_longitudinal_regime_value calls one Rust operation, and a compiled route that \
+        runs the same kernel publishes its point-only result under this unit. A point publication \
+        with no interval; the rows and design are taken as supplied, and no study premise is \
+        checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::SequentialDr,
     states: "Estimand: The value \
-        antecedent-stats::longitudinal_regime::evaluate_sequential_dr_value returns for the \
-        supplied rows. Scope: A raw native publication: the Python function \
-        evaluate_sequential_doubly_robust calls one Rust operation with no compiled route. A \
-        point publication with no interval; the rows and design are taken as supplied, and no \
-        study premise is checked.",
+        antecedent-stats::longitudinal_regime::evaluate_sequential_dr_value returns \
+        for the supplied rows. Scope: A raw native publication: the Python function \
+        evaluate_sequential_doubly_robust calls one Rust operation, and a compiled route that runs \
+        the same kernel publishes its point-only result under this unit. A point publication with \
+        no interval; the rows and design are taken as supplied, and no study premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::SequentialGFormula,
-    states: "Estimand: The value antecedent-stats::longitudinal_regime::evaluate_g_formula_value \
-        returns for the supplied rows. Scope: A raw native publication: the Python function \
-        evaluate_sequential_gformula calls one Rust operation with no compiled route. A point \
-        publication with no interval; the rows and design are taken as supplied, and no study \
-        premise is checked.",
+    states: "Estimand: The value \
+        antecedent-stats::longitudinal_regime::evaluate_g_formula_value returns \
+        for the supplied rows. Scope: A raw native publication: the Python function \
+        evaluate_sequential_gformula calls one Rust operation, and a compiled route that runs the \
+        same kernel publishes its point-only result under this unit. A point publication with no \
+        interval; the rows and design are taken as supplied, and no study premise is checked.",
 }
 
 crate::support::statement! {
@@ -614,19 +617,20 @@ crate::support::statement! {
 crate::support::statement! {
     operation: RawNativeProduct::CumulativeIncidenceIpcw,
     states: "Estimand: The value \
-        antecedent-stats::survival::randomized_survival_ipcw_summary::cumulative_incidence \
-        returns for the supplied rows. Scope: A raw native publication: the Python function \
-        randomized_cumulative_incidence_ipcw calls one Rust operation with no compiled route. A \
-        point publication with no interval; the rows and design are taken as supplied, and no \
-        study premise is checked.",
+        antecedent-stats::survival::randomized_survival_ipcw_summary::cumulative_incidence returns \
+        for the supplied rows. Scope: A raw native publication: the Python function \
+        randomized_cumulative_incidence_ipcw calls one Rust operation, and a compiled route that \
+        runs the same kernel publishes its point-only result under this unit. A point publication \
+        with no interval; the rows and design are taken as supplied, and no study premise is \
+        checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::SurvivalIpcw,
     states: "Estimand: The value \
-        antecedent-stats::survival::randomized_survival_ipcw_summary::survival returns for the \
-        supplied rows. Scope: A raw native publication: the Python function \
-        randomized_survival_ipcw calls one Rust operation with no compiled route. A point \
-        publication with no interval; the rows and design are taken as supplied, and no study \
-        premise is checked.",
+        antecedent-stats::survival::randomized_survival_ipcw_summary::survival returns \
+        for the supplied rows. Scope: A raw native publication: the Python function \
+        randomized_survival_ipcw calls one Rust operation, and a compiled route that runs the same \
+        kernel publishes its point-only result under this unit. A point publication with no \
+        interval; the rows and design are taken as supplied, and no study premise is checked.",
 }

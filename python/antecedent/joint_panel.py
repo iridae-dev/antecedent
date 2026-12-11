@@ -28,6 +28,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._joint_panel_designs import (
     JointDesignResult,
     NativeJointDesignResult,
@@ -1304,6 +1305,7 @@ def consume(
     return json.loads(run_panel(execution, consume_native, artifact))
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class JointResponseLaw:
     """Joint means of every compiled world on one shared fit, with their full covariance.

@@ -76,7 +76,7 @@ from ._artifact_protocol import (
     artifact_consumer,
     container_bytes,
 )
-from ._deprecation import compiled_wrapper_deprecated
+from ._deprecation import compiled_wrapper_deprecated, fields_deprecated
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import count as _count
@@ -150,6 +150,7 @@ def _refuse(payload: str | None) -> None:
     raise_refusal(payload, SamplingAssumptionUnionRefusal)
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True)
 class SamplingAssumptionUnion(ScientificResult):
     """A whole-chain bootstrap union of an assumption envelope at the final coordinate.
@@ -176,6 +177,7 @@ class SamplingAssumptionUnion(ScientificResult):
     _kind: str = field(default="", repr=False, compare=False)
     _native: Any = field(default=None, repr=False, compare=False)
     _artifact_bytes: bytes | None = field(default=None, repr=False, compare=False)
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @property
     def route(self) -> str | None:
@@ -229,6 +231,7 @@ def _union(wire: dict[str, Any], native: Any = None) -> SamplingAssumptionUnion:
         program_identity=wire["program_identity"],
         _kind=wire["feature"],
         _native=native,
+        _measurement=wire.get("measurement"),
     )
 
 

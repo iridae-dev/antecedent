@@ -136,6 +136,17 @@ class LongitudinalRegime:
     Each outcome row belongs to one subject. Assignment probabilities are
     known from the sequential randomized design. Interval construction and
     support depend on the declared method and its subject histories.
+
+    ``excluded_fold_predictions=True`` is your attestation that every
+    nuisance prediction for a subject (the ``q_predictions`` rows, and the
+    caller-estimated probabilities when they are not known by design) came
+    from a model trained without that subject's fold, with ``prediction_fold_ids``
+    naming the fold that owns each prediction. Antecedent checks that the
+    prediction folds equal ``fold_ids`` and that there are at least two folds,
+    but it cannot see how the models were trained, so the claim is yours. It is
+    required for ``method="sequential_dr"``, whose augmentation is only
+    valid for held-out predictions. The declaration is part of the query's
+    identity and selects the excluded-fold interval policy.
     """
 
     outcome: str
@@ -379,7 +390,10 @@ class LongitudinalRegime:
             assert self.prediction_fold_ids is not None
             if not self.excluded_fold_predictions:
                 raise CausalValueError(
-                    "sequential_dr requires declared excluded-fold Q predictions"
+                    "sequential_dr requires excluded_fold_predictions=True: it attests that each "
+                    "Q prediction was produced by a model trained without that subject's fold "
+                    "(prediction_fold_ids names the owning fold), which the augmentation needs "
+                    "and which cannot be verified from the predictions"
                 )
             if tuple(resolved(self.prediction_fold_ids)) != folds:
                 raise CausalValueError("Q prediction fold ownership must match subject folds")
@@ -453,13 +467,13 @@ class LongitudinalRegime:
         *,
         outcome: str,
         treatment_history: Sequence[Sequence[bool]],
-        predecision_covariates: Sequence[Sequence[Sequence[float]]],
         rule: HistoryPolicy,
         rule_id: str,
         rule_version: str,
         rule_provenance: str,
         treatment_probabilities: Sequence[Sequence[float]],
         subject_ids: Sequence[str],
+        predecision_covariates: Sequence[Sequence[Sequence[float]]] | None = None,
         method: Literal["ipw", "g_formula", "sequential_dr"] = "ipw",
         period_outcome_predictions: Sequence[Sequence[float]] | None = None,
         known_fixed_outcome_predictions: bool = False,
@@ -477,8 +491,13 @@ class LongitudinalRegime:
 
         At period ``t``, ``rule(t, past_actions, covariates_through_t)`` sees
         actions from periods ``<t`` and covariates from periods ``<=t`` only.
-        The callable is caller code: artifacts retain its identity and resolved
-        actions, but cannot replay or verify its implementation.
+        ``predecision_covariates`` is shaped subjects by periods by features;
+        omit it for a rule that reads only the period and its own past actions
+        (the rule then sees empty covariate rows). The callable is caller code:
+        artifacts retain its identity and resolved actions, but cannot replay
+        or verify its implementation. This is the compiled form of passing a
+        ``regime`` callback and ``covariate_history`` to the deprecated
+        ``evaluate_*`` functions.
         """
         history = np.asarray(treatment_history)
         if history.ndim != 2 or not history.size or not np.isin(history, (0, 1, False, True)).all():
@@ -486,8 +505,12 @@ class LongitudinalRegime:
                 "treatment_history must be a non-empty binary subject-by-period array"
             )
         n, periods = history.shape
-        covariates = np.asarray(predecision_covariates, dtype=np.float64)
-        if covariates.ndim != 3 or covariates.shape[:2] != (n, periods) or covariates.shape[2] == 0:
+        covariates = (
+            np.empty((n, periods, 0), dtype=np.float64)
+            if predecision_covariates is None
+            else np.asarray(predecision_covariates, dtype=np.float64)
+        )
+        if covariates.ndim != 3 or covariates.shape[:2] != (n, periods):
             raise CausalValueError(
                 "predecision_covariates must be finite subject-by-period-by-feature values"
             )
@@ -654,6 +677,14 @@ class LongitudinalRegimeEstimate:
     rule_id: str | None = None
     rule_version: str | None = None
     rule_provenance: str | None = None
+    #: Subjects in the study, one row each, for every method (``observed_subjects`` counts
+    #: only the MSM's observed terminal outcomes).
+    subject_count: int | None = None
+    #: ``(subject_id, fold_id)`` for each subject when the query declared fold ownership.
+    fold_ownership: tuple[tuple[str, int], ...] | None = None
+    #: What the caller's fold declaration does and does not establish, for the methods that
+    #: take one (``g_formula``, ``sequential_dr``, ``marginal_structural_model``).
+    crossfit_status: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -712,6 +743,7 @@ class SequentialContrast:
         coerce_fields(self, baseline=tuple(self.baseline), intermediate=tuple(self.intermediate))
 
 
+@_deprecation.fields_deprecated(calibration_measured="the result's measurement")
 @dataclass(frozen=True, slots=True)
 class SequentialContrastEstimate:
     """Cross-fit contrast of two regimes with its scores.
@@ -776,6 +808,34 @@ class RegimeValue:
     )
 
 
+_GFORMULA_CROSSFIT_STATUS = "not_claimed"
+_SEQUENTIAL_DR_CROSSFIT_STATUS = "fold_ids_aligned_but_crossfit_not_independently_verified"
+_MSM_CROSSFIT_STATUS = "caller_supplied propensity data dependence is not independently verified"
+_CROSSFIT_STATUS = {
+    "g_formula": _GFORMULA_CROSSFIT_STATUS,
+    "sequential_dr": _SEQUENTIAL_DR_CROSSFIT_STATUS,
+    "marginal_structural_model": _MSM_CROSSFIT_STATUS,
+}
+
+
+def _regime_ownership(
+    query: object,
+) -> tuple[int | None, tuple[tuple[str, int], ...] | None, str | None]:
+    """Subject count, fold ownership and fold-declaration status of a resolved regime query."""
+    if not isinstance(query, LongitudinalRegime):
+        query = getattr(query, "query", None)
+    if not isinstance(query, LongitudinalRegime) or isinstance(query.subject_ids, str):
+        return None, None, None
+    ids = tuple(query.subject_ids)
+    folds = query.fold_ids
+    ownership = (
+        None
+        if folds is None or isinstance(folds, str)
+        else tuple(zip(ids, (int(fold) for fold in folds), strict=True))
+    )
+    return len(ids), ownership, _CROSSFIT_STATUS.get(query.method)
+
+
 @dataclass(frozen=True, slots=True)
 class GFormulaValue:
     """Point-only plug-in value from supplied sequential conditional means."""
@@ -790,7 +850,7 @@ class GFormulaValue:
     direct_evidence: _direct_evidence.DirectEvidence | None = field(
         default=None, kw_only=True, compare=False
     )
-    crossfit_status: str = "not_claimed"
+    crossfit_status: str = _GFORMULA_CROSSFIT_STATUS
     assumptions: tuple[str, ...] = (
         "consistency for the specified treatment regime",
         "sequential exchangeability conditional on supplied histories",
@@ -813,7 +873,7 @@ class DoublyRobustRegimeValue:
     direct_evidence: _direct_evidence.DirectEvidence | None = field(
         default=None, kw_only=True, compare=False
     )
-    crossfit_status: str = "fold_ids_aligned_but_crossfit_not_independently_verified"
+    crossfit_status: str = _SEQUENTIAL_DR_CROSSFIT_STATUS
     assumptions: tuple[str, ...] = (
         "consistency for the specified treatment regime",
         "sequential exchangeability conditional on supplied histories",
@@ -840,9 +900,7 @@ class MarginalStructuralModelResult:
     uncertainty_semantics: str = (
         "pointwise CR1 standard errors; no confidence intervals; no simultaneous coverage claim"
     )
-    crossfit_status: str = (
-        "caller_supplied propensity data dependence is not independently verified"
-    )
+    crossfit_status: str = _MSM_CROSSFIT_STATUS
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
     assumptions: tuple[str, ...] = (
         "consistency for the observed longitudinal treatment histories",
@@ -1302,7 +1360,8 @@ def evaluate_regime_value(
     """Deprecated direct path; use an inverse-probability ``LongitudinalRegime`` through ``analyze``."""
     _deprecation.direct_path_deprecated(
         "antecedent.regimes.evaluate_regime_value",
-        'antecedent.analyze(data, query=LongitudinalRegime(..., method="ipw"))',
+        'antecedent.analyze(data, query=LongitudinalRegime(..., method="ipw")); '
+        "a regime callback becomes LongitudinalRegime.from_dynamic_rule(...)",
     )
     return _evaluate_regime_value_direct(
         outcomes,
@@ -1331,7 +1390,8 @@ def evaluate_sequential_gformula(
     """Deprecated direct path; use a g-formula ``LongitudinalRegime`` through ``analyze``."""
     _deprecation.direct_path_deprecated(
         "antecedent.regimes.evaluate_sequential_gformula",
-        'antecedent.analyze(data, query=LongitudinalRegime(..., method="g_formula", period_outcome_predictions=...))',
+        'antecedent.analyze(data, query=LongitudinalRegime(..., method="g_formula", period_outcome_predictions=...)); '
+        "a regime callback becomes LongitudinalRegime.from_dynamic_rule(...)",
     )
     return _evaluate_sequential_gformula_direct(
         period_outcome_predictions,
@@ -1365,7 +1425,9 @@ def evaluate_sequential_doubly_robust(
     """Deprecated direct path; use a sequential doubly robust ``LongitudinalRegime`` through ``analyze``."""
     _deprecation.direct_path_deprecated(
         "antecedent.regimes.evaluate_sequential_doubly_robust",
-        'antecedent.analyze(data, query=LongitudinalRegime(..., method="sequential_dr", q_predictions=..., observation_history=...))',
+        'antecedent.analyze(data, query=LongitudinalRegime(..., method="sequential_dr", q_predictions=..., observation_history=..., '
+        "prediction_fold_ids=..., excluded_fold_predictions=True)); "
+        "a regime callback becomes LongitudinalRegime.from_dynamic_rule(...)",
     )
     return _evaluate_sequential_doubly_robust_direct(
         outcomes,

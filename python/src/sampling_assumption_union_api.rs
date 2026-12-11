@@ -152,6 +152,10 @@ impl Compiled {
     ) -> Result<Vec<u8>, SamplingAssumptionUnionError> {
         dispatch!(self, plan => plan.export(result, ctx))
     }
+
+    fn measurement(&self) -> antecedent::Measurement {
+        dispatch!(self, plan => plan.measurement())
+    }
 }
 
 fn request<T: DeserializeOwned>(text: &str) -> PyResult<T> {
@@ -285,7 +289,14 @@ fn refusal_json(error: SamplingAssumptionUnionError, replay: bool) -> PyResult<S
     }
 }
 
-fn result_json(scheme: Scheme, result: &SamplingAssumptionUnionResult) -> String {
+/// The result as JSON. `measurement` is the unit measurement of the program that produced it; a
+/// result consumed from an artifact was published by no unit and has none.
+fn result_json(
+    scheme: Scheme,
+    result: &SamplingAssumptionUnionResult,
+    measurement: Option<antecedent::Measurement>,
+) -> String {
+    let measurement = measurement.unwrap_or_else(antecedent::Measurement::without_unit);
     json!({
         "scheme": scheme.name(),
         "feature": scheme.feature(),
@@ -295,6 +306,7 @@ fn result_json(scheme: Scheme, result: &SamplingAssumptionUnionResult) -> String
         "union_upper": result.union_upper,
         "level": result.level,
         "calibration": result.calibration,
+        "measurement": crate::measurement_api::measurement_value(&measurement),
         "chain_identities": result.chain_identities,
         "program_identity": result.lowered_program_identity.to_hex(),
     })
@@ -320,7 +332,7 @@ impl PySamplingAssumptionUnion {
     /// calibration standing, every chain identity and the program identity.
     #[getter]
     fn result_json(&self) -> String {
-        result_json(self.scheme, &self.result)
+        result_json(self.scheme, &self.result, Some(self.plan.measurement()))
     }
 
     /// The compiled route the program was lowered for.
@@ -422,7 +434,7 @@ fn sampling_assumption_union_consume(
         return Err(cancelled());
     }
     match outcome {
-        Ok(result) => Ok((Some(result_json(scheme, &result)), None)),
+        Ok(result) => Ok((Some(result_json(scheme, &result, None)), None)),
         Err(error) => Ok((None, Some(refusal_json(error, true)?))),
     }
 }

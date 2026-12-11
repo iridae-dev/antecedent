@@ -24,6 +24,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from antecedent import Admg, Execution, ResponseCurve, decision
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.composition_bundle import Bundle
 from antecedent.errors import CausalUnsupportedError, CausalValueError
 from antecedent.transport import advanced, decisions
@@ -154,7 +155,9 @@ def test_trial_ipw_effect_decision_refits_seals_and_replays():
     assert len(compiled.identity) == 64
     assert compiled.plan
     assert result.program_identity == compiled.identity
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:structural.trial_ipw_transport_decision"
     assert result.effect_draws.shape == (100,)
     assert (result.effect_draws > 0).all()
     assert result.verdict.kind == "uniquely_optimal"
@@ -166,6 +169,7 @@ def test_trial_ipw_effect_decision_refits_seals_and_replays():
         data, route=compiled.route, expected_identity=compiled.identity
     )
     assert replay.independently_verified
+    assert replay.measurement.unit is None
     assert replay.acceptance.replayed
     np.testing.assert_array_equal(replay.effect_draws, result.effect_draws)
     assert replay.verdict == result.verdict
@@ -237,7 +241,9 @@ def test_joint_transport_effect_decision_recovers_the_known_effect_and_replays()
     assert compiled.route == "joint_transport_effect"
     assert result.target_effect_mean == pytest.approx(2.0, abs=0.05)
     assert result.effect_draws.shape == (1024,)
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:structural.joint_transport_effect_decision"
     assert result.selected == ("treat",)
     data = result.export()
     replay = decisions.consume_transport_decision(

@@ -9,9 +9,9 @@
 use crate::bridge::RefusalJson;
 use crate::detach_catch;
 use antecedent::analysis::mechanism_discrepancy::{
-    MechanismDiscrepancyIdentity, MechanismDiscrepancyRefusal, MechanismDiscrepancyRequestWire,
-    MechanismMeasurement, ParentSpec, PopulationSample, consume_mechanism_discrepancy,
-    run_mechanism_discrepancy, summarize_sample,
+    MechanismDiscrepancyArtifact, MechanismDiscrepancyIdentity, MechanismDiscrepancyRefusal,
+    MechanismDiscrepancyRequestWire, MechanismMeasurement, ParentSpec, PopulationSample,
+    consume_mechanism_discrepancy, run_mechanism_discrepancy, summarize_sample,
 };
 use antecedent::reason::reason_code;
 use pyo3::prelude::*;
@@ -26,6 +26,21 @@ fn refusal_json(refusal: &MechanismDiscrepancyRefusal) -> String {
 
 fn invalid_json(detail: &str, message: &str) -> String {
     RefusalJson::new(reason_code!("invalid_argument"), STAGE, detail, message).json()
+}
+
+/// The artifact's report as JSON with the measurement of the unit the diagnostic runs under,
+/// which Python reads beside the measurement protocol the report carries as `protocol`.
+fn report_with_measurement(
+    artifact: &MechanismDiscrepancyArtifact,
+) -> Result<String, serde_json::Error> {
+    let mut report = serde_json::to_value(artifact.report())?;
+    if let Some(object) = report.as_object_mut() {
+        object.insert(
+            "measurement".to_owned(),
+            crate::measurement_api::measurement_value(&artifact.measurement()),
+        );
+    }
+    serde_json::to_string(&report)
 }
 
 /// Sufficient statistics (`n`, `X'X`, `X'y`, `y'y`) of one population's raw rows; returns the
@@ -117,7 +132,7 @@ fn mechanism_discrepancy_run<'py>(
                 ));
             }
         };
-        let report = serde_json::to_string(&artifact.report());
+        let report = report_with_measurement(&artifact);
         Ok(match (report, artifact.to_bytes(&artifact_id)) {
             (Ok(report), Ok(bytes)) => (Some(report), Some(bytes), None),
             (_, Err(error)) => (
@@ -165,7 +180,7 @@ fn mechanism_discrepancy_consume(
     };
     detach_catch(py, move || {
         Ok(match consume_mechanism_discrepancy(data, expected.as_ref()) {
-            Ok(artifact) => match serde_json::to_string(&artifact.report()) {
+            Ok(artifact) => match report_with_measurement(&artifact) {
                 Ok(report) => (Some(report), None),
                 Err(error) => (
                     None,

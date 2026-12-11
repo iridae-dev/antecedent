@@ -21,6 +21,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ._data import ingest_columns, read_columns
+from ._deprecation import fields_deprecated
 from .errors import CausalValueError
 
 
@@ -413,6 +414,7 @@ TemporalDesignQuery = (
 # -- result ---------------------------------------------------------------------------------
 
 
+@fields_deprecated(calibration="the result's measurement")
 @dataclass(frozen=True, slots=True)
 class TemporalDesignEstimate:
     """A temporal-design result: named coordinates with their uncertainty.

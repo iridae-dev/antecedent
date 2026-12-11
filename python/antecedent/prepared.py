@@ -395,6 +395,29 @@ class PreparedAnalysis(Generic[T]):
         return self._engine.participants
 
     @property
+    def members(self) -> Mapping[str, PreparedAnalysis[Any]]:
+        """The prepared study of each coordinate of a contrast set, keyed by its label.
+
+        A contrast set (for example a saturation design's direct, spillover and total effects)
+        prepares one compiled study per coordinate; each has its own identification, program
+        and measurement.
+
+        Raises:
+            CausalUnsupportedError: when this study is not a contrast set
+                (``reason_code="option_not_applicable"``).
+        """
+        from ._prepared_contrasts import PreparedContrastSet
+
+        if self._refused is not None or not isinstance(self._engine, PreparedContrastSet):
+            from .errors import CausalUnsupportedError
+
+            raise CausalUnsupportedError(
+                "this study is not a contrast set, so it has no member studies",
+                reason_code="option_not_applicable",
+            )
+        return self._engine.members
+
+    @property
     def validator_names(self) -> tuple[str, ...]:
         """Names of the custom validators retained at preparation.
 
@@ -422,12 +445,20 @@ class PreparedAnalysis(Generic[T]):
                 (``reason_code="option_not_applicable"``).
             CausalStateError: when the preparation exposes no identification view.
         """
+        from ._prepared_contrasts import PreparedContrastSet
         from ._prepared_identification import PreparedIdentification
         from ._prepared_provider import PreparedProvider
 
         if self._refused is not None:
             return PreparedIdentification.unavailable(
                 "preparation_refused", refusal=self._refused.refusal, execution=self.execution
+            )
+        if isinstance(self._engine, PreparedContrastSet):
+            return PreparedIdentification.unavailable(
+                "one_identification_per_coordinate",
+                kind="contrast_set",
+                details={"coordinates": list(self._engine._spec.labels)},
+                execution=self.execution,
             )
         if isinstance(self._engine, PreparedProvider):
             return PreparedIdentification.unavailable(
@@ -475,10 +506,11 @@ class PreparedAnalysis(Generic[T]):
                     "operations": ("inspect", "estimate", "rebind", "reconfigure"),
                 }
             )
+        from ._prepared_contrasts import PreparedContrastSet
         from ._prepared_inspection import inspect_prepared
         from ._prepared_provider import PreparedProvider
 
-        if isinstance(self._engine, PreparedProvider):
+        if isinstance(self._engine, (PreparedProvider, PreparedContrastSet)):
             return self._engine.inspect()
         from ._prepared_policy import PreparedPolicyAnalysis
 
@@ -1032,6 +1064,29 @@ def prepare(
             "dose_units": dose_units,
         }
     )
+    from ._prepared_contrasts import PreparedContrastSet, is_contrast_set
+
+    if is_contrast_set(query):
+        # Every coordinate of the set prepares through the ordinary route on its own table.
+        contrasts = capture_outcome(
+            policy._call,
+            lambda: PreparedContrastSet.prepare(
+                data,
+                execution=policy,
+                **{
+                    key: value
+                    for key, value in replay_declaration(declarations).items()
+                    if not (key == "data_diagnostics" and value is _AUTO_DATA_DIAGNOSTICS)
+                },
+            ),
+        )
+        return PreparedAnalysis(
+            contrasts.value,
+            policy,
+            declarations,
+            data,
+            _refused=contrasts if contrasts.refusal is not None else None,
+        )
     from .model_operations import MODEL_OPERATION_QUERIES
 
     if isinstance(query, MODEL_OPERATION_QUERIES):
@@ -1717,11 +1772,19 @@ def rebind(study: Any, *, data: Any) -> Any:
     Read ``reuse`` on the returned :class:`PreparedAnalysis` for what was retained and
     invalidated. Rebinding a study whose preparation was refused prepares it again on ``data``.
 
+    Row-aligned arrays held on the query (policy-value recommendations, nuisance predictions and
+    subject ids, survival known-censoring matrices, longitudinal histories, realized assignments)
+    are declarations: they are reused when the new table has the same number of rows, and replaced
+    with :func:`reconfigure` (``reconfigure(study, query=...)``).
+    A sequential contrast declared with a fold count rather than one fold per row is the
+    exception: its folds are re-derived for the new rows, so the rebound study equals a fresh
+    preparation on the new table.
+
     Raises:
         CausalTypeError: when ``study`` is not a prepared study.
-        CausalUnsupportedError: for a held-out policy-value study, whose recommendations and
-            nuisance predictions are bound to the prepared rows
-            (``reason_code="option_not_applicable"``); prepare a new study instead.
+        CausalUnsupportedError: with ``reason_code="invalid_argument"`` when a row-aligned array
+            held on the query has a different length than ``data`` has rows; prepare a new study
+            or replace the declaration with ``reconfigure(study, query=...)``.
 
     Example::
 
@@ -1739,6 +1802,18 @@ def rebind(study: Any, *, data: Any) -> Any:
         if _is_cyclic_preparation(study):
             return study.rebind(data)
         raise CausalTypeError("rebind requires a PreparedAnalysis")
+    from ._prepared_contrasts import PreparedContrastSet
+
+    if study._refused is None and isinstance(study._engine, PreparedContrastSet):
+        from ._table_file import coerce_table_source
+
+        data = coerce_table_source(data)
+        return replace(
+            study,
+            _engine=study._engine._bind(data, study.execution),
+            _data=data,
+            reuse=Reuse(("declarations",), ("fits", "scores"), "reprepared"),
+        )
     if getattr(study._engine, "_batch_family", False):
         engine = copy.copy(study._engine)
         engine._batch_family = False
@@ -1755,6 +1830,13 @@ def rebind(study: Any, *, data: Any) -> Any:
     data = coerce_table_source(data)
     if study._refused is not None:
         return prepare(data, execution=study.execution, **replay_declaration(study._declarations))
+    if _fold_count_follows_rows(study, data):
+        # A declared fold count assigns folds to whatever rows the table has: the new table is
+        # prepared exactly as a fresh preparation would, so the rebound study equals it.
+        return replace(
+            prepare(data, execution=study.execution, **replay_declaration(study._declarations)),
+            reuse=Reuse(("declarations",), ("fits", "scores"), "reprepared"),
+        )
     from ._table_snapshot import Table, table
     from .data import EventFrame, MultiEnvFrame, PanelFrame
 
@@ -1786,14 +1868,6 @@ def rebind(study: Any, *, data: Any) -> Any:
             reuse=Reuse(("declarations",), ("fits", "scores"), "reprepared"),
         )
     guard_design(engine, data)
-    from .errors import CausalUnsupportedError
-    from .policy import MultiActionPolicyValue, PolicyValue
-
-    if isinstance(getattr(engine, "_query", None), (PolicyValue, MultiActionPolicyValue)):
-        raise CausalUnsupportedError(
-            "PolicyValue recommendations, nuisance predictions, and subject ownership are bound to the prepared evaluation rows; prepare a new study for new data",
-            reason_code="option_not_applicable",
-        )
     if engine._transport is not None:
         from .transport._day1 import Transport, catalog_from_evidence
 
@@ -1828,6 +1902,23 @@ def rebind(study: Any, *, data: Any) -> Any:
         _data=data,
         reuse=Reuse(("declarations",), ("fits", "scores", "statistical_plan"), "reprepared"),
     )
+
+
+def _fold_count_follows_rows(study: PreparedAnalysis[Any], data: Any) -> bool:
+    """Whether ``study`` declares a sequential contrast by fold count and ``data`` has other rows.
+
+    A fold count fits any number of rows, unlike one fold per row, so rebinding such a study to a
+    table of another size re-derives the folds instead of reusing the prepared assignment.
+    """
+    from ._data import table_row_count
+    from .regimes import SequentialContrast
+
+    query = study._declarations.get("query")
+    design = getattr(study._engine, "_design_columns", None)
+    if not (isinstance(query, SequentialContrast) and isinstance(query.folds, int)) or not design:
+        return False
+    rows = table_row_count(data)
+    return rows is not None and rows != len(design["fold_of_row"])
 
 
 @overload

@@ -19,6 +19,7 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import joint_law_propagation as jl
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError, CausalValueError
 from antecedent.joint_distribution import (
     DistributionIdentity,
@@ -185,7 +186,8 @@ def test_composed_interval_opens_only_with_a_measured_record_at_its_coordinate()
     half = 1.959963984540054 * math.sqrt(1.61)
     assert interval.lower == pytest.approx(-0.7 - half, abs=1e-6)
     assert interval.upper == pytest.approx(-0.7 + half, abs=1e-6)
-    assert interval.calibration["status"] == "calibrated"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert interval.calibration["status"] == "calibrated"
     # Another construction or a smaller evidence size has no attesting record: the support is
     # reported and its calibration says so.
     other = require_success(
@@ -193,12 +195,14 @@ def test_composed_interval_opens_only_with_a_measured_record_at_its_coordinate()
             "aligned_draw_equal_tail_exchangeable_rank", evidence_rows=200
         )
     )
-    assert other.calibration["status"] != "calibrated"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert other.calibration["status"] != "calibrated"
     assert other.lower is None and other.upper is None
     smaller = require_success(
         claim.check_composed_interval("normal_approximation", evidence_rows=100)
     )
-    assert smaller.calibration["status"] != "calibrated"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert smaller.calibration["status"] != "calibrated"
     assert smaller.lower is not None and smaller.upper is not None
     with pytest.raises(CausalValueError):
         require_success(claim.check_composed_interval("normal_approximation", evidence_rows=0))
@@ -221,7 +225,8 @@ def test_a_composed_interval_is_annotated_when_its_coordinate_has_no_attesting_r
     interval = require_success(
         claim.check_composed_interval("normal_approximation", evidence_rows=100)
     )
-    assert interval.calibration["status"] != "calibrated"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert interval.calibration["status"] != "calibrated"
     half = 1.959963984540054 * math.sqrt(1.61)
     assert interval.lower == pytest.approx(-0.7 - half, abs=1e-6)
     assert interval.upper == pytest.approx(-0.7 + half, abs=1e-6)
@@ -231,7 +236,8 @@ def test_a_composed_interval_is_annotated_when_its_coordinate_has_no_attesting_r
             "aligned_draw_equal_tail_exchangeable_rank", evidence_rows=200
         )
     )
-    assert other.calibration["status"] != "calibrated"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert other.calibration["status"] != "calibrated"
     with pytest.raises(CausalValueError):
         require_success(claim.check_composed_interval("normal_approximation", evidence_rows=0))
     # The unqualified interval reading stays refused: it names no construction.

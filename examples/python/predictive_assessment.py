@@ -114,7 +114,7 @@ print(f"Held-out CRPS {crps_held:.4f} (numpy closed form {expected:.4f})")
 print(f"Overlap: {entry.overlap.label}; log score {entry.score('log_score').mean:.4f}")
 assert abs(crps_held - expected) < 1e-8
 assert entry.overlap.label == "held_out_verified"
-print("Diagnostics:", entry.diagnostics.label, "| calibration", entry.diagnostics.calibration)
+print("Diagnostics:", entry.diagnostics.label, "| measurement", entry.diagnostics.measurement.unit)
 
 
 # %% [markdown]
@@ -152,7 +152,7 @@ drift_x = pa.distribution_drift(phi_cdf(x_tr), phi_cdf(x_lt), bins=10)
 drift_c = pa.distribution_drift(phi_cdf(c_tr), phi_cdf(c_lt), bins=10)
 for label, d in (("Shifted feature x", drift_x), ("Control feature c", drift_c)):
     print(f"{label}: KS {d.ks_distance:.3f}, PSI {d.population_stability_index:.3f}")
-print(f"Labelled {drift_x.label}, calibration {drift_x.calibration} (no significance level)")
+print(f"Labelled {drift_x.label}, measurement {drift_x.measurement.unit} (no significance level)")
 # Independent reference for the KS distance of the shifted feature.
 grid = np.sort(np.concatenate([phi_cdf(x_tr), phi_cdf(x_lt)]))
 ref = np.searchsorted(np.sort(phi_cdf(x_tr)), grid, side="right") / N_TRAIN

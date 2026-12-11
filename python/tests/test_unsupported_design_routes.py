@@ -76,7 +76,7 @@ def test_sequential_contrast_normal_interval_matches_the_pinned_reference() -> N
     assert fit.standard_error == pytest.approx(se, rel=1e-9)
     assert fit.interval is not None
     assert fit.interval[0] == pytest.approx(scores.mean() - Z95 * se, abs=1e-6)
-    assert fit.supported is False and fit.calibration_measured is False
+    assert fit.supported is False and not result.measurement.is_measured
     assert fit.uncertainty == "normal_interval_calibration_not_measured"
     assert result.answer.detail.startswith("unsupported_sequential_contrast")
     # Five folds on 400 subjects, with every fitted probability inside the floor, meet the

@@ -2419,6 +2419,30 @@ const PINNED: &[(C, R, &str, F)] = &[
         "PosteriorPredictiveCheck",
         F::DesignBased,
     ),
+    (
+        C::SuppliedOmittedVariableBias,
+        R::SuppliedOmittedVariableBias,
+        "SuppliedOmittedVariableBias",
+        F::DesignBased,
+    ),
+    (
+        C::SuppliedMediationSensitivity,
+        R::SuppliedMediationSensitivity,
+        "SuppliedMediationSensitivity",
+        F::DesignBased,
+    ),
+    (
+        C::SuppliedPriorSensitivityTarget,
+        R::SuppliedPriorSensitivityTarget,
+        "SuppliedPriorSensitivityTarget",
+        F::DesignBased,
+    ),
+    (
+        C::SuppliedPosteriorPredictiveTarget,
+        R::SuppliedPosteriorPredictiveTarget,
+        "SuppliedPosteriorPredictiveTarget",
+        F::DesignBased,
+    ),
 ];
 
 #[test]

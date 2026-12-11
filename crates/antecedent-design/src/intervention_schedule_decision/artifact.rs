@@ -343,7 +343,10 @@ fn verified_terminal(terminal: &TerminalWire) -> Result<VerifiedNode, IoError> {
         facts: BTreeMap::from([
             ("optimum_set".into(), optimum),
             ("coverage_scope".into(), terminal.result.coverage_scope.clone()),
-            ("calibration_status".into(), terminal.result.calibration().status.as_str().into()),
+            (
+                "calibration_status".into(),
+                terminal.result.calibration_slot().status.as_str().into(),
+            ),
         ]),
         values,
     })

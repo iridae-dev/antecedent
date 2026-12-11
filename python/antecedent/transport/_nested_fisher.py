@@ -15,13 +15,16 @@ from .._artifact_protocol import (
     container_bytes,
 )
 from .._columns import coerce_fields
+from .._deprecation import fields_deprecated
 from .._scientific import ScientificResult
 from ..errors import CausalTypeError, CausalUnsupportedError
+from ..measurement import Measurement
 
 Matrix3 = tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]
 Intervals3 = tuple[tuple[float, float], tuple[float, float], tuple[float, float]]
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True, init=False)
 class NestedFisherCandidate(ScientificResult):
     """Original checked-ID Fisher/delta approximation, available in internal builds.
@@ -42,6 +45,11 @@ class NestedFisherCandidate(ScientificResult):
     method: str
     identity: str
     _native: Any
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the nested Fisher unit say about its products."""
+        return Measurement.of_route("nested_fisher")
 
     def __init__(self) -> None:
         raise CausalTypeError(

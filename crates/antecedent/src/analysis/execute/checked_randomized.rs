@@ -587,6 +587,10 @@ impl CheckedRandomizedOperation {
             outcome_units: Arc::clone(&self.query.outcome_units),
             treatment_arms: self.query.treatment_arms.clone(),
             adjustment_coefficient: fit.cuped_slope,
+            adjustment_coefficients: std::mem::replace(
+                &mut fit.covariate_coefficients,
+                Arc::from([]),
+            ),
         }
     }
 

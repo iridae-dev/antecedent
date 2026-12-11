@@ -40,6 +40,11 @@ pub fn result_target_family(result: &StudyResult) -> TargetFamily {
     if result.anomaly().is_some() || result.change_attribution().is_some() {
         return TargetFamily::Attribution;
     }
+    // Several outcomes of one counterfactual are a vector of population-mean contrasts, one
+    // coordinate per outcome.
+    if result.counterfactual_contrasts().is_some_and(|set| set.contrasts.len() > 1) {
+        return TargetFamily::JointContrast;
+    }
     // A counterfactual reports its population mean: the per-unit effects number as many as the
     // scored units, far more coordinates than any replicate law can estimate a covariance for.
     TargetFamily::ScalarAverageEffect
@@ -240,6 +245,20 @@ pub fn result_target_values(
                 "an interventional distribution is refuted through its mean response; next \
                  attempt: query the interventional mean as an InterventionResponse",
             ));
+        }
+        TargetFamily::JointContrast if result.counterfactual_contrasts().is_some() => {
+            let set = result
+                .counterfactual_contrasts()
+                .ok_or_else(|| refuse("no counterfactual payload to refute"))?;
+            (
+                set.contrasts
+                    .iter()
+                    .map(|contrast| {
+                        Arc::<str>::from(format!("mean_ite[{}]", contrast.outcome.raw()))
+                    })
+                    .collect(),
+                set.contrasts.iter().map(|contrast| contrast.mean_ite).collect(),
+            )
         }
         TargetFamily::JointContrast => {
             let scenarios = result

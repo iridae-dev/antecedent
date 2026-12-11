@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import load
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.artifacts import artifact_identity
 from antecedent.execution import Execution, ResourceLimits
 from antecedent.intervention_schedule_decision import (
@@ -68,7 +69,11 @@ def test_schedule_decision_joint_scope_and_portable_replay(tmp_path: Path) -> No
     assert built.decision.first_assignment == early
     assert built.decision.second_assignment == late
     assert built.decision.observation_survival == retention
-    assert built.decision.calibration.status == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        calibration = built.decision.calibration
+    assert calibration.status == "not_measured"
+    unit = built.decision.measurement.unit
+    assert unit == "capability:propagation_chain.integrated_schedule_decision"
     assert "entire optimum set" in built.decision.coverage_scope
     exported = built.export()
     assert exported.expectation is not None
@@ -79,7 +84,7 @@ def test_schedule_decision_joint_scope_and_portable_replay(tmp_path: Path) -> No
     terminal = next(node for node in report.nodes if node.kind == "integrated_schedule_decision")
     assert terminal.facts["optimum_set"] == "0,2,3"
     assert terminal.facts["coverage_scope"] == built.decision.coverage_scope
-    assert terminal.facts["calibration_status"] == built.decision.calibration.status
+    assert terminal.facts["calibration_status"] == calibration.status
     assert (
         consume_schedule_decision_bundle(
             exported,

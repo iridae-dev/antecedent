@@ -87,6 +87,7 @@ import numpy as np
 
 from . import _native, _retained
 from ._artifact_protocol import ArtifactExpectation, ExportedArtifact, container_bytes
+from ._deprecation import fields_deprecated
 from ._native import evaluate_observational_policy as _evaluate
 from ._scientific import ScientificResult
 from ._unit_support import read_unit_support
@@ -251,6 +252,7 @@ class ObservationalPolicyValue:
         )
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True)
 class CrossFittedPolicyValueCandidate(ScientificResult):
     """A full-refit subsampling interval for a graph-checked cross-fitted policy learner.
@@ -273,6 +275,7 @@ class CrossFittedPolicyValueCandidate(ScientificResult):
     basis: Mapping[str, Any]
     slot: Mapping[str, Any]
     program_identity: str
+    _measurement: Any = field(default=None, repr=False, compare=False)
     _native: Any = field(default=None, repr=False, compare=False)
     _artifact_bytes: bytes | None = field(default=None, repr=False, compare=False)
 
@@ -564,6 +567,7 @@ def _candidate(
         basis=wire["basis"],
         slot=wire["slot"],
         program_identity=wire["program_identity"],
+        _measurement=wire.get("measurement"),
         _native=native,
         _artifact_bytes=artifact,
     )

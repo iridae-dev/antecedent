@@ -850,6 +850,16 @@ pub struct StudyDesignRanking {
     pub unlock: Vec<VariableId>,
 }
 
+impl StudyDesignRanking {
+    /// What the measurement records say about the products of the repair-bound ranking unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PLANNING_REPAIR_BOUND_DESIGN_RANKING,
+        )
+    }
+}
+
 /// Rank declared studies by identification gain, deriving the unlock lists from a
 /// finished repair search instead of a manual list.
 ///

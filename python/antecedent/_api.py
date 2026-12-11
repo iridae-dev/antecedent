@@ -9,12 +9,14 @@ from typing import Any, ParamSpec, TypeVar, cast
 
 from pydantic import BaseModel, ConfigDict
 
+from ._deprecation import fields_deprecated
 from .errors import CausalError, named_pending_edges, next_action, pending_edges
 
 P = ParamSpec("P")
 R = TypeVar("R")
 
 
+@fields_deprecated(calibration="measurement")
 class RefusalReport(BaseModel):
     """Descriptive refusal without inferring scientific facts from error prose."""
 
@@ -32,6 +34,13 @@ class RefusalReport(BaseModel):
     uncertainty: str = "unavailable"
     assumptions: str = "unavailable"
     calibration: str = "unavailable"
+
+    @property
+    def measurement(self) -> Any:
+        """The measurement of a refusal, which was decided under no evidence unit."""
+        from .measurement import Measurement
+
+        return Measurement.without_unit()
 
     def to_dict(self) -> dict[str, Any]:
         return self.model_dump(mode="json")

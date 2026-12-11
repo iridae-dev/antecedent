@@ -85,13 +85,13 @@ An unknown sampler name is refused. A node that is not in the graph is refused.
 ## Unit-level counterfactual contrasts
 
 ```python
-shared = ask(antecedent.Counterfactual("x", "m", also_outcomes=("y",)), seed=5, refute="none")
-print({c.outcome: c.mean_effect for c in shared.counterfactual_contrasts})
+shared = ask(antecedent.Counterfactual("x", "m", also_outcomes=("y",)), seed=5)
+print({c.outcome: c.mean_effect for c in shared.counterfactual_contrasts}, shared.noise_inference)
 joint = ask(
     antecedent.Counterfactual(
         "x", "y", active_interventions={"m": 2.0}, control_interventions={"m": 0.0}
     ),
-    seed=5, refute="none",
+    seed=5,
 )
 print(np.mean(joint.unit_effects))                   # pins the mediator: 0.5 * 2 + 0.2 = 1.2
 print(ask(mo.SimultaneousCounterfactual("y", {"x": 1.0}, {"m": 2.0}), seed=2).mean)
@@ -100,9 +100,12 @@ print(ask(mo.SimultaneousCounterfactual("y", {"x": 1.0}, {"m": 2.0}), seed=2).me
 `Counterfactual(treatment, outcome, also_outcomes=...)` abduces each observed unit's noise once.
 Abduction recovers the noise that reproduces the unit's row under the fitted mechanisms. The call
 compares the outcomes between two worlds of simultaneous hard interventions on that noise. Each
-contrast carries one effect per unit and their mean, `mean_effect`. An exact residual recovers the
-noise of an invertible mechanism; a categorical node's noise is drawn from the observed
-category's bin under a rank-preservation assumption. `active_interventions` and
+contrast carries one effect per unit and their mean, `mean_effect`. `result.noise_inference`
+names how the noise was recovered. `"Invertible"` is an exact residual. `"PosteriorNoise"` is used
+when a categorical node's noise is drawn from the observed category's bin under a
+rank-preservation assumption. `"AssumedNoise"` is an assumed independent draw. The
+default refutation suite refutes the vector of contrasts, one coordinate per outcome.
+`active_interventions` and
 `control_interventions` add a joint baseline and must intervene on the same variables.
 Overlapping intervention sets in `SimultaneousCounterfactual` are refused.
 

@@ -992,6 +992,17 @@ pub struct JointComponentPosteriorDecisionResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+impl JointComponentPosteriorDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `propagation_chain.joint_component_posterior_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_JOINT_COMPONENT_POSTERIOR_DECISION,
+        )
+    }
+}
+
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct JointComponentPosteriorWire {
@@ -1885,6 +1896,17 @@ pub struct BoundedComponentPosteriorDecisionResult {
     pub calibration: &'static str,
 }
 
+impl BoundedComponentPosteriorDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `propagation_chain.bounded_component_posterior_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_BOUNDED_COMPONENT_POSTERIOR_DECISION,
+        )
+    }
+}
+
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BoundedComponentPosteriorWire {
@@ -2365,7 +2387,36 @@ impl CompiledBoundedComponentPosteriorDecision {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::analysis::supplied_terminal::family_unit;
+    use crate::planner::lowered::ProgramCell;
+    use crate::support::units_generated as units;
     use antecedent_contract::evidence_ledger::{ObservationId, SourceDeclaration, SourceKind};
+
+    /// Each cyclic decision result names the unit of the program cell that produces it.
+    #[test]
+    fn each_cyclic_decision_result_names_the_unit_of_its_program_cell() {
+        for (cell, unit) in [
+            (ProgramCell::CyclicActionWorldDecision, units::CYCLIC_CYCLIC_ACTION_WORLD_DECISION),
+            (
+                ProgramCell::CyclicPosteriorActionDecision,
+                units::CYCLIC_CYCLIC_POSTERIOR_ACTION_DECISION,
+            ),
+            (
+                ProgramCell::CyclicTargetFeedbackDecision,
+                units::CYCLIC_CYCLIC_TARGET_FEEDBACK_DECISION,
+            ),
+            (
+                ProgramCell::JointComponentPosteriorDecision,
+                units::PROPAGATION_CHAIN_JOINT_COMPONENT_POSTERIOR_DECISION,
+            ),
+            (
+                ProgramCell::BoundedComponentPosteriorDecision,
+                units::PROPAGATION_CHAIN_BOUNDED_COMPONENT_POSTERIOR_DECISION,
+            ),
+        ] {
+            assert_eq!(family_unit(cell).as_str(), unit.as_str());
+        }
+    }
     use antecedent_contract::interface_contract::{
         ConsumedPort, ContractOperation, ProducedPort, SupportDomain,
     };

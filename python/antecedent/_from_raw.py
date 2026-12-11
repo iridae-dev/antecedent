@@ -56,6 +56,7 @@ from .regimes import (
     ScheduleContrast,
     ScheduleLearningResult,
     SequentialContrastEstimate,
+    _regime_ownership,
 )
 from .results import (
     AnalysisResult,
@@ -585,6 +586,9 @@ def _randomized_effect_from_raw(raw: Any) -> RandomizedExperimentEstimate | None
         minimum_assignment_probability=section.minimum_assignment_probability,
         uncertainty=section.uncertainty,
         adjustment_coefficient=section.adjustment_coefficient,
+        adjustment_coefficients=tuple(
+            (name, float(value)) for name, value in section.adjustment_coefficients
+        ),
         support_status=(
             section.graphless_support_status
             or (
@@ -896,12 +900,36 @@ def _posterior_row_from_raw(raw: Any) -> PosteriorRowEstimate | None:
     return None if section is None else PosteriorRowEstimate._from_raw(section)
 
 
+def _survival_diagnostic_numbers(raw: Any) -> tuple[float | None, int | None, int | None]:
+    """The smallest censoring survival and per-arm smallest event risk sets of a survival run.
+
+    Read from the structured fields of the survival diagnostics; an absent value is ``None``.
+    """
+    fields: dict[str, str] = {}
+    for text, entry in zip(
+        getattr(raw, "diagnostics", ()), getattr(raw, "diagnostic_fields", ()), strict=False
+    ):
+        if str(text).startswith("estimate.survival."):
+            fields.update(dict(entry))
+    minimum = fields.get("minimum_censoring_survival")
+    control = fields.get("minimum_event_risk_set_control")
+    treated = fields.get("minimum_event_risk_set_treated")
+    return (
+        None if minimum is None else float(minimum),
+        None if control is None else int(control),
+        None if treated is None else int(treated),
+    )
+
+
 def _survival_from_raw(
     raw: Any, query: Any = None
 ) -> SurvivalEstimate | CumulativeIncidenceEstimate | None:
     section = getattr(raw, "survival", None)
     if section is None:
         return None
+    minimum_censoring, minimum_risk_control, minimum_risk_treated = _survival_diagnostic_numbers(
+        raw
+    )
     times = tuple(section.times)
     control = tuple(section.control)
     treated = tuple(section.treated)
@@ -988,6 +1016,9 @@ def _survival_from_raw(
             difference_band=difference_band,
             band_unavailable_reason=section.band_unavailable_reason,
             support_status=support_status,
+            minimum_censoring_survival=minimum_censoring,
+            minimum_event_risk_set_control=minimum_risk_control,
+            minimum_event_risk_set_treated=minimum_risk_treated,
             assumptions=(
                 "individual_random_assignment",
                 "all_event_causes_coded_distinctly",
@@ -1021,6 +1052,9 @@ def _survival_from_raw(
         difference_band=difference_band,
         band_unavailable_reason=section.band_unavailable_reason,
         support_status=support_status,
+        minimum_censoring_survival=minimum_censoring,
+        minimum_event_risk_set_control=minimum_risk_control,
+        minimum_event_risk_set_treated=minimum_risk_treated,
         assumptions=(
             "individual_random_assignment",
             *observation_assumptions,
@@ -1130,10 +1164,13 @@ def _iv_bounds_from_raw(raw: Any) -> IvBoundsEstimate | None:
     )
 
 
-def _longitudinal_regime_from_raw(raw: Any) -> LongitudinalRegimeEstimate | None:
+def _longitudinal_regime_from_raw(
+    raw: Any, query: Any = None
+) -> LongitudinalRegimeEstimate | None:
     section = getattr(raw, "longitudinal_regime", None)
     if section is None:
         return None
+    subject_count, fold_ownership, crossfit_status = _regime_ownership(query)
     schedule_family = None
     if section.schedule_family_json is not None:
         family = json.loads(section.schedule_family_json)
@@ -1201,6 +1238,9 @@ def _longitudinal_regime_from_raw(raw: Any) -> LongitudinalRegimeEstimate | None
         rule_id=section.rule_id,
         rule_version=section.rule_version,
         rule_provenance=section.rule_provenance,
+        subject_count=subject_count,
+        fold_ownership=fold_ownership,
+        crossfit_status=crossfit_status,
     )
 
 
@@ -1747,6 +1787,7 @@ def _wrap_ate(
         unit_effect_intervals_method=getattr(raw, "unit_effect_intervals_method", None),
         unit_extrapolative=getattr(raw, "unit_extrapolative", None),
         counterfactual_contrasts=_counterfactual_contrasts_from_raw(raw),
+        noise_inference=getattr(raw, "noise_inference", None),
         assumptions=assumptions,
         weighted_target=weighted_target,
         support=getattr(raw, "support_diagnostics", None),
@@ -1826,7 +1867,9 @@ def _wrap_ate(
         continuous_dose_response=_continuous_dose_from_raw(raw),
         survival=_survival_from_raw(raw, query),
         posterior_row=_posterior_row_from_raw(raw),
-        longitudinal_regime=_longitudinal_regime_from_raw(raw),
+        longitudinal_regime=_longitudinal_regime_from_raw(
+            raw, getattr(prepared, "_query", None) or query
+        ),
         sequential_contrast=_sequential_contrast_from_raw(raw),
         history_match=_history_match_from_raw(raw),
         iv_bounds=_iv_bounds_from_raw(raw),

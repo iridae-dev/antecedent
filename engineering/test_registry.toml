@@ -5904,6 +5904,13 @@ path = "python/tests/test_compiled_twins_randomized.py"
 gates = ["inventory"]
 
 [[test]]
+id = "compiled-ancova-coefficients-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_compiled_ancova_coefficients.py"
+gates = ["inventory"]
+
+[[test]]
 id = "cross-world-edge-contrast"
 crate = "antecedent"
 cargo_target = "suite_06"
@@ -24342,6 +24349,20 @@ id = "python-compiled-twins-supplied-sensitivity"
 crate = "python"
 cargo_target = "script"
 path = "python/tests/test_compiled_twins_supplied_sensitivity.py"
+gates = ["inventory"]
+
+[[test]]
+id = "python-compiled-twins-supplied-ovb"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_compiled_twins_supplied_ovb.py"
+gates = ["inventory"]
+
+[[test]]
+id = "python-compiled-twins-supplied-mediation-and-targets"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_compiled_twins_supplied_mediation_and_targets.py"
 gates = ["inventory"]
 
 [[test]]

@@ -961,6 +961,17 @@ pub struct RepeatedMeasuresReport {
     pub body: RepeatedMeasuresReportBody,
 }
 
+impl RepeatedMeasuresReport {
+    /// What the measurement records say about the products of
+    /// `propagation_chain.adaptive_repeated_measures`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_ADAPTIVE_REPEATED_MEASURES,
+        )
+    }
+}
+
 /// A declared repeated-measures or clustered adaptive procedure.
 #[derive(Clone, Debug)]
 pub struct RepeatedMeasuresProcedure {

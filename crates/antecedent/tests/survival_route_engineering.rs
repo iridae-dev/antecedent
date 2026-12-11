@@ -208,6 +208,80 @@ fn competing_risk_incidence_and_unsupported_observation_contract() {
     assert!(unsupported.prepare(&ctx).is_err());
 }
 
+/// A point-only known-censoring result is decided under the capability unit of the kernel that
+/// computed its curves, so its measurement names that unit and lists its point product.
+#[test]
+fn point_only_known_censoring_results_carry_the_unit_of_their_kernel() {
+    let duration = [1.0, 2.0, 1.0, 2.0];
+    let survival_event = [1.0, 0.0, 1.0, 1.0];
+    let cause_event = [1.0, 2.0, 1.0, 1.0];
+    let treatment = [0.0, 0.0, 1.0, 1.0];
+    let g0 = [1.0; 4];
+    let g1 = [0.9; 4];
+    let g2 = [0.8; 4];
+    let table = |event: &[f64]| {
+        TabularData::from_f64_columns([
+            ("duration", &duration[..]),
+            ("event", event),
+            ("treatment", &treatment[..]),
+            ("g0", &g0[..]),
+            ("g1", &g1[..]),
+            ("g2", &g2[..]),
+        ])
+        .unwrap()
+    };
+    let ctx = ExecutionContext::for_tests(89);
+    for (functional, unit, event) in [
+        (
+            SurvivalFunctional::SurvivalAndRmst,
+            "capability:raw_native.randomized_survival_ipcw",
+            &survival_event,
+        ),
+        (
+            SurvivalFunctional::CumulativeIncidence { target_cause: 1 },
+            "capability:raw_native.randomized_cumulative_incidence_ipcw",
+            &cause_event,
+        ),
+    ] {
+        let data = table(event);
+        let mut q = query(functional);
+        q.known_censoring = Some(KnownCensoringSurvival {
+            times: Arc::from([0.0, 1.0, 2.0]),
+            columns: Arc::from([
+                VariableId::from_raw(3),
+                VariableId::from_raw(4),
+                VariableId::from_raw(5),
+            ]),
+            minimum_probability: 0.01,
+        });
+        let result = Study::tabular(data.clone())
+            .query(CausalQuery::Survival(q))
+            .build()
+            .unwrap()
+            .prepare(&ctx)
+            .unwrap()
+            .estimate(&data, &ctx)
+            .unwrap();
+        assert_eq!(result.survival().unwrap().uncertainty.as_ref(), "point_only_no_interval");
+        assert_eq!(result.support_status(), None);
+        let measurement = result.measurement();
+        assert_eq!(measurement.unit(), Some(unit));
+        assert!(!measurement.products().is_empty(), "the point product is listed");
+    }
+
+    // Product-limit curves run another kernel: no unit is claimed for them.
+    let data = table(&survival_event);
+    let product_limit = Study::tabular(data.clone())
+        .query(CausalQuery::Survival(query(SurvivalFunctional::SurvivalAndRmst)))
+        .build()
+        .unwrap()
+        .prepare(&ctx)
+        .unwrap()
+        .estimate(&data, &ctx)
+        .unwrap();
+    assert_eq!(product_limit.measurement().unit(), None);
+}
+
 #[test]
 fn subject_bootstrap_scalar_intervals_are_retained_and_artifact_checked() {
     let n = 40;

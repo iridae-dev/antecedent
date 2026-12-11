@@ -138,6 +138,7 @@ fn candidate_wire(
         "upper": candidate.interval.upper,
         "level": candidate.interval.level,
         "calibration": candidate.interval.calibration,
+        "measurement": crate::measurement_api::measurement_value(&candidate.measurement()),
         "basis": basis,
         "slot": slot,
         "program_identity": program.to_hex(),

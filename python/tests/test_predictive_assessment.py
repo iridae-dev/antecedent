@@ -27,6 +27,7 @@ import antecedent as ant
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent import evidence_ledger as el
 from antecedent import predictive_assessment as pa
 from antecedent.errors import (
@@ -251,7 +252,10 @@ def test_a_calibrated_generator_has_a_uniform_pit_and_nominal_coverage() -> None
     n = 1000
     report = generator_assessment(n).report
     d = report.predictor("calibrated").diagnostics
-    assert (d.label, d.calibration) == ("diagnostic", "not_measured")
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        calibration = d.calibration
+    assert (d.label, calibration) == ("diagnostic", "not_measured")
+    assert d.measurement.unit == "capability:design_based.predictive_calibration_diagnostics"
     assert d.pit is not None and d.coverage is not None
     # Recomputed from the returned mid-PIT values: Kolmogorov-Smirnov against U(0, 1).
     u = sorted(d.pit.mid_pit)
@@ -292,11 +296,14 @@ def test_score_differences_are_paired_with_the_stated_dependence() -> None:
         assert diff.reference == "calibrated"
         assert diff.pairing == "paired_on_shared_observations"
         assert diff.dependence == "iid"
-        assert (diff.label, diff.calibration, diff.interval) == (
+        with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+            calibration = diff.calibration
+        assert (diff.label, calibration, diff.interval) == (
             "diagnostic",
             "not_measured",
             "not_reported",
         )
+        assert diff.measurement.unit == "capability:design_based.predictive_score_differences"
         assert diff.mean_difference > 0
         assert diff.standard_error is not None and diff.standard_error > 0
         assert diff.dm_statistic is not None and diff.dm_statistic > 3
@@ -551,7 +558,9 @@ def test_a_scoped_score_interval_is_calibrated_inside_a_measured_design_and_anno
         "quantity_semantics_mismatch",
         reason_details.predictive_assessment.INTERVAL_NOT_SUPPORTED,
     )
-    assert interval.calibration == "calibrated"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert interval.calibration == "calibrated"
+    assert interval.measurement.unit == "capability:design_based.predictive_score_interval"
     # Below the measured number of cases, and at another level: reported, not calibrated.
     small = pa.assess(
         observed(normals(100, 7)),
@@ -560,8 +569,9 @@ def test_a_scoped_score_interval_is_calibrated_inside_a_measured_design_and_anno
         scores=("crps",),
         dependence=pa.Dependence.iid(),
     )
-    assert small.score_interval("a", "crps").calibration != "calibrated"
-    assert result.score_interval("a", "crps", level=0.9).calibration != "calibrated"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert small.score_interval("a", "crps").calibration != "calibrated"
+        assert result.score_interval("a", "crps", level=0.9).calibration != "calibrated"
     # No declared dependence: independence is never assumed.
     undeclared = pa.assess(
         observed(normals(n, 7)),
@@ -698,11 +708,14 @@ def test_drift_compares_the_pit_of_two_windows() -> None:
     same = pa.distribution_drift([0.1, 0.4, 0.6, 0.9], [0.1, 0.4, 0.6, 0.9], 4)
     assert same.ks_distance == pytest.approx(0.0, abs=TOL)
     assert same.population_stability_index == pytest.approx(0.0, abs=TOL)
-    assert (same.label, same.calibration, same.route) == (
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        calibration = same.calibration
+    assert (same.label, calibration, same.route) == (
         "diagnostic",
         "not_measured",
         "distribution_drift",
     )
+    assert same.measurement.unit == "capability:design_based.predictive_distribution_drift"
     moved = pa.distribution_drift([0.1, 0.2, 0.3], [0.7, 0.8, 0.9], 4)
     assert moved.ks_distance == pytest.approx(1.0, abs=TOL)
     # Hand value with a half-count pseudocount: sum (pb - pa) ln(pb / pa).

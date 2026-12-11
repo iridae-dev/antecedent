@@ -54,7 +54,7 @@ def test_known_truth_regime_value_prepare_analyze_and_artifact():
     query_wire = query_artifact.to_dict()["payload"]["longitudinal_regime"]
     assert query_wire["subject_ids"] == ["a", "b", "c", "d"]
     assert query_wire["fold_ids"] == [0, 0, 0, 0]
-    with pytest.raises(ValueError, match="align with subject histories"):
+    with pytest.raises(ValueError, match="subject histories has 4 rows but the table has 2"):
         require_success(antecedent.estimate(antecedent.rebind(prepared, data={"y": [1.0, 2.0]})))
 
 

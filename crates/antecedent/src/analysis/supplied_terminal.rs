@@ -527,6 +527,8 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::PowerPriorGammaSelection
         | ProgramCell::PowerPriorLinearSelection
         | ProgramCell::TrialIpwTransportDecision
+        | ProgramCell::SuppliedPriorSensitivityTarget
+        | ProgramCell::SuppliedPosteriorPredictiveTarget
         | ProgramCell::FiniteActionDecision => Reading::Posterior,
         ProgramCell::BridgeTransportDecision
         | ProgramCell::AssessedBridgeTransportDecision
@@ -553,6 +555,8 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::SensitivityDecision
         | ProgramCell::MatchedDesignSensitivity
         | ProgramCell::SuppliedEstimateEValue
+        | ProgramCell::SuppliedOmittedVariableBias
+        | ProgramCell::SuppliedMediationSensitivity
         | ProgramCell::ZTransportMechanismSensitivity
         | ProgramCell::JointZTransportMechanismSensitivity
         | ProgramCell::TransportAssumptionRange
@@ -1045,6 +1049,13 @@ pub(crate) const fn family_unit(cell: ProgramCell) -> crate::support::unit::Unit
         Some(unit) => unit,
         None => route.as_str(),
     })
+}
+
+/// What the measurement records say about the products of the unit the family `cell` publishes
+/// under.
+#[must_use]
+pub(crate) fn family_measurement(cell: ProgramCell) -> crate::support::Measurement {
+    crate::support::capability_measurement(family_unit(cell))
 }
 
 /// The context an entry that takes none runs under: the workflow context of the calling

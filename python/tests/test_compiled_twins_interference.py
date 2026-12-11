@@ -162,3 +162,89 @@ def test_observational_network_exposure_warns_and_matches_the_compiled_route() -
     assert compiled.estimate.ate == direct.horvitz_thompson
     assert compiled.interference.contrast.hajek == direct.hajek
     assert compiled.interference.contrast.conservative_variance == direct.cluster_robust_variance
+
+
+def _saturation_contrasts_query(*, effects=("direct", "spillover", "total")):
+    data, assignment, edges, design, partial = _saturation()
+    query = interference.InterferenceQuery(
+        design,
+        interference.NeighborFraction(),
+        interference.SaturationContrasts(
+            "y",
+            reference_neighbor_exposure=0.5,
+            low_neighbor_exposure=0.0,
+            high_neighbor_exposure=1.0,
+            effects=effects,
+        ),
+        network=edges,
+        realized_assignment=assignment,
+        partial_interference=partial,
+    )
+    return data, assignment, edges, design, partial, query
+
+
+@pytest.mark.usefixtures("raw_native_diagnostics")
+def test_saturation_contrasts_return_the_combined_result_of_the_deprecated_function() -> None:
+    data, assignment, edges, design, partial, query = _saturation_contrasts_query()
+    with pytest.warns(
+        AntecedentDeprecationWarning, match="antecedent.interference.estimate_saturation_effects"
+    ):
+        direct = interference.estimate_saturation_effects(
+            data,
+            assignment=assignment,
+            edges=edges,
+            design=design,
+            partial_interference=partial,
+            exposure=interference.NeighborFraction(),
+            outcome="y",
+            reference_neighbor_exposure=0.5,
+            low_neighbor_exposure=0.0,
+            high_neighbor_exposure=1.0,
+        )
+    combined = require_success(ant.analyze(data, graph=[], query=query))
+    assert isinstance(combined, interference.SaturationEffectsResult)
+    assert combined.labels == ("direct", "spillover", "total")
+    assert combined.assumptions == direct.assumptions
+    assert combined.uncertainty_semantics == direct.uncertainty_semantics
+    for name in combined.labels:
+        # Field by field: both runs call the same exact kernel on the same unit table.
+        assert combined.effect(name) == getattr(direct, name), name
+        assert combined[name].interference.interval_unavailable_reason is not None or (
+            combined[name].interference.pointwise_interval is not None
+        )
+
+
+def test_saturation_contrasts_are_one_prepared_study_that_rebinds_and_reconfigures() -> None:
+    data, _assignment, _edges, _design, _partial, query = _saturation_contrasts_query()
+    study = ant.prepare(data, graph=[], query=query)
+    assert study.refusal is None
+    assert tuple(study.members) == ("direct", "spillover", "total")
+    first = ant.estimate(study)
+    assert first.refusal is None
+    # A rebind to the same rows and a re-seed both keep the three coordinates.
+    again = require_success(ant.estimate(ant.rebind(first.study, data=data)))
+    assert again.effect("total") == first.value.effect("total")
+    reseeded = ant.reconfigure(first.study, execution=Execution(seed=3))
+    assert tuple(reseeded.members) == ("direct", "spillover", "total")
+    assert require_success(ant.estimate(reseeded)).effect("direct") == first.value.effect("direct")
+    assert tuple(first.value.export()) == ("direct", "spillover", "total")
+
+
+def test_saturation_contrasts_can_name_a_subset_and_refuse_other_designs() -> None:
+    data, _assignment, _edges, _design, _partial, query = _saturation_contrasts_query(
+        effects=("total",)
+    )
+    result = require_success(ant.analyze(data, graph=[], query=query))
+    assert result.labels == ("total",)
+    with pytest.raises(Exception, match="no coordinate 'direct'"):
+        result.direct
+    with pytest.raises(Exception, match="SaturationContrasts are the contrasts"):
+        interference.InterferenceQuery(
+            interference.BernoulliAssignment(0.5),
+            interference.NeighborFraction(),
+            interference.SaturationContrasts("y", 0.5, 0.0, 1.0),
+            network=[(0, 1)],
+            realized_assignment=[True, False],
+        )
+    with pytest.raises(Exception, match="must differ"):
+        interference.SaturationContrasts("y", 0.5, 1.0, 1.0)

@@ -20,6 +20,7 @@ See the guide ``docs/guides/designs/survival-outcomes.md`` for the full workflow
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from numbers import Integral, Real
@@ -34,7 +35,7 @@ from ._data import as_columns
 from ._native import randomized_cumulative_incidence_ipcw as _randomized_cumulative_incidence_ipcw
 from ._native import randomized_survival_ipcw as _randomized_survival_ipcw
 from ._native import survival_time_grid_tolerance as _survival_time_grid_tolerance
-from .errors import CausalValueError
+from .errors import CausalUnsupportedError, CausalValueError
 from .observation import IndependentGiven
 
 
@@ -72,17 +73,55 @@ def _validate_entry_contract(
         )
 
 
+#: Prefix of the data columns a matrix-form :class:`KnownCensoringSurvival` attaches itself.
+_MATRIX_COLUMN_PREFIX = "__known_censoring_survival_"
+
+
+def _censoring_matrix(matrix: Any, width: int) -> NDArray[np.float64]:
+    """A private read-only subjects-by-grid float64 copy of ``matrix``."""
+    try:
+        array = np.array(matrix, dtype=np.float64, order="C", copy=True)
+    except (TypeError, ValueError) as error:
+        raise CausalValueError("censoring survival matrix must be numeric") from error
+    if array.ndim != 2 or array.shape[0] == 0 or array.shape[1] != width:
+        raise CausalValueError(
+            "censoring survival matrix must have one row per subject and one column per grid time"
+        )
+    array.flags.writeable = False
+    return array
+
+
+def _matrix_column_names(
+    times: tuple[float, ...], matrix: NDArray[np.float64]
+) -> tuple[str, ...]:
+    """Reserved column names keyed to the grid and the matrix values."""
+    digest = hashlib.blake2b(digest_size=8)
+    digest.update(np.asarray(times, dtype=np.float64).tobytes())
+    digest.update(np.asarray(matrix.shape, dtype=np.int64).tobytes())
+    digest.update(matrix.tobytes())
+    key = digest.hexdigest()
+    return tuple(f"{_MATRIX_COLUMN_PREFIX}{key}_{index}" for index in range(len(times)))
+
+
 @dataclass(frozen=True, slots=True)
 class KnownCensoringSurvival:
-    """Caller-supplied censoring survival probabilities, as data columns on a grid through ``tau``.
+    """Caller-supplied censoring survival probabilities on a grid through ``tau``.
 
     Pass as ``known_censoring=`` on :class:`SurvivalOutcome` or :class:`CompetingRisksOutcome`
-    to weight the estimator by inverse probability of censoring (IPCW). Column ``columns[j]``
-    holds, for each subject, the probability of remaining uncensored immediately before
-    ``times[j]``. The columns stay aligned with the data rows when a prepared study is
-    refreshed. You own the censoring model and its independent-censoring claim: no model is
+    to weight the estimator by inverse probability of censoring (IPCW). The probabilities are
+    the probability of remaining uncensored immediately before each grid time, for each
+    subject. You own the censoring model and its independent-censoring claim: no model is
     fitted, the probabilities are held fixed in every bootstrap resample and never refit, and
     the result labels them ``caller_supplied_fixed_not_fitted_or_verified``.
+
+    Give them either as a matrix with :meth:`from_matrix` (one row per subject of the analysed
+    table, in table order) or as named data columns with the constructor. A matrix is attached
+    to the table by the study itself, in reserved columns that cannot collide with yours. Like
+    every row-aligned declaration it stays on the query when a study is rebound: ``rebind`` and
+    ``estimate(..., data=...)`` on a table with the same number of rows reuse it, and a table
+    with a different row count is refused as ``invalid_argument``. To change the matrix on the
+    same rows use ``reconfigure(study, query=...)``; for a different number of rows prepare a
+    new study. Named columns are read from the new table instead.
 
     Fields:
 
@@ -90,7 +129,9 @@ class KnownCensoringSurvival:
       the last point must equal the query's ``tau``.
     * ``columns`` -- distinct, nonblank column names, one per grid point.
     * ``minimum_probability`` -- positivity floor in ``(0, 1]``, default ``0.01``; a supplied
-      probability below it is refused when the study runs.
+      probability below it is refused as ``positivity_violated`` when the study runs.
+    * ``matrix`` -- the subjects-by-grid matrix of a :meth:`from_matrix` declaration, else
+      ``None``.
 
     Raises:
         CausalValueError: the grid, columns or floor violate the rules above.
@@ -99,6 +140,7 @@ class KnownCensoringSurvival:
     times: tuple[float, ...]
     columns: tuple[str, ...]
     minimum_probability: float = 0.01
+    matrix: NDArray[np.float64] | None = field(default=None, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         times = tuple(float(value) for value in self.times)
@@ -119,6 +161,84 @@ class KnownCensoringSurvival:
             )
         coerce_fields(self, times=times)
         coerce_fields(self, columns=columns)
+        if self.matrix is not None:
+            held = self.matrix
+            if (
+                not isinstance(held, np.ndarray)
+                or held.dtype != np.float64
+                or held.flags.writeable
+                or held.ndim != 2
+                or not held.flags.c_contiguous
+            ):
+                held = _censoring_matrix(self.matrix, len(times))
+                coerce_fields(self, matrix=held)
+            if held.shape[0] == 0 or held.shape[1] != len(times):
+                raise CausalValueError(
+                    "censoring survival matrix must have one row per subject and one column "
+                    "per grid time"
+                )
+            if columns != _matrix_column_names(times, held):
+                raise CausalValueError(
+                    "a censoring survival matrix is declared with KnownCensoringSurvival.from_matrix"
+                )
+
+    @classmethod
+    def from_matrix(
+        cls, times: Sequence[float], matrix: Any, *, minimum_probability: float = 0.01
+    ) -> KnownCensoringSurvival:
+        """Declare known censoring survival from a subjects-by-grid matrix.
+
+        ``matrix[i, j]`` is subject ``i``'s probability of remaining uncensored immediately
+        before ``times[j]``. Rows follow the row order of the table you analyse. The study
+        attaches the matrix to that table in reserved columns, so no data column is needed.
+
+        Raises:
+            CausalValueError: ``times`` is not a valid grid (see the class), the matrix is not
+                numeric, or its shape is not ``(subjects, len(times))``.
+        """
+        try:
+            grid = tuple(float(value) for value in times)
+        except (TypeError, ValueError) as error:
+            raise CausalValueError("known censoring times must be a numeric grid") from error
+        held = _censoring_matrix(matrix, len(grid))
+        return cls(grid, _matrix_column_names(grid, held), minimum_probability, held)
+
+
+def _attach_known_censoring(
+    query: Any, data: Any, names: list[str], columns: list[Any]
+) -> tuple[list[str], list[Any]]:
+    """The table's columns plus the reserved columns of a matrix-form known censoring survival.
+
+    A query without a matrix returns the columns unchanged. The matrix must have one row per
+    table row and no reserved name may already be a column.
+
+    Raises:
+        CausalUnsupportedError: with ``reason_code="invalid_argument"`` when the row counts
+            differ or a reserved column name is already present.
+    """
+    known = getattr(query, "known_censoring", None)
+    matrix = getattr(known, "matrix", None)
+    if known is None or matrix is None:
+        return names, columns
+    from ._data import table_row_count
+
+    rows = table_row_count(data)
+    if rows is None and columns:
+        rows = len(columns[0])
+    if rows != matrix.shape[0]:
+        from .estimation import row_alignment_refusal
+
+        raise row_alignment_refusal(
+            "the known censoring survival matrix", int(matrix.shape[0]), int(rows or 0)
+        )
+    clash = sorted(set(known.columns) & set(names))
+    if clash:
+        raise CausalUnsupportedError(
+            f"the table already has the reserved known censoring survival columns {clash}",
+            reason_code="invalid_argument",
+        )
+    attached = [np.ascontiguousarray(matrix[:, index]) for index in range(matrix.shape[1])]
+    return [*names, *known.columns], [*columns, *attached]
 
 
 @dataclass(frozen=True, slots=True)
@@ -342,6 +462,11 @@ class SurvivalEstimate:
       ``"supported_simultaneous_band"``, ``"unsupported_simultaneous_band"``,
       ``"unsupported_pointwise_interval"`` or ``"unsupported_point_utility"``, describing the
       most that was published.
+    * ``minimum_censoring_survival`` -- the smallest censoring survival the weights used (the
+      supplied probabilities, or the fitted ones with ``stratified_censoring``), or ``None``
+      without a censoring model.
+    * ``minimum_event_risk_set_control``, ``minimum_event_risk_set_treated`` -- the smallest
+      risk set at an event time in each arm, or ``None`` when the arm has no event.
     * ``assumptions`` -- the declared, unverified assumptions the causal reading rests on.
     """
 
@@ -367,6 +492,9 @@ class SurvivalEstimate:
         "consistency",
         "no_interference",
     )
+    minimum_censoring_survival: float | None = None
+    minimum_event_risk_set_control: int | None = None
+    minimum_event_risk_set_treated: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -565,6 +693,8 @@ class CumulativeIncidenceEstimate:
       :class:`SurvivalEstimate`. Delayed-entry pointwise intervals have separate support
       rows for unweighted analysis and fixed known censoring survival. A supported
       simultaneous band has its own status (``"supported_simultaneous_band"``).
+    * ``minimum_censoring_survival``, ``minimum_event_risk_set_control``,
+      ``minimum_event_risk_set_treated`` -- as :class:`SurvivalEstimate`.
     """
 
     target_cause: int
@@ -589,6 +719,9 @@ class CumulativeIncidenceEstimate:
         "no_interference",
     )
     minimum_horizon_risk_set: int | None = None
+    minimum_censoring_survival: float | None = None
+    minimum_event_risk_set_control: int | None = None
+    minimum_event_risk_set_treated: int | None = None
 
 
 def difference_at_tau(
@@ -620,12 +753,12 @@ def estimate_survival_ipcw(
 ) -> IPCWSurvivalEstimate:
     """IPCW estimate from a caller-supplied censoring survival matrix.
 
-    Deprecated: this direct path runs without the causal compiler. Use ``analyze`` with a :class:`SurvivalOutcome` carrying ``known_censoring``; the
-    probabilities go in data columns on the same grid.
+    Deprecated: this direct path runs without the causal compiler. Use ``analyze`` with a :class:`SurvivalOutcome` carrying
+    ``known_censoring=KnownCensoringSurvival.from_matrix(times, censoring_survival)``.
     """
     _deprecation.direct_path_deprecated(
         "antecedent.survival.estimate_survival_ipcw",
-        "antecedent.analyze(data, query=SurvivalOutcome(..., observation_assumption=IndependentGiven(...), known_censoring=KnownCensoringSurvival(times, columns)))",
+        "antecedent.analyze(data, query=SurvivalOutcome(..., observation_assumption=IndependentGiven(...), known_censoring=KnownCensoringSurvival.from_matrix(times, censoring_survival)))",
     )
     return _estimate_survival_ipcw_direct(
         data,
@@ -654,8 +787,7 @@ def _estimate_survival_ipcw_direct(
     uncensored immediately before ``times[j]``. The estimator weights event and risk counts
     by ``1 / G`` at each event time and integrates the right-continuous curve for RMST. You
     are responsible for fitting and checking ``G``; it is neither fitted nor verified here.
-    For intervals, put the probabilities in data columns and use
-    :class:`KnownCensoringSurvival` with ``analyze`` instead.
+    For intervals, use ``KnownCensoringSurvival.from_matrix`` with ``analyze`` instead.
 
     Parameters:
 
@@ -781,12 +913,12 @@ def estimate_cumulative_incidence_ipcw(
 ) -> IPCWCumulativeIncidenceEstimate:
     """IPCW estimate from a caller-supplied censoring survival matrix.
 
-    Deprecated: this direct path runs without the causal compiler. Use ``analyze`` with a :class:`CompetingRisksOutcome` carrying ``known_censoring``; the
-    probabilities go in data columns on the same grid.
+    Deprecated: this direct path runs without the causal compiler. Use ``analyze`` with a :class:`CompetingRisksOutcome` carrying
+    ``known_censoring=KnownCensoringSurvival.from_matrix(times, censoring_survival)``.
     """
     _deprecation.direct_path_deprecated(
         "antecedent.survival.estimate_cumulative_incidence_ipcw",
-        "antecedent.analyze(data, query=CompetingRisksOutcome(..., observation_assumption=IndependentGiven(...), known_censoring=KnownCensoringSurvival(times, columns)))",
+        "antecedent.analyze(data, query=CompetingRisksOutcome(..., observation_assumption=IndependentGiven(...), known_censoring=KnownCensoringSurvival.from_matrix(times, censoring_survival)))",
     )
     return _estimate_cumulative_incidence_ipcw_direct(
         data,

@@ -908,6 +908,17 @@ pub struct ConsumedDesignRanking {
     pub provenance_chain: antecedent_contract::ProvenanceChain,
 }
 
+impl ConsumedDesignRanking {
+    /// What the measurement records say about the products of the design-ranking evaluation unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            "planning.design_ranking_evaluation",
+        )
+    }
+}
+
 /// Identities the consumer retained independently of the bytes. A `None` field is not
 /// checked against an external value.
 #[derive(Clone, Debug, Default)]

@@ -45,12 +45,13 @@ use serde::{Deserialize, Serialize};
 pub const MECHANISM_DISCREPANCY_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const MECHANISM_DISCREPANCY_ARTIFACT_FEATURE: &str = "mechanism_discrepancy_v1";
+/// The unit the diagnostic runs under.
+const MECHANISM_DISCREPANCY_UNIT: &str = "propagation_chain.mechanism_discrepancy_diagnostic";
 /// The calibration state of the mechanism-discrepancy unit: Type I error and power.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn mechanism_discrepancy_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability(
-        "propagation_chain.mechanism_discrepancy_diagnostic",
-    )
+    antecedent_io_core::unit_calibration::capability(MECHANISM_DISCREPANCY_UNIT)
 }
 /// The default ceiling on the bytes of an artifact read without an execution context
 /// ([`MechanismDiscrepancyArtifact::from_bytes`]). [`MechanismDiscrepancyArtifact::from_bytes_within`] raises it to the
@@ -398,8 +399,8 @@ pub struct MechanismDiscrepancyReportWire {
     pub alignment: String,
     /// The dependence assumption text.
     pub dependence_assumption: String,
-    /// The shared measurement contract (parents in name order).
-    pub measurement: MeasurementWire,
+    /// The shared measurement protocol: node, units, parents in name order, protocol id.
+    pub protocol: MeasurementWire,
     /// The diagnostic result.
     pub result: ResultWire,
     /// Standing caveats.
@@ -779,6 +780,16 @@ impl MechanismDiscrepancyArtifact {
         &self.meta.identity
     }
 
+    /// What the measurement records say about the products of
+    /// `propagation_chain.mechanism_discrepancy_diagnostic`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            MECHANISM_DISCREPANCY_UNIT,
+        )
+    }
+
     /// The self-describing report for host languages.
     #[must_use]
     pub fn report(&self) -> MechanismDiscrepancyReportWire {
@@ -787,14 +798,17 @@ impl MechanismDiscrepancyArtifact {
             feature: self.meta.feature.clone(),
             null: self.meta.null.clone(),
             inference_claim: self.meta.inference_claim.clone(),
-            calibration: mechanism_discrepancy_calibration().to_owned(),
+            calibration: antecedent_io_core::unit_calibration::capability(
+                MECHANISM_DISCREPANCY_UNIT,
+            )
+            .to_owned(),
             alpha: self.meta.alpha,
             power: self.meta.power,
             compare_intercept: self.meta.compare_intercept,
             dependence: self.meta.dependence.clone(),
             alignment: self.meta.alignment.clone(),
             dependence_assumption: self.meta.dependence_assumption.clone(),
-            measurement: MeasurementWire::from_measurement(&self.result.measurement),
+            protocol: MeasurementWire::from_measurement(&self.result.measurement),
             result: self.meta.result.clone(),
             caveats: self.meta.caveats.clone(),
             identity: self.meta.identity.clone(),

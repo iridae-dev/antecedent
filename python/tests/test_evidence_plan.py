@@ -527,7 +527,9 @@ def test_only_the_study_the_repair_search_verified_is_ranked_through_the_contrac
     assert [(v.id, v.index, v.constraint) for v in ranking.violations] == [
         ("blind registry", 0, "unsupported_candidate")
     ]
-    assert ranking.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert ranking.calibration == "not_measured"
+    assert ranking.measurement.unit == "capability:planning.repair_bound_design_ranking"
 
 
 def test_without_a_verified_study_nothing_is_ranked_and_no_unlock_is_invented():

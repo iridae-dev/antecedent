@@ -59,6 +59,7 @@ from .._artifact_protocol import (
     container_bytes,
 )
 from .._columns import coerce_fields
+from .._deprecation import fields_deprecated
 from .._native import composition_lineage as _composition_lineage
 from .._native import consume_design_ranking as _consume
 from .._native import weights_are_equal as _weights_are_equal
@@ -69,6 +70,7 @@ from ..decision import Contract
 from ..errors import CausalTypeError, CausalValueError, StructuredRefusal
 from ..external import LineageLink
 from ..joint_distribution import JointDistributionArtifact, ScientificQuantity
+from ..measurement import Measurement, measurement_of
 from ..outcomes import outcome_operation, require_success
 from .plans import PLAN_TYPES, DesignPlan
 
@@ -1288,6 +1290,7 @@ class ConsumedEntry:
     trust_limit: str
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class ConsumedRanking:
     """A consumed ranking. ``natively_replayed`` is ``False`` for every external signal."""
@@ -1307,6 +1310,14 @@ class ConsumedRanking:
     decision_state: ScientificQuantity | None = None
     #: Checked derivation chain, retained independently of the original provider.
     lineage: tuple[LineageLink, ...] = ()
+    #: The measurement of the unit the consumer recomputed the ranking under, as the native
+    #: result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the ranking evaluation unit say about its products."""
+        return measurement_of(self._measurement)
 
 
 def _search(wire: Mapping[str, Any]) -> DesignSearchReceipt:
@@ -1378,6 +1389,7 @@ def _consumed_from_wire(wire: Mapping[str, Any]) -> ConsumedRanking:
             else None
         ),
         lineage=_links(wire["lineage"]),
+        _measurement=wire.get("measurement"),
     )
 
 

@@ -424,6 +424,7 @@ class AteAnalysisResult:
         ]
         | None
     )
+    noise_inference: str | None
     assumptions: list[str]
     support_diagnostics: list[str]
     ate: float | None
@@ -741,6 +742,7 @@ class RandomizedEffectSection:
     control_arm: str
     treatment_arm: str
     adjustment_coefficient: float | None
+    adjustment_coefficients: list[tuple[str, float]]
 
 class PanelDidSection:
     effect: float
@@ -5760,6 +5762,7 @@ class NativeResponseClaim:
     support_status: str
     trust: str
     calibration: str
+    measurement_json: str
     program_identity: str
     provenance_id: str
     has_joint_law: bool
@@ -6692,6 +6695,120 @@ def sensitivity_supplied_evalue_posterior_compiled(
     seed: int = 1,
     threads: int | None = None,
 ) -> str: ...
+def sensitivity_supplied_omitted_variable_bias_compiled(
+    estimate: float,
+    standard_error: float,
+    dof: float,
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    benchmarks: list[tuple[str, float, float]] | None = None,
+    kd: float = 1.0,
+    ky: float | None = None,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_omitted_variable_bias_vector_compiled(
+    estimates: list[float],
+    standard_errors: list[float],
+    dofs: list[float],
+    labels: list[str],
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_omitted_variable_bias_posterior_compiled(
+    coefficients: list[list[float]],
+    bias_scale: list[list[float]],
+    labels: list[str],
+    *,
+    level: float = 0.95,
+    r2yz_extreme: float = 1.0,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_mediation_posterior_compiled(
+    beta_mediator: list[list[float]],
+    sigma_total: list[list[float]],
+    sigma_mediator: list[list[float]],
+    rho_tilde: list[list[float]],
+    total_effect: list[list[float]],
+    labels: list[str],
+    *,
+    component: str = "indirect",
+    level: float = 0.95,
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_mediation_vector_compiled(
+    beta_mediator: list[float],
+    sigma_total: list[float],
+    sigma_mediator: list[float],
+    rho_tilde: list[float],
+    total_effect: list[float],
+    labels: list[str],
+    *,
+    component: str = "indirect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_mediation_paths_compiled(
+    treatment_mediator: list[tuple[float, float, float]],
+    mediator_outcome: list[tuple[float, float, float]],
+    treatment_outcome: list[tuple[float, float, float]],
+    labels: list[str],
+    *,
+    path: str = "indirect",
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def target_supplied_prior_sensitivity_compiled(
+    labels: list[str],
+    baseline: list[list[float]],
+    alternatives: list[tuple[str, list[list[float]]]],
+    *,
+    tolerance: float = 0.5,
+    family: str = "world_valued",
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def target_supplied_posterior_predictive_compiled(
+    labels: list[str],
+    observed: list[float],
+    draws: list[list[float]],
+    replicated: list[list[float]],
+    *,
+    alpha: float = 0.05,
+    family: str = "world_valued",
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
 def sensitivity_amplify(gamma: float, lam: float) -> float | None: ...
 def sensitivity_mediation(
     treatment: list[float],
@@ -7255,7 +7372,9 @@ def matched_case_control_odds_ratio(
     estimand: str,
     level: float | None = None,
     cancel: CancellationToken | None = None,
-) -> tuple[float, float, int, int, int, int, int, tuple[float, float, str] | None]: ...
+) -> tuple[
+    float, float, int, int, int, int, int, tuple[float, float, str] | None, str
+]: ...
 def derived_treatment_check_json(
     names: list[str],
     columns: list[Any],

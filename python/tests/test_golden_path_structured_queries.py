@@ -2,8 +2,8 @@
 
 The five-line lifecycle must hold for every query family, not only the graph
 routes in ``test_golden_path.py``. Design-carrying queries freeze their design in
-the query, so ``rebind`` re-reads outcomes for the *same* rows (``refresh="same"``)
-or is refused by construction (``refresh="refused"``); either way the other four
+the query, so ``rebind`` re-reads outcomes for the *same* rows (``refresh="same"``);
+a case that cannot refresh says so with ``refresh="skip"``; either way the other four
 verbs work and, critically, ``load(result.export()).answer == result.answer`` --
 the invariant that regressed silently because no case exercised it.
 """
@@ -21,7 +21,6 @@ import antecedent as ant
 import numpy as np
 import pytest
 from antecedent import policy, quasi, regimes, survival
-from antecedent.errors import CausalUnsupportedError
 from antecedent.interference import BernoulliAssignment
 from antecedent.observation import IndependentGiven
 from antecedent.outcomes import require_success
@@ -121,7 +120,7 @@ class Case:
     make: Callable[[int], dict[str, np.ndarray]]
     query: Any
     kind: str
-    refresh: Literal["same", "refused", "skip"] = "same"
+    refresh: Literal["same", "skip"] = "same"
     options: dict[str, Any] = field(default_factory=dict)
     # Known-truth check of the numerical answer, from the generating equations of the case.
     truth: Callable[[Any], None] | None = None
@@ -178,7 +177,6 @@ CASES = [
         lambda s: {"y": _bernoulli(s)["y"]},
         _policy_query(),
         "policy_value",
-        refresh="refused",
         truth=_policy_truth,
     ),
     Case(
@@ -247,18 +245,13 @@ def test_golden_path_structured_queries(case: Case) -> None:
         assert set(report) == set(loaded_report)
         assert loaded.answer == result.answer
 
-        # 4. the retained study exists; refresh either re-reads the same rows or is
-        #    refused by construction -- never an untyped crash.
+        # 4. the retained study exists; refresh re-reads the same rows; a case
+        #    that cannot refresh says so with skip -- never an untyped crash.
         study = result.study
         if case.refresh == "same":
             updated = require_success(ant.estimate(ant.rebind(study, data=data)))
             assert type(updated) is type(result)
             assert updated.program_id == result.program_id
-        elif case.refresh == "refused":
-            with pytest.raises(
-                CausalUnsupportedError, match="bound to the prepared evaluation rows"
-            ):
-                require_success(ant.estimate(ant.rebind(study, data=data)))
 
 
 def test_policy_claim_does_not_crash() -> None:

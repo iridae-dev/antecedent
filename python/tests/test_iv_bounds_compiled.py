@@ -11,6 +11,7 @@ from __future__ import annotations
 import antecedent as ant
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalError, CausalUnsupportedError
 from antecedent.identify import binary_iv_bounds
 from antecedent.outcomes import require_success
@@ -58,7 +59,9 @@ def test_the_compiled_study_reproduces_the_frozen_balke_pearl_bounds() -> None:
     expected = TABLE1["expected"]
     assert section.lower == pytest.approx(expected["lower"], abs=1e-9)
     assert section.upper == pytest.approx(expected["upper"], abs=1e-9)
-    assert section.supported is False and section.calibration == "not_measured"
+    assert section.supported is False
+    with pytest.warns(AntecedentDeprecationWarning, match="the result's measurement"):
+        assert section.calibration == "not_measured"
     assert section.interval is None and section.posterior is None
     assert section.rows == 20_000 and section.rows_dropped == 0
 

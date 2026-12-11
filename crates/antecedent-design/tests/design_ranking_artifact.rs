@@ -280,6 +280,16 @@ fn round_trip_retains_net_values_three_twentieths_and_one_fortieth() {
 }
 
 #[test]
+fn a_consumed_ranking_measures_the_design_ranking_evaluation_unit() {
+    let wire = seal_guess(frozen_candidates());
+    let consumed = consume(&wire.to_bytes("ranking-1").unwrap(), &open()).unwrap();
+    assert_eq!(
+        consumed.measurement().unit(),
+        Some("capability:planning.design_ranking_evaluation")
+    );
+}
+
+#[test]
 fn seal_refuses_a_later_declaration_with_the_same_id() {
     let problem = guess_problem();
     let prior = guess_prior();

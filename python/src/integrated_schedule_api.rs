@@ -57,8 +57,10 @@ fn integrated_decision_json(
     decision: &antecedent::design::IntegratedScheduleDecision,
 ) -> PyResult<String> {
     let mut result = serde_json::to_value(decision).map_err(crate::value_err_display)?;
-    result["calibration"] =
-        serde_json::to_value(decision.calibration()).map_err(crate::value_err_display)?;
+    #[allow(deprecated, reason = "the deprecated calibration stays on the wire until 4.0")]
+    let calibration = decision.calibration();
+    result["calibration"] = serde_json::to_value(calibration).map_err(crate::value_err_display)?;
+    result["measurement"] = crate::measurement_api::measurement_value(&decision.measurement());
     Ok(result.to_string())
 }
 

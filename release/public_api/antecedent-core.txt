@@ -11172,6 +11172,10 @@ pub const antecedent_core::reason_details::study_plan::NO_FAILURE_TO_REPAIR: &st
 pub const antecedent_core::reason_details::study_plan::THEOREM_LIMITED: &str
 pub const antecedent_core::reason_details::study_settings::STABILITY_REPLICATES_TOO_FEW: &str
 pub const antecedent_core::reason_details::supplied_estimate_evalue::REENTRY: &str
+pub const antecedent_core::reason_details::supplied_mediation_sensitivity::REENTRY: &str
+pub const antecedent_core::reason_details::supplied_omitted_variable_bias::REENTRY: &str
+pub const antecedent_core::reason_details::supplied_posterior_predictive_target::REENTRY: &str
+pub const antecedent_core::reason_details::supplied_prior_sensitivity_target::REENTRY: &str
 pub const antecedent_core::reason_details::support_recipe::CHANGE_ATTRIBUTION_REFUTERS: &str
 pub const antecedent_core::reason_details::support_recipe::CODETERMINED_TIER_QUERY: &str
 pub const antecedent_core::reason_details::support_recipe::NO_ADMISSIBLE_ESTIMATOR: &str
@@ -14499,6 +14503,10 @@ pub mod antecedent_core::reason_details::study_candidate
 pub mod antecedent_core::reason_details::study_plan
 pub mod antecedent_core::reason_details::study_settings
 pub mod antecedent_core::reason_details::supplied_estimate_evalue
+pub mod antecedent_core::reason_details::supplied_mediation_sensitivity
+pub mod antecedent_core::reason_details::supplied_omitted_variable_bias
+pub mod antecedent_core::reason_details::supplied_posterior_predictive_target
+pub mod antecedent_core::reason_details::supplied_prior_sensitivity_target
 pub mod antecedent_core::reason_details::support_recipe
 pub mod antecedent_core::reason_details::survival
 pub mod antecedent_core::reason_details::survival_effect

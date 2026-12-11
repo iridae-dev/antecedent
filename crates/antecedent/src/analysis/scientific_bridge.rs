@@ -1089,6 +1089,16 @@ impl From<BridgedDistribution> for ScientificBridgeDistributionResult {
 }
 
 impl ScientificBridgeDistributionResult {
+    /// What the measurement records say about the products of
+    /// `propagation_chain.sampling_distribution_bridge`, the unit the bridge of a sampling
+    /// distribution is published under.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_SAMPLING_DISTRIBUTION_BRIDGE,
+        )
+    }
+
     /// The bridged distribution: claim, source table and bridged table.
     #[must_use]
     pub const fn bridged(&self) -> &BridgedDistribution {

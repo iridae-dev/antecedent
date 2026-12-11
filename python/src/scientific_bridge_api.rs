@@ -1777,6 +1777,13 @@ impl BridgedDistributionHandle {
     /// The derivation, its identities, assumptions and provenance, as JSON.
     fn summary_json(&self) -> String {
         let mut summary = distribution_summary(&self.inner);
+        // A bridge consumed from an artifact (it carries its identity) was published by no unit.
+        let measurement = if self.identity.is_none() {
+            self.inner.measurement()
+        } else {
+            antecedent::Measurement::without_unit()
+        };
+        summary["measurement"] = crate::measurement_api::measurement_value(&measurement);
         if let Some(identity) = &self.identity {
             summary["identity"] = json!(identity);
         }

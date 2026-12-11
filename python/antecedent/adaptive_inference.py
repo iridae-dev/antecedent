@@ -82,6 +82,7 @@ from ._scientific import ScientificResult
 from ._validate import count as _count
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
+from .measurement import Measurement
 from .outcomes import Answer, Outcome, outcome_operation, require_success
 
 if TYPE_CHECKING:
@@ -2277,6 +2278,7 @@ class RepeatedMeasuresReport(ScientificResult):
     route: str
     body: dict[str, Any]
     claim: str = DERIVED_NOT_MEASURED
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 @dataclass(repr=False, frozen=True)
@@ -2364,6 +2366,11 @@ class RepeatedMeasuresPosterior(ScientificResult):
         return bool(self.report["supported"])
 
     @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the repeated-measures procedure unit say about it."""
+        return Measurement.of_unit("capability:propagation_chain.adaptive_repeated_measures")
+
+    @property
     def calibration(self) -> str:
         """The posterior's calibration label. Deprecated: use :attr:`measurement`."""
         _deprecation.accessor_deprecated("RepeatedMeasuresPosterior.calibration", "measurement")
@@ -2421,6 +2428,7 @@ class RepeatedMeasuresProcedure:
             cell=payload["cell"],
             route=payload["route"],
             body=payload["body"],
+            _measurement=payload.get("measurement"),
         )
 
     def closed_form(

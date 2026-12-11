@@ -742,6 +742,10 @@ pub(crate) struct AteAnalysisResult {
     /// `(outcome, mean, standard_error, unit_effects, intervals, extrapolative, homogeneous)`.
     #[pyo3(get)]
     counterfactual_contrasts: Option<Vec<CounterfactualContrastRow>>,
+    /// How the counterfactual obtained its noise (`Invertible`, `PosteriorNoise`,
+    /// `AssumedNoise`); `None` for every other query.
+    #[pyo3(get)]
+    noise_inference: Option<String>,
     #[pyo3(get)]
     assumptions: Vec<String>,
     #[pyo3(get)]

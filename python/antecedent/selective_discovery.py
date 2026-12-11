@@ -85,6 +85,7 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._columns import encode_identifier
+from ._deprecation import fields_deprecated
 from ._freeze import freeze
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
@@ -1179,6 +1180,7 @@ class PerPopulationDiscovery(ScientificResult):
 # --------------------------------------------------------------------------- sample split
 
 
+@fields_deprecated(whole_method_calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class SplitReceipt:
     """The record of one row split: enough to re-derive the partition and check a table.
@@ -1255,6 +1257,7 @@ class SplitAnalysisEffect:
     interval: SplitEffectInterval
 
 
+@fields_deprecated(whole_method_calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class AnalysisBinding:
     """What an analysis table passed the split's check under.

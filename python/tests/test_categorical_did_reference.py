@@ -162,10 +162,12 @@ def test_a_binary_treated_column_still_matches_the_binary_kernel_bit_for_bit():
 
 def test_the_binary_forms_still_refuse_a_third_level_and_name_the_categorical_contrast():
     data = long_panel(CASES[0])
-    with pytest.raises(CausalValueError, match="Next attempt: estimate_categorical_did") as caught:
+    with pytest.raises(
+        CausalValueError, match="Next attempt: CategoricalDifferenceInDifferences"
+    ) as caught:
         estimate_did(data, DifferenceInDifferences("y", "group", "after"))
     assert caught.value.reason_code == "treatment_level_undeclared"
-    with pytest.raises(CausalError, match="Next attempt: estimate_categorical_did"):
+    with pytest.raises(CausalError, match="Next attempt: CategoricalDifferenceInDifferences"):
         require_success(
             ant.analyze(data, query=PanelDifferenceInDifferences("y", "id", "group", "after"))
         )
@@ -198,3 +200,118 @@ def test_the_categorical_contrast_refuses_what_it_cannot_read():
             augmented, AugmentedPanelDiD("pre", "post", "id", "group", "p", "m", True)
         )
     assert caught.value.reason_code == "required_option_missing"
+
+
+def _augmented_case(case):
+    n = len(case["subjects"])
+    data = {
+        "pre": np.array([float(row[0]) for row in case["subjects"]]),
+        "post": np.array([float(row[1]) for row in case["subjects"]]),
+        "id": [f"s{i}" for i in range(n)],
+        "group": [row[2] for row in case["subjects"]],
+        "p": np.array(case["propensity"]),
+        "m": np.array(case["prediction"]),
+    }
+    levels = [entry["level"] for entry in case["contrasts"].values()]
+    return data, {level: ("p", "m") for level in levels}
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
+@pytest.mark.usefixtures("raw_native_diagnostics")
+def test_the_categorical_query_returns_every_contrast_of_the_deprecated_function(case):
+    from antecedent._deprecation import AntecedentDeprecationWarning
+    from antecedent.quasi import CategoricalDifferenceInDifferences
+
+    long = long_panel(case)
+    augmented, nuisance = _augmented_case(case)
+    designs = (
+        (long, PanelDifferenceInDifferences("y", "id", "group", "after"), None),
+        (long, DifferenceInDifferences("y", "group", "after"), None),
+        (augmented, AugmentedPanelDiD("pre", "post", "id", "group", "p", "m", True), nuisance),
+    )
+    for data, design, nuisance_columns in designs:
+        with pytest.warns(
+            AntecedentDeprecationWarning, match="antecedent.quasi.estimate_categorical_did"
+        ):
+            direct = estimate_categorical_did(
+                data, design, reference=case["reference"], nuisance=nuisance_columns
+            )
+        combined = require_success(
+            ant.analyze(
+                data,
+                query=CategoricalDifferenceInDifferences(
+                    design, reference=case["reference"], nuisance=nuisance_columns
+                ),
+            )
+        )
+        assert combined.reference == direct.reference
+        assert combined.design == direct.design
+        assert combined.assumptions == direct.assumptions
+        assert [entry.level for entry in combined.contrasts] == [
+            entry.level for entry in direct.contrasts
+        ]
+        for got, want in zip(combined.contrasts, direct.contrasts, strict=True):
+            assert got.reference == want.reference
+            assert got.estimate == want.estimate
+            assert got.level_units == want.level_units
+            assert got.reference_units == want.reference_units
+            if want.standard_error is not None:
+                assert got.standard_error == want.standard_error
+            assert combined.contrast(got.level) is got
+
+
+def test_the_categorical_query_is_one_prepared_study_that_rebinds_and_reconfigures():
+    from antecedent.execution import Execution
+    from antecedent.quasi import CategoricalDifferenceInDifferences
+
+    data = long_panel(CASES[0])
+    query = CategoricalDifferenceInDifferences(
+        PanelDifferenceInDifferences("y", "id", "group", "after"), reference=0
+    )
+    study = ant.prepare(data, query=query)
+    assert study.refusal is None
+    assert tuple(study.members) == ("1", "2")
+    first = ant.estimate(study)
+    assert first.refusal is None
+    again = require_success(ant.estimate(ant.rebind(first.study, data=data)))
+    assert [entry.estimate for entry in again.contrasts] == [
+        entry.estimate for entry in first.value.contrasts
+    ]
+    reseeded = ant.reconfigure(first.study, execution=Execution(seed=7))
+    assert tuple(reseeded.members) == ("1", "2")
+    assert tuple(first.value.export()) == ("1", "2")
+    # A declared subset of levels contrasts only those against the reference.
+    subset = require_success(
+        ant.analyze(
+            data,
+            query=CategoricalDifferenceInDifferences(
+                PanelDifferenceInDifferences("y", "id", "group", "after"),
+                reference=0,
+                levels=[2],
+            ),
+        )
+    )
+    assert [entry.level for entry in subset.contrasts] == [2]
+    assert subset.contrast(2).estimate == first.value.contrast(2).estimate
+
+
+def test_the_categorical_query_refuses_what_it_cannot_read():
+    from antecedent.quasi import CategoricalDifferenceInDifferences
+
+    data = long_panel(CASES[0])
+    design = PanelDifferenceInDifferences("y", "id", "group", "after")
+    with pytest.raises(CausalValueError) as caught:
+        ant.prepare(data, query=CategoricalDifferenceInDifferences(design, reference=9))
+    assert caught.value.reason_code == "treatment_level_undeclared"
+    with pytest.raises(CausalValueError) as caught:
+        ant.prepare(data, query=CategoricalDifferenceInDifferences(design, levels=[0, 7]))
+    assert caught.value.reason_code == "treatment_level_undeclared"
+    with pytest.raises(CausalError) as caught:
+        CategoricalDifferenceInDifferences(
+            AugmentedPanelDiD("pre", "post", "id", "group", "p", "m", True)
+        )
+    assert caught.value.reason_code == "required_option_missing"
+    study = ant.prepare(data, query=CategoricalDifferenceInDifferences(design, reference=0))
+    with pytest.raises(CausalValueError) as caught:
+        ant.rebind(study, data={**data, "group": [3] + list(data["group"][1:])})
+    assert caught.value.reason_code == "treatment_level_undeclared"

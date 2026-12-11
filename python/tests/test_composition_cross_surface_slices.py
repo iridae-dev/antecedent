@@ -29,6 +29,7 @@ from antecedent import (
 from antecedent import _reason_details as reason_details
 from antecedent import evidence_ledger as ledger_api
 from antecedent._artifact_protocol import exported_artifact
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.inference import MeasuredInference
 from antecedent.outcomes import require_success
 from antecedent.transport import advanced as transport
@@ -427,7 +428,8 @@ def _reload_candidate(panel, point):
     except TemporalExtensionRefusal as refusal:
         pytest.skip(f"the candidate route is closed in this build: {refusal}")
     assert candidate.point == pytest.approx(point, abs=1e-12)
-    assert candidate.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert candidate.calibration == "not_measured"
     artifact = bytes(candidate.export())
     identity = candidate.identity
     del candidate

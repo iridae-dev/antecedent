@@ -123,6 +123,17 @@ pub struct JointTransportEffectDecisionResult {
     pub calibration: &'static str,
 }
 
+impl JointTransportEffectDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `structural.joint_transport_effect_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_JOINT_TRANSPORT_EFFECT_DECISION,
+        )
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct JointTransportEffectDecisionWire {
@@ -644,6 +655,34 @@ pub fn consume_joint_transport_effect_decision(
 
 #[cfg(test)]
 mod tests {
+    /// Each transported decision result names the unit of the program cell that produces it.
+    #[test]
+    fn each_transport_decision_result_names_the_unit_of_its_program_cell() {
+        use crate::analysis::supplied_terminal::family_unit;
+        use crate::planner::lowered::ProgramCell;
+        use crate::support::units_generated as units;
+        for (cell, unit) in [
+            (
+                ProgramCell::TrialIpwTransportDecision,
+                units::STRUCTURAL_TRIAL_IPW_TRANSPORT_DECISION,
+            ),
+            (
+                ProgramCell::TrialIpwPredictiveDecision,
+                units::STRUCTURAL_TRIAL_IPW_PREDICTIVE_DECISION,
+            ),
+            (
+                ProgramCell::JointTransportEffectDecision,
+                units::STRUCTURAL_JOINT_TRANSPORT_EFFECT_DECISION,
+            ),
+            (
+                ProgramCell::JointTransportPredictiveDecision,
+                units::STRUCTURAL_JOINT_TRANSPORT_PREDICTIVE_DECISION,
+            ),
+        ] {
+            assert_eq!(family_unit(cell).as_str(), unit.as_str());
+        }
+    }
+
     use super::*;
     use antecedent_core::{ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery};
     use antecedent_design::decision_contract::{

@@ -54,6 +54,22 @@ assert result.value.panel_did.uncertainty == "point_only_no_standard_error"
 
 You supply the nuisance models. Antecedent does not fit them. `predictions_cross_fitted=True` records your declaration. It is not checked against fold ownership. Propensities must lie strictly inside (0, 1). The result reports the propensity range and the effective weighted control count as support diagnostics. Without `resampling` the result is point-only, as above. With `resampling="cluster_bootstrap"` and `replicates`, whole clusters are resampled. `"cluster_multiplier"` does the same. The result carries `interval_95` and its standard error. The supplied propensities and predictions are held fixed in every replicate. The interval leaves out their own estimation error.
 
+### A treatment with more than two levels
+
+When the treated column has several levels, wrap the design in `CategoricalDifferenceInDifferences`. It contrasts every other level with a reference level in one prepared study.
+
+```python
+from antecedent.quasi import CategoricalDifferenceInDifferences, PanelDifferenceInDifferences
+
+query = CategoricalDifferenceInDifferences(
+    PanelDifferenceInDifferences("outcome", "subject", "dose", "post"), reference="none"
+)
+result = antecedent.analyze(data, query=query)
+result.value.contrast("high").estimate, result.value.contrast("high").standard_error
+```
+
+`reference` defaults to the smallest level and `levels` names the contrasted levels (every other observed level by default). The design may also be a `DifferenceInDifferences` 2x2, which runs as a repeated cross section, or an `AugmentedPanelDiD` with `nuisance`, a mapping from each contrasted level to its propensity and untreated-change prediction columns. Each contrast is the binary contrast of one level against the reference, fitted on the rows of those two levels only, so its estimate, standard error and assumptions are those of the binary form. The contrasts are not a joint model and no covariance between them is reported. `antecedent.prepare` returns a study whose `members` hold one compiled study per level, and `rebind`, `reconfigure` and `result.value.export()` act on all of them.
+
 ## Event study with staggered adoption
 
 When units adopt at different times, an event study reports one contrast per cohort and event time instead of one number.

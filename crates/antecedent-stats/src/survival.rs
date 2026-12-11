@@ -683,6 +683,80 @@ pub fn randomized_survival_summary(
     })
 }
 
+/// The first defect found in a supplied censoring survival grid.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum CensoringSurvivalDefect {
+    /// A value is below the declared positivity floor.
+    BelowPositivityFloor {
+        /// The smallest value found, over the whole grid.
+        minimum: f64,
+        /// The declared positivity floor.
+        floor: f64,
+    },
+    /// A value is not finite or exceeds one.
+    OutsideUnitInterval,
+    /// A row does not start at one.
+    NotStartingAtOne,
+    /// A row increases along the grid.
+    NotNonincreasing,
+}
+
+impl CensoringSurvivalDefect {
+    /// A fixed description of the defect.
+    #[must_use]
+    pub fn message(self) -> &'static str {
+        match self {
+            Self::BelowPositivityFloor { .. } => {
+                "censoring survival values violate the declared positivity floor"
+            }
+            Self::OutsideUnitInterval => "censoring survival values must be finite and at most one",
+            Self::NotStartingAtOne => "censoring survival rows must start at one",
+            Self::NotNonincreasing => "censoring survival rows must be nonincreasing",
+        }
+    }
+}
+
+/// Check a row-major censoring survival grid and return its smallest value.
+///
+/// Each row of `width` values must stay within `[minimum_probability, 1]`, start at one and not
+/// increase. The checks run row by row in that order, so a value below the floor is reported
+/// before a row that fails to start at one.
+///
+/// # Errors
+///
+/// Returns the first defect found. A grid with no rows or a zero `width` has none.
+pub fn validate_censoring_survival(
+    survival: &[f64],
+    width: usize,
+    minimum_probability: f64,
+) -> Result<f64, CensoringSurvivalDefect> {
+    let mut minimum_g = 1.0_f64;
+    if width == 0 {
+        return Ok(minimum_g);
+    }
+    for row in survival.chunks_exact(width) {
+        if row.iter().any(|value| !value.is_finite() || *value > 1.0) {
+            return Err(CensoringSurvivalDefect::OutsideUnitInterval);
+        }
+        if row.iter().any(|value| *value < minimum_probability) {
+            let minimum = survival.iter().copied().fold(f64::INFINITY, f64::min);
+            return Err(CensoringSurvivalDefect::BelowPositivityFloor {
+                minimum,
+                floor: minimum_probability,
+            });
+        }
+        if (row[0] - 1.0).abs() > 1e-10 {
+            return Err(CensoringSurvivalDefect::NotStartingAtOne);
+        }
+        if row.windows(2).any(|pair| pair[1] > pair[0] + 1e-10) {
+            return Err(CensoringSurvivalDefect::NotNonincreasing);
+        }
+        minimum_g = minimum_g.min(row.iter().copied().fold(1.0_f64, f64::min));
+    }
+    Ok(minimum_g)
+}
+
 /// Evaluate arm curves with a caller supplied, subject-specific censoring survival grid.
 ///
 /// [`KnownCensoring::survival`] is row-major with one value per subject and time;
@@ -774,20 +848,8 @@ pub fn randomized_survival_ipcw_summary(
         }
         SurvivalEndpoint::Survival => {}
     }
-    let mut minimum_g = 1.0_f64;
-    for row in censoring_survival.chunks_exact(m) {
-        if (row[0] - 1.0).abs() > 1e-10
-            || row
-                .iter()
-                .any(|value| !value.is_finite() || *value < minimum_probability || *value > 1.0)
-            || row.windows(2).any(|pair| pair[1] > pair[0] + 1e-10)
-        {
-            return Err(
-                "censoring survival must start at one, remain nonincreasing, and satisfy positivity",
-            );
-        }
-        minimum_g = minimum_g.min(row.iter().copied().fold(1.0_f64, f64::min));
-    }
+    let minimum_g = validate_censoring_survival(censoring_survival, m, minimum_probability)
+        .map_err(CensoringSurvivalDefect::message)?;
     for arm in [false, true] {
         if !(0..n).any(|i| treated[i] == arm && duration[i] >= tau) {
             return Err("both randomized arms require observed follow-up through tau");
@@ -991,7 +1053,37 @@ fn arm_curve(
 
 #[cfg(test)]
 mod tests {
-    use super::{ArmCurve, SurvivalEndpoint, arm_curve};
+    use super::{
+        ArmCurve, CensoringSurvivalDefect, SurvivalEndpoint, arm_curve, validate_censoring_survival,
+    };
+
+    #[test]
+    fn censoring_survival_defects_are_typed() {
+        let ok = [1.0, 0.8, 0.5, 1.0, 0.9, 0.9];
+        assert_eq!(validate_censoring_survival(&ok, 3, 0.05), Ok(0.5));
+        let floor = [1.0, 0.8, 0.5, 1.0, 0.001, 0.001];
+        assert_eq!(
+            validate_censoring_survival(&floor, 3, 0.01),
+            Err(CensoringSurvivalDefect::BelowPositivityFloor { minimum: 0.001, floor: 0.01 })
+        );
+        assert_eq!(
+            validate_censoring_survival(&[0.9, 0.8, 0.5], 3, 0.01),
+            Err(CensoringSurvivalDefect::NotStartingAtOne)
+        );
+        assert_eq!(
+            validate_censoring_survival(&[1.0, 0.5, 0.7], 3, 0.01),
+            Err(CensoringSurvivalDefect::NotNonincreasing)
+        );
+        assert_eq!(
+            validate_censoring_survival(&[1.0, 1.5, 0.7], 3, 0.01),
+            Err(CensoringSurvivalDefect::OutsideUnitInterval)
+        );
+        assert_eq!(
+            validate_censoring_survival(&[1.0, f64::NAN, 0.7], 3, 0.01),
+            Err(CensoringSurvivalDefect::OutsideUnitInterval)
+        );
+        assert_eq!(validate_censoring_survival(&[], 0, 0.01), Ok(1.0));
+    }
 
     /// The per-event-time rescan of every row that the pointer sweep replaces.
     fn rescanning_arm_curve(

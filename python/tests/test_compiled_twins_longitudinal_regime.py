@@ -127,3 +127,80 @@ def test_sequential_dr_direct_path_warns_and_the_compiled_regime_matches_bit_for
     assert compiled.value == direct.value
     assert compiled.minimum_action_probability == direct.minimum_regime_action_probability
     assert compiled.minimum_censoring_probability == direct.minimum_censoring_probability
+
+
+def _compiled_measurement(fx, **fields):
+    query = regimes.LongitudinalRegime(
+        outcome="y",
+        treatment_history=fx["treatment"].tolist(),
+        actions=[True] * PERIODS,
+        treatment_probabilities=fx["probability"].tolist(),
+        censoring_probabilities=fx["censoring"].tolist(),
+        subject_ids=fx["ids"],
+        fold_ids=fx["folds"],
+        **fields,
+    )
+    result = require_success(
+        ant.analyze({"y": fx["outcome"].tolist()}, query=query, refute="none")
+    )
+    return result.measurement
+
+
+@pytest.mark.usefixtures("raw_native_diagnostics")
+def test_point_only_regime_values_carry_the_unit_of_the_direct_kernel():
+    fx = _fixture()
+    observed = np.ones((N, PERIODS), dtype=bool)
+    with pytest.warns(AntecedentDeprecationWarning):
+        direct_ipw = regimes.evaluate_regime_value(
+            fx["outcome"],
+            fx["treatment"],
+            [True] * PERIODS,
+            fx["probability"],
+            censoring_survival=fx["censoring"],
+        )
+        direct_g = regimes.evaluate_sequential_gformula(
+            fx["rewards"],
+            fx["treatment"],
+            [True] * PERIODS,
+            fx["probability"],
+            subject_ids=fx["ids"],
+            fold_ids=fx["folds"],
+            censoring_survival=fx["censoring"],
+        )
+        direct_dr = regimes.evaluate_sequential_doubly_robust(
+            fx["outcome"],
+            observed[:, -1],
+            observed,
+            fx["treatment"],
+            [True] * PERIODS,
+            fx["q"],
+            fx["probability"],
+            subject_ids=fx["ids"],
+            fold_ids=fx["folds"],
+            prediction_fold_ids=fx["folds"],
+            censoring_probabilities=fx["censoring"],
+        )
+    cases = [
+        (direct_ipw, _compiled_measurement(fx, method="ipw")),
+        (
+            direct_g,
+            _compiled_measurement(
+                fx, method="g_formula", period_outcome_predictions=fx["rewards"].tolist()
+            ),
+        ),
+        (
+            direct_dr,
+            _compiled_measurement(
+                fx,
+                method="sequential_dr",
+                q_predictions=fx["q"].tolist(),
+                observation_history=observed.tolist(),
+                prediction_fold_ids=fx["folds"],
+                excluded_fold_predictions=True,
+            ),
+        ),
+    ]
+    for direct, measurement in cases:
+        assert direct.direct_evidence.unit_id is not None
+        assert measurement.unit == f"capability:{direct.direct_evidence.unit_id}"
+        assert measurement.products

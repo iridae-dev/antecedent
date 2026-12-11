@@ -18,6 +18,7 @@ from typing import Any
 
 from .. import _native
 from .._data import ingest_columns
+from .._deprecation import fields_deprecated
 from ..derived import (
     CellRefusal,
     ContrastValue,
@@ -37,6 +38,7 @@ from ..external_learners import (
     _snapshot_learner,
     declare_portable_route,
 )
+from ..measurement import Measurement
 
 
 def _cell(raw: Mapping[str, Any]) -> JointCell:
@@ -57,6 +59,7 @@ def _cell(raw: Mapping[str, Any]) -> JointCell:
     )
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class JointCellsLearnersEstimate:
     """The joint cells fitted with the caller's learners, from its compiled program.
@@ -86,6 +89,11 @@ class JointCellsLearnersEstimate:
     degenerate_conditionals: int
     plan: DerivedTreatmentPlan
     receipts: tuple[tuple[int, Any], ...] = field(repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the learner joint-cells unit say about its products."""
+        return Measurement.of_unit("capability:design_based.joint_cells_learner_fit")
 
     @property
     def supported(self) -> tuple[JointCell, ...]:

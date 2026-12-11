@@ -131,6 +131,17 @@ pub struct CyclicActionDecisionResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+impl CyclicActionDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `cyclic.cyclic_action_world_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::CYCLIC_CYCLIC_ACTION_WORLD_DECISION,
+        )
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct CyclicActionDecisionWire {

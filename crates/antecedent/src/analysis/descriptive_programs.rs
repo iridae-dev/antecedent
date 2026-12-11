@@ -112,6 +112,22 @@ pub enum DescriptiveOutcome {
     MatchedOddsRatio(ConditionalOddsRatio),
 }
 
+impl DescriptiveOutcome {
+    /// What the measurement records say about the products of the unit the request's program
+    /// runs under: `design_based.matched_case_control` for a matched odds ratio and the
+    /// descriptive comparison unit for every other outcome.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        let cell = match self {
+            Self::MatchedOddsRatio(_) => ProgramCell::MatchedCaseControl,
+            _ => ProgramCell::DescriptiveComparison,
+        };
+        crate::support::capability_measurement(crate::analysis::supplied_terminal::family_unit(
+            cell,
+        ))
+    }
+}
+
 /// Why a compiled descriptive program did not run or did not return a result.
 #[derive(Clone, Debug)]
 #[non_exhaustive]
@@ -419,6 +435,42 @@ fn lower(request: &DescriptiveRequest) -> LoweredProgram {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A matched odds ratio is measured under its own unit and every other descriptive outcome
+    /// under the descriptive comparison unit.
+    #[test]
+    fn an_outcome_names_the_unit_of_its_program_cell() {
+        use crate::analysis::supplied_terminal::family_unit;
+        use crate::support::units_generated as units;
+        let ctx = ExecutionContext::for_tests(1);
+        let matched = run(
+            &DescriptiveRequest::MatchedOddsRatio {
+                stratum: ["a", "a", "b", "b", "c", "c"].map(String::from).to_vec(),
+                case: vec![1.0, 0.0, 1.0, 0.0, 1.0, 0.0],
+                exposed: vec![1.0, 0.0, 0.0, 1.0, 1.0, 0.0],
+            },
+            &ctx,
+        )
+        .expect("three informative sets");
+        assert_eq!(
+            matched.measurement().unit(),
+            Some(format!("capability:{}", units::DESIGN_BASED_MATCHED_CASE_CONTROL.as_str()))
+                .as_deref()
+        );
+        assert_eq!(
+            family_unit(ProgramCell::MatchedCaseControl).as_str(),
+            units::DESIGN_BASED_MATCHED_CASE_CONTROL.as_str()
+        );
+        let comparison = run(&raw(), &ctx).expect("a raw contrast");
+        assert_eq!(
+            comparison.measurement().unit(),
+            Some(format!(
+                "capability:{}",
+                family_unit(ProgramCell::DescriptiveComparison).as_str()
+            ))
+            .as_deref()
+        );
+    }
 
     fn raw() -> DescriptiveRequest {
         DescriptiveRequest::RawContrast {

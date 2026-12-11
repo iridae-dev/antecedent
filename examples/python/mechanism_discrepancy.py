@@ -25,7 +25,7 @@ LARGE_SHIFT_Y = [1.0, 8.0, 12.0, 19.0]  # SOURCE_Y + 5 x
 
 # Both populations declare the same node, units, parents and protocol: comparability is stated,
 # never inferred.
-measurement = md.Measurement("V", "mg", parents=[("x", "cm")], protocol_id="protocol-1")
+protocol = md.MeasurementProtocol("V", "mg", parents=[("x", "cm")], protocol_id="protocol-1")
 
 
 def sample(label: str, y: list[float]) -> md.Sample:
@@ -35,7 +35,7 @@ def sample(label: str, y: list[float]) -> md.Sample:
 source = sample("source", SOURCE_Y)
 
 small = md.diagnose_mechanism_discrepancy(
-    source=source, target=sample("target", SHIFTED_Y), measurement=measurement
+    source=source, target=sample("target", SHIFTED_Y), protocol=protocol
 )
 print(small.explain())
 assert math.isclose(small.statistic, 25.0 / 6.0, abs_tol=1e-9)
@@ -47,11 +47,15 @@ assert math.isclose(small.p_value, math.exp(-25.0 / 12.0), abs_tol=1e-9)
 assert small.conclusion == "not_rejected"
 assert small.non_rejection_certifies_invariance is False
 assert set(small.minimal_detectable_differences) == {"(intercept)", "x"}
+# The result keeps the declared protocol; `measurement` is what the measurement records say about
+# the diagnostic itself.
+assert small.protocol == protocol
+assert small.measurement.unit == "capability:propagation_chain.mechanism_discrepancy_diagnostic"
 
 # A rejection bears on transport: the node's mechanism differs, so a selection node on it cannot
 # be excluded.
 large = md.diagnose_mechanism_discrepancy(
-    source=source, target=sample("target", LARGE_SHIFT_Y), measurement=measurement
+    source=source, target=sample("target", LARGE_SHIFT_Y), protocol=protocol
 )
 print(large.explain())
 assert large.rejected

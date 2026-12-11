@@ -6,6 +6,7 @@ from __future__ import annotations
 import antecedent
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalError, CausalValueError
 from antecedent.outcomes import require_success
 from antecedent.quasi import (
@@ -39,7 +40,8 @@ def _rollout(data: dict[str, list[object]], query: StaggeredRollout) -> QuasiRol
     result = require_success(antecedent.analyze(data, query=query)).quasi_rollout
     assert isinstance(result, QuasiRolloutEstimate)
     assert result.supported is False
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="the result's measurement"):
+        assert result.calibration == "not_measured"
     return result
 
 
@@ -238,7 +240,8 @@ def test_conformal_synthetic_control_recovers_a_known_effect_with_an_interval():
     query = SyntheticControl("y", "unit", "period", "treated", 41, conformal=True)
     result = require_success(antecedent.analyze(rows, query=query)).quasi_rollout
     assert isinstance(result, QuasiRolloutEstimate)
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="the result's measurement"):
+        assert result.calibration == "not_measured"
     overall = result.overall
     assert overall is not None and overall.interval is not None
     assert overall.estimate == pytest.approx(3.0, abs=0.8)
@@ -282,7 +285,9 @@ def test_bayesian_rollout_reports_a_dynamic_summary_beside_the_posterior():
     rollout = result.quasi_rollout
     assert isinstance(rollout, QuasiRolloutEstimate)
     assert rollout.uncertainty.startswith("bayesian_")
-    assert rollout.supported is False and rollout.calibration == "not_measured"
+    assert rollout.supported is False
+    with pytest.warns(AntecedentDeprecationWarning, match="the result's measurement"):
+        assert rollout.calibration == "not_measured"
     overall = rollout.overall
     assert overall is not None and overall.interval is not None
     # Dynamic summary: the mean of the post event-time effects 0, 3, 6, 9.

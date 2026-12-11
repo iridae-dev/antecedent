@@ -392,3 +392,16 @@ fn a_randomized_study_compiles_for_planning_its_next_trial() {
         "{mismatched}"
     );
 }
+
+#[test]
+fn an_executed_plan_measures_the_experiment_planning_unit() {
+    let ctx = ExecutionContext::for_tests(1);
+    let request = PlanningRequest::new(
+        PlannedDesign::Cluster { mean_cluster_size: 12.0, icc: 0.05, cluster_size_cv: 0.0 },
+        PlanningAssumptions::continuous(1.0).with_effect(0.3),
+        power(0.8),
+        evaluate(40),
+    );
+    let planned = compile_planning(&request, &ctx).unwrap().execute(&ctx).unwrap();
+    assert_eq!(planned.measurement().unit(), Some("capability:planning.experiment_planning"));
+}

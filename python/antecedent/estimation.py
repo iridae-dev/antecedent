@@ -925,6 +925,54 @@ def _continuous_dose_payload(
     return names, columns, {"baseline_groups": groups}
 
 
+class _RowAlignmentRefusal(CausalUnsupportedError, CausalValueError):
+    """The row-alignment refusal; also a ``CausalValueError``, which the row checks raised before."""
+
+
+def row_alignment_refusal(what: str, length: int, rows: int) -> CausalUnsupportedError:
+    """The refusal for a row-aligned declaration whose length differs from the table's rows.
+
+    ``what`` names the declaration, ``length`` its length and ``rows`` the table's row count.
+    The message gives the two ways out: prepare a new study, or replace the declaration on the
+    same rows with ``reconfigure(study, query=...)``.
+    """
+    return _RowAlignmentRefusal(
+        f"{what} has {length} rows but the table has {rows}; a row-aligned declaration needs "
+        "one entry per table row, in table order (prepare a new study for a different number "
+        "of rows, or reconfigure(study, query=...) to replace the declaration on the same rows)",
+        reason_code="invalid_argument",
+    )
+
+
+def _check_declared_rows(query: Any, data: Any) -> None:
+    """Refuse a table whose rows differ in number from the row-aligned arrays held on the query.
+
+    Raises:
+        CausalUnsupportedError: with ``reason_code="invalid_argument"`` when a declared
+            assignment, realized assignment or network assignment has a different length than
+            the table has rows.
+    """
+    from ._data import table_row_count
+
+    declared: list[tuple[str, Any]] = []
+    if isinstance(query, (PolicyValue, MultiActionPolicyValue)):
+        declared.append((f"{type(query).__name__} assignment", query.assignment))
+    design = getattr(query, "design", None)
+    for owner, label in ((design, "design realized_assignment"), (query, "realized_assignment")):
+        values = getattr(owner, "realized_assignment", None)
+        if values is not None:
+            declared.append((f"{type(query).__name__} {label}", values))
+    declared = [(what, values) for what, values in declared if not isinstance(values, str)]
+    if not declared:
+        return
+    rows = table_row_count(data)
+    if rows is None:
+        return
+    for what, values in declared:
+        if len(values) != rows:
+            raise row_alignment_refusal(what, len(values), rows)
+
+
 def _longitudinal_regime_payload(
     data: Any, query: LongitudinalRegime
 ) -> tuple[list[str], list[Any]]:
@@ -940,7 +988,9 @@ def _longitudinal_regime_payload(
         else {}
     )
     if len(outcome) != len(query.subject_ids):
-        raise CausalValueError("longitudinal outcome rows must align with subject histories")
+        raise row_alignment_refusal(
+            "the longitudinal regime's subject histories", len(query.subject_ids), len(outcome)
+        )
     if query.method in ("sequential_dr", "marginal_structural_model"):
         values = np.asarray(outcome, dtype=np.float64)
         observed = np.asarray(query.outcome_observed, dtype=bool)
@@ -972,7 +1022,7 @@ def _sequential_contrast_payload(
             for index, fold in enumerate(query.folds)
         )
         if len(fold_of_row) != rows:
-            raise CausalValueError("folds must give one fold per row of the data")
+            raise row_alignment_refusal("the sequential contrast's folds", len(fold_of_row), rows)
         fold_count = max(fold_of_row) + 1
     names, columns = ingest_columns({name: raw[name] for name in required}, native_dtypes=True)
     return names, columns, {"fold_of_row": fold_of_row, "fold_count": fold_count}
@@ -2038,6 +2088,12 @@ class _PreparedEngine(Generic[ResultT]):
             options.update(
                 row_source.native_options(applies=static_response, route=type(query).__name__)
             )
+        if frame is None and isinstance(query, (SurvivalOutcome, CompetingRisksOutcome)):
+            # A matrix-form known censoring survival rides along as reserved columns, row-aligned
+            # with the table the study is prepared on.
+            from .survival import _attach_known_censoring
+
+            names, columns = _attach_known_censoring(query, data, names, columns)
         route = _PrepareRoute(
             names=names,
             columns=columns,
@@ -2447,6 +2503,7 @@ class _PreparedEngine(Generic[ResultT]):
         guard_design(self, data)
         data = self._prepared_table(data)
         query = self._query
+        _check_declared_rows(query, data)
         if isinstance(query, ConditionalDoseResponse):
             names, columns, design = _continuous_dose_payload(data, query)
             if design != self._design_columns:
@@ -2535,7 +2592,14 @@ class _PreparedEngine(Generic[ResultT]):
                 names, columns = ingest_columns(data, native_dtypes=True)
                 names, columns = _ensure_latent_schema_column(names, columns, query.observation)
                 return names, columns, None
-        return _frame_payload(data)
+        names, columns, frame = _frame_payload(data)
+        if frame is None and isinstance(query, (SurvivalOutcome, CompetingRisksOutcome)):
+            # The declared matrix is held on the query like any row-aligned declaration; the
+            # refreshed table must have as many rows as it has.
+            from .survival import _attach_known_censoring
+
+            names, columns = _attach_known_censoring(query, data, names, columns)
+        return names, columns, frame
 
     def _wrap(
         self, raw: Any
@@ -2608,11 +2672,6 @@ class _PreparedEngine(Generic[ResultT]):
             raw = self._run_click(lambda: bound(seed=seed, threads=threads, **controls))
             return self._with_deferred_suite(
                 self._wrap(raw), self._snapshot_data, seed=seed, threads=threads
-            )
-        if isinstance(self._query, (PolicyValue, MultiActionPolicyValue)):
-            raise CausalUnsupportedError(
-                "PolicyValue recommendations, nuisance predictions, and subject ownership are bound to the prepared evaluation rows; prepare a new study for new data",
-                reason_code="option_not_applicable",
             )
         names, columns, frame = self._click_payload(data)
         if frame is not None:

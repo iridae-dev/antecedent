@@ -14,6 +14,7 @@ from . import _reason_details as reason_details
 from ._columns import hold_unresolved, scalar_or_values
 from ._data import as_columns
 from ._deprecation import direct_path_deprecated
+from ._prepared_contrasts import ContrastSetResult as _ContrastSetResult
 from ._native import estimate_network_interference as _estimate_network_interference
 from ._native import (
     estimate_observational_network_exposure as _estimate_observational_network_exposure,
@@ -213,6 +214,60 @@ class SaturationEffects:
 
 
 @dataclass(frozen=True, slots=True)
+class SaturationEffectsResult(_ContrastSetResult):
+    """The direct, spillover and total effects of one two-stage saturation study.
+
+    The result of an :class:`InterferenceQuery` whose ``functional`` is a
+    :class:`SaturationContrasts`. ``direct``, ``spillover`` and ``total`` are the compiled
+    :class:`~antecedent.AnalysisResult` of each effect (read ``.interference`` for its
+    :class:`InterferenceEstimate`, with its pointwise interval when its support gate passes);
+    :meth:`effect` gives the same effect as a :class:`SaturationEffectEstimate`. Each effect has
+    its own exposure probabilities, support, interval and measurement, and the study reports no
+    covariance between them: ``uncertainty_semantics`` and ``assumptions`` state what the
+    variance bounds cover and the assumptions the effects rest on.
+    """
+
+    members: Mapping[str, Any]
+    query: Any = field(repr=False, compare=False)
+    uncertainty_semantics: str = "Covariance-free variance bounds cover both randomization stages; no confidence interval or calibration claim is made."
+    assumptions: tuple[str, ...] = (
+        "Clusters are completely randomized to the declared low/high saturation counts.",
+        "Units are independently Bernoulli assigned within each cluster at its realized saturation probability.",
+        "Partial interference holds within the supplied network clusters; consistency holds.",
+    )
+
+    @property
+    def direct(self) -> Any:
+        """The compiled result of the direct effect."""
+        return self["direct"]
+
+    @property
+    def spillover(self) -> Any:
+        """The compiled result of the spillover effect."""
+        return self["spillover"]
+
+    @property
+    def total(self) -> Any:
+        """The compiled result of the total effect."""
+        return self["total"]
+
+    def effect(self, name: str) -> SaturationEffectEstimate:
+        """The named effect as its point estimates, variance bound and exposed support."""
+        fit = self[name].interference
+        support = fit.support
+        return SaturationEffectEstimate(
+            fit.contrast.horvitz_thompson,
+            fit.contrast.hajek,
+            fit.contrast.conservative_variance,
+            support.from_exposed_units,
+            support.to_exposed_units,
+            support.from_observed_clusters,
+            support.to_observed_clusters,
+            fit.minimum_exposure_probability,
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class ObservationalNetworkExposureEstimate:
     """An observational network-exposure contrast weighted by supplied exposure propensities.
 
@@ -295,6 +350,69 @@ class ExposureContrast:
             raise CausalValueError("exposure levels must be distinct")
 
 
+_SATURATION_EFFECTS = ("direct", "spillover", "total")
+
+
+@dataclass(frozen=True, slots=True)
+class SaturationContrasts:
+    """The direct, spillover and total effects of one two-stage saturation design.
+
+    As the ``functional`` of an :class:`InterferenceQuery` over a :class:`SaturationDesign`, it
+    names the three exposure contrasts one study answers. The direct effect compares own
+    treatment at the reference neighbor exposure; the spillover effect compares the low and the
+    high neighbor exposure among untreated units; the total effect compares untreated at the
+    low neighbor exposure with treated at the high one. Each is estimated by the compiled
+    saturation contrast with its own exposure probabilities, support and interval; the study
+    reports no covariance between them. ``effects`` selects a subset, in the order given.
+    """
+
+    outcome: str
+    reference_neighbor_exposure: float
+    low_neighbor_exposure: float
+    high_neighbor_exposure: float
+    effects: tuple[str, ...] = _SATURATION_EFFECTS
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.outcome, str) or not self.outcome.strip():
+            raise CausalValueError("outcome must be a non-empty variable name")
+        targets = (
+            self.reference_neighbor_exposure,
+            self.low_neighbor_exposure,
+            self.high_neighbor_exposure,
+        )
+        if not all(np.isfinite(targets)):
+            raise CausalValueError("neighbor exposure targets must be finite")
+        if any(value < 0.0 for value in targets):
+            raise CausalValueError("neighbor exposure targets must be non-negative")
+        if abs(self.low_neighbor_exposure - self.high_neighbor_exposure) <= 1e-12:
+            raise CausalValueError("low and high neighbor exposure targets must differ")
+        if isinstance(self.effects, str):
+            raise CausalValueError("effects must be a sequence of effect names")
+        effects = tuple(self.effects)
+        if not effects or any(name not in _SATURATION_EFFECTS for name in effects):
+            raise CausalValueError(f"effects must be drawn from {_SATURATION_EFFECTS}")
+        if len(set(effects)) != len(effects):
+            raise CausalValueError("effects must not repeat an effect")
+        object.__setattr__(self, "effects", effects)
+
+    def contrast(self, effect: str) -> ExposureContrast:
+        """The exposure contrast the named effect compares."""
+        reference, low, high = (
+            self.reference_neighbor_exposure,
+            self.low_neighbor_exposure,
+            self.high_neighbor_exposure,
+        )
+        if effect == "direct":
+            return ExposureContrast(
+                self.outcome, ExposureLevel(0.0, reference), ExposureLevel(1.0, reference)
+            )
+        if effect == "spillover":
+            return ExposureContrast(self.outcome, ExposureLevel(0.0, low), ExposureLevel(0.0, high))
+        if effect == "total":
+            return ExposureContrast(self.outcome, ExposureLevel(0.0, low), ExposureLevel(1.0, high))
+        raise CausalValueError(f"effects must be drawn from {_SATURATION_EFFECTS}")
+
+
 @dataclass(frozen=True, slots=True)
 class InterferenceQuery:
     """An exposure contrast on a fixed unit network.
@@ -325,6 +443,12 @@ class InterferenceQuery:
     freeze at prepare; the unit table is the data, so a refresh executes on
     new outcomes under the same network and assignment.
 
+    ``functional`` may instead be a :class:`SaturationContrasts` over a :class:`SaturationDesign`:
+    the one study then answers the direct, spillover and total effects together and
+    :func:`antecedent.analyze` returns a :class:`SaturationEffectsResult` holding the compiled
+    result of each. ``antecedent.prepare`` prepares one compiled study per effect (reachable as
+    ``study.members``), and ``rebind`` and ``reconfigure`` act on all of them.
+
     Exposure probabilities are exact: each unit's comes from the assignments of its own
     neighbourhood. ``probability_draws`` sizes the Monte Carlo estimate used only where that
     law is out of reach (a ``WeightedNeighborExposure`` neighbour total with more than 2**20
@@ -333,7 +457,7 @@ class InterferenceQuery:
 
     assignment: object
     exposure: object
-    functional: ExposureContrast
+    functional: ExposureContrast | SaturationContrasts
     probability_draws: int = 10_000
     _: KW_ONLY
     network: Sequence[NetworkEdge | tuple[int, int] | tuple[int, int, float]] | None = None
@@ -355,6 +479,46 @@ class InterferenceQuery:
             raise CausalValueError(
                 "network and realized_assignment are the design together; supply both"
             )
+        if isinstance(self.functional, SaturationContrasts):
+            if not isinstance(self.assignment, SaturationDesign):
+                raise CausalValueError(
+                    "SaturationContrasts are the contrasts of a SaturationDesign; "
+                    "declare an ExposureContrast for another design"
+                )
+            if not isinstance(
+                self.exposure, (NeighborCount, NeighborFraction, WeightedNeighborExposure)
+            ):
+                raise CausalTypeError(
+                    "saturation effects require NeighborCount, NeighborFraction, or "
+                    "WeightedNeighborExposure"
+                )
+
+    def _declares_contrast_set(self) -> bool:
+        return isinstance(self.functional, SaturationContrasts)
+
+    def _contrast_members(self, data: Any) -> Any:
+        """The direct, spillover and total contrasts as compiled member queries."""
+        import copy
+
+        from ._prepared_contrasts import ContrastMembers, results_in_order
+
+        functional = self.functional
+        if not isinstance(functional, SaturationContrasts):
+            return None
+        queries = []
+        for effect in functional.effects:
+            member = copy.copy(self)
+            object.__setattr__(member, "functional", functional.contrast(effect))
+            queries.append(member)
+
+        def assemble(query: Any, results: Mapping[str, Any]) -> SaturationEffectsResult:
+            return SaturationEffectsResult(
+                results_in_order(functional.effects, results), query=query
+            )
+
+        return ContrastMembers(
+            functional.effects, tuple(queries), lambda table, _index: table, assemble
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -686,14 +850,16 @@ def estimate_saturation_effects(
     compares untreated/low with treated/high. Exact cluster allocations and
     within-cluster Bernoulli assignments provide each unit's exposure
     probabilities. Deprecated: ``antecedent.analyze`` runs the same exact estimator
-    through the compiler for a ``SaturationDesign`` query.
+    through the compiler: ``InterferenceQuery`` with a :class:`SaturationContrasts` functional
+    returns the three effects from one prepared study.
     """
 
     direct_path_deprecated(
         "antecedent.interference.estimate_saturation_effects",
         "antecedent.analyze(data, graph=[], query=InterferenceQuery(SaturationDesign(...), "
-        "exposure, ExposureContrast(...), network=, realized_assignment=, "
-        "partial_interference=)) once per contrast",
+        "exposure, SaturationContrasts(outcome, reference_neighbor_exposure, "
+        "low_neighbor_exposure, high_neighbor_exposure), network=, realized_assignment=, "
+        "partial_interference=))",
     )
     if not isinstance(design, SaturationDesign):
         raise CausalTypeError("design must be a SaturationDesign")
@@ -1224,8 +1390,10 @@ __all__ = [
     "PartialInterference",
     "SaturationDesign",
     "ObservedExposureDesign",
+    "SaturationContrasts",
     "SaturationEffectEstimate",
     "SaturationEffects",
+    "SaturationEffectsResult",
     "ObservationalNetworkExposureEstimate",
     "InterferenceSupport",
     "WeightedNeighborExposure",

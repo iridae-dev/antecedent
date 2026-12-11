@@ -199,17 +199,23 @@ impl DiscretizedCompositionHandle {
                     &contrast,
                     &ctx,
                 )
-                .and_then(|compiled| compiled.execute(&ctx))
+                .and_then(|compiled| {
+                    let measurement = compiled.measurement();
+                    compiled.execute(&ctx).map(|value| (value, measurement))
+                })
             }
             Held::Consumed { bridge } => {
                 antecedent::analysis::Study::compile_discretized_mean_contrast(
                     bridge, &contrast, &ctx,
                 )
-                .and_then(|compiled| compiled.execute(&ctx))
+                .and_then(|compiled| {
+                    let measurement = compiled.measurement();
+                    compiled.execute(&ctx).map(|value| (value, measurement))
+                })
             }
         };
         Ok(match outcome {
-            Ok(value) => (
+            Ok((value, measurement)) => (
                 Some(
                     json!({
                         "value": value.value,
@@ -225,6 +231,7 @@ impl DiscretizedCompositionHandle {
                         "method": value.method,
                         "inference": value.inference,
                         "calibration": value.calibration,
+                        "measurement": crate::measurement_api::measurement_value(&measurement),
                         "error_scope": value.error_scope,
                         "parameter_uncertainty_not_propagated":
                             value.parameter_uncertainty_not_propagated,

@@ -828,6 +828,10 @@ pub struct RandomizedEffectWire {
     /// and omitted from the artifact so those bytes stay as they were.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adjustment_coefficient: Option<f64>,
+    /// ANCOVA coefficient on each declared covariate, labelled by column name in declaration
+    /// order. Omitted when the fit declared no covariates, so those bytes stay as they were.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub adjustment_coefficients: Vec<(String, f64)>,
 }
 
 fn default_randomized_itt() -> String {

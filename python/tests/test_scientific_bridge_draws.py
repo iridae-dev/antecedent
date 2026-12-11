@@ -28,6 +28,7 @@ from antecedent import _reason_details as reason_details
 from antecedent import measurement_models as mm
 from antecedent import propagation_chain as pc
 from antecedent import scientific_bridge as sb
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError
 from antecedent.joint_distribution import (
     DistributionIdentity,
@@ -149,7 +150,9 @@ def test_a_bridge_of_draws_keeps_the_alignment_and_the_declared_uncertainty():
     assert identity.quantities[0] == TARGET
     assert identity.quantities[1] == COST
     assert exact.reading == "uncalibrated_spread"
-    assert exact.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert exact.calibration == "not_measured"
+    assert exact.measurement.unit == "capability:propagation_chain.sampling_distribution_bridge"
     assert exact.value_kind == "posterior"
     np.testing.assert_array_equal(np.asarray(exact.source_distribution()), np.asarray(draws))
 
@@ -631,7 +634,8 @@ def test_trial_bootstrap_replays_source_and_map_on_the_same_trials(tmp_path):
     np.testing.assert_allclose(np.asarray(mapped)[:, 0], expected, rtol=1e-12, atol=1e-12)
     assert mapped.identity == replace(source.identity, quantities=(TARGET,))
     assert bridged.value_kind == "bootstrap"
-    assert bridged.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert bridged.calibration == "not_measured"
     assert bridged.units == TARGET.units
     parts = bridged.chain_stage("fit")
     squared = require_success(

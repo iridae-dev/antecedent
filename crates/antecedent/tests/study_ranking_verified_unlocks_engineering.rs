@@ -164,3 +164,49 @@ fn without_a_verified_study_nothing_is_ranked_and_no_unlock_is_invented() {
     assert!(ranked.ranking.ranked.is_empty());
     assert_eq!(ranked.unverified.len(), 2);
 }
+
+#[test]
+fn a_study_ranking_measures_the_repair_bound_ranking_unit() {
+    let ctx = ExecutionContext::for_tests(3);
+    let contract = prepared_contract(&ctx);
+    let family = family();
+    let generation = generate_candidates(&family.unresolved_obligations());
+    let good = generation.templates[0].complete(declarations(5)).unwrap();
+    let marginal = DurableStudyCandidate {
+        label: Arc::from("separate survey"),
+        joint_measurement: false,
+        expected_evidence: Arc::from([]),
+        ..good
+    };
+    let studies = vec![marginal];
+    let report = repair(&family, &studies, RepairObjective::MinimizeCost, limits(), &ctx).unwrap();
+    let graphs = posterior();
+    let eval = DesignEvaluationContext::<(), ()> {
+        graphs: &graphs,
+        effect_width: None,
+        model_loglik: None,
+        decisions: None,
+        query_id_unlock: None,
+        env_id_unlock: None,
+        identified_under_intervention: None,
+        graph_features: None,
+    };
+    let query = QueryId::from_raw(0);
+    let ranked = rank_studies_bound(
+        &contract,
+        &tiny_ranker(),
+        &DesignObjective::IncreaseIdentificationProbability { query },
+        &studies,
+        &report,
+        &[v(0), v(1)],
+        query,
+        &eval,
+        &ctx,
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        ranked.measurement().unit(),
+        Some("capability:planning.repair_bound_design_ranking")
+    );
+}

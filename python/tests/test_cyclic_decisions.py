@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 from antecedent import decision
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.composition_bundle import Bundle
 from antecedent.cyclic import (
     DecisionOutput,
@@ -351,7 +352,9 @@ def test_joint_component_posterior_decision_refits_and_replays() -> None:
     assert plan.kind == "joint_component_posterior_decision_v1"
     result = plan.execute()
     assert result.posterior is not None and result.posterior["diagnostics_pass"]
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:propagation_chain.joint_component_posterior_decision"
     artifact = result.export()
     replay = consume_decision(artifact, expected_identity=plan.identity, execution=EXECUTION)
     assert replay.identity == plan.identity
@@ -412,7 +415,9 @@ def test_multi_output_component_decision_and_its_logistic_outputs_replay() -> No
     assert bounded.identity != plan.identity
     outcome_law = bounded.execute()
     assert all(0.0 <= value <= 1.0 for column in outcome_law.draws() for value in column)
-    assert outcome_law.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert outcome_law.calibration == "not_measured"
+    assert outcome_law.measurement.unit == "capability:propagation_chain.bounded_component_posterior_decision"
     assert outcome_law.real_valued_decision is not None
     artifact = outcome_law.export()
     consumed_law = consume_decision(
@@ -595,7 +600,9 @@ def test_target_feedback_worlds_standardize_refit_and_replay() -> None:
     )
     assert plan.route == "CyclicTargetFeedbackDecision"
     result = plan.execute()
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:cyclic.cyclic_target_feedback_decision"
     ordinary, promoted = result.draws()
     samples = result.posterior_samples()
     assert samples is not None

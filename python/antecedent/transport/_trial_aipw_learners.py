@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import _native
+from .._deprecation import fields_deprecated
 from ..errors import CausalTypeError
 from ..execution import Execution, native_controls
 from ..external_learners import (
@@ -25,10 +26,12 @@ from ..external_learners import (
     declare_portable_route,
 )
 from ..learners import Linear, Logistic, _learner_wire
+from ..measurement import Measurement
 from ._impl.trial import TrialAipwData, TrialAipwQuery
 from ._learned_continuous import _frozen
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class TrialAipwLearnersEstimate:
     """The target contrast fitted with the caller's learners, from its compiled program.
@@ -50,6 +53,11 @@ class TrialAipwLearnersEstimate:
     claim: str
     calibration: str
     receipts: tuple[tuple[int, Any], ...] = field(repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the learner trial-AIPW unit say about its products."""
+        return Measurement.of_unit("capability:design_based.trial_aipw_learner_transport")
 
     def as_mean_source(self, *, quantity: Any) -> Any:
         """The target contrast as one point-only mean.
