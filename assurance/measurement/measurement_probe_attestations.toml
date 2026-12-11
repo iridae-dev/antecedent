@@ -4231,38 +4231,46 @@ measurement_digest = "991e6b80d05f89f475c7de7a8967711324601ccca3a0108cde693b4d98
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_forbidden_edges_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_forbidden_edges_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "b03244e48af16db72b43ae9f541463ee31b3f5bf89192dc5c5d63ba76c9ea9f6"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_forbidden_edges_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_forbidden_edges_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "c404690ed35543972aafcaf93992c758fea0361bda1ac23c010e96b0d2f9b441"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_parent_limits_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_parent_limits_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "964ed82b08fcab3ee70f3e2fe44f02d6fceeb075d91788f1d250b4d1ffc044ed"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_required_edges_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_required_edges_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "5a45fb3c550f9f5454894d74105af56ce1e2c96e436f731ab61a3e0695bfca81"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_required_edges_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
@@ -4278,11 +4286,13 @@ measurement_digest = "88cf7f638cd7c2bfb545628d0071128ae51336ec7a33e69406ea1e86dd
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_tiers_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_tiers_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "13c98ffe3f1796cd3503fd04e8bab6240f10af7f48b642b68e01de74dbd70ef5"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_tiers_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
@@ -4298,146 +4308,178 @@ measurement_digest = "3569a0e7243dba8005026f7c06af80ef18758bdfd4f704b222180aa655
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "bb5fbfcd60d40c8a95906b2f4f03c89377296c2efe2f9c7f522c6fc7e9dfb17f"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "f1fe0c77a46df512c42f6363a836474187a0edbb8acb0d0fb676b0b9d83922da"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "4e96807008faccf010edc8124d74ffd7cf3f96d0c61833d9836cdfd94839ed97"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "178dd83d8608cf5495bc1a4780c67c56dc6cc39474e0c6e91b440a2d095e78e9"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "77e38bbed5e5c307b485948a2bac02816043a610f3f9c3c4c77c041cb6af6788"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "0f5783467c4c70e32e97f424a2e2b5d5456a6c20552470b547bebc3e4505fc68"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "2cbea2a9a5f45b63b04bd89250dce00956a3c5d99e50c405f56d57f72440c1fc"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "8caa6172bf9e5ce06ef4e16ca2a45b1909d0f899e6146c97d79cdc9e57de22c5"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "49f32b739aabdb98812faf33f7f17a905daffa1daa5520cd54a00f4ffde28f69"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "abf9fae03299eaa38cb855a090c31a6f31e2f1142b4978d0c56c42488ac823f4"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "09ec14b0781459cc375bdf331949c3e9169974abc2b0e386cee03702f4f356b2"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "e9edc32ca53c143766fc7969ae38b8367116e544f659c3996c2ac32dd505e3a8"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "ac6552d90f2747969b04ca7bd086876732367801829fe87ca368e3c0b34ce119"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "c365f51d8eb4fe278c84f0aa9e50fc24f1c4794e37e854574f2a59d03abd705d"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "89be1557da11434b557d347b8bd8dbd09569d8f73d7e9c3b07b23b9563fac65c"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "6258c0949a6d25c6c225c30e5134967a8f3c0a39dd416d4445317ab324bea2f4"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"
+measurement_digest = "a68b6195d403fa94271c614ca099deb57a2d125f7c5069fe9d37daa6d7defd51"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_misspecified_test_boundary_95.v2_validation_not_applicable.discovery_fraction_0_75_whole_procedure"
@@ -4464,20 +4506,24 @@ measurement_digest = "326f023b8ba7302946e521eda61e7f5e641260cbf5b1df2b746acc1fbc
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"
 measurement_sha = "a7b9fe1612d1e139330dd0338ec436dfd1810cfc"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "89e79d2d23aa70c52665b219c009f42b924e02273e13f64236bc85fc9151ed9b"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"
+measurement_digest = "3da0406f595f64e97b29def192378331cb786b3d33fa6b08abdeeae64378949d"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable"
 measurement_sha = "a7b9fe1612d1e139330dd0338ec436dfd1810cfc"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "89e79d2d23aa70c52665b219c009f42b924e02273e13f64236bc85fc9151ed9b"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable"
+measurement_digest = "271700a3a4e113eca64a740f7948d963ebb88150785af9090aa59c55ecf05166"
 
 [[attestation]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.static_cpdag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none"
@@ -34875,83 +34921,101 @@ measurement_digest = "ce308c035236ce91cb5aa34ccdbd018c2063d2431632bdf929263581f2
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "f056e013e2e0c1ef9e30696909a30ea8870452d025530cd41ac5ed411849bf5f"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "e12af8e546e306f791dde99de8f7fd0d22e53d8c2e8a411d26bf0d552ece9909"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "335f5481cc6b0e8902e274b80e96a48609c6af517af2bcb1c1def4574faf274b"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "d31552c2c0ba2528552ffaf90000910615a0ab80e644aca3a0ed578c2a00d339"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "3b1607b069aa8c5af459ee197b4b8eb0a50322f3c6be2a106315c89fa74de3ce"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "a3d68f686a916861048ecfb6192dea6a3026e65331281b5475c6e7d018f0db75"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "3ba2aba7476403ca2b349b692dda0edf7f92e26da7edc589e1c905411853d51a"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 100
 bound = 0.03
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "f0a2479d3c4e670a8719de345f30df6c329b9f2c60a89cd1a26d282299d0722c"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ma2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ma2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "08828ef5ee2bde7861b9c0bd4da98dd4bfd9eaf34590e64a0b16fba9c6f847b5"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_cheap"
@@ -35253,11 +35317,13 @@ measurement_digest = "f32ab46fe8e284a4a2a771ba185d4bede17f8c5ce9e3ab582daeb618cf
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_pulse_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "4fb5359bc4f1363c7d5f3e0ef854bb31075fc00046be25f47e2d012253f1fa77"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_pulse_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "719a098d0dc41168797337822bd5f1044d8e75f251920ae79aff1aab24c0a4a1"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_pulse_h2_interval.v2_validation_none"
@@ -35372,11 +35438,13 @@ measurement_digest = "fee875b06c2c74e899751f1f44a4f6963f17df09fb543e5f5df7f47019
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar09_n60_nominal_90_coverage.v2_validation_none"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 100
 bound = 0.03
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar09_n60_nominal_90_coverage.v2_validation_none"
+measurement_digest = "11c104d87d4bbbc899eb9029ac28a597928eb3e65c82dddd104d3319780ed4c0"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none"
@@ -35392,29 +35460,35 @@ measurement_digest = "a3750cd115c63e170e6a10d26471fd5f07e83747ce4e8e1c7d4408e9b6
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar05_n160_nominal_90_coverage.v2_validation_none"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar05_n160_nominal_90_coverage.v2_validation_none"
+measurement_digest = "7041d8317bef91600fbfd46db3015492ec4babfab97ae16f83a31a81b178e7d1"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar05_n60_boundary_within_band.v2_validation_none"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar05_n60_boundary_within_band.v2_validation_none"
+measurement_digest = "ebf22f2cc77deadf1e322df34ab3b0599b35d7c80e9c08bcc2c2f68e73b9aa25"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_iid_n160_nominal_90_coverage.v2_validation_none"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_iid_n160_nominal_90_coverage.v2_validation_none"
+measurement_digest = "012f0e39dc6a3c51197982ff29c1707e9e075e835904ec40305e90ffce0f29e1"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_dag.frequentist.none.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_cheap"
@@ -36024,11 +36098,13 @@ measurement_digest = "2fa3c6e3bf706d74c5a2a400713671cd0cfd77ffe69ff59f438e53c7ce
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_multi_completion_pulse_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "cb7cd85c934ac13ec8cd873e4be1d722bae27376e82b964100c59f359d1976c4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_multi_completion_pulse_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "e290771c665ac31fd505969655e64db542a6edf09cc7985dbdaaaaa3a4886a09"
 
 [[attestation]]
 record_id = "cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_pulse_ar1_rho09_n400_short_series_boundary.v2_validation_none.v2_structure_accepted"
@@ -48710,137 +48786,167 @@ measurement_digest = "c6234713613bd7afe844206487b32103a8129fd10dc4f5dcccc5e0315b
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "27b19d1cce02d39c86d8319c96fb42f04a7165686e436b9c3e8f059e39539744"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "f24e08d93650aa79246256327d2c44cf1491c93b461baf3e0f5df9c8025829ca"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "7d0e271107c41add5b646a92542a981db049e573ef93112c472a5c2d0a7a3ae4"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "0d5f99788f07077a427bd5a62192e8e12b6749612144647a5ec2eb2041c60f6b"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "6597db0be606245d6869ae6baa9090cfbbcbb276f958ff64031c98be19f43b7d"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "8588c0fe2c811d07f58fb3d7324b5a7a33c1814077e50d82ca4053950d4a555d"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "e3cfd802f5c259d81a6464b5e1ed14f9f67a228d9ff86e301d166c2353cd301c"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "90a906039d55da3e761c11a6aba3bef30534c95c0e3de5a4cc5902f8c2f75898"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "34a8638101ce8ac12784937c2c851563535366dfa0bc07276ff76f0bb4daff37"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "5ea960ce6b1ef8c065afa150ea0cebe3d0fc7888a8331d5eeb8d6616005464e3"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "413b75f6b3d82783cbb0f7a6a903af1341267c09b503e94192af7c03a747b981"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "edc64a1f069bc4406d8b37654be47ec32983bcb91884d46886e2c39917bcac5e"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "b053b5f3e935af06b154800f81226588ec4b3767c8dd19ab0ba86225a4c854ba"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "4f44cf0dc717ee4d3805d54510913103e654e5db9db15ad7c95247c689c12fee"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 100
 bound = 0.03
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "26e128f680fecc8172780111c1838a545984c093b874b64132e13396ee117074"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_cheap"
@@ -49252,20 +49358,24 @@ measurement_digest = "44d8231feafcae7ef27eca3a4da6cb64694dc89d20df9ef8344324a74f
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_multistep_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "4fb5359bc4f1363c7d5f3e0ef854bb31075fc00046be25f47e2d012253f1fa77"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_multistep_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "d77fe4296aa8e45845c0fb6088ff6f5083cecd0c6dd5b83118956f46b1439c4b"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_multistep_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "4fb5359bc4f1363c7d5f3e0ef854bb31075fc00046be25f47e2d012253f1fa77"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_multistep_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "50dcdf00ee6cab9a137143169e0d99574c7dd42f4e5686ee8a7c4075786b9585"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_multistep_sustained_shared_block_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"
@@ -49391,29 +49501,35 @@ measurement_digest = "cb338c257bd8b9aa061f577d3a23a6eecc55589b393489042b0563cc57
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar05_n160_boundary_within_band.v2_validation_none"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar05_n160_boundary_within_band.v2_validation_none"
+measurement_digest = "c7f6cac7b3ed0764b6d1508a91d10eb9faa1d0b7e0e6cb049cdce758d97b65d4"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar09_n400_nominal_90_coverage.v2_validation_none"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar09_n400_nominal_90_coverage.v2_validation_none"
+measurement_digest = "29d67faf4b8099c55da54f1a67c9519773e2bfb057622c568df27391c94a8795"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_iid_n160_nominal_90_coverage.v2_validation_none"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_iid_n160_nominal_90_coverage.v2_validation_none"
+measurement_digest = "e54d3bdb5f16794fec97d6b2fc8513fbcf22f4474bae650b3a17ceab4a5ce385"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_dag.frequentist.none.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_cheap"
@@ -49946,20 +50062,24 @@ measurement_digest = "fd3f9770e2d90119b6d54e91a7bd6e7da801e5f30c0fbfbf1865d2289d
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "cb7cd85c934ac13ec8cd873e4be1d722bae27376e82b964100c59f359d1976c4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "6845702bebc8308d2796694cbcc5c78ccf5ce2c8297f8ff66b11d6cd2d586e6b"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "cb7cd85c934ac13ec8cd873e4be1d722bae27376e82b964100c59f359d1976c4"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "43ca1374c81480467b5e7fd6db7758a221cff1e2f62aacbf4e397a2a1abbd220"
 
 [[attestation]]
 record_id = "cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.sustained_effect_temporal_pag_frequentist_given_coverage.v2_validation_cheap"
@@ -54218,155 +54338,189 @@ measurement_digest = "94e4cf27defc2426853f8bc359a31df2ab58de6621612db43020eda547
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "dd89731f3fb205713a855527d5bdca7c7c10949f033195adfab660ea4ec04a64"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.mediated"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.mediated"
+measurement_digest = "5fb3ab59d382af5075716e46b495f431d4f19b57b5b71674b581c752ff563f8e"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.total"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.total"
+measurement_digest = "f4f6060d50ca59906d72e4b8f0d46ca201106727ef2c6b5f6b94183fde6ad835"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 100
 bound = 0.03
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "d539765d7eade2fcc03c3a3b8c8f44ded71ac9c58bbeb6e9fb3f897bb3b4c688"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.mediated"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.mediated"
+measurement_digest = "fc1b57239abcaa50a55a94e225bc851801779ac46b5a07fb617222dce4fe3ec0"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.total"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.total"
+measurement_digest = "c2147f0f78e76049d9be522a52baecd63b8f86a6a0496a9b7688944bbae40cf5"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "35e92c67bc8a3ced86e1ffe39417251df3203edf5048d6093ade61f096767c38"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.mediated"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.mediated"
+measurement_digest = "957c1790be49b19f30aa09801553226348111295f02cb568f78d6703142c0cb5"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.total"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.total"
+measurement_digest = "d50ba9aefd3a7ad297f6142d3419042d779fbe739a030979feefbe6bd848bcb1"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n400_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n400_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "72b4942f291fcdccc1bbdf8aa52c1fb764af60787bd987847714762173f6bc42"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 100
 bound = 0.03
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "fdb07409444656c0799810904c07461216deca265fe7ae3be1f545266111cacb"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.mediated"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.mediated"
+measurement_digest = "9fa5c6a1fe4c614c97d883082de64458feab10c4bda72398b74caf95a84c0530"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.total"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.total"
+measurement_digest = "b0215460cbfe6dd6fa93f5ae8a899cd746fad160f7d319c192fff5572c44e088"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n160_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n160_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "162cb86042a9ee3f7ea4239ba7250b95dae2a30a633db2d853f1f997eb25f295"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 100
 bound = 0.03
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "36f5f8e6218e00c9f43762d6390b64545ad42ade07ecc41b5eb624d451dbe0d6"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.mediated"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.mediated"
+measurement_digest = "e2b573b170e96ee5fcd137fbab7b60bfbb42237752b255906d846c4ff10ee4be"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.total"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "2cd5a51de8fb790140e9f91ebd1224c2b86b400267b5f4ef06d735fd8bd4a522"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.total"
+measurement_digest = "ee87adf131ab55368eb0b1e4dee65a44142d34a6e0008189d020be727b0d511d"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_dag_bayesian_given_coverage.v2_validation_cheap"
@@ -54492,56 +54646,68 @@ measurement_digest = "220757fa7cb99ef1a8bf2b82fdcb131dac7f067838f0d9956c90a41944
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n160_nominal_90_coverage.v2_validation_none.mediated"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n160_nominal_90_coverage.v2_validation_none.mediated"
+measurement_digest = "a202725154c2c1e5f8df8df244eaa767e1b587b1459df9fe41b4671448c26598"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "f9b6cf0c92fe2a4ffede4f0242e2e8e983d66d554e20758e0063031856b89017"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.mediated"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 1000
 bound = 0.003
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.mediated"
+measurement_digest = "c95f6c0001b12a4504f0dac7fb76e40d8e43aacce678a6e9954d952c10c4dc5e"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.total"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.total"
+measurement_digest = "36977f8f1306dd2bad3f3113484be6435d2456e0098a189c6cffa1024a78abf0"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "0f469df38af93d9f897bce3dbdd1eaee5bddb724fe8a144e301f8ede3b695a2f"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.mediated"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.mediated"
+measurement_digest = "7f3bc657b453a11350f80129aaee37844d9b6a61141dfd39d5b041520931256b"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none.mediated"
@@ -54590,29 +54756,35 @@ measurement_digest = "3b0647a4c257a9ad711fcdc9313823b00b9b3c47c1a6f65c356e0e1df4
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.direct"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.direct"
+measurement_digest = "a2c9c911936483264ab223d3e2ef1beeb5491d6f4fbff66698e45f5cadfc1539"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.mediated"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.mediated"
+measurement_digest = "556ca943b05395bf76014f170232ff66789773b69849ef26bb13417912c9005e"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.total"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "842f938e5f4f21b096179f4e69cd2218c44cde2f"
 fingerprint = "5da397b411df7798a84d81858b4f14ce030a3d995d421a6ac11f6d7d8eff8b38"
 k = 320
 bound = 0.009375
-result = "mismatch"
+result = "pass"
+dependency_manifest = "pass:probe:cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.total"
+measurement_digest = "528da95082fd0524e5bcc070b5d77f7ce71f4b6de736dba20b61a3d944d96e24"
 
 [[attestation]]
 record_id = "cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"
