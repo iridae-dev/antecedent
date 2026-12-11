@@ -65,7 +65,8 @@ pub mod detail {
     pub const BOUNDS_EXCEEDED: &str = "predictive_assessment.bounds_exceeded";
     /// The scoring, comparison or diagnostic work, or the diagnostic memory, exceeds a limit of
     /// the execution context.
-    pub const RESOURCE_LIMIT_EXCEEDED: &str = "predictive_assessment.resource_limit_exceeded";
+    pub const RESOURCE_LIMIT_EXCEEDED: &str =
+        antecedent_core::reason_details::predictive_assessment::RESOURCE_LIMIT_EXCEEDED;
     /// The assessment was cancelled before a result existed.
     pub const CANCELLED: &str = "predictive_assessment.cancelled";
 }

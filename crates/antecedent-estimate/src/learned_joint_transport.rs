@@ -948,7 +948,7 @@ fn draw_joint(
         .map_err(|detail| {
             Box::new(refuse(
                 antecedent_core::reason_code!("transport_budget_cancel"),
-                "learned_joint_transport.admission_refused",
+                antecedent_core::reason_details::learned_joint_transport::ADMISSION_REFUSED,
                 "draw",
                 format!("the admission pool cannot fund the joint draws: {detail}"),
             ))
@@ -1030,7 +1030,7 @@ fn admit_fit(
         Box::new(refusal.into_refusal((
             DETAIL_TOO_MANY_PARAMETERS,
             DETAIL_TOO_MANY_DRAWS,
-            "learned_joint_transport.admission_refused",
+            antecedent_core::reason_details::learned_joint_transport::ADMISSION_REFUSED,
         )))
     })
 }

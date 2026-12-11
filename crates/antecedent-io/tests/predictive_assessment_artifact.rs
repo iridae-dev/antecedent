@@ -372,7 +372,10 @@ fn serial_lag_amplification_is_refused_before_assessment() {
     let (code, detail, _) = error.refusal().expect("a budget refusal is typed");
     assert_eq!(
         (code, detail.as_str()),
-        ("execution_resource_limit", "predictive_assessment.resource_limit_exceeded")
+        (
+            "execution_resource_limit",
+            antecedent_core::reason_details::predictive_assessment::RESOURCE_LIMIT_EXCEEDED
+        )
     );
 }
 
