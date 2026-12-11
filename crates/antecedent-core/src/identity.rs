@@ -414,11 +414,14 @@ pub enum IdentityDomain {
     /// Recovery of a linear feedback law from clamp experiments: the experiment
     /// data snapshot, the declared regime contract and the recovery derivation.
     CyclicRecovery,
+    /// Coordinate an obligation is bound to: population, regime, quantity and
+    /// units, horizon, and the operation or step that left it open.
+    ObligationCoordinate,
 }
 
 impl IdentityDomain {
     /// Closed set of domains. A new variant fails dictionary tests until listed.
-    pub const ALL: [IdentityDomain; 15] = [
+    pub const ALL: [IdentityDomain; 16] = [
         Self::Target,
         Self::Identification,
         Self::IdentificationProduct,
@@ -434,6 +437,7 @@ impl IdentityDomain {
         Self::TransportCertificate,
         Self::CyclicSolution,
         Self::CyclicRecovery,
+        Self::ObligationCoordinate,
     ];
 
     /// Stable `snake_case` name.
@@ -455,6 +459,7 @@ impl IdentityDomain {
             Self::TransportCertificate => "transport_certificate",
             Self::CyclicSolution => "cyclic_solution",
             Self::CyclicRecovery => "cyclic_recovery",
+            Self::ObligationCoordinate => "obligation_coordinate",
         }
     }
 
@@ -477,6 +482,7 @@ impl IdentityDomain {
             Self::TransportCertificate => "antecedent.identity.transport_certificate.v1",
             Self::CyclicSolution => "antecedent.identity.cyclic_solution.v1",
             Self::CyclicRecovery => "antecedent.identity.cyclic_recovery.v1",
+            Self::ObligationCoordinate => "antecedent.identity.obligation_coordinate.v1",
         }
     }
 }

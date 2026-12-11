@@ -208,6 +208,109 @@ fn a_bridged_claim_keeps_every_unresolved_obligation_of_its_source() {
     assert_eq!(bridged.claim.claim_id, plain_bridged.claim.claim_id);
 }
 
+/// The premises identity of a claim whose assumptions slot is `obligations` and whose other
+/// slots are unavailable, and the same stream written by hand from the documented layout:
+/// the tag, the outcome units, an availability word and a count, then per obligation its id,
+/// scope name (with the horizon step or the coordinate bytes), kind, status, description,
+/// source word, optional check and evidence, and optional assumption; then the unavailable
+/// identification word, the three domain labels and the absent execution word.
+fn premises_identity_and_layout(
+    obligations: Vec<antecedent_contract::ObligationRecord>,
+    write: impl Fn(&mut antecedent_core::CanonicalWriter),
+) -> (SemanticDigest, SemanticDigest) {
+    use antecedent_contract::{AssumptionSlot, composition_claim_premises_identity};
+    let mut subject = claim(1, 0.8, "mmol_per_l");
+    let count = obligations.len() as u64;
+    subject.reasoning.assumptions = SlotAvailability::Available(AssumptionSlot::new(obligations));
+    let mut expected =
+        antecedent_core::CanonicalWriter::new("antecedent.composition.claim_premises.v1");
+    expected.text("mmol_per_l").word(1).word(count);
+    write(&mut expected);
+    expected
+        .word(0)
+        .text(subject.domains.identification.as_str())
+        .text(subject.domains.support.as_str())
+        .text(subject.domains.evaluated.as_str())
+        .word(0);
+    (composition_claim_premises_identity(&subject), SemanticDigest::from_bytes(expected.finish()))
+}
+
+fn layout_record(
+    id: &str,
+    scope: antecedent_contract::ObligationScope,
+) -> antecedent_contract::ObligationRecord {
+    use antecedent_contract::{ObligationKind, ObligationRecord};
+    use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+    ObligationRecord::new(
+        id,
+        scope,
+        AssumptionSource::UserDeclared,
+        ObligationKind::CheckNotRun,
+        AssumptionStatus::Declared,
+        "pending",
+    )
+}
+
+#[test]
+fn premises_identity_for_the_existing_scopes_keeps_its_byte_layout() {
+    use antecedent_contract::{ObligationKind, ObligationScope};
+    use antecedent_core::assumption::AssumptionStatus;
+    let program = layout_record("first", ObligationScope::Program);
+    let mut horizon = layout_record("second", ObligationScope::Horizon { horizon: 3 })
+        .with_required_check("check:overlap");
+    horizon.kind = ObligationKind::EmpiricalDiagnostic;
+    horizon.status = AssumptionStatus::Supported;
+    horizon.evidence = Some(Arc::from("artifact:1"));
+    let (actual, expected) = premises_identity_and_layout(vec![program, horizon], |w| {
+        w.text("first")
+            .text("program")
+            .text("check_not_run")
+            .text("declared")
+            .text("pending")
+            .word(1)
+            .word(0)
+            .word(0)
+            .word(0);
+        w.text("second")
+            .text("horizon")
+            .word(3)
+            .text("empirical_diagnostic")
+            .text("supported")
+            .text("pending")
+            .word(1)
+            .word(1)
+            .text("check:overlap")
+            .word(1)
+            .text("artifact:1")
+            .word(0);
+    });
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn premises_identity_binds_a_bound_scope_by_its_tag_and_coordinate_bytes() {
+    use antecedent_contract::ObligationScope;
+    let coordinate = digest(7);
+    let bound = layout_record("third", ObligationScope::Bound { coordinate });
+    let (actual, expected) = premises_identity_and_layout(vec![bound], |w| {
+        w.text("third")
+            .text("bound")
+            .bytes(&[7; 32])
+            .text("check_not_run")
+            .text("declared")
+            .text("pending")
+            .word(1)
+            .word(0)
+            .word(0)
+            .word(0);
+    });
+    assert_eq!(actual, expected);
+    // A different coordinate is a different premise.
+    let other = layout_record("third", ObligationScope::Bound { coordinate: digest(8) });
+    let (other_actual, _) = premises_identity_and_layout(vec![other], |_| {});
+    assert_ne!(other_actual, actual);
+}
+
 #[test]
 fn repeated_assumption_ids_do_not_make_identity_order_dependent() {
     let base = surrogate_contract(4, 0.9);

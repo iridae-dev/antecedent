@@ -385,8 +385,14 @@ fn encode_parent_premises(writer: &mut CanonicalWriter, claim: &ClaimEnvelope) {
             writer.word(1).word(slot.obligations.len() as u64);
             for obligation in slot.obligations.iter() {
                 writer.text(&obligation.id).text(obligation.scope.as_str());
-                if let crate::obligation::ObligationScope::Horizon { horizon } = obligation.scope {
-                    writer.word(u64::from(horizon));
+                match obligation.scope {
+                    crate::obligation::ObligationScope::Horizon { horizon } => {
+                        writer.word(u64::from(horizon));
+                    }
+                    crate::obligation::ObligationScope::Bound { coordinate } => {
+                        writer.bytes(coordinate.as_bytes());
+                    }
+                    _ => {}
                 }
                 writer
                     .text(obligation.kind.as_str())

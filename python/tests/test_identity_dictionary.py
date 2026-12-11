@@ -40,6 +40,7 @@ def test_identity_domains_match_native_order():
         "transport_certificate",
         "cyclic_solution",
         "cyclic_recovery",
+        "obligation_coordinate",
     ]
 
 
