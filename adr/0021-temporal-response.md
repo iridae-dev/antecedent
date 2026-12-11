@@ -163,6 +163,48 @@ factor is refused rather than summing it as a constant.
   the reason.
 - Mediation on the window (the edge g-formula) does not use this reading.
 
+## Observation models for nowcasting
+
+A linear-Gaussian state-space model is multivariate and has a time-varying observation
+operator. The latent state and the observation noise are carried as separate quantities, so
+an intervention on the latent state is expressible and the filter and smoother
+(`kalman_filter`, `rts_smooth`) read the two variances apart. One merged residual would make
+a latent-state intervention and a change of observation noise the same object.
+
+- A series observed at a different frequency from the latent clock enters through a declared
+  window-aggregate operator: a sum, a mean or an end-of-window value over a declared window
+  aligned to the latent clock. A window that does not align to the clock refuses.
+- A ragged edge, where series stop at different dates, is a missing-observation pattern. The
+  filter drops the missing coordinates from the observation operator at that time. It is
+  never padded, imputed or cut back to the shortest series.
+- There is one linear aggregate-operator type. The operators that define an observation
+  model here define an aggregation structure for reconciliation and the aggregate evidence
+  of an observation query. A second definition would let one sum mean two things across
+  operations.
+
+## General temporal counterfactuals
+
+A temporal counterfactual is abduction, action, prediction, for multi-step and nonlinear
+temporal mechanisms and for state-space models, not only the additive linear chain.
+
+- For a state-space model the disturbances are drawn from their posterior given the observed
+  path and are held fixed across worlds, so worlds differ only by the intervention.
+- An event path is replayed under a changed intervention with the underlying random measure
+  shared between worlds (`EventLaw::replay`, `prepare_event_worlds`). Fresh randomness per
+  world answers an interventional question, not a counterfactual one.
+- A counterfactual with an unchanged intervention reproduces the observed path.
+- A nonlinear mechanism requires the invertibility or rank-preservation premise
+  (`RANK_PRESERVING_ASSUMPTION`) for abduction to be exact. Without it, abduction is
+  posterior and the result says so.
+
+## Horizon composition
+
+A claim composed over horizons returns an interval. The parts are propagated on aligned joint
+draws, and the dependence declared between them (`PropagationDependence`) is carried into the
+propagation; an undeclared dependence is never independence. The interval is measured at its
+composed coordinate (`ComposedCoordinate` over the horizons of the one claim), so a
+component's record does not stand for it.
+
 ## CausalState
 
 `CausalState` may register function-valued response queries. Append, replace,

@@ -25,6 +25,24 @@ kept in a second model of the library that can drift from it.
   verification macro with its derives, or code annotated with contracts), which would put
   verification syntax, a dependency and a second compiler into published crates. Users
   carry no proof overhead.
+- **Stateful parts are specified as transition systems in Lean.** The evidence ledger, then
+  reuse of a prepared analysis and artifact seal and load, are specified in Lean 4, the proof
+  tool already pinned. No tool that needs Node or a JVM is adopted, because the toolchain
+  stays small, and because Lean gives induction where a bounded checker does not.
+  - Invariants are proved on the specification for operation sequences of every length. The
+    specification abstracts identities to small values and states which implementation
+    details it abstracts away (canonical digests, shared storage). Its operation names are
+    the names of the production operations.
+  - A Lean program enumerates every operation sequence up to a stated length over a stated
+    small alphabet, shortest first, and writes them as a trace file kept in the repository.
+    Regenerating the traces reproduces the stored file, and because enumeration is shortest
+    first the first failing trace is minimal in length. A Rust test replays each trace
+    through the production entry point and compares statuses and refusal codes.
+  - A proof about the model and a trace replay are different kinds of record and neither
+    lists the other's checks. The proof's scope is the model only. The replay's scope is
+    these finite traces on this implementation, with the length and alphabet bounds stated.
+    Sampled sequences, where used, are a third and weaker kind and are labelled as sampled.
+    A replay never implies a proof, and a proof on the model never claims the Rust.
 - `assurance/proof_records.toml` names which route each check used. A Lean proof about a
   specification, a Lean proof about the translated Rust and a Kani proof are separate kinds
   of check and are never reported as one.
@@ -63,7 +81,11 @@ determines.
     the checker finds in the item. A premise the operation cannot check says why
     (`unchecked`). A premise may name the adversarial or unit tests that remove it.
   - `obligations`: what the output carries to its users, each naming the identifier it is
-    carried in, found in the item.
+    carried in, found in the item. These are the static `carried_in` entries for the runtime
+    obligations of ADR 0022: the record declares which obligations the operation's output
+    carries and the mapping it applies to their bindings, and the runtime obligations on a
+    claim are the instances. An operation whose output carries obligations without a declared
+    mapping is refused unless the record declares that it preserves coordinates.
 - An empty list field needs a stated reason (`empty.<field>`).
 - `scripts/operation_records.py` regenerates the generated fields (`--write`) and checks
   (`check`) that every verified operation has a record, every record describes a verified

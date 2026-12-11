@@ -56,6 +56,21 @@ behind `ml-gbdt` and `ml-forest` (together `ml-full`).
 `ExecutionContext` is the only budget owner (ADR 0011). Fold × learner × linear-algebra
 oversubscription is prevented through it.
 
+### Relational learners
+
+A relational learner reads several related tables and not one design matrix. It declares the
+tables, relationships and entity identities it may read, and a per-entity time cutoff.
+
+- Each fold receives only that view. Held-out labels and post-treatment columns stay outside
+  it, because a learner that can read them leaks the outcome into its own nuisance
+  prediction.
+- The snapshot and the information scope are part of the fit receipt.
+- A counterfactual request names the inputs it changes. A relational learner never infers
+  which inputs a counterfactual alters.
+- A relational learner is a nuisance learner like a tabular one. Prediction stays inside
+  Antecedent's identification and scores, and a live learner object is not a portable
+  prediction map.
+
 ### Consumers
 
 `antecedent-estimate` depends on `antecedent-learn` only where a learner-based estimator

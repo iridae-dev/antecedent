@@ -107,14 +107,22 @@ string comparison.
 When several versions of a mechanism are live as alternatives, structure uncertainty is
 carried by predictive stacking (Yao, Vehtari, Simpson and Gelman, 2018, Bayesian Analysis
 13(3):917-1007): non-negative weights summing to one that maximize the sum over validation
-units of the log of the weighted predictive density of each unit under the versions.
+units of a proper score of the weighted predictive law of each unit under the versions.
 
-- The predictive densities are evaluated on independently retained validation evidence. The
-  route refuses when that evidence is absent or overlaps the fit or selection evidence.
+- Predictive laws from different families are stacked when they share a target and an outcome
+  space. The score is defined on that shared space: the log score where the candidates have a
+  common dominating measure, the continuous ranked probability score (CRPS) otherwise. A
+  scoring rule that is not proper on the shared space is never used, because its optimum
+  would reward a candidate for something other than predicting the outcome. Candidates on
+  different outcome spaces are refused, with the reason: no score compares laws over
+  different spaces.
+- The predictive laws are scored on independently retained validation evidence. The route
+  refuses when that evidence is absent or overlaps the fit or selection evidence.
 - Weight uncertainty is carried by a Bayesian bootstrap over the validation units (Dirichlet
   weights over units, the stacking optimum recomputed per draw). The stacked composition
   reports the point weights and the draws. It carries no uncertainty of the candidates' fits
-  or of which structures were proposed.
+  or of which structures were proposed; the uncertainty of having chosen the weights on
+  evidence is the selection-aware interval below.
 - The stack is a weighted predictive mixture. The weights are not posterior model
   probabilities and make no claim about which structure is true.
 
@@ -127,6 +135,20 @@ evidence that names another composition is refused, and a decision over arms dra
 structure's evidence from that structure's own composition. The decision is evaluated under the
 caller's declared structural policy; only a Bayes policy reads the stacking weights as
 probabilities.
+
+### Selection-aware intervals
+
+Choosing the weights on evidence is a selection among structures, and an interval that treats
+the weights as fixed is too narrow where the best structure varies with the evidence. A stacked
+interval therefore accounts for the weights having been chosen.
+
+- The weights are fixed on one set of validation rows, and the interval is calibrated on rows
+  that share no observation with the weight fit. The evidence ledger decides the overlap, and an
+  overlap it cannot compute refuses, as for validation evidence generally.
+- The interval has its own coverage measurement, over generators in which the best structure
+  varies as well as generators with one generating candidate. The record of the interval that
+  takes the weights as fixed does not stand for it.
+- Value of information over a stack uses this uncertainty.
 
 ### Value of information over stacked structures
 
@@ -349,6 +371,8 @@ approximations stay stated:
   for any dependence between the candidates' parameter errors; `DeclaredIndependent` is valid
   only for candidates fitted on disjoint evidence, which `DependenceInput::IndependentByDesign`
   and the disjoint ledger sources state;
-- weight uncertainty is that of the Bayesian bootstrap over validation units only;
-- the stack is a predictive mixture: when no candidate is the generating structure, no
-  coverage is claimed.
+- the interval that takes the weights as fixed carries the weight uncertainty of the Bayesian
+  bootstrap over validation units only; the interval that accounts for the choice of weights
+  is the selection-aware interval;
+- the stack is a predictive mixture: when no candidate is the generating structure, the
+  coverage claimed is the one measured for the generators in which the best structure varies.

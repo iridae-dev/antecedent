@@ -226,9 +226,9 @@ is not collision-proof and is not proof that a supplied payload is valid.
 Effects are a set of per-layer labels, not a totally ordered enum: `Preserves`, `Weakens`,
 `RequiresReidentification`, `RequiresReestimation`, `Invalidates`, `Refused`. An operation
 may preserve identification, invalidate support and require estimation at once. Composition
-unions effects and concatenates unresolved obligations, and cannot erase an earlier
-unresolved obligation. A preview carries input identities, so it cannot authorize execution
-after those identities change.
+unions effects and keeps obligations as specified under "Obligations under composition", and
+cannot erase an earlier unresolved obligation. A preview carries input identities, so it
+cannot authorize execution after those identities change.
 
 `PreparedStudy::transform_capability` is the one check of whether a handle can perform a
 transformation at all, and both `preview_transform` and the apply (`retarget`, every
@@ -238,6 +238,45 @@ Checks that need the supplied data (refreshed-schema compatibility, retarget wei
 declared dependencies, weighted overlap) run only at apply and stay preview obligations. The
 `apply_*` wrappers additionally refuse a preview whose input identities no longer bind the
 handle; plain `refresh` and `retarget` do not require a preview.
+
+### Obligations under composition
+
+An obligation is a premise that an output rests on and that no check has yet settled.
+Obligations are one vocabulary from the operation that leaves one open to the operation that
+later has to check it.
+
+- **Carrier.** The obligation record on a claim's assumption slot is the one carrier.
+  Transformation reports and operation reports carry the same record. Mechanism revision's
+  identification obligations and unresolved issues (ADR 0047) are expressed as obligation
+  records where a revision's output becomes a claim. A composition that builds a claim,
+  horizon and transport composition included, emits its premises as obligations on that
+  claim. A second vocabulary would leave a later operation unable to check what an earlier
+  one left open.
+- **Data model.** An obligation is identified by its id together with the coordinate it is
+  bound to: the population, regime, quantity and horizon it applies to. The binding is part
+  of the record's scope, which carries a fixed-size digest of the coordinate; existing ids
+  keep their values. The record names the check that can discharge it and, once discharged,
+  the evidence that did. The serialised form carries every field of the record. A form
+  written before a field existed is read by a migration and never forces evidence to be
+  re-earned. An obligation without a binding could be satisfied by evidence about a
+  different quantity.
+- **Keep.** Every unresolved obligation of every input is present on the output unless a
+  discharge applies. Records with the same id and binding collapse to one. Resolved records
+  are carried as provenance. An input whose obligations cannot be read contributes an
+  explicit unresolved obligation, and an unreadable slot is never treated as empty.
+- **Discharge.** An unresolved obligation becomes resolved only when a checked rule names it
+  and supplies valid evidence whose coordinate equals the obligation's binding. The result
+  is a new record carrying the evidence identity, and the earlier record stays in the
+  lineage. The existence of a proof, a record or a passing check discharges nothing by
+  itself, because discharge by an artifact's existence would let standing rise without a
+  check. An obligation that data cannot test is never discharged by data.
+- **Pass on.** A surviving obligation is re-bound to the output's coordinate through a
+  mapping the operation declares (ADR 0029), and keeps the identity of the claim it came
+  from. An operation with no declared mapping either preserves coordinates by declaration or
+  is refused.
+- **Reject.** Composition is refused when two inputs hold an obligation with the same id and
+  different bindings, or when their bound coordinates disagree in population, quantity units
+  or horizon.
 
 ## Reasoning slots and claims
 

@@ -74,6 +74,33 @@ Transport support is stage-specific:
 
 The support model (ADR 0032) holds the status of each cell.
 
+## Intervals
+
+A transported effect, a transported policy or regime value and an inverse query each return
+an interval, not a point. A point hides the sampling of the source and of the target, which a
+transported value always carries.
+
+| Route | Method |
+| --- | --- |
+| Transported effect and cohort value | Variance of the transported estimate that sums the source and the target sampling terms, by influence function or by joint resampling of source and target rows |
+| Joint Bayesian transport, measurement-model transport | Quantiles of aligned joint draws of the source and target parameters, so coupling through shared parameters is kept |
+| Transported policy and regime value (`evaluate_transported_policy`, sequential evaluation) | Aligned-draw propagation of the transported mechanisms through the policy; whole-unit resampling for logged trajectories |
+| Composed transport (parts that compose) | Aligned-draw propagation with the declared dependence between the parts |
+| Inverse query | The set of actions or targets whose forward value is not rejected by the inverted test of the forward interval: Fieller-type for a ratio, the aligned draws' region where the forward claim supplies a law |
+
+Each interval states its premises: independent source and target samples, positivity, the
+transport premise and the declared dependence between composed parts. A premise that is
+undeclared refuses; it is not assumed. The interval is measured at its own coordinate, and the
+record of a component, of the point route or of another route stands for none of it.
+
+## Joint Bayesian transport scope
+
+The measured scope of joint Bayesian transport covers many sources and many covariates, with
+unequal source sizes and noise variances and several target designs. Resource bounds come
+from the execution context's budgets and memory limit, never from fixed maxima on draws or
+parameters; a request the budget cannot admit refuses as `execution_resource_limit` with
+nothing allocated.
+
 ## Catalog and identity
 
 - The optional catalog is encoded on `TransportQueryWire`, so environment coordinates,
@@ -109,5 +136,5 @@ a `TemporalIndexer`, so parents before the first slice are dropped and the initi
 fixed rather than modelled. It is a fixed-horizon (two), hard-sequence claim on an explicit
 diagram, decided by classical sID with a discrete exact provider. It does not use the
 response-curve functionals or the `TemporalDag` attachment of a response query, and its
-artifact is its own format (`temporal_transport_sequence_v1`). Temporal sampling intervals,
-initial-state uncertainty and new-period refresh are not supported.
+artifact is its own format (`temporal_transport_sequence_v1`). Its value returns an interval
+under the rule below.

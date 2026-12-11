@@ -41,6 +41,24 @@ per-coordinate support. The adjustment handoff prepares columns and attaches an 
 external-estimate receipt. It does not bind an `ExternalSpec`. In-process learner
 composition is outside the handoff.
 
+## Provider-supplied conditional laws
+
+The provider declaration (`LawProviderContract`, with its `ExternalCapability` set) is the one
+declaration of a law a provider supplies to a composed model (ADR 0012). The capability set
+is the operation set: an operation the declaration does not list is a typed refusal that
+names the mechanism and the operation. No parallel enum of operations exists, because a
+second list could disagree with the declared one about what the law supplies.
+
+- A law the host fitted elsewhere and an external forecaster enter the same way, as a
+  provider object with a declaration.
+- Provider identity, uncertainty semantics and external trust stay on every result the law
+  reaches, however many mechanisms and operations lie between the law and the result.
+- A provider law runs inside a composed model only at `ExactRequestVerified` trust, with a
+  receipt that covers the exact execution request (`verifies_execution`). An
+  `ExternallyAttested` law is a supplier's assertion and can be bound as an external estimate
+  but is not executed as a mechanism, because a composition would otherwise propagate an
+  unchecked law into results that read as the library's own.
+
 ## Interop coherence
 
 The four inbound surfaces (registry and handoff, `external.bind`, `recalc_external`
@@ -50,7 +68,10 @@ callbacks, distribution artifacts) share:
   `ProviderVerificationReceipt`, which also verifies a typed scientific object. The
   receipt exports through the shared container, loads under a retained digest and backs a
   composition input. The registry's trust ladder is the Rust one.
-- **One provider identity.** `ProviderRegistry.provider_object` derives the
+- **One provider identity.** The identity is `ProviderObjectIdentity`: provider, object,
+  version, snapshot and exact request. Every surface that names a provider, including the
+  assessment of a predictive law, uses it and no second identity type exists.
+  `ProviderRegistry.provider_object` derives the
   `external.ProviderObject` of a registered provider, and a distribution identity derives
   its provider and snapshot from it. A spec declares `capabilities` and `meaning` once,
   typed.

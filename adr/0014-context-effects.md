@@ -10,9 +10,30 @@ rule scheduling are separate modules.
 - `JpcmciPlus` and `Rpcmci` are separate types, never PCMCI+ flags.
 - Multi-environment sample plans share column geometry and lag maps. Sibling series are
   never cloned.
-- Unsupervised regime search is not part of the library. The caller supplies a
-  `RegimeAssignment`, which RPCMCI may refine by alternating optimisation. Attribution
-  across regimes belongs to ADR 0012.
+- Unsupervised regime discovery is not a standalone output of the library. The caller
+  supplies a `RegimeAssignment`, which RPCMCI may refine by alternating optimisation.
+  Attribution across regimes belongs to ADR 0012.
+- The one exception is inside a predictive law. A forecast may carry a posterior over regime
+  membership and change location. The forecast is the posterior-weighted mixture over the
+  regimes, and the regime uncertainty it carried is reported with it. The regimes are a
+  proposal: they gain no standing from being forecast through and are not published as a
+  discovered structure.
+
+## Structural proposals from a learned model
+
+A learned model may supply an initial graph or a proposal distribution over structure moves.
+
+- A proposal is checked against the declared constraints and scored by the existing search.
+  The search never trusts the model's score.
+- A sampler that uses a non-symmetric proposal carries the proposal-probability correction in
+  its acceptance ratio. An initialization-only proposal needs none, since it fixes a starting
+  state and not a transition.
+- A proposal changes which graphs are searched and cannot raise the standing of the graph it
+  proposes, because the model's preference is not evidence about the data. A graph the search
+  returns has the standing its own scores and tests earn.
+- The receipt names the proposing model.
+- Prior evidence and a discovered structure remain separate claims. A model's proposal is
+  neither: it is search guidance.
 
 ## Scoped search
 

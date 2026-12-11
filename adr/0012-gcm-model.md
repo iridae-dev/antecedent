@@ -26,6 +26,34 @@ semantic graph per draw, is forbidden on the hot path.
   unknown or undeclared read, a type that does not fit the node and conflicting
   directives are coded refusals.
 
+## Provider-supplied conditional laws
+
+A conditional law supplied by a provider is an executable mechanism, a `MechanismSlot::Dynamic`
+over a `DynamicMechanism`, and enters a compiled model like any other mechanism. The
+provider's declaration (ADR 0025) is the one declaration of the law. It states:
+
+- its parents;
+- its support, declared by the provider and never inferred from training rows, because rows
+  show where the law was fitted, not where it is valid;
+- what stays invariant across regimes;
+- the operations it supplies, which are the provider's declared capabilities (a mean, a
+  sample, a CDF, a quantile, a density);
+- how its disturbance couples across worlds (see Counterfactuals).
+
+Execution:
+
+- A provider law runs on the sampling path under interventions through the same per-node
+  precedence as every other mechanism.
+- A provider law whose declared form is linear-Gaussian or a finite table (`MechanismForm`)
+  also enters the closed-form composition, so the do-law, the intervals and stacking apply to
+  it. The sampling path and the closed form are both available for such a law, and the
+  declared form decides which a request uses. A law with no such form is reached by sampling
+  only.
+- An operation the law did not declare is a typed refusal naming the mechanism and the
+  operation. It is never synthesised from another operation: a density is not assumed
+  standard normal, a CDF is not built from samples, and a mean is not drawn from a sample
+  unless the law declares it.
+
 ## Counterfactuals
 
 Counterfactuals abduce exogenous noise once and reuse it across action overlays,
@@ -33,6 +61,31 @@ recording `NoiseInferenceKind` on results. Exogenous noise is retained in a `Noi
 and replayed through the same compiled model under an overlay. The per-node precedence is
 shared with forward sampling, so replay never clones the model per draw or coalition.
 Streaming counterfactual summaries match retained-draw aggregates.
+
+A counterfactual through a provider law requires an explicitly declared disturbance coupling,
+because a law's operations do not determine how its disturbance is shared across worlds:
+
+- **Additive residual.** The disturbance is the residual about the conditional mean. The law
+  must supply a mean and a sample.
+- **Rank-preserving.** The disturbance is the rank of the observed value within its
+  conditional law. The law must supply a CDF and a quantile.
+- **None.** The law declares no coupling, and a counterfactual through it is refused.
+
+A coupling is never inferred from the operations a law happens to supply, since the same
+operations are consistent with different couplings and each gives a different counterfactual.
+
+These rules bind a law that enters through a provider declaration. A dynamic mechanism bound
+without one is a development mechanism: it keeps the additive-noise behaviour it documents,
+carries no provider identity, and gains no standing from running.
+
+## Observation queries
+
+An observation query on a continuous joint law conditions it on a value, on a linear
+aggregate of its coordinates, or on an interval, and returns a conditional law with its own
+identity. A linear aggregate is built from declared aggregate operators (a sum, a mean, an
+end-of-window value over a declared window), not from an ad hoc expression. Conditioning on a
+value or aggregate of a Gaussian law is exact. Interval evidence and non-Gaussian laws are
+computed by sampling, and the Monte Carlo error is reported with the conditional law.
 
 ## Attribution
 
@@ -48,8 +101,7 @@ the same Rust entry points as the model.
 - Robust attribution uses regression hybrids rather than full density estimation.
 - Anomaly attribution APIs are kept.
 - Across regimes, the caller supplies the `RegimeAssignment`; attribution and
-  mechanism-change then compare the regimes. Unsupervised regime search is not part of
-  the library (ADR 0014 owns regime refinement of supplied labels).
+  mechanism-change then compare the regimes. ADR 0014 owns where regimes come from.
 
 ## Mediation and path-specific effects
 

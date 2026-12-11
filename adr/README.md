@@ -72,3 +72,4 @@ retires, renames or retitles an ADR, and lists each ADR once with a title that n
 | [0045](0045-result-evidence-surface.md) | Result evidence surface |
 | [0047](0047-mechanism-revision-lifecycle.md) | Mechanism revision |
 | [0048](0048-multivariate-mechanism-pooling.md) | Mechanism pooling |
+| [0049](0049-predictive-laws.md) | Predictive laws |
