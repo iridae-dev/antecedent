@@ -5429,6 +5429,40 @@
       "review": "Source-fixed proper scores, a score-difference variance, measurement diagnostics and a distribution-drift diagnostic. Each label is a literal score name, scored against the hand value of that fixed case. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/predictive_check_measurement.rs",
+      "sha256": "846bf79f1278b5ba22a9d32e63a4eb803a8364c982a463a2e3e66be0b26ff5d6",
+      "labelled_calls": [
+        {
+          "line": 288,
+          "call": ".labelled(",
+          "argument": "\"location_tail\""
+        },
+        {
+          "line": 324,
+          "call": ".labelled(",
+          "argument": "\"location_tail\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 254,
+          "call": "CoverageTally::new(",
+          "argument": "format!(\"{test} [{axis}]\"), REPORTED_LEVEL"
+        },
+        {
+          "line": 284,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp: \"stated_prior\", interval: \"none\" },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 320,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp: \"correct_model\", interval: \"none\" },\n        REPORTED_LEVEL,"
+        }
+      ],
+      "review": "Four source-fixed predictive-check designs. Data are generated from the stated prior law and model to score the prior check's false rejection and from a shifted prior for its power; data from the fitted straight-line model score the posterior check's false rejection and data with neglected curvature its power. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/predictive_score_interval_measurement.rs",
       "sha256": "32e4a6a44a4e1784d11dab73595e4515786b5c871a633626e281497aa4aef76c",
       "labelled_calls": [],
