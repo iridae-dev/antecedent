@@ -84,6 +84,17 @@ pub enum ModelError {
         /// The hard limit in force.
         limit_bytes: u64,
     },
+    /// A planned computation exceeds the execution context's work limit. The counts are
+    /// logical operations, not bytes; a memory refusal is [`Self::ResourceLimit`].
+    #[error("work limit: {message} needs {required_work} operations, limit {limit_work}")]
+    WorkLimit {
+        /// What was being planned.
+        message: &'static str,
+        /// Operations the plan needs (`u64::MAX` when the count overflows).
+        required_work: u64,
+        /// The work limit in force.
+        limit_work: u64,
+    },
     /// A candidate set, per-node constraint or validation-split declaration is
     /// inconsistent with the model or the data (an unknown variable, a family of
     /// the wrong outcome type, an empty candidate set, clustered splits without

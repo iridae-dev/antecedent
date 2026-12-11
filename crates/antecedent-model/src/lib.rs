@@ -9,6 +9,8 @@
 #![deny(missing_docs)]
 
 pub mod affine_certificate;
+#[doc(hidden)]
+pub mod aggregate;
 pub mod basis;
 pub mod batch;
 pub mod callback_cyclic;
@@ -46,10 +48,14 @@ pub mod observation_query;
 pub mod observation_uncertainty;
 pub mod overlay;
 pub mod program;
+#[doc(hidden)]
+pub mod reconcile;
 pub mod registry;
 pub mod sample;
 pub mod scc_compile;
 pub mod sparse_equilibrium;
+#[doc(hidden)]
+pub mod statespace;
 pub mod temporal_rollout;
 pub mod tree;
 pub mod typed_mechanism_transport;

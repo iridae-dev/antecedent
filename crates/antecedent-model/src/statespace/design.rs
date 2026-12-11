@@ -1,0 +1,723 @@
+//! The observation side: observed rows, their augmentation of the state, and the data table.
+//!
+//! An [`ObservationDesign`] holds the time-varying observation rows `y = z' x + d + eta`,
+//! where `x` is the state augmented by whatever the aggregation needs, and the diagonal
+//! observation variances. It is built either from explicit rows or from a declared
+//! [`AggregateOperator`] over a latent process `x_t = L alpha_t`.
+//!
+//! # Column convention
+//!
+//! The operator's inputs are the latent series by clock period, series-major: input column
+//! `s * horizon + p` is latent series `s` at clock period `p`. The operator must have exactly
+//! `n_series * horizon` inputs, where `horizon` is the number of clock periods (the sample
+//! plus any forecast periods to nowcast into). This is the layout of
+//! [`AggregateOperator::kron`] with the series operator on the left and the period operator
+//! on the right.
+//!
+//! # How a row is observed
+//!
+//! A complete row is observed at the clock period of its last term. Its terms fall in one of
+//! three routes:
+//!
+//! * a row whose terms all lie in one period observes `L alpha_t` directly (a stock row, or
+//!   any single-period combination of series): no augmentation;
+//! * the multi-period rows of one latent series whose spans are pairwise disjoint share one
+//!   accumulator state per series. The accumulator `c_t` holds the declared weighted sum of
+//!   the window's periods *before* `t`: `c_{t+1} = keep_t c_t + drive_t' alpha_t`, with
+//!   `keep_t = 0` and `drive_t = 0` on the transition into a window's first period and
+//!   `keep_t = 1` elsewhere. The row observes `w_last l' alpha_t + c_t`. The coefficients
+//!   are stored per period beside one constant transition; no per-period matrix is stored;
+//! * any other multi-period row (overlapping windows, or a row mixing series) uses lag
+//!   states: for every latent series, copies of its latent value one, two, ... periods back,
+//!   up to the longest look-back any such row needs.
+//!
+//! An incomplete row (a ragged-edge window) produces no observation.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use super::dense::{numerical, shape};
+use super::model::StateSpaceModel;
+use crate::aggregate::AggregateOperator;
+use crate::error::ModelError;
+
+/// A declared selection or loading of the state: latent series `s` is `x_s = l_s' alpha`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LatentLoading {
+    n_series: usize,
+    n_states: usize,
+    loading: Vec<f64>,
+}
+
+impl LatentLoading {
+    /// Loadings as a dense row-major `n_series x n_states` matrix.
+    ///
+    /// # Errors
+    /// [`ModelError::Shape`] for a length mismatch or zero series;
+    /// [`ModelError::Numerical`] for a non-finite entry.
+    pub fn new(n_series: usize, n_states: usize, loading: Vec<f64>) -> Result<Self, ModelError> {
+        if n_series == 0 {
+            return Err(shape("latent loading: no latent series".into()));
+        }
+        if n_series.checked_mul(n_states) != Some(loading.len()) {
+            return Err(shape(format!(
+                "latent loading L: expected {n_series}x{n_states} entries, got {}",
+                loading.len()
+            )));
+        }
+        if let Some(index) = loading.iter().position(|v| !v.is_finite()) {
+            return Err(numerical(format!("latent loading L: entry {index} is not finite")));
+        }
+        Ok(Self { n_series, n_states, loading })
+    }
+
+    /// Latent series `s` is state coordinate `coordinates[s]`.
+    ///
+    /// # Errors
+    /// [`ModelError::Shape`] when a coordinate is out of range or `coordinates` is empty.
+    pub fn selection(n_states: usize, coordinates: &[usize]) -> Result<Self, ModelError> {
+        let mut loading = vec![0.0; coordinates.len() * n_states];
+        for (s, &coordinate) in coordinates.iter().enumerate() {
+            if coordinate >= n_states {
+                return Err(shape(format!(
+                    "latent loading L: series {s} selects state {coordinate} of {n_states}"
+                )));
+            }
+            loading[s * n_states + coordinate] = 1.0;
+        }
+        Self::new(coordinates.len(), n_states, loading)
+    }
+
+    /// Number of latent series.
+    #[must_use]
+    pub fn n_series(&self) -> usize {
+        self.n_series
+    }
+
+    /// Number of state coordinates the loadings read.
+    #[must_use]
+    pub fn n_states(&self) -> usize {
+        self.n_states
+    }
+
+    /// Loading row of latent series `s`.
+    ///
+    /// # Panics
+    /// When `s >= n_series()`.
+    #[must_use]
+    pub fn row(&self, s: usize) -> &[f64] {
+        &self.loading[s * self.n_states..(s + 1) * self.n_states]
+    }
+}
+
+/// An explicit observation row over the base states, for [`ObservationDesign::from_rows`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct ObservationRowSpec {
+    name: String,
+    period: usize,
+    loading: Vec<f64>,
+    offset: f64,
+    variance: f64,
+}
+
+impl ObservationRowSpec {
+    /// A row observing `loading' alpha_period + offset + eta`, `eta ~ N(0, variance)`.
+    #[must_use]
+    pub fn new(
+        name: impl Into<String>,
+        period: usize,
+        loading: Vec<f64>,
+        offset: f64,
+        variance: f64,
+    ) -> Self {
+        Self { name: name.into(), period, loading, offset, variance }
+    }
+}
+
+/// One observed scalar row: `y = z' x_period + offset + eta`, `eta ~ N(0, variance)`.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct ObservedRow {
+    pub(super) name: String,
+    pub(super) source: usize,
+    pub(super) period: usize,
+    /// Sparse loading over the augmented state, ascending by index.
+    pub(super) z: Vec<(usize, f64)>,
+    pub(super) offset: f64,
+    pub(super) variance: f64,
+}
+
+/// A time-varying row of the augmented transition: the state `state` follows
+/// `x_{t+1}[state] = keep[t] x_t[state] + sum drive[t] (k, w) w * alpha_t[k]`.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Accumulator {
+    pub(super) state: usize,
+    pub(super) keep: Vec<f64>,
+    pub(super) drive: Vec<Vec<(usize, f64)>>,
+}
+
+/// The observation rows of a state-space model with the augmentation they need.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ObservationDesign {
+    n_base: usize,
+    n_aug: usize,
+    horizon: usize,
+    rows: Vec<ObservedRow>,
+    order: Vec<usize>,
+    period_start: Vec<usize>,
+    transition_extra: Vec<(usize, usize, f64)>,
+    accumulators: Vec<Accumulator>,
+    n_lag_states: usize,
+}
+
+fn compress(buffer: &[f64]) -> Vec<(usize, f64)> {
+    buffer.iter().enumerate().filter(|(_, v)| v.abs() > 0.0).map(|(i, v)| (i, *v)).collect()
+}
+
+fn index_by_period(rows: &[ObservedRow], horizon: usize) -> (Vec<usize>, Vec<usize>) {
+    let mut order: Vec<usize> = (0..rows.len()).collect();
+    order.sort_by_key(|&i| rows[i].period);
+    let mut start = vec![0usize; horizon + 1];
+    for row in rows {
+        start[row.period + 1] += 1;
+    }
+    for t in 0..horizon {
+        start[t + 1] += start[t];
+    }
+    (order, start)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Route {
+    Direct,
+    Accumulator,
+    Lag,
+}
+
+struct Pending {
+    source: usize,
+    /// `(series, period, weight)`.
+    terms: Vec<(usize, usize, f64)>,
+    first: usize,
+    last: usize,
+    series: Option<usize>,
+}
+
+impl ObservationDesign {
+    /// A design of explicit rows over the base states, with no augmentation.
+    ///
+    /// # Errors
+    /// [`ModelError::Shape`] for a zero horizon, a period outside it, or a loading whose
+    /// length is not the state dimension; [`ModelError::Numerical`] for a non-finite loading
+    /// or offset or a negative or non-finite variance.
+    pub fn from_rows(
+        model: &StateSpaceModel,
+        horizon: usize,
+        specs: Vec<ObservationRowSpec>,
+    ) -> Result<Self, ModelError> {
+        let n = model.state_dim();
+        if horizon == 0 {
+            return Err(shape("observation design: the horizon is zero periods".into()));
+        }
+        let mut rows = Vec::with_capacity(specs.len());
+        for (index, spec) in specs.into_iter().enumerate() {
+            if spec.period >= horizon {
+                return Err(shape(format!(
+                    "observation row {}: period {} is outside the {horizon}-period sample",
+                    spec.name, spec.period
+                )));
+            }
+            if spec.loading.len() != n {
+                return Err(shape(format!(
+                    "observation row {}: loading has {} entries for {n} states",
+                    spec.name,
+                    spec.loading.len()
+                )));
+            }
+            check_row_numbers(&spec.name, &spec.loading, spec.offset, spec.variance)?;
+            rows.push(ObservedRow {
+                z: compress(&spec.loading),
+                name: spec.name,
+                source: index,
+                period: spec.period,
+                offset: spec.offset,
+                variance: spec.variance,
+            });
+        }
+        let (order, period_start) = index_by_period(&rows, horizon);
+        Ok(Self {
+            n_base: n,
+            n_aug: n,
+            horizon,
+            rows,
+            order,
+            period_start,
+            transition_extra: Vec::new(),
+            accumulators: Vec::new(),
+            n_lag_states: 0,
+        })
+    }
+
+    /// Observation rows from the complete rows of `aggregate` over the latent series
+    /// `loading` on a clock of `horizon` periods (see the module documentation for the
+    /// column convention). `row_variance[i]` is the observation variance of operator row `i`
+    /// and `row_offset[i]` its offset (zero when `None`). Incomplete rows are skipped.
+    ///
+    /// Design row `i` is the `i`-th complete operator row; [`Self::row_source`] gives the
+    /// operator row.
+    ///
+    /// # Errors
+    /// [`ModelError::Shape`] for a dimension mismatch (including an operator whose input
+    /// count is not `n_series * horizon`) and for a complete row that maps to no period inside
+    /// the sample, naming the row; [`ModelError::Numerical`] for a negative or non-finite
+    /// variance or a non-finite offset.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "routing, state allocation and row assembly share the same per-row tables"
+    )]
+    pub fn from_aggregate(
+        model: &StateSpaceModel,
+        loading: &LatentLoading,
+        aggregate: &AggregateOperator,
+        row_variance: &[f64],
+        row_offset: Option<&[f64]>,
+        horizon: usize,
+    ) -> Result<Self, ModelError> {
+        let nb = model.state_dim();
+        if loading.n_states != nb {
+            return Err(shape(format!(
+                "latent loading reads {} states but the model has {nb}",
+                loading.n_states
+            )));
+        }
+        if horizon == 0 {
+            return Err(shape("observation design: the horizon is zero periods".into()));
+        }
+        let n_series = loading.n_series;
+        let expected = n_series.checked_mul(horizon).ok_or_else(|| {
+            shape("observation design: latent series times horizon overflows".into())
+        })?;
+        if aggregate.n_inputs() != expected {
+            return Err(shape(format!(
+                "aggregate operator has {} inputs but {n_series} latent series over {horizon} \
+                 periods need {expected} (series-major: column = series * horizon + period)",
+                aggregate.n_inputs()
+            )));
+        }
+        let n_rows = aggregate.n_rows();
+        if row_variance.len() != n_rows {
+            return Err(shape(format!(
+                "{} observation variances for {n_rows} aggregate rows",
+                row_variance.len()
+            )));
+        }
+        if let Some(offsets) = row_offset {
+            if offsets.len() != n_rows {
+                return Err(shape(format!(
+                    "{} observation offsets for {n_rows} aggregate rows",
+                    offsets.len()
+                )));
+            }
+        }
+
+        let mut pending: Vec<Pending> = Vec::new();
+        for i in 0..n_rows {
+            let name = &aggregate.names()[i];
+            let offset = row_offset.map_or(0.0, |offsets| offsets[i]);
+            check_row_numbers(name, &[], offset, row_variance[i])?;
+            if !aggregate.is_complete(i) {
+                continue;
+            }
+            let terms: Vec<(usize, usize, f64)> = aggregate
+                .row(i)
+                .map(|(column, weight)| (column / horizon, column % horizon, weight))
+                .collect();
+            let Some(first) = terms.iter().map(|term| term.1).min() else {
+                return Err(shape(format!(
+                    "aggregate row {name}: the window maps to no period inside the sample"
+                )));
+            };
+            let last = terms.iter().map(|term| term.1).max().unwrap_or(first);
+            let first_series = terms[0].0;
+            let series = terms.iter().all(|term| term.0 == first_series).then_some(first_series);
+            pending.push(Pending { source: i, terms, first, last, series });
+        }
+
+        // Route every row.
+        let mut route: Vec<Route> = pending
+            .iter()
+            .map(|p| if p.first == p.last { Route::Direct } else { Route::Lag })
+            .collect();
+        let mut accumulator_series: Vec<usize> = Vec::new();
+        for s in 0..n_series {
+            let mut candidates: Vec<usize> = (0..pending.len())
+                .filter(|&i| pending[i].series == Some(s) && pending[i].first != pending[i].last)
+                .collect();
+            if candidates.is_empty() {
+                continue;
+            }
+            candidates.sort_by_key(|&i| pending[i].first);
+            let disjoint = candidates.windows(2).all(|w| pending[w[1]].first > pending[w[0]].last);
+            if disjoint {
+                for &i in &candidates {
+                    route[i] = Route::Accumulator;
+                }
+                accumulator_series.push(s);
+            }
+        }
+
+        // Lag states: one chain per latent series, as long as its longest look-back.
+        let mut max_lag = vec![0usize; n_series];
+        for (index, p) in pending.iter().enumerate() {
+            if route[index] == Route::Lag {
+                for &(s, period, _) in &p.terms {
+                    max_lag[s] = max_lag[s].max(p.last - period);
+                }
+            }
+        }
+        let mut next = nb;
+        let mut lag_state: Vec<Vec<usize>> = vec![Vec::new(); n_series];
+        let mut transition_extra: Vec<(usize, usize, f64)> = Vec::new();
+        for s in 0..n_series {
+            for lag in 1..=max_lag[s] {
+                let state = next;
+                next += 1;
+                if lag == 1 {
+                    for (k, &w) in loading.row(s).iter().enumerate() {
+                        if w.abs() > 0.0 {
+                            transition_extra.push((state, k, w));
+                        }
+                    }
+                } else {
+                    transition_extra.push((state, lag_state[s][lag - 2], 1.0));
+                }
+                lag_state[s].push(state);
+            }
+        }
+        let n_lag_states = next - nb;
+
+        // Accumulator states.
+        let mut accumulators: Vec<Accumulator> = Vec::new();
+        let mut accumulator_of = vec![usize::MAX; n_series];
+        for &s in &accumulator_series {
+            accumulator_of[s] = accumulators.len();
+            accumulators.push(Accumulator {
+                state: next,
+                keep: vec![1.0; horizon],
+                drive: vec![Vec::new(); horizon],
+            });
+            next += 1;
+        }
+        let n_aug = next;
+        for (index, p) in pending.iter().enumerate() {
+            if route[index] != Route::Accumulator {
+                continue;
+            }
+            let s = p.series.unwrap_or(0);
+            let acc = &mut accumulators[accumulator_of[s]];
+            for &(_, period, w) in &p.terms {
+                acc.drive[period] = loading
+                    .row(s)
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, l)| l.abs() > 0.0)
+                    .map(|(k, l)| (k, w * l))
+                    .collect();
+            }
+        }
+        for (index, p) in pending.iter().enumerate() {
+            if route[index] != Route::Accumulator || p.first == 0 {
+                continue;
+            }
+            let s = p.series.unwrap_or(0);
+            let acc = &mut accumulators[accumulator_of[s]];
+            acc.keep[p.first - 1] = 0.0;
+            acc.drive[p.first - 1].clear();
+        }
+
+        // The rows.
+        let mut rows = Vec::with_capacity(pending.len());
+        for (index, p) in pending.iter().enumerate() {
+            let mut buffer = vec![0.0; n_aug];
+            match route[index] {
+                Route::Direct => {
+                    for &(s, _, w) in &p.terms {
+                        for (k, &l) in loading.row(s).iter().enumerate() {
+                            buffer[k] += w * l;
+                        }
+                    }
+                }
+                Route::Accumulator => {
+                    let s = p.series.unwrap_or(0);
+                    let last_weight =
+                        p.terms.iter().find(|term| term.1 == p.last).map_or(0.0, |term| term.2);
+                    for (k, &l) in loading.row(s).iter().enumerate() {
+                        buffer[k] += last_weight * l;
+                    }
+                    buffer[accumulators[accumulator_of[s]].state] += 1.0;
+                }
+                Route::Lag => {
+                    for &(s, period, w) in &p.terms {
+                        let lag = p.last - period;
+                        if lag == 0 {
+                            for (k, &l) in loading.row(s).iter().enumerate() {
+                                buffer[k] += w * l;
+                            }
+                        } else {
+                            buffer[lag_state[s][lag - 1]] += w;
+                        }
+                    }
+                }
+            }
+            rows.push(ObservedRow {
+                name: aggregate.names()[p.source].clone(),
+                source: p.source,
+                period: p.last,
+                z: compress(&buffer),
+                offset: row_offset.map_or(0.0, |offsets| offsets[p.source]),
+                variance: row_variance[p.source],
+            });
+        }
+        let (order, period_start) = index_by_period(&rows, horizon);
+        Ok(Self {
+            n_base: nb,
+            n_aug,
+            horizon,
+            rows,
+            order,
+            period_start,
+            transition_extra,
+            accumulators,
+            n_lag_states,
+        })
+    }
+
+    /// A copy with extra accumulator states appended. Each entry is `(keep, drive)` over the
+    /// horizon; the new states' indices are returned in order.
+    pub(super) fn with_accumulators(
+        &self,
+        extra: Vec<(Vec<f64>, Vec<Vec<(usize, f64)>>)>,
+    ) -> (Self, Vec<usize>) {
+        let mut design = self.clone();
+        let mut states = Vec::with_capacity(extra.len());
+        for (keep, drive) in extra {
+            states.push(design.n_aug);
+            design.accumulators.push(Accumulator { state: design.n_aug, keep, drive });
+            design.n_aug += 1;
+        }
+        (design, states)
+    }
+
+    /// Number of base states.
+    #[must_use]
+    pub fn base_dim(&self) -> usize {
+        self.n_base
+    }
+
+    /// Dimension of the augmented state the filter runs on.
+    #[must_use]
+    pub fn augmented_dim(&self) -> usize {
+        self.n_aug
+    }
+
+    /// Number of clock periods.
+    #[must_use]
+    pub fn horizon(&self) -> usize {
+        self.horizon
+    }
+
+    /// Number of observed rows.
+    #[must_use]
+    pub fn n_rows(&self) -> usize {
+        self.rows.len()
+    }
+
+    /// Number of accumulator states.
+    #[must_use]
+    pub fn n_accumulators(&self) -> usize {
+        self.accumulators.len()
+    }
+
+    /// Number of lag states.
+    #[must_use]
+    pub fn n_lag_states(&self) -> usize {
+        self.n_lag_states
+    }
+
+    /// Name of design row `i`.
+    ///
+    /// # Panics
+    /// When `i >= n_rows()`.
+    #[must_use]
+    pub fn row_name(&self, i: usize) -> &str {
+        &self.rows[i].name
+    }
+
+    /// Clock period at which design row `i` is observed.
+    ///
+    /// # Panics
+    /// When `i >= n_rows()`.
+    #[must_use]
+    pub fn row_period(&self, i: usize) -> usize {
+        self.rows[i].period
+    }
+
+    /// Operator row (or declaration index) that design row `i` came from.
+    ///
+    /// # Panics
+    /// When `i >= n_rows()`.
+    #[must_use]
+    pub fn row_source(&self, i: usize) -> usize {
+        self.rows[i].source
+    }
+
+    /// Observation variance of design row `i`.
+    ///
+    /// # Panics
+    /// When `i >= n_rows()`.
+    #[must_use]
+    pub fn row_variance(&self, i: usize) -> f64 {
+        self.rows[i].variance
+    }
+
+    /// Offset of design row `i`.
+    ///
+    /// # Panics
+    /// When `i >= n_rows()`.
+    #[must_use]
+    pub fn row_offset(&self, i: usize) -> f64 {
+        self.rows[i].offset
+    }
+
+    pub(super) fn row(&self, i: usize) -> &ObservedRow {
+        &self.rows[i]
+    }
+
+    pub(super) fn accumulators(&self) -> &[Accumulator] {
+        &self.accumulators
+    }
+
+    pub(super) fn transition_extra(&self) -> &[(usize, usize, f64)] {
+        &self.transition_extra
+    }
+
+    /// Design rows observed at period `t`, in declaration order.
+    pub(super) fn rows_at(&self, t: usize) -> &[usize] {
+        &self.order[self.period_start[t]..self.period_start[t + 1]]
+    }
+
+    /// Total non-zeros of all loading rows (for work quotes).
+    pub(super) fn loading_nnz(&self) -> usize {
+        self.rows.iter().map(|row| row.z.len()).sum()
+    }
+}
+
+fn check_row_numbers(
+    name: &str,
+    loading: &[f64],
+    offset: f64,
+    variance: f64,
+) -> Result<(), ModelError> {
+    if loading.iter().any(|v| !v.is_finite()) {
+        return Err(numerical(format!("observation row {name}: loading is not finite")));
+    }
+    if !offset.is_finite() {
+        return Err(numerical(format!("observation row {name}: offset is not finite")));
+    }
+    if !variance.is_finite() || variance < 0.0 {
+        return Err(numerical(format!(
+            "observation row {name}: observation variance H must be finite and not negative"
+        )));
+    }
+    Ok(())
+}
+
+/// The data: one optional value per design row. `None` is not observed (a ragged edge, a
+/// missing value, or a wholly missing period); nothing is imputed or padded.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Observations {
+    values: Vec<Option<f64>>,
+}
+
+impl Observations {
+    /// Values aligned with the design rows.
+    ///
+    /// # Errors
+    /// [`ModelError::Shape`] for a length mismatch; [`ModelError::Numerical`] for a
+    /// non-finite value (use `None` for an unobserved one).
+    pub fn new(design: &ObservationDesign, values: Vec<Option<f64>>) -> Result<Self, ModelError> {
+        if values.len() != design.n_rows() {
+            return Err(shape(format!(
+                "observations: {} values for {} design rows",
+                values.len(),
+                design.n_rows()
+            )));
+        }
+        for (i, value) in values.iter().enumerate() {
+            if value.is_some_and(|v| !v.is_finite()) {
+                return Err(numerical(format!(
+                    "observations: the value of row {} is not finite",
+                    design.row_name(i)
+                )));
+            }
+        }
+        Ok(Self { values })
+    }
+
+    /// Every row unobserved.
+    #[must_use]
+    pub fn all_missing(design: &ObservationDesign) -> Self {
+        Self { values: vec![None; design.n_rows()] }
+    }
+
+    /// Values indexed by the operator row (or declaration index) each design row came from.
+    /// An operator row the design skipped as incomplete must be `None`.
+    ///
+    /// # Errors
+    /// [`ModelError::Shape`] for a length shorter than a source row, or a value for a skipped
+    /// row; [`ModelError::Numerical`] for a non-finite value.
+    pub fn from_source_rows(
+        design: &ObservationDesign,
+        source_values: &[Option<f64>],
+    ) -> Result<Self, ModelError> {
+        let mut covered = vec![false; source_values.len()];
+        let mut values = Vec::with_capacity(design.n_rows());
+        for i in 0..design.n_rows() {
+            let source = design.row_source(i);
+            let value = source_values.get(source).copied().ok_or_else(|| {
+                shape(format!("observations: no value slot for source row {source}"))
+            })?;
+            covered[source] = true;
+            values.push(value);
+        }
+        if let Some(extra) = covered.iter().zip(source_values).position(|(c, v)| !c && v.is_some())
+        {
+            return Err(shape(format!(
+                "observations: source row {extra} is not observable (incomplete) but has a value"
+            )));
+        }
+        Self::new(design, values)
+    }
+
+    /// The value of design row `i`, or `None` when unobserved.
+    #[must_use]
+    pub fn value(&self, i: usize) -> Option<f64> {
+        self.values.get(i).copied().flatten()
+    }
+
+    /// All values, aligned with the design rows.
+    #[must_use]
+    pub fn values(&self) -> &[Option<f64>] {
+        &self.values
+    }
+
+    pub(super) fn check_against(&self, design: &ObservationDesign) -> Result<(), ModelError> {
+        if self.values.len() == design.n_rows() {
+            Ok(())
+        } else {
+            Err(shape(format!(
+                "observations: {} values for {} design rows",
+                self.values.len(),
+                design.n_rows()
+            )))
+        }
+    }
+}
