@@ -782,6 +782,7 @@ _EXPECTED_STAGE_ALL = {
         "supplied_mediation_sensitivity_paths",
         "supplied_mediation_sensitivity_posterior",
         "supplied_mediation_sensitivity_vector",
+        "supplied_msm_parameter_sensitivity",
         "supplied_omitted_variable_bias",
         "supplied_omitted_variable_bias_posterior",
         "supplied_omitted_variable_bias_vector",

@@ -22,7 +22,7 @@ from .outcomes import outcome_operation
 from .transport._controls import call_native
 
 if TYPE_CHECKING:
-    from .decision_robust import AdmissibleContract, Claim, RobustVerdict
+    from .decision_robust import AdmissibleContract, Claim, ExternalReceipt, RobustVerdict
 
 
 def _study(study: Any) -> Any:
@@ -39,12 +39,32 @@ def _contract(contract: Any) -> str:
     return contract._declaration()
 
 
+def _receipts_from_wire(items: Sequence[Mapping[str, Any]]) -> tuple[ExternalReceipt, ...]:
+    """The external callback receipts a retained source or readout records."""
+    from .decision_robust import ExternalReceipt
+
+    return tuple(
+        ExternalReceipt(
+            atom_id=item["atom_id"],
+            provider_id=item["provider_id"],
+            snapshot_id=item["snapshot_id"],
+            request_fingerprint=item["request_fingerprint"],
+            attested_value=float(item["attested_value"]),
+            trust=item["trust"]["label"],
+            attestor=item["trust"]["attestor"],
+        )
+        for item in items
+    )
+
+
 @dataclass(repr=False, frozen=True, slots=True)
 class JointScenarioCarrier(ScientificResult):
     """Immutable joint laws, causal binding, support, and declared search standing.
 
-    Equal row indices are explicit joint states. This source is conditional on
-    the supplied laws; it does not construct a joint model from marginal bounds.
+    Equal row indices of a joint law are explicit joint states. This source is
+    conditional on the supplied laws; it does not construct a joint model from marginal
+    bounds. A law declared as independent marginals is kept as declared and read as
+    :func:`antecedent.decision_robust.robust` reads it.
     """
 
     _native: Any = field(repr=False, compare=False)
@@ -69,7 +89,7 @@ class JointScenarioCarrier(ScientificResult):
         }
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        fields = {
             **self._summary_fields(),
             "causal_target": self.causal_target,
             "causal_identification": self.causal_identification,
@@ -77,6 +97,14 @@ class JointScenarioCarrier(ScientificResult):
             "search_stop": self.search_stop,
             "n_scenarios": self.n_scenarios,
         }
+        if self.receipts:
+            fields["n_receipts"] = len(self.receipts)
+        return fields
+
+    @property
+    def receipts(self) -> tuple[ExternalReceipt, ...]:
+        """External callback receipts behind scenarios; they enter this source's identity."""
+        return _receipts_from_wire(json.loads(self._native.receipts_json))
 
     @property
     def complete(self) -> bool:
@@ -143,6 +171,16 @@ class CompiledRobustResult(ScientificResult, Mapping[str, Any]):
     @property
     def standing(self) -> str:
         return str(self.payload["standing"])
+
+    @property
+    def receipts(self) -> tuple[ExternalReceipt, ...]:
+        """External callback receipts behind scenarios: attested value, request fingerprint, trust."""
+        return _receipts_from_wire(self.payload.get("external_receipts", ()))
+
+    @property
+    def native_verified(self) -> bool:
+        """``False``: a compiled readout rests on supplied scenarios, and on callbacks where receipts exist."""
+        return bool(self.payload["native_verified"])
 
 
 def _result(owner: Any) -> CompiledRobustResult:
@@ -223,13 +261,20 @@ def joint_scenario_carrier(
     joint_structure: str,
     exhaustive: bool,
     search_stop: str | None = None,
+    receipts: Sequence[ExternalReceipt] = (),
     execution: Execution | None = None,
 ) -> JointScenarioCarrier:
     """Validate explicit finite joint scenarios without fitting the anchor study.
 
-    ``joint_structure`` names the common cross-action state/dependence. Every
-    evaluated source must have joint alignment. Exhaustiveness and any search
+    ``joint_structure`` names the common cross-action state/dependence. A source declared
+    as independent marginals is kept, and its scenario reads as unevaluated under
+    ``joint_law_required`` (the decision is then incomplete), exactly as in
+    :func:`antecedent.decision_robust.robust`. Exhaustiveness and any search
     stop are retained declarations; completion counts never become probabilities.
+    ``receipts`` name the scenarios whose values an external callback supplied: the
+    source keeps them, they enter its identity, and every readout compiled from it lists
+    them and is never natively verified. A source without receipts keeps the identity and
+    bytes it had.
     """
     from ._refusal import raise_refusal
     from .decision_robust import DecisionRefusal, _claims_payload
@@ -245,6 +290,7 @@ def joint_scenario_carrier(
         joint_structure,
         exhaustive,
         search_stop=search_stop,
+        receipts_json=json.dumps([r._wire() for r in receipts]) if receipts else None,
     )
     raise_refusal(refusal, DecisionRefusal)
     assert source is not None
@@ -291,8 +337,8 @@ def compile_robust_decision(
 ) -> CompiledRobustDecision:
     """Bind the exact source and decision into the shared lowered program.
 
-    Only invariant, maximin and report-only policies are supported. Marginal-only
-    envelopes, unsupported anchors and posterior/Bayes interpretations refuse.
+    Only invariant, maximin and report-only policies are supported. Unsupported anchors
+    and posterior/Bayes interpretations refuse.
     """
     from ._refusal import raise_refusal
     from .decision_robust import DecisionRefusal

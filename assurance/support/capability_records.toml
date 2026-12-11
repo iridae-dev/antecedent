@@ -12859,6 +12859,32 @@ fixtures = [
 ]
 
 [[record]]
+id = "design_based.supplied_msm_parameter_sensitivity"
+capability = "design_based.supplied_msm_parameter_sensitivity"
+evidence_family = "The outcome, the exposure columns of the marginal structural model and one non-negative subject weight per row, computed outside the library from any weighting scheme."
+provider = "antecedent::analysis::supplied_sensitivity_programs (route SuppliedMsmParameterSensitivity) over antecedent_validate::msm_parameter_fit and component_ovb_range"
+inference_claim = "assumption_range"
+owners = ["antecedent-validate", "antecedent", "antecedent-py", "python/antecedent"]
+identity_inputs = ["the outcome, every exposure column and the weights, in row order", "q, alpha, the extreme outcome partial R2", "the caller's refutation target identity"]
+wire_changes = ["None: the compiled program returns the kernel results unchanged; Python answers in the keys of the deprecated direct function with the program identity added."]
+compatibility = "Registers the compiled route of the existing marginal structural model parameter kernels for outcomes, exposure columns and subject weights computed outside the library; supplied_msm_parameter_sensitivity runs it and msm_parameter_sensitivity is deprecated toward it (or toward sensitivity_range for a longitudinal regime study the library fitted) with the same numbers and refusals."
+search = false
+bounds = { cancellation = true, work = "one weighted least-squares fit over the supplied rows, then closed-form arithmetic per parameter and probed strength" }
+refusals = [{ detail = "supplied_msm_parameter_sensitivity.reentry" }]
+routes = [
+ { name = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_msm_parameter_sensitivity", stage = "prepare", claim = "none" },
+ { name = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedMsmParameterSensitivity.execute", stage = "evaluate", claim = "assumption_range" },
+ { name = "antecedent.validation.supplied_msm_parameter_sensitivity", stage = "evaluate", claim = "assumption_range" },
+]
+fixtures = [
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.compiled_twin.positive", role = "positive", intent = "The compiled program returns the direct msm_parameter_fit summaries and component_ovb_range result bit for bit, range included, for a two-column exposure design under non-uniform weights." },
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.python_entries.positive", role = "positive", intent = "Python surface: supplied_msm_parameter_sensitivity returns the summary and range of the deprecated msm_parameter_sensitivity exactly, with the program identity; the direct function warns." },
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.kernel_refusal.negative", role = "negative", intent = "A negative weight, a misaligned exposure column, a rank-deficient design, fewer than two effective degrees of freedom and a parameter count other than the target's are the kernels' own refusals, with the direct message, and a compile inside another program's lowered dispatch is refused public_builder_reentry." },
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.python_refusal.negative", role = "negative", intent = "Python surface: a negative weight raises the same exception with the same message on the compiled and the deprecated path." },
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.program_identity.artifact", role = "artifact", intent = "The program names its route and its identity is the declared rows: recompiling gives the same identity; another outcome, exposure column order, weight, strength or target gives another." },
+]
+
+[[record]]
 id = "design_based.supplied_prior_sensitivity_target"
 capability = "design_based.supplied_prior_sensitivity_target"
 evidence_family = "Baseline posterior draws of a target vector and posterior draws of the same target under each alternative prior, with the tolerance in baseline posterior standard deviations the caller accepts."

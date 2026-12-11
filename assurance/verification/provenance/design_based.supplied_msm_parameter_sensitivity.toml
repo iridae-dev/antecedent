@@ -1,0 +1,33 @@
+feature_id = "design_based.supplied_msm_parameter_sensitivity"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# Partial-R2 sensitivity of the exposure parameters of a marginal structural model fitted to an
+# outcome, exposure columns and subject weights a caller supplies (computed outside the library),
+# compiled as the SuppliedMsmParameterSensitivity program
+# (crates/antecedent/src/analysis/supplied_sensitivity_programs.rs) over msm_parameter_fit and
+# component_ovb_range of crates/antecedent-validate/src/component_sensitivity.rs. The model
+# outcome ~ 1 + exposures is fitted by weighted least squares with the weights held fixed; each
+# parameter carries the heteroskedasticity-robust (HC1) standard error and the effective degrees
+# of freedom (sum w)^2 / sum w^2 - p of the weights, and its partial-R2 range and robustness
+# values are the closed forms of the cited work. The reading at the weakest parameter is written
+# in-repo.
+papers = [
+ { title = "Making Sense of Sensitivity: Extending Omitted Variable Bias", doi = "10.1111/rssb.12348", sections = ["Partial R^2 parameterization of confounding strength", "robustness value"] },
+]
+
+implementation_deviations = [
+ "The exposure parameters are the weighted least-squares coefficients of the supplied exposure columns with the supplied weights held fixed; the robust (HC1) standard error and the effective degrees of freedom of the weights are repository-defined readings of a weighted fit, not from the cited work, and the standard error does not carry the cost of estimating the weights.",
+ "A vector of parameters is read at its weakest parameter (the smallest robustness values and the weakest adjusted limit at each probed strength) and bound to the sequential-exchangeability assumption. This aggregation is repository-defined.",
+ "The program reads only the supplied outcome, exposure columns and weights: how the weights were estimated, whether sequential exchangeability holds and whether the outcome model is correctly specified is the caller's and is not checked. Every number is an assumption range of the supplied rows; no calibration is measured.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs (the weighted least-squares slope, the robust error, the effective degrees of freedom, the partial R2 and the robustness value written in the test for a weighted simple regression; an orthogonal two-column design with hand-computed slopes and the weakest-parameter reading; bit equality with the direct kernel calls and the kernel's own refusal)",
+ "python/tests/test_compiled_twins_supplied_msm.py (the Python entry against the deprecated direct function)",
+]

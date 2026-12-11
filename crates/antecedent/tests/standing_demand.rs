@@ -489,6 +489,12 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "analysis/supplied_sensitivity_programs.rs",
+        "compile_supplied_msm_parameter_sensitivity",
+        "TerminalSpec",
+        "bounds",
+    ),
+    (
+        "analysis/supplied_sensitivity_programs.rs",
         "compile_supplied_prior_sensitivity_target",
         "TerminalSpec",
         "none",

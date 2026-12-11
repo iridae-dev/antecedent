@@ -164,6 +164,34 @@ def test_observational_network_exposure_warns_and_matches_the_compiled_route() -
     assert compiled.interference.contrast.conservative_variance == direct.cluster_robust_variance
 
 
+def test_observed_exposure_design_takes_one_probability_for_every_row() -> None:
+    _, clusters, _, _, _ = _observed()
+    scalar = interference.ObservedExposureDesign(
+        clusters=clusters,
+        propensity_from=0.5,
+        propensity_to=0.5,
+        propensity_provenance="externally_estimated",
+        assume_network_exchangeability=True,
+    )
+    vector = interference.ObservedExposureDesign(
+        clusters=clusters,
+        propensity_from=[0.5] * len(clusters),
+        propensity_to=[0.5] * len(clusters),
+        propensity_provenance="externally_estimated",
+        assume_network_exchangeability=True,
+    )
+    assert tuple(scalar.propensity_from) == tuple(vector.propensity_from)
+    assert tuple(scalar.propensity_to) == tuple(vector.propensity_to)
+    with pytest.raises(ValueError, match="must lie in"):
+        interference.ObservedExposureDesign(
+            clusters=clusters,
+            propensity_from=0.0,
+            propensity_to=0.5,
+            propensity_provenance="known",
+            assume_network_exchangeability=True,
+        )
+
+
 def _saturation_contrasts_query(*, effects=("direct", "spillover", "total")):
     data, assignment, edges, design, partial = _saturation()
     query = interference.InterferenceQuery(

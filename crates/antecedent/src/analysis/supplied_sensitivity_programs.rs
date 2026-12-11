@@ -5,7 +5,9 @@
 //! interval or posterior reported by another analysis, and a partial-R² omitted-variable-bias
 //! analysis of a regression summary or posterior reported by another analysis, a
 //! mediator-outcome correlation or path partial-R² analysis of mediation summaries or posterior
-//! draws reported by another analysis, and a prior-sensitivity or posterior-predictive check of
+//! draws reported by another analysis, a partial-R² analysis of the exposure parameters of a
+//! marginal structural model fitted to supplied outcomes, exposure columns and subject weights,
+//! and a prior-sensitivity or posterior-predictive check of
 //! posterior draws of a target another analysis drew, read no data table
 //! the library holds: the caller supplies the pair differences, the matched sets, the estimate or
 //! the summary. Each compiles here to a
@@ -21,6 +23,7 @@
 //! | [`compile_supplied_estimate_evalue`] | `SuppliedEstimateEValue` | `evalue_range`, `evalue_vector_range` or `component_evalue_range`, `evalue_posterior_range` or `component_evalue_posterior_range` |
 //! | [`compile_supplied_omitted_variable_bias`] | `SuppliedOmittedVariableBias` | `ovb_range` with `benchmark_bound`, `ovb_vector_range` or `component_ovb_range`, `ovb_posterior_range` or `component_ovb_posterior_range` |
 //! | [`compile_supplied_mediation_sensitivity`] | `SuppliedMediationSensitivity` | `mediation_posterior_range`, `mediation_vector_range` or `mediation_path_ovb_range` |
+//! | [`compile_supplied_msm_parameter_sensitivity`] | `SuppliedMsmParameterSensitivity` | `msm_parameter_fit` then `component_ovb_range` under the marginal structural setting |
 //! | [`compile_supplied_prior_sensitivity_target`] | `SuppliedPriorSensitivityTarget` | `prior_sensitivity_target_check` |
 //! | [`compile_supplied_posterior_predictive_target`] | `SuppliedPosteriorPredictiveTarget` | `posterior_predictive_target_check` |
 //!
@@ -48,8 +51,8 @@ use antecedent_validate::{
     component_evalue_posterior_range, component_evalue_range, component_ovb_posterior_range,
     component_ovb_range, evalue_posterior_range, evalue_range, evalue_vector_range,
     matched_sets_break_even, matched_sets_upper_p, mediation_path_ovb_range,
-    mediation_posterior_range, mediation_vector_range, ovb_posterior_range, ovb_range,
-    ovb_vector_range, rosenbaum_range, rosenbaum_vector_range,
+    mediation_posterior_range, mediation_vector_range, msm_parameter_fit, ovb_posterior_range,
+    ovb_range, ovb_vector_range, rosenbaum_range, rosenbaum_vector_range,
 };
 
 use crate::analysis::supplied_identity::{Canonical, Declaration, variant};
@@ -79,6 +82,11 @@ pub const OVB_REENTRY_DETAIL: &str =
 /// lowered dispatch (reason code `public_builder_reentry`).
 pub const MEDIATION_REENTRY_DETAIL: &str =
     antecedent_core::reason_details::supplied_mediation_sensitivity::REENTRY;
+
+/// Refusal detail of a supplied marginal-structural-model parameter sensitivity analysis
+/// compiled inside another program's lowered dispatch (reason code `public_builder_reentry`).
+pub const MSM_PARAMETER_REENTRY_DETAIL: &str =
+    antecedent_core::reason_details::supplied_msm_parameter_sensitivity::REENTRY;
 
 /// Refusal detail of a supplied prior-sensitivity check compiled inside another program's
 /// lowered dispatch (reason code `public_builder_reentry`).
@@ -1085,6 +1093,152 @@ impl CompiledSuppliedMediationSensitivity {
     }
 }
 
+// --- supplied marginal structural model rows --------------------------------------------------
+
+/// The outcome, the exposure columns and the subject weights of a marginal structural model,
+/// computed outside the library, with the confounding strength its exposure parameters are read
+/// at (Cinelli and Hazlett 2020).
+///
+/// The model `outcome ~ 1 + exposures` is fitted by weighted least squares with the subject
+/// `weights` held fixed, and a heteroskedasticity-robust (HC1) standard error with the effective
+/// degrees of freedom of the weights.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct SuppliedMsmParameters {
+    /// The target the range is bound to (one label per exposure column).
+    pub target: RefutationTarget,
+    /// One outcome per subject.
+    pub outcome: Vec<f64>,
+    /// `exposures[j]`: the `j`-th exposure column of the model, one entry per subject.
+    pub exposures: Vec<Vec<f64>>,
+    /// One non-negative weight per subject (for example a stabilized inverse-probability weight).
+    pub weights: Vec<f64>,
+    /// The share of each parameter to be explained away, at which the robustness value is read.
+    pub q: f64,
+    /// Level of the adjusted limits and of `RV_{q,α}`.
+    pub alpha: f64,
+    /// The share of residual outcome variance the extreme-scenario curve lets a confounder
+    /// explain.
+    pub r2yz_extreme: f64,
+}
+
+impl SuppliedMsmParameters {
+    /// The rows of a marginal structural model and the strength the parameters are read at.
+    #[must_use]
+    pub const fn new(
+        target: RefutationTarget,
+        outcome: Vec<f64>,
+        exposures: Vec<Vec<f64>>,
+        weights: Vec<f64>,
+        q: f64,
+        alpha: f64,
+        r2yz_extreme: f64,
+    ) -> Self {
+        Self { target, outcome, exposures, weights, q, alpha, r2yz_extreme }
+    }
+}
+
+/// The partial-R² analysis of the exposure parameters of a supplied marginal structural model.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct SuppliedMsmParametersOutcome {
+    /// The weighted least-squares summary of each exposure parameter, in column order.
+    pub summaries: Vec<LinearAdjustmentSummary>,
+    /// The extreme-scenario range, read at the weakest parameter.
+    pub range: AssumptionRange,
+}
+
+impl SuppliedMsmParametersOutcome {
+    /// What the measurement records say about the products of the unit this analysis ran under.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        family_measurement(ProgramCell::SuppliedMsmParameterSensitivity)
+    }
+}
+
+compiled_terminal! {
+    /// A compiled partial-R² sensitivity analysis of the exposure parameters of a marginal
+    /// structural model whose rows and weights a caller supplies.
+    #[derive(Clone, Debug)]
+    CompiledSuppliedMsmParameterSensitivity {
+        rows: SuppliedMsmParameters,
+    }
+}
+
+/// Compile the partial-R² sensitivity analysis of the exposure parameters of `rows`.
+///
+/// # Errors
+/// `public_builder_reentry` (detail [`MSM_PARAMETER_REENTRY_DETAIL`]) inside a lowered
+/// dispatch.
+pub fn compile_supplied_msm_parameter_sensitivity(
+    rows: SuppliedMsmParameters,
+    ctx: &ExecutionContext,
+) -> Result<CompiledSuppliedMsmParameterSensitivity, CausalError> {
+    if ctx.lowered_dispatch().is_some() {
+        return Err(crate::unsupported_reason!(
+            "public_builder_reentry",
+            detail = MSM_PARAMETER_REENTRY_DETAIL,
+            "a lowered dispatch executes its retained program; it does not compile another \
+             marginal structural model parameter sensitivity analysis"
+        ));
+    }
+    let question = Declaration::new("antecedent.supplied_msm_parameter_sensitivity.v1")
+        .field("rows", &rows)
+        .finish();
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::SuppliedMsmParameterSensitivity,
+        plan_id: "supplied.supplied_msm_parameter_sensitivity.v1",
+        functional: FunctionalKind::IdentifiedSet,
+        graph_class: "supplied_msm_rows",
+        question,
+        evaluator: "component_sensitivity::msm_parameter_fit",
+        reading: Reading::Envelope,
+        role: EvidenceRole::Observations,
+        composition: Composition::ScenarioSet { scenarios: rows.exposures.len() },
+        decision: None,
+        claim: Some(ClaimKind::Bounds),
+    })?;
+    Ok(CompiledSuppliedMsmParameterSensitivity { lowered, rows })
+}
+
+impl CompiledSuppliedMsmParameterSensitivity {
+    /// The declared rows.
+    #[must_use]
+    pub const fn rows(&self) -> &SuppliedMsmParameters {
+        &self.rows
+    }
+
+    /// The weighted least-squares fit of the marginal structural model and the partial-R² range
+    /// of its exposure parameters, read at the weakest.
+    ///
+    /// # Errors
+    /// The kernels' own refusals (misaligned or non-finite rows, a negative weight or none
+    /// positive, no exposure column, a rank-deficient design, fewer than two effective residual
+    /// degrees of freedom, a parameter count other than the target's, `q` not positive, `alpha`
+    /// outside `(0, 1)`, an extreme outcome partial R² outside `(0, 1]`), or the compiler's.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<SuppliedMsmParametersOutcome, TerminalError<ValidationError>> {
+        let (_scoped, publication) = self.enter(ctx)?;
+        let rows = &self.rows;
+        let result = msm_parameter_fit(&rows.outcome, &rows.exposures, &rows.weights).and_then(
+            |summaries| {
+                let range = component_ovb_range(
+                    rows.target.clone(),
+                    &summaries,
+                    rows.q,
+                    rows.alpha,
+                    rows.r2yz_extreme,
+                    ComponentModel::MarginalStructural,
+                )?;
+                Ok(SuppliedMsmParametersOutcome { summaries, range })
+            },
+        );
+        publication.finish(result.map_err(TerminalError::Kernel))
+    }
+}
+
 // --- supplied posterior-draw target checks ----------------------------------------------------
 
 /// Posterior draws of a target vector under a baseline prior and under alternative priors, which
@@ -1569,6 +1723,20 @@ impl Canonical for SuppliedMediation {
     }
 }
 
+impl Canonical for SuppliedMsmParameters {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        // Ordered: row `i` of the outcome, of every exposure column and of the weights is one
+        // subject; the exposure columns follow the target's label order.
+        Target(&self.target).encode(out);
+        self.outcome.encode(out);
+        self.exposures.encode(out);
+        self.weights.encode(out);
+        self.q.encode(out);
+        self.alpha.encode(out);
+        self.r2yz_extreme.encode(out);
+    }
+}
+
 impl Canonical for SuppliedPriorSensitivity {
     fn encode(&self, out: &mut CanonicalWriter) {
         // Ordered: draws are rows of the target's coordinates; the alternatives are read in
@@ -1871,6 +2039,50 @@ mod site_tests {
         bit_exact(|beta| {
             Some(mediation(components_of(MediationComponent::Indirect, &[beta, 0.7, 0.9])))
         });
+    }
+
+    fn msm(rows: SuppliedMsmParameters) -> SemanticDigest {
+        let ctx = ExecutionContext::for_tests(0);
+        compile_supplied_msm_parameter_sensitivity(rows, &ctx).unwrap().lowered().identity()
+    }
+
+    fn msm_rows(
+        outcome: &[f64],
+        exposures: &[&[f64]],
+        weights: &[f64],
+        q: f64,
+    ) -> SuppliedMsmParameters {
+        SuppliedMsmParameters::new(
+            target(&["a", "b"]),
+            outcome.to_vec(),
+            exposures.iter().map(|column| column.to_vec()).collect(),
+            weights.to_vec(),
+            q,
+            0.05,
+            1.0,
+        )
+    }
+
+    /// `compile_supplied_msm_parameter_sensitivity`: the outcome, the exposure columns and the
+    /// weights are ordered and count-framed (row `i` of each is one subject); reals by their
+    /// bits.
+    #[test]
+    fn site_supplied_sensitivity_msm_parameter_sensitivity_is_ordered_and_tagged() {
+        let columns: [&[f64]; 2] = [&[0.0, 1.0, 0.5], &[1.0, 0.0, 2.0]];
+        ordered_laws(&[0.5, -0.25, 1.0], |outcome| {
+            Some(msm(msm_rows(outcome, &columns, &[1.0, 1.0, 1.0], 1.0)))
+        });
+        ordered_laws(&[0.5, 1.5, 1.0], |weights| {
+            Some(msm(msm_rows(&[0.5, -0.25, 1.0], &columns, weights, 1.0)))
+        });
+        let swapped: [&[f64]; 2] = [columns[1], columns[0]];
+        all_distinct(&[
+            msm(msm_rows(&[0.5, -0.25, 1.0], &columns, &[1.0, 1.0, 1.0], 1.0)),
+            msm(msm_rows(&[0.5, -0.25, 1.0], &swapped, &[1.0, 1.0, 1.0], 1.0)),
+            msm(msm_rows(&[0.5, -0.25, 1.0], &columns[..1], &[1.0, 1.0, 1.0], 1.0)),
+            msm(msm_rows(&[0.5, -0.25, 1.0], &columns, &[1.0, 1.0, 2.0], 1.0)),
+        ]);
+        bit_exact(|q| Some(msm(msm_rows(&[0.5, -0.25, 1.0], &columns, &[1.0, 1.0, 1.0], q))));
     }
 
     fn prior_sensitivity(

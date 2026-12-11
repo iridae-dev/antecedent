@@ -7,14 +7,14 @@ use antecedent_core::execution_attempt::{Operation, observe_execution};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, SearchStop, VariableId};
 use antecedent_data::TabularData;
 use antecedent_design::decision_adapters::{
-    ClaimProbability, SuppliedClaim, adapt_finite_scenarios,
+    ClaimProbability, SuppliedClaim, adapt_finite_scenarios, evaluate_adapted,
 };
 use antecedent_design::decision_contract::{
     ActionKind, AdmissibilityRules, AdmissibleDecisionContract, DecisionAction, DecisionContract,
     DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
 use antecedent_design::decision_robustness::{AtomSupport, RobustVerdict};
-use antecedent_design::decision_structural::{AtomEvidence, StructuralVerdict};
+use antecedent_design::decision_structural::{AtomEvidence, AtomStatus, StructuralVerdict};
 use antecedent_estimate::LinearAdjustmentAte;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_io::distribution_artifact::{
@@ -304,24 +304,23 @@ fn joint_policy_identity_admission_and_cancellation_refusals_preserve_the_owner(
     let ctx = ExecutionContext::for_tests(41);
     let p = prepared(&ctx);
     let causal = p.contract().unwrap();
-    for (alignment, structure) in
-        [(DrawAlignment::IndependentMarginals, "declared"), (DrawAlignment::Joint, "")]
-    {
-        let mut claim = evaluated("s", true, ClaimProbability::Unspecified);
-        claim.evidence = AtomEvidence::Evaluated(law(true, alignment));
-        assert!(
-            JointScenarioCarrier::checked(
-                &causal.identities.target.to_hex(),
-                &causal.identities.identification.to_hex(),
-                structure,
-                true,
-                None,
-                adapt_finite_scenarios(vec![claim], StructuralPolicy::ReportOnly).unwrap(),
-                &ctx
+    // A cross-action declaration is required.
+    assert!(
+        JointScenarioCarrier::checked(
+            &causal.identities.target.to_hex(),
+            &causal.identities.identification.to_hex(),
+            "",
+            true,
+            None,
+            adapt_finite_scenarios(
+                vec![evaluated("s", true, ClaimProbability::Unspecified)],
+                StructuralPolicy::ReportOnly
             )
-            .is_err()
-        );
-    }
+            .unwrap(),
+            &ctx
+        )
+        .is_err()
+    );
     let s = source(&p, vec![evaluated("s", true, ClaimProbability::Unspecified)], true, None, &ctx);
     let bound =
         BoundDecisionContract::bind(&causal, contract(StructuralPolicy::BayesOverStructures))
@@ -336,6 +335,71 @@ fn joint_policy_identity_admission_and_cancellation_refusals_preserve_the_owner(
     assert!(c.execute(&cancelled).is_err());
     assert!(c.consume(&c.export(&ctx).unwrap(), &cancelled).is_err());
     assert!(c.execute(&ctx).is_ok());
+}
+fn single_input_contract(policy: StructuralPolicy) -> AdmissibleDecisionContract {
+    let mut declared = contract(policy);
+    declared.contract.actions[0] = DecisionAction {
+        id: "direct".into(),
+        kind: ActionKind::Intervention,
+        inputs: vec![q("a")],
+        utility: UtilityExpr::Input(0),
+    };
+    declared
+}
+#[test]
+fn marginal_scenario_laws_are_admitted_and_read_as_the_direct_evaluation_reads_them() {
+    let ctx = ExecutionContext::for_tests(41);
+    let p = prepared(&ctx);
+    let causal = p.contract().unwrap();
+    for (label, declared) in [
+        ("an action pairing two inputs", contract(StructuralPolicy::Maximin)),
+        ("single-input actions", single_input_contract(StructuralPolicy::Maximin)),
+    ] {
+        let mut claim = evaluated("s", true, ClaimProbability::Unspecified);
+        claim.evidence = AtomEvidence::Evaluated(law(true, DrawAlignment::IndependentMarginals));
+        let adapted = adapt_finite_scenarios(vec![claim], StructuralPolicy::Maximin).unwrap();
+        let direct = evaluate_adapted(&declared, &adapted).unwrap();
+        let carrier = JointScenarioCarrier::checked(
+            &causal.identities.target.to_hex(),
+            &causal.identities.identification.to_hex(),
+            "common paired states across actions",
+            true,
+            None,
+            adapted,
+            &ctx,
+        )
+        .unwrap_or_else(|error| panic!("{label}: the carrier keeps a marginal law: {error:?}"));
+        let compiled = p
+            .compile_for_robust_decision(
+                BoundDecisionContract::bind(&causal, declared).unwrap(),
+                carrier,
+                &ctx,
+            )
+            .unwrap();
+        let result = compiled.execute(&ctx).unwrap();
+        // The evaluation that reads every scenario is the direct one: rows that cannot answer
+        // the contract leave their scenario unevaluated under the typed reason.
+        let reasons = |decision: &antecedent_design::decision_adapters::AdaptedDecision| {
+            decision
+                .structural
+                .atoms
+                .iter()
+                .map(|atom| match &atom.status {
+                    AtomStatus::Unevaluated(reason) => Some(reason.clone()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(reasons(result.decision()), reasons(&direct), "{label}");
+        assert_eq!(
+            reasons(&direct),
+            vec![Some("joint_law_required".to_owned())],
+            "{label}: the typed reason"
+        );
+        assert_eq!(result.decision().robust.unevaluated_mass, direct.robust.unevaluated_mass);
+        assert!(!result.complete(), "{label}: an unevaluated scenario leaves the decision incomplete");
+        assert!(matches!(result.decision().robust.verdict, RobustVerdict::InsufficientClaims(_)));
+    }
 }
 #[test]
 fn retained_cache_and_result_release_their_distinct_memory_leases() {

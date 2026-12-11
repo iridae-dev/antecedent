@@ -144,16 +144,23 @@ class ObservedExposureDesign:
     confounding given the variables used to supply the probability vectors.
     Antecedent checks positivity and network partition but cannot verify this
     assumption or external propensity fitting.
+
+    ``propensity_from`` and ``propensity_to`` are one probability per row, or one number that
+    holds for every row (it is stored as that many equal values).
     """
 
     clusters: Sequence[int]
-    propensity_from: Sequence[float]
-    propensity_to: Sequence[float]
+    propensity_from: float | Sequence[float]
+    propensity_to: float | Sequence[float]
     propensity_provenance: Literal["known", "externally_estimated"]
     assume_network_exchangeability: bool
 
     def __post_init__(self) -> None:
         n = len(self.clusters)
+        for name in ("propensity_from", "propensity_to"):
+            value = getattr(self, name)
+            if np.ndim(value) == 0:
+                object.__setattr__(self, name, (float(value),) * n)
         if n == 0 or len(self.propensity_from) != n or len(self.propensity_to) != n:
             raise CausalValueError(
                 "observational exposure probabilities and clusters must align by row"

@@ -15,10 +15,11 @@ use std::sync::Arc;
 use antecedent::Measurement;
 use antecedent::analysis::supplied_sensitivity_programs::{
     MatchedDesign, MatchedSensitivityOutcome, OvbBenchmark, SuppliedEValueOutcome,
-    SuppliedEstimate, SuppliedMediation, SuppliedMediationOutcome, SuppliedOvb, SuppliedOvbOutcome,
-    SuppliedPosteriorPredictive, SuppliedPriorSensitivity, TerminalError,
-    compile_matched_design_sensitivity, compile_supplied_estimate_evalue,
-    compile_supplied_mediation_sensitivity, compile_supplied_omitted_variable_bias,
+    SuppliedEstimate, SuppliedMediation, SuppliedMediationOutcome, SuppliedMsmParameters,
+    SuppliedMsmParametersOutcome, SuppliedOvb, SuppliedOvbOutcome, SuppliedPosteriorPredictive,
+    SuppliedPriorSensitivity, TerminalError, compile_matched_design_sensitivity,
+    compile_supplied_estimate_evalue, compile_supplied_mediation_sensitivity,
+    compile_supplied_msm_parameter_sensitivity, compile_supplied_omitted_variable_bias,
     compile_supplied_posterior_predictive_target, compile_supplied_prior_sensitivity_target,
 };
 use antecedent::scientific::SemanticDigest;
@@ -33,8 +34,8 @@ use serde_json::{Value, json};
 use crate::measurement_api::measurement_value;
 use crate::sensitivity_range_api::{component_of, path_of};
 use crate::target_validation_api::{
-    components_json, hex, model_of, range_json, report_json, rows_of, scalar_target, scale_of,
-    target_json, target_of,
+    components_json, hex, model_of, msm_family, range_json, report_json, rows_of, scalar_target,
+    scale_of, target_json, target_of,
 };
 use crate::{detach_catch, py_err, py_execution_context, resolve_user_threads, value_err};
 
@@ -108,6 +109,19 @@ fn run_mediation(
 ) -> PyResult<(SuppliedMediationOutcome, SemanticDigest)> {
     let ctx = py_execution_context(seed, resolve_user_threads(threads));
     let program = compile_supplied_mediation_sensitivity(mediation, &ctx).map_err(py_err)?;
+    let outcome = program.execute(&ctx).map_err(refusal)?;
+    Ok((outcome, program.identity()))
+}
+
+/// Compile and run the supplied marginal-structural-model parameter sensitivity program of
+/// `rows`.
+fn run_msm(
+    rows: SuppliedMsmParameters,
+    seed: u64,
+    threads: Option<u32>,
+) -> PyResult<(SuppliedMsmParametersOutcome, SemanticDigest)> {
+    let ctx = py_execution_context(seed, resolve_user_threads(threads));
+    let program = compile_supplied_msm_parameter_sensitivity(rows, &ctx).map_err(py_err)?;
     let outcome = program.execute(&ctx).map_err(refusal)?;
     Ok((outcome, program.identity()))
 }
@@ -553,6 +567,61 @@ fn sensitivity_supplied_omitted_variable_bias_vector_compiled(
     })
 }
 
+/// Partial-R2 sensitivity of the exposure parameters of a marginal structural model fitted by
+/// weighted least squares to supplied outcomes, exposure columns and subject weights, through
+/// the compiled program.
+#[pyfunction]
+#[pyo3(signature = (outcome, exposures, weights, labels, *, q=1.0, alpha=0.05,
+    r2yz_extreme=1.0, temporal=false, target_source=None, seed=1, threads=None))]
+#[allow(clippy::too_many_arguments)]
+fn sensitivity_supplied_msm_parameters_compiled(
+    py: Python<'_>,
+    outcome: Vec<f64>,
+    exposures: Vec<Vec<f64>>,
+    weights: Vec<f64>,
+    labels: Vec<String>,
+    q: f64,
+    alpha: f64,
+    r2yz_extreme: f64,
+    temporal: bool,
+    target_source: Option<String>,
+    seed: u64,
+    threads: Option<u32>,
+) -> PyResult<String> {
+    let target =
+        target_of(msm_family(&labels), temporal, false, labels, target_source.as_deref())?;
+    detach_catch(py, move || {
+        let rows = SuppliedMsmParameters::new(
+            target,
+            outcome,
+            exposures,
+            weights,
+            q,
+            alpha,
+            r2yz_extreme,
+        );
+        let (outcome, program) = run_msm(rows, seed, threads)?;
+        let measurement = outcome.measurement();
+        let SuppliedMsmParametersOutcome { summaries, range, .. } = outcome;
+        Ok(with_program(
+            json!({
+                "estimate": summaries.iter().map(|s| s.estimate).collect::<Vec<_>>(),
+                "standard_error": summaries.iter().map(|s| s.standard_error).collect::<Vec<_>>(),
+                "dof": summaries.iter().map(|s| s.dof).collect::<Vec<_>>(),
+                "partial_r2_treatment": summaries.iter().map(LinearAdjustmentSummary::partial_r2_treatment).collect::<Vec<_>>(),
+                "robustness_value": summaries.iter().map(|s| s.robustness_value(q, None)).collect::<Vec<_>>(),
+                "robustness_value_alpha":
+                    summaries.iter().map(|s| s.robustness_value(q, Some(alpha))).collect::<Vec<_>>(),
+                "q": q,
+                "alpha": alpha,
+                "range": range_json(&range),
+            }),
+            &program,
+            &measurement,
+        ))
+    })
+}
+
 /// Partial-R2 sensitivity of supplied posterior draws of a vector of linear-adjustment
 /// coefficients, through the compiled program.
 #[pyfunction]
@@ -873,6 +942,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
         sensitivity_supplied_omitted_variable_bias_posterior_compiled,
         module
     )?)?;
+    module.add_function(wrap_pyfunction!(sensitivity_supplied_msm_parameters_compiled, module)?)?;
     module.add_function(wrap_pyfunction!(
         sensitivity_supplied_mediation_posterior_compiled,
         module

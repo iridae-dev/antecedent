@@ -917,6 +917,19 @@ impl MechanismProgram {
             && self.options == SelectionOptions::default()
     }
 
+    /// Whether the program selects from the candidate set the compiled counterfactual route
+    /// fits (the standard families plus the heterogeneity-capable ones) under the default
+    /// selection rule, with no caller-wrapped mechanism.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn matches_counterfactual_route(&self) -> bool {
+        let route = MechanismRegistry::with_heterogeneity_families();
+        self.wrapped.is_none()
+            && self.options == SelectionOptions::default()
+            && self.registry.continuous == route.continuous
+            && self.registry.discrete == route.discrete
+    }
+
     /// Stable label of the candidate set and selection rule, for the
     /// statistical program's mechanism slots.
     #[must_use]

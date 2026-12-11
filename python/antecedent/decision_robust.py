@@ -929,7 +929,7 @@ def robust(
             "antecedent.decision_robust.robust(kind='finite_scenarios')",
             "antecedent.decision_robust.compile_robust_decision(study, contract, "
             "joint_scenario_carrier(study, contract, claims, joint_structure=..., "
-            "exhaustive=...)).evaluate()",
+            "exhaustive=..., receipts=...)).evaluate()",
         )
     payload, sources = _claims_payload(claims, kind)
     result, refusal = _evaluate_robust(

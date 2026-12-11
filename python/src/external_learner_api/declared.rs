@@ -36,14 +36,29 @@ impl Configured {
         method: &str,
         score: &str,
         folds: Option<usize>,
+        fold_ids: Option<Vec<u32>>,
         sampling: Option<antecedent::estimate::SamplingWeights>,
     ) -> PyResult<Self> {
+        if fold_ids.is_some() && folds.is_some() {
+            return Err(crate::value_err(
+                "folds and fold_ids both declare the cross-fit plan; give one of them",
+            ));
+        }
+        if fold_ids.is_some() && matches!(method, "aipw" | "causal_forest") {
+            return Err(crate::value_err(
+                "explicit fold ids are accepted for the dml and dr_learner estimators; request \
+                 the cross-fitted AIPW nuisances with estimator=\"dml\" and score=\"aipw\"",
+            ));
+        }
         Ok(match method {
             "dml" => {
                 let score = antecedent::estimate::DmlScore::parse(score).map_err(crate::py_err)?;
                 let mut estimator = antecedent::estimate::DmlAte::new().with_score(score);
                 if let Some(folds) = folds {
                     estimator = estimator.with_folds(folds);
+                }
+                if let Some(ids) = fold_ids {
+                    estimator = estimator.with_fold_assignment(ids);
                 }
                 if let Some(weights) = sampling {
                     estimator = estimator.with_sampling_weights(weights);
@@ -71,6 +86,9 @@ impl Configured {
                 let mut estimator = antecedent::estimate::DrLearner::new();
                 if let Some(folds) = folds {
                     estimator = estimator.with_folds(folds);
+                }
+                if let Some(ids) = fold_ids {
+                    estimator = estimator.with_fold_assignment(ids);
                 }
                 if let Some(weights) = sampling {
                     estimator = estimator.with_sampling_weights(weights);
@@ -121,8 +139,10 @@ impl Configured {
     }
 }
 
-/// The effect, retained rows, fold evidence and callback receipts. The last item is the
-/// out-of-fold propensity of each analysed row, when the fit keeps an AIPW score table.
+/// The effect, retained rows, fold evidence and callback receipts, then the out-of-fold
+/// propensity of each analysed row (when the fit keeps an AIPW score table), the compiled
+/// identification, and the out-of-fold control-arm and treated-arm outcome predictions (when
+/// the fit cross-fitted per-arm outcome models).
 type DeclaredAte = (
     f64,
     f64,
@@ -136,6 +156,8 @@ type DeclaredAte = (
     Vec<PythonReceipt>,
     Option<Vec<f64>>,
     IdentificationRecord,
+    Option<Vec<f64>>,
+    Option<Vec<f64>>,
 );
 
 /// The compiled identification of a declared-learner study as
@@ -145,7 +167,7 @@ type IdentificationRecord = (String, String, usize, usize);
 /// Run the compiled static average-effect study with two registered Python providers declared
 /// as its learner factories under `identity`.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, treatment_name, outcome_name, outcome, treatment, *, identity, folds=None, weights=None, seed=1, cancel=None, method="dml", score="aipw", memory_limit_bytes=None))]
+#[pyo3(signature = (names, columns, edges, treatment_name, outcome_name, outcome, treatment, *, identity, folds=None, fold_ids=None, weights=None, seed=1, cancel=None, method="dml", score="aipw", memory_limit_bytes=None))]
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub(super) fn declared_learner_ate(
     py: Python<'_>,
@@ -158,6 +180,7 @@ pub(super) fn declared_learner_ate(
     treatment: Py<PyAny>,
     identity: String,
     folds: Option<usize>,
+    fold_ids: Option<Vec<u32>>,
     weights: Option<numpy::PyReadonlyArray1<'_, f64>>,
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
@@ -183,7 +206,7 @@ pub(super) fn declared_learner_ate(
         .map(antecedent::estimate::SamplingWeights::new)
         .transpose()
         .map_err(crate::py_err)?;
-    let configured = Configured::new(method, score, folds, sampling)?;
+    let configured = Configured::new(method, score, folds, fold_ids, sampling)?;
     let result: PyResult<_> = py.detach(|| {
         let t = data.schema().id_of(&treatment_name).map_err(crate::py_err)?;
         let y = data.schema().id_of(&outcome_name).map_err(crate::py_err)?;
@@ -241,6 +264,12 @@ pub(super) fn declared_learner_ate(
             effect.provenance.assumptions.len(),
             compiled.identification.derivation.steps.len(),
         );
+        let (control, treated) = effect
+            .crossfit
+            .outcome_arm_predictions()
+            .map_or((None, None), |(control, treated)| {
+                (Some(control.to_vec()), Some(treated.to_vec()))
+            });
         Ok((
             effect.ate,
             effect.se_analytic(),
@@ -253,6 +282,8 @@ pub(super) fn declared_learner_ate(
             effect.heterogeneity.cate_se.as_deref().map(<[f64]>::to_vec),
             propensity,
             identification,
+            control,
+            treated,
         ))
     });
     let (
@@ -268,6 +299,8 @@ pub(super) fn declared_learner_ate(
             cate_se,
             e,
             identification,
+            control,
+            treated,
         ),
         receipts,
     ) = state.finish(result)?;
@@ -284,6 +317,8 @@ pub(super) fn declared_learner_ate(
         receipts,
         e,
         identification,
+        control,
+        treated,
     ))
 }
 

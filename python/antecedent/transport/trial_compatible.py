@@ -852,6 +852,13 @@ def analyze_trial_compatible_transport_confidence_set(
     return _set_of(body, artifact, found, report)
 
 
+@artifact_consumer(
+    proof="native confidence-set consumer independently binds contract and input columns, verifies compatibility and member proofs, and recomputes endpoints",
+    replayable=True,
+    resumable=False,
+    input="receipt",
+    identity=("contract", "source", "target"),
+)
 def replay_trial_compatible_transport_confidence_set(
     receipt: bytes,
     contract: StaticContract,
@@ -870,6 +877,7 @@ def replay_trial_compatible_transport_confidence_set(
     bootstrap_replicates: int = 200,
     discovery: Mapping[str, Any] | None = None,
     execution: Execution | None = None,
+    retained_identity: str | None = None,
 ) -> TrialConfidenceSet:
     """Recompute a set from its original inputs and check it against ``receipt``, compiled.
 
@@ -877,6 +885,10 @@ def replay_trial_compatible_transport_confidence_set(
     compiled ``DiscoverStatic`` program, recomputes the set from the supplied inputs (including
     the original bootstrap) and checks the receipt against it. Arguments and the result are
     those of :func:`verify_trial_compatible_transport_confidence_set_against`.
+    ``retained_identity`` is the identity the consumer retained for the receipt
+    (:func:`antecedent.artifacts.artifact_identity`, computed when the receipt was produced or
+    first stored); the receipt bytes are bound to it before they are read, and a receipt passed
+    without one is admitted unbound with a deprecation warning.
 
     Returns:
         The recomputed :class:`TrialConfidenceSet`.
@@ -886,6 +898,12 @@ def replay_trial_compatible_transport_confidence_set(
         CausalError: the compiler's refusal of the contract or of the searched table.
     """
     receipt = container_bytes(receipt)
+    _retained.admit(
+        receipt,
+        retained_identity,
+        "replay_trial_compatible_transport_confidence_set",
+        "replay_trial_compatible_transport_confidence_set",
+    )
     if not isinstance(receipt, (bytes, bytearray)):
         raise CausalTypeError("receipt must be bytes")
     lower, upper = _check_support(support_lower, support_upper)

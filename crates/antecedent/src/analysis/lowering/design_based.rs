@@ -3215,6 +3215,32 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::SuppliedMsmParameterSensitivity,
+    states: "For the outcome, the exposure columns and the subject weights of a marginal \
+        structural model computed outside the library (for example stabilized inverse-probability \
+        weights from any weighting scheme), how strong would an unmeasured confounder have to be, \
+        in partial R-squared with the exposure and with the outcome, to explain away the \
+        exposure parameters? Estimand: The partial R-squared of each exposure parameter with \
+        the outcome, the robustness values RV_q and RV_q,alpha, and the parameter and the limit \
+        nearest zero adjusted at each probed confounder strength, read at the weakest parameter \
+        and bound to the caller's target. Graph: None: the program reads no graph. The caller \
+        supplies the weights and the exposure design; how the weights were estimated, the \
+        sequential exchangeability of the model and the correct specification of the outcome \
+        model are the caller's. Scope: The population the caller's rows are about; the weights \
+        are held fixed, so the standard error does not carry the cost of estimating them. \
+        Cinelli and Hazlett (2020): a confounder explaining the shares R2_dz of the residual \
+        exposure variance and R2_yz of the residual outcome variance moves a coefficient toward \
+        zero by at most se sqrt(dof) sqrt(R2_yz R2_dz / (1 - R2_dz)); RV_q is the equal share at \
+        which the estimate falls by 100 q percent and RV_q,alpha the equal share at which its 1 \
+        - alpha limit reaches that point. The parameters are those of the weighted least-squares \
+        fit of the outcome on an intercept and the exposure columns, with the \
+        heteroskedasticity-robust (HC1) standard error and the effective degrees of freedom of \
+        the weights; the range is read at the weakest parameter (a repository-defined reading). \
+        An assumption range of the supplied rows: closed-form arithmetic after one weighted \
+        least-squares fit. No interval, posterior or calibration is computed or claimed.",
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::SuppliedPriorSensitivityTarget,
     states: "How far does the posterior of a target vector move when the prior changes, for \
         posterior draws of the target under a baseline prior and under alternative priors that a \

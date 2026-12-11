@@ -119,7 +119,8 @@ class PanelDifferenceInDifferences:
     """A two-period panel or repeated-cross-section DiD design.
 
     Subject IDs must identify the same unit at pre and post. Treatment is
-    stable within subject. Repeated cross sections sample each subject once.
+    stable within subject. Repeated cross sections sample each subject once, so they need no
+    subject column: with ``subject=None`` every row is its own sampled subject.
     Estimation reports a pointwise cluster-robust
     standard error, using subject IDs by default or an optional higher-level
     cluster column. Clusters must belong to one treatment group; a shared
@@ -137,7 +138,7 @@ class PanelDifferenceInDifferences:
     """
 
     outcome: str
-    subject: str
+    subject: str | None
     treated: str
     post: str
     cluster: str | None = None
@@ -148,17 +149,30 @@ class PanelDifferenceInDifferences:
     def repeated_cross_section(
         cls,
         outcome: str,
-        subject: str,
+        subject: str | None,
         treated: str,
         post: str,
         *,
         cluster: str | None = None,
     ) -> PanelDifferenceInDifferences:
-        """Bind one sampled subject per row across two periods."""
+        """Bind one sampled subject per row across two periods.
+
+        ``subject`` names the column of sampled-unit IDs; ``None`` makes every row its own
+        subject, as a repeated cross-section with no repeated units has.
+        """
         return cls(outcome, subject, treated, post, cluster, "repeated_cross_section")
 
     def __post_init__(self) -> None:
-        fields = (self.outcome, self.subject, self.treated, self.post)
+        if self.subject is None and self.sampling != "repeated_cross_section":
+            raise CausalValueError(
+                "a balanced panel needs a subject column; only a repeated cross-section may "
+                "leave subject=None"
+            )
+        fields = tuple(
+            value
+            for value in (self.outcome, self.subject, self.treated, self.post)
+            if value is not None or self.sampling != "repeated_cross_section"
+        )
         if any(not isinstance(value, str) or not value.strip() for value in fields):
             raise CausalValueError(
                 "outcome, subject, treated, and post must be non-empty column names"
@@ -1228,13 +1242,14 @@ def estimate_did(
     """Estimate a 2x2 repeated-cross-section DiD using native Rust execution.
 
     Deprecated: this direct path runs without the causal compiler. Use
-    ``analyze(data, query=PanelDifferenceInDifferences.repeated_cross_section(...))``, which
-    returns the same contrast with a cluster-robust standard error.
+    ``analyze(data, query=PanelDifferenceInDifferences.repeated_cross_section(outcome, None,
+    treated, post))``, which returns the same contrast with a cluster-robust standard error;
+    ``None`` makes every row its own subject, so the data need no subject column.
     """
     _deprecation.direct_path_deprecated(
         "antecedent.quasi.estimate_did",
         "antecedent.analyze(data, query=PanelDifferenceInDifferences.repeated_cross_section("
-        "outcome, subject, treated, post))",
+        "outcome, None, treated, post))",
     )
     return _estimate_did_direct(data, query, treated=treated, post=post)
 

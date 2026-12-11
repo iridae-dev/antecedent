@@ -2432,6 +2432,12 @@ const PINNED: &[(C, R, &str, F)] = &[
         F::DesignBased,
     ),
     (
+        C::SuppliedMsmParameterSensitivity,
+        R::SuppliedMsmParameterSensitivity,
+        "SuppliedMsmParameterSensitivity",
+        F::DesignBased,
+    ),
+    (
         C::SuppliedPriorSensitivityTarget,
         R::SuppliedPriorSensitivityTarget,
         "SuppliedPriorSensitivityTarget",

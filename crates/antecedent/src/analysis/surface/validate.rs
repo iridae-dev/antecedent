@@ -497,7 +497,7 @@ pub fn msm_parameter_fit_refitting_weights(
 /// or fewer than two effective residual degrees of freedom.
 #[deprecated(
     since = "3.1.0",
-    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::MsmParameters on a longitudinal regime study fitted with the marginal structural model method: it calls msm_parameter_fit on the route's own design and stabilized weights"
+    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::MsmParameters on a longitudinal regime study fitted with the marginal structural model method: it calls msm_parameter_fit on the route's own design and stabilized weights; for an outcome, exposure columns and weights computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_msm_parameter_sensitivity"
 )]
 pub fn msm_parameter_fit(
     outcome: &[f64],

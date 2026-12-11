@@ -15,6 +15,15 @@
 //!   odds-ratio and hazard-ratio conversions, the bounding factor `s^2 / (2 s - 1)`, and the
 //!   posterior median and retention probability counted here.
 //!
+//! * `SuppliedMsmParameterSensitivity`: the exposure parameters of a marginal structural model
+//!   fitted to supplied outcomes, exposure columns and subject weights (`msm_parameter_fit`, then
+//!   `component_ovb_range` under the marginal structural setting). The independent checks are
+//!   the weighted least-squares slope, the heteroskedasticity-robust (HC1) error and the
+//!   effective degrees of freedom `(sum w)^2 / sum w^2 - p` written out here for a weighted
+//!   simple regression and for an orthogonal two-column design, with the partial R^2 `t^2 / (t^2
+//!   + dof)` and the robustness value `(sqrt(f^4 + 4 f^2) - f^2) / 2`, `f = t / sqrt(dof)`, of
+//!   Cinelli and Hazlett (2020).
+//!
 //! These ranges are assumption ranges of the supplied evidence; there is no calibration basis to
 //! compare.
 //!
@@ -31,18 +40,19 @@
 
 use antecedent::analysis::supplied_sensitivity_programs::{
     MatchedDesign, MatchedSensitivityOutcome, OvbBenchmark, SuppliedEValueOutcome,
-    SuppliedEstimate, SuppliedMediation, SuppliedMediationOutcome, SuppliedOvb, SuppliedOvbOutcome,
-    SuppliedPosteriorPredictive, SuppliedPriorSensitivity, compile_matched_design_sensitivity,
+    SuppliedEstimate, SuppliedMediation, SuppliedMediationOutcome, SuppliedMsmParameters,
+    SuppliedMsmParametersOutcome, SuppliedOvb, SuppliedOvbOutcome, SuppliedPosteriorPredictive,
+    SuppliedPriorSensitivity, TerminalError, compile_matched_design_sensitivity,
     compile_supplied_estimate_evalue, compile_supplied_mediation_sensitivity,
-    compile_supplied_omitted_variable_bias, compile_supplied_posterior_predictive_target,
-    compile_supplied_prior_sensitivity_target,
+    compile_supplied_msm_parameter_sensitivity, compile_supplied_omitted_variable_bias,
+    compile_supplied_posterior_predictive_target, compile_supplied_prior_sensitivity_target,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_validate::target_native::{RefutationTarget, TargetFamily, TargetQuadrant};
 use antecedent_validate::{
-    EffectInterval, EffectScale, LinearAdjustmentSummary, MatchedSet, MatchedSetScore,
-    MediationComponent, MediationComponents, MediationPath, MediationPaths,
-    MediationSensitivitySummary,
+    ComponentModel, EffectInterval, EffectScale, LinearAdjustmentSummary, MatchedSet,
+    MatchedSetScore, MediationComponent, MediationComponents, MediationPath, MediationPaths,
+    MediationSensitivitySummary, component_ovb_range, msm_parameter_fit,
 };
 
 fn ctx() -> ExecutionContext {
@@ -703,4 +713,183 @@ fn a_supplied_predictive_tail_is_the_empirical_fraction_with_inclusive_ties() {
         assert!(close(report.original[0], 0.0, 1e-12));
         assert!(close(report.refuted[0], 1.0, 1e-12));
     }
+}
+
+// ------------------------------------------------------------------ supplied marginal structural model rows
+
+/// The robustness value `RV_1` of a coefficient with `t` statistic `t` and `dof` residual degrees
+/// of freedom: `(sqrt(f^4 + 4 f^2) - f^2) / 2` with `f = |t| / sqrt(dof)`.
+fn robustness_value_of(t: f64, dof: f64) -> f64 {
+    let f = (t / dof.sqrt()).abs();
+    ((f.powi(4) + 4.0 * f * f).sqrt() - f * f) / 2.0
+}
+
+fn run_msm(rows: SuppliedMsmParameters) -> SuppliedMsmParametersOutcome {
+    let program = compile_supplied_msm_parameter_sensitivity(rows, &ctx()).unwrap();
+    program.execute(&ctx()).unwrap()
+}
+
+#[test]
+fn a_weighted_simple_regression_has_the_closed_form_slope_robust_error_and_robustness_value() {
+    antecedent::evidence_unit!("capability", "design_based.supplied_msm_parameter_sensitivity");
+    let x: Vec<f64> = (0..12).map(|i| f64::from(i % 4)).collect();
+    let y = vec![1.2, 1.9, 3.4, 3.8, 0.7, 2.6, 2.9, 4.4, 1.5, 2.2, 2.7, 4.9];
+    // Weights 0.5, 1, 1.5, 2 repeated three times: sum 15, sum of squares 22.5, so the
+    // effective sample size is 15^2 / 22.5 = 10 and the residual degrees of freedom are 10 - 2.
+    let w: Vec<f64> = (0..12).map(|i| 0.5 + 0.5 * f64::from(i % 4)).collect();
+    let n = 12.0;
+    let total: f64 = w.iter().sum();
+    let xbar = w.iter().zip(&x).map(|(w, x)| w * x).sum::<f64>() / total;
+    let ybar = w.iter().zip(&y).map(|(w, y)| w * y).sum::<f64>() / total;
+    let sxx: f64 = w.iter().zip(&x).map(|(w, x)| w * (x - xbar).powi(2)).sum();
+    let sxy: f64 = (0..12).map(|i| w[i] * (x[i] - xbar) * (y[i] - ybar)).sum();
+    let slope = sxy / sxx;
+    let intercept = ybar - slope * xbar;
+    // The slope row of (X' W X)^-1 x_i is (x_i - xbar_w) / Sxx_w, so the sandwich is
+    // sum w_i^2 e_i^2 (x_i - xbar_w)^2 / Sxx_w^2, scaled by n / (n - p) (HC1).
+    let meat: f64 = (0..12)
+        .map(|i| {
+            let residual = y[i] - intercept - slope * x[i];
+            (w[i] * residual * (x[i] - xbar)).powi(2)
+        })
+        .sum();
+    let standard_error = (meat / (sxx * sxx) * n / (n - 2.0)).sqrt();
+    let dof = total * total / w.iter().map(|w| w * w).sum::<f64>() - 2.0;
+    assert!(close(dof, 8.0, 1e-12));
+
+    let rows = SuppliedMsmParameters::new(
+        scalar_target(),
+        y.clone(),
+        vec![x.clone()],
+        w.clone(),
+        1.0,
+        0.05,
+        1.0,
+    );
+    let outcome = run_msm(rows);
+    let [summary] = outcome.summaries.as_slice() else {
+        panic!("one exposure parameter");
+    };
+    assert!(close(summary.estimate, slope, 1e-10));
+    assert!(close(summary.standard_error, standard_error, 1e-10));
+    assert!(close(summary.dof, dof, 1e-12));
+    let t = slope / standard_error;
+    assert!(close(summary.partial_r2_treatment(), t * t / (t * t + dof), 1e-10));
+    let rv = robustness_value_of(t, dof);
+    assert!(close(summary.robustness_value(1.0, None), rv, 1e-10));
+    assert!(close(outcome.range.break_even.unwrap(), rv, 1e-9));
+
+    // The kernels' own results, bit for bit.
+    let direct = msm_parameter_fit(&y, std::slice::from_ref(&x), &w).unwrap();
+    assert_eq!(outcome.summaries, direct);
+    let range = component_ovb_range(
+        scalar_target(),
+        &direct,
+        1.0,
+        0.05,
+        1.0,
+        ComponentModel::MarginalStructural,
+    )
+    .unwrap();
+    assert_eq!(outcome.range, range);
+    // Another weighting scheme is another fit: the supplied weights are the model's.
+    let squared: Vec<f64> = w.iter().map(|w| w * w).collect();
+    let other = run_msm(SuppliedMsmParameters::new(
+        scalar_target(),
+        y,
+        vec![x],
+        squared,
+        1.0,
+        0.05,
+        1.0,
+    ));
+    assert_ne!(other.summaries[0].estimate.to_bits(), summary.estimate.to_bits());
+}
+
+#[test]
+fn orthogonal_exposure_columns_decouple_and_the_range_is_read_at_the_weakest_parameter() {
+    antecedent::evidence_unit!("capability", "design_based.supplied_msm_parameter_sensitivity");
+    // Two +-1 columns orthogonal to each other and to the intercept, unit weights: each slope is
+    // sum(x_j y) / 8, the robust variance of slope j is sum(e^2) / 64 times 8 / 5 (HC1, p = 3),
+    // and the residual degrees of freedom are 8 - 3.
+    let x1 = vec![1.0, 1.0, 1.0, 1.0, -1.0, -1.0, -1.0, -1.0];
+    let x2 = vec![1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, -1.0];
+    let y = vec![2.1, 2.9, 1.2, 1.8, 3.3, 4.1, 0.4, 1.3];
+    let b1 = -0.1375;
+    let b2 = 0.9625;
+    let intercept = 17.1 / 8.0;
+    let sum_squares: f64 = (0..8)
+        .map(|i| (y[i] - intercept - b1 * x1[i] - b2 * x2[i]).powi(2))
+        .sum();
+    let standard_error = (sum_squares / 64.0 * 8.0 / 5.0).sqrt();
+    let two_columns = target(
+        TargetFamily::JointContrast,
+        TargetQuadrant::STATIC_FREQUENTIST,
+        &["period[0]", "period[1]"],
+    );
+    let outcome = run_msm(SuppliedMsmParameters::new(
+        two_columns.clone(),
+        y.clone(),
+        vec![x1.clone(), x2.clone()],
+        vec![1.0; 8],
+        1.0,
+        0.05,
+        1.0,
+    ));
+    let [first, second] = outcome.summaries.as_slice() else {
+        panic!("two exposure parameters");
+    };
+    assert!(close(first.estimate, b1, 1e-12));
+    assert!(close(second.estimate, b2, 1e-12));
+    for summary in [first, second] {
+        assert!(close(summary.standard_error, standard_error, 1e-10));
+        assert!(close(summary.dof, 5.0, 1e-12));
+    }
+    let rvs: Vec<f64> = [b1, b2]
+        .iter()
+        .map(|b| robustness_value_of(b / standard_error, 5.0))
+        .collect();
+    assert!(rvs[0] < rvs[1], "the near-zero parameter is the weakest");
+    assert!(close(outcome.range.break_even.unwrap(), rvs[0], 1e-9));
+
+    // The columns follow the target's label order: swapping them swaps the parameters.
+    let swapped = run_msm(SuppliedMsmParameters::new(
+        two_columns,
+        y.clone(),
+        vec![x2.clone(), x1.clone()],
+        vec![1.0; 8],
+        1.0,
+        0.05,
+        1.0,
+    ));
+    assert!(close(swapped.summaries[0].estimate, b2, 1e-12));
+    assert!(close(swapped.summaries[1].estimate, b1, 1e-12));
+    assert!(close(swapped.range.break_even.unwrap(), rvs[0], 1e-9));
+
+    // The kernels refuse what they refuse: a negative weight is the direct fit's refusal.
+    let mut weights = vec![1.0; 8];
+    weights[3] = -1.0;
+    let direct = msm_parameter_fit(&y, &[x1.clone(), x2.clone()], &weights).unwrap_err();
+    let program = compile_supplied_msm_parameter_sensitivity(
+        SuppliedMsmParameters::new(
+            target(
+                TargetFamily::JointContrast,
+                TargetQuadrant::STATIC_FREQUENTIST,
+                &["period[0]", "period[1]"],
+            ),
+            y,
+            vec![x1, x2],
+            weights,
+            1.0,
+            0.05,
+            1.0,
+        ),
+        &ctx(),
+    )
+    .unwrap();
+    let refusal = program.execute(&ctx()).unwrap_err();
+    let TerminalError::Kernel(error) = refusal else {
+        panic!("the kernel's own refusal, not the compiler's");
+    };
+    assert_eq!(error.to_string(), direct.to_string());
 }

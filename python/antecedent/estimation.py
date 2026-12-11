@@ -807,11 +807,17 @@ def _panel_did_payload(
     """Keep panel IDs as query metadata and send only numeric outcomes to Rust."""
     from .quasi import _binary
 
-    required: tuple[str, ...] = (query.outcome, query.subject, query.treated, query.post)
+    required: tuple[str, ...] = (query.outcome, query.treated, query.post)
+    if query.subject is not None:
+        required += (query.subject,)
     if query.cluster is not None:
         required += (query.cluster,)
     raw = read_columns(data, required, what="panel DiD")
-    subjects = identifier_strings(raw[query.subject], f"subject={query.subject!r}")
+    if query.subject is None:
+        # A repeated cross-section with no subject column: every row is its own subject.
+        subjects = tuple(str(row) for row in range(len(raw[query.outcome])))
+    else:
+        subjects = identifier_strings(raw[query.subject], f"subject={query.subject!r}")
     clusters = (
         subjects
         if query.cluster is None

@@ -24366,6 +24366,13 @@ path = "python/tests/test_compiled_twins_supplied_mediation_and_targets.py"
 gates = ["inventory"]
 
 [[test]]
+id = "python-compiled-twins-supplied-msm"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_compiled_twins_supplied_msm.py"
+gates = ["inventory"]
+
+[[test]]
 id = "compiled-twins-discovery-engines"
 crate = "antecedent"
 cargo_target = "compiled_twins_discovery_engines"
@@ -24384,6 +24391,13 @@ id = "python-compiled-robust"
 crate = "python"
 cargo_target = "script"
 path = "python/tests/test_compiled_robust.py"
+gates = ["inventory"]
+
+[[test]]
+id = "python-compiled-robust-receipts"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_compiled_robust_receipts.py"
 gates = ["inventory"]
 
 [[test]]
@@ -24700,6 +24714,13 @@ id = "compiled-twins-learner-factories-python"
 crate = "python"
 cargo_target = "script"
 path = "python/tests/test_compiled_twins_learner_factories.py"
+gates = ["inventory"]
+
+[[test]]
+id = "compiled-twins-explicit-folds-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_compiled_twins_explicit_folds.py"
 gates = ["inventory"]
 
 [[test]]

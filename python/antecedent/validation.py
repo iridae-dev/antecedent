@@ -14,7 +14,9 @@
   :func:`supplied_omitted_variable_bias`, :func:`supplied_omitted_variable_bias_vector` and
   :func:`supplied_omitted_variable_bias_posterior` (regression summaries computed outside it),
   :func:`supplied_mediation_sensitivity_posterior`, :func:`supplied_mediation_sensitivity_vector`
-  and :func:`supplied_mediation_sensitivity_paths` (mediation summaries computed outside it).
+  and :func:`supplied_mediation_sensitivity_paths` (mediation summaries computed outside it),
+  and :func:`supplied_msm_parameter_sensitivity` (the outcome, exposure columns and subject
+  weights of a marginal structural model computed outside it).
 * Target-native refutation: :func:`target_refutation_plan` (the refuter catalogue of a target
   family and quadrant), :func:`derivative_consistency`, :func:`local_linearity`,
   :func:`prior_sensitivity_target` and :func:`posterior_predictive_target`; draws computed
@@ -124,6 +126,9 @@ from ._native import (
 )
 from ._native import (
     sensitivity_supplied_mediation_vector_compiled as _sensitivity_supplied_mediation_vector_compiled,
+)
+from ._native import (
+    sensitivity_supplied_msm_parameters_compiled as _sensitivity_supplied_msm_parameters_compiled,
 )
 from ._native import (
     sensitivity_supplied_omitted_variable_bias_compiled as _sensitivity_supplied_ovb_compiled,
@@ -1702,7 +1707,8 @@ def msm_parameter_sensitivity(
     _deprecation.direct_path_deprecated(
         "antecedent.validation.msm_parameter_sensitivity",
         "antecedent.validation.sensitivity_range(study, 'msm_parameters') on a longitudinal "
-        "regime study fitted with the marginal structural model method",
+        "regime study fitted with the marginal structural model method; for weights computed "
+        "outside the library, antecedent.validation.supplied_msm_parameter_sensitivity",
     )
     return _sensitivity(
         "msm_parameters",
@@ -2136,6 +2142,46 @@ def supplied_omitted_variable_bias_posterior(
     )
 
 
+def supplied_msm_parameter_sensitivity(
+    outcome: Sequence[float],
+    exposures: Sequence[Sequence[float]],
+    weights: Sequence[float],
+    labels: Sequence[str],
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> SensitivityResult:
+    """Partial-R2 sensitivity of the exposure parameters of a marginal structural model.
+
+    The model is fitted to the outcome, exposure columns and subject weights computed outside
+    the library, through a compiled program.
+
+    The arguments and the summary are those of :func:`msm_parameter_sensitivity`, with the same
+    numbers, and ``program``, the identity of the compiled program. The weights are held fixed,
+    so the standard error does not carry the cost of estimating them. For a longitudinal regime
+    study the library fitted, :func:`sensitivity_range` reads the study's own design and weights.
+    """
+    return _sensitivity(
+        "msm_parameters",
+        _sensitivity_supplied_msm_parameters_compiled(
+            [float(v) for v in outcome],
+            [[float(v) for v in column] for column in exposures],
+            [float(v) for v in weights],
+            [str(label) for label in labels],
+            q=float(q),
+            alpha=float(alpha),
+            r2yz_extreme=float(r2yz_extreme),
+            temporal=temporal,
+            target_source=target_source,
+            **native_controls(execution, seed="seed", threads="threads"),
+        ),
+    )
+
+
 def supplied_mediation_sensitivity_posterior(
     beta_mediator: Sequence[Sequence[float]],
     sigma_total: Sequence[Sequence[float]],
@@ -2278,15 +2324,13 @@ def mediation_sensitivity(
     (Imai, Keele and Yamamoto 2010); the break-even ``rho`` explains it away.
 
     Deprecated: this direct path runs without the causal compiler. Prepare the study with an
-    ``ant.MediationEffect`` query and call :func:`refute_target` with a
-    ``TargetRefutationSpec(suite="cheap", mediator=...)``; its ``target.sequential_ignorability``
-    check reports the break-even ``rho`` (``value``) and the indirect effect at ``rho = 0``
-    (``refuted[-1]``) from the same working model.
+    ``ant.MediationEffect`` query and call :func:`sensitivity_range` with ``"mediation"``; the
+    range reports the break-even ``rho`` and the indirect effect as a function of ``rho`` from the
+    same working model.
     """
     _deprecation.direct_path_deprecated(
         "antecedent.validation.mediation_sensitivity",
-        "antecedent.validation.refute_target(study, checks=TargetRefutationSpec("
-        "suite='cheap', mediator=...)) on an ant.MediationEffect study",
+        'antecedent.validation.sensitivity_range(study, "mediation") on an ant.MediationEffect study',
     )
     return _sensitivity(
         "mediation",
@@ -2558,6 +2602,7 @@ __all__ = [
     "supplied_mediation_sensitivity_paths",
     "supplied_mediation_sensitivity_posterior",
     "supplied_mediation_sensitivity_vector",
+    "supplied_msm_parameter_sensitivity",
     "supplied_omitted_variable_bias",
     "supplied_omitted_variable_bias_posterior",
     "supplied_omitted_variable_bias_vector",

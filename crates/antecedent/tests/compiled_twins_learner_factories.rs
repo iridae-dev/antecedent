@@ -27,7 +27,7 @@ use antecedent::estimate::external_learner::{
 };
 use antecedent::{RefuteSuite, Study, StudyResult};
 use antecedent_core::{AssumptionSet, AverageEffectQuery, ExecutionContext};
-use antecedent_data::TabularData;
+use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::{
     AipwAte, CausalForest, DmlAte, DmlScore, DrLearner, EffectEstimate, LearnerSpec, LinearSpec,
     LogisticSpec, PropensityWeighting,
@@ -225,6 +225,83 @@ fn aipw_nuisance_cross_fit_equals_the_compiled_score_table() {
         );
     }
     assert_eq!(record.model_provenance, effect.crossfit.learner_provenance);
+}
+
+/// Caller-owned folds reach the compiled cross-fit: the compiled fold plan is the declared one,
+/// and the compiled result retains the out-of-fold control and treated outcome predictions and
+/// the propensity exactly as the direct cross-fit on those folds returns them.
+#[test]
+fn declared_fold_ids_reach_the_cross_fit_and_keep_the_arm_predictions() {
+    let fixture = fixture();
+    let ids: Vec<u32> =
+        (0..fixture.data.row_count()).map(|row| u32::try_from(row % 4).unwrap()).collect();
+    let estimator = DmlAte::new().with_fold_assignment(ids.clone());
+    assert_eq!(estimator.folds, 4, "the fold count is the number of folds the ids name");
+    let compiled = run(&fixture, estimator.clone());
+    let effect = compiled.estimate().as_effect().unwrap();
+    assert_eq!(effect.crossfit.fold_assignment.as_deref(), Some(ids.as_slice()));
+    let (control, treated) = effect.crossfit.outcome_arm_predictions().expect("arm predictions");
+    let raw_propensity = effect.crossfit.raw_propensity_predictions().expect("propensity");
+
+    let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
+    let design = DesignView::from_column_major(
+        &prepared.design_matrix,
+        prepared.nrows,
+        prepared.design_ncols,
+    )
+    .unwrap();
+    let factories = factories();
+    let folds: Vec<u16> = ids.iter().map(|&fold| u16::try_from(fold).unwrap()).collect();
+    let (mu0, mu1, propensity, record) = cross_fit_aipw_with_factories(
+        &IsolatedFactory::new(factories.outcome()),
+        &IsolatedFactory::new(factories.treatment()),
+        design,
+        design,
+        &prepared.outcome,
+        &prepared.treatment,
+        (4, folds.clone()),
+        &ctx(),
+        None,
+    )
+    .unwrap();
+    assert_eq!(record.fold_assignment, folds);
+    let as_bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    assert_eq!(as_bits(control), as_bits(&mu0), "control-arm predictions");
+    assert_eq!(as_bits(treated), as_bits(&mu1), "treated-arm predictions");
+    assert_eq!(as_bits(raw_propensity), as_bits(&propensity), "propensity");
+
+    // The declared assignment replaces the seeded plan.
+    let seeded = run(&fixture, DmlAte::new().with_folds(4));
+    assert_ne!(
+        compiled.estimate().as_effect().unwrap().crossfit.fold_assignment,
+        seeded.estimate().as_effect().unwrap().crossfit.fold_assignment
+    );
+}
+
+/// A declared fold assignment is refused at preparation when it does not cover the source rows,
+/// leaves a fold without an analysed row, or disagrees with a fold count set afterwards.
+#[test]
+fn declared_fold_ids_are_validated_at_preparation() {
+    let fixture = fixture();
+    let n = fixture.data.row_count();
+    let estimand = run(&fixture, DmlAte::new()).estimand.clone();
+    let prepare = |estimator: DmlAte| estimator.prepare(&fixture.data, &estimand, &fixture.query);
+    let cyclic = |folds: usize, len: usize| -> Vec<u32> {
+        (0..len).map(|row| u32::try_from(row % folds).unwrap()).collect()
+    };
+    assert!(prepare(DmlAte::new().with_fold_assignment(cyclic(3, n))).is_ok());
+    assert!(prepare(DmlAte::new().with_fold_assignment(cyclic(3, n - 1))).is_err(), "length");
+    let mut gap = cyclic(2, n);
+    gap[0] = 2;
+    for fold in gap.iter_mut().filter(|fold| **fold == 1) {
+        *fold = 0;
+    }
+    assert!(prepare(DmlAte::new().with_fold_assignment(gap)).is_err(), "an empty fold");
+    assert!(
+        prepare(DmlAte::new().with_fold_assignment(cyclic(3, n)).with_folds(5)).is_err(),
+        "a fold count changed after the assignment"
+    );
+    assert!(prepare(DmlAte::new().with_fold_assignment(vec![0; n])).is_err(), "one fold");
 }
 
 /// Known truth: `y = 2t + z + 0.4e` with `t | z` logistic in `z`, so the declared linear outcome

@@ -3230,6 +3230,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "study_settings.stability_replicates_too_few",
     "supplied_estimate_evalue.reentry",
     "supplied_mediation_sensitivity.reentry",
+    "supplied_msm_parameter_sensitivity.reentry",
     "supplied_omitted_variable_bias.reentry",
     "supplied_posterior_predictive_target.reentry",
     "supplied_prior_sensitivity_target.reentry",
@@ -6824,6 +6825,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("study_settings.stability_replicates_too_few", &["invalid_argument"]),
     ("supplied_estimate_evalue.reentry", &["public_builder_reentry"]),
     ("supplied_mediation_sensitivity.reentry", &["public_builder_reentry"]),
+    ("supplied_msm_parameter_sensitivity.reentry", &["public_builder_reentry"]),
     ("supplied_omitted_variable_bias.reentry", &["public_builder_reentry"]),
     ("supplied_posterior_predictive_target.reentry", &["public_builder_reentry"]),
     ("supplied_prior_sensitivity_target.reentry", &["public_builder_reentry"]),
@@ -14703,6 +14705,12 @@ pub mod supplied_estimate_evalue {
 pub mod supplied_mediation_sensitivity {
     /// Detail `supplied_mediation_sensitivity.reentry`.
     pub const REENTRY: &str = "supplied_mediation_sensitivity.reentry";
+}
+
+/// Details in the `supplied_msm_parameter_sensitivity` family.
+pub mod supplied_msm_parameter_sensitivity {
+    /// Detail `supplied_msm_parameter_sensitivity.reentry`.
+    pub const REENTRY: &str = "supplied_msm_parameter_sensitivity.reentry";
 }
 
 /// Details in the `supplied_omitted_variable_bias` family.

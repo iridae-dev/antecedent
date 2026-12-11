@@ -282,6 +282,51 @@ pub struct CrossfitRecord {
     pub outcome_oof_r2: Option<f64>,
     /// Held-out treatment probability log loss.
     pub treatment_oof_logloss: Option<f64>,
+    /// Out-of-fold nuisance predictions of a cross-fitted AIPW fit, read through
+    /// [`Self::outcome_arm_predictions`] and [`Self::raw_propensity_predictions`]. Held on the
+    /// live result only.
+    oof_nuisances: Option<OofNuisances>,
+}
+
+/// Control-arm outcome, treated-arm outcome and propensity predictions of every retained row.
+#[derive(Clone, Debug)]
+struct OofNuisances {
+    control: Arc<[f64]>,
+    treated: Arc<[f64]>,
+    propensity: Arc<[f64]>,
+}
+
+impl CrossfitRecord {
+    /// The out-of-fold outcome predictions of the control and the treated arm for every
+    /// retained row, in row order, when the fit cross-fitted per-arm outcome models (the
+    /// cross-fitted AIPW score of the DML and DR-learner estimators with declared learners).
+    /// Each row's prediction comes from models fitted on the other folds. Not part of any
+    /// persisted or hashed record.
+    #[must_use]
+    pub fn outcome_arm_predictions(&self) -> Option<(&[f64], &[f64])> {
+        self.oof_nuisances.as_ref().map(|n| (&*n.control, &*n.treated))
+    }
+
+    /// The out-of-fold propensity of every retained row exactly as the learner returned it,
+    /// before the overlap clip the score table applies.
+    #[must_use]
+    pub fn raw_propensity_predictions(&self) -> Option<&[f64]> {
+        self.oof_nuisances.as_ref().map(|n| &*n.propensity)
+    }
+
+    /// Keep the out-of-fold nuisance predictions on the record.
+    pub(crate) fn retain_oof_nuisances(
+        &mut self,
+        control: &[f64],
+        treated: &[f64],
+        propensity: &[f64],
+    ) {
+        self.oof_nuisances = Some(OofNuisances {
+            control: Arc::from(control),
+            treated: Arc::from(treated),
+            propensity: Arc::from(propensity),
+        });
+    }
 }
 
 /// Per-row score exports of the reported scalar.

@@ -192,6 +192,69 @@ pub(crate) fn derive_fold_ids(
     Ok(ids)
 }
 
+/// The number of folds a declared assignment names: its largest fold id plus one.
+pub(crate) fn declared_fold_count(ids: &[u32]) -> usize {
+    ids.iter().max().map_or(0, |&largest| largest as usize + 1)
+}
+
+/// Give a prepared problem the caller's own fold of every analysed row.
+///
+/// `declared` holds one fold id per row of the source table (`source_rows` of them); the
+/// analysed rows keep the ids of their source rows. The fold count `folds` must be the one the
+/// assignment names, and every fold must keep at least one analysed row.
+///
+/// # Errors
+///
+/// A length that is not the source row count, a fold count that differs from the one the
+/// assignment names or is below two, a fold with no analysed row, or a problem that already
+/// carries whole-unit folds.
+pub(crate) fn declare_fold_assignment(
+    problem: &mut crate::propensity::PreparedPropensityProblem,
+    declared: &[u32],
+    folds: usize,
+    source_rows: usize,
+) -> Result<(), EstimationError> {
+    if declared.len() != source_rows {
+        return Err(EstimationError::data_msg(
+            "a declared fold assignment needs one fold id per row of the source table",
+        ));
+    }
+    if problem.fold_units.is_some() {
+        return Err(EstimationError::unsupported(
+            "a declared fold assignment and a declared cluster unit both own the cross-fit plan",
+        ));
+    }
+    if folds < 2 {
+        return Err(EstimationError::unsupported("cross-fitting requires at least two folds"));
+    }
+    if declared_fold_count(declared) != folds {
+        return Err(EstimationError::data_msg(format!(
+            "the declared fold assignment names {} folds but the estimator declares {folds}",
+            declared_fold_count(declared)
+        )));
+    }
+    let mut assigned = Vec::with_capacity(problem.row_index.len());
+    for row in problem.row_index.iter() {
+        let index = usize::try_from(row.get()).map_err(|_| {
+            EstimationError::data_msg("a row identity exceeds the addressable table size")
+        })?;
+        assigned.push(*declared.get(index).ok_or_else(|| {
+            EstimationError::data_msg("a declared fold assignment does not cover an analysed row")
+        })?);
+    }
+    let mut counts = vec![0usize; folds];
+    for &id in &assigned {
+        counts[id as usize] += 1;
+    }
+    if counts.contains(&0) {
+        return Err(EstimationError::data_msg(
+            "every fold of a declared fold assignment needs at least one analysed row",
+        ));
+    }
+    problem.fold_assignment = Some(std::sync::Arc::from(assigned));
+    Ok(())
+}
+
 /// The estimator-side error of a planner refusal: the fold-count refusal stays unsupported
 /// and every data refusal keeps its message.
 fn plan_error(error: LearnError) -> EstimationError {

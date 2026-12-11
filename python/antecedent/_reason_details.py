@@ -4228,6 +4228,10 @@ class supplied_mediation_sensitivity:  # noqa: N801
     REENTRY: Final = "supplied_mediation_sensitivity.reentry"
 
 
+class supplied_msm_parameter_sensitivity:  # noqa: N801
+    REENTRY: Final = "supplied_msm_parameter_sensitivity.reentry"
+
+
 class supplied_omitted_variable_bias:  # noqa: N801
     REENTRY: Final = "supplied_omitted_variable_bias.reentry"
 
@@ -8006,6 +8010,7 @@ ALL: Final[tuple[str, ...]] = (
     "study_settings.stability_replicates_too_few",
     "supplied_estimate_evalue.reentry",
     "supplied_mediation_sensitivity.reentry",
+    "supplied_msm_parameter_sensitivity.reentry",
     "supplied_omitted_variable_bias.reentry",
     "supplied_posterior_predictive_target.reentry",
     "supplied_prior_sensitivity_target.reentry",
@@ -11709,6 +11714,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "study_settings.stability_replicates_too_few": ("invalid_argument",),
     "supplied_estimate_evalue.reentry": ("public_builder_reentry",),
     "supplied_mediation_sensitivity.reentry": ("public_builder_reentry",),
+    "supplied_msm_parameter_sensitivity.reentry": ("public_builder_reentry",),
     "supplied_omitted_variable_bias.reentry": ("public_builder_reentry",),
     "supplied_posterior_predictive_target.reentry": ("public_builder_reentry",),
     "supplied_prior_sensitivity_target.reentry": ("public_builder_reentry",),

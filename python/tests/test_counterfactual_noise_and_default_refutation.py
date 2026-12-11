@@ -21,7 +21,12 @@ def _data(n: int = 1500, seed: int = 11) -> dict[str, np.ndarray]:
 
 def test_noise_inference_equals_the_deprecated_contrast_set() -> None:
     data = _data()
-    gcm = ant.model.fit_gcm(list(data), list(data.values()), EDGES)
+    gcm = ant.model.fit_gcm(
+        list(data),
+        list(data.values()),
+        EDGES,
+        candidates=["linear", "interactions", "additive_spline"],
+    )
     with pytest.warns(AntecedentDeprecationWarning):
         direct = gcm.counterfactual_contrasts(
             ["m", "y"], {"x": 1.0}, {"x": 0.0}, execution=ant.Execution(seed=5)

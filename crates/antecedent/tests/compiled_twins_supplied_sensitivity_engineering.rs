@@ -15,9 +15,10 @@
 use antecedent::analysis::supplied_sensitivity_programs::{
     MATCHED_REENTRY_DETAIL, MatchedDesign, MatchedSensitivityOutcome, OvbBenchmark,
     SuppliedEValueOutcome, SuppliedEstimate, SuppliedMediation, SuppliedMediationOutcome,
-    SuppliedOvb, SuppliedOvbOutcome, SuppliedPosteriorPredictive, SuppliedPriorSensitivity,
-    TerminalError, compile_matched_design_sensitivity, compile_supplied_estimate_evalue,
-    compile_supplied_mediation_sensitivity, compile_supplied_omitted_variable_bias,
+    SuppliedMsmParameters, SuppliedOvb, SuppliedOvbOutcome, SuppliedPosteriorPredictive,
+    SuppliedPriorSensitivity, TerminalError, compile_matched_design_sensitivity,
+    compile_supplied_estimate_evalue, compile_supplied_mediation_sensitivity,
+    compile_supplied_msm_parameter_sensitivity, compile_supplied_omitted_variable_bias,
     compile_supplied_posterior_predictive_target, compile_supplied_prior_sensitivity_target,
 };
 use antecedent_core::{ExecutionContext, SemanticDigest};
@@ -34,8 +35,8 @@ use antecedent_validate::{
     component_evalue_posterior_range, component_evalue_range, component_ovb_posterior_range,
     component_ovb_range, evalue_posterior_range, evalue_range, evalue_vector_range,
     matched_sets_break_even, matched_sets_upper_p, mediation_path_ovb_range,
-    mediation_posterior_range, mediation_vector_range, ovb_posterior_range, ovb_range,
-    ovb_vector_range, rosenbaum_range, rosenbaum_vector_range,
+    mediation_posterior_range, mediation_vector_range, msm_parameter_fit, ovb_posterior_range,
+    ovb_range, ovb_vector_range, rosenbaum_range, rosenbaum_vector_range,
 };
 
 fn ctx() -> ExecutionContext {
@@ -1065,4 +1066,163 @@ fn the_target_check_program_identities_are_the_declared_draws() {
     assert_eq!(base, predictive(0.1, 0.05));
     assert_ne!(base, predictive(0.2, 0.05));
     assert_ne!(base, predictive(0.1, 0.1));
+}
+
+// ------------------------------------------------------------------ supplied marginal structural model rows
+
+fn msm_target() -> RefutationTarget {
+    target(
+        TargetFamily::JointContrast,
+        TargetQuadrant::STATIC_FREQUENTIST,
+        &["period[0]", "period[1]"],
+    )
+}
+
+/// Two exposure columns of a 40-subject cohort and non-uniform subject weights.
+fn msm_rows_data() -> (Vec<f64>, Vec<Vec<f64>>, Vec<f64>) {
+    let dose: Vec<f64> = (0..40).map(|i| f64::from(i % 5)).collect();
+    let trend: Vec<f64> = (0..40).map(|i| (0.37 * f64::from(i)).sin()).collect();
+    let outcome: Vec<f64> = (0..40)
+        .map(|i| 1.0 + 0.5 * dose[i] + 0.05 * trend[i] + 0.8 * (1.3 * f64::from(i as u32)).sin())
+        .collect();
+    let weights: Vec<f64> = (0..40).map(|i| 0.5 + f64::from(i % 3) * 0.5).collect();
+    (outcome, vec![dose, trend], weights)
+}
+
+#[test]
+fn the_supplied_msm_program_equals_the_direct_fit_and_range() {
+    let (outcome, exposures, weights) = msm_rows_data();
+    for (q, alpha, r2yz_extreme) in [(1.0, 0.05, 1.0), (0.75, 0.1, 0.5)] {
+        let program = compile_supplied_msm_parameter_sensitivity(
+            SuppliedMsmParameters::new(
+                msm_target(),
+                outcome.clone(),
+                exposures.clone(),
+                weights.clone(),
+                q,
+                alpha,
+                r2yz_extreme,
+            ),
+            &ctx(),
+        )
+        .unwrap();
+        assert_eq!(program.lowered().route(), "SuppliedMsmParameterSensitivity");
+        let compiled = program.execute(&ctx()).unwrap();
+        let direct = msm_parameter_fit(&outcome, &exposures, &weights).unwrap();
+        assert_eq!(compiled.summaries, direct);
+        let range = component_ovb_range(
+            msm_target(),
+            &direct,
+            q,
+            alpha,
+            r2yz_extreme,
+            ComponentModel::MarginalStructural,
+        )
+        .unwrap();
+        same_range(&compiled.range, &range);
+        assert!(
+            compiled.measurement().unit().ends_with("design_based.supplied_msm_parameter_sensitivity")
+        );
+    }
+}
+
+#[test]
+fn a_supplied_msm_refusal_is_the_kernels() {
+    let (outcome, exposures, weights) = msm_rows_data();
+    let run = |outcome: &[f64], exposures: &[Vec<f64>], weights: &[f64], q: f64| {
+        compile_supplied_msm_parameter_sensitivity(
+            SuppliedMsmParameters::new(
+                msm_target(),
+                outcome.to_vec(),
+                exposures.to_vec(),
+                weights.to_vec(),
+                q,
+                0.05,
+                1.0,
+            ),
+            &ctx(),
+        )
+        .unwrap()
+        .execute(&ctx())
+    };
+    // A negative weight and a misaligned weight vector are the fit's refusals.
+    let mut negative = weights.clone();
+    negative[2] = -1.0;
+    let Err(TerminalError::Kernel(compiled)) = run(&outcome, &exposures, &negative, 1.0) else {
+        panic!("the fit refuses a negative weight");
+    };
+    assert_eq!(compiled, msm_parameter_fit(&outcome, &exposures, &negative).unwrap_err());
+    let short = &weights[..39];
+    let Err(TerminalError::Kernel(compiled)) = run(&outcome, &exposures, short, 1.0) else {
+        panic!("the fit refuses one weight fewer than rows");
+    };
+    assert_eq!(compiled, msm_parameter_fit(&outcome, &exposures, short).unwrap_err());
+    // A strength outside the range's domain is the range kernel's refusal.
+    let fit = msm_parameter_fit(&outcome, &exposures, &weights).unwrap();
+    let Err(TerminalError::Kernel(compiled)) = run(&outcome, &exposures, &weights, -1.0) else {
+        panic!("the range refuses q not positive");
+    };
+    let direct = component_ovb_range(
+        msm_target(),
+        &fit,
+        -1.0,
+        0.05,
+        1.0,
+        ComponentModel::MarginalStructural,
+    )
+    .unwrap_err();
+    assert_eq!(compiled, direct);
+    // One column against a two-label target.
+    let Err(TerminalError::Kernel(compiled)) = run(&outcome, &exposures[..1], &weights, 1.0)
+    else {
+        panic!("the range refuses a parameter count other than the target's");
+    };
+    let one = msm_parameter_fit(&outcome, &exposures[..1], &weights).unwrap();
+    let direct = component_ovb_range(
+        msm_target(),
+        &one,
+        1.0,
+        0.05,
+        1.0,
+        ComponentModel::MarginalStructural,
+    )
+    .unwrap_err();
+    assert_eq!(compiled, direct);
+    // Inside another program's lowered dispatch the compiler refuses.
+    let scoped = ctx().enter_lowered_dispatch(SemanticDigest::from_bytes([5_u8; 32]));
+    let refusal = compile_supplied_msm_parameter_sensitivity(
+        SuppliedMsmParameters::new(msm_target(), outcome, exposures, weights, 1.0, 0.05, 1.0),
+        &scoped,
+    )
+    .unwrap_err();
+    assert_eq!(refusal.reason_code(), Some("public_builder_reentry"), "{refusal}");
+}
+
+#[test]
+fn the_supplied_msm_program_identity_is_the_declared_rows() {
+    let (outcome, exposures, weights) = msm_rows_data();
+    let identity = |weights: &[f64], exposures: &[Vec<f64>], q: f64| {
+        compile_supplied_msm_parameter_sensitivity(
+            SuppliedMsmParameters::new(
+                msm_target(),
+                outcome.clone(),
+                exposures.to_vec(),
+                weights.to_vec(),
+                q,
+                0.05,
+                1.0,
+            ),
+            &ctx(),
+        )
+        .unwrap()
+        .identity()
+    };
+    let base = identity(&weights, &exposures, 1.0);
+    assert_eq!(base, identity(&weights, &exposures, 1.0));
+    assert_ne!(base, identity(&weights, &exposures, 0.9));
+    let mut other = weights.clone();
+    other[0] += 0.25;
+    assert_ne!(base, identity(&other, &exposures, 1.0));
+    let swapped = vec![exposures[1].clone(), exposures[0].clone()];
+    assert_ne!(base, identity(&weights, &swapped, 1.0));
 }

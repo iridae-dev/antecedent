@@ -97,7 +97,7 @@ pub(crate) fn target_of(
 
 /// The family of a marginal structural model's exposure parameters: one parameter is a scalar
 /// average effect, several are a joint contrast.
-fn msm_family(labels: &[String]) -> &'static str {
+pub(crate) fn msm_family(labels: &[String]) -> &'static str {
     if labels.len() == 1 { "scalar_average_effect" } else { "joint_contrast" }
 }
 

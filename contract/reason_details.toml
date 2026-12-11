@@ -17466,6 +17466,12 @@ codes = ["public_builder_reentry"]
 meaning = "A compiled mediation sensitivity analysis of supplied mediation summaries is compiled inside the lowered dispatch of another program."
 
 [[detail]]
+id = "supplied_msm_parameter_sensitivity.reentry"
+family = "supplied_msm_parameter_sensitivity"
+codes = ["public_builder_reentry"]
+meaning = "A compiled marginal-structural-model parameter sensitivity analysis of supplied outcomes, exposures and weights is compiled inside the lowered dispatch of another program."
+
+[[detail]]
 id = "supplied_prior_sensitivity_target.reentry"
 family = "supplied_prior_sensitivity_target"
 codes = ["public_builder_reentry"]

@@ -2,9 +2,10 @@
 //! product of marginal envelopes or invented structure probabilities.
 use super::{
     AdmissibleDecisionContract, AtomEvidence, AtomWire, CanonicalWriter, Deserialize,
-    ExternalRefusal, IoError, ProfileWire, ResultWire, RobustVerdict, Serialize, atom_wires,
-    check_atom_wires, debug_error, profile_from_wire, profile_to_wire, result_wire, source_digest,
-    to_cbor,
+    ExternalCallbackReceipt, ExternalRefusal, IoError, ProfileWire, ReceiptWire, ResultWire,
+    RobustVerdict, Serialize, atom_wires, check_atom_wires, check_receipts, debug_error,
+    profile_from_wire, profile_to_wire, receipt_from_wire, receipt_to_wire, result_wire,
+    source_digest, to_cbor,
 };
 use crate::decision_adapters::{AdaptedClaims, AdaptedDecision, ClaimKind, evaluate_adapted};
 use crate::decision_contract::StructuralPolicy;
@@ -12,7 +13,7 @@ use crate::decision_structural::StructuralVerdict;
 use antecedent_core::execution::AdmissionLease;
 use antecedent_core::{ExecutionContext, SearchStop};
 use antecedent_io_core::distribution_artifact::{
-    DistributionArtifact, DistributionMetadata, DrawAlignment,
+    DistributionArtifact, DistributionMetadata,
 };
 use std::{io::Write, sync::Arc};
 
@@ -124,6 +125,10 @@ struct ScenarioCarrierWire {
     profile: ProfileWire,
     laws: Vec<ScenarioLawWire>,
     completion_counts: Vec<(String, u64)>,
+    /// External callback receipts behind scenarios; absent from the encoding when there are none,
+    /// so a source without receipts keeps its bytes and identity.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    receipts: Vec<ReceiptWire>,
 }
 
 /// Validated finite joint scenario set with causal binding and explicit dependence.
@@ -177,12 +182,16 @@ impl ScenarioDecision {
 
 impl JointScenarioCarrier {
     /// Own already adapted scenarios. `joint_structure` must explain their common
-    /// cross-action state; every evaluated artifact must explicitly carry joint rows.
-    /// The exhaustive declaration and any search stop are retained, not inferred.
+    /// cross-action state. Each evaluated artifact keeps the draw alignment it declares:
+    /// the contract's own evaluation decides whether those rows can answer it, so a
+    /// scenario whose rows cannot (independent marginals under a utility that pairs
+    /// inputs) is reported as unevaluated under `joint_law_required`, as in the direct
+    /// evaluation, and the decision is incomplete. The exhaustive declaration and any
+    /// search stop are retained, not inferred.
     ///
     /// # Errors
-    /// Non-finite-scenario claims, absent joint structure, marginal alignment, excess
-    /// size, malformed atoms/support or admission/cancellation failure.
+    /// Non-finite-scenario claims, absent joint structure, excess size, malformed
+    /// atoms/support or admission/cancellation failure.
     pub fn checked(
         causal_target: &str,
         causal_identification: &str,
@@ -207,11 +216,6 @@ impl JointScenarioCarrier {
         for atom in &adapted.atoms {
             quote = quote.checked_add(atom.id.len() as u64).ok_or(IoError::TooLarge)?;
             if let AtomEvidence::Evaluated(source) = &atom.evidence {
-                if source.metadata().identity.alignment != DrawAlignment::Joint {
-                    return Err(carrier_refused(
-                        "independent marginals cannot establish joint cross-action scenarios",
-                    ));
-                }
                 let bytes = cbor_len(source.metadata())?
                     .checked_add(
                         (source.draws().len() as u64).checked_mul(8).ok_or(IoError::TooLarge)?,
@@ -256,6 +260,7 @@ impl JointScenarioCarrier {
             profile: profile_to_wire(&adapted.profile),
             laws,
             completion_counts: adapted.completion_counts,
+            receipts: Vec::new(),
         };
         let carrier = Self::from_wire(wire, &reservation, carrier_ceiling(ctx))?;
         drop(reservation);
@@ -288,6 +293,13 @@ impl JointScenarioCarrier {
             return Err(carrier_refused("unsupported or malformed joint scenario carrier"));
         }
         check_atom_wires(&wire.atoms)?;
+        let receipts = wire
+            .receipts
+            .iter()
+            .cloned()
+            .map(receipt_from_wire)
+            .collect::<Result<Vec<_>, IoError>>()?;
+        check_receipts(&wire.atoms, &receipts)?;
         let encoded = to_cbor(&wire)?;
         if encoded.len().checked_add(MAGIC.len()).is_none_or(|n| n > ceiling) {
             return Err(IoError::TooLarge);
@@ -295,6 +307,40 @@ impl JointScenarioCarrier {
         let digest = CanonicalWriter::digest_bytes_hex(DOMAIN, &encoded);
         let retention = Arc::new(reservation.acquire_child_product(0, encoded.len() as u64, 4)?);
         Ok(Self { wire: Arc::new(wire), digest, retention })
+    }
+    /// This source with `receipts` retained for the scenarios whose values an external callback
+    /// supplied. The receipts enter the content identity; a source that has none keeps the
+    /// identity it had. Any receipts the source already held are replaced.
+    ///
+    /// # Errors
+    /// A receipt that names no evaluated scenario, a scenario with two receipts, an invalid
+    /// receipt, or admission/cancellation failure.
+    pub fn with_receipts(
+        self,
+        mut receipts: Vec<ExternalCallbackReceipt>,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, IoError> {
+        cancelled(ctx)?;
+        if receipts.is_empty() {
+            return Ok(self);
+        }
+        check_receipts(&self.wire.atoms, &receipts)?;
+        receipts.sort_by(|a, b| a.atom_id.cmp(&b.atom_id));
+        let mut wire = (*self.wire).clone();
+        wire.receipts = receipts.iter().map(receipt_to_wire).collect();
+        let ceiling = carrier_ceiling(ctx);
+        let reservation = ctx.acquire_admission_product(0, cbor_len(&wire)?, 6)?;
+        let carrier = Self::from_wire(wire, &reservation, ceiling)?;
+        drop(reservation);
+        let _workspace = ctx.acquire_admission(0, carrier.source_workspace_bytes(1)?)?;
+        carrier.claims(StructuralPolicy::ReportOnly)?;
+        Ok(carrier)
+    }
+    /// The retained external callback receipts as a JSON array, empty when there are none.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn receipts_json(&self) -> String {
+        serde_json::to_string(&self.wire.receipts).unwrap_or_else(|_| "[]".to_owned())
     }
     /// Content identity of the source laws, causal binding, support and search declaration.
     #[must_use]
@@ -399,6 +445,7 @@ impl JointScenarioCarrier {
         serde_json::to_string(&serde_json::json!({"robust":result_wire(&result.decision().robust),
             "source_identity":self.identity(),"causal_target":self.causal_target(),"causal_identification":self.causal_identification(),
             "joint_structure":self.joint_structure(),"complete":result.complete(),"search_stop":result.search_stop(),
+            "external_receipts":&self.wire.receipts,
             "standing":"conditional_on_declared_joint_scenarios","native_verified":false})).map_err(debug_error)
     }
     /// Export the full joint source with its provenance and search declaration.
@@ -481,15 +528,8 @@ impl JointScenarioCarrier {
                     let law = laws.next().ok_or_else(|| {
                         carrier_refused("evaluated scenario lacks its original joint law")
                     })?;
-                    if laws.next().is_some()
-                        || law.metadata.identity.alignment != DrawAlignment::Joint
-                    {
-                        return Err(carrier_refused("scenario joint law is ambiguous or marginal"));
-                    }
-                    if law.metadata.identity.alignment != DrawAlignment::Joint {
-                        return Err(carrier_refused(
-                            "scenario law must retain explicit joint alignment",
-                        ));
+                    if laws.next().is_some() {
+                        return Err(carrier_refused("scenario law is ambiguous"));
                     }
                     let source =
                         DistributionArtifact::new(law.metadata.clone(), law.draws.clone())?;

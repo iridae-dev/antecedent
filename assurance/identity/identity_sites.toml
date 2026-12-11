@@ -6199,6 +6199,20 @@ canonical = "one draw list per target label in label order for each of the five 
 concern = ""
 
 [[sites]]
+id = "antecedent.supplied_sensitivity_programs.compile_supplied_msm_parameter_sensitivity"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_msm_parameter_sensitivity#0"
+feeds = "SuppliedMsmParameterSensitivity: QueryFunctional question (Declaration antecedent.supplied_msm_parameter_sensitivity.v1)"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_msm_parameter_sensitivity_is_ordered_and_tagged"]
+[[sites.collections]]
+name = "outcome, exposure columns and weights"
+class = "ordered"
+canonical = "the outcome, each exposure column in target label order and the weights, each count-prefixed in row order: row i of each is one subject"
+concern = ""
+
+[[sites]]
 id = "antecedent.supplied_sensitivity_programs.compile_supplied_prior_sensitivity_target"
 file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
 item = "fn:compile_supplied_prior_sensitivity_target#0"

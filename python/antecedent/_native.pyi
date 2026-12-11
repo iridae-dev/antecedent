@@ -104,6 +104,7 @@ def declared_learner_ate(
     *,
     identity: str,
     folds: int | None = None,
+    fold_ids: list[int] | None = None,
     weights: NDArray[np.float64] | None = None,
     seed: int = 1,
     cancel: Any | None = None,
@@ -123,6 +124,8 @@ def declared_learner_ate(
     list[tuple[int, Any, Any]],
     list[float] | None,
     tuple[str, str, int, int],
+    list[float] | None,
+    list[float] | None,
 ]: ...
 def forward_origin_windows(times: list[int]) -> list[tuple[int, list[int], list[int]]]: ...
 def origin_windows_after(
@@ -3434,6 +3437,8 @@ class FittedGcm:
     def last_route(self) -> CompiledRoute | None: ...
     @property
     def analyze_refits_this_model(self) -> bool: ...
+    @property
+    def counterfactual_route_refits_this_model(self) -> bool: ...
     def structure_provenance(self) -> dict[str, str] | None: ...
     def mechanism_kinds(self) -> list[tuple[str, str]]: ...
     def mechanism_selection(self) -> list[dict[str, Any]]: ...
@@ -6707,6 +6712,20 @@ def sensitivity_supplied_omitted_variable_bias_compiled(
     benchmarks: list[tuple[str, float, float]] | None = None,
     kd: float = 1.0,
     ky: float | None = None,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_msm_parameters_compiled(
+    outcome: list[float],
+    exposures: list[list[float]],
+    weights: list[float],
+    labels: list[str],
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    temporal: bool = False,
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
@@ -12311,7 +12330,7 @@ def selective_discovery_compiled_resume(
     *,
     threads: int | None = None,
     cancel: Any = None,
-) -> tuple[str | None, str | None, str | None, str | None]: ...
+) -> tuple[str | None, str | None, str | None, str | None, SelectiveDiscoveryHandle | None]: ...
 def selective_discovery_inspect(artifact: bytes) -> tuple[str | None, str | None]: ...
 def selective_discovery_consume(
     artifact: bytes, expected_identity: str | None = None
@@ -14472,6 +14491,8 @@ class JointScenarioCarrier:
     @property
     def identity(self) -> str: ...
     @property
+    def receipts_json(self) -> str: ...
+    @property
     def causal_target(self) -> str: ...
     @property
     def causal_identification(self) -> str: ...
@@ -14519,6 +14540,7 @@ def joint_scenario_carrier_for_study(
     exhaustive: bool,
     *,
     search_stop: str | None = None,
+    receipts_json: str | None = None,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[JointScenarioCarrier | None, str | None]: ...

@@ -228,12 +228,18 @@ class FittedGcm:
         compiler for a ``Counterfactual`` query, with a contract and a claim. The compiled route
         requires both worlds to intervene on the same variables, fits the heterogeneity-capable
         mechanism candidates and takes its seed from the study.
+        The deprecation applies to a model fitted on a supplied graph from exactly those
+        candidates (``candidates=["linear", "interactions", "additive_spline"]``) with the
+        default selection rule, the model that route refits. A model fitted from the standard candidates can select
+        different mechanisms, and so different unit effects, than that route; it, and a model
+        with its own constraints, splits or an accepted discovered structure, keeps this method.
         """
-        direct_path_deprecated(
-            "antecedent.counterfactual.FittedGcm.counterfactual_contrasts",
-            "antecedent.analyze(data, graph=edges, query=Counterfactual(treatment, outcome, "
-            "also_outcomes=..., active_interventions=..., control_interventions=...))",
-        )
+        if self._native.counterfactual_route_refits_this_model:
+            direct_path_deprecated(
+                "antecedent.counterfactual.FittedGcm.counterfactual_contrasts",
+                "antecedent.analyze(data, graph=edges, query=Counterfactual(treatment, outcome, "
+                "also_outcomes=..., active_interventions=..., control_interventions=...))",
+            )
         ctl = native_controls(execution, seed="seed", threads="threads")
         return _run(
             execution, self._native.counterfactual_contrasts, outcomes, active, control, **ctl

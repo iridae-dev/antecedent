@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 from antecedent import decision
 from antecedent import decision_robust as robust
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.artifacts import LoadContext
 from antecedent.execution import ResourceLimits
 from antecedent.joint_distribution import (
@@ -19,7 +20,7 @@ from antecedent.joint_distribution import (
 from antecedent.outcomes import require_success
 
 
-def fixture():
+def fixture(alignment: str = "joint"):
     data = {
         "t": np.tile([0.0, 1.0, 0.0, 1.0], 4),
         "z": np.tile([0.0, 0.0, 1.0, 1.0], 4),
@@ -48,7 +49,7 @@ def fixture():
     identity = DistributionIdentity(
         semantic="interventional_predictive",
         quantities=quantities,
-        alignment="joint",
+        alignment=alignment,
         source_id="declared",
         provider_id="fixture",
         rng_id="none",
@@ -147,6 +148,23 @@ def test_incomplete_source_stays_incomplete_and_unsupported_policy_refuses():
         ).accepted
         is False
     )
+
+
+def test_marginal_scenarios_are_kept_and_read_as_the_direct_call_reads_them():
+    study, contract, claims = fixture("independent_marginals")
+    source = require_success(
+        robust.joint_scenario_carrier(
+            study, contract, claims, joint_structure="paired common states", exhaustive=True
+        )
+    )
+    compiled = require_success(robust.compile_robust_decision(study, contract, source))
+    result = require_success(compiled.evaluate())
+    assert not result.complete
+    with pytest.warns(AntecedentDeprecationWarning, match="finite_scenarios"):
+        direct = require_success(robust.robust(contract, claims, kind="finite_scenarios"))
+    assert result.verdict.kind == direct.verdict.kind == "insufficient_claims"
+    assert direct.verdict.action is None
+    assert result.verdict.action is None
 
 
 def test_refusal_details_and_cancellation_remain_typed():

@@ -557,6 +557,7 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::SuppliedEstimateEValue
         | ProgramCell::SuppliedOmittedVariableBias
         | ProgramCell::SuppliedMediationSensitivity
+        | ProgramCell::SuppliedMsmParameterSensitivity
         | ProgramCell::ZTransportMechanismSensitivity
         | ProgramCell::JointZTransportMechanismSensitivity
         | ProgramCell::TransportAssumptionRange
