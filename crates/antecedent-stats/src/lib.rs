@@ -48,6 +48,8 @@ pub mod propensity;
 pub mod quantile;
 pub mod regularized;
 pub mod response;
+#[doc(hidden)]
+pub mod result_law;
 #[path = "ci/sparse_discrete.rs"]
 mod sparse_discrete;
 pub mod special;

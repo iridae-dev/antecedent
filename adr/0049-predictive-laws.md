@@ -77,6 +77,29 @@ A native law declares its operations the same way. A finite or closed-form law s
 exactly the operations it computes exactly. A sample supplies the operations that are
 defined on an empirical distribution and says so, as empirical.
 
+A statement derived from a sample is a distinct kind, an empirical statement, and is never a
+declared operation. Each carries a Monte Carlo error bound computed from the sample: for a
+probability, an exact binomial interval; for a quantile, a distribution-free bracket of
+order statistics whose ranks come from the binomial tails; for a mean, a Monte Carlo
+standard error. Weighted or autocorrelated draws use an effective sample size in place of
+the count, and the bound is then labelled asymptotic; the bound of independent equally
+weighted draws is finite-sample. When the sample is too small to bracket the requested
+quantile at the requested confidence, the statement says so and names the smallest size that
+would. An empirical statement is labelled empirical wherever it is published, and it never
+satisfies a consumer that requires a declared CDF, quantile or density.
+
+An operation obtained from a declared operation by a certified numerical method with a stated
+tolerance is that operation, declared with its tolerance, and is not an approximation from
+another operation. The quantile of a finite mixture found by bracketing its exact CDF is the
+quantile of the mixture, carried as a bracket no wider than the stated tolerance. Inverting a
+quantile from a mean and a variance remains forbidden, because no CDF was declared.
+
+Moments alone declare no CDF. A mean and a covariance without a declared distributional
+basis supply the mean, the covariance and their exact linear maps, and nothing else. A
+Gaussian law declares a CDF, quantile and density only because it names its basis: an exact
+conjugate posterior, a declared model law, or an asymptotic sampling distribution. A smoothed
+density from a sample remains refused.
+
 ## Scoped assessment as evidence
 
 A calibration assessment of a law is an attesting record. It names:
