@@ -9,6 +9,8 @@ pub mod adaptive_inference;
 pub mod binomial_interval;
 pub mod ci;
 pub mod cluster;
+#[doc(hidden)]
+pub mod conformal;
 pub mod continuous_error;
 pub mod covariance;
 mod cox_ipcw;
