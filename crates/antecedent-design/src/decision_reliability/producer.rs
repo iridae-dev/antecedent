@@ -1,10 +1,12 @@
 //! The producer connection: how cohort-decision and sequential-evaluation outputs reach
 //! the reliability carrier.
 //!
-//! Both routes are point-only on their own: a cohort decision is one affine mean
-//! contrast, a rollout or off-policy estimate is a mean with a standard error and a
-//! count. Neither holds a law, so neither can be handed to the carrier as it stands.
-//! This module is the explicit seam:
+//! A summary alone is point-only: a cohort decision summary is one affine mean contrast, a
+//! rollout or off-policy summary is a mean with a standard error and a count. A summary
+//! holds no law, so it cannot be handed to the carrier as it stands. The rollout estimate
+//! itself keeps its per-rollout utilities (`RolloutEstimate::utilities`) and the off-policy
+//! bootstrap keeps its replicate values (`OffPolicyBootstrap::replicates`); a producer
+//! hands those over as draws. This module is the explicit seam:
 //!
 //! * a producer that **kept per-draw utilities from one declared joint law** hands them
 //!   over as [`CohortUtilityDraws`], [`RolloutUtilityDraws`] or [`OffPolicyReturnDraws`]
@@ -14,7 +16,7 @@
 //! * a producer that holds only the point output hands over [`PointOnlyOutput`] and is
 //!   refused with a typed reason: `joint_law_required` for a cohort mean (draws need an
 //!   aligned law), `diagnostic_not_available` for a rollout or off-policy mean (the
-//!   per-draw utilities were not retained).
+//!   producer did not hand over its per-draw utilities).
 //!
 //! What a carrier may claim depends on where its randomness came from. Per-action
 //! utilities that are functions of one posterior draw are a joint law, and ranking

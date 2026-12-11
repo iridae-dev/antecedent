@@ -141,7 +141,8 @@ pub struct OffPolicyEstimate {
     pub reused_recorded_log: bool,
     /// Ledger state digest after recording (hex).
     pub ledger_state: String,
-    /// The inferential claim: always `point_only`.
+    /// The inference label of the estimate, always `point_only`; the Wald `interval` field
+    /// is published alongside it with calibration `not_measured`.
     pub inference: &'static str,
 }
 

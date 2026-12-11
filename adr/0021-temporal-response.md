@@ -167,9 +167,17 @@ factor is refused rather than summing it as a constant.
 
 A linear-Gaussian state-space model is multivariate and has a time-varying observation
 operator. The latent state and the observation noise are carried as separate quantities, so
-an intervention on the latent state is expressible and the filter and smoother
-(`kalman_filter`, `rts_smooth`) read the two variances apart. One merged residual would make
-a latent-state intervention and a change of observation noise the same object.
+an intervention on the latent state is expressible and the filter and smoother read the two
+variances apart. One merged residual would make a latent-state intervention and a change of
+observation noise the same object.
+
+The scalar helpers `kalman_filter` and `rts_smooth` (`lgssm.rs`) do not meet this: they are
+scalar, merge the state and observation noise into one residual path, and have no
+missing-observation path. The multivariate kernel is `antecedent-model`'s `statespace` module
+(state and observation variances separate, a time-varying observation design, missing
+observations, disturbance smoothing, a simulation smoother, and replay of one set of
+disturbances under an overlay), with the shared linear aggregate operator in `aggregate.rs`. The
+module is not yet wired into the compiled study path.
 
 - A series observed at a different frequency from the latent clock enters through a declared
   window-aggregate operator: a sum, a mean or an end-of-window value over a declared window
@@ -190,7 +198,7 @@ temporal mechanisms and for state-space models, not only the additive linear cha
 - For a state-space model the disturbances are drawn from their posterior given the observed
   path and are held fixed across worlds, so worlds differ only by the intervention.
 - An event path is replayed under a changed intervention with the underlying random measure
-  shared between worlds (`EventLaw::replay`, `prepare_event_worlds`). Fresh randomness per
+  shared between worlds (`PreparedEventForecast::replay`, `Study::prepare_event_worlds`). Fresh randomness per
   world answers an interventional question, not a counterfactual one.
 - A counterfactual with an unchanged intervention reproduces the observed path.
 - A nonlinear mechanism requires the invertibility or rank-preservation premise
@@ -199,11 +207,18 @@ temporal mechanisms and for state-space models, not only the additive linear cha
 
 ## Horizon composition
 
-A claim composed over horizons returns an interval. The parts are propagated on aligned joint
-draws, and the dependence declared between them (`PropagationDependence`) is carried into the
-propagation; an undeclared dependence is never independence. The interval is measured at its
-composed coordinate (`ComposedCoordinate` over the horizons of the one claim), so a
-component's record does not stand for it.
+A claim composed over horizons returns an interval, for a linear and for a nonlinear
+composition. The parts are propagated on aligned joint draws, and the dependence declared
+between them (`PropagationDependence`) is carried into the propagation; an undeclared
+dependence is never independence. The interval is measured at its composed coordinate
+(`ComposedCoordinate` over the horizons of the one claim), so a component's record does not
+stand for it.
+
+The composition requires joint replicates of all its horizons from one refit. A linear
+composition's interval is the composed point value with the spread of the composed replicates
+under the dispersion of the composition's own influence. A nonlinear composition's interval
+is formed from the composed replicates' spread. A response whose horizons were fit one by one
+has no joint replicates and refuses.
 
 ## CausalState
 
