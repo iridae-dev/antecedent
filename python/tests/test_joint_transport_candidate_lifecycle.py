@@ -277,14 +277,17 @@ def test_candidate_result_constructor_and_prior_dimension_bound_do_not_accept_fa
 
     reads = []
 
-    class Oversized(Sequence):
+    class Sized(Sequence):
+        def __init__(self, length):
+            self.length = length
+
         def __len__(self):
-            return 257
+            return self.length
 
         def __getitem__(self, index):
             reads.append(index)
             raise IndexError(index)
 
-    with pytest.raises(CausalValueError, match="1..256"):
-        tr.GaussianTransportPrior(Oversized(), Oversized())._wire()
+    with pytest.raises(CausalValueError, match="square"):
+        tr.GaussianTransportPrior(Sized(257), Sized(256))._wire()
     assert reads == []

@@ -93,11 +93,15 @@ def test_joint_bayesian_scope_refusals_carry_their_own_details():
     error = refusal_of(
         lambda: transport.joint_bayesian_transport(**joint_kwargs(draws=0)), CausalValueError
     )
-    assert_refused(error, "invalid_argument", reason_details.bayesian_transport.TOO_MANY_DRAWS)
-    error = refusal_of(
-        lambda: transport.joint_bayesian_transport(**joint_kwargs(draws=100_001)), CausalValueError
+    assert_refused(error, "invalid_argument", reason_details.bayesian_transport.INVALID_INPUT)
+    # Sizes beyond the former fixed maxima are not refused for size: the execution context's
+    # budgets decide at the fit, so the request reaches the producer and asks for identification.
+    error = refusal_of(lambda: transport.joint_bayesian_transport(**joint_kwargs(draws=100_001)))
+    assert_refused(
+        error,
+        "transport_missing_evidence",
+        reason_details.bayesian_transport.IDENTIFICATION_REQUIRED,
     )
-    assert_refused(error, "invalid_argument", reason_details.bayesian_transport.TOO_MANY_DRAWS)
     error = refusal_of(
         lambda: transport.joint_bayesian_transport(**joint_kwargs(dependence="overlapping_units"))
     )
@@ -111,11 +115,12 @@ def test_joint_bayesian_scope_refusals_carry_their_own_details():
     error = refusal_of(lambda: transport.joint_bayesian_transport(**joint_kwargs(target=None)))
     assert_refused(error, "joint_law_required", reason_details.bayesian_transport.MISSING_LAW)
     many = [f"x{index}" for index in range(300)]
-    error = refusal_of(
-        lambda: transport.joint_bayesian_transport(**joint_kwargs(features=many)),
-        CausalValueError,
+    error = refusal_of(lambda: transport.joint_bayesian_transport(**joint_kwargs(features=many)))
+    assert_refused(
+        error,
+        "transport_missing_evidence",
+        reason_details.bayesian_transport.IDENTIFICATION_REQUIRED,
     )
-    assert_refused(error, "invalid_argument", reason_details.bayesian_transport.TOO_MANY_PARAMETERS)
 
 
 def test_joint_bayesian_validates_its_arguments_as_typed_errors():

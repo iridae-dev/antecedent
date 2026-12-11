@@ -13,22 +13,6 @@ refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pat
 scope_fixture = { path = "crates/antecedent-io/tests/distribution_artifact.rs", pattern = "\\bresealed_axes_alignment_and_meaning_changes_are_refused\\b" }
 
 [[bound]]
-record = "structural.joint_bayesian_transport"
-key = "max_draws"
-implementation = [{ path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", constant = "JOINT_TRANSPORT_MAX_DRAWS" }]
-guard = { path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", pattern = "if\\ options\\.draws\\ ==\\ 0\\ \\|\\|\\ options\\.draws\\ >\\ JOINT_TRANSPORT_MAX_DRAWS\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", pattern = "if\\ options\\.draws\\ ==\\ 0\\ \\|\\|\\ options\\.draws\\ >\\ JOINT_TRANSPORT_MAX_DRAWS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io/tests/joint_bayesian_transport_model_artifact.rs", pattern = "\\bjoint_posterior_artifact_refuses_stored_sizes_above_the_consumer_limits\\b" }
-
-[[bound]]
-record = "structural.joint_bayesian_transport"
-key = "max_model_parameters"
-implementation = [{ path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", constant = "JOINT_TRANSPORT_MAX_PARAMETERS" }]
-guard = { path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", pattern = "if\\ layout\\.dim\\(\\)\\ >\\ JOINT_TRANSPORT_MAX_PARAMETERS\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", pattern = "if\\ layout\\.dim\\(\\)\\ >\\ JOINT_TRANSPORT_MAX_PARAMETERS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io/tests/joint_bayesian_transport_model_artifact.rs", pattern = "\\bjoint_posterior_artifact_refuses_stored_sizes_above_the_consumer_limits\\b" }
-
-[[bound]]
 record = "structural.nested_markov_posterior"
 key = "max_observed"
 implementation = [{ path = "crates/antecedent-estimate/src/nested_markov_binary.rs", constant = "MAX_OBSERVED" }]
@@ -569,22 +553,6 @@ scope_fixture = { path = "crates/antecedent-io/tests/transported_counterfactual_
 
 [[bound]]
 record = "structural.learned_joint_transport"
-key = "max_draws"
-implementation = [{ path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", constant = "JOINT_TRANSPORT_MAX_DRAWS" }]
-guard = { path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", pattern = "if\\ options\\.draws\\ ==\\ 0\\ \\|\\|\\ options\\.draws\\ >\\ JOINT_TRANSPORT_MAX_DRAWS\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", pattern = "if\\ options\\.draws\\ ==\\ 0\\ \\|\\|\\ options\\.draws\\ >\\ JOINT_TRANSPORT_MAX_DRAWS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io/tests/learned_joint_transport_artifact.rs", pattern = "\\blearned_joint_artifact_refuses_stored_sizes_above_the_consumer_limits\\b" }
-
-[[bound]]
-record = "structural.learned_joint_transport"
-key = "max_model_parameters"
-implementation = [{ path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", constant = "JOINT_TRANSPORT_MAX_PARAMETERS" }]
-guard = { path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", pattern = "if\\ layout\\.dim\\(\\)\\ >\\ JOINT_TRANSPORT_MAX_PARAMETERS\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/joint_bayesian_transport.rs", pattern = "if\\ layout\\.dim\\(\\)\\ >\\ JOINT_TRANSPORT_MAX_PARAMETERS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io/tests/learned_joint_transport_artifact.rs", pattern = "\\blearned_joint_artifact_refuses_stored_sizes_above_the_consumer_limits\\b" }
-
-[[bound]]
-record = "structural.learned_joint_transport"
 key = "max_basis_degree"
 implementation = [{ path = "crates/antecedent-learn/src/bayesian_basis_regression.rs", constant = "BASIS_MAX_DEGREE" }]
 guard = { path = "crates/antecedent-learn/src/bayesian_basis_regression.rs", pattern = "if\\ degree\\ ==\\ 0\\ \\|\\|\\ degree\\ >\\ BASIS_MAX_DEGREE\\ \\{" }
@@ -1068,37 +1036,6 @@ key = "max_draws"
 implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_DRAWS" }]
 guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'meta\.shape\[0\] > limits\.max_draws' }
 refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'meta\.shape\[0\] > limits\.max_draws[\s\S]{0,200}?return Err\(' }
-
-[[bound]]
-record = "design_based.predictive_proper_scores"
-key = "max_cases"
-implementation = [{ path = "crates/antecedent-validate/src/predictive_assessment/law.rs", constant = "MAX_CASES" }]
-guard = { path = "crates/antecedent-validate/src/predictive_assessment/law.rs", pattern = "n\\ ==\\ 0\\ \\|\\|\\ n\\ >\\ MAX_CASES" }
-refusal = { path = "crates/antecedent-validate/src/predictive_assessment/law.rs", pattern = "n\\ ==\\ 0\\ \\|\\|\\ n\\ >\\ MAX_CASES[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-
-[[bound]]
-record = "design_based.predictive_proper_scores"
-key = "max_predictors"
-implementation = [{ path = "crates/antecedent-validate/src/predictive_assessment/law.rs", constant = "MAX_PREDICTORS" }]
-guard = { path = "crates/antecedent-validate/src/predictive_assessment/assess.rs", pattern = "spec\\.predictors\\.len\\(\\)\\ >\\ MAX_PREDICTORS" }
-refusal = { path = "crates/antecedent-validate/src/predictive_assessment/assess.rs", pattern = "spec\\.predictors\\.len\\(\\)\\ >\\ MAX_PREDICTORS[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-validate/tests/predictive_assessment.rs", pattern = "\\bdeclared_bounds_on_predictors_atoms_and_joint_dimension_are_refused\\b" }
-
-[[bound]]
-record = "design_based.predictive_proper_scores"
-key = "max_law_atoms"
-implementation = [{ path = "crates/antecedent-validate/src/predictive_assessment/law.rs", constant = "MAX_LAW_ATOMS" }]
-guard = { path = "crates/antecedent-validate/src/predictive_assessment/law.rs", pattern = "draws\\.len\\(\\)\\ >\\ MAX_LAW_ATOMS" }
-refusal = { path = "crates/antecedent-validate/src/predictive_assessment/law.rs", pattern = "draws\\.len\\(\\)\\ >\\ MAX_LAW_ATOMS[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-validate/tests/predictive_assessment.rs", pattern = "\\bdeclared_bounds_on_predictors_atoms_and_joint_dimension_are_refused\\b" }
-
-[[bound]]
-record = "design_based.predictive_proper_scores"
-key = "max_joint_dimension"
-implementation = [{ path = "crates/antecedent-validate/src/predictive_assessment/law.rs", constant = "MAX_JOINT_DIMENSION" }]
-guard = { path = "crates/antecedent-validate/src/predictive_assessment/law.rs", pattern = "dimension\\ >\\ MAX_JOINT_DIMENSION" }
-refusal = { path = "crates/antecedent-validate/src/predictive_assessment/law.rs", pattern = "dimension\\ >\\ MAX_JOINT_DIMENSION[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-validate/tests/predictive_assessment.rs", pattern = "\\bdeclared_bounds_on_predictors_atoms_and_joint_dimension_are_refused\\b" }
 
 [[bound]]
 record = "composition_verification.claim_revalidation"

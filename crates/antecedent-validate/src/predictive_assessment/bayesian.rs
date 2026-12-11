@@ -16,7 +16,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::law::{ForecastLaw, LawSource, MAX_LAW_ATOMS, PredictiveTarget, PredictorLaws};
+use super::law::{ForecastLaw, LawSource, PredictiveTarget, PredictorLaws};
 use super::overlap::FitDeclaration;
 use super::refusal::{PredictiveAssessmentError, detail, invalid};
 
@@ -33,7 +33,7 @@ impl PredictiveReplicates {
     /// Wrap draw-major replicate values.
     ///
     /// # Errors
-    /// No draws or rows, more draws than a sample law admits, a length that is
+    /// No draws or rows, a length that is
     /// not `draws * observations`, or a non-finite value.
     pub fn new(
         draws: usize,
@@ -41,7 +41,6 @@ impl PredictiveReplicates {
         values: Vec<f64>,
     ) -> Result<Self, PredictiveAssessmentError> {
         if draws == 0
-            || draws > MAX_LAW_ATOMS
             || observations == 0
             || values.len() != draws.saturating_mul(observations)
             || values.iter().any(|v| !v.is_finite())
@@ -49,7 +48,7 @@ impl PredictiveReplicates {
             return Err(invalid(
                 detail::INVALID_LAW,
                 format!(
-                    "replicates need 1 to {MAX_LAW_ATOMS} draws of finite values over a positive \
+                    "replicates need at least one draw of finite values over a positive \
                      number of rows, draw-major ({draws} x {observations} = {} values expected, \
                      {} supplied)",
                     draws.saturating_mul(observations),

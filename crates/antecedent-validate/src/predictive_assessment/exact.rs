@@ -9,9 +9,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::law::{
-    ForecastLaw, MAX_JOINT_DIMENSION, MAX_LAW_ATOMS, Outcome, PROBABILITY_SUM_TOLERANCE,
-};
+use super::law::{ForecastLaw, Outcome, PROBABILITY_SUM_TOLERANCE};
 use super::refusal::{PredictiveAssessmentError, detail, invalid};
 use super::score::{EnsembleCrpsForm, ScoreKind, score_case_validated};
 
@@ -44,14 +42,13 @@ pub enum FiniteTruth {
 fn check_masses(probabilities: &[f64]) -> Result<(), PredictiveAssessmentError> {
     let total: f64 = probabilities.iter().sum();
     if probabilities.is_empty()
-        || probabilities.len() > MAX_LAW_ATOMS
         || probabilities.iter().any(|p| !p.is_finite() || *p < 0.0)
         || (total - 1.0).abs() > PROBABILITY_SUM_TOLERANCE
     {
         return Err(invalid(
             detail::INVALID_LAW,
-            "a finite truth needs between one and the maximum number of non-negative \
-             probabilities summing to one",
+            "a finite truth needs at least one non-negative probability, and the \
+             probabilities must sum to one",
         ));
     }
     Ok(())
@@ -108,13 +105,12 @@ pub fn exact_expected_score(
         FiniteTruth::Vector { dimension, atoms, probabilities } => {
             check_masses(probabilities)?;
             if *dimension == 0
-                || *dimension > MAX_JOINT_DIMENSION
                 || probabilities.len().checked_mul(*dimension) != Some(atoms.len())
                 || atoms.iter().any(|x| !x.is_finite())
             {
                 return Err(invalid(
                     detail::INVALID_LAW,
-                    "a vector truth needs a bounded positive dimension and atoms * dimension finite reals",
+                    "a vector truth needs a positive dimension and atoms * dimension finite reals",
                 ));
             }
             for (row, p) in atoms.chunks_exact(*dimension).zip(probabilities) {

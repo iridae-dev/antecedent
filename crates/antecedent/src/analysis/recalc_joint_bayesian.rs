@@ -144,7 +144,7 @@ impl JointBayesianRequest {
         if self.diagram.causal_graph().has_bidirected() {
             return Err(RecalcRunError::Request(RecalcRequestCode::JointBayesianGraphUnsupported));
         }
-        let metadata_bytes = self.metadata_guard()?;
+        let metadata_bytes = self.metadata_bytes();
         if self.sources.is_empty()
             || self.options.draws < 2
             || self.target.rows == 0
@@ -159,6 +159,31 @@ impl JointBayesianRequest {
         {
             return Err(RecalcRunError::Request(RecalcRequestCode::JointBayesianInvalidData));
         }
+        self.admit_workspace(ctx, metadata_bytes)
+    }
+    /// Admit the fit's size through the helper the fit itself uses, then charge the working set
+    /// of the request (rows, draws and the model's dense matrices, at the model's own parameter
+    /// count) and `metadata_bytes` against the caller's memory budget before any solve.
+    fn admit_workspace(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+        metadata_bytes: usize,
+    ) -> Result<(), super::recalc_receipt::RecalcRunError> {
+        use super::recalc_receipt::{RecalcRequestCode, RecalcRunError};
+        use antecedent_estimate::joint_bayesian_transport::{
+            FitSizeRefusal, admit_fit_size, declared_parameters,
+        };
+        let p = declared_parameters(&self.model, self.sources.len());
+        admit_fit_size(p, self.options.draws, self.sources.len() + 1, ctx).map(drop).map_err(
+            |refusal| {
+                RecalcRunError::Request(match refusal {
+                    FitSizeRefusal::Memory(_) => RecalcRequestCode::MemoryBudgetExceeded,
+                    FitSizeRefusal::Parameters(_) | FitSizeRefusal::Draws(_) => {
+                        RecalcRequestCode::BayesianWorkspaceLimit
+                    }
+                })
+            },
+        )?;
         let raw = self
             .sources
             .iter()
@@ -168,10 +193,9 @@ impl JointBayesianRequest {
                 )
             })
             .saturating_add(self.target.rows.saturating_mul(self.model.features.len()));
-        let p = antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_PARAMETERS;
         let values = raw
             .saturating_mul(p)
-            .saturating_add(self.options.draws.saturating_mul(p + 17))
+            .saturating_add(self.options.draws.saturating_mul(p.saturating_add(17)))
             .saturating_add(p.saturating_mul(p).saturating_mul(32));
         // Eight bytes per value, doubled for the working copies the fit makes of its inputs.
         let bytes = u64::try_from(values)
@@ -183,12 +207,10 @@ impl JointBayesianRequest {
         }
         Ok(())
     }
-    /// Refuses a prior wider than the estimator admits and returns the bytes of identity text the
-    /// request carries, which `validate` charges against the caller's memory budget.
-    fn metadata_guard(&self) -> Result<usize, super::recalc_receipt::RecalcRunError> {
-        use antecedent_estimate::joint_bayesian_transport::{
-            JOINT_TRANSPORT_MAX_PARAMETERS, PriorProvenance,
-        };
+    /// The bytes of identity text and prior values the request carries, which `admit_workspace`
+    /// charges against the caller's memory budget.
+    fn metadata_bytes(&self) -> usize {
+        use antecedent_estimate::joint_bayesian_transport::PriorProvenance;
         let identity_bytes =
             |identity: &antecedent_estimate::joint_bayesian_transport::DataIdentity| {
                 identity
@@ -203,13 +225,9 @@ impl JointBayesianRequest {
                 .saturating_add(identity_bytes(&source.identity));
         }
         for prior in [&self.model.priors.invariant, &self.model.priors.varying] {
-            if prior.mean.len() > JOINT_TRANSPORT_MAX_PARAMETERS
-                || prior.covariance.len() > JOINT_TRANSPORT_MAX_PARAMETERS.pow(2)
-            {
-                return Err(super::recalc_receipt::RecalcRunError::Request(
-                    super::recalc_receipt::RecalcRequestCode::BayesianWorkspaceLimit,
-                ));
-            }
+            bytes = bytes.saturating_add(
+                prior.mean.len().saturating_add(prior.covariance.len()).saturating_mul(8),
+            );
             if let PriorProvenance::Bank { bank_id, consumed } = &prior.provenance {
                 bytes = bytes.saturating_add(bank_id.len());
                 for identity in consumed {
@@ -217,7 +235,7 @@ impl JointBayesianRequest {
                 }
             }
         }
-        Ok(bytes)
+        bytes
     }
     /// Dependency identities include every source unit, prior and consumed-evidence declaration.
     #[must_use]
@@ -424,26 +442,7 @@ pub fn execute_joint_bayesian_with_receipt(
     let mut recorder = ReceiptRecorder::charged_to(ctx);
     let old = session.live.as_ref();
     let (identification, fit, artifact) = if changed(Stage::ScoreArtifact) {
-        let raw = request
-            .sources
-            .iter()
-            .fold(0usize, |values, source| {
-                values.saturating_add(
-                    source.treatment.len().saturating_mul(2 + request.model.features.len()),
-                )
-            })
-            .saturating_add(request.target.rows.saturating_mul(request.model.features.len()));
-        let p = antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_PARAMETERS;
-        let bytes = u64::try_from(
-            raw.saturating_mul(p)
-                .saturating_add(request.options.draws.saturating_mul(p + 17))
-                .saturating_add(p.saturating_mul(p).saturating_mul(32)),
-        )
-        .unwrap_or(u64::MAX)
-        .saturating_mul(16);
-        if ctx.memory_limit_bytes().into_iter().any(|limit| bytes > limit) {
-            return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded));
-        }
+        request.admit_workspace(ctx, 0)?;
         let (identification, checks) = count_checked_identifications(|| {
             if changed(Stage::Identification) {
                 antecedent_identify::TransportIdentifier

@@ -57,6 +57,10 @@ mod overlap;
 mod refusal;
 mod score;
 
+#[cfg(test)]
+mod budget_tests;
+
+#[allow(deprecated, reason = "the retired ceilings stay importable")]
 pub use assess::{
     ASSESSMENT_CAUSAL_VALIDITY, ASSESSMENT_FAMILY, ASSESSMENT_INFERENCE_CLAIM,
     AssessmentUncertainty, FoldScore, MAX_ASSESSMENT_WORK, PredictiveAssessmentReport,
@@ -64,6 +68,7 @@ pub use assess::{
     ScoreSummary, admit_comparisons, assess_predictive_laws, legacy_assessment_identity,
 };
 pub use bayesian::PredictiveReplicates;
+#[allow(deprecated, reason = "the retired ceilings stay importable")]
 pub use calibration::{
     CalibrationDiagnostics, CoverageDiagnostic, DIAGNOSTIC_LABEL, DistributionDrift, MAX_BINS,
     MAX_INTERVAL_LEVELS, PSI_PSEUDOCOUNT, PitDiagnostic, ReliabilityBin, ReliabilityDiagnostic,
@@ -79,6 +84,7 @@ pub use interval::{
     ScoreInterval, ScoreIntervalQuery, construct_expected_score_interval, expected_score_interval,
     score_interval_basis, score_interval_construction,
 };
+#[allow(deprecated, reason = "the retired ceilings stay importable")]
 pub use law::{
     ForecastLaw, Horizon, LawKind, LawSource, MAX_CASES, MAX_JOINT_DIMENSION, MAX_LAW_ATOMS,
     MAX_PREDICTORS, ObservationKey, Outcome, PROBABILITY_SUM_TOLERANCE, PredictiveTarget,

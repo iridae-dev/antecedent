@@ -49,7 +49,7 @@ _UNSUPPORTED_GRAPH = (
     reason_details.learned_joint_transport.UNSUPPORTED_GRAPH,
 )
 _INVALID_BASIS = ("invalid_argument", reason_details.learned_joint_transport.INVALID_BASIS)
-_TOO_MANY_DRAWS = ("invalid_argument", reason_details.learned_joint_transport.TOO_MANY_DRAWS)
+_INVALID_DRAWS = ("invalid_argument", reason_details.learned_joint_transport.INVALID_INPUT)
 _SOURCE_DEPENDENCE = (
     "sampling_dependence_unknown",
     reason_details.learned_joint_transport.SOURCE_DEPENDENCE,
@@ -59,10 +59,6 @@ _MISSING_SOURCE = (
     reason_details.learned_joint_transport.MISSING_SOURCE,
 )
 _MISSING_LAW = ("joint_law_required", reason_details.learned_joint_transport.MISSING_LAW)
-_TOO_MANY_PARAMETERS = (
-    "invalid_argument",
-    reason_details.learned_joint_transport.TOO_MANY_PARAMETERS,
-)
 
 
 def _adjacent_graph():
@@ -133,11 +129,19 @@ def _fixed_dag():
             pytest.param(
                 lambda draws=draws: {"draws": draws},
                 CausalValueError,
-                _TOO_MANY_DRAWS,
+                _INVALID_DRAWS,
                 id=f"draws-{draws}",
             )
-            for draws in (0, 100_001)
+            for draws in (0,)
         ],
+        # Sizes beyond the former fixed maxima are decided by the execution context at the fit,
+        # not refused by the scope check.
+        pytest.param(
+            lambda: {"draws": 100_001},
+            CausalUnsupportedError,
+            _IDENTIFICATION,
+            id="draws-above-the-former-maximum",
+        ),
         *[
             pytest.param(
                 lambda dependence=dependence: {"dependence": dependence},
@@ -158,9 +162,9 @@ def _fixed_dag():
         ),
         pytest.param(
             lambda: {"features": [f"x{index}" for index in range(300)]},
-            CausalValueError,
-            _TOO_MANY_PARAMETERS,
-            id="too-many-parameters",
+            CausalUnsupportedError,
+            _IDENTIFICATION,
+            id="parameters-above-the-former-maximum",
         ),
     ],
 )

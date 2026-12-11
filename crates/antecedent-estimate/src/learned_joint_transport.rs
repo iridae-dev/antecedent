@@ -56,12 +56,11 @@
 
 use crate::EstimationError;
 use crate::joint_bayesian_transport::{
-    FailedFitDiagnostics, GaussianPrior, IdentificationRecord, JOINT_TRANSPORT_MAX_DRAWS,
-    JOINT_TRANSPORT_MAX_PARAMETERS, JointDraws, JointPriors, JointTransportCalibration,
-    JointTransportOptions, JointTransportRefusal, OverlapDiagnostic, PairDisagreement, SourceData,
-    SourceDependence, SourceDisagreement, SourceEffectSummary, SourceSharing, TargetData,
-    TransportGraphClass, VaryingBlock, check_prior_data_overlap, invalid, prior_identity_bits,
-    support_test_refusal, unsupported_mass,
+    FailedFitDiagnostics, GaussianPrior, IdentificationRecord, JointDraws, JointPriors,
+    JointTransportCalibration, JointTransportOptions, JointTransportRefusal, OverlapDiagnostic,
+    PairDisagreement, SourceData, SourceDependence, SourceDisagreement, SourceEffectSummary,
+    SourceSharing, TargetData, TransportGraphClass, VaryingBlock, admit_fit_size,
+    check_prior_data_overlap, invalid, prior_identity_bits, support_test_refusal, unsupported_mass,
 };
 use crate::util::dot;
 use antecedent_core::ExecutionContext;
@@ -90,9 +89,10 @@ pub const DETAIL_WEAK_OVERLAP: &str = "learned_joint_transport.weak_overlap";
 pub const DETAIL_RANK_DEFICIENT: &str = "learned_joint_transport.rank_deficient";
 /// Detail of a failed learn fit.
 pub const DETAIL_FIT_FAILED: &str = "learned_joint_transport.fit_failed";
-/// Detail of a draw count outside `1..=JOINT_TRANSPORT_MAX_DRAWS`.
+/// Detail of posterior draws whose work exceeds the execution context's fit work limit.
 pub const DETAIL_TOO_MANY_DRAWS: &str = "learned_joint_transport.too_many_draws";
-/// Detail of a model with more parameters than the bound.
+/// Detail of a model whose parameter count exceeds what the execution context's fit work
+/// limit funds.
 pub const DETAIL_TOO_MANY_PARAMETERS: &str = "learned_joint_transport.too_many_parameters";
 /// Detail of a missing target covariate law.
 pub const DETAIL_MISSING_LAW: &str = "learned_joint_transport.missing_law";
@@ -535,12 +535,8 @@ fn validate_declaration(
     let basis = PolynomialBasis::new(model.basis_degree).map_err(|_| {
         invalid(DETAIL_INVALID_BASIS, "the polynomial basis degree must be in 1..=6")
     })?;
-    if options.draws == 0 || options.draws > JOINT_TRANSPORT_MAX_DRAWS {
-        return Err(invalid(
-            DETAIL_TOO_MANY_DRAWS,
-            format!("draw count must be in 1..={JOINT_TRANSPORT_MAX_DRAWS}"),
-        )
-        .into());
+    if options.draws == 0 {
+        return Err(invalid(DETAIL_INVALID_INPUT, "draw count must be at least 1").into());
     }
     if model.dependence != SourceDependence::IndependentSamples {
         return Err(Box::new(refuse(
@@ -881,6 +877,7 @@ fn calibration_model_identity(
     model_identity_with_source_labels(model, layout, sources, &labels)
 }
 
+#[allow(deprecated, reason = "the retired ceilings stay as recorded identity figures")]
 fn model_identity_with_source_labels(
     model: &LearnedJointModel,
     layout: &Layout,
@@ -901,8 +898,8 @@ fn model_identity_with_source_labels(
         prior_identity_bits(&model.priors.invariant),
         prior_identity_bits(&model.priors.varying),
         layout.dim(),
-        JOINT_TRANSPORT_MAX_DRAWS,
-        JOINT_TRANSPORT_MAX_PARAMETERS,
+        crate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_DRAWS,
+        crate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_PARAMETERS,
     )
 }
 
@@ -951,7 +948,7 @@ fn draw_joint(
         .map_err(|detail| {
             Box::new(refuse(
                 antecedent_core::reason_code!("transport_budget_cancel"),
-                "learned_joint_transport.admission_refused",
+                antecedent_core::reason_details::learned_joint_transport::ADMISSION_REFUSED,
                 "draw",
                 format!("the admission pool cannot fund the joint draws: {detail}"),
             ))
@@ -1014,6 +1011,30 @@ pub fn fit_learned_joint_transport(
     fit_inner(id, model, sources, target, options, ctx).map_err(|refusal| *refusal)
 }
 
+/// Admit the fit's dense work and matrices against `ctx`, refusing a cancelled context first.
+fn admit_fit(
+    dim: usize,
+    draws: usize,
+    sources: usize,
+    ctx: &ExecutionContext,
+) -> Result<antecedent_core::execution::AdmissionLease, Refused> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(Box::new(refuse(
+            antecedent_core::reason_code!("transport_budget_cancel"),
+            DETAIL_CANCELLED,
+            "validate",
+            "learned joint transport was cancelled",
+        )));
+    }
+    admit_fit_size(dim, draws, sources + 1, ctx).map_err(|refusal| {
+        Box::new(refusal.into_refusal((
+            DETAIL_TOO_MANY_PARAMETERS,
+            DETAIL_TOO_MANY_DRAWS,
+            antecedent_core::reason_details::learned_joint_transport::ADMISSION_REFUSED,
+        )))
+    })
+}
+
 fn fit_inner(
     id: &TransportIdentification,
     model: &LearnedJointModel,
@@ -1027,16 +1048,7 @@ fn fit_inner(
     let target = validate_target(model, target)?;
     let m = basis.width(model.features.len());
     let layout = Layout::new(m, model, sources.len());
-    if layout.dim() > JOINT_TRANSPORT_MAX_PARAMETERS {
-        return Err(invalid(
-            DETAIL_TOO_MANY_PARAMETERS,
-            format!(
-                "the model has {} parameters; the bound is {JOINT_TRANSPORT_MAX_PARAMETERS}",
-                layout.dim()
-            ),
-        )
-        .into());
-    }
+    let _dense = admit_fit(layout.dim(), options.draws, sources.len(), ctx)?;
     check_prior(&model.priors.invariant, layout.q)?;
     check_prior(&model.priors.varying, layout.r)?;
     check_unit_ownership(sources, target)?;

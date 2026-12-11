@@ -46,10 +46,9 @@ use crate::{
 use antecedent_contract::evidence_ledger::{EvidenceLedger, Overlap, SourceId};
 use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_estimate::joint_bayesian_transport::{
-    DataIdentity, GaussianPrior, JOINT_TRANSPORT_MAX_DRAWS, JOINT_TRANSPORT_MAX_PARAMETERS,
-    JointPriors, JointTransportCalibration, JointTransportFit, JointTransportModel,
-    JointTransportOptions, JointTransportRefusal, PriorProvenance, SourceData, SourceDependence,
-    TargetData, fit_joint_bayesian_transport,
+    DataIdentity, GaussianPrior, JointPriors, JointTransportCalibration, JointTransportFit,
+    JointTransportModel, JointTransportOptions, JointTransportRefusal, PriorProvenance, SourceData,
+    SourceDependence, TargetData, fit_joint_bayesian_transport,
 };
 use antecedent_identify::TransportIdentification;
 use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
@@ -104,8 +103,33 @@ pub(crate) fn engine_refusal(refusal: &JointTransportRefusal) -> IoError {
     crate::refusal::refused(refusal.code, refusal.detail, &refusal.message)
 }
 
+/// The draw and parameter figures every premises digest records. They are identity text only:
+/// nothing enforces them, and changing them would change every stored digest.
+#[allow(deprecated, reason = "the retired ceilings stay as recorded identity figures")]
+pub(crate) const RECORDED_BOUNDS: (usize, usize) = (
+    antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_DRAWS,
+    antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_PARAMETERS,
+);
+
+/// Admit the bytes of one stored artifact against `ctx` and refuse bytes above its byte ceiling.
+///
+/// Decoding allocates in proportion to the bytes it reads, so bounding the byte length by the
+/// ceiling bounds every stored count before any of it is read. The lease is held only while the
+/// bytes are decoded and their counts checked.
+pub(crate) fn admit_wire_bytes(
+    bytes: &[u8],
+    ctx: &ExecutionContext,
+    oversize: impl FnOnce() -> IoError,
+) -> Result<antecedent_core::execution::AdmissionLease, IoError> {
+    let (ceiling, lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
+    if bytes.len() > ceiling {
+        return Err(oversize());
+    }
+    Ok(lease)
+}
+
 /// Bounds a consumer imposes. Nothing the artifact stores raises them. A `None` limit leaves
-/// that count to the execution's memory limit.
+/// that count to the byte ceiling of the execution context.
 #[derive(Clone, Copy, Debug)]
 pub struct JointBayesianConsumeLimits {
     /// Most sources.
@@ -125,15 +149,16 @@ pub struct JointBayesianConsumeLimits {
 }
 
 impl Default for JointBayesianConsumeLimits {
+    /// No fixed count caps: the byte ceiling of the reading context bounds every stored count.
     fn default() -> Self {
         Self {
-            max_sources: Some(64),
-            max_source_rows: Some(200_000),
-            max_target_rows: Some(200_000),
-            max_features: Some(32),
-            max_draws: Some(JOINT_TRANSPORT_MAX_DRAWS),
-            max_draw_cells: Some(4_000_000),
-            max_datum_ids: Some(400_000),
+            max_sources: None,
+            max_source_rows: None,
+            max_target_rows: None,
+            max_features: None,
+            max_draws: None,
+            max_draw_cells: None,
+            max_datum_ids: None,
         }
     }
 }
@@ -597,12 +622,12 @@ struct DataView<'a> {
 
 impl JointBayesianArtifactWire {
     /// Fit the model through the engine and build the artifact from its inputs and
-    /// result, with the fit returned alongside. Nothing is exported that a default
-    /// consumer would refuse on size.
+    /// result, with the fit returned alongside. The export applies no size ceiling: the fit the
+    /// context admitted is written whole, and a reader's own context bounds what it reads.
     ///
     /// # Errors
-    /// An engine refusal (with its reason code and `bayesian_transport.*` detail), a
-    /// result larger than the default consumer bounds, or an encoding failure.
+    /// An engine refusal (with its reason code and `bayesian_transport.*` detail) or an
+    /// encoding failure.
     #[deprecated(
         since = "3.1.0",
         note = "use Study::compile_joint_bayesian_transport(..)?.fit(ctx) for the JointBayesianTransport route"
@@ -634,7 +659,6 @@ impl JointBayesianArtifactWire {
             premises_digest: String::new(),
             data_digest: String::new(),
         };
-        wire.check_limits(&JointBayesianConsumeLimits::default())?;
         wire.premises_digest = wire.expected_premises_digest()?;
         wire.data_digest = wire.expected_data_digest()?;
         Ok((wire, fit))
@@ -656,7 +680,7 @@ impl JointBayesianArtifactWire {
                 .iter()
                 .map(|s| (s.id.as_str(), s.noise_variance.to_bits()))
                 .collect(),
-            bounds: (JOINT_TRANSPORT_MAX_DRAWS, JOINT_TRANSPORT_MAX_PARAMETERS),
+            bounds: RECORDED_BOUNDS,
         };
         crate::digest_hex(IdentityDomain::TransportCertificate, &view)
     }
@@ -726,8 +750,12 @@ impl JointBayesianArtifactWire {
     fn check_limits(
         &self,
         limits: &JointBayesianConsumeLimits,
+        ctx: &ExecutionContext,
     ) -> Result<(), JointBayesianArtifactError> {
         let exceeded = JointBayesianArtifactError::LimitsExceeded;
+        // Every stored count is a count of eight-byte values held in bytes the context admits,
+        // so none can exceed the values its byte ceiling can hold.
+        let values = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) / 8;
         let rows: usize = self.sources.iter().map(|s| s.outcome.len()).sum();
         let ids: usize = self
             .sources
@@ -743,36 +771,42 @@ impl JointBayesianArtifactWire {
                 }
             }))
             .sum();
-        let prior_cells = JOINT_TRANSPORT_MAX_PARAMETERS * JOINT_TRANSPORT_MAX_PARAMETERS;
         let priors = [&self.model.invariant_prior, &self.model.varying_prior];
-        if limits.max_sources.is_some_and(|max| self.sources.len() > max) {
+        if self.sources.len() > values
+            || limits.max_sources.is_some_and(|max| self.sources.len() > max)
+        {
             return Err(exceeded("source count"));
         }
-        if limits.max_source_rows.is_some_and(|max| rows > max) {
+        if rows > values || limits.max_source_rows.is_some_and(|max| rows > max) {
             return Err(exceeded("source rows"));
         }
-        if limits.max_target_rows.is_some_and(|max| self.target.rows > max) {
+        if self.target.rows > values
+            || limits.max_target_rows.is_some_and(|max| self.target.rows > max)
+        {
             return Err(exceeded("target rows"));
         }
-        if limits.max_features.is_some_and(|max| self.model.features.len() > max) {
+        if self.model.features.len() > values
+            || limits.max_features.is_some_and(|max| self.model.features.len() > max)
+        {
             return Err(exceeded("feature count"));
         }
         if limits
             .max_draws
             .is_some_and(|max| self.options.draws > max || self.result.draws.n_draws > max)
-            || self.options.draws > JOINT_TRANSPORT_MAX_DRAWS
+            || self.options.draws > values
+            || self.result.draws.n_draws > values
         {
             return Err(exceeded("draw count"));
         }
-        if limits.max_draw_cells.is_some_and(|max| self.result.draws.values.len() > max) {
+        if self.result.draws.values.len() > values
+            || limits.max_draw_cells.is_some_and(|max| self.result.draws.values.len() > max)
+        {
             return Err(exceeded("draw values"));
         }
-        if limits.max_datum_ids.is_some_and(|max| ids > max) {
+        if ids > values || limits.max_datum_ids.is_some_and(|max| ids > max) {
             return Err(exceeded("datum ids"));
         }
-        if priors.iter().any(|p| {
-            p.mean.len() > JOINT_TRANSPORT_MAX_PARAMETERS || p.covariance.len() > prior_cells
-        }) {
+        if priors.iter().any(|p| p.mean.len() > values || p.covariance.len() > values) {
             return Err(exceeded("prior size"));
         }
         Ok(())
@@ -822,8 +856,14 @@ impl JointBayesianArtifactWire {
         limits: JointBayesianConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, JointTransportFit), IoError> {
-        let wire = Self::decode(bytes)?;
-        wire.check_limits(&limits)?;
+        let wire = {
+            let _lease = admit_wire_bytes(bytes, ctx, || {
+                JointBayesianArtifactError::LimitsExceeded("artifact bytes").into()
+            })?;
+            let wire = Self::decode(bytes)?;
+            wire.check_limits(&limits, ctx)?;
+            wire
+        };
         crate::require_digest(
             &wire.premises_digest,
             wire.expected_premises_digest(),
@@ -1051,9 +1091,9 @@ impl JointBayesianArtifactWire {
                         .into(),
             });
         }
-        let envelope = crate::measured_inference::decode(bytes, expected)?;
+        let envelope = crate::measured_inference::decode_within(bytes, expected, ctx)?;
         let preliminary = Self::decode(&envelope.source)?;
-        preliminary.check_limits(&limits)?;
+        preliminary.check_limits(&limits, ctx)?;
         crate::measured_inference::transport::protocol(
             &crate::measured_inference::transport::Model {
                 graph: preliminary.model.graph,

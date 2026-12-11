@@ -75,11 +75,11 @@ class GaussianTransportPrior:
             if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
                 raise CausalTypeError(f"prior {name} must be a sequence")
         size = len(self.mean)
-        if not 1 <= size <= 256 or len(self.covariance) != size:
-            raise CausalValueError("prior covariance must be square and match 1..256 means")
+        if size < 1 or len(self.covariance) != size:
+            raise CausalValueError("prior covariance must be square and match the means")
         for row in self.covariance:
             if isinstance(row, (str, bytes)) or not isinstance(row, Sequence) or len(row) != size:
-                raise CausalValueError("prior covariance must be square and match 1..256 means")
+                raise CausalValueError("prior covariance must be square and match the means")
         try:
             mean = tuple(float(v) for v in self.mean)
             rows = tuple(tuple(float(v) for v in row) for row in self.covariance)
@@ -89,11 +89,10 @@ class GaussianTransportPrior:
             ) from error
         if (
             not mean
-            or len(mean) > 256
             or len(rows) != len(mean)
             or any(len(row) != len(mean) for row in rows)
         ):
-            raise CausalValueError("prior covariance must be square and match 1..256 means")
+            raise CausalValueError("prior covariance must be square and match the means")
         if self.bank_id is None and self.consumed:
             raise CausalValueError("consumed observations need a named prior bank")
         provenance: Any = (
@@ -298,8 +297,8 @@ def _columns(data: Mapping[str, Any], names: Sequence[str]) -> list[list[float]]
         lengths = [len(data[name]) for name in names]
     except TypeError as error:
         raise CausalValueError("joint transport data must be columns") from error
-    if lengths and (max(lengths) > 200_000 or any(n != lengths[0] for n in lengths)):
-        raise CausalValueError("joint transport columns must align within the row bound")
+    if lengths and any(n != lengths[0] for n in lengths):
+        raise CausalValueError("joint transport columns must align")
     columns = [to_f64(data[name], name=name) for name in names]
     if columns and any(len(column) != len(columns[0]) for column in columns):
         raise CausalValueError("joint transport columns must align")

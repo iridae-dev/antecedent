@@ -2210,6 +2210,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "predictive_assessment.overlap_unknown",
     "predictive_assessment.provider_identity_incomplete",
     "predictive_assessment.report_replay_mismatch",
+    "predictive_assessment.resource_limit_exceeded",
     "predictive_assessment.score_not_defined",
     "predictive_assessment.score_not_probability",
     "predictive_assessment.serial_lag_below_horizon",
@@ -3862,8 +3863,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("bayesian_transport.singular_fit", &["design_rank_deficient"]),
     ("bayesian_transport.source_dependence", &["sampling_dependence_unknown"]),
     ("bayesian_transport.support_resource_limit", &["execution_resource_limit"]),
-    ("bayesian_transport.too_many_draws", &["invalid_argument"]),
-    ("bayesian_transport.too_many_parameters", &["invalid_argument"]),
+    ("bayesian_transport.too_many_draws", &["execution_resource_limit"]),
+    ("bayesian_transport.too_many_parameters", &["execution_resource_limit"]),
     ("bayesian_transport.unsupported_graph", &["route_not_supported"]),
     ("bayesian_transport.weak_overlap", &["transport_support_failure"]),
     ("binary_recovery_posterior.band_not_constructed", &["route_not_supported"]),
@@ -5116,8 +5117,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("learned_joint_transport.rank_deficient", &["design_rank_deficient"]),
     ("learned_joint_transport.source_dependence", &["sampling_dependence_unknown"]),
     ("learned_joint_transport.support_resource_limit", &["execution_resource_limit"]),
-    ("learned_joint_transport.too_many_draws", &["invalid_argument"]),
-    ("learned_joint_transport.too_many_parameters", &["invalid_argument"]),
+    ("learned_joint_transport.too_many_draws", &["execution_resource_limit"]),
+    ("learned_joint_transport.too_many_parameters", &["execution_resource_limit"]),
     ("learned_joint_transport.unsupported_graph", &["route_not_supported"]),
     ("learned_joint_transport.weak_overlap", &["transport_support_failure"]),
     ("learned_transport.bootstrap_below_floor", &["estimator_inference_mismatch"]),
@@ -5800,6 +5801,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("predictive_assessment.overlap_unknown", &["evidence_overlap_unknown"]),
     ("predictive_assessment.provider_identity_incomplete", &["invalid_argument"]),
     ("predictive_assessment.report_replay_mismatch", &["invalid_argument"]),
+    ("predictive_assessment.resource_limit_exceeded", &["execution_resource_limit"]),
     ("predictive_assessment.score_not_defined", &["route_not_supported"]),
     ("predictive_assessment.score_not_probability", &["route_not_supported"]),
     ("predictive_assessment.serial_lag_below_horizon", &["sampling_dependence_unknown"]),
@@ -12391,6 +12393,8 @@ pub mod predictive_assessment {
     pub const PROVIDER_IDENTITY_INCOMPLETE: &str = "predictive_assessment.provider_identity_incomplete";
     /// Detail `predictive_assessment.report_replay_mismatch`.
     pub const REPORT_REPLAY_MISMATCH: &str = "predictive_assessment.report_replay_mismatch";
+    /// Detail `predictive_assessment.resource_limit_exceeded`.
+    pub const RESOURCE_LIMIT_EXCEEDED: &str = "predictive_assessment.resource_limit_exceeded";
     /// Detail `predictive_assessment.score_not_defined`.
     pub const SCORE_NOT_DEFINED: &str = "predictive_assessment.score_not_defined";
     /// Detail `predictive_assessment.score_not_probability`.

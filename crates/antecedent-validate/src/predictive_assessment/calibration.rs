@@ -24,7 +24,7 @@ use antecedent_kernels::{norm_cdf, norm_inv};
 use antecedent_stats::{QuantileRule, quantile_sorted};
 
 use super::law::{ForecastLaw, LawKind, Outcome};
-use super::refusal::{PredictiveAssessmentError, detail, invalid, unsupported};
+use super::refusal::{PredictiveAssessmentError, detail, invalid, resource_limit};
 
 /// The label every diagnostic carries.
 pub const DIAGNOSTIC_LABEL: &str = "diagnostic";
@@ -35,9 +35,17 @@ pub fn diagnostic_calibration() -> &'static str {
         "design_based.predictive_calibration_diagnostics",
     )
 }
-/// Most PIT or reliability bins: a resolution bound, since each is a count over the cases.
+/// Historical count ceiling on the PIT or reliability bins.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the bins are charged to the fit work limit and the memory limit of the execution context"
+)]
 pub const MAX_BINS: usize = 100_000;
-/// Most interval levels: each is one quantile pass over the cases.
+/// Historical count ceiling on the interval levels.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: each level's pass over the cases is charged to the fit work limit of the execution context"
+)]
 pub const MAX_INTERVAL_LEVELS: usize = 256;
 /// Pseudo-count added to every bin proportion of the population stability index.
 pub const PSI_PSEUDOCOUNT: f64 = 0.5;
@@ -349,6 +357,24 @@ pub struct CalibrationDiagnostics {
     pub drift: Option<DistributionDrift>,
 }
 
+/// Logical operations and bytes the diagnostics of `cases` cases need: one pass over the cases
+/// per interval level, the bin tables, and one pass over the cases for each histogram.
+pub(crate) fn diagnostic_cost(
+    cases: usize,
+    pit_bins: usize,
+    reliability_bins: usize,
+    levels: usize,
+) -> (u64, u64) {
+    let size = |n: usize| u64::try_from(n).unwrap_or(u64::MAX);
+    let work = size(cases)
+        .saturating_mul(size(levels).saturating_add(2))
+        .saturating_add(size(pit_bins))
+        .saturating_add(size(reliability_bins));
+    let bytes =
+        size(pit_bins).saturating_add(size(reliability_bins).saturating_mul(4)).saturating_mul(8);
+    (work, bytes)
+}
+
 /// Validate the diagnostic configuration.
 pub(crate) fn check_configuration(
     pit_bins: usize,
@@ -356,18 +382,12 @@ pub(crate) fn check_configuration(
     levels: &[f64],
 ) -> Result<(), PredictiveAssessmentError> {
     for (what, bins) in [("PIT", pit_bins), ("reliability", reliability_bins)] {
-        if !(2..=MAX_BINS).contains(&bins) {
+        if bins < 2 {
             return Err(invalid(
                 detail::DIAGNOSTIC_NOT_DEFINED,
-                format!("{what} bins must be between 2 and {MAX_BINS}; got {bins}"),
+                format!("{what} bins must be at least 2; got {bins}"),
             ));
         }
-    }
-    if levels.len() > MAX_INTERVAL_LEVELS {
-        return Err(unsupported(
-            detail::BOUNDS_EXCEEDED,
-            format!("{} interval levels declared; at most {MAX_INTERVAL_LEVELS}", levels.len()),
-        ));
     }
     if levels.iter().any(|level| !level.is_finite() || *level <= 0.0 || *level >= 1.0) {
         return Err(invalid(
@@ -444,8 +464,8 @@ pub struct DistributionDrift {
 /// and it carries no significance level.
 ///
 /// # Errors
-/// An empty window, a value outside `[0, 1]`, or a bin count outside `2..=MAX_BINS`
-/// ([`MAX_BINS`]).
+/// An empty window, a value outside `[0, 1]`, a bin count below 2, or a bin count whose work or
+/// bytes exceed the fit work limit or the memory limit of the active workflow.
 pub fn distribution_drift(
     reference: &[f64],
     comparison: &[f64],
@@ -457,11 +477,21 @@ pub fn distribution_drift(
             "a drift comparison needs observations in both windows",
         ));
     }
-    if !(2..=MAX_BINS).contains(&bins) {
+    if bins < 2 {
         return Err(invalid(
             detail::DIAGNOSTIC_NOT_DEFINED,
-            format!("drift bins must be between 2 and {MAX_BINS}; got {bins}"),
+            format!("drift bins must be at least 2; got {bins}"),
         ));
+    }
+    let (work, bytes) =
+        diagnostic_cost(reference.len().saturating_add(comparison.len()), bins, 0, 0);
+    if work > antecedent_core::numerical_admission::fit_work_limit()
+        || antecedent_core::numerical_admission::memory_limit_bytes()
+            .is_some_and(|limit| bytes.saturating_mul(2) > limit)
+    {
+        return Err(resource_limit(format!(
+            "{bins} drift bins exceed the work or memory the execution context admits"
+        )));
     }
     if reference.iter().chain(comparison).any(|u| !u.is_finite() || *u < 0.0 || *u > 1.0) {
         return Err(invalid(

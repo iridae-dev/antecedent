@@ -15,15 +15,33 @@ use super::overlap::FitDeclaration;
 use super::refusal::{PredictiveAssessmentError, detail, invalid, refuse, unsupported};
 use antecedent_core::reason_code;
 
-/// Sanity bound on cases; the working limit is [`super::MAX_ASSESSMENT_WORK`].
+/// Former ceiling on cases. Nothing enforces it: an assessment's work is charged to the
+/// composition work limit of the execution context.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the composition work limit and the memory limit of the execution context bound the cases"
+)]
 pub const MAX_CASES: usize = 1 << 24;
-/// Sanity bound on predictors; the working limit is [`super::MAX_ASSESSMENT_WORK`].
+/// Former ceiling on predictors. Nothing enforces it: an assessment's scoring and comparison
+/// work is charged to the composition work limit of the execution context.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the composition work limit and the memory limit of the execution context bound the predictors"
+)]
 pub const MAX_PREDICTORS: usize = 1024;
-/// Sanity bound on atoms, draws or categories of one case's law; the working limit is
-/// [`super::MAX_ASSESSMENT_WORK`].
+/// Former ceiling on the atoms, draws or categories of one case's law. Nothing enforces it:
+/// scoring work is charged to the composition work limit of the execution context.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the composition work limit and the memory limit of the execution context bound the atoms"
+)]
 pub const MAX_LAW_ATOMS: usize = 1 << 20;
-/// Sanity bound on the dimension of a joint law; the working limit is
-/// [`super::MAX_ASSESSMENT_WORK`].
+/// Former ceiling on the dimension of a joint law. Nothing enforces it: scoring work is
+/// charged to the composition work limit of the execution context.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the composition work limit and the memory limit of the execution context bound the dimension"
+)]
 pub const MAX_JOINT_DIMENSION: usize = 1024;
 /// Tolerance on a probability vector summing to one.
 pub const PROBABILITY_SUM_TOLERANCE: f64 = 1e-9;
@@ -284,10 +302,8 @@ impl RealizedObservations {
     pub(crate) fn validate(&self) -> Result<(), PredictiveAssessmentError> {
         self.target.validate("the observations")?;
         let n = self.ids.len();
-        if n == 0 || n > MAX_CASES {
-            return Err(super::refusal::bounds(format!(
-                "{n} cases supplied; 1 to {MAX_CASES} are admitted"
-            )));
+        if n == 0 {
+            return Err(super::refusal::bounds("an assessment needs at least one case"));
         }
         if self.outcomes.len() != n {
             return Err(invalid(
@@ -438,11 +454,11 @@ fn check_probabilities(
     what: &str,
     minimum: usize,
 ) -> Result<(), PredictiveAssessmentError> {
-    if probabilities.len() < minimum || probabilities.len() > MAX_LAW_ATOMS {
+    if probabilities.len() < minimum {
         return Err(invalid(
             detail::INVALID_LAW,
             format!(
-                "{what} has {} probabilities; {minimum} to {MAX_LAW_ATOMS} are admitted",
+                "{what} has {} probabilities; at least {minimum} are needed",
                 probabilities.len()
             ),
         ));
@@ -547,13 +563,10 @@ impl ForecastLaw {
                 }
             }
             Self::EmpiricalSample { draws } => {
-                if draws.is_empty() || draws.len() > MAX_LAW_ATOMS {
+                if draws.is_empty() {
                     return Err(invalid(
                         detail::INVALID_LAW,
-                        format!(
-                            "a sample law has {} draws; 1 to {MAX_LAW_ATOMS} are admitted",
-                            draws.len()
-                        ),
+                        "a sample law needs at least one draw",
                     ));
                 }
                 if draws.iter().any(|x| !x.is_finite()) {
@@ -590,13 +603,12 @@ impl ForecastLaw {
                 check_dimension(*dimension)?;
                 if draws.is_empty()
                     || draws.len() % dimension != 0
-                    || draws.len() / dimension > MAX_LAW_ATOMS
                     || draws.iter().any(|x| !x.is_finite())
                 {
                     return Err(invalid(
                         detail::INVALID_LAW,
-                        "a joint sample needs between one and the maximum number of finite \
-                         draws of the declared dimension",
+                        "a joint sample needs at least one draw, a whole number of draws of the \
+                         declared dimension, and finite values",
                     ));
                 }
             }
@@ -628,13 +640,8 @@ impl ForecastLaw {
 }
 
 fn check_dimension(dimension: usize) -> Result<(), PredictiveAssessmentError> {
-    if dimension == 0 || dimension > MAX_JOINT_DIMENSION {
-        return Err(invalid(
-            detail::INVALID_LAW,
-            format!(
-                "a joint law has dimension {dimension}; 1 to {MAX_JOINT_DIMENSION} are admitted"
-            ),
-        ));
+    if dimension == 0 {
+        return Err(invalid(detail::INVALID_LAW, "a joint law needs a positive dimension"));
     }
     Ok(())
 }
