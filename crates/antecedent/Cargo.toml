@@ -1541,6 +1541,9 @@ required-features = ["measurement-internal"]
 name = "refuter_error_rates_measurement"
 
 [[test]]
+name = "predictive_check_measurement"
+
+[[test]]
 name = "static_mechanism_bootstrap_measurement"
 required-features = ["measurement-internal"]
 

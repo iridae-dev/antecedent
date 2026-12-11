@@ -25094,6 +25094,13 @@ path = "crates/antecedent/tests/refuter_error_rates_measurement.rs"
 gates = ["inventory"]
 
 [[test]]
+id = "predictive-check-measurement"
+crate = "antecedent"
+cargo_target = "predictive_check_measurement"
+path = "crates/antecedent/tests/predictive_check_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "static-mechanism-bootstrap-measurement"
 crate = "antecedent"
 cargo_target = "static_mechanism_bootstrap_measurement"
