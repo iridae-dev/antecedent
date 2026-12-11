@@ -271,6 +271,10 @@ class analysis_result:  # noqa: N801
     SUPPORT_UNADMITTED: Final = "analysis_result.support_unadmitted"
 
 
+class array_fit:  # noqa: N801
+    RESOURCE_LIMIT_EXCEEDED: Final = "array_fit.resource_limit_exceeded"
+
+
 class association_artifact:  # noqa: N801
     SECTION_CLAIMS_SUPPORT: Final = "association_artifact.section_claims_support"
     SECTION_INCONSISTENT: Final = "association_artifact.section_inconsistent"
@@ -964,6 +968,8 @@ class cyclic_family:  # noqa: N801
     EXPERIMENTAL_RECOVERY_ONLY: Final = "cyclic_family.experimental_recovery_only"
     NO_INTERVENTION_WORLDS: Final = "cyclic_family.no_intervention_worlds"
     RECOVERED_LINEAR_ONLY: Final = "cyclic_family.recovered_linear_only"
+    RESPONSE_RESOURCE_LIMIT: Final = "cyclic_family.response_resource_limit"
+    SAMPLER_RESOURCE_LIMIT: Final = "cyclic_family.sampler_resource_limit"
     VERSION_UNSUPPORTED: Final = "cyclic_family.version_unsupported"
 
 
@@ -1648,6 +1654,7 @@ class imputation_selection:  # noqa: N801
 
 
 class initial_state:  # noqa: N801
+    EXECUTION_BUDGET_EXCEEDED: Final = "initial_state.execution_budget_exceeded"
     INVALID_LAW: Final = "initial_state.invalid_law"
     INVALID_PREMISES: Final = "initial_state.invalid_premises"
     SUPPORT_GAP: Final = "initial_state.support_gap"
@@ -1922,6 +1929,7 @@ class joint_panel:  # noqa: N801
     RESTRICTION_MEAN_NOT_REPRESENTED: Final = "joint_panel.restriction_mean_not_represented"
     RESTRICTION_MECHANISM_TIME_VARYING: Final = "joint_panel.restriction_mechanism_time_varying"
     RESTRICTION_SERIAL_MISMATCH: Final = "joint_panel.restriction_serial_mismatch"
+    SAMPLER_RESOURCE_LIMIT: Final = "joint_panel.sampler_resource_limit"
     SEASON_LEVEL_INVALID: Final = "joint_panel.season_level_invalid"
     WEIGHT_VARIES_IN_UNIT: Final = "joint_panel.weight_varies_in_unit"
     WEIGHTED_INFERENCE_UNSUPPORTED: Final = "joint_panel.weighted_inference_unsupported"
@@ -2717,6 +2725,7 @@ class nested_markov:  # noqa: N801
     BAYESIAN_ARTIFACT_LIMITS: Final = "nested_markov.bayesian_artifact_limits"
     BAYESIAN_IDENTITY_MISMATCH: Final = "nested_markov.bayesian_identity_mismatch"
     BAYESIAN_INVALID_PRIOR: Final = "nested_markov.bayesian_invalid_prior"
+    BAYESIAN_RESOURCE_LIMIT: Final = "nested_markov.bayesian_resource_limit"
     BAYESIAN_SAMPLER_SCOPE: Final = "nested_markov.bayesian_sampler_scope"
     CANCELLED: Final = "nested_markov.cancelled"
     CONSTRAINT_VIOLATED: Final = "nested_markov.constraint_violated"
@@ -2728,6 +2737,7 @@ class nested_markov:  # noqa: N801
     FISHER_SAMPLING_DESIGN: Final = "nested_markov.fisher_sampling_design"
     FISHER_SINGULAR_INFORMATION: Final = "nested_markov.fisher_singular_information"
     FIT_NOT_CONVERGED: Final = "nested_markov.fit_not_converged"
+    FIT_RESOURCE_LIMIT: Final = "nested_markov.fit_resource_limit"
     FITTED_BOUNDARY: Final = "nested_markov.fitted_boundary"
     IDENTIFICATION_UNAVAILABLE: Final = "nested_markov.identification_unavailable"
     INVALID_COUNTS: Final = "nested_markov.invalid_counts"
@@ -3498,6 +3508,7 @@ class recalc:  # noqa: N801
     BAYESIAN_WORKSPACE_LIMIT: Final = "recalc.bayesian_workspace_limit"
     BLOCKED_BY_REFUSED_DEPENDENCY: Final = "recalc.blocked_by_refused_dependency"
     BOOTSTRAP_REPLICATES_UNSUPPORTED: Final = "recalc.bootstrap_replicates_unsupported"
+    BRANCH_RESOURCE_LIMIT: Final = "recalc.branch_resource_limit"
     CANCELLED: Final = "recalc.cancelled"
     CAPABILITY_ADAPTER_UNAVAILABLE: Final = "recalc.capability_adapter_unavailable"
     CATEGORICAL_ROLE_MISMATCH: Final = "recalc.categorical_role_mismatch"
@@ -3626,6 +3637,7 @@ class recalc:  # noqa: N801
     UPDATE_SPECIFICATION_CHANGED: Final = "recalc.update_specification_changed"
     UPDATE_TOO_FEW_GROUPS: Final = "recalc.update_too_few_groups"
     WEIGHTED_OVERLAP_FAILED: Final = "recalc.weighted_overlap_failed"
+    WORK_LIMIT_EXCEEDED: Final = "recalc.work_limit_exceeded"
 
 
 class recalc_receipt:  # noqa: N801
@@ -4319,6 +4331,7 @@ class temporal_class:  # noqa: N801
 
 class temporal_counterfactual:  # noqa: N801
     ARTIFACT_CHANGED: Final = "temporal_counterfactual.artifact_changed"
+    EXECUTION_BUDGET_EXCEEDED: Final = "temporal_counterfactual.execution_budget_exceeded"
     FIT_MISMATCH: Final = "temporal_counterfactual.fit_mismatch"
     HISTORY_NAME_INVALID: Final = "temporal_counterfactual.history_name_invalid"
     HORIZON_EXCEEDED: Final = "temporal_counterfactual.horizon_exceeded"
@@ -4346,6 +4359,7 @@ class temporal_effect:  # noqa: N801
 
 class temporal_interval:  # noqa: N801
     CONSUMER_UNAVAILABLE: Final = "temporal_interval.consumer_unavailable"
+    EXECUTION_BUDGET_EXCEEDED: Final = "temporal_interval.execution_budget_exceeded"
     INTERVAL_NOT_SUPPORTED: Final = "temporal_interval.interval_not_supported"
     INVALID_ESTIMAND: Final = "temporal_interval.invalid_estimand"
     RETIRED_METHOD: Final = "temporal_interval.retired_method"
@@ -4988,6 +5002,7 @@ ALL: Final[tuple[str, ...]] = (
     "analysis_result.support_count_unrecomputed",
     "analysis_result.support_row_unmet",
     "analysis_result.support_unadmitted",
+    "array_fit.resource_limit_exceeded",
     "association_artifact.section_claims_support",
     "association_artifact.section_inconsistent",
     "attribute_refit.noise_blocks_unsupported",
@@ -5509,6 +5524,8 @@ ALL: Final[tuple[str, ...]] = (
     "cyclic_family.experimental_recovery_only",
     "cyclic_family.no_intervention_worlds",
     "cyclic_family.recovered_linear_only",
+    "cyclic_family.response_resource_limit",
+    "cyclic_family.sampler_resource_limit",
     "cyclic_family.version_unsupported",
     "dbn_posterior.lag_masks_missing",
     "decision_adapters.bayes_over_identified_set",
@@ -6013,6 +6030,7 @@ ALL: Final[tuple[str, ...]] = (
     "identification_repair.not_a_failure",
     "identification_repair.wrong_contract",
     "imputation_selection.evidence_owed",
+    "initial_state.execution_budget_exceeded",
     "initial_state.invalid_law",
     "initial_state.invalid_premises",
     "initial_state.support_gap",
@@ -6208,6 +6226,7 @@ ALL: Final[tuple[str, ...]] = (
     "joint_panel.restriction_mean_not_represented",
     "joint_panel.restriction_mechanism_time_varying",
     "joint_panel.restriction_serial_mismatch",
+    "joint_panel.sampler_resource_limit",
     "joint_panel.season_level_invalid",
     "joint_panel.weight_varies_in_unit",
     "joint_panel.weighted_inference_unsupported",
@@ -6784,6 +6803,7 @@ ALL: Final[tuple[str, ...]] = (
     "nested_markov.bayesian_artifact_limits",
     "nested_markov.bayesian_identity_mismatch",
     "nested_markov.bayesian_invalid_prior",
+    "nested_markov.bayesian_resource_limit",
     "nested_markov.bayesian_sampler_scope",
     "nested_markov.cancelled",
     "nested_markov.constraint_violated",
@@ -6795,6 +6815,7 @@ ALL: Final[tuple[str, ...]] = (
     "nested_markov.fisher_sampling_design",
     "nested_markov.fisher_singular_information",
     "nested_markov.fit_not_converged",
+    "nested_markov.fit_resource_limit",
     "nested_markov.fitted_boundary",
     "nested_markov.identification_unavailable",
     "nested_markov.invalid_counts",
@@ -7422,6 +7443,7 @@ ALL: Final[tuple[str, ...]] = (
     "recalc.bayesian_workspace_limit",
     "recalc.blocked_by_refused_dependency",
     "recalc.bootstrap_replicates_unsupported",
+    "recalc.branch_resource_limit",
     "recalc.cancelled",
     "recalc.capability_adapter_unavailable",
     "recalc.categorical_role_mismatch",
@@ -7550,6 +7572,7 @@ ALL: Final[tuple[str, ...]] = (
     "recalc.update_specification_changed",
     "recalc.update_too_few_groups",
     "recalc.weighted_overlap_failed",
+    "recalc.work_limit_exceeded",
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
     "recalc_receipt.identity_mismatch",
@@ -8067,6 +8090,7 @@ ALL: Final[tuple[str, ...]] = (
     "temporal_class.no_evaluable_completion",
     "temporal_class.sequence_transfer_refused",
     "temporal_counterfactual.artifact_changed",
+    "temporal_counterfactual.execution_budget_exceeded",
     "temporal_counterfactual.fit_mismatch",
     "temporal_counterfactual.history_name_invalid",
     "temporal_counterfactual.horizon_exceeded",
@@ -8085,6 +8109,7 @@ ALL: Final[tuple[str, ...]] = (
     "temporal_design.dependent_series_no_posterior",
     "temporal_effect.query_variables_not_in_graph",
     "temporal_interval.consumer_unavailable",
+    "temporal_interval.execution_budget_exceeded",
     "temporal_interval.interval_not_supported",
     "temporal_interval.invalid_estimand",
     "temporal_interval.retired_method",
@@ -8593,6 +8618,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "analysis_result.support_count_unrecomputed": ("invalid_argument",),
     "analysis_result.support_row_unmet": ("invalid_argument",),
     "analysis_result.support_unadmitted": ("invalid_argument",),
+    "array_fit.resource_limit_exceeded": ("execution_resource_limit",),
     "association_artifact.section_claims_support": ("invalid_argument",),
     "association_artifact.section_inconsistent": ("invalid_argument",),
     "attribute_refit.noise_blocks_unsupported": ("route_not_supported",),
@@ -9116,6 +9142,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "cyclic_family.experimental_recovery_only": ("invalid_argument",),
     "cyclic_family.no_intervention_worlds": ("invalid_argument",),
     "cyclic_family.recovered_linear_only": ("invalid_argument",),
+    "cyclic_family.response_resource_limit": ("execution_resource_limit",),
+    "cyclic_family.sampler_resource_limit": ("execution_resource_limit",),
     "cyclic_family.version_unsupported": ("invalid_argument",),
     "dbn_posterior.lag_masks_missing": ("invalid_argument",),
     "decision_adapters.bayes_over_identified_set": ("decision_contract_unsatisfied",),
@@ -9620,6 +9648,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "identification_repair.not_a_failure": ("invalid_argument",),
     "identification_repair.wrong_contract": ("transport_not_certified",),
     "imputation_selection.evidence_owed": ("not_supported",),
+    "initial_state.execution_budget_exceeded": ("execution_resource_limit",),
     "initial_state.invalid_law": ("invalid_argument",),
     "initial_state.invalid_premises": ("invalid_argument",),
     "initial_state.support_gap": ("transport_support_failure",),
@@ -9823,6 +9852,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "joint_panel.restriction_mean_not_represented": ("not_supported",),
     "joint_panel.restriction_mechanism_time_varying": ("not_supported",),
     "joint_panel.restriction_serial_mismatch": ("not_supported",),
+    "joint_panel.sampler_resource_limit": ("execution_resource_limit",),
     "joint_panel.season_level_invalid": ("invalid_argument",),
     "joint_panel.weight_varies_in_unit": ("invalid_argument",),
     "joint_panel.weighted_inference_unsupported": ("invalid_argument",),
@@ -10441,6 +10471,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "nested_markov.bayesian_artifact_limits": ("invalid_argument",),
     "nested_markov.bayesian_identity_mismatch": ("invalid_argument",),
     "nested_markov.bayesian_invalid_prior": ("invalid_argument",),
+    "nested_markov.bayesian_resource_limit": ("execution_resource_limit",),
     "nested_markov.bayesian_sampler_scope": ("route_not_supported",),
     "nested_markov.cancelled": ("transport_budget_cancel",),
     "nested_markov.constraint_violated": ("transport_numerical_failure",),
@@ -10452,6 +10483,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "nested_markov.fisher_sampling_design": ("invalid_argument",),
     "nested_markov.fisher_singular_information": ("invalid_argument",),
     "nested_markov.fit_not_converged": ("transport_numerical_failure",),
+    "nested_markov.fit_resource_limit": ("execution_resource_limit",),
     "nested_markov.fitted_boundary": ("transport_numerical_failure",),
     "nested_markov.identification_unavailable": ("effect_not_identified",),
     "nested_markov.invalid_counts": ("invalid_argument",),
@@ -11132,6 +11164,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "recalc.bayesian_workspace_limit": ("invalid_argument",),
     "recalc.blocked_by_refused_dependency": ("not_executed",),
     "recalc.bootstrap_replicates_unsupported": ("invalid_argument",),
+    "recalc.branch_resource_limit": ("execution_resource_limit",),
     "recalc.cancelled": ("cancelled_no_claim",),
     "recalc.capability_adapter_unavailable": ("route_not_supported",),
     "recalc.categorical_role_mismatch": ("invalid_argument",),
@@ -11200,7 +11233,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "recalc.joint_bayesian_invalid_query": ("invalid_argument",),
     "recalc.joint_bayesian_refused": ("route_not_supported",),
     "recalc.limits_exceeded": ("invalid_argument",),
-    "recalc.memory_budget_exceeded": ("invalid_argument",),
+    "recalc.memory_budget_exceeded": ("execution_resource_limit",),
     "recalc.mz_action_out_of_support": ("route_not_supported",),
     "recalc.mz_invalid_request": ("invalid_argument",),
     "recalc.no_live_state": ("score_table_unavailable",),
@@ -11260,6 +11293,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "recalc.update_specification_changed": ("invalid_argument",),
     "recalc.update_too_few_groups": ("invalid_argument",),
     "recalc.weighted_overlap_failed": ("invalid_argument",),
+    "recalc.work_limit_exceeded": ("execution_resource_limit",),
     "recalc_receipt.counts_inconsistent": ("route_not_supported",),
     "recalc_receipt.fresh_process_reuse": ("score_table_unavailable",),
     "recalc_receipt.identity_mismatch": ("route_not_supported",),
@@ -11785,6 +11819,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "temporal_class.no_evaluable_completion": ("route_not_supported",),
     "temporal_class.sequence_transfer_refused": ("route_not_supported",),
     "temporal_counterfactual.artifact_changed": ("route_not_supported",),
+    "temporal_counterfactual.execution_budget_exceeded": ("execution_resource_limit",),
     "temporal_counterfactual.fit_mismatch": ("invalid_argument",),
     "temporal_counterfactual.history_name_invalid": ("invalid_argument",),
     "temporal_counterfactual.horizon_exceeded": ("invalid_argument",),
@@ -11803,6 +11838,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "temporal_design.dependent_series_no_posterior": ("option_not_applicable",),
     "temporal_effect.query_variables_not_in_graph": ("invalid_argument",),
     "temporal_interval.consumer_unavailable": ("route_not_supported",),
+    "temporal_interval.execution_budget_exceeded": ("execution_resource_limit",),
     "temporal_interval.interval_not_supported": ("route_not_supported",),
     "temporal_interval.invalid_estimand": ("invalid_argument",),
     "temporal_interval.retired_method": ("route_not_supported",),

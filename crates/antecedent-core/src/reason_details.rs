@@ -208,6 +208,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "analysis_result.support_count_unrecomputed",
     "analysis_result.support_row_unmet",
     "analysis_result.support_unadmitted",
+    "array_fit.resource_limit_exceeded",
     "association_artifact.section_claims_support",
     "association_artifact.section_inconsistent",
     "attribute_refit.noise_blocks_unsupported",
@@ -729,6 +730,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "cyclic_family.experimental_recovery_only",
     "cyclic_family.no_intervention_worlds",
     "cyclic_family.recovered_linear_only",
+    "cyclic_family.response_resource_limit",
+    "cyclic_family.sampler_resource_limit",
     "cyclic_family.version_unsupported",
     "dbn_posterior.lag_masks_missing",
     "decision_adapters.bayes_over_identified_set",
@@ -1233,6 +1236,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "identification_repair.not_a_failure",
     "identification_repair.wrong_contract",
     "imputation_selection.evidence_owed",
+    "initial_state.execution_budget_exceeded",
     "initial_state.invalid_law",
     "initial_state.invalid_premises",
     "initial_state.support_gap",
@@ -1428,6 +1432,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "joint_panel.restriction_mean_not_represented",
     "joint_panel.restriction_mechanism_time_varying",
     "joint_panel.restriction_serial_mismatch",
+    "joint_panel.sampler_resource_limit",
     "joint_panel.season_level_invalid",
     "joint_panel.weight_varies_in_unit",
     "joint_panel.weighted_inference_unsupported",
@@ -2004,6 +2009,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "nested_markov.bayesian_artifact_limits",
     "nested_markov.bayesian_identity_mismatch",
     "nested_markov.bayesian_invalid_prior",
+    "nested_markov.bayesian_resource_limit",
     "nested_markov.bayesian_sampler_scope",
     "nested_markov.cancelled",
     "nested_markov.constraint_violated",
@@ -2015,6 +2021,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "nested_markov.fisher_sampling_design",
     "nested_markov.fisher_singular_information",
     "nested_markov.fit_not_converged",
+    "nested_markov.fit_resource_limit",
     "nested_markov.fitted_boundary",
     "nested_markov.identification_unavailable",
     "nested_markov.invalid_counts",
@@ -2642,6 +2649,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "recalc.bayesian_workspace_limit",
     "recalc.blocked_by_refused_dependency",
     "recalc.bootstrap_replicates_unsupported",
+    "recalc.branch_resource_limit",
     "recalc.cancelled",
     "recalc.capability_adapter_unavailable",
     "recalc.categorical_role_mismatch",
@@ -2770,6 +2778,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "recalc.update_specification_changed",
     "recalc.update_too_few_groups",
     "recalc.weighted_overlap_failed",
+    "recalc.work_limit_exceeded",
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
     "recalc_receipt.identity_mismatch",
@@ -3287,6 +3296,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "temporal_class.no_evaluable_completion",
     "temporal_class.sequence_transfer_refused",
     "temporal_counterfactual.artifact_changed",
+    "temporal_counterfactual.execution_budget_exceeded",
     "temporal_counterfactual.fit_mismatch",
     "temporal_counterfactual.history_name_invalid",
     "temporal_counterfactual.horizon_exceeded",
@@ -3305,6 +3315,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "temporal_design.dependent_series_no_posterior",
     "temporal_effect.query_variables_not_in_graph",
     "temporal_interval.consumer_unavailable",
+    "temporal_interval.execution_budget_exceeded",
     "temporal_interval.interval_not_supported",
     "temporal_interval.invalid_estimand",
     "temporal_interval.retired_method",
@@ -3808,6 +3819,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("analysis_result.support_count_unrecomputed", &["invalid_argument"]),
     ("analysis_result.support_row_unmet", &["invalid_argument"]),
     ("analysis_result.support_unadmitted", &["invalid_argument"]),
+    ("array_fit.resource_limit_exceeded", &["execution_resource_limit"]),
     ("association_artifact.section_claims_support", &["invalid_argument"]),
     ("association_artifact.section_inconsistent", &["invalid_argument"]),
     ("attribute_refit.noise_blocks_unsupported", &["route_not_supported"]),
@@ -4329,6 +4341,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("cyclic_family.experimental_recovery_only", &["invalid_argument"]),
     ("cyclic_family.no_intervention_worlds", &["invalid_argument"]),
     ("cyclic_family.recovered_linear_only", &["invalid_argument"]),
+    ("cyclic_family.response_resource_limit", &["execution_resource_limit"]),
+    ("cyclic_family.sampler_resource_limit", &["execution_resource_limit"]),
     ("cyclic_family.version_unsupported", &["invalid_argument"]),
     ("dbn_posterior.lag_masks_missing", &["invalid_argument"]),
     ("decision_adapters.bayes_over_identified_set", &["decision_contract_unsatisfied"]),
@@ -4833,6 +4847,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("identification_repair.not_a_failure", &["invalid_argument"]),
     ("identification_repair.wrong_contract", &["transport_not_certified"]),
     ("imputation_selection.evidence_owed", &["not_supported"]),
+    ("initial_state.execution_budget_exceeded", &["execution_resource_limit"]),
     ("initial_state.invalid_law", &["invalid_argument"]),
     ("initial_state.invalid_premises", &["invalid_argument"]),
     ("initial_state.support_gap", &["transport_support_failure"]),
@@ -5028,6 +5043,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("joint_panel.restriction_mean_not_represented", &["not_supported"]),
     ("joint_panel.restriction_mechanism_time_varying", &["not_supported"]),
     ("joint_panel.restriction_serial_mismatch", &["not_supported"]),
+    ("joint_panel.sampler_resource_limit", &["execution_resource_limit"]),
     ("joint_panel.season_level_invalid", &["invalid_argument"]),
     ("joint_panel.weight_varies_in_unit", &["invalid_argument"]),
     ("joint_panel.weighted_inference_unsupported", &["invalid_argument"]),
@@ -5604,6 +5620,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("nested_markov.bayesian_artifact_limits", &["invalid_argument"]),
     ("nested_markov.bayesian_identity_mismatch", &["invalid_argument"]),
     ("nested_markov.bayesian_invalid_prior", &["invalid_argument"]),
+    ("nested_markov.bayesian_resource_limit", &["execution_resource_limit"]),
     ("nested_markov.bayesian_sampler_scope", &["route_not_supported"]),
     ("nested_markov.cancelled", &["transport_budget_cancel"]),
     ("nested_markov.constraint_violated", &["transport_numerical_failure"]),
@@ -5615,6 +5632,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("nested_markov.fisher_sampling_design", &["invalid_argument"]),
     ("nested_markov.fisher_singular_information", &["invalid_argument"]),
     ("nested_markov.fit_not_converged", &["transport_numerical_failure"]),
+    ("nested_markov.fit_resource_limit", &["execution_resource_limit"]),
     ("nested_markov.fitted_boundary", &["transport_numerical_failure"]),
     ("nested_markov.identification_unavailable", &["effect_not_identified"]),
     ("nested_markov.invalid_counts", &["invalid_argument"]),
@@ -6242,6 +6260,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("recalc.bayesian_workspace_limit", &["invalid_argument"]),
     ("recalc.blocked_by_refused_dependency", &["not_executed"]),
     ("recalc.bootstrap_replicates_unsupported", &["invalid_argument"]),
+    ("recalc.branch_resource_limit", &["execution_resource_limit"]),
     ("recalc.cancelled", &["cancelled_no_claim"]),
     ("recalc.capability_adapter_unavailable", &["route_not_supported"]),
     ("recalc.categorical_role_mismatch", &["invalid_argument"]),
@@ -6310,7 +6329,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("recalc.joint_bayesian_invalid_query", &["invalid_argument"]),
     ("recalc.joint_bayesian_refused", &["route_not_supported"]),
     ("recalc.limits_exceeded", &["invalid_argument"]),
-    ("recalc.memory_budget_exceeded", &["invalid_argument"]),
+    ("recalc.memory_budget_exceeded", &["execution_resource_limit"]),
     ("recalc.mz_action_out_of_support", &["route_not_supported"]),
     ("recalc.mz_invalid_request", &["invalid_argument"]),
     ("recalc.no_live_state", &["score_table_unavailable"]),
@@ -6370,6 +6389,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("recalc.update_specification_changed", &["invalid_argument"]),
     ("recalc.update_too_few_groups", &["invalid_argument"]),
     ("recalc.weighted_overlap_failed", &["invalid_argument"]),
+    ("recalc.work_limit_exceeded", &["execution_resource_limit"]),
     ("recalc_receipt.counts_inconsistent", &["route_not_supported"]),
     ("recalc_receipt.fresh_process_reuse", &["score_table_unavailable"]),
     ("recalc_receipt.identity_mismatch", &["route_not_supported"]),
@@ -6887,6 +6907,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("temporal_class.no_evaluable_completion", &["route_not_supported"]),
     ("temporal_class.sequence_transfer_refused", &["route_not_supported"]),
     ("temporal_counterfactual.artifact_changed", &["route_not_supported"]),
+    ("temporal_counterfactual.execution_budget_exceeded", &["execution_resource_limit"]),
     ("temporal_counterfactual.fit_mismatch", &["invalid_argument"]),
     ("temporal_counterfactual.history_name_invalid", &["invalid_argument"]),
     ("temporal_counterfactual.horizon_exceeded", &["invalid_argument"]),
@@ -6905,6 +6926,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("temporal_design.dependent_series_no_posterior", &["option_not_applicable"]),
     ("temporal_effect.query_variables_not_in_graph", &["invalid_argument"]),
     ("temporal_interval.consumer_unavailable", &["route_not_supported"]),
+    ("temporal_interval.execution_budget_exceeded", &["execution_resource_limit"]),
     ("temporal_interval.interval_not_supported", &["route_not_supported"]),
     ("temporal_interval.invalid_estimand", &["invalid_argument"]),
     ("temporal_interval.retired_method", &["route_not_supported"]),
@@ -7667,6 +7689,12 @@ pub mod analysis_result {
     pub const SUPPORT_ROW_UNMET: &str = "analysis_result.support_row_unmet";
     /// Detail `analysis_result.support_unadmitted`.
     pub const SUPPORT_UNADMITTED: &str = "analysis_result.support_unadmitted";
+}
+
+/// Details in the `array_fit` family.
+pub mod array_fit {
+    /// Detail `array_fit.resource_limit_exceeded`.
+    pub const RESOURCE_LIMIT_EXCEEDED: &str = "array_fit.resource_limit_exceeded";
 }
 
 /// Details in the `association_artifact` family.
@@ -8925,6 +8953,10 @@ pub mod cyclic_family {
     pub const NO_INTERVENTION_WORLDS: &str = "cyclic_family.no_intervention_worlds";
     /// Detail `cyclic_family.recovered_linear_only`.
     pub const RECOVERED_LINEAR_ONLY: &str = "cyclic_family.recovered_linear_only";
+    /// Detail `cyclic_family.response_resource_limit`.
+    pub const RESPONSE_RESOURCE_LIMIT: &str = "cyclic_family.response_resource_limit";
+    /// Detail `cyclic_family.sampler_resource_limit`.
+    pub const SAMPLER_RESOURCE_LIMIT: &str = "cyclic_family.sampler_resource_limit";
     /// Detail `cyclic_family.version_unsupported`.
     pub const VERSION_UNSUPPORTED: &str = "cyclic_family.version_unsupported";
 }
@@ -10165,6 +10197,8 @@ pub mod imputation_selection {
 
 /// Details in the `initial_state` family.
 pub mod initial_state {
+    /// Detail `initial_state.execution_budget_exceeded`.
+    pub const EXECUTION_BUDGET_EXCEEDED: &str = "initial_state.execution_budget_exceeded";
     /// Detail `initial_state.invalid_law`.
     pub const INVALID_LAW: &str = "initial_state.invalid_law";
     /// Detail `initial_state.invalid_premises`.
@@ -10631,6 +10665,8 @@ pub mod joint_panel {
     pub const RESTRICTION_MECHANISM_TIME_VARYING: &str = "joint_panel.restriction_mechanism_time_varying";
     /// Detail `joint_panel.restriction_serial_mismatch`.
     pub const RESTRICTION_SERIAL_MISMATCH: &str = "joint_panel.restriction_serial_mismatch";
+    /// Detail `joint_panel.sampler_resource_limit`.
+    pub const SAMPLER_RESOURCE_LIMIT: &str = "joint_panel.sampler_resource_limit";
     /// Detail `joint_panel.season_level_invalid`.
     pub const SEASON_LEVEL_INVALID: &str = "joint_panel.season_level_invalid";
     /// Detail `joint_panel.weight_varies_in_unit`.
@@ -11947,6 +11983,8 @@ pub mod nested_markov {
     pub const BAYESIAN_IDENTITY_MISMATCH: &str = "nested_markov.bayesian_identity_mismatch";
     /// Detail `nested_markov.bayesian_invalid_prior`.
     pub const BAYESIAN_INVALID_PRIOR: &str = "nested_markov.bayesian_invalid_prior";
+    /// Detail `nested_markov.bayesian_resource_limit`.
+    pub const BAYESIAN_RESOURCE_LIMIT: &str = "nested_markov.bayesian_resource_limit";
     /// Detail `nested_markov.bayesian_sampler_scope`.
     pub const BAYESIAN_SAMPLER_SCOPE: &str = "nested_markov.bayesian_sampler_scope";
     /// Detail `nested_markov.cancelled`.
@@ -11969,6 +12007,8 @@ pub mod nested_markov {
     pub const FISHER_SINGULAR_INFORMATION: &str = "nested_markov.fisher_singular_information";
     /// Detail `nested_markov.fit_not_converged`.
     pub const FIT_NOT_CONVERGED: &str = "nested_markov.fit_not_converged";
+    /// Detail `nested_markov.fit_resource_limit`.
+    pub const FIT_RESOURCE_LIMIT: &str = "nested_markov.fit_resource_limit";
     /// Detail `nested_markov.fitted_boundary`.
     pub const FITTED_BOUNDARY: &str = "nested_markov.fitted_boundary";
     /// Detail `nested_markov.identification_unavailable`.
@@ -13371,6 +13411,8 @@ pub mod recalc {
     pub const BLOCKED_BY_REFUSED_DEPENDENCY: &str = "recalc.blocked_by_refused_dependency";
     /// Detail `recalc.bootstrap_replicates_unsupported`.
     pub const BOOTSTRAP_REPLICATES_UNSUPPORTED: &str = "recalc.bootstrap_replicates_unsupported";
+    /// Detail `recalc.branch_resource_limit`.
+    pub const BRANCH_RESOURCE_LIMIT: &str = "recalc.branch_resource_limit";
     /// Detail `recalc.cancelled`.
     pub const CANCELLED: &str = "recalc.cancelled";
     /// Detail `recalc.capability_adapter_unavailable`.
@@ -13627,6 +13669,8 @@ pub mod recalc {
     pub const UPDATE_TOO_FEW_GROUPS: &str = "recalc.update_too_few_groups";
     /// Detail `recalc.weighted_overlap_failed`.
     pub const WEIGHTED_OVERLAP_FAILED: &str = "recalc.weighted_overlap_failed";
+    /// Detail `recalc.work_limit_exceeded`.
+    pub const WORK_LIMIT_EXCEEDED: &str = "recalc.work_limit_exceeded";
 }
 
 /// Details in the `recalc_receipt` family.
@@ -14861,6 +14905,8 @@ pub mod temporal_class {
 pub mod temporal_counterfactual {
     /// Detail `temporal_counterfactual.artifact_changed`.
     pub const ARTIFACT_CHANGED: &str = "temporal_counterfactual.artifact_changed";
+    /// Detail `temporal_counterfactual.execution_budget_exceeded`.
+    pub const EXECUTION_BUDGET_EXCEEDED: &str = "temporal_counterfactual.execution_budget_exceeded";
     /// Detail `temporal_counterfactual.fit_mismatch`.
     pub const FIT_MISMATCH: &str = "temporal_counterfactual.fit_mismatch";
     /// Detail `temporal_counterfactual.history_name_invalid`.
@@ -14909,6 +14955,8 @@ pub mod temporal_effect {
 pub mod temporal_interval {
     /// Detail `temporal_interval.consumer_unavailable`.
     pub const CONSUMER_UNAVAILABLE: &str = "temporal_interval.consumer_unavailable";
+    /// Detail `temporal_interval.execution_budget_exceeded`.
+    pub const EXECUTION_BUDGET_EXCEEDED: &str = "temporal_interval.execution_budget_exceeded";
     /// Detail `temporal_interval.interval_not_supported`.
     pub const INTERVAL_NOT_SUPPORTED: &str = "temporal_interval.interval_not_supported";
     /// Detail `temporal_interval.invalid_estimand`.
