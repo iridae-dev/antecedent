@@ -3509,9 +3509,9 @@
       "replicates_min": 0,
       "posterior_draws_min": 0,
       "unidentified_mass_max": "1.0",
-      "observed": "0.944",
-      "mcse": "0.005141206084179083",
-      "replicates": 2000,
+      "observed": "0.937",
+      "mcse": "0.007683163410991592",
+      "replicates": 1000,
       "boundary": false,
       "grid": [
         {
@@ -3527,9 +3527,9 @@
           "point": 1,
           "n_min": 40,
           "n_max": 40,
-          "observed": "0.944",
-          "mcse": "0.005141206084179083",
-          "replicates": 2000,
+          "observed": "0.937",
+          "mcse": "0.007683163410991592",
+          "replicates": 1000,
           "boundary": false
         },
         {
@@ -3547,7 +3547,7 @@
       "role": "gated",
       "dgp": "crates/antecedent/tests/conjugate_routes_measurement.rs::beta_drawn_exceedance_probability_known_truth",
       "test": "crates/antecedent/tests/conjugate_routes_measurement.rs::association_exceedance_beta_stated_prior_posterior_equal_tailed_l95",
-      "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+      "measurement_sha": "72eb85c3fc5585d0b1a7e15261d89cc13b679e2c"
     },
     {
       "id": "cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95.v2_validation_not_applicable",
@@ -371172,6 +371172,7 @@
     "cov.assessed_robust_bounds.not_applicable.frequentist.none.l95.assessed_robust_bounds_follow_the_hand_discrepancy_band.v2_validation_not_applicable.hand_value",
     "cov.assessed_shift.not_applicable.frequentist.none.l95.assessed_shift_matches_the_planted_intercept.v2_validation_not_applicable.hand_value",
     "cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable",
+    "cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_beta_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable",
     "cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95.v2_validation_not_applicable",
     "cov.assumption_range.not_applicable.frequentist.none.l95.correlation_range_matches_the_closed_form.v2_validation_not_applicable.hand_value",
     "cov.attribute.dag.bayesian.posterior_quantile.l95.mechanism_posterior_covers_the_noise_shares.v2_validation_not_applicable.noise_t",
@@ -375471,6 +375472,7 @@
       "cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.outcome_prior_selection_bias_aware_interval_l95.v2_validation_not_applicable"
     ],
     "capability:associational.power_prior_beta_selection": [
+      "cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_beta_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable",
       "cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95.v2_validation_not_applicable",
       "cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_beta_binomial_bias_aware_interval_l95.v2_validation_not_applicable",
       "cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_beta_binomial_uniform_interval_l95.v2_validation_not_applicable"

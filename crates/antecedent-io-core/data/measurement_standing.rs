@@ -3,7 +3,6 @@
 const MEASUREMENT_OWED: &[MeasurementOwed] = &[
     MeasurementOwed { unit: "capability:associational.detection_dependent_prevalence_correction", missing: "measurement flagged: the measurement record of capability:associational.detection_dependent_prevalence_correction is not current" },
     MeasurementOwed { unit: "capability:associational.outcome_prior_alpha_selection", missing: "measurement flagged: the measurement record of capability:associational.outcome_prior_alpha_selection is not current" },
-    MeasurementOwed { unit: "capability:associational.power_prior_beta_selection", missing: "measurement flagged: the measurement record of capability:associational.power_prior_beta_selection is not current" },
     MeasurementOwed { unit: "capability:associational.power_prior_linear_selection", missing: "measurement flagged: the measurement record of capability:associational.power_prior_linear_selection is not current" },
     MeasurementOwed { unit: "capability:associational.preference_choice_model", missing: "measurement owed: capability:associational.preference_choice_model has no measurement record" },
     MeasurementOwed { unit: "capability:associational.repeat_codings_latent_class", missing: "measurement flagged: the measurement record of capability:associational.repeat_codings_latent_class is not current" },

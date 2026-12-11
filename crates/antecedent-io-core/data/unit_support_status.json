@@ -5927,7 +5927,7 @@
   "measurement": {
     "capability:associational.exposure_misclassification_correction": "calibrated",
     "capability:associational.outcome_prior_alpha_selection": "outside_measured_scope",
-    "capability:associational.power_prior_beta_selection": "outside_measured_scope",
+    "capability:associational.power_prior_beta_selection": "calibrated",
     "capability:associational.power_prior_gamma_selection": "calibrated",
     "capability:associational.power_prior_linear_selection": "outside_measured_scope",
     "capability:associational.soft_exposure_correction": "calibrated",
@@ -7391,7 +7391,7 @@
     "capability:associational.external_prior_transport": "current",
     "capability:associational.file_weighted_gaussian": "current",
     "capability:associational.outcome_prior_alpha_selection": "flagged",
-    "capability:associational.power_prior_beta_selection": "flagged",
+    "capability:associational.power_prior_beta_selection": "current",
     "capability:associational.power_prior_gamma_selection": "current",
     "capability:associational.power_prior_linear_selection": "flagged",
     "capability:associational.preference_choice_model": "owed",
@@ -11311,7 +11311,7 @@
       "cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.outcome_prior_selection_uniform_interval_l95.v2_validation_not_applicable": "flagged"
     },
     "capability:associational.power_prior_beta_selection": {
-      "cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_beta_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable": "flagged",
+      "cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_beta_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable": "current",
       "cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95.v2_validation_not_applicable": "current",
       "cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_beta_binomial_bias_aware_interval_l95.v2_validation_not_applicable": "current",
       "cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_beta_binomial_uniform_interval_l95.v2_validation_not_applicable": "current"
