@@ -170,10 +170,7 @@ fn posterior_published(n: usize, seed: u64, curvature: f64) -> Option<Published>
     let y: Vec<f64> = t
         .iter()
         .map(|ti| {
-            INTERCEPT
-                + SLOPE * ti
-                + curvature * (ti * ti - 1.0)
-                + SIGMA * standard_normal(&mut rng)
+            INTERCEPT + SLOPE * ti + curvature * (ti * ti - 1.0) + SIGMA * standard_normal(&mut rng)
         })
         .collect();
     published(&t, &y, None, PredictiveCheckKind::Posterior, seed ^ 0x5EED_0011)
