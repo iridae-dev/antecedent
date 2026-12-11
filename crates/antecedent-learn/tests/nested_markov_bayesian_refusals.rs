@@ -18,9 +18,8 @@ fn nested_bayesian_refuses_malformed_counts_priors_requests_budget_and_cancellat
     }
     for request in [
         Options { credible_mass: 0.9, ..options.clone() },
-        Options { chains: 3, ..options.clone() },
-        Options { draws: 255, ..options.clone() },
-        Options { warmup: 0, ..options.clone() },
+        Options { chains: 1, ..options.clone() },
+        Options { draws: 7, ..options.clone() },
     ] {
         assert!(matches!(fit(&[1; 16], &prior, &request, &ctx), Err(BayesianRefusal::Invalid(_))));
     }

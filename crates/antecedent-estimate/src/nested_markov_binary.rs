@@ -101,10 +101,9 @@ pub(crate) const PILOT_OBSERVED: usize = 4;
 pub(crate) const CELL_COUNT: usize = 16;
 /// Distance from 0 and 1 below which a fitted probability is a boundary fit.
 pub(crate) const BOUNDARY_TOLERANCE: f64 = 1e-9;
-/// Default sweep bound.
+/// Default sweep bound. No ceiling applies to a declared bound: the fit work limit of the
+/// execution context admits it.
 pub(crate) const DEFAULT_MAX_ITERATIONS: usize = 50_000;
-/// Largest sweep bound a caller may request.
-pub const MAX_ITERATIONS_CAP: usize = 1_000_000;
 /// Default convergence tolerance on the largest parameter change per sweep.
 pub(crate) const DEFAULT_TOLERANCE: f64 = 1e-11;
 /// Cell probabilities must sum to one within this.
@@ -535,7 +534,7 @@ pub enum ConstraintStatus {
 /// Fit options with explicit bounds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FitOptions {
-    /// Sweep bound, `1..=MAX_ITERATIONS_CAP`.
+    /// Sweep bound, at least 1. The fit work limit of the execution context admits it.
     pub max_iterations: usize,
     /// Convergence tolerance on the largest parameter change in a sweep.
     pub tolerance: f64,
@@ -775,9 +774,33 @@ fn cancelled(diagnostics: &FitDiagnostics) -> Refusal {
     )
 }
 
+/// Operations charged for one sweep of the constrained-likelihood ascent: every block's
+/// bisection over the sixteen cells, with the score and the line search.
+const SWEEP_OPERATIONS: u128 = 4 * (BISECTION_STEPS * CELL_COUNT) as u128;
+
+/// Admit the work the declared sweep bound quotes against the fit work limit of `ctx`. The
+/// bound has no fixed ceiling and the ascent stops at convergence, so the quote is the most
+/// the fit can spend.
+fn admit_sweeps(options: &FitOptions, ctx: &ExecutionContext) -> Result<(), EstimationError> {
+    let work = (options.max_iterations as u128).saturating_mul(SWEEP_OPERATIONS);
+    let limit = ctx.fit_work_limit();
+    if work > u128::from(limit) {
+        return Err(EstimationError::refused_detail(
+            antecedent_core::reason_code!("execution_resource_limit"),
+            "nested_markov.fit_resource_limit",
+            format!(
+                "a sweep bound of {} is quoted at {work} operations, above the fit work limit \
+                 {limit}; next attempt: declare a smaller sweep bound, or raise the fit work limit",
+                options.max_iterations
+            ),
+        ));
+    }
+    Ok(())
+}
+
 fn validate_options(options: &FitOptions) -> Result<(), EstimationError> {
-    if options.max_iterations == 0 || options.max_iterations > MAX_ITERATIONS_CAP {
-        return Err(invalid("iteration_bound", "max_iterations must be in 1..=1000000"));
+    if options.max_iterations == 0 {
+        return Err(invalid("iteration_bound", "max_iterations must be at least 1"));
     }
     if !options.tolerance.is_finite() || options.tolerance <= 0.0 {
         return Err(invalid("invalid_options", "tolerance must be finite and positive"));
@@ -811,6 +834,7 @@ pub fn fit_nested_markov(
             "the fit was cancelled; no estimate is reported",
         )));
     }
+    admit_sweeps(options, ctx).map_err(plain)?;
     let n = counts.counts();
     if n.iter().any(|v| *v <= 0.0) {
         let nonpositive = n.iter().filter(|value| **value <= 0.0).count();

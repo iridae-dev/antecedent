@@ -963,6 +963,23 @@ fn sample_model_mixture(
     if n == 0 || d == 0 || sampler.chains == 0 {
         return Err(invalid("empty temporal posterior state"));
     }
+    // Every iteration takes one transition (at most a deepest No-U-Turn trajectory or the fixed
+    // leapfrog count) and proposes one specification move, each a gradient evaluation over `d`
+    // coordinates: the chains' work is admitted against the HMC work limit before any starts.
+    let transition_steps = if nuts {
+        antecedent_prob::gradient_hmc::nuts_steps_at_most(inference::PANEL_NUTS_DEPTH)
+    } else {
+        u128::from(inference::PANEL_LEAPFROG_STEPS)
+    };
+    antecedent_prob::gradient_hmc::admit_chain_work(
+        ctx,
+        "temporal posterior sampling",
+        sampler.chains,
+        sampler.warmup.saturating_add(sampler.draws),
+        transition_steps.saturating_add(1),
+        d,
+    )
+    .map_err(|error| inference::sampler_error(error, ctx))?;
     // Log target and its standardized gradient `Lᵀ ∇x` for one specification.
     let target_of = |model: usize, z: &[f64]| -> Option<(f64, Vec<f64>)> {
         let w = &whitenings[model];

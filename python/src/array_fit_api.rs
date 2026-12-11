@@ -154,8 +154,16 @@ impl PyArrayFit {
 
 fn consumer_error(error: ArrayFitError) -> antecedent::CausalError {
     match error {
+        // The refusal leads its text with the reason code and detail the artifact assigns it:
+        // `execution_resource_limit` for the byte ceiling and the replay allowance.
         error @ ArrayFitError::LimitsExceeded(_) => {
-            antecedent::CausalError::Resource { message: error.to_string() }
+            let (code, detail) = error.refusal();
+            antecedent::CausalError::Resource {
+                message: format!(
+                    "{prefix}{code}: {detail}: array fit artifact: {error}",
+                    prefix = antecedent::reason::reason_code::PREFIX
+                ),
+            }
         }
         error @ (ArrayFitError::Admission(_) | ArrayFitError::Refused { .. }) => error.into(),
         error => antecedent::CausalError::Serialization(antecedent::io::IoError::Convert(

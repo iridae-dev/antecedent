@@ -1143,9 +1143,15 @@ fn posterior<F: Family>(
         Ok(sampled) => sampled,
         Err(error) => {
             return Err(match (resource.into_inner(), error) {
-                (Some(message), _) | (None, MetropolisError::Resource(message)) => {
-                    DynamicInferenceError::Resource(message)
-                }
+                (Some(message), _) => DynamicInferenceError::Resource(message),
+                // Work or memory the execution context does not fund leads its text with the
+                // `execution_resource_limit` reason code and the sampler's detail.
+                (None, MetropolisError::Resource(message)) => DynamicInferenceError::Resource(
+                    MetropolisError::coded_resource_text(
+                        crate::cyclic_likelihood::SAMPLER_RESOURCE_DETAIL,
+                        &message,
+                    ),
+                ),
                 (None, MetropolisError::Invalid(reason)) => invalid(reason),
                 (None, MetropolisError::Cancelled) => DynamicInferenceError::Cancelled,
             });

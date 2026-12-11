@@ -305,11 +305,12 @@ impl Default for PanelPrior {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PanelSamplingOptions {
-    /// Independent chains.
+    /// Independent chains, at least 2 (the split R-hat compares chains). No ceiling: the HMC
+    /// work limit and the memory limit of the execution context bound the sampler.
     pub chains: usize,
     /// Discarded iterations per chain, during which the leapfrog step is adapted.
     pub warmup: usize,
-    /// Retained draws per chain.
+    /// Retained draws per chain, at least 8 (the effective-sample-size estimate needs them).
     pub draws: usize,
     /// Leapfrog step, in whitened posterior units, the warmup adaptation starts from.
     pub proposal_scale: f64,
@@ -769,7 +770,6 @@ pub fn validate_fit_options(data: &PanelData, options: &PanelFitOptions) -> Resu
         return Err(invalid("Dirichlet priors must follow the complete channel axis"));
     }
     if options.optimizer.max_iterations == 0
-        || options.optimizer.max_iterations > 100_000
         || !options.optimizer.gradient_tolerance.is_finite()
         || options.optimizer.gradient_tolerance <= 0.0
     {

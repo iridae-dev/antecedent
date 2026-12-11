@@ -96,13 +96,15 @@ impl Default for Prior {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Options {
-    /// Four or more independently seeded chains (the rank-normalized split diagnostics need
-    /// them).
+    /// Independently seeded chains, at least 2: the rank-normalized split R-hat compares
+    /// chains. Fewer chains leave the gates harder to meet, never undefined.
     pub chains: usize,
-    /// Warmup sweeps per chain, at least 128.
+    /// Warmup sweeps per chain. No method minimum: the sampler adapts nothing during warmup,
+    /// and the gates judge the retained sweeps.
     pub warmup: usize,
-    /// Retained sweeps per chain, at least 256 (the effective-sample-size gate cannot be met
-    /// by fewer).
+    /// Retained sweeps per chain, at least 8: the split diagnostics halve each chain and need
+    /// four draws in each half. The effective-sample-size gate (400) is judged on the draws
+    /// that are retained, so a request too short to meet it ends in non-convergence.
     pub draws: usize,
     /// Total gamma/slice proposals across all chains the sampler may spend before it refuses.
     pub max_proposals: usize,
@@ -552,14 +554,16 @@ fn validate(counts: &[u64; 16], prior: &Prior, o: &Options) -> Result<(), Bayesi
     {
         return Err(BayesianRefusal::Invalid("Beta shapes in [1,1000000]"));
     }
-    if o.chains < 4
-        || o.draws < 256
-        || o.warmup < 128
+    // The minimums are the diagnostics': the split R-hat compares at least two chains, and the
+    // split effective-sample-size estimate needs eight retained sweeps per chain.
+    if o.chains < 2
+        || o.draws < 8
         || o.max_proposals == 0
         || o.credible_mass.to_bits() != 0.95_f64.to_bits()
     {
         return Err(BayesianRefusal::Invalid(
-            "at least 4 chains, 128 warmup and 256 retained sweeps, a proposal budget and a fixed 95% credible mass",
+            "at least 2 chains (the split R-hat compares chains) and 8 retained sweeps per chain \
+             (the split diagnostics need them), a proposal budget and a fixed 95% credible mass",
         ));
     }
     Ok(())

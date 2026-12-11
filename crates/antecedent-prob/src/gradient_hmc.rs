@@ -30,9 +30,10 @@ use antecedent_kernels::standard_normal;
 use crate::metropolis::{MetropolisDraws, MetropolisError};
 use crate::sampler_admission::{SamplerQuote, admit};
 
-/// The most trajectory doublings a No-U-Turn transition can declare: a trajectory of `2^depth`
-/// states is counted in 64-bit integers, so a deeper declaration cannot be represented.
-const MAX_REPRESENTABLE_DEPTH: u32 = 62;
+/// The most trajectory doublings a No-U-Turn transition can declare: the steps of a trajectory
+/// of `2^depth` states are counted in a `usize`, so a deeper declaration cannot be represented
+/// (62 where `usize` has 64 bits).
+const MAX_REPRESENTABLE_DEPTH: u32 = usize::BITS - 2;
 
 /// Bytes of the retained draws of `chains` chains of `draws` draws of `parameters` values plus
 /// `workspace_words` words of workspace.
@@ -61,8 +62,40 @@ fn retained_bytes(
 /// trajectory: `(2^max_depth - 1)` leapfrog steps of `parameters` operations each, for each of
 /// `replicas` replicas.
 fn nuts_transition_work(parameters: usize, max_depth: u32, replicas: usize) -> u128 {
-    let steps = (1_u128 << max_depth.min(MAX_REPRESENTABLE_DEPTH)) - 1;
-    steps.saturating_mul(parameters as u128).saturating_mul(replicas as u128)
+    nuts_steps_at_most(max_depth)
+        .saturating_mul(parameters as u128)
+        .saturating_mul(replicas as u128)
+}
+
+/// Admit the work of a caller-driven chain loop that takes `transitions_per_chain` transitions
+/// on each of `chains` chains, each of at most `steps_per_transition` gradient evaluations over
+/// `parameters` coordinates (a No-U-Turn transition of depth `max_depth` takes at most
+/// `2^max_depth - 1`), against the HMC work limit of `ctx`. Nothing is leased: the caller admits
+/// the memory its loop retains.
+///
+/// # Errors
+/// [`MetropolisError::Cancelled`] when `ctx` is cancelled; [`MetropolisError::Resource`] when the
+/// quoted work exceeds the HMC work limit.
+pub fn admit_chain_work(
+    ctx: &ExecutionContext,
+    sampler: &str,
+    chains: usize,
+    transitions_per_chain: usize,
+    steps_per_transition: u128,
+    parameters: usize,
+) -> Result<(), MetropolisError> {
+    let per_transition = steps_per_transition.saturating_mul(parameters as u128);
+    let work = (chains as u128)
+        .saturating_mul(transitions_per_chain as u128)
+        .saturating_mul(per_transition);
+    crate::sampler_admission::admit_work(ctx, sampler, work)
+}
+
+/// Gradient evaluations of a No-U-Turn transition declared to `max_depth` doublings, at most:
+/// `2^max_depth - 1`, saturating at the deepest representable declaration.
+#[must_use]
+pub fn nuts_steps_at_most(max_depth: u32) -> u128 {
+    (1_u128 << max_depth.min(MAX_REPRESENTABLE_DEPTH)) - 1
 }
 
 /// Energy error beyond which a trajectory counts as divergent and is rejected.
@@ -1018,8 +1051,14 @@ mod tests {
                 .is_ok()
         );
         assert!(
-            sample_gradient_hmc_dispersed_parallel(&[0.0], 1.0, hmc(17, 0, 8, 2), &ctx, &unit_normal)
-                .is_ok()
+            sample_gradient_hmc_dispersed_parallel(
+                &[0.0],
+                1.0,
+                hmc(17, 0, 8, 2),
+                &ctx,
+                &unit_normal
+            )
+            .is_ok()
         );
         let draws = sample_gradient_hmc_dispersed_parallel(
             &[0.0],
@@ -1065,9 +1104,8 @@ mod tests {
     /// Work above the HMC work limit is refused before the target is evaluated even once.
     #[test]
     fn work_above_the_context_limit_is_refused_before_sampling() {
-        let untouched = |_: &[f64]| -> Option<(f64, Vec<f64>)> {
-            unreachable!("sampled before admission")
-        };
+        let untouched =
+            |_: &[f64]| -> Option<(f64, Vec<f64>)> { unreachable!("sampled before admission") };
         // HMC: 2 chains * 18 transitions * 4 steps * 2 parameters = 288 operations.
         let hmc = GradientHmcOptions {
             chains: 2,
@@ -1111,9 +1149,8 @@ mod tests {
     /// Retained draws the memory limit cannot hold are refused before the target is evaluated.
     #[test]
     fn draws_above_the_memory_limit_are_refused_before_sampling() {
-        let untouched = |_: &[f64]| -> Option<(f64, Vec<f64>)> {
-            unreachable!("sampled before admission")
-        };
+        let untouched =
+            |_: &[f64]| -> Option<(f64, Vec<f64>)> { unreachable!("sampled before admission") };
         let small = ExecutionContext::for_tests(1).with_memory_limit(Some(4096));
         let refused =
             sample_nuts_dispersed_parallel(&[0.0], 1.0, nuts(2, 0, 1000, 2), &small, &untouched);

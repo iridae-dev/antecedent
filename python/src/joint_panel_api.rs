@@ -213,7 +213,7 @@ fn panel_error(error: facade::JointPanelError) -> PyErr {
             crate::CausalCancelledError::new_err(error.to_string())
         }
         facade::JointPanelError::Engine(engine::PanelError::Resource(_)) => {
-            crate::CausalResourceError::new_err(error.to_string())
+            crate::resource_py_err(error.to_string())
         }
         facade::JointPanelError::Compiler(error) => crate::errors::py_err(error),
         _ => crate::value_err(error.to_string()),
@@ -1341,7 +1341,7 @@ fn artifact_error(error: antecedent::io::joint_panel_artifact::PanelArtifactErro
         }
         PanelArtifactError::Resource(_)
         | PanelArtifactError::Engine(engine::PanelError::Resource(_)) => {
-            crate::CausalResourceError::new_err(error.to_string())
+            crate::resource_py_err(error.to_string())
         }
         _ => crate::serialization_err(error.to_string()),
     }

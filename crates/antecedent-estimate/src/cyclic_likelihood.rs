@@ -15,6 +15,29 @@ use antecedent_prob::metropolis::{
 };
 use serde::{Deserialize, Serialize};
 
+/// Detail of a cyclic-family posterior sampler refused for work or memory by the execution
+/// context.
+pub(crate) const SAMPLER_RESOURCE_DETAIL: &str = "cyclic_family.sampler_resource_limit";
+
+/// The equilibrium refusal of a sampler error. Work or memory the execution context does not
+/// fund keeps its resource typing and leads its text with the `execution_resource_limit` reason
+/// code and [`SAMPLER_RESOURCE_DETAIL`]; every other sampler failure is reported as before.
+pub(crate) fn sampling_refusal(
+    error: antecedent_prob::metropolis::MetropolisError,
+) -> EquilibriumError {
+    match error {
+        antecedent_prob::metropolis::MetropolisError::Resource(message) => {
+            EquilibriumError::Resource(
+                antecedent_prob::metropolis::MetropolisError::coded_resource_text(
+                    SAMPLER_RESOURCE_DETAIL,
+                    &message,
+                ),
+            )
+        }
+        other => EquilibriumError::Resource(other.to_string()),
+    }
+}
+
 /// Coordinates eligible for likelihood estimation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -336,7 +359,7 @@ pub fn sample_cyclic_posterior(
             sample_metropolis_tuned(&initial, options.proposal_scale, options, ctx, log_density)
         }
     }
-    .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
+    .map_err(sampling_refusal)?;
     let p = parameters.len();
     let summary = antecedent_prob::mcmc_summary(&result.samples, options.chains, options.draws, p);
     let moved =
@@ -669,8 +692,8 @@ pub fn abduce_cyclic_partial(
             Err(_) => f64::NAN,
         }
     };
-    let sampled = sample_metropolis(&initial_parameters, options, ctx, target)
-        .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
+    let sampled =
+        sample_metropolis(&initial_parameters, options, ctx, target).map_err(sampling_refusal)?;
     let diagnostic = antecedent_prob::mcmc_summary(
         &sampled.samples,
         options.chains,
@@ -1217,8 +1240,7 @@ pub fn abduce_cyclic_joint(
             Err(_) => f64::NAN,
         }
     };
-    let sampled = sample_metropolis(&start, options, ctx, density)
-        .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
+    let sampled = sample_metropolis(&start, options, ctx, density).map_err(sampling_refusal)?;
     let summary =
         antecedent_prob::mcmc_summary(&sampled.samples, options.chains, options.draws, dimension);
     let moved = antecedent_prob::all_chains_moved(

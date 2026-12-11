@@ -59,7 +59,7 @@ fn classified(error: &(dyn std::error::Error + 'static), ctx: &ExecutionContext)
                 Some(EquilibriumError::Resource(_))
             )
         {
-            return crate::CausalResourceError::new_err(error.to_string());
+            return crate::resource_py_err(error.to_string());
         }
         match cause.source() {
             Some(source) => cause = source,

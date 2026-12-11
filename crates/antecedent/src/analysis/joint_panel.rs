@@ -197,6 +197,12 @@ impl JointPanelError {
             | Self::Unsupported(message)
             | Self::Engine(engine::PanelError::Invalid(message)) => leading_detail(message),
             Self::Compiler(error) => error.detail(),
+            // A resource refusal of the sampler leads its text with the reason code and then
+            // its detail.
+            Self::Engine(engine::PanelError::Resource(message)) => {
+                antecedent_core::reason_code::split_prefix(message)
+                    .and_then(|(_, tail)| leading_detail(tail))
+            }
             Self::Engine(_) => None,
         }
     }

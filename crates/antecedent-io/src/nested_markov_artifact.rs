@@ -34,8 +34,8 @@ use antecedent_estimate::EstimationError;
 use antecedent_estimate::nested_markov_binary::{
     AdmgDeclaration, ConstraintResiduals, ConstraintStatus, FitMethod, FitOptions,
     IdentificationStanding, InferenceStanding, LikelihoodCheck, LikelihoodFitStanding,
-    MAX_ITERATIONS_CAP, MAX_OBSERVED, NestedMarkovInput, NestedMarkovRefusal, PilotReport, Regime,
-    RegimeCounts, evaluate_nested_markov_pilot,
+    MAX_OBSERVED, NestedMarkovInput, NestedMarkovRefusal, PilotReport, Regime, RegimeCounts,
+    evaluate_nested_markov_pilot,
 };
 use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
@@ -106,6 +106,11 @@ fn pilot_refusal(refusal: &NestedMarkovRefusal) -> IoError {
 }
 
 /// Bounds a consumer imposes. Nothing the artifact stores raises them.
+///
+/// The sweep bound has no default ceiling: the replay admits it against the fit work limit of
+/// the reading context. The regime, variable and cell counts are those of the one binary model
+/// the replay supports (the selected four-variable graph with its observational regime), which
+/// the replay refuses beyond in any case.
 #[derive(Clone, Copy, Debug)]
 pub struct NestedMarkovConsumeLimits {
     /// Largest stored sweep bound the consumer will replay.
@@ -121,7 +126,7 @@ pub struct NestedMarkovConsumeLimits {
 impl Default for NestedMarkovConsumeLimits {
     fn default() -> Self {
         Self {
-            max_iterations: 200_000,
+            max_iterations: usize::MAX,
             max_regimes: 8,
             max_variables: MAX_OBSERVED,
             max_cells: 4096,
@@ -619,9 +624,7 @@ impl NestedMarkovArtifactWire {
         limits: &NestedMarkovConsumeLimits,
     ) -> Result<(), NestedMarkovArtifactError> {
         let exceeded = NestedMarkovArtifactError::LimitsExceeded;
-        if self.options.max_iterations > limits.max_iterations
-            || self.options.max_iterations > MAX_ITERATIONS_CAP
-        {
+        if self.options.max_iterations > limits.max_iterations {
             return Err(exceeded("sweep bound"));
         }
         if self.regimes.len() > limits.max_regimes {
@@ -875,7 +878,7 @@ impl NestedFisherArtifact {
         (Self, antecedent_estimate::nested_markov_uncertainty::NestedMarkovUncertainty),
         IoError,
     > {
-        if bytes.len() > 256 * 1024 {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(NestedMarkovArtifactError::LimitsExceeded("candidate byte size").into());
         }
         let wire: Self = crate::from_cbor(bytes)?;

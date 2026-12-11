@@ -52,21 +52,37 @@ pub(crate) fn admit(
     sampler: &str,
     quote: SamplerQuote,
 ) -> Result<AdmissionLease, MetropolisError> {
+    admit_work(ctx, sampler, quote.work)?;
+    let bytes = u64::try_from(quote.bytes).map_err(|_| {
+        MetropolisError::Resource(format!(
+            "the retained draws of {sampler} overflow the byte count"
+        ))
+    })?;
+    crate::metropolis::admit_draws(ctx, bytes)
+}
+
+/// Refuse a cancelled context, then `work` operations above the HMC work limit of `ctx`.
+///
+/// # Errors
+///
+/// [`MetropolisError::Cancelled`] when `ctx` is cancelled; [`MetropolisError::Resource`] when
+/// `work` exceeds the HMC work limit.
+pub(crate) fn admit_work(
+    ctx: &ExecutionContext,
+    sampler: &str,
+    work: u128,
+) -> Result<(), MetropolisError> {
     if ctx.cancellation.is_cancelled() {
         return Err(MetropolisError::Cancelled);
     }
     let limit = ctx.hmc_work_limit();
-    if quote.work > u128::from(limit) {
+    if work > u128::from(limit) {
         return Err(MetropolisError::Resource(format!(
-            "{sampler} needs {} operations, above the HMC work limit {limit}; next attempt: \
-             request fewer chains, iterations or parameters, or raise the HMC work limit",
-            quote.work
+            "{sampler} needs {work} operations, above the HMC work limit {limit}; next attempt: \
+             request fewer chains, iterations or parameters, or raise the HMC work limit"
         )));
     }
-    let bytes = u64::try_from(quote.bytes).map_err(|_| {
-        MetropolisError::Resource(format!("the retained draws of {sampler} overflow the byte count"))
-    })?;
-    crate::metropolis::admit_draws(ctx, bytes)
+    Ok(())
 }
 
 #[cfg(test)]

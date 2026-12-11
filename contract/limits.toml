@@ -47,17 +47,17 @@ scope_fixture = { path = "crates/antecedent-io/tests/nested_markov_artifact.rs",
 [[bound]]
 record = "structural.nested_markov_posterior"
 key = "max_iterations"
-implementation = [{ path = "crates/antecedent-estimate/src/nested_markov_binary.rs", constant = "MAX_ITERATIONS_CAP" }]
-guard = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ options\\.max_iterations\\ ==\\ 0\\ \\|\\|\\ options\\.max_iterations\\ >\\ MAX_ITERATIONS_CAP\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ options\\.max_iterations\\ ==\\ 0\\ \\|\\|\\ options\\.max_iterations\\ >\\ MAX_ITERATIONS_CAP\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
+implementation = [{ path = "crates/antecedent-estimate/src/nested_markov_binary.rs", constant = "SWEEP_OPERATIONS" }]
+guard = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ work\\ >\\ u128::from\\(limit\\)\\ \\{" }
+refusal = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ work\\ >\\ u128::from\\(limit\\)\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent-io/tests/nested_markov_artifact.rs", pattern = "\\bnested_fit_replay_refuses_stored_sizes_above_the_consumer_limits\\b" }
 
 [[bound]]
 record = "discovery.binary_nested_markov_pilot"
 key = "max_iterations"
-implementation = [{ path = "crates/antecedent-estimate/src/nested_markov_binary.rs", constant = "MAX_ITERATIONS_CAP" }]
-guard = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ options\\.max_iterations\\ ==\\ 0\\ \\|\\|\\ options\\.max_iterations\\ >\\ MAX_ITERATIONS_CAP\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ options\\.max_iterations\\ ==\\ 0\\ \\|\\|\\ options\\.max_iterations\\ >\\ MAX_ITERATIONS_CAP\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
+implementation = [{ path = "crates/antecedent-estimate/src/nested_markov_binary.rs", constant = "SWEEP_OPERATIONS" }]
+guard = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ work\\ >\\ u128::from\\(limit\\)\\ \\{" }
+refusal = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ work\\ >\\ u128::from\\(limit\\)\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent-io/tests/nested_markov_artifact.rs", pattern = "\\bnested_fit_replay_refuses_stored_sizes_above_the_consumer_limits\\b" }
 
 [[bound]]
@@ -634,9 +634,9 @@ scope_fixture = { path = "crates/antecedent-estimate/tests/nested_markov_uncerta
 [[bound]]
 record = "structural.nested_markov_fisher_interval"
 key = "max_iterations"
-implementation = [{ path = "crates/antecedent-estimate/src/nested_markov_binary.rs", constant = "MAX_ITERATIONS_CAP" }]
-guard = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ options\\.max_iterations\\ ==\\ 0\\ \\|\\|\\ options\\.max_iterations\\ >\\ MAX_ITERATIONS_CAP\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ options\\.max_iterations\\ ==\\ 0\\ \\|\\|\\ options\\.max_iterations\\ >\\ MAX_ITERATIONS_CAP\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
+implementation = [{ path = "crates/antecedent-estimate/src/nested_markov_binary.rs", constant = "SWEEP_OPERATIONS" }]
+guard = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ work\\ >\\ u128::from\\(limit\\)\\ \\{" }
+refusal = { path = "crates/antecedent-estimate/src/nested_markov_binary.rs", pattern = "if\\ work\\ >\\ u128::from\\(limit\\)\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent-estimate/tests/nested_markov_uncertainty.rs", pattern = "\\bnested_fisher_refuses_pseudocounts_sparse_cells_invalid_scope_and_cancellation\\b" }
 
 [[bound]]

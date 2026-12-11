@@ -57,6 +57,21 @@ pub enum MetropolisError {
     Resource(String),
 }
 
+impl MetropolisError {
+    /// The text a route reports for a [`Self::Resource`] refusal under its own `detail`: the
+    /// refusal's message led by the `execution_resource_limit` reason code and `detail`, the
+    /// shape every reason-coded refusal message takes, so the route's error reaches the caller
+    /// with that code and detail.
+    #[must_use]
+    pub fn coded_resource_text(detail: &str, message: &str) -> String {
+        format!(
+            "{}{}: {detail}: {message}",
+            antecedent_core::reason_code::PREFIX,
+            antecedent_core::reason_code!("execution_resource_limit")
+        )
+    }
+}
+
 impl From<antecedent_core::execution::MapExecutionError<MetropolisError>> for MetropolisError {
     fn from(error: antecedent_core::execution::MapExecutionError<MetropolisError>) -> Self {
         match error {
