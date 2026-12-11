@@ -47873,13 +47873,11 @@ measurement_digest = "c4237485e52d2ed3d78c7defe3addd181c22b36a3a47807dffc058ad93
 [[attestation]]
 record_id = "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_unweighted_survival_band_coverage.v2_validation_not_applicable"
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
-sha = "19a3525c820474df25527aaa34f04531b4d8cddd"
+sha = "8f8bfd595836db83cba2a1b4cf90d9892d38476b"
 fingerprint = "6f1f3e22ab526163758636fa3ea3876e46a1948b9ae649ec9794c9d9ace4f40e"
 k = 320
 bound = 0.009375
-result = "pass"
-dependency_manifest = "pass:probe:cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_unweighted_survival_band_coverage.v2_validation_not_applicable"
-measurement_digest = "eacc72a0e6c234e996811fdf5b6dd909f40f4907d5daece3f57a15af7f62ce42"
+result = "mismatch"
 
 [[attestation]]
 record_id = "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.jointly_conditional_entry_and_censoring_survival_band_coverage.v2_validation_not_applicable"
