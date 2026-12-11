@@ -157,6 +157,9 @@ fn inspection_json(handle: &DiscretizedCompositionHandle) -> Json {
     json!({
         "inference": BRIDGE_INFERENCE,
         "calibration": BRIDGE_CALIBRATION,
+        "measurement": crate::measurement_api::measurement_value(
+            &antecedent::analysis::discretized_composition::discretized_scm_measurement()
+        ),
         "error_scope": BRIDGE_ERROR_SCOPE,
         "method": bridge.method().as_str(),
         "variables": variables,

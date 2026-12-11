@@ -73,8 +73,14 @@ pub const VECTOR_TREATMENT_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const VECTOR_TREATMENT_ARTIFACT_FEATURE: &str = "vector_treatment_v1";
 /// The calibration state of the vector-treatment unit: coverage, Type I error and power.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn vector_treatment_calibration() -> &'static str {
+    fit_calibration()
+}
+
+/// The calibration state the report records, without the deprecated public accessor.
+fn fit_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("design_based.vector_treatment_fit")
 }
 /// The default ceiling on the bytes of an artifact read without an execution context
@@ -1037,7 +1043,7 @@ impl VectorTreatmentArtifact {
             feature: self.meta.feature.clone(),
             null: self.meta.null.clone(),
             inference_claim: self.meta.inference_claim.clone(),
-            calibration: vector_treatment_calibration().to_owned(),
+            calibration: fit_calibration().to_owned(),
             covariance_kind: self.meta.covariance.clone(),
             replay: self.meta.replay.clone(),
             row_snapshot: self.meta.row_snapshot.clone(),

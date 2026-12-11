@@ -8,8 +8,8 @@ use super::{
     DesignRankingReadLimits, EvsiCandidateWire, EvsiRankRow, LawWire, ObservationOverlap,
     PriorWire, ProviderObjectIdentity, RankingError, RankingRecord, Result, ScientificQuantity,
     SearchReceipt, SignalLimits, SignalReceipt, SignalRequest, SignalTrustLabel, SignalUpdateMode,
-    UtilityWire, baseline, close, declared_overlap, design_ranking_calibration, evsi_bound_ok,
-    is_blank, is_native, parse_method, parse_mode, parse_trust, rank_basis, rank_rows, recompute,
+    UtilityWire, baseline, close, declared_overlap, evsi_bound_ok, is_blank, is_native,
+    parse_method, parse_mode, parse_trust, rank_basis, rank_rows, ranking_calibration, recompute,
     rectangular,
 };
 
@@ -770,7 +770,7 @@ pub fn consume_wire_with_work_limit(
         ranking,
         identity: digest,
         candidates: consumed,
-        calibration: design_ranking_calibration(),
+        calibration: ranking_calibration(),
         provenance_chain,
     })
 }

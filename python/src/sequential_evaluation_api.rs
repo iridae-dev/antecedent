@@ -562,7 +562,12 @@ fn sequential_off_policy(
             "max_weight": e.max_weight,
             "trajectories": e.trajectories,
             "uncalibrated_standard_error": e.uncalibrated_standard_error,
-            "interval": e.interval.as_ref().map(|i| interval_json(i.level, i.lower, i.upper, &i.calibration)),
+            "measurement": crate::measurement_api::measurement_value(&e.measurement()),
+            "interval": e.interval.as_ref().map(|i| {
+                let mut interval = interval_json(i.level, i.lower, i.upper, &i.calibration);
+                interval["measurement"] = crate::measurement_api::measurement_value(&e.measurement());
+                interval
+            }),
             "policy_version": e.policy_version,
             "policy_identity": e.policy_identity,
             "behaviour_version": e.behaviour_version,

@@ -89,8 +89,14 @@ pub const DESIGN_RANKING_ARTIFACT_VERSION: u32 = 1;
 /// Artifact kind.
 pub const DESIGN_RANKING_ARTIFACT_KIND: &str = "design_ranking_v1";
 /// The calibration state of the design-ranking artifact unit: Monte Carlo error coverage and rank guarantees.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn design_ranking_calibration() -> &'static str {
+    ranking_calibration()
+}
+
+/// The calibration state the consumed ranking records, without the deprecated public accessor.
+fn ranking_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("planning.design_ranking_evaluation")
 }
 /// Identity of the reported ranking within

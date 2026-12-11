@@ -244,6 +244,31 @@ outcome.measurement.reason                           # why nothing is measured, 
 
 `result.calibration` and `RepeatedMeasuresPosterior.calibration` and `JointDistributionArtifact.calibration` warn and point to `measurement`. The `calibration` fields of the family results that carry a `measurement` warn the same way when user code reads them (`ComposedInterval`, `JointResponseLaw`, `EffectConstancyResult`, `TrialConfidenceSet`, `SplitReceipt.whole_method_calibration`, `AnalysisBinding.whole_method_calibration`, and the candidate and learner results of the transport routes, which now also have `measurement`); the stored value, construction, `repr`, `==`, `to_dict()`, `dataclasses.asdict`, pickling and `match` patterns are unchanged and do not warn. The `calibration` of `TemporalDesignEstimate`, `AssociationEstimate` and `AssociationPrediction` points to the `measurement` of the result that carries them. The same holds for `QuasiRolloutEstimate`, `IvBoundsEstimate`, `PeriodHistoryMatchEstimate.calibration_measured` and `SequentialContrastEstimate.calibration_measured`. `ConsumedRanking`, `StudyRanking`, `PlanningResult`, `IntegratedScheduleDecision`, `TargetRefutation` and the predictive-assessment `Diagnostics`, `DistributionDrift`, `ScoreDifference` and `ScoreInterval` (including `calibration_sha`) have their own `measurement`, and their `calibration` warns toward it. `MatchedCaseControlResult.interval_calibration`, `MeasuredCrossWorldInterval`, `DiscretizedContrast`, `CrossFittedPolicyValueCandidate`, `PremiseAssessment`, `BridgeTransportDecision`, `CyclicDecisionResult`, `TransportDecisionResult`, `TemporalPathResult`, `SamplingAssumptionUnion`, `BridgedDistribution` and `RefusalReport` carry a `measurement` that names the unit their route runs under (none for a result replayed from an artifact), and their `calibration` warns toward it. `RepeatedMeasuresReport` and `RepeatedMeasuresPosterior` answer the unit of the repeated-measures procedure. A `calibration` a caller declares (a node's declared guarantee, an interface contract label) is an input, not a status, and is not deprecated. `result.inspect().calibration` also warns when user code reads it and names `result.measurement`; rendering the inspection and `to_dict()` are unchanged and do not warn. In Rust, call `StudyResult::citations()` and `StudyResult::measurement()`; each family result that had a `calibration()` has a `measurement()`.
 
+## Read a family result's evidence through `measurement`
+
+The result families below carry a `measurement` that names the unit their route runs under and reports what the measurement records say about it. Their `calibration` members keep returning what they did and warn toward `measurement` until 4.0; the stored value, construction, `repr`, `==`, `to_dict()`, `dataclasses.asdict` and pickling are unchanged and do not warn.
+
+- `CategoricalEffects.calibration`, `CategoricalPosterior.calibration` and `MonotonicityTest.calibration`.
+- `PosteriorResult.calibration`, `HierarchicalPosterior.calibration`, `StoppingResult.calibration`, `StudyRank.calibration` and `ConsumedChoiceResult.calibration` of choice inference; `OperatingCharacteristics` and a study ranking carry `measurement`.
+- `MediationEffects.calibration` and `MediationInterval.calibration`.
+- `BridgedClaimInterval.calibration`, `PropagatedUncertainty.calibration`, `TrialBridgeConfidenceInterval.calibration_status` and `BridgeIntervalDecision.decision_calibration`.
+- `DesignRankingResult.calibration`, for each route that produces one.
+- `PreparedDiscretizedComposition.calibration`.
+- `SplitEffectInterval.calibration`.
+- `OffPolicyInterval.calibration`.
+- `PooledDifferentialCorrection.calibration`.
+- `LatentClassEffects.calibration`.
+- `MultiLevelEffect.calibration`.
+- `ObservationalSurvivalEffect.calibration`.
+- `JointEffects.calibration` of vector treatment.
+- `ChoiceEstimate.interval_calibration`.
+
+In Rust, `CategoricalTreatment::measurement()`, `ChoiceInferenceOutcome::measurement()`, `NonlinearMediation::measurement()`, `BridgedClaimInterval::measurement()`, `TrialBridgeConfidenceInterval::measurement()`, `BridgeIntervalDecision::measurement()`, `DesignRankingEvaluation::measurement()`, `PreparedDiscretizedComposition::measurement()`, `SplitAnalysisEffect::measurement()`, `OffPolicyEstimate::measurement()`, `PooledDifferentialRun::measurement()`, `LatentClassEffects::measurement()`, `MultiLevelTreatment::measurement()`, `ObservationalSurvivalEffect::measurement()` and `VectorTreatment::measurement()` replace the status reads. `categorical_treatment_calibration()`, `design_ranking_calibration()`, `vector_treatment_calibration()`, `decision_calibration()` and the mediation artifact's `current_interval_calibration()` are deprecated. Public fields such as `SplitEffectInterval::calibration` keep their value and are read through `measurement()` on the owning result.
+
+```python
+result.measurement.unit
+```
+
 ## Evaluate a treatment regime through a `LongitudinalRegime`
 
 `regimes.evaluate_regime_value`, `regimes.evaluate_sequential_gformula` and `regimes.evaluate_sequential_doubly_robust` warn. Their replacement is a `LongitudinalRegime` query run through `analyze`. The result's `longitudinal_regime` carries the same value, probability minima, `subject_count`, `fold_ownership` and `crossfit_status` as the deprecated result. `fold_ownership` is `None` when the query declared no `fold_ids`.

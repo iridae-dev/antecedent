@@ -62,7 +62,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, cast
 
@@ -75,12 +75,14 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._checkpoint import Checkpoint
+from ._deprecation import fields_deprecated
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError, StructuredRefusal
 from .evidence_generation import check_evidence_generation
 from .execution import Execution, resolve_execution
+from .measurement import Measurement, measurement_of
 from .measurement_models import MeasurementModel
 
 if TYPE_CHECKING:
@@ -696,6 +698,7 @@ class PolicyEvaluation:
         )
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class OffPolicyInterval:
     """A Wald interval of an off-policy estimate with its calibration slot.
@@ -708,6 +711,13 @@ class OffPolicyInterval:
     lower: float
     upper: float
     calibration: dict[str, Any]
+    #: The measurement of the unit the estimate ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the sequential policy evaluation unit say about it."""
+        return measurement_of(self._measurement)
 
 
 @dataclass(frozen=True, slots=True)
@@ -731,6 +741,13 @@ class OffPolicyEstimate:
     reused_recorded_log: bool
     ledger_state: str
     inference: str
+    #: The measurement of the unit the estimate ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the sequential policy evaluation unit say about it."""
+        return measurement_of(self._measurement)
 
 
 @dataclass(frozen=True, slots=True)
@@ -921,9 +938,12 @@ def evaluate_off_policy(
         )
     )
     interval = wire.pop("interval")
-    return OffPolicyEstimate(
-        interval=None if interval is None else OffPolicyInterval(**interval), **wire
-    )
+    measurement = wire.pop("measurement", None)
+    if interval is not None:
+        interval = {**interval}
+        interval_measurement = interval.pop("measurement", None)
+        interval = OffPolicyInterval(**interval, _measurement=interval_measurement)
+    return OffPolicyEstimate(interval=interval, _measurement=measurement, **wire)
 
 
 def rollout(

@@ -111,6 +111,17 @@ pub struct BridgedClaimInterval {
     pub calibration: CalibrationSlotWire,
 }
 
+impl BridgedClaimInterval {
+    /// What the measurement records say about the products of the bridged-interval unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            "propagation_chain.scientific_bridge_interval",
+        )
+    }
+}
+
 /// An interval built from the bridged claim with the calibration basis a coverage record
 /// would have to match. Unsupported: `coverage_record` is empty, and the value is not a
 /// published claim; [`bridged_claim_interval`] is the only route that publishes.

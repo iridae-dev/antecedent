@@ -33,6 +33,19 @@ struct Declaration {
     posterior: Option<CategoricalPosteriorDeclaration>,
 }
 
+/// The report as JSON with the unit's measurement beside it; the artifact bytes are untouched.
+fn report_with_measurement(done: &CategoricalTreatment) -> PyResult<String> {
+    let mut report =
+        serde_json::to_value(done.report()).map_err(|e| crate::serialization_err(e.to_string()))?;
+    if let Some(map) = report.as_object_mut() {
+        map.insert(
+            "measurement".to_owned(),
+            crate::measurement_api::measurement_value(&done.measurement()),
+        );
+    }
+    serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
+}
+
 fn refusal_json(error: &CategoricalTreatmentArtifactError, stage: &'static str) -> Option<String> {
     let offending = match error {
         CategoricalTreatmentArtifactError::IdentityMismatch { field } => Some(*field),
@@ -117,8 +130,7 @@ fn evaluate_categorical_treatment(
             None => Ok(done),
         }) {
             Ok(done) => {
-                let report = serde_json::to_string(&done.report())
-                    .map_err(|e| crate::serialization_err(e.to_string()))?;
+                let report = report_with_measurement(&done)?;
                 // An export over its byte budget refuses on its own: the fit is complete and its
                 // report returns with the refusal in place of the artifact.
                 match done.export(&artifact_id) {
@@ -167,8 +179,7 @@ fn consume_categorical_treatment_artifact(
     detach_catch(py, move || {
         match CategoricalTreatment::consume_with(artifact, expected.as_ref(), &ctx) {
             Ok(done) => {
-                let report = serde_json::to_string(&done.report())
-                    .map_err(|e| crate::serialization_err(e.to_string()))?;
+                let report = report_with_measurement(&done)?;
                 Ok((Some(report), None))
             }
             Err(error) => match refusal_json(&error, "consume") {

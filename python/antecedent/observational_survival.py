@@ -45,14 +45,16 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import numpy as np
 
+from ._deprecation import fields_deprecated
 from ._native import evaluate_observational_survival as _evaluate
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, native_controls, resolve_execution
+from .measurement import Measurement, measurement_of
 
 __all__ = [
     "ArmSurvival",
@@ -89,6 +91,7 @@ class SurvivalContrast:
     se: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class ObservationalSurvivalEffect:
     """Survival effects of an observational treatment at a declared horizon."""
@@ -108,6 +111,13 @@ class ObservationalSurvivalEffect:
     survival_difference_scores: tuple[float, ...]
     rmst_difference_scores: tuple[float, ...]
     calibration: str
+    #: The measurement of the unit the effects ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the observational survival unit say about the effects."""
+        return measurement_of(self._measurement)
 
     def to_dict(self) -> dict[str, Any]:
         """A plain, JSON-serializable view."""
@@ -249,4 +259,5 @@ def survival_effect(
         survival_difference_scores=tuple(report["survival_difference_scores"]),
         rmst_difference_scores=tuple(report["rmst_difference_scores"]),
         calibration=report["calibration"],
+        _measurement=report.get("measurement"),
     )

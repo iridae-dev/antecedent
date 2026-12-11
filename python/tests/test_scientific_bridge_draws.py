@@ -952,7 +952,7 @@ def test_joint_posterior_bridge_reports_attained_mass_and_replays_the_threshold(
             0.75,
         )
         assert decision.interval_identity == interval.identity
-        assert decision.decision_calibration == "not_measured"
+        assert decision.measurement.unit == "capability:propagation_chain.bridge_interval_threshold"
         assert decision.interval_coverage_record is None
     decision_plan = plan.compile_threshold(TARGET, 0.0)
     result = require_success(decision_plan.execute())
@@ -1045,7 +1045,12 @@ def test_measured_trial_bridge_keeps_interval_and_decision_calibration_separate(
     assert interval.quantity == TARGET
     # Calibration annotates and never withholds the interval: a current record of this design
     # names itself, otherwise the interval is still returned with no record.
-    measured = interval.calibration_status == "calibrated"
+    measured = interval.reading == "sampling_confidence"
+    assert interval.measurement.unit == (
+        "capability:propagation_chain.trial_bridge_percentile_interval"
+    )
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert (interval.calibration_status == "calibrated") == measured
     assert bool(interval.coverage_record) == measured
     assert bool(interval.calibration_sha) == measured
     terminal = plan.compile_threshold(TARGET, interval.upper)
@@ -1057,7 +1062,8 @@ def test_measured_trial_bridge_keeps_interval_and_decision_calibration_separate(
     )
     assert decision.interval_coverage_record == interval.coverage_record
     assert decision.interval_calibration_sha == interval.calibration_sha
-    assert decision.decision_calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert decision.decision_calibration == "not_measured"
     bundle = (
         cb.Bundle.builder()
         .add_artifact(plan, node_id="interval")
@@ -1072,5 +1078,5 @@ def test_measured_trial_bridge_keeps_interval_and_decision_calibration_separate(
         declaration, study, replicates=399, level=0.8, seed=167
     )
     unmeasured = require_success(off_design.execute())
-    assert unmeasured.calibration_status != "calibrated"
+    assert unmeasured.reading == "sampling_nominal"
     assert not unmeasured.coverage_record and not unmeasured.calibration_sha

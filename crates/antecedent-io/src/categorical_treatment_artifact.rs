@@ -110,8 +110,14 @@ pub const CATEGORICAL_TREATMENT_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const CATEGORICAL_TREATMENT_ARTIFACT_FEATURE: &str = "categorical_treatment_v1";
 /// The calibration state of the categorical-treatment unit: Type I error, coverage and power.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn categorical_treatment_calibration() -> &'static str {
+    declared_calibration()
+}
+
+/// The calibration state the report records, without the deprecated public accessor.
+fn declared_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("design_based.categorical_treatment_declared")
 }
 /// The default ceiling on the bytes of an artifact read without an execution context
@@ -1398,7 +1404,7 @@ impl CategoricalTreatmentArtifact {
             null: self.meta.null.clone(),
             monotonicity_null: self.meta.monotonicity_null.clone(),
             inference_claim: self.meta.inference_claim.clone(),
-            calibration: categorical_treatment_calibration().to_owned(),
+            calibration: declared_calibration().to_owned(),
             replay: self.meta.replay.clone(),
             row_snapshot: self.meta.row_snapshot.clone(),
             data_digest: self.meta.data_digest.clone(),

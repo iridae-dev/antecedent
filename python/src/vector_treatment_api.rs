@@ -45,6 +45,19 @@ fn refusal_json(error: &VectorTreatmentArtifactError, stage: &'static str) -> Op
     Some(artifact_refusal_json(stage, error.refusal()?, offending))
 }
 
+/// The report as JSON with the unit's measurement beside it; the artifact bytes are untouched.
+fn report_with_measurement(done: &VectorTreatment) -> PyResult<String> {
+    let mut report =
+        serde_json::to_value(done.report()).map_err(|e| crate::serialization_err(e.to_string()))?;
+    if let Some(map) = report.as_object_mut() {
+        map.insert(
+            "measurement".to_owned(),
+            crate::measurement_api::measurement_value(&done.measurement()),
+        );
+    }
+    serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
+}
+
 /// A non-refusal failure: a bound is a value error, everything else is a serialization error.
 fn failure(error: &VectorTreatmentArtifactError) -> PyErr {
     match error {
@@ -113,8 +126,7 @@ fn evaluate_vector_treatment(
     let ctx = crate::execution_api::context(0);
     detach_catch(py, move || match VectorTreatment::evaluate_with(&request, &ctx) {
         Ok(done) => {
-            let report = serde_json::to_string(&done.report())
-                .map_err(|e| crate::serialization_err(e.to_string()))?;
+            let report = report_with_measurement(&done)?;
             // An export over its byte budget refuses on its own: the fit is complete and its
             // report returns with the refusal in place of the artifact.
             match done.export(&artifact_id) {
@@ -162,8 +174,7 @@ fn consume_vector_treatment_artifact(
     detach_catch(py, move || {
         match VectorTreatment::consume_with(artifact, expected.as_ref(), &ctx) {
             Ok(done) => {
-                let report = serde_json::to_string(&done.report())
-                    .map_err(|e| crate::serialization_err(e.to_string()))?;
+                let report = report_with_measurement(&done)?;
                 Ok((Some(report), None))
             }
             Err(error) => match refusal_json(&error, "consume") {

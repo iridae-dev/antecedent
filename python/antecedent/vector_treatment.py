@@ -63,12 +63,14 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._native import consume_vector_treatment_artifact as _consume
 from ._native import evaluate_vector_treatment as _evaluate
 from ._refusal import StructuredRefusal
 from ._validate import nonempty_name as _name
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
+from .measurement import Measurement, measurement_of
 
 __all__ = [
     "Coefficient",
@@ -236,6 +238,7 @@ class VectorTreatmentIdentity:
         return {name: getattr(self, name) for name in self.__slots__}
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True, eq=False)
 class JointEffects:
     """The joint fit: named coefficients, full covariance, contrasts and the portable artifact.
@@ -266,6 +269,13 @@ class JointEffects:
     #: ``None`` when the artifact would exceed its export byte budget; the fit above stands.
     artifact: bytes | None = field(repr=False)
     _export_refusal: str | None = field(default=None, repr=False)
+    #: The measurement of the unit the fit ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the vector-treatment fit unit say about its products."""
+        return measurement_of(self._measurement)
 
     @artifact_export
     def export(self) -> ExportedArtifact:
@@ -410,6 +420,7 @@ def _result(
         identity=VectorTreatmentIdentity(**report["identity"]),
         artifact=artifact,
         _export_refusal=export_refusal,
+        _measurement=report.get("measurement"),
     )
 
 

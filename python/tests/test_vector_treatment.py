@@ -16,6 +16,7 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import vector_treatment
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import (
     CausalSerializationError,
     CausalTypeError,
@@ -107,7 +108,9 @@ def test_vector_joint_wald_and_holm_match_closed_forms() -> None:
 
 def test_vector_calibration_is_not_measured_and_says_so() -> None:
     result = fit()
-    assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:design_based.vector_treatment_fit"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
     assert result.inference_claim == "asymptotic_wald_calibration_not_measured"
     assert any("calibration is not_measured" in c for c in result.caveats)
     assert any("no interval" in c for c in result.caveats)

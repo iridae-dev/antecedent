@@ -221,7 +221,9 @@ impl NativeCompiledPooledDifferentialTransport {
         let ctx = crate::execution_api::context_with_threads(seed, threads);
         let inner = Arc::clone(&self.inner);
         crate::detach_catch(py, move || {
-            let fit = inner.execute(&ctx).map_err(crate::py_err)?.correction;
+            let run = inner.execute(&ctx).map_err(crate::py_err)?;
+            let measurement = crate::measurement_api::measurement_json(&run.measurement());
+            let fit = run.correction;
             Ok(PooledDifferentialSection {
                 target_population: fit.target_population.clone(),
                 prevalence: fit.prevalence,
@@ -232,6 +234,7 @@ impl NativeCompiledPooledDifferentialTransport {
                 truncated_draws: fit.truncated_draws,
                 draws: fit.draws,
                 calibration: fit.calibration.to_owned(),
+                measurement,
             })
         })
     }

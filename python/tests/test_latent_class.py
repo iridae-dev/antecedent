@@ -21,6 +21,7 @@ import antecedent
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalSerializationError, CausalTypeError, CausalUnsupportedError
 from antecedent.latent_class import (
     LatentClassRefusal,
@@ -204,7 +205,9 @@ def test_latent_bootstrap_is_seeded_label_aligned_and_not_measured() -> None:
     other = fit(seed=8, bootstrap_replicates=60)
     assert other.classes[0].effect_se != first.classes[0].effect_se
     assert other.classes[0].effect == pytest.approx(first.classes[0].effect, abs=1e-9)
-    assert first.calibration == "not_measured"
+    assert first.measurement.unit == "capability:design_based.latent_class_effects"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert first.calibration == "not_measured"
     assert first.inference_claim == "point_with_bootstrap_se"
     assert "not_measured" in first.caveat
     status = {p.name: p.status for p in first.premises}

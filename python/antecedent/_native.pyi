@@ -3230,6 +3230,7 @@ class DesignRanking:
     early_stopped: bool
     ranked: list[RankedDesign]
     violations: list[DesignConstraintViolation]
+    measurement: str
 
 class DecisionEvaluation:
     """Expected utility, expected regret against perfect information and the Bayes action of a decision."""
@@ -10351,6 +10352,7 @@ class PooledDifferentialSection:
     truncated_draws: int
     draws: list[float]
     calibration: str
+    measurement: str
 
 def measurement_pooled_differential_transport(
     sources: list[tuple[str, int, int, int, int]],

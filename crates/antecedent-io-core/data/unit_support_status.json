@@ -2763,7 +2763,7 @@
       "id": "design_based.supplied_mediation_sensitivity",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: design_based.supplied_mediation_sensitivity: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -2771,7 +2771,7 @@
       "id": "design_based.supplied_omitted_variable_bias",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: design_based.supplied_omitted_variable_bias: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -2779,7 +2779,7 @@
       "id": "design_based.supplied_posterior_predictive_target",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: design_based.supplied_posterior_predictive_target: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -2787,7 +2787,7 @@
       "id": "design_based.supplied_prior_sensitivity_target",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: design_based.supplied_prior_sensitivity_target: current verification execution link owed"
       ],
       "candidate": true
     },

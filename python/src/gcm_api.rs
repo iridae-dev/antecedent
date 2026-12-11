@@ -478,6 +478,9 @@ pub struct DesignRanking {
     pub ranked: Vec<RankedDesign>,
     #[pyo3(get)]
     pub violations: Vec<DesignConstraintViolation>,
+    /// The measurement of the unit that produced the ranking, as JSON.
+    #[pyo3(get)]
+    pub measurement: String,
 }
 
 #[pymethods]

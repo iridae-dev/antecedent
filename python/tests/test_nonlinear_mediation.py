@@ -27,6 +27,7 @@ import antecedent
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalSerializationError, CausalTypeError, CausalUnsupportedError
 from antecedent.nonlinear_mediation import (
     MediationEstimand,
@@ -251,7 +252,9 @@ def test_mediation_bootstrap_is_seeded_not_measured_and_has_no_interval() -> Non
     assert a.bootstrap.seed == 7
     assert a.bootstrap.replicate_ids == tuple(range(30))
     assert a.bootstrap.replicates_succeeded + len(a.bootstrap.failed_replicate_ids) == 30
-    assert a.calibration == "resolved_from_basis"
+    assert a.measurement.unit == "capability:structural.nonlinear_mediation_estimate"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert a.calibration == "resolved_from_basis"
     assert a.interval_status == "percentile_bootstrap_interval"
     assert a.bootstrap.interval_status == "percentile_bootstrap_interval"
     for interval in a.intervals:

@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 from antecedent import Execution, observational_survival
 from antecedent import _reason_details as reason_details
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalError
 
 HORIZON = 2.0
@@ -73,7 +74,9 @@ def test_survival_and_rmst_differences_recover_the_closed_form_truth() -> None:
     assert abs(effect.control.rmst - r0) < 4 * effect.control.rmst_se
     assert effect.horizon == HORIZON
     assert effect.censoring == "at_random_given_covariates"
-    assert effect.calibration == "not_measured"
+    assert effect.measurement.unit == "capability:design_based.observational_survival_effect"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert effect.calibration == "not_measured"
     assert any("coarsening at random" in text for text in effect.assumptions)
     assert effect.n_obs == 5000 and len(effect.row_index) == 5000
     assert (

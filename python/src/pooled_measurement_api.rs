@@ -36,6 +36,8 @@ pub struct PooledDifferentialSection {
     pub truncated_draws: usize,
     pub draws: Vec<f64>,
     pub calibration: String,
+    /// The measurement of the unit that publishes the correction, as JSON.
+    pub measurement: String,
 }
 
 const fn rate(value: &PooledRate) -> (f64, f64, f64, f64, f64) {
@@ -111,6 +113,9 @@ fn measurement_pooled_differential_transport(
             truncated_draws: fit.truncated_draws,
             draws: fit.draws,
             calibration: fit.calibration.to_owned(),
+            measurement: crate::measurement_api::measurement_json(
+                &antecedent::analysis::compiled_measurement_transport::pooled_differential_measurement(),
+            ),
         })
     })
 }

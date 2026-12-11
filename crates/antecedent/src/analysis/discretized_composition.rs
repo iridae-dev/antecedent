@@ -204,6 +204,16 @@ impl PreparedMechanismComposition {
     }
 }
 
+/// What the measurement records say about the products of the discretized linear-Gaussian SCM
+/// unit: the one a discretization is prepared under, refreshed under and replayed by.
+#[doc(hidden)]
+#[must_use = "the measurement is assembled on each call"]
+pub fn discretized_scm_measurement() -> crate::support::Measurement {
+    crate::support::capability_measurement(
+        crate::support::units_generated::STRUCTURAL_DISCRETIZED_LINEAR_GAUSSIAN_SCM,
+    )
+}
+
 impl PreparedDiscretizedComposition {
     /// The facade value [`PreparedMechanismComposition::discretize`] returns, assembled from a
     /// bridge `DiscretizedLinearGaussian::new` produced and the source plan identity that
@@ -216,6 +226,13 @@ impl PreparedDiscretizedComposition {
         source_plan_identity_version: u64,
     ) -> Self {
         Self { plan, bridge, source_plan_identity, source_plan_identity_version }
+    }
+
+    /// What the measurement records say about the products of the discretized linear-Gaussian
+    /// SCM unit this composition is prepared and refreshed under.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        discretized_scm_measurement()
     }
 
     /// The declared plan.

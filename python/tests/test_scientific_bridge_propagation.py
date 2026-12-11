@@ -23,6 +23,7 @@ from dataclasses import replace
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import scientific_bridge as sb
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.joint_distribution import ScientificQuantity
 from antecedent.outcomes import require_success
 from antecedent.scientific_bridge import ScientificBridgeRefusal
@@ -120,7 +121,9 @@ def test_an_affine_map_carries_the_hand_delta_variance_beside_the_plug_in_value(
     assert propagation.mean == pytest.approx(claim.value)
     assert claim.propagated_mean == pytest.approx(claim.value)
     assert propagation.reading == "uncalibrated_spread"
-    assert propagation.calibration == "not_measured"
+    assert propagation.measurement.unit == "capability:propagation_chain.scientific_bridge_claim"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert propagation.calibration == "not_measured"
     assert propagation.standard_deviation == pytest.approx(math.sqrt(propagation.variance))
     assert propagation.dependence["kind"] == "independent"
     components = {c["target"]: c["omitted"] for c in claim.components}

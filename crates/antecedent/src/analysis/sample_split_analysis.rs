@@ -557,6 +557,25 @@ impl SplitAnalysisEffect {
     pub const fn interval(&self) -> SplitEffectInterval {
         self.interval
     }
+
+    /// What the measurement records say about the products of the unit the effect ran under:
+    /// the one of the sandwich that produced its standard error.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        use crate::support::units_generated as unit;
+        match self.se_kind {
+            AnalyticSeKind::Hc3 => {
+                crate::support::capability_measurement(unit::DESIGN_BASED_SAMPLE_SPLIT_EFFECT_HC3)
+            }
+            AnalyticSeKind::Hc1 => {
+                crate::support::capability_measurement(unit::DESIGN_BASED_SAMPLE_SPLIT_EFFECT_HC1)
+            }
+            AnalyticSeKind::Cluster => crate::support::capability_measurement(
+                unit::DESIGN_BASED_SAMPLE_SPLIT_EFFECT_CLUSTER,
+            ),
+            _ => crate::support::Measurement::without_unit(),
+        }
+    }
 }
 
 /// The Student interval of an estimated effect at `level`.

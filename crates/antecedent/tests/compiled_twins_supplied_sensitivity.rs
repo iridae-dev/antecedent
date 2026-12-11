@@ -30,12 +30,20 @@
 )]
 
 use antecedent::analysis::supplied_sensitivity_programs::{
-    MatchedDesign, MatchedSensitivityOutcome, SuppliedEValueOutcome, SuppliedEstimate,
-    compile_matched_design_sensitivity, compile_supplied_estimate_evalue,
+    MatchedDesign, MatchedSensitivityOutcome, OvbBenchmark, SuppliedEValueOutcome,
+    SuppliedEstimate, SuppliedMediation, SuppliedMediationOutcome, SuppliedOvb, SuppliedOvbOutcome,
+    SuppliedPosteriorPredictive, SuppliedPriorSensitivity, compile_matched_design_sensitivity,
+    compile_supplied_estimate_evalue, compile_supplied_mediation_sensitivity,
+    compile_supplied_omitted_variable_bias, compile_supplied_posterior_predictive_target,
+    compile_supplied_prior_sensitivity_target,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_validate::target_native::{RefutationTarget, TargetFamily, TargetQuadrant};
-use antecedent_validate::{EffectInterval, EffectScale, MatchedSet, MatchedSetScore};
+use antecedent_validate::{
+    EffectInterval, EffectScale, LinearAdjustmentSummary, MatchedSet, MatchedSetScore,
+    MediationComponent, MediationComponents, MediationPath, MediationPaths,
+    MediationSensitivitySummary,
+};
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(0x5355_5050)
@@ -299,4 +307,400 @@ fn posterior_evalues_read_the_median_and_the_counted_retention() {
         assert!(close(probability, kept as f64 / 2001.0, 1e-15), "strength {strength}");
     }
     assert!(close(summary.retention[0].1, 1800.0 / 2001.0, 1e-15));
+}
+
+// ------------------------------------------------------------------ supplied summaries
+
+fn lin(estimate: f64, standard_error: f64, dof: f64) -> LinearAdjustmentSummary {
+    LinearAdjustmentSummary::new(estimate, standard_error, dof).unwrap()
+}
+
+/// The robustness value of Cinelli and Hazlett: with `f = t / sqrt(dof)`, the equal partial R2 of
+/// a confounder that explains the whole estimate away is `(sqrt(f^4 + 4 f^2) - f^2) / 2`; the
+/// formula is even in `f`.
+fn robustness_value(summary: &LinearAdjustmentSummary) -> f64 {
+    let f = summary.estimate / summary.standard_error / summary.dof.sqrt();
+    0.5 * ((f.powi(4) + 4.0 * f * f).sqrt() - f * f)
+}
+
+/// The worst-case bias `se sqrt(dof) sqrt(R2yz R2dz / (1 - R2dz))` of a confounder.
+fn worst_bias(summary: &LinearAdjustmentSummary, r2dz: f64, r2yz: f64) -> f64 {
+    summary.standard_error * summary.dof.sqrt() * (r2yz * r2dz / (1.0 - r2dz)).sqrt()
+}
+
+#[test]
+fn supplied_summaries_reproduce_the_published_robustness_values_and_the_benchmark_closed_form() {
+    antecedent::evidence_unit!("capability", "design_based.supplied_omitted_variable_bias");
+    // Cinelli and Hazlett (2020) Darfur summary statistics.
+    let given = lin(0.097_315_82, 0.023_256_54, 783.0);
+    let benchmarks = vec![
+        OvbBenchmark { covariate: "age".into(), r2_treatment: 0.05, r2_outcome: 0.1 },
+        OvbBenchmark { covariate: "income".into(), r2_treatment: 0.12, r2_outcome: 0.02 },
+    ];
+    let program = compile_supplied_omitted_variable_bias(
+        SuppliedOvb::Scalar {
+            target: scalar_target(),
+            summary: given,
+            q: 1.0,
+            alpha: 0.05,
+            r2yz_extreme: 1.0,
+            benchmarks: benchmarks.clone(),
+            kd: 2.0,
+            ky: None,
+        },
+        &ctx(),
+    )
+    .unwrap();
+    let SuppliedOvbOutcome::Scalar { benchmarks: adjusted, range, .. } =
+        program.execute(&ctx()).unwrap()
+    else {
+        panic!("a scalar outcome");
+    };
+    // The published robustness values, and the closed form behind the first.
+    assert!((range.break_even.unwrap() - 0.1388).abs() < 5e-5);
+    assert!((range.break_even_significance.unwrap() - 0.0763).abs() < 5e-5);
+    assert!(close(range.break_even.unwrap(), robustness_value(&given), 1e-12));
+    // An extreme confounder explaining 5% of the residual treatment variance reverses the
+    // estimate; at 1% it does not. Every tested point is the estimate less the worst-case bias.
+    let at = |strength: f64| {
+        range.tested.iter().find(|p| (p.parameter - strength).abs() < 1e-12).unwrap().target
+    };
+    assert!(at(0.05) < 0.0);
+    assert!(at(0.01) > 0.0);
+    for point in range.tested.iter() {
+        let adjusted_estimate = given.estimate - worst_bias(&given, point.parameter, 1.0);
+        assert!(close(point.target, adjusted_estimate, 1e-9), "strength {}", point.parameter);
+    }
+    // Benchmarks: R2dz = kd r2d / (1 - r2d), and a confounder kd times as strong as the covariate
+    // in the treatment and ky = kd times in the outcome moves the estimate by its worst-case bias.
+    assert_eq!(adjusted.len(), benchmarks.len());
+    for (adjustment, benchmark) in adjusted.iter().zip(&benchmarks) {
+        let (kd, r2d) = (2.0, benchmark.r2_treatment);
+        assert_eq!(adjustment.covariate, benchmark.covariate);
+        assert!(close(adjustment.bound.r2dz, kd * r2d / (1.0 - r2d), 1e-12));
+        let r2zx = kd * r2d * r2d / ((1.0 - kd * r2d) * (1.0 - r2d));
+        let eta = (kd.sqrt() + r2zx.sqrt()) / (1.0 - r2zx).sqrt();
+        let r2yz = (eta * eta * benchmark.r2_outcome / (1.0 - benchmark.r2_outcome)).min(1.0);
+        assert!(close(adjustment.bound.r2yz, r2yz, 1e-12));
+        let bias = worst_bias(&given, adjustment.bound.r2dz, adjustment.bound.r2yz);
+        assert!(close(adjustment.adjusted_estimate, given.estimate - bias, 1e-12));
+    }
+}
+
+#[test]
+fn supplied_vectors_are_read_at_the_weakest_coordinate_by_the_closed_form_robustness_value() {
+    antecedent::evidence_unit!("capability", "design_based.supplied_omitted_variable_bias");
+    let vector = target(
+        TargetFamily::ConditionalEffect,
+        TargetQuadrant::STATIC_FREQUENTIST,
+        &["young", "old"],
+    );
+    let summaries = vec![lin(0.8, 0.2, 120.0), lin(-0.5, 0.15, 90.0)];
+    let program = compile_supplied_omitted_variable_bias(
+        SuppliedOvb::Vector {
+            target: vector,
+            summaries: summaries.clone(),
+            q: 1.0,
+            alpha: 0.05,
+            r2yz_extreme: 1.0,
+            model: None,
+        },
+        &ctx(),
+    )
+    .unwrap();
+    let SuppliedOvbOutcome::Vector { range, .. } = program.execute(&ctx()).unwrap() else {
+        panic!("a vector outcome");
+    };
+    let weakest = summaries.iter().map(robustness_value).fold(f64::INFINITY, f64::min);
+    assert!(close(range.break_even.unwrap(), weakest, 1e-12));
+    // Each tested point is the smallest share of an estimate left across the coordinates.
+    for point in range.tested.iter() {
+        let share = summaries
+            .iter()
+            .map(|s| 1.0 - worst_bias(s, point.parameter, 1.0) / s.estimate.abs())
+            .fold(f64::INFINITY, f64::min);
+        assert!(close(point.target, share, 1e-9), "strength {}", point.parameter);
+    }
+}
+
+// ------------------------------------------------------------------ supplied mediation
+
+/// The average causal mediation effect of Imai, Keele and Yamamoto (2010, Theorem 2).
+fn acme(beta: f64, sigma_total: f64, sigma_mediator: f64, rho_tilde: f64, rho: f64) -> f64 {
+    beta * sigma_total / sigma_mediator
+        * (rho_tilde - rho * ((1.0 - rho_tilde * rho_tilde) / (1.0 - rho * rho)).sqrt())
+}
+
+fn mediation_summary(beta: f64, rho: f64) -> MediationSensitivitySummary {
+    MediationSensitivitySummary {
+        beta_mediator: beta,
+        sigma_total: 1.2,
+        sigma_mediator: 0.9,
+        rho_tilde: rho,
+    }
+}
+
+#[test]
+fn supplied_mediation_components_follow_the_imai_keele_yamamoto_closed_form() {
+    antecedent::evidence_unit!("capability", "design_based.supplied_mediation_sensitivity");
+    let vector =
+        target(TargetFamily::Mediation, TargetQuadrant::STATIC_FREQUENTIST, &["near", "far"]);
+    // (beta, rho_tilde, total effect) per coordinate.
+    let rows = [(0.6, 0.1, 0.9), (0.4, -0.2, 0.7)];
+    let coordinates: Vec<MediationComponents> = rows
+        .iter()
+        .map(|&(beta, rho, total)| {
+            MediationComponents::new(mediation_summary(beta, rho), total).unwrap()
+        })
+        .collect();
+    let effect = |component: MediationComponent, (beta, rho_tilde, total): (f64, f64, f64), rho| {
+        let indirect = acme(beta, 1.2, 0.9, rho_tilde, rho);
+        match component {
+            MediationComponent::Indirect => indirect,
+            MediationComponent::Direct => total - indirect,
+        }
+    };
+    for component in [MediationComponent::Indirect, MediationComponent::Direct] {
+        let program = compile_supplied_mediation_sensitivity(
+            SuppliedMediation::Components {
+                target: vector.clone(),
+                coordinates: coordinates.clone(),
+                component,
+            },
+            &ctx(),
+        )
+        .unwrap();
+        let SuppliedMediationOutcome::Components { range, .. } = program.execute(&ctx()).unwrap()
+        else {
+            panic!("a components outcome");
+        };
+        // The tested value is the smallest share of the effect at rho = 0 left across coordinates.
+        for point in range.tested.iter() {
+            let share = rows
+                .iter()
+                .map(|&row| {
+                    let base = effect(component, row, 0.0);
+                    base.signum() * effect(component, row, point.parameter) / base.abs()
+                })
+                .fold(f64::INFINITY, f64::min);
+            assert!(close(point.target, share, 1e-12), "rho {}", point.parameter);
+        }
+        // The break-even is the correlation of smallest magnitude at which a coordinate's
+        // effect is zero: rho_tilde for the indirect effect; for the direct effect the rho at
+        // which the indirect effect equals the total effect.
+        let mut nearest = f64::INFINITY;
+        for &row in &rows {
+            let (beta, rho_tilde, total) = row;
+            let root = match component {
+                MediationComponent::Indirect => rho_tilde,
+                MediationComponent::Direct => {
+                    let scale = beta * 1.2 / 0.9;
+                    let w = (rho_tilde - total / scale) / (1.0 - rho_tilde * rho_tilde).sqrt();
+                    w / (1.0 + w * w).sqrt()
+                }
+            };
+            assert!(effect(component, row, root).abs() < 1e-12, "{component:?} at {root}");
+            if root.abs() < nearest.abs() {
+                nearest = root;
+            }
+        }
+        assert!(close(range.break_even.unwrap(), nearest, 1e-12), "{component:?}");
+    }
+}
+
+#[test]
+fn supplied_mediation_posteriors_of_constant_draws_are_the_closed_form() {
+    antecedent::evidence_unit!("capability", "design_based.supplied_mediation_sensitivity");
+    let posterior_target = RefutationTarget::new(
+        TargetFamily::Mediation,
+        TargetQuadrant::STATIC_BAYESIAN,
+        ["near", "far"],
+        [7_u8; 32],
+    )
+    .unwrap();
+    // Every draw of a coordinate is the same summary, so each posterior quantile is that
+    // summary's closed-form effect and the joint probability is zero or one.
+    let rows = [(0.6, 0.1), (0.4, 0.2)];
+    let constant = |value: f64| vec![value; 40];
+    let beta_mediator: Vec<Vec<f64>> = rows.iter().map(|r| constant(r.0)).collect();
+    let rho_tilde: Vec<Vec<f64>> = rows.iter().map(|r| constant(r.1)).collect();
+    let sigma_total = vec![constant(1.2); 2];
+    let sigma_mediator = vec![constant(0.9); 2];
+    let total_effect = vec![constant(0.9); 2];
+    let program = compile_supplied_mediation_sensitivity(
+        SuppliedMediation::Posterior {
+            target: posterior_target,
+            beta_mediator,
+            sigma_total,
+            sigma_mediator,
+            rho_tilde,
+            total_effect,
+            component: MediationComponent::Indirect,
+            level: 0.9,
+        },
+        &ctx(),
+    )
+    .unwrap();
+    let SuppliedMediationOutcome::Posterior { range } = program.execute(&ctx()).unwrap() else {
+        panic!("a posterior outcome");
+    };
+    for point in range.tested.iter() {
+        let shares: Vec<f64> = rows
+            .iter()
+            .map(|&(beta, rt)| {
+                acme(beta, 1.2, 0.9, rt, point.parameter) / acme(beta, 1.2, 0.9, rt, 0.0)
+            })
+            .collect();
+        let share = shares.iter().copied().fold(f64::INFINITY, f64::min);
+        assert!(close(point.target, share, 1e-9), "rho {}", point.parameter);
+        let kept = if shares.iter().all(|s| *s > 0.0) { 1.0 } else { 0.0 };
+        assert_eq!(point.test, Some(kept), "rho {}", point.parameter);
+    }
+    // The first coordinate's effect reaches zero at rho = rho_tilde = 0.1, the nearest.
+    assert!((range.break_even.unwrap() - 0.1).abs() < 1e-9);
+    assert!((range.break_even_significance.unwrap() - 0.1).abs() < 1e-9);
+}
+
+#[test]
+fn supplied_mediation_paths_break_even_at_the_closed_form_robustness_values() {
+    type PathPick = fn(&MediationPaths) -> LinearAdjustmentSummary;
+    fn treatment_mediator(p: &MediationPaths) -> LinearAdjustmentSummary {
+        p.treatment_mediator
+    }
+    fn mediator_outcome(p: &MediationPaths) -> LinearAdjustmentSummary {
+        p.mediator_outcome
+    }
+    fn treatment_outcome(p: &MediationPaths) -> LinearAdjustmentSummary {
+        p.treatment_outcome
+    }
+    let vector =
+        target(TargetFamily::Mediation, TargetQuadrant::STATIC_FREQUENTIST, &["near", "far"]);
+    let paths = vec![
+        MediationPaths {
+            treatment_mediator: lin(0.6, 0.12, 150.0),
+            mediator_outcome: lin(0.5, 0.1, 150.0),
+            treatment_outcome: lin(0.3, 0.11, 150.0),
+        },
+        MediationPaths {
+            treatment_mediator: lin(0.45, 0.1, 140.0),
+            mediator_outcome: lin(0.4, 0.09, 140.0),
+            treatment_outcome: lin(0.25, 0.1, 140.0),
+        },
+    ];
+    antecedent::evidence_unit!("capability", "design_based.supplied_mediation_sensitivity");
+    let run = |path: MediationPath| {
+        let program = compile_supplied_mediation_sensitivity(
+            SuppliedMediation::Paths {
+                target: vector.clone(),
+                coordinates: paths.clone(),
+                path,
+                q: 1.0,
+                alpha: 0.05,
+                r2yz_extreme: 1.0,
+            },
+            &ctx(),
+        )
+        .unwrap();
+        let SuppliedMediationOutcome::Paths { range, .. } = program.execute(&ctx()).unwrap() else {
+            panic!("a paths outcome");
+        };
+        range
+    };
+    let select: [(MediationPath, PathPick); 3] = [
+        (MediationPath::TreatmentMediator, treatment_mediator),
+        (MediationPath::MediatorOutcome, mediator_outcome),
+        (MediationPath::TreatmentOutcome, treatment_outcome),
+    ];
+    for (path, pick) in select {
+        let range = run(path);
+        let weakest =
+            paths.iter().map(|p| robustness_value(&pick(p))).fold(f64::INFINITY, f64::min);
+        assert!(close(range.break_even.unwrap(), weakest, 1e-12), "{path:?}");
+        for point in range.tested.iter() {
+            let share = paths
+                .iter()
+                .map(|p| {
+                    let s = pick(p);
+                    1.0 - worst_bias(&s, point.parameter, 1.0) / s.estimate
+                })
+                .fold(f64::INFINITY, f64::min);
+            assert!(close(point.target, share, 1e-9), "{path:?} strength {}", point.parameter);
+        }
+    }
+    // The product of the two paths of the indirect effect vanishes when either does, so at
+    // q = 1 the break-even is the smaller of their robustness values at the weakest coordinate.
+    let indirect = run(MediationPath::Indirect);
+    let weakest = paths
+        .iter()
+        .flat_map(|p| {
+            [robustness_value(&p.treatment_mediator), robustness_value(&p.mediator_outcome)]
+        })
+        .fold(f64::INFINITY, f64::min);
+    assert!((indirect.break_even.unwrap() - weakest).abs() < 1e-9);
+}
+
+// ------------------------------------------------------------------ supplied target checks
+
+#[test]
+fn a_supplied_prior_shift_is_the_hand_computed_standardised_mean_shift() {
+    antecedent::evidence_unit!("capability", "design_based.supplied_prior_sensitivity_target");
+    let target = target(TargetFamily::WorldValued, TargetQuadrant::STATIC_BAYESIAN, &["a"]);
+    // Baseline draws 0..4 have mean 2 and sample variance 10 / 4; the alternatives have means 3
+    // and 5, so the largest shift is 3 / sqrt(2.5) baseline standard deviations.
+    let baseline = vec![0.0, 1.0, 2.0, 3.0, 4.0];
+    let alternatives: Vec<(std::sync::Arc<str>, Vec<f64>)> = vec![
+        ("near".into(), vec![1.0, 2.0, 3.0, 4.0, 5.0]),
+        ("far".into(), vec![3.0, 4.0, 5.0, 6.0, 7.0]),
+    ];
+    let shift = 3.0 / 2.5_f64.sqrt();
+    for (tolerance, passes) in [(2.0, true), (1.0, false)] {
+        let program = compile_supplied_prior_sensitivity_target(
+            SuppliedPriorSensitivity::new(
+                target.clone(),
+                baseline.clone(),
+                alternatives.clone(),
+                tolerance,
+            ),
+            &ctx(),
+        )
+        .unwrap();
+        let report = program.execute(&ctx()).unwrap();
+        assert!(close(report.statistic.value, shift, 1e-8), "tolerance {tolerance}");
+        assert_eq!(report.passed, passes, "tolerance {tolerance}");
+        assert_eq!(report.replicates, 2);
+        assert!(close(report.original[0], 2.0, 1e-12));
+        assert!(close(report.refuted[0], 5.0, 1e-12));
+        assert_eq!(report.failure.as_deref().is_some_and(|text| text.contains("`far`")), !passes);
+    }
+}
+
+#[test]
+fn a_supplied_predictive_tail_is_the_empirical_fraction_with_inclusive_ties() {
+    antecedent::evidence_unit!("capability", "design_based.supplied_posterior_predictive_target");
+    let target = target(TargetFamily::WorldValued, TargetQuadrant::STATIC_BAYESIAN, &["a"]);
+    // Every draw is zero, so the residuals are the replicates: variance (1 + .25 + .25 + 1) / 3,
+    // the observed discrepancy 1 / variance = 1.2, and the replicates at -1 and 1 are as far as
+    // the observed one while those at -0.5 and 0.5 are not: a tail fraction of 2 / 4.
+    let draws = vec![0.0; 4];
+    let replicated = vec![-1.0, -0.5, 0.5, 1.0];
+    for (alpha, passes) in [(0.5, true), (0.51, false)] {
+        let program = compile_supplied_posterior_predictive_target(
+            SuppliedPosteriorPredictive::new(
+                target.clone(),
+                vec![1.0],
+                draws.clone(),
+                replicated.clone(),
+                alpha,
+            ),
+            &ctx(),
+        )
+        .unwrap();
+        let report = program.execute(&ctx()).unwrap();
+        assert_eq!(report.statistic.p_value, Some(0.5), "alpha {alpha}");
+        assert!(close(report.statistic.value, 1.2, 1e-8), "alpha {alpha}");
+        assert_eq!(report.passed, passes, "alpha {alpha}");
+        assert_eq!(report.replicates, 4);
+        assert!(close(report.original[0], 0.0, 1e-12));
+        assert!(close(report.refuted[0], 1.0, 1e-12));
+    }
 }

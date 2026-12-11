@@ -1,8 +1,10 @@
 """A family result's ``measurement`` names the evidence unit its route runs under.
 
 Each case builds the result the way its own tests do and asserts the unit id the measurement
-reports. A result a compiled route produced names that route's unit; a result replayed from an
-artifact, or an object decided outside any unit, names none.
+reports. A result a compiled route produced names that route's unit. A result replayed from an
+artifact names its unit when the artifact itself records which evaluation produced it (a design
+ranking, a choice ranking), as the calibration state those results carried before did; a replayed
+result without such a record, or an object decided outside any unit, names none.
 """
 
 from __future__ import annotations

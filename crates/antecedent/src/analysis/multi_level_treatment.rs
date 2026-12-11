@@ -266,6 +266,15 @@ pub fn multi_level_interval_basis(
 pub struct MultiLevelTreatment;
 
 impl MultiLevelTreatment {
+    /// What the measurement records say about the products of the generalized-propensity AIPW
+    /// unit the contrast is published under.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement() -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::DESIGN_BASED_GENERALIZED_PROPENSITY_AIPW,
+        )
+    }
+
     /// Estimate the declared contrast under the caller's `ctx`.
     ///
     /// This is a specialized checked path outside the central compiler. It checks the columns,

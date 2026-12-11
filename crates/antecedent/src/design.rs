@@ -430,6 +430,16 @@ fn repair_ranking_question(
     declaration.finish()
 }
 
+/// What the measurement records say about the products of the contract-bound design ranking
+/// unit, the unit [`rank_designs_bound`] publishes under.
+#[doc(hidden)]
+#[must_use = "the measurement is assembled on each call"]
+pub fn rank_designs_bound_measurement() -> crate::support::Measurement {
+    crate::support::capability_measurement(
+        crate::support::units_generated::PLANNING_CONTRACT_BOUND_DESIGN_RANKING,
+    )
+}
+
 /// Rank through a prepared contract after inspecting obligations.
 ///
 /// # Errors

@@ -57,6 +57,14 @@ fn evaluate_multi_level_treatment(
         let ctx =
             crate::transport_common::execution_context(request.spec.seed, memory_bytes, cancel);
         let report = MultiLevelTreatment::evaluate(&request, &ctx).map_err(py_err)?;
+        let mut report =
+            serde_json::to_value(&report).map_err(|e| crate::serialization_err(e.to_string()))?;
+        if let Some(map) = report.as_object_mut() {
+            map.insert(
+                "measurement".to_owned(),
+                crate::measurement_api::measurement_value(&MultiLevelTreatment::measurement()),
+            );
+        }
         serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
     })
 }

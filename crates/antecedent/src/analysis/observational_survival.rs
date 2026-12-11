@@ -172,6 +172,15 @@ fn effect_question(request: &ObservationalSurvivalRequest) -> [u8; 32] {
 }
 
 impl ObservationalSurvivalEffect {
+    /// What the measurement records say about the products of the observational survival effect
+    /// unit the effects are published under.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement() -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::DESIGN_BASED_OBSERVATIONAL_SURVIVAL_EFFECT,
+        )
+    }
+
     /// Estimate the declared survival effects under the caller's `ctx`.
     ///
     /// This is a specialized checked path outside the central compiler. It checks the

@@ -82,7 +82,7 @@ fn readout(result: BridgeImageResult) -> Result<Readout, NodeFailure> {
             let facts = BTreeMap::from([
                 ("interval_reading".into(), status["reading"].as_str().unwrap_or_default().into()),
                 ("decision".into(), status["verdict"].as_str().unwrap_or_default().into()),
-                ("decision_calibration".into(), v.decision_calibration().into()),
+                ("decision_calibration".into(), v.calibration_label().into()),
             ]);
             (
                 facts,

@@ -3,8 +3,12 @@
 
 import argparse
 import importlib
+import os
 import runpy
 from pathlib import Path
+
+# Examples call plt.show(); a checker must never open figure windows.
+os.environ["MPLBACKEND"] = "Agg"
 
 ROOT = Path(__file__).resolve().parents[1]
 # The example whose external half each optional dependency must execute.

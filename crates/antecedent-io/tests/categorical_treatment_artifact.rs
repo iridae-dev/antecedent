@@ -19,6 +19,7 @@ use antecedent_estimate::categorical_treatment::{
     fit_categorical_treatment,
 };
 use antecedent_estimate::vector_treatment::{NamedColumn, VectorCovariance};
+#[allow(deprecated, reason = "the deprecated accessor must agree with the report it names")]
 use antecedent_io::categorical_treatment_artifact::{
     CATEGORICAL_TREATMENT_ARTIFACT_VERSION, CategoricalSpecWire, CategoricalTreatmentArtifact,
     CategoricalTreatmentArtifactError, CategoricalTreatmentRequest, CovarianceKindWire,
@@ -219,6 +220,7 @@ fn categorical_artifact_monotonicity_result_and_null_are_stored_and_replayed() {
 }
 
 #[test]
+#[allow(deprecated, reason = "the deprecated accessor must agree with the report it names")]
 fn categorical_artifact_calibration_is_not_measured_and_says_so() {
     let report = export(&abc_request()).0.report();
     assert_eq!(report.calibration, categorical_treatment_calibration());

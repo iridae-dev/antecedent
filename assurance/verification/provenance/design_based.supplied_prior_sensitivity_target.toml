@@ -1,0 +1,30 @@
+feature_id = "design_based.supplied_prior_sensitivity_target"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# The prior sensitivity of a target vector whose posterior draws a caller supplies under a baseline
+# prior and under alternative priors, compiled as the SuppliedPriorSensitivityTarget program
+# (crates/antecedent/src/analysis/supplied_sensitivity_programs.rs) over
+# prior_sensitivity_target_check of crates/antecedent-validate/src/target_native/bayesian.rs.
+# The reported shift of an alternative is the Mahalanobis distance of its posterior mean from the
+# baseline posterior mean in the baseline posterior covariance, the largest over the alternatives
+# is compared with a tolerance the caller declares. The check is a finite comparison of supplied
+# numbers; the cited predictive-check literature does not define it, so papers = [] is an explicit
+# judgment.
+papers = []
+
+implementation_deviations = [
+ "The shift is the Mahalanobis distance of the posterior mean of an alternative prior from the baseline posterior mean in the sample covariance of the baseline draws (a small relative ridge only when the covariance is numerically singular); it is repository-defined, and it compares posterior means only, so a change of spread or shape between priors is not read.",
+ "The tolerance is a bound the caller declares, in baseline posterior standard deviations; the verdict is a comparison with it, not a hypothesis test, and no error level or calibration is attached.",
+ "The program reads only the supplied draws: how they were sampled, whether the chains converged, and whether the alternatives are the priors they are labelled as, is the caller's and is not checked.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs (the largest shift of two alternatives from a baseline whose mean and sample variance are computed by hand, the verdict at a tolerance above and below it, the alternative named in the failure and the original and refuted means)",
+ "crates/antecedent-validate/src/target_native/bayesian.rs unit tests",
+]

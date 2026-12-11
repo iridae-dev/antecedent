@@ -60,7 +60,9 @@ def test_the_compiled_route_returns_the_direct_correction_bit_for_bit(seed: int)
     replacement = compiled.execute(execution=execution)
     assert replacement == direct
     assert replacement.prevalence.hex() == direct.prevalence.hex()
-    assert replacement.calibration == "not_measured"
+    assert replacement.measurement.unit == "capability:structural.pooled_differential_transport"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert replacement.calibration == "not_measured"
 
 
 def test_the_compiled_route_recovers_the_planted_prevalence() -> None:

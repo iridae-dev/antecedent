@@ -59,10 +59,12 @@ use crate::support::DeferredPublications;
 use crate::support::unit::{SupportKey, UnitId, require_program};
 use crate::{CausalError, CompileCause, Study};
 
+#[allow(deprecated, reason = "re-exports the deprecated accessor at its earlier path")]
+pub use antecedent_design::design_ranking_artifact::design_ranking_calibration;
 pub use antecedent_design::design_ranking_artifact::{
     ConsumeExpectation, ConsumedCandidate, ConsumedDesignRanking, DESIGN_RANKING_ARTIFACT_KIND,
     DESIGN_RANKING_ARTIFACT_VERSION, DesignRankingArtifactError, DesignRankingArtifactWire,
-    EvsiCandidateWire, ReplayKind, consume_expecting, consume_wire, design_ranking_calibration,
+    EvsiCandidateWire, ReplayKind, consume_expecting, consume_wire,
 };
 /// Deprecated: admits the artifact without an identity its consumer retained.
 ///
@@ -1099,6 +1101,14 @@ impl DesignRankingEvaluation {
     #[must_use]
     pub fn artifact(&self) -> &DesignRankingArtifactWire {
         &self.wire
+    }
+
+    /// What the measurement records say about the products of the design-ranking evaluation unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PLANNING_DESIGN_RANKING_EVALUATION,
+        )
     }
 
     /// Identity of the lowered program the evaluation was bound to; `None` for an

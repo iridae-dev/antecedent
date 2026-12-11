@@ -202,7 +202,7 @@ fn rank_studies_bound(
             "unlock": ranked.unlock.iter().map(name_of).collect::<Vec<_>>(),
             "measurement": crate::measurement_api::measurement_value(&ranked.measurement()),
         });
-        Ok((ranking_view(&ranked.ranking), record.to_string()))
+        Ok((ranking_view(&ranked.ranking, &ranked.measurement()), record.to_string()))
     })?;
     Ok((ranked, record))
 }

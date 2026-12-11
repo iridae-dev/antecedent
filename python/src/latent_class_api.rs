@@ -49,6 +49,19 @@ fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> 
     })
 }
 
+/// The report as JSON with the unit's measurement beside it; the artifact bytes are untouched.
+fn report_with_measurement(done: &LatentClassEffects) -> PyResult<String> {
+    let mut report =
+        serde_json::to_value(done.report()).map_err(|e| crate::serialization_err(e.to_string()))?;
+    if let Some(map) = report.as_object_mut() {
+        map.insert(
+            "measurement".to_owned(),
+            crate::measurement_api::measurement_value(&done.measurement()),
+        );
+    }
+    serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
+}
+
 /// The dataset a digest-bound artifact is consumed against: outcome, treatment, covariate names
 /// and covariate columns.
 type LatentClassColumns<'py> =
@@ -88,8 +101,7 @@ fn evaluate_latent_class_effects(
     let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, cancel);
     detach_catch(py, move || match LatentClassEffects::fit_with(&request, &ctx) {
         Ok(done) => {
-            let report = serde_json::to_string(&done.report())
-                .map_err(|e| crate::serialization_err(e.to_string()))?;
+            let report = report_with_measurement(&done)?;
             // An export over its byte budget refuses on its own: the fit is complete and its
             // report returns with the refusal in place of the artifact.
             let exported = if digest_bound {
@@ -148,8 +160,7 @@ fn consume_latent_class_artifact(
     detach_catch(py, move || {
         match LatentClassEffects::consume_with(artifact, expected.as_ref(), data.as_ref(), &ctx) {
             Ok(done) => {
-                let report = serde_json::to_string(&done.report())
-                    .map_err(|e| crate::serialization_err(e.to_string()))?;
+                let report = report_with_measurement(&done)?;
                 Ok((Some(report), None))
             }
             Err(error) => match refusal_json(&error, "consume") {

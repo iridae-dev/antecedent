@@ -51,14 +51,16 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
+from ._deprecation import fields_deprecated
 from ._native import evaluate_multi_level_treatment as _evaluate
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, native_controls, resolve_execution
+from .measurement import Measurement, measurement_of
 
 if TYPE_CHECKING:
     from ._native import CalibrationStatus
@@ -99,6 +101,7 @@ class MultiLevelInterval:
     coverage_record: str
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class MultiLevelEffect:
     """An active-minus-control contrast with the population it speaks for."""
@@ -131,6 +134,13 @@ class MultiLevelEffect:
     #: ``"declared"``: the ``adjust`` columns are the caller's declaration and no graph
     #: was checked, so the contrast is not a graph-identified effect.
     adjustment_basis: str = "declared"
+    #: The measurement of the unit the contrast ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the generalized-propensity unit say about the contrast."""
+        return measurement_of(self._measurement)
 
     def to_dict(self) -> dict[str, Any]:
         """A plain, JSON-serializable view."""
@@ -250,4 +260,5 @@ def multi_level_effect(
         interval_status=report["interval_status"],
         interval_reason=report["interval_reason"],
         adjustment_basis=report["adjustment_basis"],
+        _measurement=report.get("measurement"),
     )

@@ -26,6 +26,7 @@ import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import measurement_models as mm
 from antecedent import scientific_bridge as sb
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError, CausalValueError
 from antecedent.joint_distribution import ScientificQuantity
 from antecedent.outcomes import require_success
@@ -880,7 +881,10 @@ def test_a_scoped_interval_needs_the_source_standard_error_and_a_measured_design
     )
     reported = require_success(claim.interval(0.95))
     assert reported.lower < reported.upper
-    assert reported.calibration["status"] != "calibrated"
+    assert not reported.coverage_record
+    assert reported.measurement.unit == "capability:propagation_chain.scientific_bridge_interval"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert reported.calibration["status"] != "calibrated"
     # Twenty validation trials, source standard error declared: published, bound to a record.
     trials = [
         (0.5 + 1.5 * i / 19.0, 0.1 + 0.9 * (0.5 + 1.5 * i / 19.0) + 0.1 * math.sin(i))

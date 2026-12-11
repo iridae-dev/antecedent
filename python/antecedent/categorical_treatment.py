@@ -75,6 +75,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._native import consume_categorical_treatment_artifact as _consume
 from ._native import evaluate_categorical_treatment as _evaluate
 from ._refusal import StructuredRefusal
@@ -82,6 +83,7 @@ from ._scientific import ScientificResult
 from ._validate import nonempty_name as _name
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, native_controls, resolve_execution
+from .measurement import Measurement, measurement_of
 
 if TYPE_CHECKING:
     from ._artifact_protocol import ExportedArtifact
@@ -254,6 +256,7 @@ class PosteriorMonotonicity:
     upper_bound: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class CategoricalPosterior:
     """The Bayesian counterpart of the fit under the declared prior.
@@ -276,6 +279,13 @@ class CategoricalPosterior:
     effects: tuple[PosteriorContrast, ...]
     pairs: tuple[PosteriorContrast, ...]
     monotonicity: PosteriorMonotonicity | None
+    #: The measurement of the unit the fit ran under, which the posterior section shares.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the categorical-treatment unit say about its products."""
+        return measurement_of(self._measurement)
 
     def effect(self, level: str) -> PosteriorContrast:
         """The posterior of ``level`` against the reference."""
@@ -313,6 +323,7 @@ class MonotonicityStep:
     z: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class MonotonicityTest:
     """The declared monotonicity test and its null.
@@ -330,6 +341,13 @@ class MonotonicityTest:
     p_value: float
     conservative: bool
     calibration: str
+    #: The measurement of the unit the fit ran under, which the test shares.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the categorical-treatment unit say about its products."""
+        return measurement_of(self._measurement)
 
 
 @dataclass(frozen=True, slots=True)
@@ -391,6 +409,7 @@ def _declared_rows(raw: Mapping[str, Any] | None) -> CategoricalDeclaredRows | N
     )
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True, eq=False)
 class CategoricalEffects(ScientificResult):
     """The categorical fit: level and pairwise contrasts, multiplicity, tests and the artifact.
@@ -399,7 +418,7 @@ class CategoricalEffects(ScientificResult):
     otherwise); ``counts`` the rows per level. ``coefficients`` are the dummy coefficients
     (``level:<name>``, non-reference levels) with the read-only ``covariance`` between them.
     ``family_size`` is the size of the Holm family (levels against the reference plus the
-    requested pairs). ``calibration`` is ``"not_measured"``.
+    requested pairs). :attr:`measurement` names the evidence unit; ``calibration`` is deprecated.
     """
 
     reference: str
@@ -429,6 +448,8 @@ class CategoricalEffects(ScientificResult):
     posterior: CategoricalPosterior | None = None
     #: What declared sampling weights, clusters or a serial lag did; ``None`` for plain rows.
     declared_rows: CategoricalDeclaredRows | None = None
+    #: The measurement of the unit the fit ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @artifact_export
     def export(self) -> ExportedArtifact[CategoricalEffects]:
@@ -582,7 +603,9 @@ def _contrast(raw: Mapping[str, Any]) -> PosteriorContrast:
     )
 
 
-def _posterior(raw: Mapping[str, Any] | None) -> CategoricalPosterior | None:
+def _posterior(
+    raw: Mapping[str, Any] | None, measurement: Any = None
+) -> CategoricalPosterior | None:
     if raw is None:
         return None
     declaration = raw["declaration"]
@@ -606,6 +629,7 @@ def _posterior(raw: Mapping[str, Any] | None) -> CategoricalPosterior | None:
             lower_bound=float(mono["lower_bound"]),
             upper_bound=float(mono["upper_bound"]),
         ),
+        _measurement=measurement,
     )
 
 
@@ -679,6 +703,7 @@ def _result(
             p_value=float(mono["p_value"]),
             conservative=bool(mono["conservative"]),
             calibration=mono["calibration"],
+            _measurement=report.get("measurement"),
         ),
         covariance_kind=result["covariance_kind"],
         min_level_rows=int(spec["min_level_rows"]),
@@ -691,8 +716,9 @@ def _result(
         identity=CategoricalTreatmentIdentity(**report["identity"]),
         _artifact_bytes=artifact,
         _export_refusal=export_refusal,
-        posterior=_posterior(report.get("posterior")),
+        posterior=_posterior(report.get("posterior"), report.get("measurement")),
         declared_rows=_declared_rows(report.get("declared_rows")),
+        _measurement=report.get("measurement"),
     )
 
 

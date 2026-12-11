@@ -191,6 +191,7 @@ class DiscretizedVariable:
     mean_error: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True, eq=False)
 class PreparedDiscretizedComposition(ScientificResult):
     """A composition discretized into an executable finite model.
@@ -210,6 +211,7 @@ class PreparedDiscretizedComposition(ScientificResult):
     source_plan_identity: str | None
     source_plan_identity_version: int | None = None
     _handle: Any = field(repr=False, compare=False, default=None)
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @classmethod
     def _of(cls, handle: Any) -> PreparedDiscretizedComposition:
@@ -234,6 +236,7 @@ class PreparedDiscretizedComposition(ScientificResult):
             source_plan_identity=info["source_plan_identity"],
             source_plan_identity_version=info.get("source_plan_identity_version"),
             _handle=handle,
+            _measurement=info.get("measurement"),
         )
 
     def variable(self, name: str) -> DiscretizedVariable:

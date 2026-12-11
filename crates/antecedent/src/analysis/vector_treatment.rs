@@ -29,11 +29,13 @@ pub use antecedent_estimate::vector_treatment::{
     VECTOR_TREATMENT_INFERENCE_CLAIM, VECTOR_TREATMENT_MAX_TREATMENTS, VECTOR_TREATMENT_NULL,
     VectorCovariance, VectorTreatmentFit,
 };
+#[allow(deprecated, reason = "re-exports the deprecated accessor at its earlier path")]
+pub use antecedent_io::vector_treatment_artifact::vector_treatment_calibration;
 pub use antecedent_io::vector_treatment_artifact::{
     AdjustmentColumnRequest, CoefficientWire, ContrastResultWire, ContrastWire, TreatmentRequest,
     VECTOR_TREATMENT_ARTIFACT_VERSION, VECTOR_TREATMENT_HC_ROW_CAP, VectorResultWire,
     VectorTreatmentArtifact, VectorTreatmentArtifactError, VectorTreatmentIdentity,
-    VectorTreatmentReportWire, VectorTreatmentRequest, WaldWire, vector_treatment_calibration,
+    VectorTreatmentReportWire, VectorTreatmentRequest, WaldWire,
 };
 
 use antecedent_core::ExecutionContext;
@@ -218,6 +220,14 @@ impl VectorTreatment {
     #[must_use]
     pub fn report(&self) -> VectorTreatmentReportWire {
         self.artifact.report()
+    }
+
+    /// What the measurement records say about the products of the vector-treatment fit unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::DESIGN_BASED_VECTOR_TREATMENT_FIT,
+        )
     }
 
     /// The underlying artifact.

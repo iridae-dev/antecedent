@@ -1222,6 +1222,7 @@ class SplitReceipt:
         return measurement_of(self._measurement)
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class SplitEffectInterval:
     """The Student interval a routed analysis effect publishes at its declared level.
@@ -1234,6 +1235,13 @@ class SplitEffectInterval:
     upper: float
     degrees_of_freedom: float
     calibration: str
+    #: The measurement of the unit the effect ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the unit the effect ran under say about its interval."""
+        return measurement_of(self._measurement)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1255,6 +1263,13 @@ class SplitAnalysisEffect:
     sampling_weights: Mapping[str, Any] | None
     binding: AnalysisBinding
     interval: SplitEffectInterval
+    #: The measurement of the unit the effect ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the unit the effect ran under say about its products."""
+        return measurement_of(self._measurement)
 
 
 @fields_deprecated(whole_method_calibration="measurement")
@@ -1588,7 +1603,9 @@ class SampleSplit(ScientificResult):
                 upper=float(interval["upper"]),
                 degrees_of_freedom=float(interval["degrees_of_freedom"]),
                 calibration=str(interval["calibration"]),
+                _measurement=interval.get("measurement"),
             ),
+            _measurement=wire.get("measurement"),
         )
 
     def request_unsplit_interval(self) -> None:

@@ -277,6 +277,7 @@ Request = Posterior | Stopping | Hierarchical | HierarchicalStopping
 # ---------------------------------------------------------------------------------- results
 
 
+@_deprecation.fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True)
 class PosteriorResult(ScientificResult):
     """The pooled Dirichlet posterior: per-option functionals and the prior's provenance."""
@@ -290,8 +291,11 @@ class PosteriorResult(ScientificResult):
     max_conflict_log_bayes_factor: float
     method: str
     calibration: str = CALIBRATION
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
+@_deprecation.fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True)
 class HierarchicalPosterior(ScientificResult):
     """The hierarchical Dirichlet-multinomial posterior of repeated choices."""
@@ -305,8 +309,11 @@ class HierarchicalPosterior(ScientificResult):
     log_marginal_likelihood: float
     method: str
     calibration: str = CALIBRATION
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
+@_deprecation.fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True)
 class StoppingResult(ScientificResult):
     """The stopping decision: the best option, its posterior summaries and whether to stop."""
@@ -317,15 +324,19 @@ class StoppingResult(ScientificResult):
     stop: bool
     method: str
     calibration: str = CALIBRATION
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 ChoiceResult = PosteriorResult | HierarchicalPosterior | StoppingResult
 
 
-def _result(method: str, values: Sequence[float]) -> ChoiceResult:
+def _result(method: str, values: Sequence[float], measurement: Any = None) -> ChoiceResult:
     v = [float(x) for x in values]
     if method.endswith("_stopping"):
-        return StoppingResult(int(v[0]), v[1], v[2], bool(v[3]), method)
+        return StoppingResult(
+            int(v[0]), v[1], v[2], bool(v[3]), method, _measurement=measurement
+        )
     if method.startswith("hierarchical"):
         k = (len(v) - 4) // 3
         return HierarchicalPosterior(
@@ -337,6 +348,7 @@ def _result(method: str, values: Sequence[float]) -> ChoiceResult:
             v[3 * k + 2],
             v[3 * k + 3],
             method,
+            _measurement=measurement,
         )
     k = (len(v) - 3) // 4
     return PosteriorResult(
@@ -348,6 +360,7 @@ def _result(method: str, values: Sequence[float]) -> ChoiceResult:
         int(v[4 * k + 1]),
         v[4 * k + 2],
         method,
+        _measurement=measurement,
     )
 
 
@@ -382,6 +395,8 @@ class OperatingCharacteristics(ScientificResult):
     horizon_probability: float
     work_units: int
     statement: str
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -393,6 +408,7 @@ class Candidate:
     cost: float = 0.0
 
 
+@_deprecation.fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True)
 class StudyRank(ScientificResult):
     """The expected value of sample information of one candidate, net of cost."""
@@ -406,6 +422,8 @@ class StudyRank(ScientificResult):
     rank_uncertain: bool
     method: dict[str, Any]
     calibration: str = CALIBRATION
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 # ---------------------------------------------------------------------------------- session
@@ -470,7 +488,7 @@ class ChoiceInferenceSession:
                 )
             )
         )
-        return _result(wire["method"], wire["values"])
+        return _result(wire["method"], wire["values"], wire.get("measurement"))
 
     @outcome_operation
     def operating_characteristics(
@@ -495,6 +513,7 @@ class ChoiceInferenceSession:
             horizon_probability=float(wire["horizon_probability"]),
             work_units=int(wire["work_units"]),
             statement=str(wire["statement"]),
+            _measurement=wire.get("measurement"),
         )
 
     @outcome_operation
@@ -536,6 +555,7 @@ class ChoiceInferenceSession:
                 net_value=float(r["net_value"]),
                 rank_uncertain=bool(r["rank_uncertain"]),
                 method=dict(r["method"]),
+                _measurement=r.get("measurement"),
             )
             for r in rows
         )
@@ -582,6 +602,7 @@ class ChoiceInferenceSession:
                 net_value=float(r["net_value"]),
                 rank_uncertain=bool(r["rank_uncertain"]),
                 method=dict(r["method"]),
+                _measurement=r.get("measurement"),
             )
             for r in rows
         )
@@ -703,6 +724,7 @@ class ChoiceInferenceSession:
 # -------------------------------------------------------------------------------- consumer
 
 
+@_deprecation.fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True)
 class ConsumedChoiceResult(ScientificResult):
     """A replayed result: procedure, route and the values recomputed by the consumer."""
@@ -714,6 +736,8 @@ class ConsumedChoiceResult(ScientificResult):
     result: ChoiceResult
     unsupported_claim: str | None
     calibration: str = field(default=CALIBRATION)
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 def _consumed_result(handle: Any) -> ConsumedChoiceResult:
@@ -723,8 +747,9 @@ def _consumed_result(handle: Any) -> ConsumedChoiceResult:
         procedure=wire["procedure"],
         contract_identity=wire["contract_identity"],
         method=wire["method"],
-        result=_result(wire["method"], wire["values"]),
+        result=_result(wire["method"], wire["values"], wire.get("measurement")),
         unsupported_claim=wire["unsupported_claim"],
+        _measurement=wire.get("measurement"),
     )
 
 
