@@ -1332,6 +1332,130 @@ fn a_reuse_of_a_replaced_result_is_never_valid_before_the_downstream_walk() {
     assert_eq!(ledger.standing(cite), Some(Revalidation::Recompute));
 }
 
+fn reuse_of(label: &str, of: ResultId) -> CombinationRequest {
+    CombinationRequest {
+        label: label.to_owned(),
+        operation: SynthesisOperation::EvidenceReuse { of },
+        replaces: None,
+    }
+}
+
+/// Everything a refused operation must leave alone.
+fn snapshot(ledger: &EvidenceLedger) -> (SemanticDigest, usize, usize) {
+    (ledger.state_digest(), ledger.results().len(), ledger.operations().len())
+}
+
+#[test]
+fn a_reuse_of_a_result_resting_on_a_pending_replacement_is_refused_and_changes_nothing() {
+    let mut ledger = EvidenceLedger::new();
+    let a = add(&mut ledger, data("a", 0..30));
+    let b = add(&mut ledger, data("b", 30..50));
+    let first =
+        ledger.combine(pooling("pooled", &[a, b], PoolingDependence::Independent)).expect("first");
+    let second = ledger.combine(reuse_of("second", first)).expect("reuse of a valid result");
+    let third = ledger.combine(reuse_of("third", second)).expect("reuse of a reuse");
+    let mut again = pooling("pooled_again", &[a, b], PoolingDependence::Independent);
+    again.replaces = Some(first);
+    ledger.combine(again).expect("replacement");
+
+    // The downstream walk has not run: the reuses are stored as valid, their standing is not.
+    assert_eq!(ledger.standing(second), Some(Revalidation::Recompute));
+    assert_eq!(ledger.standing(third), Some(Revalidation::Recompute));
+    assert!(ledger.require_valid(second).is_err());
+
+    for (label, cited) in [("cite_reuse", second), ("cite_chain", third)] {
+        let before = snapshot(&ledger);
+        let error = ledger.combine(reuse_of(label, cited)).expect_err("not citable while pending");
+        expect_refusal(
+            &error,
+            "evidence_source_withdrawn",
+            antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID,
+        );
+        assert!(error.message.contains("recompute"), "{error}");
+        assert_eq!(snapshot(&ledger), before, "a refused reuse leaves the ledger unchanged");
+    }
+    // The refusal is the one a reader gets.
+    let reader = ledger.require_valid(second).expect_err("reader refuses");
+    assert_eq!(reader.detail, antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID);
+}
+
+#[test]
+fn a_reuse_is_accepted_when_the_cited_result_is_valid_whether_or_not_standings_are_pending() {
+    let mut ledger = EvidenceLedger::new();
+    let a = add(&mut ledger, data("a", 0..30));
+    let b = add(&mut ledger, data("b", 30..50));
+    let first =
+        ledger.combine(pooling("pooled", &[a, b], PoolingDependence::Independent)).expect("first");
+    let second = ledger.combine(reuse_of("second", first)).expect("reuse");
+    let mut again = pooling("pooled_again", &[a, b], PoolingDependence::Independent);
+    again.replaces = Some(first);
+    let replacement = ledger.combine(again).expect("replacement");
+
+    // Pending: the replacement is effectively valid, so it can be cited.
+    assert_eq!(ledger.standing(replacement), Some(Revalidation::StillValid));
+    let pending_cite = ledger.combine(reuse_of("cite_pending", replacement)).expect("pending cite");
+    assert_eq!(ledger.standing(pending_cite), Some(Revalidation::StillValid));
+
+    // Current: after the walk the same reuse of the replacement is accepted, and the reuse of
+    // the replaced chain stays refused.
+    ledger.revalidate_downstream().expect("walk");
+    let current_cite = ledger.combine(reuse_of("cite_current", replacement)).expect("current cite");
+    assert_eq!(
+        ledger.result(current_cite).expect("record").mass,
+        ledger.result(replacement).expect("record").mass
+    );
+    assert_eq!(ledger.standing(current_cite), Some(Revalidation::StillValid));
+    let error = ledger.combine(reuse_of("cite_second", second)).expect_err("recompute");
+    expect_refusal(
+        &error,
+        "evidence_source_withdrawn",
+        antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID,
+    );
+}
+
+#[test]
+fn a_reuse_chain_whose_cited_result_is_withdrawn_is_refused_with_its_class() {
+    let mut ledger = EvidenceLedger::new();
+    let a = add(&mut ledger, data("a", 0..30));
+    let b = add(&mut ledger, data("b", 30..50));
+    let first =
+        ledger.combine(pooling("pooled", &[a, b], PoolingDependence::Independent)).expect("first");
+    let second = ledger.combine(reuse_of("second", first)).expect("reuse");
+    let third = ledger.combine(reuse_of("third", second)).expect("reuse of a reuse");
+    ledger.withdraw_source(a, "retracted").expect("withdraw");
+    assert_eq!(ledger.standing(third), Some(Revalidation::Withdrawn));
+    let before = snapshot(&ledger);
+    let error = ledger.combine(reuse_of("fourth", third)).expect_err("withdrawn");
+    expect_refusal(
+        &error,
+        "evidence_source_withdrawn",
+        antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID,
+    );
+    assert!(error.message.contains("withdrawn"), "{error}");
+    assert_eq!(snapshot(&ledger), before);
+}
+
+#[test]
+fn a_reuse_with_nothing_pending_copies_the_cited_result() {
+    let mut ledger = EvidenceLedger::new();
+    let a = add(&mut ledger, data("a", 0..30));
+    let b = add(&mut ledger, data("b", 30..50));
+    let first =
+        ledger.combine(pooling("pooled", &[a, b], PoolingDependence::Independent)).expect("first");
+    let second = ledger.combine(reuse_of("second", first)).expect("reuse");
+    let third = ledger.combine(reuse_of("third", second)).expect("reuse of a reuse");
+    let cited = ledger.result(first).expect("record").clone();
+    for id in [second, third] {
+        let record = ledger.result(id).expect("record");
+        assert_eq!(record.mass, cited.mass);
+        assert_eq!(record.claim_class, cited.claim_class);
+        assert_eq!(record.observations_digest, cited.observations_digest);
+        assert_eq!(record.transport_identities, cited.transport_identities);
+        assert_eq!(ledger.standing(id), Some(Revalidation::StillValid));
+        assert!(ledger.require_valid(id).is_ok());
+    }
+}
+
 #[test]
 fn no_interval_or_posterior_is_supported_from_pooled_evidence() {
     let mut ledger = EvidenceLedger::new();
