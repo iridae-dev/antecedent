@@ -588,18 +588,10 @@ fn sensitivity_supplied_msm_parameters_compiled(
     seed: u64,
     threads: Option<u32>,
 ) -> PyResult<String> {
-    let target =
-        target_of(msm_family(&labels), temporal, false, labels, target_source.as_deref())?;
+    let target = target_of(msm_family(&labels), temporal, false, labels, target_source.as_deref())?;
     detach_catch(py, move || {
-        let rows = SuppliedMsmParameters::new(
-            target,
-            outcome,
-            exposures,
-            weights,
-            q,
-            alpha,
-            r2yz_extreme,
-        );
+        let rows =
+            SuppliedMsmParameters::new(target, outcome, exposures, weights, q, alpha, r2yz_extreme);
         let (outcome, program) = run_msm(rows, seed, threads)?;
         let measurement = outcome.measurement();
         let SuppliedMsmParametersOutcome { summaries, range, .. } = outcome;

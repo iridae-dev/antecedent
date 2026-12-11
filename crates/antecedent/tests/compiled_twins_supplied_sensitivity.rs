@@ -20,9 +20,9 @@
 //!   `component_ovb_range` under the marginal structural setting). The independent checks are
 //!   the weighted least-squares slope, the heteroskedasticity-robust (HC1) error and the
 //!   effective degrees of freedom `(sum w)^2 / sum w^2 - p` written out here for a weighted
-//!   simple regression and for an orthogonal two-column design, with the partial R^2 `t^2 / (t^2
-//!   + dof)` and the robustness value `(sqrt(f^4 + 4 f^2) - f^2) / 2`, `f = t / sqrt(dof)`, of
-//!   Cinelli and Hazlett (2020).
+//!   simple regression and for an orthogonal two-column design, with the partial R^2
+//!   `t^2 / (t^2 + dof)` and the robustness value `(sqrt(f^4 + 4 f^2) - f^2) / 2` with
+//!   `f = t / sqrt(dof)`, of Cinelli and Hazlett (2020).
 //!
 //! These ranges are assumption ranges of the supplied evidence; there is no calibration basis to
 //! compare.
@@ -794,15 +794,8 @@ fn a_weighted_simple_regression_has_the_closed_form_slope_robust_error_and_robus
     assert_eq!(outcome.range, range);
     // Another weighting scheme is another fit: the supplied weights are the model's.
     let squared: Vec<f64> = w.iter().map(|w| w * w).collect();
-    let other = run_msm(SuppliedMsmParameters::new(
-        scalar_target(),
-        y,
-        vec![x],
-        squared,
-        1.0,
-        0.05,
-        1.0,
-    ));
+    let other =
+        run_msm(SuppliedMsmParameters::new(scalar_target(), y, vec![x], squared, 1.0, 0.05, 1.0));
     assert_ne!(other.summaries[0].estimate.to_bits(), summary.estimate.to_bits());
 }
 
@@ -815,12 +808,11 @@ fn orthogonal_exposure_columns_decouple_and_the_range_is_read_at_the_weakest_par
     let x1 = vec![1.0, 1.0, 1.0, 1.0, -1.0, -1.0, -1.0, -1.0];
     let x2 = vec![1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, -1.0];
     let y = vec![2.1, 2.9, 1.2, 1.8, 3.3, 4.1, 0.4, 1.3];
-    let b1 = -0.1375;
-    let b2 = 0.9625;
+    let b1: f64 = -0.1375;
+    let b2: f64 = 0.9625;
     let intercept = 17.1 / 8.0;
-    let sum_squares: f64 = (0..8)
-        .map(|i| (y[i] - intercept - b1 * x1[i] - b2 * x2[i]).powi(2))
-        .sum();
+    let sum_squares: f64 =
+        (0..8).map(|i| (y[i] - intercept - b1 * x1[i] - b2 * x2[i]).powi(2)).sum();
     let standard_error = (sum_squares / 64.0 * 8.0 / 5.0).sqrt();
     let two_columns = target(
         TargetFamily::JointContrast,
@@ -845,10 +837,8 @@ fn orthogonal_exposure_columns_decouple_and_the_range_is_read_at_the_weakest_par
         assert!(close(summary.standard_error, standard_error, 1e-10));
         assert!(close(summary.dof, 5.0, 1e-12));
     }
-    let rvs: Vec<f64> = [b1, b2]
-        .iter()
-        .map(|b| robustness_value_of(b / standard_error, 5.0))
-        .collect();
+    let rvs: Vec<f64> =
+        [b1, b2].iter().map(|b| robustness_value_of(b / standard_error, 5.0)).collect();
     assert!(rvs[0] < rvs[1], "the near-zero parameter is the weakest");
     assert!(close(outcome.range.break_even.unwrap(), rvs[0], 1e-9));
 

@@ -533,6 +533,7 @@ PriorPredictiveCheck = { canonical = "design_based.prior_predictive_check", curr
 PosteriorPredictiveCheck = { canonical = "design_based.posterior_predictive_check", current = "design_based.posterior_predictive_check" }
 SuppliedOmittedVariableBias = { canonical = "design_based.supplied_omitted_variable_bias", current = "design_based.supplied_omitted_variable_bias" }
 SuppliedMediationSensitivity = { canonical = "design_based.supplied_mediation_sensitivity", current = "design_based.supplied_mediation_sensitivity" }
+SuppliedMsmParameterSensitivity = { canonical = "design_based.supplied_msm_parameter_sensitivity", current = "design_based.supplied_msm_parameter_sensitivity" }
 SuppliedPriorSensitivityTarget = { canonical = "design_based.supplied_prior_sensitivity_target", current = "design_based.supplied_prior_sensitivity_target" }
 SuppliedPosteriorPredictiveTarget = { canonical = "design_based.supplied_posterior_predictive_target", current = "design_based.supplied_posterior_predictive_target" }
 DiscoverStatic = { canonical = "discovery.discover_static", current = "discovery.discover_static" }

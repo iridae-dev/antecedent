@@ -18946,6 +18946,8 @@ pub fn <antecedent_estimate::CrossfitNuisanceCache>::fn scope<R>(self: &alloc::s
 pub fn <antecedent_estimate::CrossfitNuisanceCache>::fn shared_with_another_scope(&self, used: &antecedent_estimate::NuisanceScopeUse) -> (bool, bool)
 pub fn <antecedent_estimate::CrossfitNuisanceCache>::fn stats(&self) -> antecedent_estimate::CrossfitCacheStats
 pub fn <antecedent_estimate::CrossfitNuisanceCache>::fn within_scope<R>(work: impl core::ops::function::FnOnce() -> R) -> R
+pub fn <antecedent_estimate::CrossfitRecord>::fn outcome_arm_predictions(&self) -> core::option::Option<(&[f64], &[f64])>
+pub fn <antecedent_estimate::CrossfitRecord>::fn raw_propensity_predictions(&self) -> core::option::Option<&[f64]>
 pub fn <antecedent_estimate::DeclaredTreatmentLevels>::const fn restricted_population(&self) -> core::option::Option<&'static str>
 pub fn <antecedent_estimate::DeclaredTreatmentLevels>::const fn rows_used(&self) -> u64
 pub fn <antecedent_estimate::DeclaredUnits>::fn check_source_rows(&self, source_rows: usize) -> core::result::Result<(), antecedent_estimate::EstimationError>
@@ -18971,9 +18973,11 @@ pub fn <antecedent_estimate::DmlAte>::const fn with_outcome(self, spec: antecede
 pub fn <antecedent_estimate::DmlAte>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::DmlAte>::const fn with_score(self, score: antecedent_estimate::DmlScore) -> Self
 pub fn <antecedent_estimate::DmlAte>::const fn with_treatment(self, spec: antecedent_learn::spec::LearnerSpec) -> Self
+pub fn <antecedent_estimate::DmlAte>::fn fold_assignment(&self) -> core::option::Option<&[u32]>
 pub fn <antecedent_estimate::DmlAte>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::DmlAte>::fn with_cluster_dml(self, spec: antecedent_estimate::ClusterDml) -> Self
 pub fn <antecedent_estimate::DmlAte>::fn with_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
+pub fn <antecedent_estimate::DmlAte>::fn with_fold_assignment(self, ids: alloc::vec::Vec<u32>) -> Self
 pub fn <antecedent_estimate::DmlAte>::fn with_interval_construction(self, construction: antecedent_estimate::IntervalConstruction) -> Self
 pub fn <antecedent_estimate::DmlAte>::fn with_interval_level(self, level: f64) -> Self
 pub fn <antecedent_estimate::DmlAte>::fn with_outcome_prior(self, prior: antecedent_estimate::OutcomePriorSource) -> Self
@@ -18991,9 +18995,11 @@ pub fn <antecedent_estimate::DrLearner>::const fn with_learner(self, spec: antec
 pub fn <antecedent_estimate::DrLearner>::const fn with_outcome(self, spec: antecedent_learn::spec::LearnerSpec) -> Self
 pub fn <antecedent_estimate::DrLearner>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::DrLearner>::const fn with_treatment(self, spec: antecedent_learn::spec::LearnerSpec) -> Self
+pub fn <antecedent_estimate::DrLearner>::fn fold_assignment(&self) -> core::option::Option<&[u32]>
 pub fn <antecedent_estimate::DrLearner>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::DrLearner>::fn with_cluster_dml(self, spec: antecedent_estimate::ClusterDml) -> Self
 pub fn <antecedent_estimate::DrLearner>::fn with_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
+pub fn <antecedent_estimate::DrLearner>::fn with_fold_assignment(self, ids: alloc::vec::Vec<u32>) -> Self
 pub fn <antecedent_estimate::DrLearner>::fn with_interval_construction(self, construction: antecedent_estimate::IntervalConstruction) -> Self
 pub fn <antecedent_estimate::DrLearner>::fn with_interval_level(self, level: f64) -> Self
 pub fn <antecedent_estimate::DrLearner>::fn with_pointwise_profiles(self, profiles: alloc::vec::Vec<antecedent_estimate::CateProfile>) -> Self
@@ -21013,6 +21019,7 @@ pub struct antecedent_estimate::CounterfactualTransportPoint
 pub struct antecedent_estimate::CrossfitCacheStats
 pub struct antecedent_estimate::CrossfitNuisanceCache
 pub struct antecedent_estimate::CrossfitNuisanceCache has private fields
+pub struct antecedent_estimate::CrossfitRecord has private fields
 pub struct antecedent_estimate::DeclaredInterval
 pub struct antecedent_estimate::DeclaredTreatmentLevels
 pub struct antecedent_estimate::DeclaredUnits
@@ -21020,8 +21027,10 @@ pub struct antecedent_estimate::DescriptiveComparison
 pub struct antecedent_estimate::DistanceMatching
 pub struct antecedent_estimate::DistributionAtom
 pub struct antecedent_estimate::DmlAte
+pub struct antecedent_estimate::DmlAte has private fields
 pub struct antecedent_estimate::DoseBasis
 pub struct antecedent_estimate::DrLearner
+pub struct antecedent_estimate::DrLearner has private fields
 pub struct antecedent_estimate::DrawSpec
 pub struct antecedent_estimate::EmpiricalTableOptions
 pub struct antecedent_estimate::EndpointMonteCarloError

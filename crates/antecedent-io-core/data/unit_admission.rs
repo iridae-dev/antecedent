@@ -160,6 +160,7 @@ const CAPABILITIES: &[NamedUnit] = &[
     NamedUnit { id: "design_based.soft_exposure_draws", candidate: true, admitted: false, missing: &["flagged: design_based.soft_exposure_draws: current verification execution link owed"] },
     NamedUnit { id: "design_based.split_effect_estimate", candidate: true, admitted: false, missing: &["flagged: design_based.split_effect_estimate: current verification execution link owed"] },
     NamedUnit { id: "design_based.supplied_mediation_sensitivity", candidate: true, admitted: false, missing: &["flagged: design_based.supplied_mediation_sensitivity: current verification execution link owed"] },
+    NamedUnit { id: "design_based.supplied_msm_parameter_sensitivity", candidate: true, admitted: false, missing: &["flagged: design_based.supplied_msm_parameter_sensitivity: current verification execution link owed"] },
     NamedUnit { id: "design_based.supplied_omitted_variable_bias", candidate: true, admitted: false, missing: &["flagged: design_based.supplied_omitted_variable_bias: current verification execution link owed"] },
     NamedUnit { id: "design_based.supplied_posterior_predictive_target", candidate: true, admitted: false, missing: &["flagged: design_based.supplied_posterior_predictive_target: current verification execution link owed"] },
     NamedUnit { id: "design_based.supplied_prior_sensitivity_target", candidate: true, admitted: false, missing: &["flagged: design_based.supplied_prior_sensitivity_target: current verification execution link owed"] },

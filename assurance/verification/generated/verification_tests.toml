@@ -1882,8 +1882,20 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "a_weighted_simple_regression_has_the_closed_form_slope_robust_error_and_robustness_value"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "matched_sets_follow_the_randomization_moments_and_the_worst_hidden_covariate"
 basis = ["declares", "returns"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "orthogonal_exposure_columns_decouple_and_the_range_is_read_at_the_weakest_parameter"
+basis = ["declares"]
 fixtures = []
 
 [[test]]

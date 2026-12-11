@@ -524,10 +524,7 @@ def _fit_static_ate(
         cate,
         cate_se,
         receipts,
-        propensity,
-        identification,
-        control,
-        treated,
+        (propensity, identification, control, treated),
     ) = _native.declared_learner_ate(
         names,
         raw_columns,

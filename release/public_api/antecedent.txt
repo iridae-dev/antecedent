@@ -405,6 +405,7 @@
 #[doc(hidden)] pub enum antecedent::support::AxisScope<T: 'static>
 #[doc(hidden)] pub fn <antecedent::EvidenceLedgerSession>::fn pooled_interval_candidate(&self, result: antecedent_contract::evidence_ledger::ids::ResultId) -> core::result::Result<antecedent::analysis::evidence_ledger::PooledIntervalCandidate, antecedent::EvidenceLedgerRefusal>
 #[doc(hidden)] pub fn <antecedent::ExactStudyResult>::fn publication_unit(&self) -> core::option::Option<&'static str>
+#[doc(hidden)] pub fn <antecedent::MechanismProgram>::fn matches_counterfactual_route(&self) -> bool
 #[doc(hidden)] pub fn <antecedent::StackedMechanismComposition>::fn structural_atoms(&self, evidence: alloc::vec::Vec<antecedent_design::decision_structural::AtomEvidence>) -> core::result::Result<alloc::vec::Vec<antecedent_design::decision_structural::StructuralAtom>, antecedent::MechanismCompositionRefusal>
 #[doc(hidden)] pub fn <antecedent::StudyResult>::fn estimate_mut(&mut self) -> &mut antecedent::PrimaryEstimate
 #[doc(hidden)] pub fn <antecedent::StudyResult>::fn method_records(&self) -> antecedent_io_core::method_provenance::MethodProvenanceWire
@@ -586,6 +587,8 @@
 #[non_exhaustive] pub struct antecedent::analysis::sensitivity_range::MediationReferencePosterior
 #[non_exhaustive] pub struct antecedent::analysis::sensitivity_range::MsmParameterPosterior
 #[non_exhaustive] pub struct antecedent::analysis::sensitivity_range::MsmRefitRequest
+#[non_exhaustive] pub struct antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters
+#[non_exhaustive] pub struct antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome
 #[non_exhaustive] pub struct antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive
 #[non_exhaustive] pub struct antecedent::analysis::supplied_sensitivity_programs::SuppliedPriorSensitivity
 #[non_exhaustive] pub struct antecedent::analysis::transport_response_grid::TransportResponseGridRequest
@@ -2101,6 +2104,7 @@ impl core::clone::Clone for antecedent::analysis::structure_route::RolloutQuanti
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity
+impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPriorSensitivityTarget
@@ -2112,6 +2116,8 @@ impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs:
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome
+impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters
+impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome
 impl core::clone::Clone for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive
@@ -3276,6 +3282,8 @@ impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_program
 impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate
 impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation
 impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome
+impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters
+impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome
 impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb
 impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome
 impl core::cmp::PartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive
@@ -5182,6 +5190,7 @@ impl core::fmt::Debug for antecedent::analysis::structure_route::RolloutQuantity
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity
+impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPriorSensitivityTarget
@@ -5193,6 +5202,8 @@ impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::S
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome
+impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters
+impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome
 impl core::fmt::Debug for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive
@@ -7197,6 +7208,7 @@ impl core::marker::Freeze for antecedent::analysis::structure_members::Structure
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity [auto]
+impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPriorSensitivityTarget [auto]
@@ -7208,6 +7220,8 @@ impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_program
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome [auto]
+impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters [auto]
+impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome [auto]
 impl core::marker::Freeze for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive [auto]
@@ -8854,6 +8868,7 @@ impl core::marker::Send for antecedent::analysis::structure_members::StructureMe
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity [auto]
+impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPriorSensitivityTarget [auto]
@@ -8865,6 +8880,8 @@ impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs:
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome [auto]
+impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters [auto]
+impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome [auto]
 impl core::marker::Send for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive [auto]
@@ -9741,6 +9758,8 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensit
 impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate
 impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation
 impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome
+impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters
+impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome
 impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb
 impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome
 impl core::marker::StructuralPartialEq for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive
@@ -11282,6 +11301,7 @@ impl core::marker::Sync for antecedent::analysis::structure_members::StructureMe
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity [auto]
+impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPriorSensitivityTarget [auto]
@@ -11293,6 +11313,8 @@ impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs:
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome [auto]
+impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters [auto]
+impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome [auto]
 impl core::marker::Sync for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive [auto]
@@ -12941,6 +12963,7 @@ impl core::marker::Unpin for antecedent::analysis::structure_members::StructureM
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity [auto]
+impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPriorSensitivityTarget [auto]
@@ -12952,6 +12975,8 @@ impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome [auto]
+impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters [auto]
+impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome [auto]
 impl core::marker::Unpin for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive [auto]
@@ -14529,6 +14554,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::structure
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPriorSensitivityTarget [auto]
@@ -14540,6 +14566,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive [auto]
@@ -16096,6 +16124,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::structure_me
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPriorSensitivityTarget [auto]
@@ -16107,6 +16136,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sen
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive [auto]
@@ -17246,6 +17277,7 @@ pub const antecedent::analysis::sensitivity_range::MSM_POSTERIOR_STREAM: u64
 pub const antecedent::analysis::supplied_sensitivity_programs::EVALUE_REENTRY_DETAIL: &str
 pub const antecedent::analysis::supplied_sensitivity_programs::MATCHED_REENTRY_DETAIL: &str
 pub const antecedent::analysis::supplied_sensitivity_programs::MEDIATION_REENTRY_DETAIL: &str
+pub const antecedent::analysis::supplied_sensitivity_programs::MSM_PARAMETER_REENTRY_DETAIL: &str
 pub const antecedent::analysis::supplied_sensitivity_programs::OVB_REENTRY_DETAIL: &str
 pub const antecedent::analysis::supplied_sensitivity_programs::POSTERIOR_PREDICTIVE_REENTRY_DETAIL: &str
 pub const antecedent::analysis::supplied_sensitivity_programs::PRIOR_SENSITIVITY_REENTRY_DETAIL: &str
@@ -21478,6 +21510,15 @@ pub field antecedent::analysis::supplied_sensitivity_programs::OvbBenchmarkAdjus
 pub field antecedent::analysis::supplied_sensitivity_programs::OvbBenchmarkAdjustment::adjusted_standard_error: f64
 pub field antecedent::analysis::supplied_sensitivity_programs::OvbBenchmarkAdjustment::bound: antecedent_validate::omitted_variable_bias::BenchmarkBound
 pub field antecedent::analysis::supplied_sensitivity_programs::OvbBenchmarkAdjustment::covariate: alloc::string::String
+pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters::alpha: f64
+pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters::exposures: alloc::vec::Vec<alloc::vec::Vec<f64>>
+pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters::outcome: alloc::vec::Vec<f64>
+pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters::q: f64
+pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters::r2yz_extreme: f64
+pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters::target: antecedent_validate::target_native::RefutationTarget
+pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters::weights: alloc::vec::Vec<f64>
+pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome::range: antecedent_validate::assumption_range::AssumptionRange
+pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome::summaries: alloc::vec::Vec<antecedent_validate::omitted_variable_bias::LinearAdjustmentSummary>
 pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive::alpha: f64
 pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive::draws: alloc::vec::Vec<f64>
 pub field antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive::observed: alloc::vec::Vec<f64>
@@ -25841,6 +25882,11 @@ pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMed
 pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity>::const fn rows(&self) -> &antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters
+pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_validate::error::ValidationError>>
+pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias>::const fn summary(&self) -> &antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb
 pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_validate::error::ValidationError>>
 pub fn <antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
@@ -25865,6 +25911,8 @@ pub fn <antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate>::
 pub fn <antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation>::const fn kind(&self) -> &'static str
 pub fn <antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome>::const fn range(&self) -> &antecedent_validate::assumption_range::AssumptionRange
 pub fn <antecedent::analysis::supplied_sensitivity_programs::SuppliedMediationOutcome>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
+pub fn <antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters>::const fn new(target: antecedent_validate::target_native::RefutationTarget, outcome: alloc::vec::Vec<f64>, exposures: alloc::vec::Vec<alloc::vec::Vec<f64>>, weights: alloc::vec::Vec<f64>, q: f64, alpha: f64, r2yz_extreme: f64) -> Self
+pub fn <antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParametersOutcome>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb>::const fn kind(&self) -> &'static str
 pub fn <antecedent::analysis::supplied_sensitivity_programs::SuppliedOvbOutcome>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive>::const fn new(target: antecedent_validate::target_native::RefutationTarget, observed: alloc::vec::Vec<f64>, draws: alloc::vec::Vec<f64>, replicated: alloc::vec::Vec<f64>, alpha: f64) -> Self
@@ -27176,6 +27224,7 @@ pub fn antecedent::analysis::structure_route::attribution_quantities(outcome: &a
 pub fn antecedent::analysis::supplied_sensitivity_programs::compile_matched_design_sensitivity(design: antecedent::analysis::supplied_sensitivity_programs::MatchedDesign, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::CompiledMatchedDesignSensitivity, antecedent::CausalError>
 pub fn antecedent::analysis::supplied_sensitivity_programs::compile_supplied_estimate_evalue(estimate: antecedent::analysis::supplied_sensitivity_programs::SuppliedEstimate, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue, antecedent::CausalError>
 pub fn antecedent::analysis::supplied_sensitivity_programs::compile_supplied_mediation_sensitivity(mediation: antecedent::analysis::supplied_sensitivity_programs::SuppliedMediation, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity, antecedent::CausalError>
+pub fn antecedent::analysis::supplied_sensitivity_programs::compile_supplied_msm_parameter_sensitivity(rows: antecedent::analysis::supplied_sensitivity_programs::SuppliedMsmParameters, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity, antecedent::CausalError>
 pub fn antecedent::analysis::supplied_sensitivity_programs::compile_supplied_omitted_variable_bias(summary: antecedent::analysis::supplied_sensitivity_programs::SuppliedOvb, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias, antecedent::CausalError>
 pub fn antecedent::analysis::supplied_sensitivity_programs::compile_supplied_posterior_predictive_target(draws: antecedent::analysis::supplied_sensitivity_programs::SuppliedPosteriorPredictive, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget, antecedent::CausalError>
 pub fn antecedent::analysis::supplied_sensitivity_programs::compile_supplied_prior_sensitivity_target(draws: antecedent::analysis::supplied_sensitivity_programs::SuppliedPriorSensitivity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPriorSensitivityTarget, antecedent::CausalError>
@@ -29463,6 +29512,8 @@ pub struct antecedent::analysis::supplied_sensitivity_programs::CompiledSupplied
 pub struct antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedEstimateEValue has private fields
 pub struct antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity
 pub struct antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMediationSensitivity has private fields
+pub struct antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity
+pub struct antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedMsmParameterSensitivity has private fields
 pub struct antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias
 pub struct antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedOmittedVariableBias has private fields
 pub struct antecedent::analysis::supplied_sensitivity_programs::CompiledSuppliedPosteriorPredictiveTarget
@@ -37036,6 +37087,7 @@ pub variant antecedent::planner::PlanRoute::StudyAdditionPlanning
 pub variant antecedent::planner::PlanRoute::SuppliedClaimDecision
 pub variant antecedent::planner::PlanRoute::SuppliedEstimateEValue
 pub variant antecedent::planner::PlanRoute::SuppliedMediationSensitivity
+pub variant antecedent::planner::PlanRoute::SuppliedMsmParameterSensitivity
 pub variant antecedent::planner::PlanRoute::SuppliedOmittedVariableBias
 pub variant antecedent::planner::PlanRoute::SuppliedPosteriorPredictiveTarget
 pub variant antecedent::planner::PlanRoute::SuppliedPriorSensitivityTarget

@@ -43,7 +43,7 @@ record_sha256 = "900461dd5e683e12a9d5e4915b9f9750b2d64d13fecab599f25fd819f0267eb
 role = "implementation"
 path = "crates/antecedent-estimate/src/dml.rs"
 items = ["const AIPW_SCORE_BUILDS", "enum DmlScore", "fn aipw_marginal_from_nuisance", "fn aipw_score_table_clipped", "fn attach_crossfit_aipw_table", "fn default", "fn finish_dml", "fn fit", "fn fit_aipw", "fn fit_kernel", "fn fit_plr", "fn fit_plr_from_nuisances", "fn fit_point", "fn fit_with_factories_kernel", "fn new", "fn prepare", "fn require_binary_treatment", "fn require_outcome_prior_scope", "fn score_table_kernel", "fn scores_retargetable", "fn with_interval_construction", "fn with_interval_level", "fn with_sampling_weights", "struct AipwMarginal", "struct CrossfitAipwTableContext", "struct DmlAte"]
-sha256 = "7f24b7e1da5ae72bf8a977ecbf461bbb553e12759a8fc18479d8e1ae5d63e984"
+sha256 = "7bb194c0b6131b9873eb8447a8b41b30c2458f03b9df60d7742af0c2d7533ad8"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -397,7 +397,10 @@ fn marginal_scenario_laws_are_admitted_and_read_as_the_direct_evaluation_reads_t
             "{label}: the typed reason"
         );
         assert_eq!(result.decision().robust.unevaluated_mass, direct.robust.unevaluated_mass);
-        assert!(!result.complete(), "{label}: an unevaluated scenario leaves the decision incomplete");
+        assert!(
+            !result.complete(),
+            "{label}: an unevaluated scenario leaves the decision incomplete"
+        );
         assert!(matches!(result.decision().robust.verdict, RobustVerdict::InsufficientClaims(_)));
     }
 }

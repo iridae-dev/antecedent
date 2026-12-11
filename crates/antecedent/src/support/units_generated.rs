@@ -325,6 +325,8 @@ pub(crate) const DESIGN_BASED_SPLIT_EFFECT_ESTIMATE: UnitId =
     UnitId::new("design_based.split_effect_estimate");
 pub(crate) const DESIGN_BASED_SUPPLIED_MEDIATION_SENSITIVITY: UnitId =
     UnitId::new("design_based.supplied_mediation_sensitivity");
+pub(crate) const DESIGN_BASED_SUPPLIED_MSM_PARAMETER_SENSITIVITY: UnitId =
+    UnitId::new("design_based.supplied_msm_parameter_sensitivity");
 pub(crate) const DESIGN_BASED_SUPPLIED_OMITTED_VARIABLE_BIAS: UnitId =
     UnitId::new("design_based.supplied_omitted_variable_bias");
 pub(crate) const DESIGN_BASED_SUPPLIED_POSTERIOR_PREDICTIVE_TARGET: UnitId =

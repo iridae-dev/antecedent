@@ -154,6 +154,7 @@ const MEASUREMENT_OWED: &[MeasurementOwed] = &[
     MeasurementOwed { unit: "capability:design_based.soft_exposure_draws", missing: "measurement owed: capability:design_based.soft_exposure_draws has no measurement record" },
     MeasurementOwed { unit: "capability:design_based.split_effect_estimate", missing: "measurement flagged: the measurement record of capability:design_based.split_effect_estimate is not current" },
     MeasurementOwed { unit: "capability:design_based.supplied_mediation_sensitivity", missing: "measurement owed: capability:design_based.supplied_mediation_sensitivity has no measurement record" },
+    MeasurementOwed { unit: "capability:design_based.supplied_msm_parameter_sensitivity", missing: "measurement owed: capability:design_based.supplied_msm_parameter_sensitivity has no measurement record" },
     MeasurementOwed { unit: "capability:design_based.supplied_omitted_variable_bias", missing: "measurement owed: capability:design_based.supplied_omitted_variable_bias has no measurement record" },
     MeasurementOwed { unit: "capability:design_based.supplied_posterior_predictive_target", missing: "measurement owed: capability:design_based.supplied_posterior_predictive_target has no measurement record" },
     MeasurementOwed { unit: "capability:design_based.supplied_prior_sensitivity_target", missing: "measurement owed: capability:design_based.supplied_prior_sensitivity_target has no measurement record" },

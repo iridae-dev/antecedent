@@ -122,10 +122,12 @@ def declared_learner_ate(
     list[float] | None,
     list[float] | None,
     list[tuple[int, Any, Any]],
-    list[float] | None,
-    tuple[str, str, int, int],
-    list[float] | None,
-    list[float] | None,
+    tuple[
+        list[float] | None,
+        tuple[str, str, int, int],
+        list[float] | None,
+        list[float] | None,
+    ],
 ]: ...
 def forward_origin_windows(times: list[int]) -> list[tuple[int, list[int], list[int]]]: ...
 def origin_windows_after(

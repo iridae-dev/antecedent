@@ -154,11 +154,13 @@ type DeclaredAte = (
     Option<Vec<f64>>,
     Option<Vec<f64>>,
     Vec<PythonReceipt>,
-    Option<Vec<f64>>,
-    IdentificationRecord,
-    Option<Vec<f64>>,
-    Option<Vec<f64>>,
+    DeclaredNuisances,
 );
+
+/// The out-of-fold propensity, the compiled identification, then the out-of-fold control-arm
+/// and treated-arm outcome predictions. Grouped so the result stays a tuple Python can unpack.
+type DeclaredNuisances =
+    (Option<Vec<f64>>, IdentificationRecord, Option<Vec<f64>>, Option<Vec<f64>>);
 
 /// The compiled identification of a declared-learner study as
 /// `(status, method, assumption_count, derivation_step_count)`.
@@ -264,10 +266,8 @@ pub(super) fn declared_learner_ate(
             effect.provenance.assumptions.len(),
             compiled.identification.derivation.steps.len(),
         );
-        let (control, treated) = effect
-            .crossfit
-            .outcome_arm_predictions()
-            .map_or((None, None), |(control, treated)| {
+        let (control, treated) =
+            effect.crossfit.outcome_arm_predictions().map_or((None, None), |(control, treated)| {
                 (Some(control.to_vec()), Some(treated.to_vec()))
             });
         Ok((
@@ -315,10 +315,7 @@ pub(super) fn declared_learner_ate(
         cate,
         cate_se,
         receipts,
-        e,
-        identification,
-        control,
-        treated,
+        (e, identification, control, treated),
     ))
 }
 

@@ -2768,6 +2768,14 @@
       "candidate": true
     },
     {
+      "id": "design_based.supplied_msm_parameter_sensitivity",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: design_based.supplied_msm_parameter_sensitivity: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
       "id": "design_based.supplied_omitted_variable_bias",
       "status": "not_supported",
       "missing_evidence": [
@@ -7949,6 +7957,7 @@
     "capability:design_based.soft_exposure_draws": "owed",
     "capability:design_based.split_effect_estimate": "flagged",
     "capability:design_based.supplied_mediation_sensitivity": "owed",
+    "capability:design_based.supplied_msm_parameter_sensitivity": "owed",
     "capability:design_based.supplied_omitted_variable_bias": "owed",
     "capability:design_based.supplied_posterior_predictive_target": "owed",
     "capability:design_based.supplied_prior_sensitivity_target": "owed",

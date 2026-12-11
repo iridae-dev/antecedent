@@ -49,7 +49,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-107 names in 10 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+108 names in 10 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.mnar_sensitivity`](#antecedentmnar_sensitivity): Missing-not-at-random (MNAR) sensitivity of a two-arm mean contrast.
 - [`antecedent.mnar_fixed_shift`](#antecedentmnar_fixed_shift): Compiler-retained declared-shift MNAR candidate with a coverage-supported interval.
@@ -140,6 +140,7 @@ Validation: discovery stability, target-native refutation and sensitivity ranges
 | <a href="../../python/antecedent/validation.html#supplied_mediation_sensitivity_paths"><code>supplied_mediation_sensitivity_paths</code></a> | <code>(treatment_mediator, mediator_outcome, treatment_outcome, labels, *, path='indirect', q=1.0, alpha=0.05, ...)</code> | Partial-R2 sensitivity of a mediation path computed outside the library. |
 | <a href="../../python/antecedent/validation.html#supplied_mediation_sensitivity_posterior"><code>supplied_mediation_sensitivity_posterior</code></a> | <code>(beta_mediator, sigma_total, sigma_mediator, rho_tilde, total_effect, labels, *, component='indirect', level=0.95, ...)</code> | Mediation sensitivity of regression-summary draws computed outside the library. |
 | <a href="../../python/antecedent/validation.html#supplied_mediation_sensitivity_vector"><code>supplied_mediation_sensitivity_vector</code></a> | <code>(beta_mediator, sigma_total, sigma_mediator, rho_tilde, total_effect, labels, *, component='indirect', ...)</code> | Mediation sensitivity of regression summaries computed outside the library. |
+| <a href="../../python/antecedent/validation.html#supplied_msm_parameter_sensitivity"><code>supplied_msm_parameter_sensitivity</code></a> | <code>(outcome, exposures, weights, labels, *, q=1.0, alpha=0.05, r2yz_extreme=1.0, temporal=False, target_source=None, ...)</code> | Partial-R2 sensitivity of the exposure parameters of a marginal structural model. |
 | <a href="../../python/antecedent/validation.html#supplied_omitted_variable_bias"><code>supplied_omitted_variable_bias</code></a> | <code>(estimate, standard_error, dof, *, q=1.0, alpha=0.05, r2yz_extreme=1.0, benchmarks=None, kd=1.0, ky=None, ...)</code> | Partial-R2 sensitivity of a coefficient computed outside the library. |
 | <a href="../../python/antecedent/validation.html#supplied_omitted_variable_bias_posterior"><code>supplied_omitted_variable_bias_posterior</code></a> | <code>(coefficients, bias_scale, labels, *, level=0.95, r2yz_extreme=1.0, family='conditional_effect', temporal=False, ...)</code> | Partial-R2 sensitivity of coefficient draws computed outside the library. |
 | <a href="../../python/antecedent/validation.html#supplied_omitted_variable_bias_vector"><code>supplied_omitted_variable_bias_vector</code></a> | <code>(estimates, standard_errors, dofs, labels, *, q=1.0, alpha=0.05, r2yz_extreme=1.0, family='conditional_effect', ...)</code> | Partial-R2 sensitivity of a vector of coefficients computed outside the library. |

@@ -7148,7 +7148,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.mediation_sensitivity"
 scope = "mediation_sensitivity"
-replacement = 'antecedent.validation.sensitivity_range(study, "mediation") on an ant.MediationEffect study'
+replacement = "antecedent.validation.sensitivity_range(study, \"mediation\") on an ant.MediationEffect study"
 since = "3.1.0"
 removed_in = "4.0"
 

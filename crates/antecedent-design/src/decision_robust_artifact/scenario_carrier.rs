@@ -12,9 +12,7 @@ use crate::decision_contract::StructuralPolicy;
 use crate::decision_structural::StructuralVerdict;
 use antecedent_core::execution::AdmissionLease;
 use antecedent_core::{ExecutionContext, SearchStop};
-use antecedent_io_core::distribution_artifact::{
-    DistributionArtifact, DistributionMetadata,
-};
+use antecedent_io_core::distribution_artifact::{DistributionArtifact, DistributionMetadata};
 use std::{io::Write, sync::Arc};
 
 const MAGIC: &[u8] = b"ANTE-JOINT-SCENARIOS-1";

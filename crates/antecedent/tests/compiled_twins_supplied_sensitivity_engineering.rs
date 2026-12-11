@@ -1121,7 +1121,9 @@ fn the_supplied_msm_program_equals_the_direct_fit_and_range() {
         .unwrap();
         same_range(&compiled.range, &range);
         assert!(
-            compiled.measurement().unit().ends_with("design_based.supplied_msm_parameter_sensitivity")
+            compiled.measurement().unit().is_some_and(
+                |unit| unit.ends_with("design_based.supplied_msm_parameter_sensitivity")
+            )
         );
     }
 }
@@ -1173,20 +1175,13 @@ fn a_supplied_msm_refusal_is_the_kernels() {
     .unwrap_err();
     assert_eq!(compiled, direct);
     // One column against a two-label target.
-    let Err(TerminalError::Kernel(compiled)) = run(&outcome, &exposures[..1], &weights, 1.0)
-    else {
+    let Err(TerminalError::Kernel(compiled)) = run(&outcome, &exposures[..1], &weights, 1.0) else {
         panic!("the range refuses a parameter count other than the target's");
     };
     let one = msm_parameter_fit(&outcome, &exposures[..1], &weights).unwrap();
-    let direct = component_ovb_range(
-        msm_target(),
-        &one,
-        1.0,
-        0.05,
-        1.0,
-        ComponentModel::MarginalStructural,
-    )
-    .unwrap_err();
+    let direct =
+        component_ovb_range(msm_target(), &one, 1.0, 0.05, 1.0, ComponentModel::MarginalStructural)
+            .unwrap_err();
     assert_eq!(compiled, direct);
     // Inside another program's lowered dispatch the compiler refuses.
     let scoped = ctx().enter_lowered_dispatch(SemanticDigest::from_bytes([5_u8; 32]));

@@ -5719,6 +5719,18 @@ routes = [
 ]
 
 [[record]]
+id = "design_based.supplied_msm_parameter_sensitivity"
+lowered = true
+refusals = [
+  { code = "public_builder_reentry", detail = "supplied_msm_parameter_sensitivity.reentry" },
+]
+routes = [
+  { route = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_msm_parameter_sensitivity", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedMsmParameterSensitivity.execute", stage = "evaluate", status = "supported", claim = "assumption_range" },
+  { route = "antecedent.validation.supplied_msm_parameter_sensitivity", stage = "evaluate", status = "supported", claim = "assumption_range" },
+]
+
+[[record]]
 id = "design_based.supplied_prior_sensitivity_target"
 lowered = true
 refusals = [

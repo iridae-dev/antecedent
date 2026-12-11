@@ -259,24 +259,29 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
             }),
             treatment: Some(cfg.treatment.name().into()),
             treatment_config: Some(learner_identity(cfg.treatment)),
-            score: Some(with_fold_assignment(match (cfg.score, cfg.units.spec.as_ref()) {
-                (antecedent_estimate::DmlScore::Aipw, None) => "aipw".into(),
-                (antecedent_estimate::DmlScore::PartiallyLinear, None) => "partially_linear".into(),
-                // The unit declaration (and a dyad's second labels) change the science, so
-                // they extend the score name only when declared.
-                (score, Some(spec)) => format!(
-                    "{};{}",
-                    match score {
-                        antecedent_estimate::DmlScore::Aipw => "aipw",
-                        antecedent_estimate::DmlScore::PartiallyLinear => "partially_linear",
-                    },
-                    cluster_dml_key(
-                        spec,
-                        cfg.units.second.as_deref(),
-                        cfg.units.second_source.as_deref(),
-                    )
-                ),
-            }, cfg.fold_assignment())),
+            score: Some(with_fold_assignment(
+                match (cfg.score, cfg.units.spec.as_ref()) {
+                    (antecedent_estimate::DmlScore::Aipw, None) => "aipw".into(),
+                    (antecedent_estimate::DmlScore::PartiallyLinear, None) => {
+                        "partially_linear".into()
+                    }
+                    // The unit declaration (and a dyad's second labels) change the science, so
+                    // they extend the score name only when declared.
+                    (score, Some(spec)) => format!(
+                        "{};{}",
+                        match score {
+                            antecedent_estimate::DmlScore::Aipw => "aipw",
+                            antecedent_estimate::DmlScore::PartiallyLinear => "partially_linear",
+                        },
+                        cluster_dml_key(
+                            spec,
+                            cfg.units.second.as_deref(),
+                            cfg.units.second_source.as_deref(),
+                        )
+                    ),
+                },
+                cfg.fold_assignment(),
+            )),
             other_levels: other_levels_key(cfg.other_levels),
             interval_construction: construction_key(
                 cfg.interval_construction,

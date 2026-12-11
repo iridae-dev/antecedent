@@ -569,6 +569,9 @@
   "design_based.supplied_mediation_sensitivity": [
    "design_based.supplied_mediation_sensitivity"
   ],
+  "design_based.supplied_msm_parameter_sensitivity": [
+   "design_based.supplied_msm_parameter_sensitivity"
+  ],
   "design_based.supplied_omitted_variable_bias": [
    "design_based.supplied_omitted_variable_bias"
   ],
@@ -6823,6 +6826,33 @@
   },
   {
    "deviations": [
+    "The exposure parameters are the weighted least-squares coefficients of the supplied exposure columns with the supplied weights held fixed; the robust (HC1) standard error and the effective degrees of freedom of the weights are repository-defined readings of a weighted fit, not from the cited work, and the standard error does not carry the cost of estimating the weights.",
+    "A vector of parameters is read at its weakest parameter (the smallest robustness values and the weakest adjusted limit at each probed strength) and bound to the sequential-exchangeability assumption. This aggregation is repository-defined.",
+    "The program reads only the supplied outcome, exposure columns and weights: how the weights were estimated, whether sequential exchangeability holds and whether the outcome model is correctly specified is the caller's and is not checked. Every number is an assumption range of the supplied rows; no calibration is measured."
+   ],
+   "digest": "5c35832ac7e86a6f5d27de4bcbbd8ec525ff23020f035dbaae41c483b06ffeac",
+   "id": "design_based.supplied_msm_parameter_sensitivity",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Carlos Cinelli",
+      "Chad Hazlett"
+     ],
+     "doi": "10.1111/rssb.12348",
+     "doi_verified": true,
+     "sections": [
+      "Partial R^2 parameterization of confounding strength",
+      "robustness value"
+     ],
+     "title": "Making Sense of Sensitivity: Extending Omitted Variable Bias",
+     "year": 2019
+    }
+   ]
+  },
+  {
+   "deviations": [
     "The extreme-scenario curve is tabulated on a fixed grid of confounder partial R2 values of the treatment (0 to 0.5) at the declared outcome partial R2, as the share of the estimate left (negative once explained past zero) and of its adjusted limit; the grid is repository policy.",
     "A vector of summaries is read at its weakest coordinate (the smallest point and limit robustness values, the smallest share left at each strength); under a component model (mediation components or marginal structural model parameters) the same numbers are bound to that model's assumption. This aggregation is repository-defined.",
     "Posterior draws of a coefficient and its bias scale are read draw by draw; the reported break-evens are those of the posterior median and of the equal-tailed credible limit nearest zero, and the retention at each strength is the joint posterior share of draws that keep the median's side of zero. This posterior reading is repository-defined, not from the cited work.",
@@ -11595,7 +11625,7 @@
    ],
    "digest": "65bc937346a0807d7dadeea790d365f3aa9dea3059da384bf91d1587518d16f3",
    "id": "evidence_ledger.evidence_reuse",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11606,7 +11636,7 @@
    ],
    "digest": "6711c044681a87edb66325df44f01dde565ac4716a7fee4fae536cb53f0e9a89",
    "id": "evidence_ledger.overlap_accounting",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11616,7 +11646,7 @@
    ],
    "digest": "de50b29a8c471f68f522ab986f612e85da7b8ee711805eb46533825d75a6c31c",
    "id": "evidence_ledger.repeated_observation_use",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11627,7 +11657,7 @@
    ],
    "digest": "bd58e298fb8ba36c582bfaacf10a4c82a2751ed81f4631f9f21757305ccc638c",
    "id": "evidence_ledger.revision",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11637,7 +11667,7 @@
    ],
    "digest": "90b2f7a39a04dfd3f03d97478835a92d2a7b32f801526aad5efc83efd4faf83a",
    "id": "evidence_ledger.transport_provenance",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
