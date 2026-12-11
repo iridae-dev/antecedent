@@ -49,6 +49,8 @@ pub mod structure_change;
 #[doc(hidden)]
 pub mod temporal_resampling;
 pub mod unit_change;
+#[doc(hidden)]
+pub mod variance_budget;
 
 pub use anomaly::{
     AnomalyScores, ArrowStrength, PopulationDoContrast, arrow_strengths, population_do_contrast,
