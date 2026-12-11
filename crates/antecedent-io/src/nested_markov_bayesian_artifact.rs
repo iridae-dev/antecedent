@@ -37,10 +37,15 @@ pub fn calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("structural.nested_markov_posterior")
 }
 
-/// Consumer-owned bounds; the artifact cannot raise any of these.
+/// Consumer-owned bounds; the artifact cannot raise any of these. A bound of `usize::MAX`
+/// leaves that count to the byte ceiling of the reading context
+/// ([`antecedent_io_core::artifact_admission::artifact_byte_ceiling`]): every stored count is a
+/// count of values held in the artifact's bytes, so the ceiling bounds it before any of it is
+/// read, and the replay then runs under the work and memory limits of the context.
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
-    /// Encoded bytes, including retained posterior draws.
+    /// Encoded bytes, including retained posterior draws; the byte ceiling of the reading
+    /// context applies as well.
     pub bytes: usize,
     /// Number of retained chains.
     pub chains: usize,
@@ -54,13 +59,15 @@ pub struct Limits {
     pub point: NestedMarkovConsumeLimits,
 }
 impl Default for Limits {
+    /// No fixed count caps: the byte ceiling of the reading context bounds the artifact, and
+    /// its work and memory limits bound the replay.
     fn default() -> Self {
         Self {
-            bytes: antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
-            chains: 4,
-            warmup: 4096,
-            draws: 4096,
-            proposals: 5_000_000,
+            bytes: usize::MAX,
+            chains: usize::MAX,
+            warmup: usize::MAX,
+            draws: usize::MAX,
+            proposals: usize::MAX,
             point: NestedMarkovConsumeLimits::default(),
         }
     }
@@ -127,11 +134,19 @@ fn refusal(e: &BayesianRefusal) -> IoError {
     let code = match e {
         BayesianRefusal::Invalid(_) => antecedent_core::reason_code!("invalid_argument"),
         BayesianRefusal::Budget(_) => antecedent_core::reason_code!("transport_budget_cancel"),
+        BayesianRefusal::ResourceLimit(_) => {
+            antecedent_core::reason_code!("execution_resource_limit")
+        }
         BayesianRefusal::Numerical(_) | BayesianRefusal::Nonconvergence => {
             antecedent_core::reason_code!("transport_numerical_failure")
         }
     };
-    IoError::Refused { code, message: format!("nested_markov.bayesian: {e}") }
+    let detail = if matches!(e, BayesianRefusal::ResourceLimit(_)) {
+        "nested_markov.bayesian_resource_limit"
+    } else {
+        "nested_markov.bayesian"
+    };
+    IoError::Refused { code, message: format!("{detail}: {e}") }
 }
 fn invalid(message: &str) -> IoError {
     IoError::Refused {
@@ -145,13 +160,15 @@ fn integer_counts(point: &NestedMarkovArtifactWire) -> Result<[u64; 16], IoError
     }
     let mut out = [0; 16];
     for (i, n) in point.regimes[0].cells.iter().enumerate() {
-        if !n.is_finite() || *n <= 0.0 || *n > 1_000_000_000.0 || n.fract() != 0.0 {
+        // 2^53 is the largest integer an `f64` holds exactly; the sampler refuses a table whose
+        // total passes it.
+        if !n.is_finite() || *n <= 0.0 || *n > 9_007_199_254_740_992.0 || n.fract() != 0.0 {
             return Err(invalid("positive integer multinomial counts required"));
         }
         #[allow(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
-            reason = "finite positive bounded integer checked above"
+            reason = "finite positive integer at most 2^53 checked above"
         )]
         {
             out[i] = *n as u64;
@@ -203,7 +220,7 @@ impl Artifact {
         #[allow(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
-            reason = "actual producer/consumer validated positive integer counts <=1e9 each"
+            reason = "actual producer/consumer validated positive integer counts totalling at most 2^53"
         )]
         let count = self.point.regimes.iter().flat_map(|r| &r.cells).sum::<f64>() as u64;
         antecedent_core::CalibrationBasis::new(
@@ -328,18 +345,27 @@ impl Artifact {
         crate::to_cbor(self)
     }
     /// Independently replay checked identification/fit and the ENTIRE posterior.
+    ///
+    /// The bytes are admitted against the memory limit of `ctx` and bounded by its byte ceiling
+    /// before they are decoded, so every stored count is bounded by the bytes that hold it; the
+    /// replay then runs under the work and memory limits of `ctx`.
+    ///
     /// # Errors
-    /// Consumer limit, identity, semantic standing or receipt mismatch; engine refusal.
+    /// Consumer limit, identity, semantic standing or receipt mismatch; engine refusal;
+    /// `execution_resource_limit` when the context does not admit the bytes or the replay.
     pub fn consume(
         bytes: &[u8],
         expected: &Expectation,
         limits: Limits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
-        if bytes.len() > limits.bytes {
-            return Err(invalid("consumer byte limit"));
-        }
-        let wire: Self = crate::from_cbor(bytes)?;
+        let wire: Self = {
+            let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
+            if bytes.len() > limits.bytes.min(ceiling) {
+                return Err(invalid("consumer byte limit"));
+            }
+            crate::from_cbor(bytes)?
+        };
         if wire.version != VERSION
             || wire.feature != FEATURE
             || wire.method != nested_markov_bayesian::METHOD

@@ -28,6 +28,7 @@ pub mod metropolis;
 pub mod posterior;
 pub mod power_prior_alpha;
 pub mod prior;
+pub(crate) mod sampler_admission;
 pub(crate) mod streams;
 pub mod transport;
 pub mod transport_target;

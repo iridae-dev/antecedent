@@ -171,8 +171,10 @@ pub struct PosteriorRowConsumeLimits {
 }
 
 impl Default for PosteriorRowConsumeLimits {
+    /// No fixed count caps: the memory limit and work limits of the reading context bound the
+    /// stored table and its replay.
     fn default() -> Self {
-        Self { max_rows: Some(100_000), max_points: Some(1_024) }
+        Self { max_rows: None, max_points: None }
     }
 }
 
@@ -586,8 +588,8 @@ impl PosteriorRowArtifactWire {
     /// Evaluate the row on `request` and seal the result with both digests.
     ///
     /// # Errors
-    /// The row's typed refusal, a stored collection above the default consumer bounds, or an
-    /// unsupported spelling.
+    /// The row's typed refusal, a size the execution context does not fund, or an unsupported
+    /// spelling.
     pub fn seal(request: PosteriorRowRequestWire) -> Result<Self, PosteriorRowArtifactError> {
         Self::seal_with_context(request, &antecedent_core::ExecutionContext::production_default(0))
     }
@@ -1284,5 +1286,11 @@ mod retained_tests {
             PosteriorRowArtifactWire::decode_expecting(support::BYTES, &support::matching()),
             PosteriorRowArtifactWire::decode_expecting(support::BYTES, &support::other()),
         );
+    }
+
+    #[test]
+    fn default_consumer_limits_apply_no_fixed_count_caps() {
+        let limits = PosteriorRowConsumeLimits::default();
+        assert_eq!((limits.max_rows, limits.max_points), (None, None));
     }
 }

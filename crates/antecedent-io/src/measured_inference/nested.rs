@@ -277,9 +277,10 @@ impl Artifact {
         limits: Limits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, MeasuredInference), IoError> {
-        let wire = decode(bytes, expected)?;
+        let wire = super::decode_within(bytes, expected, ctx)?;
         if expected.route != "nested_bayesian"
-            || wire.source.len() > limits.bytes.min(16 * 1024 * 1024)
+            || wire.source.len()
+                > limits.bytes.min(antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx))
         {
             return Err(outside("Bayesian route or source bound mismatch"));
         }

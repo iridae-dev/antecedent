@@ -95,6 +95,10 @@ impl ArrayFitError {
                 antecedent_core::reason_code!("route_not_supported"),
                 "array_fit.unsupported_semantics".to_owned(),
             ),
+            Self::LimitsExceeded("artifact bytes" | "replay operations") => (
+                antecedent_core::reason_code!("execution_resource_limit"),
+                "array_fit.resource_limit_exceeded".to_owned(),
+            ),
             Self::LimitsExceeded(_) => (invalid, "array_fit.consumer_limit_exceeded".to_owned()),
             Self::Refused { code, detail, .. } => (*code, detail.clone()),
             Self::ResultMismatch => (invalid, "array_fit.result_replay_mismatch".to_owned()),
@@ -129,7 +133,10 @@ impl From<EstimationError> for ArrayFitError {
     }
 }
 
-/// Bounds a consumer imposes. Nothing the artifact stores raises them.
+/// Bounds a consumer imposes. Nothing the artifact stores raises them. A bound of `usize::MAX`
+/// leaves that count to the byte ceiling of the reading workflow (every stored count is held in
+/// the artifact's bytes) and to the replay work allowance, which defaults to the HMC work limit
+/// of the active workflow.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ArrayFitConsumeLimits {
     /// Most real numbers stored in the request.
@@ -141,9 +148,17 @@ pub struct ArrayFitConsumeLimits {
 }
 
 impl Default for ArrayFitConsumeLimits {
+    /// No fixed count caps: the byte ceiling and the replay work allowance of the reading
+    /// workflow bound the artifact.
     fn default() -> Self {
-        Self { max_numbers: 4_000_000, max_draws: 200_000, max_columns: 1_024 }
+        Self { max_numbers: usize::MAX, max_draws: usize::MAX, max_columns: usize::MAX }
     }
+}
+
+/// The replay work allowance of a consumer that names none: the HMC work limit of the active
+/// workflow's execution context, or its default when no workflow is active.
+fn default_replay_operations() -> usize {
+    usize::try_from(antecedent_core::numerical_admission::hmc_work_limit()).unwrap_or(usize::MAX)
 }
 
 /// Static logistic propensity design and the Gaussian coefficient prior.
@@ -585,10 +600,10 @@ impl ArrayFitArtifactWire {
     /// Fit the request and seal the result with the request digest.
     ///
     /// # Errors
-    /// The estimator's typed refusal (`white_innovation.*`, `array_fit.*`, ...), or a request
-    /// above the default consumer bounds.
+    /// The estimator's typed refusal (`white_innovation.*`, `array_fit.*`, ...). Sealing applies
+    /// no fixed size bound: the fit runs under the admission of the active workflow, and a
+    /// reader's own limits bound what it replays.
     pub fn seal(request: ArrayFitRequestWire) -> Result<Self, ArrayFitError> {
-        request.check_limits(&ArrayFitConsumeLimits::default())?;
         let result = request.evaluate()?;
         let undecodable = |e: IoError| ArrayFitError::Undecodable(e.to_string());
         let wire = Self {
@@ -742,7 +757,7 @@ impl ArrayFitArtifactWire {
             bytes,
             limits,
             expected,
-            antecedent_io_core::distribution_replay::MAX_REPLAY_OPERATIONS,
+            default_replay_operations(),
         )
     }
 
@@ -765,9 +780,10 @@ impl ArrayFitArtifactWire {
         Self::consume_typed_expected(bytes, limits, expected)
     }
 
-    /// Consume with an explicit structural replay-work allowance. Existing consumers use the
-    /// shared 50 million operation default; trusted callers may select another allowance.
-    /// Units are structural planning counts, not a wall-clock guarantee.
+    /// Consume with an explicit structural replay-work allowance. Consumers that name none use
+    /// the HMC work limit of the active workflow's execution context; trusted callers may select
+    /// another allowance. The bytes are held to the byte ceiling of the active workflow before
+    /// they are decoded. Units are structural planning counts, not a wall-clock guarantee.
     ///
     /// # Errors
     /// As [`Self::consume_typed_expected`], including a replay operation limit refusal.
@@ -777,6 +793,9 @@ impl ArrayFitArtifactWire {
         expected: Option<&str>,
         max_replay_operations: usize,
     ) -> Result<Self, ArrayFitError> {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
+            return Err(ArrayFitError::LimitsExceeded("artifact bytes"));
+        }
         let wire = Self::decode(bytes).map_err(|e| match e {
             IoError::Refused { .. } => ArrayFitError::UnsupportedSemantics("shape"),
             other => ArrayFitError::Undecodable(other.to_string()),
@@ -926,16 +945,42 @@ mod header_and_replay_regression {
         let ArrayFitRequestWire::PropensityPosterior(ref mut request) = amplified.request else {
             panic!("posterior")
         };
-        request.draws = 200_000;
+        request.draws = 200_001;
         request.rows = vec![vec![1.0, 0.0]; 200];
+        // No default count bound: the draws above the former consumer default pass the limits
+        // and meet only the replay work allowance.
+        amplified.request.check_limits(&ArrayFitConsumeLimits::default()).unwrap();
         let oversized = amplified.export().unwrap();
         let before = ARRAY_EVALUATIONS.with(std::cell::Cell::get);
         assert_eq!(
-            ArrayFitArtifactWire::consume_typed(&oversized, ArrayFitConsumeLimits::default())
-                .unwrap_err(),
+            ArrayFitArtifactWire::consume_typed_expected_with_replay_operations(
+                &oversized,
+                ArrayFitConsumeLimits::default(),
+                None,
+                50_000_000,
+            )
+            .unwrap_err(),
             ArrayFitError::LimitsExceeded("replay operations")
         );
         assert_eq!(ARRAY_EVALUATIONS.with(std::cell::Cell::get), before);
+        let (code, detail) = ArrayFitError::LimitsExceeded("replay operations").refusal();
+        assert_eq!(code, antecedent_core::reason_code!("execution_resource_limit"));
+        assert_eq!(detail, "array_fit.resource_limit_exceeded");
+        // The work limit and the byte ceiling of the reading workflow apply when no allowance is
+        // named: the same bytes are refused under a small workflow context and replayed under
+        // the default one.
+        let small = antecedent_core::ExecutionContext::for_tests(1)
+            .with_memory_limit(Some(u64::try_from(bytes.len()).unwrap() / 2));
+        let refused = antecedent_core::numerical_admission::with_context(&small, || {
+            ArrayFitArtifactWire::consume_typed(&bytes, ArrayFitConsumeLimits::default())
+        });
+        assert_eq!(refused.unwrap_err(), ArrayFitError::LimitsExceeded("artifact bytes"));
+        let limited = antecedent_core::ExecutionContext::for_tests(1)
+            .with_hmc_work_limit(u64::try_from(needed - 1).unwrap());
+        let refused = antecedent_core::numerical_admission::with_context(&limited, || {
+            ArrayFitArtifactWire::consume_typed(&bytes, ArrayFitConsumeLimits::default())
+        });
+        assert_eq!(refused.unwrap_err(), ArrayFitError::LimitsExceeded("replay operations"));
     }
 }
 

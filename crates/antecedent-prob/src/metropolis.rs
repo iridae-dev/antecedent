@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Bounded symmetric random-walk Metropolis for explicit log-density targets.
+//! Symmetric random-walk Metropolis for explicit log-density targets.
 //! Proposals outside target support return negative infinity; NaNs are errors.
+//!
+//! No count is capped. Every entry point quotes its work (`chains * (setup + (warmup + draws) *
+//! transition)` operations, `transition` being the parameter count for the isotropic walk and
+//! its square for a tuned proposal) against the HMC work limit of the execution context and
+//! leases the retained draws (`chains * draws * parameters * 8` bytes plus workspace) from its
+//! admission pool before any chain starts.
 
 use antecedent_core::ExecutionContext;
 use antecedent_kernels::{cholesky_spd_into, standard_normal, update_scatter};
@@ -45,7 +51,8 @@ pub enum MetropolisError {
     /// Bad shape, limits, policy or density.
     #[error("invalid Metropolis target/policy: {0}")]
     Invalid(&'static str),
-    /// Cancellation or memory admission.
+    /// The request's work exceeds the HMC work limit of the execution context, or its memory
+    /// the admission pool.
     #[error("Metropolis resource refusal: {0}")]
     Resource(String),
 }
@@ -116,7 +123,7 @@ where
         return Err(MetropolisError::Invalid("start spread"));
     }
     let bytes = validate_and_admit_bytes(center, options)?;
-    let _lease = admit_draws(ctx, bytes)?;
+    let _lease = admit_request(ctx, center.len(), options, bytes, false)?;
     if !log_density(center).is_finite() {
         return Err(MetropolisError::Invalid("initial density"));
     }
@@ -180,7 +187,7 @@ where
         .and_then(|tuning| u64::try_from(tuning).ok())
         .and_then(|tuning| tuning.checked_add(bytes))
         .ok_or(MetropolisError::Invalid("size overflow"))?;
-    let _lease = admit_draws(ctx, tuning)?;
+    let _lease = admit_request(ctx, p, options, tuning, true)?;
     if !log_density(center).is_finite() {
         return Err(MetropolisError::Invalid("initial density"));
     }
@@ -242,9 +249,16 @@ where
     if !spread.is_finite() || spread <= 0.0 {
         return Err(MetropolisError::Invalid("start spread"));
     }
-    let _lease = admit_draws(
+    let _lease = admit_request(
         ctx,
-        bytes.saturating_add(u64::try_from(8 * (p * p * 3 + 6 * p)).unwrap_or(u64::MAX)),
+        p,
+        options,
+        bytes.saturating_add(
+            u64::try_from(p.saturating_mul(p).saturating_mul(3).saturating_add(6 * p))
+                .unwrap_or(u64::MAX)
+                .saturating_mul(8),
+        ),
+        true,
     )?;
     if !log_density(center).is_finite() {
         return Err(MetropolisError::Invalid("initial density"));
@@ -556,7 +570,38 @@ where
     Ok((samples, acceptance))
 }
 
-fn admit_draws(
+/// Quote `options` over `parameters` coordinates against `ctx` and lease the `bytes` they hold.
+///
+/// An isotropic walk costs `parameters` operations per transition. A tuned walk proposes
+/// through the `parameters`-square proposal factor and refactors it at the end of each
+/// adaptation window (`parameters` cubed per window and chain).
+fn admit_request(
+    ctx: &ExecutionContext,
+    parameters: usize,
+    options: MetropolisOptions,
+    bytes: u64,
+    tuned: bool,
+) -> Result<antecedent_core::execution::AdmissionLease, MetropolisError> {
+    let width = parameters as u128;
+    let (transition, setup) = if tuned {
+        let windows = metric_windows(options.warmup).len() as u128;
+        let square = width.saturating_mul(width);
+        (square, windows.saturating_mul(square.saturating_mul(width)))
+    } else {
+        (width, 0)
+    };
+    let quote = crate::sampler_admission::SamplerQuote::new(
+        options.chains,
+        options.warmup,
+        options.draws,
+        setup,
+        transition,
+        u128::from(bytes),
+    );
+    crate::sampler_admission::admit(ctx, "Metropolis sampling", quote)
+}
+
+pub(crate) fn admit_draws(
     ctx: &ExecutionContext,
     bytes: u64,
 ) -> Result<antecedent_core::execution::AdmissionLease, MetropolisError> {
@@ -577,7 +622,7 @@ where
     F: Fn(&[f64]) -> f64,
 {
     let bytes = validate_and_admit_bytes(initial, options)?;
-    let _lease = admit_draws(ctx, bytes)?;
+    let _lease = admit_request(ctx, initial.len(), options, bytes, false)?;
     if !log_density(initial).is_finite() {
         return Err(MetropolisError::Invalid("initial density"));
     }
@@ -591,36 +636,39 @@ where
     Ok(MetropolisDraws { samples, accepted })
 }
 
-/// Shape and limit checks; returns the bytes to admit for the retained samples.
+/// Shape checks (a start, at least two chains for the between-chain diagnostics, at least
+/// eight draws, a finite positive step); returns the bytes to lease for the retained samples,
+/// `(chains * draws * parameters + 4 * parameters) * 8`. No count has a ceiling: the work and
+/// the bytes are admitted against the execution context by [`admit_request`].
 fn validate_and_admit_bytes(
     initial: &[f64],
     options: MetropolisOptions,
 ) -> Result<u64, MetropolisError> {
     let p = initial.len();
     if p == 0
-        || p > 1024
         || options.chains < 2
-        || options.chains > 16
         || options.draws < 8
-        || options.draws > 100_000
-        || options.warmup > 100_000
         || !options.proposal_scale.is_finite()
         || options.proposal_scale <= 0.0
         || initial.iter().any(|v| !v.is_finite())
     {
-        return Err(MetropolisError::Invalid("shape or limits"));
+        return Err(MetropolisError::Invalid("shape"));
     }
+    let overflow = || {
+        MetropolisError::Resource(
+            "the retained draws overflow the byte count; next attempt: request fewer chains, \
+             draws or parameters"
+                .into(),
+        )
+    };
     let count = p
         .checked_mul(options.chains)
         .and_then(|x| x.checked_mul(options.draws))
-        .ok_or(MetropolisError::Invalid("size overflow"))?;
+        .ok_or_else(overflow)?;
     u64::try_from(
-        count
-            .checked_add(4 * p)
-            .and_then(|x| x.checked_mul(8))
-            .ok_or(MetropolisError::Invalid("size overflow"))?,
+        count.checked_add(p.checked_mul(4).ok_or_else(overflow)?).and_then(|x| x.checked_mul(8)).ok_or_else(overflow)?,
     )
-    .map_err(|_| MetropolisError::Invalid("size overflow"))
+    .map_err(|_| overflow())
 }
 
 /// One chain: its start and proposal streams depend only on `chain` and the context seed,
@@ -865,5 +913,71 @@ mod tests {
             sample_metropolis_tuned(&[0.0], 0.0, options, &ctx, |x| -0.5 * x[0].powi(2)),
             Err(MetropolisError::Invalid("start spread"))
         ));
+    }
+
+    fn standard_walk(x: &[f64]) -> f64 {
+        -0.5 * x.iter().map(|v| v * v).sum::<f64>()
+    }
+
+    /// No count has a ceiling: a request above each former fixed bound is admitted by the
+    /// default context and samples.
+    #[test]
+    fn requests_above_the_former_ceilings_are_admitted() {
+        let ctx = ExecutionContext::for_tests(9);
+        let base = MetropolisOptions { chains: 2, warmup: 0, draws: 8, proposal_scale: 0.5 };
+        let wide = vec![0.0; 1025];
+        let draws = sample_metropolis(&wide, base, &ctx, standard_walk).unwrap();
+        assert_eq!(draws.samples.len(), 1025 * 16);
+        let many = MetropolisOptions { chains: 17, ..base };
+        let draws = sample_metropolis(&[0.0], many, &ctx, standard_walk).unwrap();
+        assert_eq!(draws.accepted.len(), 17);
+        let long = MetropolisOptions { draws: 100_001, ..base };
+        let draws = sample_metropolis(&[0.0], long, &ctx, standard_walk).unwrap();
+        assert_eq!(draws.samples.len(), 2 * 100_001);
+        let warm = MetropolisOptions { warmup: 100_001, ..base };
+        assert!(sample_metropolis(&[0.0], warm, &ctx, standard_walk).is_ok());
+        let tuned = MetropolisOptions { chains: 17, ..base };
+        assert!(sample_metropolis_tuned(&[0.0], 0.5, tuned, &ctx, standard_walk).is_ok());
+    }
+
+    /// A request whose quoted work exceeds the HMC work limit is refused before the target is
+    /// evaluated even once.
+    #[test]
+    fn work_above_the_context_limit_is_refused_before_sampling() {
+        let options = MetropolisOptions { chains: 4, warmup: 10, draws: 100, proposal_scale: 0.5 };
+        // 4 chains * 110 transitions * 2 parameters = 880 operations.
+        let limited = ExecutionContext::for_tests(1).with_hmc_work_limit(879);
+        let untouched = |_: &[f64]| -> f64 { unreachable!("sampled before admission") };
+        for refused in [
+            sample_metropolis(&[0.0, 0.0], options, &limited, untouched),
+            sample_metropolis_dispersed(&[0.0, 0.0], 1.0, options, &limited, untouched),
+            sample_metropolis_dispersed_parallel(&[0.0, 0.0], 1.0, options, &limited, untouched),
+        ] {
+            assert!(matches!(refused, Err(MetropolisError::Resource(_))), "{refused:?}");
+        }
+        let tuned = sample_metropolis_tuned(&[0.0, 0.0], 1.0, options, &limited, untouched);
+        assert!(matches!(tuned, Err(MetropolisError::Resource(_))), "{tuned:?}");
+        let funded = ExecutionContext::for_tests(1).with_hmc_work_limit(880);
+        assert!(sample_metropolis(&[0.0, 0.0], options, &funded, standard_walk).is_ok());
+    }
+
+    /// Retained draws the memory limit cannot hold are refused before the target is evaluated.
+    #[test]
+    fn draws_above_the_memory_limit_are_refused_before_sampling() {
+        let options = MetropolisOptions { chains: 2, warmup: 0, draws: 1000, proposal_scale: 0.5 };
+        let small = ExecutionContext::for_tests(1).with_memory_limit(Some(4096));
+        let untouched = |_: &[f64]| -> f64 { unreachable!("sampled before admission") };
+        let refused = sample_metropolis(&[0.0], options, &small, untouched);
+        assert!(matches!(refused, Err(MetropolisError::Resource(_))), "{refused:?}");
+    }
+
+    /// A cancelled context is reported as cancelled, not as a refusal of the request.
+    #[test]
+    fn cancellation_is_reported_before_admission() {
+        let options = MetropolisOptions { chains: 2, warmup: 0, draws: 8, proposal_scale: 0.5 };
+        let ctx = ExecutionContext::for_tests(1).with_hmc_work_limit(0);
+        ctx.cancellation.cancel();
+        let refused = sample_metropolis(&[0.0], options, &ctx, standard_walk);
+        assert!(matches!(refused, Err(MetropolisError::Cancelled)), "{refused:?}");
     }
 }

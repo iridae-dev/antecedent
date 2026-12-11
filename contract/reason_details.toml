@@ -10380,6 +10380,12 @@ codes = ["invalid_argument"]
 meaning = "Original source, method, identity or resource validation rejects incompatible inputs before granting measured scalar authority."
 
 [[detail]]
+id = "nested_markov.bayesian_resource_limit"
+family = "nested_markov"
+codes = ["execution_resource_limit"]
+meaning = "The posterior sampler's quoted work exceeds the HMC work limit, or its retained draws and diagnostics exceed the memory limit or admission pool, of the execution context."
+
+[[detail]]
 id = "nested_markov.bayesian_sampler_scope"
 family = "nested_markov"
 codes = ["route_not_supported"]

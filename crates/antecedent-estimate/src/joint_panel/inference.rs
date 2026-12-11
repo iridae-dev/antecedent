@@ -619,9 +619,10 @@ pub(super) fn validate_options(options: &PanelFitOptions) -> Result<usize, Panel
         }
         PanelInference::Bayesian { prior, sampler } => {
             validate_prior(prior)?;
-            if !(2..=16).contains(&sampler.chains)
-                || !(8..=100_000).contains(&sampler.draws)
-                || sampler.warmup > 100_000
+            // The chains, draws and warmup have no fixed ceiling: the sampler quotes its work
+            // against the HMC work limit of the context and leases its draws before sampling.
+            if sampler.chains < 2
+                || sampler.draws < 8
                 || !sampler.proposal_scale.is_finite()
                 || sampler.proposal_scale <= 0.0
                 || !sampler.max_rhat.is_finite()
@@ -629,7 +630,7 @@ pub(super) fn validate_options(options: &PanelFitOptions) -> Result<usize, Panel
                 || !sampler.min_ess.is_finite()
                 || sampler.min_ess <= 0.0
             {
-                return Err(invalid("bounded sampler dimensions and positive convergence policy"));
+                return Err(invalid("sampler dimensions and positive convergence policy"));
             }
             sampler
                 .chains
@@ -1103,6 +1104,8 @@ fn whitened_run(
     .map_err(|error| {
         if ctx.cancellation.is_cancelled() {
             PanelError::Cancelled
+        } else if let antecedent_prob::metropolis::MetropolisError::Resource(message) = error {
+            PanelError::Resource(message)
         } else {
             PanelError::Numerical(error.to_string())
         }

@@ -16,11 +16,54 @@
 //! Draws use the layout of [`crate::metropolis::MetropolisDraws`], and every chain's streams
 //! are keyed by its index, so the output is bit-identical for every thread count.
 //! The sampler does not certify mixing: the caller gates the draws on R-hat and ESS.
+//!
+//! No count is capped. Each sampler quotes its work, `chains * (warmup + draws) * leapfrog
+//! steps per transition * parameters` operations (a No-U-Turn transition is quoted at its
+//! deepest trajectory, `2^max_depth - 1` steps, and a tempered one at every rung of its
+//! ladder), against the HMC work limit of the execution context, and leases the retained
+//! draws, `chains * draws * parameters * 8` bytes plus workspace, from its admission pool
+//! before any chain starts.
 
 use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_kernels::standard_normal;
 
 use crate::metropolis::{MetropolisDraws, MetropolisError};
+use crate::sampler_admission::{SamplerQuote, admit};
+
+/// The most trajectory doublings a No-U-Turn transition can declare: a trajectory of `2^depth`
+/// states is counted in 64-bit integers, so a deeper declaration cannot be represented.
+const MAX_REPRESENTABLE_DEPTH: u32 = 62;
+
+/// Bytes of the retained draws of `chains` chains of `draws` draws of `parameters` values plus
+/// `workspace_words` words of workspace.
+fn retained_bytes(
+    parameters: usize,
+    chains: usize,
+    draws: usize,
+    workspace_words: usize,
+) -> Result<u64, MetropolisError> {
+    parameters
+        .checked_mul(chains)
+        .and_then(|words| words.checked_mul(draws))
+        .and_then(|words| words.checked_add(workspace_words))
+        .and_then(|words| words.checked_mul(size_of::<f64>()))
+        .and_then(|bytes| u64::try_from(bytes).ok())
+        .ok_or_else(|| {
+            MetropolisError::Resource(
+                "the retained draws overflow the byte count; next attempt: request fewer chains, \
+                 draws or parameters"
+                    .into(),
+            )
+        })
+}
+
+/// Operations of one No-U-Turn transition over `parameters` coordinates at its deepest
+/// trajectory: `(2^max_depth - 1)` leapfrog steps of `parameters` operations each, for each of
+/// `replicas` replicas.
+fn nuts_transition_work(parameters: usize, max_depth: u32, replicas: usize) -> u128 {
+    let steps = (1_u128 << max_depth.min(MAX_REPRESENTABLE_DEPTH)) - 1;
+    steps.saturating_mul(parameters as u128).saturating_mul(replicas as u128)
+}
 
 /// Energy error beyond which a trajectory counts as divergent and is rejected.
 pub const DIVERGENCE: f64 = 1000.0;
@@ -28,13 +71,14 @@ pub const DIVERGENCE: f64 = 1000.0;
 /// Chains, schedule and leapfrog settings of [`sample_gradient_hmc_dispersed_parallel`].
 #[derive(Clone, Copy, Debug)]
 pub struct GradientHmcOptions {
-    /// Independent semantic chain streams (2 to 16).
+    /// Independent semantic chain streams, at least 2 (the execution context's work and memory
+    /// limits bound the count).
     pub chains: usize,
     /// Discarded iterations per chain, during which the step is adapted.
     pub warmup: usize,
-    /// Retained draws per chain.
+    /// Retained draws per chain, at least 8.
     pub draws: usize,
-    /// Leapfrog steps per transition.
+    /// Leapfrog steps per transition, at least 1.
     pub leapfrog_steps: u32,
     /// Step the adaptation starts from.
     pub initial_step: f64,
@@ -193,31 +237,27 @@ pub fn sample_gradient_hmc_dispersed_parallel(
 ) -> Result<MetropolisDraws, MetropolisError> {
     let p = center.len();
     if p == 0
-        || p > 1024
         || options.chains < 2
-        || options.chains > 16
         || options.draws < 8
-        || options.draws > 100_000
-        || options.warmup > 100_000
         || options.leapfrog_steps == 0
-        || options.leapfrog_steps > 1024
         || !(options.initial_step.is_finite() && options.initial_step > 0.0)
         || !(options.target_accept > 0.0 && options.target_accept < 1.0)
         || !(spread.is_finite() && spread > 0.0)
         || center.iter().any(|v| !v.is_finite())
     {
-        return Err(MetropolisError::Invalid("shape or limits"));
+        return Err(MetropolisError::Invalid("shape"));
     }
-    let bytes = p
-        .checked_mul(options.chains)
-        .and_then(|x| x.checked_mul(options.draws))
-        .and_then(|x| x.checked_add(8 * p))
-        .and_then(|x| x.checked_mul(8))
-        .and_then(|x| u64::try_from(x).ok())
-        .ok_or(MetropolisError::Invalid("size overflow"))?;
-    let _lease = ctx
-        .acquire_admission(0, bytes)
-        .map_err(|error| MetropolisError::Resource(error.to_string()))?;
+    let bytes = retained_bytes(p, options.chains, options.draws, p.saturating_mul(8))?;
+    let transition = u128::from(options.leapfrog_steps).saturating_mul(p as u128);
+    let quote = SamplerQuote::new(
+        options.chains,
+        options.warmup,
+        options.draws,
+        0,
+        transition,
+        u128::from(bytes),
+    );
+    let _lease = admit(ctx, "Hamiltonian Monte Carlo", quote)?;
     let chains = ctx.map_indexed(options.chains, |chain, _inner| {
         run_chain(chain, center, spread, options, ctx, target)
     })?;
@@ -293,14 +333,17 @@ fn run_chain(
 /// Chains, schedule and trajectory limit of [`sample_nuts_dispersed_parallel`].
 #[derive(Clone, Copy, Debug)]
 pub struct NutsOptions {
-    /// Independent semantic chain streams (2 to 16).
+    /// Independent semantic chain streams, at least 2 (the execution context's work and memory
+    /// limits bound the count).
     pub chains: usize,
     /// Discarded iterations per chain, during which the step is adapted.
     pub warmup: usize,
-    /// Retained draws per chain.
+    /// Retained draws per chain, at least 8.
     pub draws: usize,
-    /// Most trajectory doublings per transition (1 to 12): at most `2^max_depth - 1` leapfrog
-    /// steps.
+    /// Most trajectory doublings per transition, from 1 to 62: at most `2^max_depth - 1`
+    /// leapfrog steps. The caller declares it; the execution context's work limit bounds it,
+    /// because a transition is quoted at its deepest trajectory. A trajectory that reaches it
+    /// without turning back is a saturated tree, which the caller reads as a diagnostic.
     pub max_depth: u32,
     /// Step the adaptation starts from.
     pub initial_step: f64,
@@ -554,8 +597,8 @@ pub fn nuts_step(
 /// draws on R-hat and ESS.
 ///
 /// # Errors
-/// Invalid shapes or limits, a start outside the support after 64 redraws, a non-finite
-/// target or cancellation.
+/// An invalid shape, a start outside the support after 64 redraws, a non-finite target,
+/// cancellation, or work or memory above the limits of the execution context.
 pub fn sample_nuts_dispersed_parallel(
     center: &[f64],
     spread: f64,
@@ -565,31 +608,27 @@ pub fn sample_nuts_dispersed_parallel(
 ) -> Result<MetropolisDraws, MetropolisError> {
     let p = center.len();
     if p == 0
-        || p > 1024
         || options.chains < 2
-        || options.chains > 16
         || options.draws < 8
-        || options.draws > 100_000
-        || options.warmup > 100_000
         || options.max_depth == 0
-        || options.max_depth > 12
+        || options.max_depth > MAX_REPRESENTABLE_DEPTH
         || !(options.initial_step.is_finite() && options.initial_step > 0.0)
         || !(options.target_accept > 0.0 && options.target_accept < 1.0)
         || !(spread.is_finite() && spread > 0.0)
         || center.iter().any(|v| !v.is_finite())
     {
-        return Err(MetropolisError::Invalid("shape or limits"));
+        return Err(MetropolisError::Invalid("shape"));
     }
-    let bytes = p
-        .checked_mul(options.chains)
-        .and_then(|x| x.checked_mul(options.draws))
-        .and_then(|x| x.checked_add(8 * p))
-        .and_then(|x| x.checked_mul(8))
-        .and_then(|x| u64::try_from(x).ok())
-        .ok_or(MetropolisError::Invalid("size overflow"))?;
-    let _lease = ctx
-        .acquire_admission(0, bytes)
-        .map_err(|error| MetropolisError::Resource(error.to_string()))?;
+    let bytes = retained_bytes(p, options.chains, options.draws, p.saturating_mul(8))?;
+    let quote = SamplerQuote::new(
+        options.chains,
+        options.warmup,
+        options.draws,
+        0,
+        nuts_transition_work(p, options.max_depth, 1),
+        u128::from(bytes),
+    );
+    let _lease = admit(ctx, "No-U-Turn sampling", quote)?;
     let chains = ctx.map_indexed(options.chains, |chain, _inner| {
         run_nuts_chain(chain, center, spread, options, ctx, target)
     })?;
@@ -670,8 +709,8 @@ fn run_nuts_chain(
 /// replicas carry states between modes the untempered replica alone would not cross.
 ///
 /// # Errors
-/// As [`sample_nuts_dispersed_parallel`], or a ladder that is empty, longer than 16, does
-/// not start at 1 or does not decrease strictly within `(0, 1]`.
+/// As [`sample_nuts_dispersed_parallel`], or a ladder that is empty, does not start at 1 or
+/// does not decrease strictly within `(0, 1]`. Every rung is charged to the work quote.
 pub fn sample_tempered_nuts_dispersed_parallel(
     center: &[f64],
     spread: f64,
@@ -682,7 +721,6 @@ pub fn sample_tempered_nuts_dispersed_parallel(
 ) -> Result<MetropolisDraws, MetropolisError> {
     let untempered = ladder.first().is_some_and(|&beta| beta.to_bits() == 1.0_f64.to_bits());
     if ladder.is_empty()
-        || ladder.len() > 16
         || !untempered
         || ladder.windows(2).any(|pair| !(pair[1] < pair[0] && pair[1] > 0.0))
     {
@@ -690,31 +728,32 @@ pub fn sample_tempered_nuts_dispersed_parallel(
     }
     let p = center.len();
     if p == 0
-        || p > 1024
         || options.chains < 2
-        || options.chains > 16
         || options.draws < 8
-        || options.draws > 100_000
-        || options.warmup > 100_000
         || options.max_depth == 0
-        || options.max_depth > 12
+        || options.max_depth > MAX_REPRESENTABLE_DEPTH
         || !(options.initial_step.is_finite() && options.initial_step > 0.0)
         || !(options.target_accept > 0.0 && options.target_accept < 1.0)
         || !(spread.is_finite() && spread > 0.0)
         || center.iter().any(|v| !v.is_finite())
     {
-        return Err(MetropolisError::Invalid("shape or limits"));
+        return Err(MetropolisError::Invalid("shape"));
     }
-    let bytes = p
-        .checked_mul(options.chains)
-        .and_then(|x| x.checked_mul(options.draws))
-        .and_then(|x| x.checked_add(8 * p * ladder.len()))
-        .and_then(|x| x.checked_mul(8))
-        .and_then(|x| u64::try_from(x).ok())
-        .ok_or(MetropolisError::Invalid("size overflow"))?;
-    let _lease = ctx
-        .acquire_admission(0, bytes)
-        .map_err(|error| MetropolisError::Resource(error.to_string()))?;
+    let bytes = retained_bytes(
+        p,
+        options.chains,
+        options.draws,
+        p.saturating_mul(8).saturating_mul(ladder.len()),
+    )?;
+    let quote = SamplerQuote::new(
+        options.chains,
+        options.warmup,
+        options.draws,
+        0,
+        nuts_transition_work(p, options.max_depth, ladder.len()),
+        u128::from(bytes),
+    );
+    let _lease = admit(ctx, "tempered No-U-Turn sampling", quote)?;
     let chains = ctx.map_indexed(options.chains, |chain, _inner| {
         run_tempered_chain(chain, center, spread, options, ladder, ctx, target)
     })?;
@@ -951,5 +990,156 @@ mod tests {
         let right =
             draws.samples.iter().filter(|&&x| x > 0.0).count() as f64 / draws.samples.len() as f64;
         assert!((right - 0.7).abs() < 0.08, "share in the right mode {right}");
+    }
+
+    fn unit_normal(x: &[f64]) -> Option<(f64, Vec<f64>)> {
+        Some((-0.5 * x.iter().map(|v| v * v).sum::<f64>(), x.iter().map(|v| -v).collect()))
+    }
+
+    fn nuts(chains: usize, warmup: usize, draws: usize, max_depth: u32) -> NutsOptions {
+        NutsOptions { chains, warmup, draws, max_depth, initial_step: 0.5, target_accept: 0.8 }
+    }
+
+    /// No count has a ceiling: a request above each former fixed bound is admitted by the
+    /// default context and samples.
+    #[test]
+    fn requests_above_the_former_ceilings_are_admitted() {
+        let ctx = ExecutionContext::for_tests(4);
+        let hmc = |chains, warmup, draws, leapfrog_steps| GradientHmcOptions {
+            chains,
+            warmup,
+            draws,
+            leapfrog_steps,
+            ..GradientHmcOptions::default()
+        };
+        let wide = vec![0.0; 1025];
+        assert!(
+            sample_gradient_hmc_dispersed_parallel(&wide, 1.0, hmc(2, 0, 8, 2), &ctx, &unit_normal)
+                .is_ok()
+        );
+        assert!(
+            sample_gradient_hmc_dispersed_parallel(&[0.0], 1.0, hmc(17, 0, 8, 2), &ctx, &unit_normal)
+                .is_ok()
+        );
+        let draws = sample_gradient_hmc_dispersed_parallel(
+            &[0.0],
+            1.0,
+            hmc(2, 100_001, 100_001, 1),
+            &ctx,
+            &unit_normal,
+        )
+        .unwrap();
+        assert_eq!(draws.samples.len(), 2 * 100_001);
+        assert!(
+            sample_gradient_hmc_dispersed_parallel(
+                &[0.0],
+                1.0,
+                hmc(2, 0, 8, 1025),
+                &ctx,
+                &unit_normal
+            )
+            .is_ok()
+        );
+        assert!(
+            sample_nuts_dispersed_parallel(&wide, 1.0, nuts(2, 0, 8, 2), &ctx, &unit_normal)
+                .is_ok()
+        );
+        assert!(
+            sample_nuts_dispersed_parallel(&[0.0], 1.0, nuts(17, 0, 8, 13), &ctx, &unit_normal)
+                .is_ok()
+        );
+        let ladder: Vec<f64> = (0..17).map(|rung| 0.9_f64.powi(rung)).collect();
+        assert!(
+            sample_tempered_nuts_dispersed_parallel(
+                &[0.0],
+                1.0,
+                nuts(2, 0, 8, 2),
+                &ladder,
+                &ctx,
+                &unit_normal
+            )
+            .is_ok()
+        );
+    }
+
+    /// Work above the HMC work limit is refused before the target is evaluated even once.
+    #[test]
+    fn work_above_the_context_limit_is_refused_before_sampling() {
+        let untouched = |_: &[f64]| -> Option<(f64, Vec<f64>)> {
+            unreachable!("sampled before admission")
+        };
+        // HMC: 2 chains * 18 transitions * 4 steps * 2 parameters = 288 operations.
+        let hmc = GradientHmcOptions {
+            chains: 2,
+            warmup: 10,
+            draws: 8,
+            leapfrog_steps: 4,
+            ..GradientHmcOptions::default()
+        };
+        let limited = ExecutionContext::for_tests(1).with_hmc_work_limit(287);
+        let refused =
+            sample_gradient_hmc_dispersed_parallel(&[0.0, 0.0], 1.0, hmc, &limited, &untouched);
+        assert!(matches!(refused, Err(MetropolisError::Resource(_))), "{refused:?}");
+        let funded = ExecutionContext::for_tests(1).with_hmc_work_limit(288);
+        assert!(
+            sample_gradient_hmc_dispersed_parallel(&[0.0, 0.0], 1.0, hmc, &funded, &unit_normal)
+                .is_ok()
+        );
+        // NUTS at depth 3: 2 chains * 18 transitions * 7 steps * 2 parameters = 504 operations.
+        let limited = ExecutionContext::for_tests(1).with_hmc_work_limit(503);
+        let refused = sample_nuts_dispersed_parallel(
+            &[0.0, 0.0],
+            1.0,
+            nuts(2, 10, 8, 3),
+            &limited,
+            &untouched,
+        );
+        assert!(matches!(refused, Err(MetropolisError::Resource(_))), "{refused:?}");
+        // Replica exchange charges every rung: 504 * 3 operations.
+        let limited = ExecutionContext::for_tests(1).with_hmc_work_limit(1511);
+        let refused = sample_tempered_nuts_dispersed_parallel(
+            &[0.0, 0.0],
+            1.0,
+            nuts(2, 10, 8, 3),
+            &[1.0, 0.5, 0.25],
+            &limited,
+            &untouched,
+        );
+        assert!(matches!(refused, Err(MetropolisError::Resource(_))), "{refused:?}");
+    }
+
+    /// Retained draws the memory limit cannot hold are refused before the target is evaluated.
+    #[test]
+    fn draws_above_the_memory_limit_are_refused_before_sampling() {
+        let untouched = |_: &[f64]| -> Option<(f64, Vec<f64>)> {
+            unreachable!("sampled before admission")
+        };
+        let small = ExecutionContext::for_tests(1).with_memory_limit(Some(4096));
+        let refused =
+            sample_nuts_dispersed_parallel(&[0.0], 1.0, nuts(2, 0, 1000, 2), &small, &untouched);
+        assert!(matches!(refused, Err(MetropolisError::Resource(_))), "{refused:?}");
+        let hmc = GradientHmcOptions { chains: 2, warmup: 0, draws: 1000, ..Default::default() };
+        let refused =
+            sample_gradient_hmc_dispersed_parallel(&[0.0], 1.0, hmc, &small, &untouched);
+        assert!(matches!(refused, Err(MetropolisError::Resource(_))), "{refused:?}");
+    }
+
+    /// A cancelled context is reported as cancelled, not as a refusal of the request.
+    #[test]
+    fn cancellation_is_reported_before_admission() {
+        let ctx = ExecutionContext::for_tests(1).with_hmc_work_limit(0);
+        ctx.cancellation.cancel();
+        let refused =
+            sample_nuts_dispersed_parallel(&[0.0], 1.0, nuts(2, 0, 8, 2), &ctx, &unit_normal);
+        assert!(matches!(refused, Err(MetropolisError::Cancelled)), "{refused:?}");
+    }
+
+    /// The only fixed trajectory bound left is the one a 64-bit state count can represent.
+    #[test]
+    fn a_trajectory_depth_beyond_the_representable_count_is_invalid() {
+        let ctx = ExecutionContext::for_tests(1);
+        let refused =
+            sample_nuts_dispersed_parallel(&[0.0], 1.0, nuts(2, 0, 8, 63), &ctx, &unit_normal);
+        assert!(matches!(refused, Err(MetropolisError::Invalid(_))), "{refused:?}");
     }
 }
