@@ -104,6 +104,13 @@ pub(crate) const BOUNDARY_TOLERANCE: f64 = 1e-9;
 /// Default sweep bound. No ceiling applies to a declared bound: the fit work limit of the
 /// execution context admits it.
 pub(crate) const DEFAULT_MAX_ITERATIONS: usize = 50_000;
+/// Former largest sweep bound. It is not enforced: the sweep bound is admitted against the
+/// fit work limit of the execution context.
+#[deprecated(
+    since = "3.2.0",
+    note = "not enforced; the sweep bound is admitted against the execution context's fit work limit"
+)]
+pub const MAX_ITERATIONS_CAP: usize = 1_000_000;
 /// Default convergence tolerance on the largest parameter change per sweep.
 pub(crate) const DEFAULT_TOLERANCE: f64 = 1e-11;
 /// Cell probabilities must sum to one within this.

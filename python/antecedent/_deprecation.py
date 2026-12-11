@@ -66,6 +66,20 @@ def accessor_deprecated(name: str, replacement: str) -> None:
     )
 
 
+def limit_deprecated(name: str, bound_by: str, *, since: str) -> None:
+    """Warn that the constant ``name`` is no longer a limit; ``bound_by`` names what bounds it now.
+
+    ``since`` is the release that deprecated it; the table of deprecated items reads it from the
+    call. The warning is a ``DeprecationWarning``, as the constant is read rather than called.
+    """
+    del since
+    warnings.warn(
+        f"{name} is no longer a limit: {bound_by}",
+        DeprecationWarning,
+        stacklevel=_caller_level(),
+    )
+
+
 def _caller_level() -> int:
     """``stacklevel`` of the first frame outside this package, as seen from ``warnings.warn``."""
     package = os.path.dirname(os.path.abspath(__file__))

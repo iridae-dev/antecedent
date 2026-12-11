@@ -33,8 +33,10 @@ PYTHON_HELPERS = frozenset(
         "direct_path_deprecated",
         "unbound_artifact_deprecated",
         "accessor_deprecated",
+        "limit_deprecated",
     }
 )
+DEFAULT_PYTHON_SINCE = "3.1.0"
 ITEM = re.compile(
     r"(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|unsafe|async|extern\s+\"[^\"]*\")\s+)*"
     r"(fn|struct|enum|trait|type|static|const|mod|use|union|macro_rules!)?\s*(\w+)"
@@ -104,6 +106,16 @@ def _string(node: ast.expr | None) -> str:
     return "<computed>"
 
 
+def _since_keyword(call: ast.Call) -> str:
+    """The `since=` string a helper call carries, else the release the helpers began in."""
+    for keyword in call.keywords:
+        if keyword.arg == "since":
+            value = _string(keyword.value)
+            if value != "<computed>":
+                return value
+    return DEFAULT_PYTHON_SINCE
+
+
 def _visit_python_rows(
     node: ast.AST,
     name: str,
@@ -129,7 +141,7 @@ def _visit_python_rows(
                     + ("" if seen[key] == 1 else f"#{seen[key]}"),
                     "scope": scope,
                     "replacement": _string(node.args[1] if len(node.args) > 1 else None),
-                    "since": "3.1.0",
+                    "since": _since_keyword(node),
                     "removed_in": "4.0",
                 }
             )

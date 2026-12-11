@@ -47,7 +47,6 @@ from __future__ import annotations
 
 import json
 import re
-import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from enum import StrEnum
@@ -65,6 +64,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import limit_deprecated
 from ._refusal import StructuredRefusal, raise_refusal
 from .errors import CausalSerializationError, CausalTypeError, CausalValueError
 from .execution import Execution, native_controls
@@ -209,11 +209,10 @@ def _branch(branch: int) -> int:
 
 def __getattr__(name: str) -> int:
     if name == "MAX_EXTERNAL_BRANCHES":
-        warnings.warn(
-            "MAX_EXTERNAL_BRANCHES is no longer a limit: the number of external branches is "
-            "bounded by the execution context",
-            DeprecationWarning,
-            stacklevel=2,
+        limit_deprecated(
+            "MAX_EXTERNAL_BRANCHES",
+            "the number of external branches is bounded by the execution context",
+            since="3.2.0",
         )
         return 8
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
