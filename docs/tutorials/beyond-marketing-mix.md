@@ -4,7 +4,7 @@ A retailer can spend six units a week on advertising. Should it split the money 
 
 You will use weekly data from four simulated markets to compare spending proposals, then use a geographic experiment to update the predicted gain. Finally, you will ask two separate questions: is the proposal worth its cost, and would another experiment be worth paying for?
 
-Run `python examples/python/beyond_marketing_mix.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/beyond_marketing_mix.ipynb). See the [complete example](#the-complete-example).
+Run `python examples/python/beyond_marketing_mix.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/notebooks/beyond_marketing_mix.ipynb). See the [complete example](#the-complete-example).
 
 This example builds on two shorter tutorials about [spending schedules](joint-interventions.md) and [updating a fit with an experiment](experiment-to-next-study.md).
 

@@ -4,7 +4,7 @@ How much did a job-training programme change participants’ earnings? One way t
 
 Participants in the National Supported Work (NSW) programme had very low earnings before training; most people in the Panel Study of Income Dynamics (PSID) comparison group earned more. You will see why Antecedent refuses the initial weighting analysis, then compare two explicit responses: limiting extreme weights and restricting the analysis to people with comparable histories. The latter changes the population the answer describes.
 
-Run `python examples/python/when_overlap_fails.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/when_overlap_fails.ipynb). See the [complete example](#the-complete-example).
+Run `python examples/python/when_overlap_fails.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/notebooks/when_overlap_fails.ipynb). See the [complete example](#the-complete-example).
 
 For a comparison where both groups are well represented, see [estimate an effect from observational data](observational-study.md).
 
@@ -21,7 +21,7 @@ NSW also assigned people at random, so a randomised estimate of the same effect 
 
 ## Where the data come from
 
-The manifest [`examples/data/nsw_psid.toml`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/data/nsw_psid.toml) records the origin, citations, per-file SHA-256, retrieval date, preprocessing and columns. The publisher states no support, so Antecedent ships no copy. `examples/data/fetch.py` downloads the files when you set `ANTECEDENT_DATA=download` and refuses any file that fails its checksum; the [data README](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/data/README.md) describes the cache and the offline path.
+The manifest [`examples/data/nsw_psid.toml`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/data/nsw_psid.toml) records the origin, citations, per-file SHA-256, retrieval date, preprocessing and columns. The publisher states no support, so Antecedent ships no copy. `examples/data/fetch.py` downloads the files when you set `ANTECEDENT_DATA=download` and refuses any file that fails its checksum; the [data README](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/data/README.md) describes the cache and the offline path.
 
 Without the verified files, the script generates the same ten columns for 185 participants and 2,490 comparison respondents. The simulation reproduces the overlap problem and gives you a known training effect to check. The first line of output identifies the dataset.
 

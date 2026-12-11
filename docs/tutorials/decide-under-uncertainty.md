@@ -4,7 +4,7 @@ A retailer runs a geographic experiment with an advertising platform to measure 
 
 Should the retailer keep advertising, stop, or buy more evidence? The campaign makes money at the estimated effect, but that estimate alone does not say how much it could lose. You will make the decision at the estimated mean, state a belief about uncertainty to examine downside risk, and compare the value of further studies with their costs.
 
-Run `python examples/python/decide_under_uncertainty.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/decide_under_uncertainty.ipynb). See the [complete example](#the-complete-example).
+Run `python examples/python/decide_under_uncertainty.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/notebooks/decide_under_uncertainty.ipynb). See the [complete example](#the-complete-example).
 
 ## The task
 

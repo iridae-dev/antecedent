@@ -6,7 +6,7 @@ Neither operation re-identifies or re-estimates by itself. Use the [staleness di
 
 ## Retained summary refresh
 
-Runnable example: [`examples/python/retained_refresh.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/retained_refresh.py).
+Runnable example: [`examples/python/retained_refresh.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/retained_refresh.py).
 
 Start a refresh from a prepared study. The study's estimator decides the summary family.
 `linear.adjustment.ate` keeps `ols`. `aipw` keeps `weighted_ols`. `bayesian.gcomp` under a

@@ -4,7 +4,7 @@ When an AI gives bad advice, can an explanation help people catch the mistake? A
 
 You will plan two experiments. The first compares the redesigned interface with the original; the follow-up varies the explanation and prompt independently, so their contributions can be separated. Then you will use the task records to write up three results, including the time people took and the uncertainty around the explanation's effect. Both studies use simulated participants.
 
-Run `python examples/python/research_from_day_zero.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/research_from_day_zero.ipynb). See the [complete example](#run-the-complete-example).
+Run `python examples/python/research_from_day_zero.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/notebooks/research_from_day_zero.ipynb). See the [complete example](#run-the-complete-example).
 
 The sample-size calculation uses statistical power for a difference in means.
 

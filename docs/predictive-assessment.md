@@ -247,7 +247,7 @@ See [descriptive fallback](guides/fallback.md).
 `antecedent.predictive_assessment` builds the declarations and presents the
 results; every score, identity and refusal is Rust's.
 
-Runnable example: [`examples/python/predictive_assessment.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/predictive_assessment.py).
+Runnable example: [`examples/python/predictive_assessment.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/predictive_assessment.py).
 
 ```python
 from antecedent import predictive_assessment as pa

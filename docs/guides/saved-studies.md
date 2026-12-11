@@ -164,7 +164,7 @@ print(consumed.claim_label)  # point_only_attested
 print(consumed.value("result", "treat.expected_utility"))  # 9.0
 ```
 
-`require_verified()` refuses unless every node verifies. `add_artifact(artifact)` can infer the node kind from the container, and accepts objects whose `export(artifact_id=...)` returns container bytes. The Python API provides `BundleBuilder`, `Bundle`, `consume_bundle` and `describe_artifact`; refusals use `composition_bundle.*`. The complete [runnable bundle example](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/composition_bundle.py) includes the source and contract. The [composition guide](../composition.md) explains how claims and dependence are combined before they are saved.
+`require_verified()` refuses unless every node verifies. `add_artifact(artifact)` can infer the node kind from the container, and accepts objects whose `export(artifact_id=...)` returns container bytes. The Python API provides `BundleBuilder`, `Bundle`, `consume_bundle` and `describe_artifact`; refusals use `composition_bundle.*`. The complete [runnable bundle example](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/composition_bundle.py) includes the source and contract. The [composition guide](../composition.md) explains how claims and dependence are combined before they are saved.
 
 ## What changes, and what can be reused?
 

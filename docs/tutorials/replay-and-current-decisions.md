@@ -4,7 +4,7 @@ Last quarter your team decided to run a programme. Now the trial behind that dec
 
 This tutorial uses `antecedent.mixed_decision` to answer both questions. The decision combines a trial, a change over time and a cost estimate; its evidence ledger records which conclusions depend on each source. You will change the decision's utility without refitting, then withdraw the trial and see what remains usable.
 
-Run `python examples/python/replay_and_current_decisions.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/replay_and_current_decisions.ipynb). See the [complete example](#the-complete-example).
+Run `python examples/python/replay_and_current_decisions.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/notebooks/replay_and_current_decisions.ipynb). See the [complete example](#the-complete-example).
 
 ## The task
 

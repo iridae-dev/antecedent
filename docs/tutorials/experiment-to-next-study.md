@@ -4,7 +4,7 @@ A programme needs to improve its outcome by 1.1 units to pay for itself. An init
 
 You will update a retained model with the new result, revisit the decision, and compare two possible follow-up studies. Along the way, you will make explicit the assumption that lets evidence from the two experiments speak to the same question.
 
-Run `python examples/python/experiment_to_next_study.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/experiment_to_next_study.ipynb). See the [complete example](#the-complete-example).
+Run `python examples/python/experiment_to_next_study.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/notebooks/experiment_to_next_study.ipynb). See the [complete example](#the-complete-example).
 
 For an introduction to expected utility and the value of another study, see [stop, continue or run longer](decide-under-uncertainty.md).
 

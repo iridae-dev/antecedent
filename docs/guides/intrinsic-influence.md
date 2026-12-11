@@ -147,7 +147,7 @@ The fields of a structured refusal are described in
 
 ## Examples
 
-[`examples/rust/intrinsic_influence.rs`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/rust/intrinsic_influence.rs) and [`examples/python/intrinsic_influence.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/intrinsic_influence.py) attribute the variance of `z` on `x -> y -> z` to the three noise terms. The closed form is 9, 2.25, and 0.25. They show which uncertainty components are quantified, not applicable, or unquantified. They refuse a call that does not declare independent noise. Both assert their results and run in the example suites.
+[`examples/rust/intrinsic_influence.rs`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/rust/intrinsic_influence.rs) and [`examples/python/intrinsic_influence.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/intrinsic_influence.py) attribute the variance of `z` on `x -> y -> z` to the three noise terms. The closed form is 9, 2.25, and 0.25. They show which uncertainty components are quantified, not applicable, or unquantified. They refuse a call that does not declare independent noise. Both assert their results and run in the example suites.
 
 ## Differences from DoWhy
 

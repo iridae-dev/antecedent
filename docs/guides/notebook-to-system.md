@@ -10,7 +10,7 @@ The example uses synthetic data and the public API. It does not request a bootst
 python examples/python/notebook_to_system.py
 ```
 
-Install the matching package or development checkout using [installation](../start/installation.md). The [companion notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/notebook_to_system.ipynb) presents the same journey interactively.
+Install the matching package or development checkout using [installation](../start/installation.md). The [companion notebook](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/notebooks/notebook_to_system.ipynb) presents the same journey interactively.
 
 ## 1. Prepare the question before fitting
 

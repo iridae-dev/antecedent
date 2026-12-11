@@ -4,7 +4,7 @@ How much weight would a group of smokers have gained if everyone quit, compared 
 
 You will state the causal question, declare an adjustment graph, handle missing outcomes and inspect the resulting estimate. The example can use the verified survey data or an explicitly identified synthetic stand-in with a known effect.
 
-Run `python examples/python/observational_study.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/observational_study.ipynb). See the [complete example](#the-complete-example).
+Run `python examples/python/observational_study.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/notebooks/observational_study.ipynb). See the [complete example](#the-complete-example).
 
 ## The question
 
@@ -18,7 +18,7 @@ The question and the data follow Hernán and Robins, *Causal Inference: What If*
 
 ## Where the data come from
 
-The manifest [`examples/data/nhefs.toml`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/data/nhefs.toml) records the origin, citation, SHA-256, retrieval date, preprocessing and the columns used. The publisher states no support, so Antecedent ships no copy. `examples/data/fetch.py` downloads the file when you set `ANTECEDENT_DATA=download` and refuses any file that fails its checksum; the [data README](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/data/README.md) describes the cache and the offline path.
+The manifest [`examples/data/nhefs.toml`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/data/nhefs.toml) records the origin, citation, SHA-256, retrieval date, preprocessing and the columns used. The publisher states no support, so Antecedent ships no copy. `examples/data/fetch.py` downloads the file when you set `ANTECEDENT_DATA=download` and refuses any file that fails its checksum; the [data README](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/data/README.md) describes the cache and the offline path.
 
 Without the verified file, the script generates a table with the same columns, 1,629 people and 63 missing follow-up weights. The simulation makes quitting add 3.0 kg for each person, which gives you a known effect to check. The first line of output identifies the data you are using.
 

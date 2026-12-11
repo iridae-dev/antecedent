@@ -193,7 +193,7 @@ See the [support matrix](../../support-matrix.md).
 
 ### Threads and resource leases
 
-Runnable example: [`examples/python/embed_with_controls.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/embed_with_controls.py).
+Runnable example: [`examples/python/embed_with_controls.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/embed_with_controls.py).
 
 Parallelism is a budget on an execution context, not a global setting.
 

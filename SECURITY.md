@@ -5,8 +5,8 @@
 <!-- generated:release:supported-lines:begin -->
 | Version | Supported |
 |---------|-----------|
-| 3.1.x   | Yes |
-| < 3.1   | No — upgrade to the latest release |
+| 3.2.x   | Yes |
+| < 3.2   | No — upgrade to the latest release |
 <!-- generated:release:supported-lines:end -->
 
 Security fixes are made on `main` and released from there. Fixes are not backported to

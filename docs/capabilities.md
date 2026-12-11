@@ -479,7 +479,7 @@ CBOR artifacts.
 * J-PCMCI+
 * regime-specific RPCMCI workflows
 
-Runnable example: [`examples/python/temporal_discovery.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/temporal_discovery.py).
+Runnable example: [`examples/python/temporal_discovery.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/temporal_discovery.py).
 
 ### Bayesian structure learning
 

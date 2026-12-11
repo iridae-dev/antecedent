@@ -4,7 +4,7 @@ An eligibility score, age or date can put an otherwise similar pair of people on
 
 Supply outcome, treatment and running-variable columns, a cutoff `c`, and a bandwidth `h`: the half-width of the window used for the fit. The target is local to the cutoff. For a fuzzy design it concerns local compliers—units whose treatment changes because they cross the threshold. It is not automatically an effect for people far from it.
 
-Runnable example: [`examples/python/discontinuity_and_iv.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/discontinuity_and_iv.py) simulates a sharp jump of 2, a fuzzy design with a treatment effect of 3 and a kink with a dose effect of 3, and checks each estimate against its known value.
+Runnable example: [`examples/python/discontinuity_and_iv.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/discontinuity_and_iv.py) simulates a sharp jump of 2, a fuzzy design with a treatment effect of 3 and a kink with a dose effect of 3, and checks each estimate against its known value.
 
 ## Sharp design
 

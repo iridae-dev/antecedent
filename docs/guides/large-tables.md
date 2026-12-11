@@ -2,7 +2,7 @@
 
 A file-backed table lets you analyze data without first loading the entire table into memory. Antecedent reads Parquet files or same-schema directories, Arrow IPC files (Feather version 2) and Arrow IPC streams. Opening reads the schema and footer; execution reads only needed columns later, in bounded chunks. This changes how the rows are read, not the estimand or assumptions: the estimate is the same as for the same rows in memory.
 
-Runnable example: [`examples/python/parquet_e2e.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/parquet_e2e.py)
+Runnable example: [`examples/python/parquet_e2e.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/parquet_e2e.py)
 analyzes a Parquet file, compares the result with the in-memory one, and streams a
 summary through a memory pool smaller than the table.
 

@@ -6,6 +6,6 @@ library = "antecedent"
 
 # Minor lines that receive security fixes, newest first. Fixes are not backported,
 # so this is the latest minor line; every earlier line is listed as unsupported.
-supported_lines = ["3.1"]
+supported_lines = ["3.2"]
 
 required_jobs = ["static", "rust", "features", "public-api", "benches", "deny", "development", "python-lint", "records", "python-wheels", "proofs", "kani", "adversarial"]

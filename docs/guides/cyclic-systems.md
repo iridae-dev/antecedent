@@ -63,7 +63,7 @@ result = require_success(prepared.execute())
 result.to_dict()["fit"]["converged"]
 ```
 
-In this fragment `template` is an `EquilibriumModel` holding the starting parameter values. `joint_clamps` is a list of `{"variable": index, "value": number}` clamps. `rows` are the training rows. [`examples/python/general_cyclic_systems.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/general_cyclic_systems.py) is the complete runnable version. It has an independent generator of overlapping loops, a held-out joint intervention, and a shared-noise counterfactual. [`examples/python/cyclic_paper_experiments.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/cyclic_paper_experiments.py) reproduces the published synthetic protocols with their deviations stated. For a linear law recovered from clamp experiments, use `prepare_experimental_recovery` with an explicit draw origin ([`examples/python/recovered_feedback_law.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/recovered_feedback_law.py)). `inspect()` reports the rows a clamp design leaves unresolved before any fit.
+In this fragment `template` is an `EquilibriumModel` holding the starting parameter values. `joint_clamps` is a list of `{"variable": index, "value": number}` clamps. `rows` are the training rows. [`examples/python/general_cyclic_systems.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/general_cyclic_systems.py) is the complete runnable version. It has an independent generator of overlapping loops, a held-out joint intervention, and a shared-noise counterfactual. [`examples/python/cyclic_paper_experiments.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/cyclic_paper_experiments.py) reproduces the published synthetic protocols with their deviations stated. For a linear law recovered from clamp experiments, use `prepare_experimental_recovery` with an explicit draw origin ([`examples/python/recovered_feedback_law.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/recovered_feedback_law.py)). `inspect()` reports the rows a clamp design leaves unresolved before any fit.
 
 ## Fit a continuous-time OU model from trajectories
 
@@ -171,7 +171,7 @@ assert replayed.to_dict() == result.to_dict()
 
 `prepared.evidence(schema, selectors)` projects the execution you kept onto native evidence coordinates without refitting. The projection feeds `evidence.decide_means(contract)`, `evidence.joint_law()`, and `evidence.decide_enclosures(contract)`. Roots acquire no implicit weights. Unresolved boxes stay inside robust utility bounds. Impossible posterior evidence refuses a decision. See [decisions](../decisions.md) and [composition](../composition.md).
 
-In Rust, call `Study::prepare_cyclic`. Call `Study::prepare_cyclic_family`. Both use the same `PreparedStudy` handle. See [cyclic systems for developers](../development/cyclic-systems.md) and [`examples/rust/feedback_three_questions.rs`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/rust/feedback_three_questions.rs).
+In Rust, call `Study::prepare_cyclic`. Call `Study::prepare_cyclic_family`. Both use the same `PreparedStudy` handle. See [cyclic systems for developers](../development/cyclic-systems.md) and [`examples/rust/feedback_three_questions.rs`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/rust/feedback_three_questions.rs).
 
 ## Refusals and failed worlds
 

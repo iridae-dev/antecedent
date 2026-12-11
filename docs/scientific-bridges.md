@@ -451,7 +451,7 @@ The release-design argument declares the independently sampled validation-pair l
 
 ## Held-out preference-to-behavior example
 
-The [held-out preference bridge example](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/heldout_preference_bridge.py)
+The [held-out preference bridge example](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/heldout_preference_bridge.py)
 uses four distinct sets of synthetic row identities: paired observations to fit a
 preference-to-behavior relation, target-population held-out behavior for its
 predictive check, paired survey-measurement validation, and the target survey.

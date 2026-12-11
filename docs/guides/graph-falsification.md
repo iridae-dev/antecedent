@@ -118,9 +118,9 @@ different questions. They share no statistic.
 
 ## Examples
 
-[`examples/python/graph_falsification.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/graph_falsification.py)
+[`examples/python/graph_falsification.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/graph_falsification.py)
 and
-[`examples/rust/graph_falsification.rs`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/rust/graph_falsification.rs)
+[`examples/rust/graph_falsification.rs`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/rust/graph_falsification.rs)
 compare a graph of four dependent pairs with 300 relabellings. The matching graph is not
 rejected. A graph that pairs independent variables is rejected. A complete graph is
 uninformative. In Python, a nonlinear dependence needs the nonlinear test. A test budget too

@@ -4,7 +4,7 @@ Bring a question and a table: this guide walks through an analysis using a CSV, 
 
 You need [Antecedent installed](../start/installation.md), numeric analysis columns, and a graph you can defend for the treatment and outcome. New to the workflow? Start with [your first analysis](../start/first-analysis.md).
 
-The recipe below writes a temporary CSV so that it runs without a shipped dataset. Replace that path with your own file. Source: [`examples/python/your_data.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/your_data.py).
+The recipe below writes a temporary CSV so that it runs without a shipped dataset. Replace that path with your own file. Source: [`examples/python/your_data.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/your_data.py).
 
 ## Declare the meaning before estimating
 

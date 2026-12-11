@@ -13,7 +13,7 @@ names what is missing, not a number.
 <!-- generated:release:crate-dep:begin -->
 ```toml
 [dependencies]
-antecedent = "3.1"
+antecedent = "3.2"
 ```
 <!-- generated:release:crate-dep:end -->
 

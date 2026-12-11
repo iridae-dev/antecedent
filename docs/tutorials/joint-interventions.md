@@ -4,7 +4,7 @@ A marketing team is considering 24 weeks of advertising in two channels. How muc
 
 You will fit one response model to four simulated markets, then use it to predict both spending schedules. Because the predictions share a fit, their uncertainties are related. Keeping that covariance matters when you subtract one prediction from the other.
 
-Run `python examples/python/joint_intervention_program.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/joint_intervention_program.ipynb). See the [complete example](#the-complete-example).
+Run `python examples/python/joint_intervention_program.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/notebooks/joint_intervention_program.ipynb). See the [complete example](#the-complete-example).
 
 The comparison uses both predictions' variances and their covariance; treating them as unrelated would answer a different uncertainty question.
 
@@ -168,4 +168,4 @@ For one connected marketing investigation, [beyond the marketing mix](beyond-mar
 
 [Open the Python script](../../examples/python/joint_intervention_program.py)
 
-The script reads the fixture from a repository checkout and, without one, downloads it from the matching release tag. A Rust version of the panel workflow is in [`examples/rust/joint_panel_workflow.rs`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/rust/joint_panel_workflow.rs).
+The script reads the fixture from a repository checkout and, without one, downloads it from the matching release tag. A Rust version of the panel workflow is in [`examples/rust/joint_panel_workflow.rs`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/rust/joint_panel_workflow.rs).

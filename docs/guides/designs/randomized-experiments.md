@@ -35,7 +35,7 @@ fit = result.value.randomized_effect
 fit.effect, fit.interval_95, fit.uncertainty, fit.support_status
 ```
 
-The runnable version is [`examples/python/experiment_randomized_effect.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/experiment_randomized_effect.py). The same study then accepts outcome-only data without changing the design:
+The runnable version is [`examples/python/experiment_randomized_effect.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/experiment_randomized_effect.py). The same study then accepts outcome-only data without changing the design:
 
 ```python
 fresh = 2.0 * assigned.astype(float) + rng.normal(size=n)
@@ -81,7 +81,7 @@ factorial = antecedent.experiment.FactorialRandomization(
 
 `design` is then an `ExperimentDesign` built on `factorial` as its assignment, as in the example above. With very small cells the result is point-only.
 
-If both factors were assigned by independent Bernoulli draws, `antecedent.factorial.estimate` is a direct utility for the cell means, both main effects and the interaction. The fixture in [`examples/python/factorial_cell_means.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/factorial_cell_means.py) is balanced with known cell means, so its main effects (4 and 5) and interaction (4) are exact:
+If both factors were assigned by independent Bernoulli draws, `antecedent.factorial.estimate` is a direct utility for the cell means, both main effects and the interaction. The fixture in [`examples/python/factorial_cell_means.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/factorial_cell_means.py) is balanced with known cell means, so its main effects (4 and 5) and interaction (4) are exact:
 
 ```python
 from antecedent import factorial
@@ -160,7 +160,7 @@ A Bayesian result does not become a stronger claim by running. `result.evidence_
 
 ## Variants
 
-Runnable example: [`examples/python/experiment_designs.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/experiment_designs.py).
+Runnable example: [`examples/python/experiment_designs.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/experiment_designs.py).
 
 - **Precision adjustment.** You have a column measured before assignment, and it predicts the outcome. On a Bernoulli trial, `estimated_cuped=EstimatedCUPED("baseline")` estimates the pooled slope from these rows and reports it as `adjustment_coefficient`. `cuped=FixedCUPED(...)` uses a coefficient you fixed before seeing these outcomes. `ancova_covariates=(...)` fits the covariates in the same regression as the treatment, and reports an HC0 variance that treats rows as independent. The column cannot be measured after treatment. `CUPAC(covariate)` is the same adjustment when the column is a prediction you already aggregated to the randomization unit. A locked `coefficient` is the fixed-slope version. Leaving it out estimates the slope: the pooled slope on a Bernoulli trial, or the slope of the cluster totals on a cluster design. Antecedent does not fit that prediction model.  Multi-arm designs do not take any of these adjustments.
 - **Exact randomization test.** Set `exact_randomization_test=True` on a Bernoulli or complete `RandomizedEffect` of at most 20 units. The call enumerates the assignments and tests the sharp null that no unit had an effect. Read `randomization_p_value` and `randomization_allocations`. This is a test, not a confidence interval.

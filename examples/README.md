@@ -6,7 +6,7 @@ Use Python 3.11 or later. Released-package setup:
 
 <!-- generated:release:python-pin:begin -->
 ```bash
-python -m pip install "antecedent>=3.1.0,<3.2" pandas matplotlib ipykernel jupyterlab
+python -m pip install "antecedent>=3.2.0,<3.3" pandas matplotlib ipykernel jupyterlab
 ```
 <!-- generated:release:python-pin:end -->
 
