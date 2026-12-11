@@ -367,6 +367,15 @@ impl ObligationBook {
         }
     }
 
+    /// Every id held under more than one scope, in id order.
+    fn conflicting_ids(&self) -> Vec<Arc<str>> {
+        self.scopes_by_id
+            .iter()
+            .filter(|(_, scopes)| scopes.len() > 1)
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
     /// The refusal message naming every id held under more than one scope.
     fn conflict_message(&self) -> Option<String> {
         let parts: Vec<String> = self
@@ -420,35 +429,34 @@ fn record_order(
     )
 }
 
-/// What [`TransformationReport::compose`] does with one later obligation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum ObligationMerge {
-    /// Already recorded, or a resolved record behind an earlier one with its id.
-    Skip,
-    /// Drop earlier resolved records with its id, then append it.
-    ReplaceResolved,
-    /// Append it.
-    Append,
+/// An id held under more than one binding when obligation sets are composed.
+#[doc(hidden)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ObligationBindingConflict {
+    /// Every conflicting id, in id order.
+    pub ids: Vec<Arc<str>>,
 }
 
-/// The obligation rule of a composition, for a later record given whether an
-/// identical record is already present, whether any record with its id is, and
-/// whether it is unresolved. A resolved later record never hides an earlier one
-/// with its id; an unresolved one replaces only resolved records with its id.
-const fn obligation_merge(identical: bool, same_id: bool, unresolved: bool) -> ObligationMerge {
-    if identical || (!unresolved && same_id) {
-        ObligationMerge::Skip
-    } else if unresolved {
-        ObligationMerge::ReplaceResolved
-    } else {
-        ObligationMerge::Append
+/// Compose obligation records under the rules of [`TransformationReport::compose`],
+/// given in the order the composition visits them.
+///
+/// The records are the obligations of every input, in input order; the result is
+/// the kept set in canonical order (by id and binding, then status). Order
+/// matters only for which of several unresolved records that differ only in
+/// their description is kept: the earliest.
+///
+/// # Errors
+/// [`ObligationBindingConflict`] when an id is held under two different bindings.
+#[doc(hidden)]
+pub fn compose_obligation_records<'a>(
+    records: impl IntoIterator<Item = &'a ObligationRecord>,
+) -> Result<Vec<ObligationRecord>, ObligationBindingConflict> {
+    let mut book = ObligationBook::default();
+    for record in records {
+        book.insert(record);
     }
-}
-
-/// Whether an earlier record survives a later unresolved record's replacement:
-/// it has another id, or it is unresolved itself.
-const fn obligation_kept_on_replace(same_id: bool, unresolved: bool) -> bool {
-    !same_id || unresolved
+    let ids = book.conflicting_ids();
+    if ids.is_empty() { Ok(book.into_records()) } else { Err(ObligationBindingConflict { ids }) }
 }
 
 /// What composition does with one incoming obligation record.
@@ -953,6 +961,26 @@ mod tests {
         let wording_a = report_of(vec![open("p", "a")]);
         let wording_b = report_of(vec![open("p", "b")]);
         assert_ne!(kept(&wording_a.compose(&wording_b)), kept(&wording_b.compose(&wording_a)));
+    }
+
+    #[test]
+    fn composing_records_applies_the_report_rules_and_names_a_rebinding() {
+        let report = report_of(vec![open("p", "a"), settled("p", "done", Some("artifact:1"))]);
+        let again = report_of(vec![open("p", "b"), open("q", "q")]);
+        let composed = report.compose(&again);
+        let records =
+            compose_obligation_records(report.obligations.iter().chain(again.obligations.iter()))
+                .unwrap();
+        assert_eq!(records, kept(&composed));
+
+        let bound = |byte: u8| ObligationScope::Bound {
+            coordinate: SemanticDigest::from_bytes([byte; 32]),
+        };
+        let mut elsewhere = open("p", "a");
+        elsewhere.scope = bound(3);
+        let error = compose_obligation_records([open("p", "a"), elsewhere, open("q", "q")].iter())
+            .unwrap_err();
+        assert_eq!(error.ids, vec![Arc::<str>::from("p")]);
     }
 
     #[test]

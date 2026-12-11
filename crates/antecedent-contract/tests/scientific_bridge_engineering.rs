@@ -208,6 +208,53 @@ fn a_bridged_claim_keeps_every_unresolved_obligation_of_its_source() {
     assert_eq!(bridged.claim.claim_id, plain_bridged.claim.claim_id);
 }
 
+#[test]
+fn a_bridged_claim_binds_its_obligations_to_the_target_coordinate_and_the_claim_they_came_from() {
+    use antecedent_contract::{
+        AssumptionSlot, ObligationKind, ObligationRecord, ObligationScope,
+        obligation::obligation_coordinate,
+    };
+    use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+    let source_quantity = surrogate_quantity("adults");
+    let contract = surrogate_contract(4, 0.9);
+    let bridged_from = |byte: u8| {
+        let mut source_claim = claim(byte, 0.8, "mmol_per_l");
+        source_claim.reasoning.assumptions =
+            SlotAvailability::Available(AssumptionSlot::new([ObligationRecord::new(
+                "unconfoundedness",
+                ObligationScope::Program,
+                AssumptionSource::UserDeclared,
+                ObligationKind::UserAssertion,
+                AssumptionStatus::Declared,
+                "a source premise",
+            )]));
+        let source = BridgeSource { claim: &source_claim, quantity: &source_quantity };
+        let bridged = derive_bridged_claim(&contract, &source).unwrap();
+        bridged.claim.reasoning.assumptions.as_ref().unwrap().obligations.to_vec()
+    };
+    let first = bridged_from(1);
+    let second = bridged_from(2);
+    let scope_of = |records: &[ObligationRecord], id: &str| {
+        records.iter().find(|record| &*record.id == id).unwrap().scope
+    };
+    let passed_on = scope_of(&first, "unconfoundedness");
+    assert!(matches!(passed_on, ObligationScope::Bound { .. }));
+    assert_eq!(passed_on, scope_of(&bridged_from(1), "unconfoundedness"));
+    assert_ne!(passed_on, scope_of(&second, "unconfoundedness"));
+    for record in &first {
+        assert!(matches!(record.scope, ObligationScope::Bound { .. }), "{}", record.id);
+    }
+    // A premise the bridge itself states is bound to the target coordinate and its own step.
+    for record in first.iter().filter(|record| record.id.starts_with("bridge:")) {
+        assert_eq!(
+            record.scope,
+            ObligationScope::Bound {
+                coordinate: obligation_coordinate(&contract.target.quantity, "bridge_assumption")
+            }
+        );
+    }
+}
+
 /// The premises identity of a claim whose assumptions slot is `obligations` and whose other
 /// slots are unavailable, and the same stream written by hand from the documented layout:
 /// the tag, the outcome units, an availability word and a count, then per obligation its id,

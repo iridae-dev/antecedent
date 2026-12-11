@@ -8,7 +8,9 @@ use std::sync::Arc;
 use antecedent_core::assumption::{AssumptionSet, AssumptionSource, AssumptionStatus};
 use antecedent_core::identity::{CanonicalWriter, ContractIdentities, SemanticDigest};
 
-use super::contract::{BridgeAssumption, BridgeContract, NonlinearMap, PointPropagation};
+use super::contract::{
+    BridgeAssumption, BridgeContract, NonlinearMap, PointPropagation, TransportabilityPremise,
+};
 use super::kind::{BridgeKind, ValueKind};
 use super::mapping::{MappingKind, TrialLevelFit};
 use super::refusal::{
@@ -18,7 +20,9 @@ use super::refusal::{
 use crate::claim::{
     ClaimDomains, ClaimEnvelope, ClaimFreshness, ClaimKind, DomainStatus, HandoffReceipt,
 };
-use crate::obligation::{ObligationKind, ObligationRecord, ObligationScope};
+use crate::obligation::{
+    ObligationKind, ObligationRecord, ObligationScope, obligation_coordinate, obligation_scope_text,
+};
 use crate::provenance::{ProvenanceGraph, ProvenanceNode};
 use crate::quantity::{QuantityMismatch, ScientificQuantity};
 use crate::reasoning::{
@@ -158,10 +162,45 @@ pub(super) fn node(id: SemanticDigest, operation: &str, parents: &[Arc<str>]) ->
     }
 }
 
-pub(super) fn obligation(assumption: &BridgeAssumption) -> ObligationRecord {
+/// The scope of an obligation a bridge raises about its target quantity: bound
+/// to the coordinate of that quantity (population, regime, variable, units and
+/// horizon) and to `step`, the part of the bridge that left it open.
+pub(super) fn bridge_scope(contract: &BridgeContract, step: &str) -> ObligationScope {
+    ObligationScope::Bound { coordinate: obligation_coordinate(&contract.target.quantity, step) }
+}
+
+/// A premise passed on from the source claim `origin`: re-bound to the target
+/// quantity's coordinate, keeping the identity of the claim it came from and the
+/// binding it had there, so the same premise of another source stays distinct.
+pub(super) fn bind_passed_on(
+    contract: &BridgeContract,
+    origin: SemanticDigest,
+    mut record: ObligationRecord,
+) -> ObligationRecord {
+    let step = format!("pass_on:{}:{}", origin.to_hex(), obligation_scope_text(record.scope));
+    record.scope = bridge_scope(contract, &step);
+    record
+}
+
+/// The unresolved obligations of the source claim, re-bound for the bridged claim.
+pub(super) fn passed_on_source_obligations(
+    contract: &BridgeContract,
+    origin: SemanticDigest,
+    source: &ClaimEnvelope,
+) -> Vec<ObligationRecord> {
+    source_obligations(source)
+        .into_iter()
+        .map(|record| bind_passed_on(contract, origin, record))
+        .collect()
+}
+
+pub(super) fn obligation(
+    contract: &BridgeContract,
+    assumption: &BridgeAssumption,
+) -> ObligationRecord {
     let mut record = ObligationRecord::new(
         format!("bridge:{}", assumption.id),
-        ObligationScope::Program,
+        bridge_scope(contract, "bridge_assumption"),
         AssumptionSource::UserDeclared,
         ObligationKind::UserAssertion,
         AssumptionStatus::Declared,
@@ -453,6 +492,23 @@ pub(super) fn source_assumptions_unavailable() -> ObligationRecord {
     )
 }
 
+/// The obligation of a transportability premise, bound to the target quantity.
+pub(super) fn transport_obligation(
+    contract: &BridgeContract,
+    premise: &TransportabilityPremise,
+) -> ObligationRecord {
+    let mut record = ObligationRecord::new(
+        format!("bridge_transport:{}", premise.id),
+        bridge_scope(contract, "bridge_transport"),
+        AssumptionSource::UserDeclared,
+        ObligationKind::UserAssertion,
+        AssumptionStatus::Declared,
+        premise.statement.as_str(),
+    );
+    record.evidence = premise.evidence.as_deref().map(Arc::from);
+    record
+}
+
 /// `unresolved` followed by each unresolved source obligation, as `source_assumption:<id>`.
 pub(super) fn with_source_assumptions(
     unresolved: &[Arc<str>],
@@ -477,20 +533,11 @@ fn bridged_reasoning(
     source: &ClaimEnvelope,
 ) -> ReasoningView {
     let mut obligations: Vec<ObligationRecord> =
-        contract.assumptions.iter().map(obligation).collect();
+        contract.assumptions.iter().map(|assumption| obligation(contract, assumption)).collect();
     if let Some(premise) = &contract.transport {
-        let mut record = ObligationRecord::new(
-            format!("bridge_transport:{}", premise.id),
-            ObligationScope::Program,
-            AssumptionSource::UserDeclared,
-            ObligationKind::UserAssertion,
-            AssumptionStatus::Declared,
-            premise.statement.as_str(),
-        );
-        record.evidence = premise.evidence.as_deref().map(Arc::from);
-        obligations.push(record);
+        obligations.push(transport_obligation(contract, premise));
     }
-    obligations.extend(source_obligations(source));
+    obligations.extend(passed_on_source_obligations(contract, source.claim_id, source));
     ReasoningView::new(
         SlotAvailability::unavailable("bridge_assumptions_declared"),
         SlotAvailability::unavailable("bridge_support_not_established"),

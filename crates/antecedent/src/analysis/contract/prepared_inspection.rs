@@ -98,6 +98,9 @@ fn availability<T>(slot: &SlotAvailability<T>) -> Value {
 fn scope_coordinate(scope: ObligationScope) -> Value {
     match scope {
         ObligationScope::Horizon { horizon } => json!({"kind":"horizon","horizon":horizon}),
+        ObligationScope::Bound { coordinate } => {
+            json!({"kind":"bound","coordinate":coordinate.to_hex()})
+        }
         _ => json!({"kind":scope.as_str()}),
     }
 }
@@ -248,6 +251,20 @@ mod tests {
     use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
     use antecedent_data::TabularData;
     use antecedent_graph::{Dag, DenseNodeId};
+
+    #[test]
+    fn a_scope_coordinate_names_the_payload_of_a_horizon_or_bound_scope() {
+        let coordinate = antecedent_core::SemanticDigest::from_bytes([5; 32]);
+        assert_eq!(
+            scope_coordinate(ObligationScope::Bound { coordinate }),
+            json!({"kind":"bound","coordinate":coordinate.to_hex()})
+        );
+        assert_eq!(
+            scope_coordinate(ObligationScope::Horizon { horizon: 3 }),
+            json!({"kind":"horizon","horizon":3})
+        );
+        assert_eq!(scope_coordinate(ObligationScope::Program), json!({"kind":"program"}));
+    }
 
     fn data(shift: f64) -> TabularData {
         TabularData::from_f64_columns([

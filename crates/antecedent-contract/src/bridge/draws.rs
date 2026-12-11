@@ -38,12 +38,12 @@
 
 use std::sync::Arc;
 
-use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
 use antecedent_core::identity::{CanonicalWriter, ContractIdentities, SemanticDigest};
 
 use super::super::claim::{
-    BRIDGE_CLAIM_IDENTITY_VERSION, SOURCE_ASSUMPTIONS_UNAVAILABLE, bridged_domains,
+    BRIDGE_CLAIM_IDENTITY_VERSION, SOURCE_ASSUMPTIONS_UNAVAILABLE, bind_passed_on, bridged_domains,
     bridged_identities, mismatch_name, node, obligation, source_assumptions_unavailable,
+    transport_obligation,
 };
 use super::super::kind::{BridgeKind, ValueKind};
 use super::super::mapping::{
@@ -59,7 +59,7 @@ use super::super::refusal::{
 };
 use super::{BridgeContract, SourceMappingDependence, Support};
 use crate::claim::{ClaimEnvelope, ClaimFreshness, ClaimKind, DomainStatus, HandoffReceipt};
-use crate::obligation::{ObligationKind, ObligationRecord, ObligationScope};
+use crate::obligation::ObligationRecord;
 use crate::provenance::ProvenanceGraph;
 use crate::quantity::ScientificQuantity;
 use crate::reasoning::{
@@ -725,22 +725,21 @@ impl DrawsPlan {
     }
 
     fn reasoning(&self) -> ReasoningView {
-        let mut obligations: Vec<ObligationRecord> =
-            self.contract.assumptions.iter().map(obligation).collect();
+        let mut obligations: Vec<ObligationRecord> = self
+            .contract
+            .assumptions
+            .iter()
+            .map(|assumption| obligation(&self.contract, assumption))
+            .collect();
         if let Some(premise) = &self.contract.transport {
-            let mut record = ObligationRecord::new(
-                format!("bridge_transport:{}", premise.id),
-                ObligationScope::Program,
-                AssumptionSource::UserDeclared,
-                ObligationKind::UserAssertion,
-                AssumptionStatus::Declared,
-                premise.statement.as_str(),
-            );
-            record.evidence = premise.evidence.as_deref().map(Arc::from);
-            obligations.push(record);
+            obligations.push(transport_obligation(&self.contract, premise));
         }
         // The draws carry no assumption slot: the source's premises stand unseen.
-        obligations.push(source_assumptions_unavailable());
+        obligations.push(bind_passed_on(
+            &self.contract,
+            self.source_claim_id,
+            source_assumptions_unavailable(),
+        ));
         let source = if self.source_kind == ValueKind::Posterior {
             UncertaintyComponent::new(UncertaintySource::Parameter, "source_draws", false)
         } else {

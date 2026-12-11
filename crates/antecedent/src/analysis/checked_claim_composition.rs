@@ -3,16 +3,106 @@ use super::PreparedStudy;
 use crate::analysis::supplied_identity::{Canonical, Declaration};
 use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
+use antecedent_contract::obligation::obligation_passed_on;
+use antecedent_contract::transform::compose_obligation_records;
 use antecedent_contract::{
-    CheckedWorldPointError, CheckedWorldPointLimits, ClaimDomains, ClaimEnvelope, ClaimKind,
-    ClaimOperation, DomainStatus, HandoffReceipt, ProvenanceGraph, ProvenanceNode, ReasoningView,
-    SlotAvailability, admit_composition_targets, composition_claim_premises_identity,
-    quote_claim_premises,
+    AssumptionSlot, CheckedWorldPointError, CheckedWorldPointLimits, ClaimDomains, ClaimEnvelope,
+    ClaimKind, ClaimOperation, DomainStatus, HandoffReceipt, ObligationKind, ObligationRecord,
+    ObligationScope, ProvenanceGraph, ProvenanceNode, ReasoningView, SlotAvailability,
+    admit_composition_targets, composition_claim_premises_identity, quote_claim_premises,
 };
 use antecedent_core::{
-    CanonicalWriter, ContractIdentities, ScientificTarget, SemanticDigest, TargetForm,
+    AssumptionSource, AssumptionStatus, CanonicalWriter, ContractIdentities, ScientificTarget,
+    SemanticDigest, TargetForm,
 };
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+
+/// Refusal when composed claims hold one obligation id under different bindings.
+const OBLIGATION_CONFLICT: &str = "checked_claim_composition.obligation_conflict: composed claims hold an obligation id under different bindings";
+
+/// Id prefix of the obligation that stands for a parent claim whose assumptions
+/// the composition cannot read; the parent's claim id follows.
+const PARENT_ASSUMPTIONS_UNAVAILABLE: &str = "composition_parent_assumptions_unavailable";
+
+/// The obligation that stands for a parent whose assumption slot is unavailable:
+/// an unreadable slot is never read as empty.
+fn parent_assumptions_unavailable(claim_id: SemanticDigest) -> ObligationRecord {
+    ObligationRecord::new(
+        format!("{PARENT_ASSUMPTIONS_UNAVAILABLE}:{}", claim_id.to_hex()),
+        ObligationScope::Program,
+        AssumptionSource::UserDeclared,
+        ObligationKind::CheckNotRun,
+        AssumptionStatus::Declared,
+        "the parent claim's assumptions were not available to the composition",
+    )
+}
+
+/// The assumption slot of a composed claim.
+///
+/// Parents with one slot give that slot unchanged. Otherwise the obligations of
+/// every parent are composed under the report rules: an unresolved obligation of
+/// any parent survives unless a resolved record with evidence and the same id and
+/// binding discharges it (the unresolved record stays as lineage), a resolved
+/// record is never dropped, and an id held under two bindings is refused. A
+/// parent with an unavailable slot contributes one unresolved obligation naming
+/// it. An obligation that every parent holds keeps its binding; any other is
+/// re-bound to a scope that folds in the claim it came from (the first holder in
+/// claim-id order), so a premise only some parents state stays tied to them.
+/// `ordered` is in claim-id order, so the result does not depend on the order the
+/// parents were supplied in.
+fn composed_assumption_slot(
+    ordered: &[&PreparedClaimParent<'_>],
+    operation: ClaimOperation,
+    limits: &CheckedWorldPointLimits,
+) -> Result<SlotAvailability<AssumptionSlot>, CheckedWorldPointError> {
+    let first = &ordered[0].claim.reasoning.assumptions;
+    if ordered.iter().all(|parent| &parent.claim.reasoning.assumptions == first) {
+        return Ok(first.clone());
+    }
+    let per_parent: Vec<(SemanticDigest, Vec<ObligationRecord>)> = ordered
+        .iter()
+        .map(|parent| {
+            let claim_id = parent.claim.claim_id;
+            let records = match &parent.claim.reasoning.assumptions {
+                SlotAvailability::Available(slot) => slot.obligations.to_vec(),
+                _ => vec![parent_assumptions_unavailable(claim_id)],
+            };
+            (claim_id, records)
+        })
+        .collect();
+    // The refusal reads the bindings the parents hold, before any is re-bound.
+    compose_obligation_records(per_parent.iter().flat_map(|(_, records)| records.iter()))
+        .map_err(|_| CheckedWorldPointError::NotSupported(OBLIGATION_CONFLICT))?;
+    let mut holders: BTreeMap<(Arc<str>, ObligationScope), (SemanticDigest, usize)> =
+        BTreeMap::new();
+    for (claim_id, records) in &per_parent {
+        let keys: BTreeSet<(Arc<str>, ObligationScope)> =
+            records.iter().map(|record| (record.id.clone(), record.scope)).collect();
+        for key in keys {
+            holders.entry(key).or_insert((*claim_id, 0)).1 += 1;
+        }
+    }
+    let operation = format!("checked_study_claim_composition:{}", operation.as_str());
+    let rebound: Vec<ObligationRecord> = per_parent
+        .iter()
+        .flat_map(|(_, records)| records.iter())
+        .map(|record| {
+            let (holder, count) = holders[&(record.id.clone(), record.scope)];
+            let mut record = record.clone();
+            if count != per_parent.len() {
+                record.scope = obligation_passed_on(record.scope, holder, &operation);
+            }
+            record
+        })
+        .collect();
+    let merged = compose_obligation_records(rebound.iter())
+        .map_err(|_| CheckedWorldPointError::NotSupported(OBLIGATION_CONFLICT))?;
+    if merged.len() > limits.max_assumption_records {
+        return Err(CheckedWorldPointError::TermLimit);
+    }
+    Ok(SlotAvailability::Available(AssumptionSlot::new(merged)))
+}
 
 /// An independently trusted claim paired with the prepared study that produced its program.
 #[derive(Clone, Copy, Debug)]
@@ -290,8 +380,11 @@ fn add_target_coefficients(
 /// Derive a conditional point claim using retained prepared targets and independently trusted envelopes.
 /// Parent program identities are matched to each prepared study; caller must authenticate the envelopes.
 /// The in-process output inherits no identification, uncertainty or calibration standing.
+/// Its assumption slot keeps every unresolved obligation of every parent (see
+/// `composed_assumption_slot`), so a premise one parent leaves open is open on the output.
 /// # Errors
-/// Invalid parent bindings or premises, target arithmetic, limits, cancellation or publication support.
+/// Invalid parent bindings or premises, target arithmetic, limits, cancellation, publication support,
+/// or an obligation id the parents hold under different bindings.
 #[allow(
     clippy::too_many_lines,
     reason = "the checked synthesis keeps its admission and proof construction in one operation"
@@ -371,7 +464,6 @@ pub fn compose_checked_study_claims(
             || slot.search_capped
             || claim.identities.observation != first.identities.observation
             || claim.identities.data_snapshot != first.identities.data_snapshot
-            || claim.reasoning.assumptions != first.reasoning.assumptions
             || parent_target(parent)?.assumptions() != target.assumptions()
             || !matches!(
                 claim.domains.identification,
@@ -431,11 +523,24 @@ pub fn compose_checked_study_claims(
         return Err(CheckedWorldPointError::WitnessMismatch);
     }
     let proof = SemanticDigest::from_bytes(writer.finish());
-    publication
-        .finish(finish_checked_claim(target, first, &ordered, operation, value, proof, lease))
+    let assumptions = composed_assumption_slot(&ordered, operation, limits)?;
+    publication.finish(finish_checked_claim(
+        target,
+        first,
+        &ordered,
+        operation,
+        value,
+        proof,
+        assumptions,
+        lease,
+    ))
 }
 
 /// Construct the derived claim and retained handoff after arithmetic has been checked.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the derived claim is built from the checked derivation, each of whose parts is one argument"
+)]
 fn finish_checked_claim(
     target: &ScientificTarget,
     first: &ClaimEnvelope,
@@ -443,6 +548,7 @@ fn finish_checked_claim(
     operation: ClaimOperation,
     value: f64,
     proof: SemanticDigest,
+    assumptions: SlotAvailability<AssumptionSlot>,
     lease: Arc<antecedent_core::execution::AdmissionLease>,
 ) -> Result<CheckedStudyClaim, CheckedWorldPointError> {
     let parent_ids: Arc<[SemanticDigest]> =
@@ -472,7 +578,7 @@ fn finish_checked_claim(
         SlotAvailability::unavailable("derived_identification_not_established"),
         SlotAvailability::unavailable("derived_support_not_established"),
         SlotAvailability::unavailable("derived_uncertainty_not_propagated"),
-        first.reasoning.assumptions.clone(),
+        assumptions,
     );
     let parent_refs: Vec<Arc<str>> =
         parent_ids.iter().map(|id| Arc::from(format!("parent_claim:{}", id.to_hex()))).collect();

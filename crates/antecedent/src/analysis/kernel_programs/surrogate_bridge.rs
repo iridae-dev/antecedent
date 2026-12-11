@@ -114,6 +114,9 @@ impl Canonical for ObligationScope {
                 variant(out, "horizon");
                 horizon.encode(out);
             }
+            Self::Bound { coordinate } => {
+                variant(out, "bound").bytes(coordinate.as_bytes());
+            }
             _ => unencodable(out, "obligation scope"),
         }
     }
@@ -538,6 +541,26 @@ mod site_tests {
             once,
             bytes(&owned(&trials, &[], &[], claim_with(&[], with_resolved, digest(10))))
         );
+    }
+
+    #[test]
+    fn a_bound_obligation_has_a_canonical_form_that_reads_its_coordinate() {
+        let at = |byte: u8| {
+            let record = ObligationRecord::new(
+                "premise",
+                ObligationScope::Bound { coordinate: digest(byte) },
+                AssumptionSource::UserDeclared,
+                ObligationKind::CheckNotRun,
+                AssumptionStatus::Declared,
+                "unresolved",
+            );
+            let slot = SlotAvailability::Available(AssumptionSlot::new(vec![record]));
+            bytes(&owned(&[pair(0.0, 0.1)], &[], &[], claim_with(&[], slot, digest(10))))
+        };
+        let first = at(3);
+        assert!(first.is_some(), "a bound scope is encodable");
+        assert_eq!(first, at(3));
+        assert_ne!(first, at(4));
     }
 
     #[test]

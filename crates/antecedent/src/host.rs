@@ -276,7 +276,7 @@ pub fn evidence_obligation_record(obligation: &EvidenceObligation, names: &[Stri
     json!({
         "id": obligation.id.as_ref(),
         "kind": obligation.kind.as_str(),
-        "scope": obligation.scope.as_str(),
+        "scope": antecedent_contract::obligation::obligation_scope_text(obligation.scope),
         "variables": named(&obligation.variables),
         "reason": obligation.reason.as_ref(),
         "family": obligation.provenance.family.as_ref(),
@@ -432,7 +432,7 @@ pub fn unmet_obligation_records(obligations: &[ObligationRecord]) -> Vec<Value> 
         .map(|o| {
             json!({
                 "id": o.id.as_ref(),
-                "scope": o.scope.as_str(),
+                "scope": antecedent_contract::obligation::obligation_scope_text(o.scope),
                 "kind": o.kind.as_str(),
                 "status": o.status.as_str(),
                 "required_check": o.required_check.as_deref(),

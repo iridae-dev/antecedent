@@ -197,11 +197,134 @@ pub fn obligation_coordinate(quantity: &ScientificQuantity, tag: &str) -> Semant
     SemanticDigest::from_bytes(writer.finish())
 }
 
+/// The scope a surviving obligation carries once an operation passes it on from
+/// the claim `origin`.
+///
+/// The result is a [`ObligationScope::Bound`] scope whose coordinate digests the
+/// binding the obligation had (`previous`, with its horizon or coordinate), the
+/// identity of the claim it came from and the `operation` that passed it on. The
+/// payload is one canonical stream under the obligation-coordinate identity
+/// domain that opens with a word no quantity coordinate stream can open with,
+/// so a passed-on coordinate never equals one built by [`obligation_coordinate`].
+/// The same inputs give the same scope; a change to any one gives another.
+#[doc(hidden)]
+#[must_use]
+pub fn obligation_passed_on(
+    previous: ObligationScope,
+    origin: SemanticDigest,
+    operation: &str,
+) -> ObligationScope {
+    let mut writer = CanonicalWriter::new(IdentityDomain::ObligationCoordinate.derive_key());
+    writer.word(u64::from(IDENTITY_FORMAT)).word(u64::MAX).text(previous.as_str());
+    match previous {
+        ObligationScope::Horizon { horizon } => {
+            writer.word(u64::from(horizon));
+        }
+        ObligationScope::Bound { coordinate } => {
+            writer.bytes(coordinate.as_bytes());
+        }
+        _ => {}
+    }
+    writer.bytes(origin.as_bytes()).text(operation);
+    ObligationScope::Bound { coordinate: SemanticDigest::from_bytes(writer.finish()) }
+}
+
+/// Text form of a scope that keeps its payload: the stable name, with the
+/// horizon step after `horizon:` and the lowercase coordinate digest after
+/// `bound:`. A scope without a payload is its [`ObligationScope::as_str`] name.
+#[doc(hidden)]
+#[must_use]
+pub fn obligation_scope_text(scope: ObligationScope) -> String {
+    match scope {
+        ObligationScope::Horizon { horizon } => format!("horizon:{horizon}"),
+        ObligationScope::Bound { coordinate } => format!("bound:{}", coordinate.to_hex()),
+        other => other.as_str().to_owned(),
+    }
+}
+
+/// The scope a canonical [`obligation_scope_text`] names, or `None` for any other
+/// text, so a text decodes only if it re-encodes to the same bytes.
+#[doc(hidden)]
+#[must_use]
+pub fn obligation_scope_from_text(text: &str) -> Option<ObligationScope> {
+    match text {
+        "program" => Some(ObligationScope::Program),
+        "factor" => Some(ObligationScope::Factor),
+        "atom" => Some(ObligationScope::Atom),
+        _ => {
+            if let Some(step) = text.strip_prefix("horizon:") {
+                let horizon: u32 = step.parse().ok()?;
+                (horizon.to_string() == step).then_some(ObligationScope::Horizon { horizon })
+            } else {
+                let hex = text.strip_prefix("bound:")?;
+                antecedent_core::digest_from_lower_hex(hex).map(|bytes| ObligationScope::Bound {
+                    coordinate: SemanticDigest::from_bytes(bytes),
+                })
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     use crate::quantity::QuantityRole;
+
+    #[test]
+    fn scope_text_round_trips_every_scope_and_refuses_other_text() {
+        let digest = SemanticDigest::from_bytes([7; 32]);
+        for scope in [
+            ObligationScope::Program,
+            ObligationScope::Factor,
+            ObligationScope::Atom,
+            ObligationScope::Horizon { horizon: 0 },
+            ObligationScope::Horizon { horizon: 12 },
+            ObligationScope::Bound { coordinate: digest },
+        ] {
+            let text = obligation_scope_text(scope);
+            assert_eq!(obligation_scope_from_text(&text), Some(scope), "{text}");
+        }
+        assert_eq!(obligation_scope_text(ObligationScope::Program), "program");
+        let upper = format!("bound:{}", digest.to_hex().to_uppercase());
+        let long = format!("bound:{}x", digest.to_hex());
+        for refused in [
+            "",
+            "bound",
+            "horizon",
+            "horizon:",
+            "horizon:+3",
+            "horizon:03",
+            "horizon:-1",
+            "bound:abc",
+            upper.as_str(),
+            long.as_str(),
+            "Program",
+        ] {
+            assert_eq!(obligation_scope_from_text(refused), None, "{refused:?}");
+        }
+    }
+
+    #[test]
+    fn a_passed_on_scope_binds_the_previous_binding_the_origin_and_the_operation() {
+        let origin = SemanticDigest::from_bytes([1; 32]);
+        let other_origin = SemanticDigest::from_bytes([2; 32]);
+        let base = obligation_passed_on(ObligationScope::Program, origin, "compose");
+        assert!(matches!(base, ObligationScope::Bound { .. }));
+        assert_eq!(base, obligation_passed_on(ObligationScope::Program, origin, "compose"));
+        let others = [
+            obligation_passed_on(ObligationScope::Factor, origin, "compose"),
+            obligation_passed_on(ObligationScope::Horizon { horizon: 1 }, origin, "compose"),
+            obligation_passed_on(ObligationScope::Horizon { horizon: 2 }, origin, "compose"),
+            obligation_passed_on(ObligationScope::Program, other_origin, "compose"),
+            obligation_passed_on(ObligationScope::Program, origin, "other"),
+            obligation_passed_on(base, origin, "compose"),
+        ];
+        for (index, other) in others.iter().enumerate() {
+            assert_ne!(*other, base, "input {index} did not change the scope");
+            assert_eq!(others.iter().filter(|o| *o == other).count(), 1, "input {index}");
+        }
+    }
 
     fn quantity() -> ScientificQuantity {
         ScientificQuantity {

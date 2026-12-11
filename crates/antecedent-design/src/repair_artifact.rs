@@ -400,6 +400,11 @@ fn kind_from_name(name: &str) -> Result<StudyKind, RepairArtifactError> {
 fn scope_parts(scope: ObligationScope) -> (String, Option<u32>) {
     match scope {
         ObligationScope::Horizon { horizon } => ("horizon".to_owned(), Some(horizon)),
+        // A bound scope keeps its coordinate digest in the scope text, so an
+        // artifact written before bound scopes existed reads and writes unchanged.
+        bound @ ObligationScope::Bound { .. } => {
+            (antecedent_contract::obligation::obligation_scope_text(bound), None)
+        }
         other => (other.as_str().to_owned(), None),
     }
 }
@@ -413,6 +418,11 @@ fn scope_from_parts(
         ("factor", None) => Ok(ObligationScope::Factor),
         ("atom", None) => Ok(ObligationScope::Atom),
         ("horizon", Some(horizon)) => Ok(ObligationScope::Horizon { horizon }),
+        (text, None) if text.starts_with("bound:") => {
+            antecedent_contract::obligation::obligation_scope_from_text(text).ok_or_else(|| {
+                RepairArtifactError::invalid(format!("unknown obligation scope {name:?}"))
+            })
+        }
         _ => Err(RepairArtifactError::invalid(format!("unknown obligation scope {name:?}"))),
     }
 }
@@ -1681,6 +1691,72 @@ mod scientific_obligation_tests {
         assert_eq!(obligation_from_wire(&stored).unwrap(), obligation);
         stored.quantities[0].1.units = "lb".into();
         assert!(obligation_from_wire(&stored).is_err());
+    }
+
+    fn obligation_at(scope: ObligationScope) -> EvidenceObligation {
+        let variable = VariableId::from_raw(0);
+        EvidenceObligation::try_new(EvidenceObligationSpec {
+            quantities: std::collections::BTreeMap::new(),
+            kind: EvidenceObligationKind::Measure,
+            scope,
+            variables: Arc::from([variable]),
+            population: Some(Arc::from("target")),
+            regime: ObligationRegime::observational(false),
+            reason: Arc::from("measurement owed"),
+            required_slots: Arc::from([Arc::from("coordinate:y")]),
+            min_additional_samples: None,
+            provenance: ObligationProvenance {
+                family: Arc::from("support"),
+                source: Arc::from("response"),
+                proof_step: None,
+            },
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn a_bound_scope_keeps_its_coordinate_through_the_artifact_and_back() {
+        let coordinate = antecedent_core::SemanticDigest::from_bytes([9; 32]);
+        let obligation = obligation_at(ObligationScope::Bound { coordinate });
+        let wire = obligation_wire(&obligation);
+        assert_eq!(wire.scope, format!("bound:{}", coordinate.to_hex()));
+        assert_eq!(wire.horizon, None);
+        let bytes = serde_json::to_vec(&wire).unwrap();
+        let stored: ObligationWire = serde_json::from_slice(&bytes).unwrap();
+        let decoded = obligation_from_wire(&stored).unwrap();
+        assert_eq!(decoded, obligation);
+        assert_eq!(decoded.scope, ObligationScope::Bound { coordinate });
+        assert_eq!(serde_json::to_vec(&obligation_wire(&decoded)).unwrap(), bytes);
+
+        // Another coordinate is another obligation, and a bare or malformed
+        // bound scope is refused rather than read as a program scope.
+        let other = obligation_at(ObligationScope::Bound {
+            coordinate: antecedent_core::SemanticDigest::from_bytes([8; 32]),
+        });
+        assert_ne!(other, obligation);
+        for refused in ["bound", "bound:abc", "bound:"] {
+            let mut tampered = stored.clone();
+            tampered.scope = refused.to_owned();
+            assert!(obligation_from_wire(&tampered).is_err(), "{refused}");
+        }
+    }
+
+    #[test]
+    fn scopes_written_before_bound_scopes_decode_and_re_encode_to_the_same_bytes() {
+        for scope in [
+            ObligationScope::Program,
+            ObligationScope::Factor,
+            ObligationScope::Atom,
+            ObligationScope::Horizon { horizon: 0 },
+        ] {
+            let obligation = obligation_at(scope);
+            let bytes = serde_json::to_vec(&obligation_wire(&obligation)).unwrap();
+            let stored: ObligationWire = serde_json::from_slice(&bytes).unwrap();
+            assert!(!stored.scope.contains(':'));
+            let decoded = obligation_from_wire(&stored).unwrap();
+            assert_eq!(decoded.scope, scope);
+            assert_eq!(serde_json::to_vec(&obligation_wire(&decoded)).unwrap(), bytes);
+        }
     }
 }
 
