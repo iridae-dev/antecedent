@@ -1136,11 +1136,15 @@ impl EvidenceLedger {
         let original = self.result(of).ok_or_else(|| {
             invalid!("evidence_ledger.unknown_result", "result {of} is not in the ledger")
         })?;
-        if original.status != ResultStatus::Valid {
+        // The class after any pending reclassification, as `require_valid` reads it: a result
+        // a combination just replaced, or one resting on it, is not citable before the
+        // standings are walked.
+        let class = self.standing(of).unwrap_or(Revalidation::Withdrawn);
+        if original.status != ResultStatus::Valid || class != Revalidation::StillValid {
             return Err(retired!(
                 "evidence_ledger.result_not_valid",
                 "result {of} is {}; recompute it before citing it again",
-                original.status.revalidation().as_str()
+                class.as_str()
             ));
         }
         facts.claim_class = original.claim_class;
