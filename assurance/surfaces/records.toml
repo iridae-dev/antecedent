@@ -30,6 +30,7 @@ outcome = "e595218b3ee042f9f4bb93c23083ceabbad56db90e4261abe680b2cc8c816b5a"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_facade_a\", \"boundaries_facade_b\", \"boundaries_modules\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"estimator_inputs\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"mechanism_revision\", \"model_gcm_entries\", \"raw_numeric_entries\", \"retained_entries\", \"study_inputs\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\", \"validate_entries\"]}"
 commit = "395532f65825df086e9f08481710d4d7b022eced"
 recorded_at = "2026-12-10T20:47:09+00:00"
+carry = { kind = "judgment", from_commit = "395532f65825df086e9f08481710d4d7b022eced", from_fingerprint = "c60710634d2687c054436ddf88e75219ffcd972e759c843ec8b90799aa332ba5", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "14dadfc97c972aaeabd5b85216c0d0a227891394066846dbd2e78edaf27dab0c", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/builder.rs", "crates/antecedent/src/analysis/cyclic_action_world_decision.rs", "crates/antecedent/src/analysis/cyclic_component_composition.rs", "crates/antecedent/src/analysis/design_planning_programs.rs", "crates/antecedent/src/analysis/lowering/design_based.rs", "crates/antecedent/src/analysis/multi_level_treatment.rs", "crates/antecedent/src/analysis/observational_policy.rs", "crates/antecedent/src/analysis/preference_learning_programs.rs", "crates/antecedent/src/analysis/sampling_assumption_union.rs", "crates/antecedent/src/analysis/temporal_path_transport.rs", "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"] }
 
 [[record]]
 surface = "boundary:antecedent-contract"
@@ -103,6 +104,7 @@ outcome = "c6a29afd89fe4af1c64d610a5dd1d16ea856bf1c2affbc0a423f880c0c98d038"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_kernel\", \"boundaries_modules\", \"decision_artifacts\", \"decision_design_entries\", \"decision_inputs\", \"entry_handles\", \"formats_design\", \"graph_inputs\", \"handle_inputs_b\", \"identification_kernels\", \"inference_event_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\", \"validate_entries\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "93511ded328d759c11d4751f2dca87632789cf70ca836e0588e48dfbacf421c4", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "9407203f035c808369b7fb7b205b5081cb16bc49336364c6131f2e4f16bb1b3c", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-design/src/intervention_schedule_decision.rs", "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"] }
 
 [[record]]
 surface = "boundary:antecedent-estimate"
@@ -195,6 +197,7 @@ outcome = "fb48b39b834972782a32af65e7fc325f12052dc6d4cac4caaf7546e727ecbcd0"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_facade_a\", \"boundaries_modules\", \"estimate_panel_entries\", \"formats_io\", \"handle_inputs_a\", \"raw_numeric_entries\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "ed33a25f7b7ce0f8c4a221888b74c93d4b135e648422a11333d94ddf14045014", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "8709d8190dca1a66da93c8f76c0b04ebd4c6949912bed09ad3b32b8025c296ad", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-io/src/mechanism_discrepancy_artifact.rs"] }
 
 [[record]]
 surface = "boundary:antecedent-io-core"
@@ -214,6 +217,7 @@ outcome = "746e97bb088d192de50bf609ccdf1db19b5a8551ea2457e652c9f8cde8d16e75"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\", \"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_facade_b\", \"boundaries_kernel\", \"boundaries_modules\", \"causal_payload\", \"cohort_decision\", \"decision_design_entries\", \"decision_inputs\", \"entry_handles\", \"estimate_panel_entries\", \"formats_design\", \"formats_io\", \"formats_io_core\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"tail_inputs_a\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "e74b4f7a161a7beb0fdc0fcea03282e3a5a5d6d2a9d16f6144291673425dd69b", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "00b7bea29a52aeab21cf2215af21ba672f74157d9dd240b8d58b02b50b1ca564", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-io-core/src/bridge_trial_interval.rs"] }
 
 [[record]]
 surface = "boundary:antecedent-learn"
@@ -286,6 +290,7 @@ outcome = "026423f69edca9af8901eb374768ace28024b6bbbe794637f186632406e34827"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\", \"estimator_inputs\", \"handle_inputs_b\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "0f94cf65ef117f8730844277196cd2830575c73f965f17b88f1cb11ebaecf25f", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "bc14fcb5280929c93c82c9574c7193541310ccfbc8eb2b75c57dfae7d87c7f17", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-stats/src/survival.rs"] }
 
 [[record]]
 surface = "boundary:antecedent-validate"
@@ -304,6 +309,7 @@ outcome = "b03fc8e3039959766cfb4fb73a17a4babc6fac779c7487743ab8044eaa670986"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"estimator_inputs\", \"handle_inputs_a\", \"tail_inputs_a\", \"transport_identify_entries\", \"validate_entries\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "cc241380628a18546a03cb60424ba717cae681a4530194337f90cbf655b5815e", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "9907fad7d88aea3182964c25fcf19199ad0d1d70a78564730d22b8f5833f0b6c", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-validate/src/predictive_assessment/calibration.rs", "crates/antecedent-validate/src/predictive_assessment/compare.rs"] }
 
 [[record]]
 surface = "entry:AdaptiveChoiceArrival"
@@ -593,6 +599,7 @@ outcome = "ba487c9bc737f85ee5463b89d11315d6fce23203cdb67b1a6eb943bdfc762a72"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "59b71523087b579dd203316255a936d55189b55e193f5e6fda2f0cbe8975e4ce", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "83e19511881c5780b1021f4af7a91c52c173603efff77b067af078d1ed870d27", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/categorical_treatment.rs"] }
 
 [[record]]
 surface = "entry:ChainObservationRecovery"
@@ -665,6 +672,7 @@ outcome = "f257a226b77bb0e1f1176bb52478a057591fbaf1dcbc2df91659dfc7935cecc7"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\", \"raw_numeric_entries\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "a68852409fa06d6ca7eba4b7f34dccc818bb6541bcee7a49675753e2ed9807ec", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "0dea57d4e0f41f1ce2757b20e5511ea2919425165c9b85f38af8eb65a99143a6", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/choice_inference.rs"] }
 
 [[record]]
 surface = "entry:ChoiceStudyRanking"
@@ -863,6 +871,7 @@ outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "dcd111d8ec6d9f5f43a0aafa5d6b6eb0ecbdc2cd3f1c1db5c894fe1651ce9542", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "e8e2c8db2e8f6f53e8c3562902565ab26fd5a681ac2cab8799306e90316fd995", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:ContractLawDecision+5~2bdfc46078"
@@ -1044,6 +1053,7 @@ outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "262507296ce6bdf966e2e912f5d47dffe9d442a811d63bee2a5402d731c91702", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "548acd2783f9a4fa48c07ced66b8b3fe32ff8c6779227ec927728f7a9db25889", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:DecisionFunctionalValue"
@@ -1278,6 +1288,7 @@ outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "6a8838e063815094921964ee6a4a0242f7d21614fe09a4d039a744ec167fe796", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "268bb870e44b31be9072bf6952001e478d352b54306bec0929d76b08789007f6", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["python/antecedent/transport/trial_compatible.py"] }
 
 [[record]]
 surface = "entry:DiscoveredTemporalClassEnvelope"
@@ -1332,6 +1343,7 @@ outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "4d1701f1fa3154204031254be03931db852951e360ecb365df28d250ca138b1e", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "536fe9a18e8af53ccd3a7ad425b1287b5ff9a0df0fa4024ff4110a103f949d69", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/discretized_composition.rs"] }
 
 [[record]]
 surface = "entry:DiscretizedLinearGaussianScm"
@@ -1350,6 +1362,7 @@ outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "9015074bc550dd61539639be41778288c767fd9dc86dc36b2434aedf590562b4", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "3d3a76b70fa3d4abcdbf7f55457341fce8cfed7d12909bfe825631bfe4929b40", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/discretized_composition.rs"] }
 
 [[record]]
 surface = "entry:DoseGridBiasAware"
@@ -1584,6 +1597,7 @@ outcome = "10c4c0d9f95adcc983bbab060c42789371df360b4344c01a77782ecdf873b992"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"tail_inputs_a\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "db76d4494b7f0bb6f9b76358011f8e186779a105cbee06597789fc807193336d", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "0564d4763a3ed6678bce24d3e80adac97b99aa92476d25b600e9cd50f5a654e0", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:FiniteActionInverse"
@@ -1873,6 +1887,7 @@ outcome = "1cfc248f254755692d38e42162c5e461a9583178c3328295483f9756b106b564"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"decision_design_entries\", \"inference_event_entries\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "27ba116ccf3346c27ae835d6983a37c56e37cf3b639510a6d745427d04eea1d6", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "e8309bf61e89d297196e36cc81b338520a87fb0e97079accbb1aebb3aa57ee3b", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:IdentifiedSetBridge"
@@ -1909,6 +1924,7 @@ outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "93bd7e55650111679bcb02d8350bb409b383f72a557d905061ceaf633b6a35d8", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "ea69221eb5ab4e41033cbc19df0eb6e623ca0e8f15bf3b05c15d648c9fef3b83", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:IntegratedScheduleDecision"
@@ -1927,6 +1943,7 @@ outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "408ba47e64afa53feb29a8e73a9d7b81b7bb045520124aeb3f3c897ed5fd77b5", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "b5078e06fe8125b95d748db09ec237f547d73f01f9e78ce911cd48e2ead18cac", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-design/src/intervention_schedule_decision.rs"] }
 
 [[record]]
 surface = "entry:InterferenceDag"
@@ -1945,6 +1962,7 @@ outcome = "3de48c418a3ae37cf0d0fc18e6ac9805321f008fc1a7777c1d2a1da3208fcdbe"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\", \"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_modules\", \"causal_payload\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"inference_event_entries\", \"model_gcm_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "e9d21e22c6a951f48146daeb2c6beb4d7a294e23c5c331d983199029138694b9", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "cab61555775db0e92c2f986fd8a9116a7ab4daf8b4d67f7f92922a0d8aa026c4", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/support/raw_native.rs", "python/antecedent/interference.py"] }
 
 [[record]]
 surface = "entry:InverseQueryDecision"
@@ -2161,6 +2179,7 @@ outcome = "ba487c9bc737f85ee5463b89d11315d6fce23203cdb67b1a6eb943bdfc762a72"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "a4d3d19f37bb717e64e3d2a40569758d3ae72700e9e4d97cece6d788c62940ea", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "1d555474831e3beec2a0f9084c8e94ba4009ab03345599dd1f9d6bfe37d2a816", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/latent_class_effects.rs"] }
 
 [[record]]
 surface = "entry:LearnedJointTransport"
@@ -2233,6 +2252,7 @@ outcome = "7855179097fdb1b11eb440e3ef7524280f23fc8efe051e64bf9f2f199b0f0acb"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimator_inputs\", \"raw_numeric_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "2eb06d7b052d964acb41eb427e2eab7bf550f4af305b6dfa307db517754eb4f3", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "4940fb7826e3c690fdb5ae34deb7866089011dfc41849184008a25592b1ec6b2", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/surface/validate.rs", "python/antecedent/regimes.py", "python/antecedent/validation.py"] }
 
 [[record]]
 surface = "entry:MappedPosteriorTransfer"
@@ -2323,6 +2343,7 @@ outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "6b985efbaabf7aa2769503a1ed81bd8b75f73903493e4bc5519eea908efbbe78", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "3ef3d1639a21161c9e8a4134401f69d23150a6ec1d1971c4d80180fd4987a345", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/surface/validate.rs", "python/antecedent/validation.py"] }
 
 [[record]]
 surface = "entry:MeasuredExposureImputation"
@@ -2647,6 +2668,7 @@ outcome = "ba487c9bc737f85ee5463b89d11315d6fce23203cdb67b1a6eb943bdfc762a72"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "ad3e9e19d16e1fa5a1760922d828828caab23f7fbb10194ec496ed8decbb18ba", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "bdf32fa3a126500a3163f60390f37369be5ecd1079b85ebec5ed01b164e8acd4", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/nonlinear_mediation.rs"] }
 
 [[record]]
 surface = "entry:ObservationRecoveryIdentification"
@@ -2701,6 +2723,7 @@ outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "80c66b83060bb4af1e0054b082d1d387b851747d867c0348c72971b62d3fe1d5", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "93f55612c265ac684c903b43a5e058a99e7c5bb556f9f30a28a77faec73f13f9", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/support/raw_native.rs", "python/antecedent/quasi.py"] }
 
 [[record]]
 surface = "entry:PatientSurrogateIdentification"
@@ -2773,6 +2796,7 @@ outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "141a436cad35eba8cb2e234163b311821e5d08017b0097f67852845bc06c5ddb", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "1233ef7044b87431eaec9e3a637cd4f3e9da5945926a743ff95fdee4bcae6aa7", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["python/antecedent/measurement_models.py"] }
 
 [[record]]
 surface = "entry:PosteriorAffineBridge"
@@ -2935,6 +2959,7 @@ outcome = "53eb42dd39ec989c52077ce69007d387faadb4181dc1b9124818142cca949315"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "09e3a1590a3fc9fc2a8a76b4bcf983549694fa485c904a8a401c4b6455a0766b", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "68a341e3ae4c45f20f4ac1f4b46f19764d8e03df20a917c6f2ea783c02ee4819", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/preference_learning_programs.rs"] }
 
 [[record]]
 surface = "entry:PreferenceCompatibleSet"
@@ -2953,6 +2978,7 @@ outcome = "53eb42dd39ec989c52077ce69007d387faadb4181dc1b9124818142cca949315"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "6f064745969822343ef0a4cd481febf23b45a2b389e944d874fea8e43d178d53", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "4c3209b8fb1ccd2bfed6fd5212b8abe840d5d116fbc3ced88207cd3e2827accd", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/preference_learning_programs.rs"] }
 
 [[record]]
 surface = "entry:PreparedStalenessReport"
@@ -3007,6 +3033,7 @@ outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "77a0a6bcfb7aca1b0b01a070aec04f609b3d401ed58dfd5b5d799928f308c325", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "67114bc3c9d25eb8e3c84a9e37fbd42564e57e187dc2e0d86b0bf899f5b11861", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:PropagationChain"
@@ -3061,6 +3088,7 @@ outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "2ca601c63e88343b564f8854f365d510c0a971cb2c3c0dcd1257a95c25f3225d", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "b8754163720aca36f9af09bdc6d2cda50d19178d5108580394b1df8bee67e306", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["python/antecedent/experiment.py"] }
 
 [[record]]
 surface = "entry:RandomizedQuantileGrid"
@@ -3133,6 +3161,7 @@ outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "b5a58c2c5dd6d74c654322e70e36ab4d10377c41197c4ab5081eaf9c873a1a95", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "89a36dc07ef58d600522358894c958d13073085acda36ab62f79a42535ebe9ec", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/sample_split_analysis.rs"] }
 
 [[record]]
 surface = "entry:SampleSplitEffect"
@@ -3297,6 +3326,7 @@ outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "2ce173e895d46530001f6ec0ba6bdcef7bb981e4f8082dc1beef5f73a0a6e0c2", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "f90b971a50281f15b92405591f0a41ea045309df0fafa045c0a79008c92f6c62", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/scientific_bridge.rs"] }
 
 [[record]]
 surface = "entry:ScopedStaticSearch"
@@ -3441,6 +3471,7 @@ outcome = "8e17c346da8b3d1738fbee072140916e557302faae5b8c5624a6b0bfca3558a6"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"entry_handles\", \"estimator_inputs\", \"handle_inputs_a\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "6db63e009b0caa27c07e85a51fb15de46f8481e35fa76ccc365e38b9d0e893c2", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "4ccbb212b6eaf8ef2f0fbdfba6b2ec65d409ff55d49621c6032524cb275bda14", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-estimate/src/dml.rs", "crates/antecedent-estimate/src/dr.rs", "crates/antecedent/src/analysis/surface/validate.rs", "python/antecedent/external_learners.py", "python/antecedent/validation.py"] }
 
 [[record]]
 surface = "entry:StaticMediationDag"
@@ -3459,6 +3490,7 @@ outcome = "6320ef1a5576769a02aa2ec46b7d70a254dd9b4cdb5304b9457630b65a7ed531"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"raw_numeric_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "b8d527ce88ad497f9146dc00ab654dc28981d76b7b4089b67f55d040ec83abbf", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "1842150c99b7ff0eb604ac9ae10add7f18e0c50294fff3d98741edbb0e8f3229", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/surface/validate.rs", "python/antecedent/validation.py"] }
 
 [[record]]
 surface = "entry:StaticResponseDag"
@@ -3477,6 +3509,7 @@ outcome = "309f7003ba50106c57c1130796091ea88d5979668eb644229131f1af0e3a8250"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"handle_inputs_a\", \"raw_numeric_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "c53f5a8bcfb2ab0a03a45143fb1bf728abe303376f4ab3c56b48f60365919a69", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "a9edf884d04ac337ee9ec52d86a7badd0965cb94ff562172b0d2d8edc737f324", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/surface/validate.rs", "python/antecedent/validation.py"] }
 
 [[record]]
 surface = "entry:StatisticalEmpiricalSupportPosterior+3~9f878ee8c4"
@@ -3532,6 +3565,7 @@ outcome = "9097ebf4ee7d2cb347cf518170073ac0c84c096f46378730061c885b34ae410c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"decision_design_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "0bc125fee15147dcaa344d70bb6560698b68e144dc148ad9cd8bb458cd507577", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "d351f01cdb97552c9cfc6988455bd8ead71f876dcf9c1039a97b8fb1e460f7e8", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:StudyAdditionPlanning"
@@ -3550,6 +3584,7 @@ outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "fad3089eea83330e593bbc109ac829e50e01229060a2c8a833b255c9259f161c", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "6dcb31011c8b19510c2c8c7a9cf3b7ae3f5e48d5cf9bbc8acb11724a703daa40", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:SuppliedClaimDecision"
@@ -3568,6 +3603,7 @@ outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "7a56ae98d9bccccefe1bdb78f0a46352d673d23af45b066f37bf173795acce73", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "78206da6caadeec2bf74cf8ca55fbcc271ee36520cf5fd7c3ccc8ce6239a8e22", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:SupportedInputDecision"
@@ -3586,6 +3622,7 @@ outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "6afb2ba3a0e11da3155c628691a2776e4400c6ec2685133a2586902d5256d3c8", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "0b0e5b9f2f6e1e0c2c2dc5be6e0dc9022f5ab7e52963ced6bf1ea8f3424c042d", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:SurrogateBridge"
@@ -3622,6 +3659,7 @@ outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "9256b73a68d75e531e10f552f2aa64012cd54eb83057b88edbec0ec322eb5fb5", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "9a3c41f47ddc94edd0b79668ea354e80323841ecbbdfe944820fa0bada6db1aa", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["python/antecedent/survival.py"] }
 
 [[record]]
 surface = "entry:SynthesisPooling"
@@ -3821,6 +3859,7 @@ outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "0abed8cd8c7a575d777f15f6ca37e97e1e0054e7e50a2a5d216c97d8086cd397", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "ecaee5a333f88a2e2061f0bb8a6cf5c9b15e65deae03af17c3dff54095adf015", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/bridge_transport_decision.rs", "crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs", "crates/antecedent/src/analysis/compiled_measurement_transport.rs", "crates/antecedent/src/analysis/cyclic_action_world_decision.rs", "crates/antecedent/src/analysis/cyclic_component_composition.rs", "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs", "crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs", "crates/antecedent/src/analysis/design_planning_programs.rs", "crates/antecedent/src/analysis/execute/checked_interference.rs", "crates/antecedent/src/analysis/execute/checked_longitudinal_regime.rs", "crates/antecedent/src/analysis/execute/checked_panel_did.rs", "crates/antecedent/src/analysis/execute/checked_randomized.rs", "crates/antecedent/src/analysis/execute/checked_survival.rs", "crates/antecedent/src/analysis/execute/compile_planning.rs", "crates/antecedent/src/analysis/joint_transport_effect_decision.rs", "crates/antecedent/src/analysis/joint_transport_predictive_decision.rs", "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs", "crates/antecedent/src/analysis/observational_policy.rs", "crates/antecedent/src/analysis/preference_learning_programs.rs", "crates/antecedent/src/analysis/sampling_assumption_union.rs", "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs", "crates/antecedent/src/analysis/temporal_path_transport.rs", "crates/antecedent/src/analysis/trial_ipw_predictive_decision.rs", "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"] }
 
 [[record]]
 surface = "entry:TradeoffLawDecision"
@@ -3857,6 +3896,7 @@ outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "d5697e1635b0c09b40b2877d409dc00bffc955a91e3b1e585086ab9b122e6704", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "d4ac2fa3fa30bd0466e2bbfc7169b6245e3cbda7d6b9083de6cb659c1ae7e556", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/bridge_transport_decision.rs", "crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs", "crates/antecedent/src/analysis/compiled_measurement_transport.rs", "crates/antecedent/src/analysis/cyclic_action_world_decision.rs", "crates/antecedent/src/analysis/cyclic_component_composition.rs", "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs", "crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs", "crates/antecedent/src/analysis/design_planning_programs.rs", "crates/antecedent/src/analysis/execute/checked_interference.rs", "crates/antecedent/src/analysis/execute/checked_longitudinal_regime.rs", "crates/antecedent/src/analysis/execute/checked_panel_did.rs", "crates/antecedent/src/analysis/execute/checked_randomized.rs", "crates/antecedent/src/analysis/execute/checked_survival.rs", "crates/antecedent/src/analysis/execute/compile_planning.rs", "crates/antecedent/src/analysis/joint_transport_effect_decision.rs", "crates/antecedent/src/analysis/joint_transport_predictive_decision.rs", "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs", "crates/antecedent/src/analysis/observational_policy.rs", "crates/antecedent/src/analysis/preference_learning_programs.rs", "crates/antecedent/src/analysis/sampling_assumption_union.rs", "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs", "crates/antecedent/src/analysis/temporal_path_transport.rs", "crates/antecedent/src/analysis/trial_ipw_predictive_decision.rs", "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"] }
 
 [[record]]
 surface = "entry:TransportAssumptionRange"
@@ -4058,6 +4098,7 @@ outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "d0ad9fcdb6a7632e7f35d584f15a7456d7c0b8e430e5020330ce63c3dd28370e", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "87573062da096997713192ab71c22526799e4157df3c657ead5c724468814d11", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-io-core/src/bridge_trial_interval.rs"] }
 
 [[record]]
 surface = "entry:TrialIpwTransportDecision"
@@ -4220,6 +4261,7 @@ outcome = "ba487c9bc737f85ee5463b89d11315d6fce23203cdb67b1a6eb943bdfc762a72"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "884ca4e1d3753e90444f417e11891eac495ab9fd08746007aa1162d823bca532", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "a3e8846c96371097ae6af8dc1600957710deddae13394597bc1dee925dfd0a48", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/vector_treatment.rs"] }
 
 [[record]]
 surface = "entry:ZTransportEstimate"
@@ -4256,6 +4298,7 @@ outcome = "ab3572bf8fa6a0d3a72773b77475e48d42f13a9b95ece7790adc601b3cdf8413"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "43d822d9aee4592dd474dacb1e460b64443a72b728f919b4759b2aca5388650b", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "ab83ad05206af801fc9c255249fdef153e44a40dfaec0ea20ac4c3c35751fa4a", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/design.rs"] }
 
 [[record]]
 surface = "entry:ZTransportIdentification"
@@ -4292,6 +4335,7 @@ outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "b9b8864e5bf74ab6a789473ad3f770f7aec53946fdf5154620bba4b96ffe5eee", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "cd470996301fab10ea8eb30115c41d2c296efc25e84ff48812f3a8b83cf29bc4", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/surface/validate.rs"] }
 
 [[record]]
 surface = "entry:design_based.adaptive_result_interval"
@@ -4474,6 +4518,7 @@ outcome = "94845098d4ec5d65196225aafa65f1512bf4b8c6c87b1e23683c6281879356dc"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\", \"boundaries_compiled\", \"boundaries_facade_a\", \"boundaries_modules\", \"decision_design_entries\", \"entry_handles\", \"identification_kernels\", \"inference_event_entries\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "db067d3e2624df330ef2aa03c1fc8d52f2f50ea9a11bd4e2d43e510c4031bedb", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "57dcab2fff05305fc2b88e0df8d45602c4abc54c92770a232bc275c14222de83", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent/src/analysis/builder.rs", "crates/antecedent/src/analysis/target_validation.rs"] }
 
 [[record]]
 surface = "format:adaptive_inference_result_v1"
@@ -4582,6 +4627,7 @@ outcome = "8ffc385a869a04233d9186b9af87d829c981cf3d4ba5aafd60be6aca7ea68d6a"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\", \"handle_inputs_b\", \"inference_event_entries\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "08f33332adbb9de861c4e61b17a8f54958836acc270be0d0c92b04e93ce2f8c5", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "dd31cf69bcb82d8ab6b78c233bf2139ce2b3d6e302a9adcff86b35eca1abb818", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-io/src/categorical_treatment_artifact.rs"] }
 
 [[record]]
 surface = "format:causal_payload"
@@ -4871,6 +4917,7 @@ outcome = "72b6851f9443ee2d2f113be5451e72f841d0c72b9707e7c43263e232fc87994b"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"design_ranking\", \"entry_handles\"]}"
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
+carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "c6aa0301cf497d1f869e4e77c4519cb2935889db8bbd9ab814565acfe25f22fc", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "e158a4c5dce73d1cf79305bf4c6f5b3b808279dde5c1c5e556cf4967ce961b5b", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-design/src/design_ranking_artifact.rs"] }
 
 [[record]]
 surface = "format:effect_constancy_v1"
@@ -4997,6 +5044,7 @@ outcome = "566433bf181fae3db17444b59ceb964c2ea36e0ef70ec9cd4881c24dcdb2bb70"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_design\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "1e855b52895b6c1b1a7d3881e90e72effce4b421f97f71b665a5e5e68d611a94", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "e0f913afe722b790ad61588cac94e94210ea3a4ab006ee1b64a53ae4d4158028", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"] }
 
 [[record]]
 surface = "format:integrated_schedule_evidence_v1"
@@ -5015,6 +5063,7 @@ outcome = "566433bf181fae3db17444b59ceb964c2ea36e0ef70ec9cd4881c24dcdb2bb70"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_design\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "7d283016adba68a78bfe990077c9188da626ac6d48a4795a6ec66743445d51e1", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "74379a4b6819b3dc80ccd24cc550e4d1301f6ffc77cf9cfa046cbd239042c023", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"] }
 
 [[record]]
 surface = "format:interface_contract_v1"
@@ -5197,6 +5246,7 @@ outcome = "4f490e977a67e2c8bdd7f7221fb6e0fa2c0279d620b08c97101ef55fad7239a6"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\", \"formats_io\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "05e57e21e61bfd66888b3aa56afca816dcb48eb04785bcd3dbdb9ff4bdd3612c", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "666b5dd82983b4d5b53bc32a1804178845700fe99b332b7f46a5d26516a120cc", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-io/src/mechanism_discrepancy_artifact.rs"] }
 
 [[record]]
 surface = "format:nonlinear_mediation_v1"
@@ -5215,6 +5265,7 @@ outcome = "6bdb571ede4adf5fbb4825b14e8dff339ddabd9095175df554ee3139df49966f"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\", \"formats_io\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "8ec45a03224685445008ed8a37df82a705aca0aa16c4443da35998d3bf5e26af", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "954f5af78589afc1d4681d4f613e044dfa3d0d817bdaf1704cd66a93e8e4e996", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-io/src/nonlinear_mediation_artifact.rs"] }
 
 [[record]]
 surface = "format:patient_surrogate_identification_v1"
