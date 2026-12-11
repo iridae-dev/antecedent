@@ -1,93 +1,98 @@
-# 3.1.0 measurement handoff
+# Measurement handoff
 
-This is an operational handoff, not a release readiness claim. Measurement is
-incomplete. The optimized earn has **not** been started, and the complete release
-gates, including a fresh full verification gate, have not been demonstrated at
-the final release head. Do not publish 3.1.0 on the basis of this note.
+This is an operational handoff, not a release readiness claim. The measurement
+earn has not been run. Everything else is current, and the earn is ready to
+start from the release branch.
 
-## Release branch
+## State of the release branch
 
-The release branch is `3.1.0`. Changes through `e22cc3fff3` include temporal
-anomaly and fixed ranking-truth optimizations, long-family sharding, shard tally
-validation, checkpoint tools and reviewed verification/measurement carries.
-The focused temporal parity tests, ranking output comparison, scheduler and shard
-tests passed. The verification carry reviewed 130 affected records; the rest
-were current at the immediately preceding source baseline. The measurement
-carry individually reviewed 5,260 input-flagged records; their earlier results
-and scientific decisions were retained. This is not a new measurement earn.
+The branch is `3.1.0`, at `3cd187aab8` plus the commit that carries this note.
+The remote branch is at `3cd187aab8`; the later commits are local. Push the
+branch, or fetch it from the development machine, before starting on another
+machine.
 
-The last complete pre-carry measurement status reported 848 current and 5,260
-input-flagged signed records, 1,274 `no_record` obligations, 28 missing gates
-and 76 stale gates. Those are record/gate counts, not unit counts. Run the
-current status and unit index before reporting present counts. The last earlier
-unit index reported 2,338 fully measured, 128 partially measured, and 1,413
-unmeasured producing-supported units; it is not a fresh post-change count.
+- Verification: 1718 of 1718 records current.
+- Evidence traces: 264 target receipts verify.
+- Generated files: current (17 checks).
+- Static gates: pass.
+- Records gates: `evidence-closure` and `records-current` fail, and every
+  failing line is a measurement item. Verification inside `records-current` is
+  current.
+- Measurement: about 4,400 of 6,110 records are current. Almost all of those
+  were carried by the bounded probe, which reproduced their stored digests at
+  the present source; 25 were carried by written judgment.
 
-## Preserved work and continuation
+No partial earn is in progress. The earlier paused run and its partial
+grid-point archives were at an old source and have been removed: grid points
+cannot mix commits, and the records they covered have since been probed or
+re-owed at the present source.
 
-`22af0b19d8-pending-20261207.tar.gz` and
-`4a93516793-pending-20261207.tar.gz` preserve 217 and 49 passed grid-point
-checkpoints respectively, including the completed temporal p0 replacement.
-They are partial evidence, not completed measurement records. Restore each only
-to a checkout at its matching full measured commit with:
+## What is owed
+
+`python3 assurance/measurement/measurement_status.py status --owed` lists the
+owed items; it takes a few minutes. At the commit above it reports about 3,040:
+
+| Cause | Items |
+|---|---|
+| No record yet | 1201 |
+| Probe digests differ from the stored record | 912 |
+| Margin too thin to carry by probe | 793 |
+| Gate group inputs changed | 106 |
+| Gate group never run | 28 |
+
+Every owed item has a producer: `bash assurance/measurement.sh --owed --dry-run`
+exits 0 and selects 1303 groups.
+
+## Running the earn
 
 ```
-python3 scripts/measurement_checkpoints.py restore --archive <archive> --checkout <matching-source-checkout>
+env -u PYTHONDONTWRITEBYTECODE bash assurance/measurement.sh --owed --jobs N
 ```
 
-The archive's manifest and the restore tool check source identity and checksums.
-Collection still requires a complete grid and valid scientific and publication
-checks. The collector currently requires matching source/configuration across
-points; it cannot safely combine old-source points with new-source points as if
-they had the same fingerprint. Either complete a partial grid on its original
-source or implement and review explicit cross-source point carry. Do not discard
-passing points or relabel them to bypass this check. The packer selects IDs absent
-from the signed ledger; it needs review before using it to preserve replacement
-runs for IDs that already have a signed record.
+- The tree must be clean, and every invocation must build from the same commit.
+- Jobs are single-threaded by default, so `--jobs` is the number of cores to use.
+- `--only PATTERN` (repeatable, with `--owed`) restricts a run to matching
+  groups. `--shards` splits a long group over replicate ranges and merges them
+  exactly.
+- Each run collects into `assurance/measurement/records.toml` and the
+  attestation files. Two runs in one checkout race on those files. To use two
+  machines, give each its own checkout and a disjoint set of groups, then merge
+  the record commits. Disjoint groups write disjoint records. That merge has not
+  been exercised.
+- There is no timing pilot at this commit, so the runner prints no duration
+  estimate. `bash assurance/measurement.sh --pilot` produces one but is itself
+  hours of machine time.
+- After collection: `python3 scripts/evidence_links.py link`, regenerate
+  (`scripts/generate_claim_inventory.py`, `scripts/generate_support_matrix_docs.py`),
+  `python3 scripts/check_generated.py`, then the gates
+  (`python3 scripts/gates.py run --section records`).
+- Stop a run only after collecting the tasks that passed. Finish a partly
+  measured group at the commit it started on.
 
-The old run supervisor and process groups were paused on this machine, preserving
-unfinished in-memory simulations. Their live state cannot be committed or moved
-to another machine. The active checkout is
-`/private/tmp/antecedent-31-optimized-launch`; build logs are
-`/private/tmp/antecedent-31-build-current-optimized-retry.log` and
-`/private/tmp/antecedent-31-parallel-optimized-release.log`. The instrumented
-six-target build completed; the matching release build was still in progress at
-handoff preparation. The Nix store and `/private/tmp` are local, not part of this
-commit. Check process state and build results before restarting any run. The
-precomputed eligible untouched groups are in
-`/private/tmp/antecedent-31-optimized-eligible.json`; regenerate the plan if it
-is unavailable or stale. Avoid running old and new copies of the same job.
+## Things to know before starting
 
-The broad measurement input flagging remains an efficiency problem: a small
-source change flagged 5,260 records for review. Review fingerprint granularity
-and the frozen family audit hash before relying on future changes to flag only
-relevant records. Never widen acceptance bands merely to make measurements pass;
-investigate test assumptions, measurement design and implementation instead.
+- Four interval coverage assays are new and have no record: the declared-grid
+  quantile median effect, the missing-outcome sampling interval under the
+  exponential tilt, the categorical posterior level contrast, and the off-policy
+  Wald interval of the target policy value. The first, second and fourth ran in a
+  development build at 200 replicates (coverage 0.945, 0.96 and 0.93). The
+  categorical one compiles and lints but has not executed: a development build
+  refuses its unit while that unit's existing measurement is flagged. Watch its
+  first look.
+- Three units that were current are flagged until their new assay is measured:
+  `design_based.randomized_quantile_grid`,
+  `design_based.missing_outcome_departure_sensitivity` and
+  `structural.sequential_policy_evaluation`. A flagged unit refuses in use.
+- The cause of the 912 digest differences is not established. They are owed a
+  fresh measurement; a result that lands outside its band is a finding about the
+  method or the design, never a reason to widen the band.
+- An interval route listed by several units is owed once, by the unit that
+  declares its interval assay or whose code publishes the interval
+  (`measurement_status.py intervals` shows such routes as `owned_elsewhere`).
 
-## Drafts requiring review
+## Draft branches
 
-`codex/3.1-joint-panel-assays` at `25f5cb4cd1` preserves MAR replay and static
-bootstrap experiments. A combined static reuse test failed before its latest
-key adjustment; the adjustment and MAR focused tests have not been verified.
-This branch also contains an older build-recipe commit reverted on release. Do
-not merge the branch wholesale.
-
-`codex/3.1-change-bootstrap-reuse` at `477b72edd0` preserves an alternate
-bootstrap/posterior experiment with failing or incomplete tests. It is not
-release-ready. Neither draft is evidence of verified support.
-
-`codex/3.1-handoff-verification-snapshot` at `ddba398e01` preserves a large
-historical verification snapshot. It is not current evidence and must not be
-merged wholesale.
-
-`handoff-drafts/*.patch.gz` preserves uncommitted diffs found in older detached
-assurance checkouts. Each filename records its base commit. These are historical
-working snapshots, not reviewed current evidence. Inspect before selectively
-applying; do not merge them wholesale or overwrite current ledgers.
-
-Before release, regenerate and commit the unit index, resolve all flagged and
-owed assurance and gates, complete measurement for every producing unit, inspect
-coverage and execution problems rather than accepting them automatically, run
-engineering tests and fmt/lint/clippy, and verify that the final evidence carries
-at the final release head. A completed build alone does not establish any of
-those conditions.
+Three local branches under `archive/antecedent-3.1/` preserve unverified
+experiments (`change-bootstrap-reuse`, `joint-panel-assays`) and a historical
+verification snapshot (`handoff-verification-snapshot`). None is evidence and
+none should be merged wholesale.
