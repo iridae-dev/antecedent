@@ -23,8 +23,9 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::analysis::categorical_treatment::{
-    CategoricalResultWire, CategoricalSpecWire, CategoricalTreatment, CategoricalTreatmentRequest,
-    CovarianceKindWire, LevelScaleWire, MonotonicityDirectionWire,
+    CategoricalPosteriorDeclaration, CategoricalResultWire, CategoricalSpecWire,
+    CategoricalTreatment, CategoricalTreatmentRequest, CovarianceKindWire, LevelScaleWire,
+    MonotonicityDirectionWire,
 };
 use antecedent::analysis::compact_export::{
     CALIBRATION_STATUS, CompactExport, ExportInput, ExportQuery, ExportSpec, InputSupport,
@@ -4601,4 +4602,130 @@ fn selected_outcome_curve_is_centred_on_the_structural_curve() {
             runs.iter().map(|run: &Option<Vec<f64>>| run.as_ref().map(|d| d[j])).collect();
         score_centred_at_zero(&format!("selected_outcome_curve_centred_a={a}"), &values);
     }
+}
+
+/// Rows per level of the declared-prior categorical posterior design, before the run's grid
+/// point halves or doubles them.
+const POSTERIOR_ARM_BASE: usize = 64;
+
+/// Coverage of the facade's equal-tailed posterior contrast interval under its own prior.
+///
+/// Truth: a prior-predictive draw. The error variance is `InvGamma(2, 1)`, the intercept is
+/// `N(0, sigma2 / 0.5)` and the two non-reference level coefficients are each
+/// `N(0, sigma2 / 1)`, so the level-1 minus level-0 contrast is the level-1 coefficient
+/// itself, drawn fresh in every replicate. Three declared levels `level-0` (the reference),
+/// `level-1` and `level-2` have equal arms of `n` rows on the three-point grid around 64 rows
+/// per level, `n_sim()` datasets, homoskedastic Gaussian errors. The route is the facade's
+/// declared-levels fit with a posterior attached under that same prior (precisions 1 and
+/// 0.5, shape 2, scale 1, credible level 0.95). A dataset the route refuses is a skip and
+/// counts as a miss, never a free pass.
+///
+/// Scored: whether the reported equal-tailed 95% posterior interval of the `level-1` minus
+/// `level-0` contrast covers the drawn coefficient.
+#[doc = "antecedent-measurement-group 2732 grid"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.posterior_interval cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_posterior_interval_covers_the_level_contrast.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn categorical_posterior_interval_covers_the_level_contrast() {
+    const LEVELS: usize = 3;
+    const LEVEL_PRECISION: f64 = 1.0;
+    const NUISANCE_PRECISION: f64 = 0.5;
+    const VARIANCE_SHAPE: f64 = 2.0;
+    const VARIANCE_SCALE: f64 = 1.0;
+    let arm = grid_n(POSTERIOR_ARM_BASE);
+    let rows = arm * LEVELS;
+    let declared: Vec<String> = (0..LEVELS).map(|level| format!("level-{level}")).collect();
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "categorical_posterior_interval_covers_the_level_contrast",
+            dgp: "three_declared_levels_normal_inverse_gamma_prior_predictive_balanced",
+            interval: "posterior_quantile",
+        },
+        LEVEL,
+    )
+    .measures("capability", "design_based.categorical_treatment_declared")
+    .for_product("categorical_treatment_contrasts.posterior_interval");
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = stream_seed(grid_seed(0x6361_7500 + rep), rows as u64);
+        let mut unit = uniform(seed, 19);
+        let mut normal = gaussian(seed ^ 0x7e11);
+        // The shape is two, so G, a sum of two Exp(1), is Gamma(2, 1) and scale / G is
+        // InvGamma(2, scale).
+        assert!((VARIANCE_SHAPE - 2.0).abs() < f64::EPSILON);
+        let variance = VARIANCE_SCALE / (-(1.0 - unit()).ln() - (1.0 - unit()).ln());
+        let scale = variance.sqrt();
+        let intercept = scale * normal() / NUISANCE_PRECISION.sqrt();
+        let effects: Vec<f64> = (0..LEVELS)
+            .map(|level| if level == 0 { 0.0 } else { scale * normal() / LEVEL_PRECISION.sqrt() })
+            .collect();
+        let mut levels = Vec::with_capacity(rows);
+        let mut outcome = Vec::with_capacity(rows);
+        for (level, name) in declared.iter().enumerate() {
+            for _ in 0..arm {
+                levels.push(name.clone());
+                outcome.push(intercept + effects[level] + scale * normal());
+            }
+        }
+        let request = CategoricalTreatmentRequest {
+            outcome,
+            row_snapshot: "prior-predictive".into(),
+            adjustment: Vec::<AdjustmentColumnRequest>::new(),
+            levels,
+            spec: CategoricalSpecWire {
+                declared_levels: declared.clone(),
+                scale: LevelScaleWire::Unordered,
+                reference: declared[0].clone(),
+                min_level_rows: 2,
+                pairwise: vec![],
+                monotonicity: None,
+                covariance: CovarianceKindWire::ModelBased,
+            },
+        };
+        let sealed =
+            CategoricalTreatment::evaluate_with(&request, &ExecutionContext::for_tests(seed))
+                .ok()?
+                .with_posterior(&CategoricalPosteriorDeclaration {
+                    level_precision: LEVEL_PRECISION,
+                    nuisance_precision: NUISANCE_PRECISION,
+                    variance_shape: VARIANCE_SHAPE,
+                    variance_scale: VARIANCE_SCALE,
+                    credible_level: LEVEL,
+                })
+                .ok()?;
+        let contrast = sealed.posterior()?.level_contrasts.iter().find(|c| c.to == declared[1])?;
+        Some((contrast.interval, effects[1]))
+    });
+    for run in &runs {
+        let Some((interval, truth)) = run else {
+            tally.skip();
+            continue;
+        };
+        tally.bind_validation(
+            &Construction {
+                query: "CategoricalTreatmentContrast".into(),
+                graph_class: "NotApplicable".into(),
+                structure: "fixed".into(),
+                modality: "tabular".into(),
+                inference: "Bayesian".into(),
+                estimator: "categorical_normal_inverse_gamma".into(),
+                interval_method: "posterior_quantile".into(),
+                se_kind: "posterior_student_t".into(),
+                dependence: "independent_rows".into(),
+                posterior: "nig_lp1_np0_5_shape2_scale1".into(),
+                functional: String::new(),
+                identification: "model_conditional".into(),
+                reported_level: LEVEL,
+                unit: Some("capability\tdesign_based.categorical_treatment_declared".into()),
+            },
+            ScopeFacts {
+                row_count: rows as u64,
+                replicates_ok: None,
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        tally.record(Some((interval[0], interval[1])), *truth);
+    }
+    tally.assert();
 }

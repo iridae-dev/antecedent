@@ -705,14 +705,6 @@ reason = "Since this observation a new measurement test target for the predictiv
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-target = "estimate_capability_measurement"
-receipt_digest = "3f6a734bcbd84caf4762775afb4103adb43811c7f01ad76bf537595189847dae"
-from_source = "02cbc53fd524b8dfc90870f7eb78bf7a14cd9f1e6637cf3d2f1dd0b32b788236"
-to_source = "69863101d313eab06918fec847e96cb372c2a6792b2f648afac0cbbf86b3f437"
-reason = "Since this observation a new measurement test target for the predictive checks was added to the facade crate, with its Cargo test entry, and assurance bookkeeping was regenerated. No product, test or fixture source of this target changed, so its support decisions, routes, producers and intervals are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
 target = "estimate_facade_truth"
 receipt_digest = "3712d58df17fa5a3de9decc72ab689d45256ead9adaa44432594df72dabd68d9"
 from_source = "7af46af787e854c33b2c0605fc4af1ed5fc6c56069eb5ed774f52126efe0efb0"
@@ -2110,4 +2102,12 @@ receipt_digest = "e73dded856071aad4298283942db63fb732a245f090cec984db0b68ec60460
 from_source = "50d1c77d6804c22ffc09ece20036ff1b026aa34cfc365b597a72bb7721746d09"
 to_source = "4524e606f8769ee1256cbd6f46df638fcded91fa08d89a3869608c366208be25"
 reason = "Since this observation a new measurement test target for the predictive checks was added to the facade crate, with its Cargo test entry, and assurance bookkeeping was regenerated. No product, test or fixture source of this target changed, so its support decisions, routes, producers and intervals are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "estimate_capability_measurement"
+receipt_digest = "3f6a734bcbd84caf4762775afb4103adb43811c7f01ad76bf537595189847dae"
+from_source = "02cbc53fd524b8dfc90870f7eb78bf7a14cd9f1e6637cf3d2f1dd0b32b788236"
+to_source = "9b52157f157fd452791f651744dc15cdd14aa6e2c30415d81d2239da6439b5ac"
+reason = "Since this observation, coverage assays for the declared-grid quantile interval, the tilted missing-outcome sampling interval and the categorical posterior contrast interval were added to existing measurement test targets, the off-policy coverage test gained its owner declaration, and one capability route gained a covered function name. No product source of this target changed, so its support decisions, routes, producers and intervals are unchanged."
 author = "charles.hinshaw@iridae.com"

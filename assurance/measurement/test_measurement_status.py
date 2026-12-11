@@ -661,6 +661,72 @@ class UnitIndexRouteTests(unittest.TestCase):
         (row_,) = status.interval_routes(capability, [], lowered={"c"})
         self.assertEqual(row_["state"], status.UNMAPPED)
 
+    def test_a_shared_route_is_owed_once_by_the_unit_owning_its_interval_records(self):
+        capability = [
+            {"id": "owner", "inference_claim": "interval", "routes": [{"name": "r"}]},
+            {"id": "copy", "inference_claim": "interval", "routes": [{"name": "r"}]},
+            {"id": "alone", "inference_claim": "interval", "routes": [{"name": "s"}]},
+        ]
+        records = [
+            {"id": "cov.interval", "interval_method": "bootstrap_se"},
+            {"id": "cov.point", "interval_method": "none"},
+        ]
+        index = {
+            ("capability", "owner"): unit(["cov.interval"]),
+            ("capability", "copy"): unit(["cov.point"]),
+            ("capability", "alone"): unit(["cov.point"]),
+        }
+        rows = {
+            r["record"]: r
+            for r in status.interval_routes(capability, records, index, set())
+        }
+        self.assertEqual(rows["owner"]["state"], status.MEASUREMENT_OWED)
+        self.assertEqual(rows["copy"]["state"], status.OWNED_ELSEWHERE)
+        self.assertEqual(rows["copy"]["owners"], ["owner"])
+        self.assertEqual(rows["alone"]["state"], status.NOT_MEASURED)
+        owed = [row for row in rows.values() if row["state"] == status.NOT_MEASURED]
+        self.assertEqual([row["record"] for row in owed], ["alone"])
+
+    def test_a_unit_declaring_an_interval_assay_owns_the_route_before_it_is_measured(self):
+        capability = [
+            {"id": "owner", "inference_claim": "interval", "routes": [{"name": "r"}]},
+            {"id": "copy", "inference_claim": "interval", "routes": [{"name": "r"}]},
+        ]
+        index = {
+            ("capability", "owner"): unit(),
+            ("capability", "copy"): unit(),
+        }
+        rows = {
+            r["record"]: r
+            for r in status.interval_routes(
+                capability, [], index, set(), assay_owners={"owner"}
+            )
+        }
+        self.assertEqual(rows["owner"]["state"], status.NOT_MEASURED)
+        self.assertEqual(rows["copy"]["state"], status.OWNED_ELSEWHERE)
+        self.assertEqual(rows["copy"]["owners"], ["owner"])
+
+    def test_a_route_published_under_other_units_is_owed_by_them_only_if_all_own_assays(self):
+        capability = [
+            {"id": "point", "inference_claim": "interval", "routes": [{"name": "r"}]},
+            {"id": "gap", "inference_claim": "interval", "routes": [{"name": "s"}]},
+        ]
+        index = {("capability", "point"): unit(), ("capability", "gap"): unit()}
+        rows = {
+            r["record"]: r
+            for r in status.interval_routes(
+                capability,
+                [],
+                index,
+                set(),
+                assay_owners={"split"},
+                publishers={("point", "r"): {"split"}, ("gap", "s"): {"split", "bare"}},
+            )
+        }
+        self.assertEqual(rows["point"]["state"], status.OWNED_ELSEWHERE)
+        self.assertEqual(rows["point"]["owners"], ["split"])
+        self.assertEqual(rows["gap"]["state"], status.NOT_MEASURED)
+
     def test_a_refusal_does_not_inherit_its_capability_measurement(self):
         capability = [
             {

@@ -7473,7 +7473,7 @@
     "capability:design_based.measured_exposure_effect": "flagged",
     "capability:design_based.measured_exposure_structure_effect": "flagged",
     "capability:design_based.mechanism_discrepancy_bayesian": "current",
-    "capability:design_based.missing_outcome_departure_sensitivity": "current",
+    "capability:design_based.missing_outcome_departure_sensitivity": "flagged",
     "capability:design_based.mnar_fixed_shift": "flagged",
     "capability:design_based.msm_bounds_estimate": "current",
     "capability:design_based.mz_transport_empirical": "current",
@@ -7501,7 +7501,7 @@
     "capability:design_based.quadratic_dose_bayesian": "current",
     "capability:design_based.quadratic_dose_estimate": "owed",
     "capability:design_based.randomized_missing_outcomes_itt": "current",
-    "capability:design_based.randomized_quantile_grid": "current",
+    "capability:design_based.randomized_quantile_grid": "flagged",
     "capability:design_based.recipe_logistic_standardization": "current",
     "capability:design_based.repair_search_receipt": "current",
     "capability:design_based.repeat_coded_exposure_draws": "owed",
@@ -7849,7 +7849,7 @@
     "capability:structural.sampled_observation_recovery": "current",
     "capability:structural.scenario_envelope_estimate": "current",
     "capability:structural.scenario_invariance_report": "owed",
-    "capability:structural.sequential_policy_evaluation": "current",
+    "capability:structural.sequential_policy_evaluation": "flagged",
     "capability:structural.shared_scenario_covariance": "flagged",
     "capability:structural.shared_scenario_covariance_bayesian": "current",
     "capability:structural.smoothed_dose_response_bayesian": "current",
@@ -11485,6 +11485,7 @@
       "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_power": "owed",
       "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_false_rejection": "owed",
       "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_power": "owed",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_posterior_interval_covers_the_level_contrast.v2_validation_not_applicable": "owed",
       "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_tests_match_the_group_mean_algebra.v2_validation_not_applicable.hand_value": "current",
       "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_bias": "owed",
       "cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_contrast_variance": "owed",
@@ -11745,6 +11746,7 @@
       "cov.mechanism_coefficient.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.mechanism": "current"
     },
     "capability:design_based.missing_outcome_departure_sensitivity": {
+      "cov.mnar_sensitivity.not_applicable.frequentist.delta_normal.l95.tilt_sampling_interval_covers_the_tilted_contrast.v2_validation_not_applicable": "owed",
       "cov.mnar_sensitivity.not_applicable.frequentist.none.l95.shift_matches_the_fixture.v2_validation_not_applicable.hand": "current",
       "cov.mnar_tipping.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.mnar": "current"
     },
@@ -11878,6 +11880,7 @@
       "cov.randomized_missing_variance.not_applicable.frequentist.none.l95.responder_variance_matches_the_neyman_sum.v2_validation_not_applicable.hand_value": "current"
     },
     "capability:design_based.randomized_quantile_grid": {
+      "cov.randomized_quantile_median.not_applicable.frequentist.analytic_se.l95.declared_grid_median_effect_analytic_interval.v2_validation_not_applicable": "owed",
       "cov.randomized_quantile_median.not_applicable.frequentist.none.l95.declared_grid_matches_the_hand_median_interval.v2_validation_not_applicable.hand_value": "current"
     },
     "capability:design_based.recipe_logistic_standardization": {
@@ -13444,7 +13447,8 @@
     "capability:structural.sequential_policy_evaluation": {
       "cov.policy_rollout.not_applicable.frequentist.none.l95.sequential_policy_matches_the_fixture.v2_validation_not_applicable.rollout": "current",
       "cov.policy_value.not_applicable.frequentist.none.l95.sequential_policy_matches_the_fixture.v2_validation_not_applicable.values": "current",
-      "cov.sequential_off_policy.not_applicable.frequentist.none.l95.four_returns_match_the_wald_interval.v2_validation_not_applicable.weighted_returns": "current"
+      "cov.sequential_off_policy.not_applicable.frequentist.none.l95.four_returns_match_the_wald_interval.v2_validation_not_applicable.weighted_returns": "current",
+      "cov.sequential_off_policy.not_applicable.frequentist.wald_normal.l95.off_policy_wald_interval_covers_the_target_value.v2_validation_not_applicable": "owed"
     },
     "capability:structural.shared_scenario_covariance": {
       "cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.compiled_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value": "current",

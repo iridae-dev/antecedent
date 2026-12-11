@@ -336,6 +336,8 @@ MEASURED_BELOW_NOMINAL = "measured_below_nominal"
 NOT_MEASURED = "not_measured"
 UNMAPPED = "unmapped"  # no record, no allocated slot, no group: it cannot be owed
 NO_INTERVAL = "no_interval"  # the route is declared to publish no interval
+# Another lowered unit listing the same route owns its interval records: owed once, there.
+OWNED_ELSEWHERE = "owned_elsewhere"
 INTERVAL_STATES = (
     CALIBRATED,
     OUTSIDE_MEASURED_SCOPE,
@@ -344,6 +346,7 @@ INTERVAL_STATES = (
     NOT_MEASURED,
     UNMAPPED,
     NO_INTERVAL,
+    OWNED_ELSEWHERE,
 )
 CAPABILITY_RECORDS = ROOT / "assurance" / "support" / "capability_records.toml"
 NO_INTERVAL_REPORTED = "no_interval_reported"
@@ -455,6 +458,8 @@ def interval_routes(
     index: dict[tuple[str, str], dict] | None = None,
     attesting_ids: set[str] | None = None,
     lowered: set[str] | None = None,
+    assay_owners: set[str] | None = None,
+    publishers: dict[tuple[str, str], set[str]] | None = None,
 ) -> list[dict]:
     """One row per supported route of a lowered unit that reports an interval, with its
     annotation.
@@ -465,7 +470,14 @@ def interval_routes(
     (`interval_producers`), and one that does not resolve is a `--check` problem
     (`interval_route_problems`). A route is measured by the coverage records the unit index
     links to its unit, and publishes no interval when its unit reports none; a record's own
-    `coverage_records` list allocates nothing. A route with no measured record is `unmapped`."""
+    `coverage_records` list allocates nothing. A route with no measured record is `unmapped`.
+
+    A route several lowered units list is owed once, by the units that own an interval assay
+    (`assay_owners`, the capability units a gate group declares one for) or already hold an
+    interval record: a unit with neither is `owned_elsewhere` for that route and names those
+    units in `owners`. The same holds for a route whose code publishes its interval under
+    other lowered units (`publishers`, by record and route), when every one of them owns an
+    interval assay."""
     if lowered is None:
         lowered = {ident for kind, ident in (index or {}) if kind == "capability"}
     by_id = {str(rec.get("id")): rec for rec in records}
@@ -512,7 +524,76 @@ def interval_routes(
             else:
                 row["state"] = UNMAPPED
             rows.append(row)
+    owners: dict[str, list[str]] = collections.defaultdict(list)
+    owning = set(assay_owners or ())
+    for row in rows:
+        if row["allocated"] or (row["record"] in owning and row["state"] != NO_INTERVAL):
+            owners[row["route"]].append(row["record"])
+    for row in rows:
+        if (
+            not row["allocated"]
+            and row["record"] not in owning
+            and row["state"] in (NOT_MEASURED, UNMAPPED)
+            and owners.get(row["route"])
+        ):
+            row["state"] = OWNED_ELSEWHERE
+            row["owners"] = sorted(owners[row["route"]])
+    for row in rows:
+        published = (publishers or {}).get((row["record"], row["route"]), set())
+        if (
+            published
+            and not row["allocated"]
+            and row["record"] not in owning
+            and row["record"] not in published
+            and row["state"] in (NOT_MEASURED, UNMAPPED)
+            and published <= owning
+        ):
+            row["state"] = OWNED_ELSEWHERE
+            row["owners"] = sorted(published)
     return rows
+
+
+def route_publishers(
+    capability: list[dict], lowered: set[str]
+) -> dict[tuple[str, str], set[str]]:
+    """The capability units whose code publishes each interval route of a lowered record: the
+    units the route's own name resolves to, or else those the functions it covers resolve to
+    (`interval_producers.resolve`)."""
+    import interval_producers
+
+    code = interval_producers.load_code(ROOT)
+
+    def units(name: str) -> set[str]:
+        row = interval_producers.resolve("", name, set(), code)
+        return {ident for kind, ident in row.units if kind == "capability"}
+
+    out: dict[tuple[str, str], set[str]] = {}
+    for rec, route in interval_producers.interval_routes(capability):
+        if str(rec["id"]) not in lowered:
+            continue
+        name = str(route.get("name", ""))
+        found = units(name)
+        if not found:
+            crate = name.partition(".")[0]
+            for cover in route.get("covers") or []:
+                found |= units(f"{crate}.{cover}")
+        if found:
+            out[str(rec["id"]), name] = found
+    return out
+
+
+def interval_assay_owners() -> set[str]:
+    """The capability units a gate group declares an interval assay for."""
+    import measurement_groups as runner
+
+    prefix = "capability:"
+    return {
+        owner.removeprefix(prefix)
+        for group in runner.gate_groups()
+        if group.spec is not None
+        for owner, _, assay in group.spec.assays
+        if owner.startswith(prefix) and not runner.POINT_RECORD_ID.match(assay)
+    }
 
 
 def cmd_intervals(args: argparse.Namespace) -> int:
@@ -534,7 +615,16 @@ def cmd_intervals(args: argparse.Namespace) -> int:
     current = (
         set(current_ids(records=candidate_records)) if candidate_records else set()
     )
-    rows = interval_routes(capability, records, index, current, lowered_units())
+    lowered = lowered_units()
+    rows = interval_routes(
+        capability,
+        records,
+        index,
+        current,
+        lowered,
+        interval_assay_owners(),
+        route_publishers(capability, lowered),
+    )
     counts = collections.Counter(row["state"] for row in rows)
     if args.json:
         json.dump({"counts": dict(counts), "routes": rows}, sys.stdout, indent=2)
@@ -720,7 +810,9 @@ def _current_owed() -> tuple[list[dict], dict[str, Status], dict[str, int]]:
         records,
         load_unit_index(),
         {rid for rid, row in statuses.items() if row.status == CURRENT},
-        lowered_units(),
+        (lowered := lowered_units()),
+        interval_assay_owners(),
+        route_publishers(capability, lowered),
     )
     items = owed_items(records, attestations, fingerprints, route_rows)
     items += ledger_items(ledger_rows() + backlog_rows(), records)
