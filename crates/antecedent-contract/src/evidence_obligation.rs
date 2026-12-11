@@ -247,9 +247,10 @@ fn same_set(a: &[VariableId], b: &[VariableId]) -> bool {
     a.iter().collect::<BTreeSet<_>>() == b.iter().collect::<BTreeSet<_>>()
 }
 
-fn scope_label(scope: ObligationScope) -> String {
+pub(crate) fn scope_label(scope: ObligationScope) -> String {
     match scope {
         ObligationScope::Horizon { horizon } => format!("horizon:{horizon}"),
+        ObligationScope::Bound { coordinate } => format!("bound:{}", &coordinate.to_hex()[..8]),
         other => other.as_str().to_owned(),
     }
 }

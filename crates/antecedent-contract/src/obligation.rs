@@ -9,9 +9,15 @@
 use std::sync::Arc;
 
 use antecedent_core::assumption::{Assumption, AssumptionSource, AssumptionStatus};
+use antecedent_core::identity::{CanonicalWriter, IDENTITY_FORMAT, IdentityDomain, SemanticDigest};
+
+use crate::quantity::ScientificQuantity;
 
 /// Scope at which an obligation applies.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+///
+/// Scopes are ordered (variant order, then fields) so obligations keyed by
+/// id and scope have one canonical sequence.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
 #[non_exhaustive]
 pub enum ObligationScope {
     /// Entire compiled program.
@@ -25,6 +31,14 @@ pub enum ObligationScope {
         /// Horizon step.
         horizon: u32,
     },
+    /// One bound coordinate: the population, regime, quantity, units and
+    /// horizon the obligation applies to, with the operation, node or step
+    /// that left it open. Two obligations with the same id and different
+    /// coordinates are different obligations and cannot be merged.
+    Bound {
+        /// Digest of the coordinate (see [`obligation_coordinate`]).
+        coordinate: SemanticDigest,
+    },
 }
 
 impl ObligationScope {
@@ -36,6 +50,7 @@ impl ObligationScope {
             Self::Factor => "factor",
             Self::Atom => "atom",
             Self::Horizon { .. } => "horizon",
+            Self::Bound { .. } => "bound",
         }
     }
 }
@@ -159,9 +174,124 @@ const fn obligation_unresolved(kind: ObligationKind, status: AssumptionStatus) -
         || matches!(status, AssumptionStatus::Declared | AssumptionStatus::Contradicted)
 }
 
+/// Digest of the coordinate an obligation is bound to.
+///
+/// The payload is one canonical stream under the obligation-coordinate identity
+/// domain: the identity format word, then the text of the population identity,
+/// the regime id, the quantity (variable) id and its units, then the horizon as
+/// one word, then `tag`, the operation, node or step that left the obligation
+/// open. Every field is length-framed, so no two coordinates share a stream and
+/// a change to any single input changes the digest.
+#[doc(hidden)]
+#[must_use]
+pub fn obligation_coordinate(quantity: &ScientificQuantity, tag: &str) -> SemanticDigest {
+    let mut writer = CanonicalWriter::new(IdentityDomain::ObligationCoordinate.derive_key());
+    writer
+        .word(u64::from(IDENTITY_FORMAT))
+        .text(&quantity.population_id)
+        .text(&quantity.regime_id)
+        .text(&quantity.variable_id)
+        .text(&quantity.units)
+        .word(u64::from(quantity.horizon))
+        .text(tag);
+    SemanticDigest::from_bytes(writer.finish())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use crate::quantity::QuantityRole;
+
+    fn quantity() -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: "schema.outcome".into(),
+            variable_name: "outcome".into(),
+            role: QuantityRole::Outcome,
+            units: "mmol_per_l".into(),
+            population_id: "adults".into(),
+            regime_id: "observational".into(),
+            horizon: 2,
+            functional_id: "mean".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    #[test]
+    fn the_coordinate_digest_is_the_framed_payload_in_its_domain() {
+        let mut expected = CanonicalWriter::new("antecedent.identity.obligation_coordinate.v1");
+        expected
+            .word(2)
+            .text("adults")
+            .text("observational")
+            .text("schema.outcome")
+            .text("mmol_per_l")
+            .word(2)
+            .text("compose.node_3");
+        assert_eq!(
+            obligation_coordinate(&quantity(), "compose.node_3"),
+            SemanticDigest::from_bytes(expected.finish())
+        );
+    }
+
+    #[test]
+    fn the_coordinate_digest_changes_with_every_single_input() {
+        let base = obligation_coordinate(&quantity(), "step_1");
+        assert_eq!(base, obligation_coordinate(&quantity(), "step_1"));
+        let mut changed = Vec::new();
+        let mut q = quantity();
+        q.population_id = "children".into();
+        changed.push(obligation_coordinate(&q, "step_1"));
+        let mut q = quantity();
+        q.regime_id = "do(treatment=1)".into();
+        changed.push(obligation_coordinate(&q, "step_1"));
+        let mut q = quantity();
+        q.variable_id = "schema.other".into();
+        changed.push(obligation_coordinate(&q, "step_1"));
+        let mut q = quantity();
+        q.units = "mg_per_dl".into();
+        changed.push(obligation_coordinate(&q, "step_1"));
+        let mut q = quantity();
+        q.horizon = 3;
+        changed.push(obligation_coordinate(&q, "step_1"));
+        changed.push(obligation_coordinate(&quantity(), "step_2"));
+        for (index, digest) in changed.iter().enumerate() {
+            assert_ne!(*digest, base, "input {index} did not change the digest");
+            assert!(
+                changed.iter().filter(|other| *other == digest).count() == 1,
+                "input {index} collides with another changed input"
+            );
+        }
+        // A label is not part of the coordinate.
+        let mut q = quantity();
+        q.variable_name = "renamed".into();
+        assert_eq!(obligation_coordinate(&q, "step_1"), base);
+    }
+
+    #[test]
+    fn framing_separates_adjacent_fields() {
+        let mut shifted = quantity();
+        shifted.population_id = "adult".into();
+        shifted.regime_id = "sobservational".into();
+        assert_ne!(
+            obligation_coordinate(&shifted, "step_1"),
+            obligation_coordinate(&quantity(), "step_1")
+        );
+    }
+
+    #[test]
+    fn bound_scopes_are_named_and_ordered() {
+        let low = ObligationScope::Bound { coordinate: SemanticDigest::from_bytes([1; 32]) };
+        let high = ObligationScope::Bound { coordinate: SemanticDigest::from_bytes([2; 32]) };
+        assert_eq!(low.as_str(), "bound");
+        assert_eq!(ObligationScope::Program.as_str(), "program");
+        assert_eq!(ObligationScope::Factor.as_str(), "factor");
+        assert_eq!(ObligationScope::Atom.as_str(), "atom");
+        assert_eq!(ObligationScope::Horizon { horizon: 4 }.as_str(), "horizon");
+        assert!(low < high);
+        assert!(ObligationScope::Horizon { horizon: 4 } < low);
+    }
 
     #[test]
     fn unresolved_kinds_are_explicit() {

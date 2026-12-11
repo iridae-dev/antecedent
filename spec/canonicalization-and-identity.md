@@ -147,6 +147,7 @@ names the refusal class of each negative fixture with these words:
 | `antecedent.composition_bundle.node.v1` | the content of one bundle node |
 | `antecedent.composition_provenance.link.v1` | one link of a bundle's Merkle chain |
 | `antecedent.composition_bundle.v1` | one composition bundle |
+| `antecedent.identity.obligation_coordinate.v1` | the coordinate an obligation is bound to |
 
 ### 6.1 Interface contract
 
@@ -331,6 +332,21 @@ The bundle format does not interpret embedded bytes. A bundle consumer that
 verifies embedded nodes does so with the verifier registered for the node's
 kind; a clean-room consumer verifies the Merkle structure only and MUST report
 embedded content as not interpreted.
+
+### 6.4 Obligation coordinate
+
+The coordinate an obligation is bound to is a 32-byte digest carried in the
+obligation's `bound` scope. It is the stream: tag
+`antecedent.identity.obligation_coordinate.v1`, word `2` (the identity format),
+text `population_id`, text `regime_id`, text `variable_id` (the quantity),
+text `units`, word `horizon`, then text `tag`, the operation, node or step that
+left the obligation open. A change to any one of these fields changes the
+digest; display labels of the quantity are not in the stream. Two obligations
+with the same id and different coordinates are different obligations: a
+composition holding both is refused rather than merged. In a claim's premises
+identity a `bound` scope is written as the text `bound` followed by the 32
+digest bytes as length-prefixed bytes; the bytes written for every other scope
+are unchanged.
 
 ## 7. Conformance
 

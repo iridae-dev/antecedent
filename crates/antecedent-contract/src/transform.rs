@@ -2,14 +2,16 @@
 //!
 //! Labels are a set, not a total order: an operation can preserve
 //! identification, invalidate support, and require estimation at once.
-//! Composition unions layer effects and concatenates unresolved
-//! obligations; it cannot drop an earlier unresolved obligation.
+//! Composition unions layer effects and keeps obligations keyed by id and
+//! scope; it cannot drop an earlier unresolved obligation.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::obligation::ObligationRecord;
+use crate::evidence_obligation::scope_label;
+use crate::obligation::{ObligationRecord, ObligationScope};
 use antecedent_core::identity::{IdentityRef, SemanticDigest};
 
 /// One semantic layer a transformation can affect.
@@ -267,11 +269,23 @@ impl TransformationReport {
         self.input_identities == identities.refs()
     }
 
-    /// Compose `self` then `next`. Unresolved obligations are concatenated;
-    /// layer effects are unioned. A later `Preserves` cannot erase an earlier
-    /// `Invalidates` or unresolved obligation, and a later record that reuses
-    /// an obligation id cannot hide its own unresolved status behind an
-    /// earlier resolved one.
+    /// Compose `self` then `next`. Layer effects are unioned and obligations are
+    /// kept under the rules below; a later `Preserves` cannot erase an earlier
+    /// `Invalidates` or unresolved obligation.
+    ///
+    /// Obligations are keyed by id and scope. An identical record is kept once.
+    /// Of several unresolved records with one key that differ only in their
+    /// description, the earliest is kept; unresolved records that differ in
+    /// kind, status, check, evidence, source or assumption are all kept. A
+    /// resolved record is never deleted, and an unresolved record never hides
+    /// one: both are kept. A resolved record that carries evidence and shares
+    /// the key of an unresolved record discharges it: the resolved record is
+    /// appended and the unresolved record stays as lineage, so the discharge is
+    /// the same-key resolved record carrying evidence. A resolved record
+    /// without evidence discharges nothing. Records with the same id and
+    /// different scopes cannot be merged: both are kept and the composed report
+    /// is refused, naming the id and the scopes. The result lists records by
+    /// key, then status, with a stable order within equal keys.
     ///
     /// The composed report binds `self`'s input identities: the chain starts
     /// from that state, so it cannot authorize execution after those
@@ -286,39 +300,124 @@ impl TransformationReport {
                 layers.push(incoming.clone());
             }
         }
-        let mut obligations: Vec<ObligationRecord> = self.obligations.iter().cloned().collect();
-        for obligation in next.obligations.iter() {
-            let same_id: Vec<usize> = obligations
-                .iter()
-                .enumerate()
-                .filter(|(_, existing)| existing.id == obligation.id)
-                .map(|(index, _)| index)
-                .collect();
-            let unresolved = obligation.is_unresolved();
-            match obligation_merge(
-                same_id.iter().any(|&index| obligations[index] == *obligation),
-                !same_id.is_empty(),
-                unresolved,
-            ) {
-                ObligationMerge::Skip => continue,
-                ObligationMerge::ReplaceResolved => {
-                    obligations.retain(|existing| {
-                        obligation_kept_on_replace(
-                            existing.id == obligation.id,
-                            existing.is_unresolved(),
-                        )
-                    });
-                }
-                ObligationMerge::Append => {}
-            }
-            obligations.push(obligation.clone());
+        let mut book = ObligationBook::default();
+        for obligation in self.obligations.iter().chain(next.obligations.iter()) {
+            book.insert(obligation);
         }
+        let conflict = book.conflict_message();
         let mut composed =
-            Self::new(next.intent, self.input_identities.clone(), layers, obligations);
+            Self::new(next.intent, self.input_identities.clone(), layers, book.into_records());
         // A refusal anywhere in the chain refuses the chain.
-        composed.refusal = self.refusal.clone().or_else(|| next.refusal.clone());
-        composed
+        let refusal = self.refusal.clone().or_else(|| next.refusal.clone());
+        match conflict {
+            Some(message) => {
+                composed.refused_on_handle(refusal.unwrap_or_else(|| Arc::from(message)))
+            }
+            None => {
+                composed.refusal = refusal;
+                composed
+            }
+        }
     }
+}
+
+/// Obligation records of a composition, grouped by key (id, scope).
+///
+/// Each group holds at most one unresolved record and every distinct resolved
+/// record; `scopes_by_id` records every scope an id was seen with.
+#[derive(Default)]
+struct ObligationBook {
+    groups: BTreeMap<(Arc<str>, ObligationScope), Vec<ObligationRecord>>,
+    scopes_by_id: BTreeMap<Arc<str>, BTreeSet<ObligationScope>>,
+}
+
+impl ObligationBook {
+    /// Apply the composition decision to one incoming record.
+    fn insert(&mut self, incoming: &ObligationRecord) {
+        let key = (incoming.id.clone(), incoming.scope);
+        let group = self.groups.get(&key);
+        let same_key = group.is_some();
+        let identical = group.is_some_and(|records| records.contains(incoming));
+        let key_has_unresolved =
+            group.is_some_and(|records| records.iter().any(ObligationRecord::is_unresolved));
+        let text_only_duplicate = incoming.is_unresolved()
+            && group.is_some_and(|records| {
+                records.iter().any(|record| {
+                    record.is_unresolved() && differs_only_in_description(record, incoming)
+                })
+            });
+        let same_id = self.scopes_by_id.contains_key(&incoming.id);
+        let evidence_present = incoming.evidence.as_deref().is_some_and(|text| !text.is_empty());
+        match obligation_decision(
+            identical,
+            text_only_duplicate,
+            same_id,
+            same_key,
+            !incoming.is_unresolved(),
+            key_has_unresolved,
+            evidence_present,
+        ) {
+            ObligationDecision::Skip => {}
+            ObligationDecision::Append
+            | ObligationDecision::AppendAsDischarge
+            | ObligationDecision::Conflict => {
+                self.scopes_by_id.entry(incoming.id.clone()).or_default().insert(incoming.scope);
+                self.groups.entry(key).or_default().push(incoming.clone());
+            }
+        }
+    }
+
+    /// The refusal message naming every id held under more than one scope.
+    fn conflict_message(&self) -> Option<String> {
+        let parts: Vec<String> = self
+            .scopes_by_id
+            .iter()
+            .filter(|(_, scopes)| scopes.len() > 1)
+            .map(|(id, scopes)| {
+                let labels: Vec<String> = scopes.iter().map(|scope| scope_label(*scope)).collect();
+                format!("obligation {id} is bound to different scopes ({})", labels.join(", "))
+            })
+            .collect();
+        if parts.is_empty() {
+            None
+        } else {
+            Some(format!("obligation_scope_conflict: {}", parts.join("; ")))
+        }
+    }
+
+    /// Records in canonical order: by key, then status, then a stable order.
+    fn into_records(mut self) -> Vec<ObligationRecord> {
+        for records in self.groups.values_mut() {
+            records.sort_by(|a, b| record_order(a).cmp(&record_order(b)));
+        }
+        self.groups.into_values().flatten().collect()
+    }
+}
+
+/// Whether two records agree on every field except the description.
+fn differs_only_in_description(a: &ObligationRecord, b: &ObligationRecord) -> bool {
+    a.id == b.id
+        && a.scope == b.scope
+        && a.source == b.source
+        && a.kind == b.kind
+        && a.status == b.status
+        && a.required_check == b.required_check
+        && a.evidence == b.evidence
+        && a.assumption == b.assumption
+}
+
+/// Order of records that share a key: status, kind, evidence, required check,
+/// description. Records equal on all of these keep their insertion order.
+fn record_order(
+    record: &ObligationRecord,
+) -> (&'static str, &'static str, Option<&str>, Option<&str>, &str) {
+    (
+        record.status.as_str(),
+        record.kind.as_str(),
+        record.evidence.as_deref(),
+        record.required_check.as_deref(),
+        &*record.description,
+    )
 }
 
 /// What [`TransformationReport::compose`] does with one later obligation.
@@ -350,6 +449,65 @@ const fn obligation_merge(identical: bool, same_id: bool, unresolved: bool) -> O
 /// it has another id, or it is unresolved itself.
 const fn obligation_kept_on_replace(same_id: bool, unresolved: bool) -> bool {
     !same_id || unresolved
+}
+
+/// What composition does with one incoming obligation record.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ObligationDecision {
+    /// Already recorded, or an unresolved record that repeats a recorded one
+    /// except for its description.
+    Skip,
+    /// Append it; every record already present stays.
+    Append,
+    /// Append a resolved record that discharges the unresolved record with its
+    /// key; that record stays as lineage.
+    AppendAsDischarge,
+    /// The id is already present under another scope: keep both and refuse.
+    Conflict,
+}
+
+/// Whether an incoming record cannot merge with the records already present:
+/// its id is present, but not under its scope.
+const fn obligation_conflict(same_id: bool, same_key: bool) -> bool {
+    same_id && !same_key
+}
+
+/// Whether an incoming resolved record discharges an existing unresolved one:
+/// the existing record is unresolved, the incoming record is resolved and
+/// carries evidence, and both have the same key.
+const fn discharge_valid(
+    existing_unresolved: bool,
+    incoming_resolved: bool,
+    evidence_present: bool,
+    same_key: bool,
+) -> bool {
+    existing_unresolved && incoming_resolved && evidence_present && same_key
+}
+
+/// The composition rule for one incoming obligation record, given whether an
+/// identical record is present, whether an unresolved record that differs only
+/// in description is present (always false for a resolved incoming record),
+/// whether any record with its id is present, whether any with its key is
+/// present, whether it is resolved, whether the records with its key include an
+/// unresolved one, and whether it carries evidence.
+const fn obligation_decision(
+    identical: bool,
+    text_only_duplicate: bool,
+    same_id: bool,
+    same_key: bool,
+    incoming_resolved: bool,
+    key_has_unresolved: bool,
+    evidence_present: bool,
+) -> ObligationDecision {
+    if obligation_conflict(same_id, same_key) {
+        ObligationDecision::Conflict
+    } else if identical || text_only_duplicate {
+        ObligationDecision::Skip
+    } else if discharge_valid(key_has_unresolved, incoming_resolved, evidence_present, same_key) {
+        ObligationDecision::AppendAsDischarge
+    } else {
+        ObligationDecision::Append
+    }
 }
 
 /// Standard per-intent layer effects used by preview and apply.
@@ -536,5 +694,296 @@ mod tests {
         let reversed = second.compose(&first);
         assert!(reversed.obligations.contains(&failed));
         assert_eq!(reversed.input_identities.as_ref(), second_input.as_slice());
+    }
+
+    fn record(
+        id: &str,
+        scope: ObligationScope,
+        kind: ObligationKind,
+        status: AssumptionStatus,
+        description: &str,
+    ) -> ObligationRecord {
+        ObligationRecord::new(id, scope, AssumptionSource::UserDeclared, kind, status, description)
+    }
+
+    /// An unresolved obligation on the program scope.
+    fn open(id: &str, description: &str) -> ObligationRecord {
+        record(
+            id,
+            ObligationScope::Program,
+            ObligationKind::CheckNotRun,
+            AssumptionStatus::Declared,
+            description,
+        )
+    }
+
+    /// A resolved obligation on the program scope, with optional evidence.
+    fn settled(id: &str, description: &str, evidence: Option<&str>) -> ObligationRecord {
+        let mut settled = record(
+            id,
+            ObligationScope::Program,
+            ObligationKind::EmpiricalDiagnostic,
+            AssumptionStatus::Supported,
+            description,
+        );
+        settled.evidence = evidence.map(Arc::<str>::from);
+        settled
+    }
+
+    fn report_of(obligations: Vec<ObligationRecord>) -> TransformationReport {
+        TransformationReport::new(
+            TransformIntent::Retarget,
+            Vec::<IdentityRef>::new(),
+            Vec::<LayerEffect>::new(),
+            obligations,
+        )
+    }
+
+    fn kept(report: &TransformationReport) -> Vec<ObligationRecord> {
+        report.obligations.to_vec()
+    }
+
+    fn count_with_id(report: &TransformationReport, id: &str) -> usize {
+        report.obligations.iter().filter(|o| &*o.id == id).count()
+    }
+
+    #[test]
+    fn an_unresolved_obligation_from_either_side_is_always_present() {
+        let left = report_of(vec![open("left", "from the first report")]);
+        let right = report_of(vec![open("right", "from the second report")]);
+        for composed in [left.compose(&right), right.compose(&left)] {
+            for expected in
+                [open("left", "from the first report"), open("right", "from the second report")]
+            {
+                assert!(composed.obligations.contains(&expected), "{}", expected.id);
+            }
+            assert!(!composed.refused);
+        }
+    }
+
+    #[test]
+    fn a_later_unresolved_record_never_deletes_a_resolved_one_with_its_key() {
+        let resolved = settled("overlap", "overlap held", Some("artifact:1"));
+        let failed = record(
+            "overlap",
+            ObligationScope::Program,
+            ObligationKind::FailedCheck,
+            AssumptionStatus::Contradicted,
+            "overlap failed on new data",
+        );
+        let composed = report_of(vec![resolved.clone()]).compose(&report_of(vec![failed.clone()]));
+        assert!(composed.obligations.contains(&resolved));
+        assert!(composed.obligations.contains(&failed));
+        assert_eq!(count_with_id(&composed, "overlap"), 2);
+    }
+
+    #[test]
+    fn two_resolved_records_with_one_key_are_both_kept() {
+        let first = settled("overlap", "held on the first data", Some("artifact:1"));
+        let second = settled("overlap", "held on the second data", Some("artifact:2"));
+        let composed = report_of(vec![first.clone()]).compose(&report_of(vec![second.clone()]));
+        assert!(composed.obligations.contains(&first));
+        assert!(composed.obligations.contains(&second));
+        assert_eq!(count_with_id(&composed, "overlap"), 2);
+    }
+
+    #[test]
+    fn an_identical_record_is_kept_once() {
+        let one = report_of(vec![open("p", "same"), settled("q", "same", Some("artifact:1"))]);
+        let composed = one.compose(&one);
+        assert_eq!(kept(&composed), kept(&one));
+    }
+
+    #[test]
+    fn unresolved_records_differing_only_in_text_collapse_to_the_earlier() {
+        let first = report_of(vec![open("p", "first wording")]);
+        let second = report_of(vec![open("p", "second wording")]);
+        let forward = first.compose(&second);
+        assert_eq!(kept(&forward), vec![open("p", "first wording")]);
+        let backward = second.compose(&first);
+        assert_eq!(kept(&backward), vec![open("p", "second wording")]);
+    }
+
+    #[test]
+    fn unresolved_records_differing_in_kind_are_both_kept() {
+        let not_run = open("p", "same wording");
+        let failed = record(
+            "p",
+            ObligationScope::Program,
+            ObligationKind::FailedCheck,
+            AssumptionStatus::Contradicted,
+            "same wording",
+        );
+        let composed = report_of(vec![not_run.clone()]).compose(&report_of(vec![failed.clone()]));
+        assert!(composed.obligations.contains(&not_run));
+        assert!(composed.obligations.contains(&failed));
+    }
+
+    #[test]
+    fn resolved_with_evidence_discharges_and_the_unresolved_record_stays_as_lineage() {
+        let unresolved = open("overlap", "overlap not yet checked");
+        let discharge = settled("overlap", "overlap checked", Some("artifact:overlap-1"));
+        let composed =
+            report_of(vec![unresolved.clone()]).compose(&report_of(vec![discharge.clone()]));
+        assert_eq!(kept(&composed).len(), 2);
+        assert!(composed.obligations.contains(&unresolved));
+        assert!(composed.obligations.contains(&discharge));
+        assert_eq!(
+            obligation_decision(false, false, true, true, true, true, true),
+            ObligationDecision::AppendAsDischarge
+        );
+    }
+
+    #[test]
+    fn resolved_without_evidence_does_not_hide_the_unresolved_record() {
+        let unresolved = open("overlap", "overlap not yet checked");
+        let claimed = settled("overlap", "overlap said to hold", None);
+        let empty = settled("overlap", "overlap said to hold again", Some(""));
+        for resolved in [claimed, empty] {
+            let composed =
+                report_of(vec![unresolved.clone()]).compose(&report_of(vec![resolved.clone()]));
+            assert!(composed.obligations.contains(&unresolved));
+            assert!(composed.obligations.contains(&resolved));
+            assert!(composed.obligations.iter().any(ObligationRecord::is_unresolved));
+        }
+        assert_eq!(
+            obligation_decision(false, false, true, true, true, true, false),
+            ObligationDecision::Append
+        );
+    }
+
+    #[test]
+    fn a_resolved_record_with_evidence_under_another_key_discharges_nothing() {
+        let unresolved = open("overlap", "overlap not yet checked");
+        let other = settled("overlap_elsewhere", "held elsewhere", Some("artifact:2"));
+        let composed = report_of(vec![unresolved.clone()]).compose(&report_of(vec![other]));
+        assert!(composed.obligations.contains(&unresolved));
+        assert!(!discharge_valid(true, true, true, false));
+    }
+
+    #[test]
+    fn one_id_under_two_scopes_refuses_the_composition_and_keeps_both_records() {
+        let on_program = open("shared", "on the program");
+        let on_factor = record(
+            "shared",
+            ObligationScope::Factor,
+            ObligationKind::CheckNotRun,
+            AssumptionStatus::Declared,
+            "on a factor",
+        );
+        for composed in [
+            report_of(vec![on_program.clone()]).compose(&report_of(vec![on_factor.clone()])),
+            report_of(vec![on_factor.clone()]).compose(&report_of(vec![on_program.clone()])),
+        ] {
+            assert!(composed.refused);
+            let refusal = composed.refusal.as_deref().expect("a refusal");
+            assert!(refusal.contains("shared"), "{refusal}");
+            assert!(refusal.contains("program") && refusal.contains("factor"), "{refusal}");
+            assert!(composed.obligations.contains(&on_program));
+            assert!(composed.obligations.contains(&on_factor));
+            let program = composed.layer(SemanticLayer::Program).expect("program layer");
+            assert!(program.effects.contains(&TransformEffect::Refused));
+        }
+        // The composition of a refused chain stays refused.
+        let again = report_of(vec![on_program.clone()])
+            .compose(&report_of(vec![on_factor]))
+            .compose(&report_of(vec![]));
+        assert!(again.refused);
+        assert_eq!(count_with_id(&again, "shared"), 2);
+    }
+
+    #[test]
+    fn bound_scopes_with_different_coordinates_are_different_keys() {
+        let at = |byte: u8| ObligationScope::Bound { coordinate: digest(byte) };
+        let make = |byte: u8| {
+            record(
+                "shared",
+                at(byte),
+                ObligationKind::CheckNotRun,
+                AssumptionStatus::Declared,
+                "bound premise",
+            )
+        };
+        assert_ne!(at(1), at(2));
+        assert_ne!(at(1), ObligationScope::Program);
+        assert!(at(1) < at(2));
+        // One coordinate: the same key, kept once.
+        let same = report_of(vec![make(1)]).compose(&report_of(vec![make(1)]));
+        assert_eq!(kept(&same), vec![make(1)]);
+        assert!(!same.refused);
+        // Two coordinates under one id cannot merge.
+        let split = report_of(vec![make(1)]).compose(&report_of(vec![make(2)]));
+        assert!(split.refused);
+        assert_eq!(count_with_id(&split, "shared"), 2);
+        assert!(split.refusal.as_deref().expect("a refusal").contains("bound:"));
+        // Different ids on different coordinates are independent obligations.
+        let other = record(
+            "different",
+            at(2),
+            ObligationKind::CheckNotRun,
+            AssumptionStatus::Declared,
+            "bound premise",
+        );
+        let apart = report_of(vec![make(1)]).compose(&report_of(vec![other]));
+        assert!(!apart.refused);
+        assert_eq!(kept(&apart).len(), 2);
+    }
+
+    #[test]
+    fn composition_in_either_association_keeps_the_same_obligations() {
+        let first = report_of(vec![open("p", "one"), settled("q", "first q", Some("artifact:1"))]);
+        let second = report_of(vec![open("p", "two"), open("q", "q open"), open("r", "r open")]);
+        let third = report_of(vec![
+            settled("q", "third q", Some("artifact:2")),
+            settled("r", "third r", Some("artifact:3")),
+            open("s", "s open"),
+        ]);
+        let left = first.compose(&second).compose(&third);
+        let right = first.compose(&second.compose(&third));
+        assert_eq!(kept(&left), kept(&right));
+        assert_eq!(kept(&left).len(), 7);
+        assert!(!left.refused && !right.refused);
+    }
+
+    #[test]
+    fn argument_order_changes_only_which_text_variant_is_kept() {
+        let first = report_of(vec![open("p", "a"), settled("q", "no evidence", None)]);
+        let second = report_of(vec![open("q", "q open"), settled("r", "r", Some("artifact:1"))]);
+        assert_eq!(kept(&first.compose(&second)), kept(&second.compose(&first)));
+        let wording_a = report_of(vec![open("p", "a")]);
+        let wording_b = report_of(vec![open("p", "b")]);
+        assert_ne!(kept(&wording_a.compose(&wording_b)), kept(&wording_b.compose(&wording_a)));
+    }
+
+    #[test]
+    fn the_obligation_rules_over_flags() {
+        for same_id in [false, true] {
+            for same_key in [false, true] {
+                assert_eq!(obligation_conflict(same_id, same_key), same_id && !same_key);
+            }
+        }
+        for bits in 0u8..16 {
+            let [a, b, c, d] = [bits & 1 != 0, bits & 2 != 0, bits & 4 != 0, bits & 8 != 0];
+            assert_eq!(discharge_valid(a, b, c, d), a && b && c && d);
+        }
+        // A conflict wins over every other flag.
+        assert_eq!(
+            obligation_decision(true, true, true, false, false, true, true),
+            ObligationDecision::Conflict
+        );
+        assert_eq!(
+            obligation_decision(false, false, true, false, true, false, true),
+            ObligationDecision::Conflict
+        );
+        // A new key under a new id is appended.
+        assert_eq!(
+            obligation_decision(false, false, false, false, false, false, true),
+            ObligationDecision::Append
+        );
+        // An unresolved record repeating a recorded one except in wording is skipped.
+        assert_eq!(
+            obligation_decision(false, true, true, false, false, true, false),
+            ObligationDecision::Skip
+        );
     }
 }
