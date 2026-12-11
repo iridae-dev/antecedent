@@ -797,3 +797,20 @@ def test_worlds_artifact_replays_every_world_and_refuses_resealed_changes() -> N
         consume_temporal_worlds_artifact(bytes(run().export()))
     with pytest.raises(CausalTypeError):
         consume_temporal_worlds_artifact("text")  # type: ignore[arg-type]
+
+
+def test_work_and_memory_come_from_the_execution() -> None:
+    from antecedent import Execution, ResourceLimits
+
+    # Four units, two worlds and five nodes cost 60 logical operations: a funded context runs.
+    assert run(execution=Execution(composition_work_limit=60)).receipt.n_units == 4
+    for execution in (
+        Execution(composition_work_limit=59),
+        Execution(limits=ResourceLimits(memory_bytes=64)),
+    ):
+        with pytest.raises(TemporalRefusal) as raised:
+            run(execution=execution)
+        assert raised.value.reason_code == "execution_resource_limit"
+        assert raised.value.detail == reason_details.temporal_counterfactual.TOO_MANY_UNITS
+    # The refusal is the context's, not a fixed ceiling: the default context runs the request.
+    assert run().receipt.n_units == 4

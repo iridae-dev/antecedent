@@ -24,7 +24,11 @@ use crate::temporal_dependent_interval::{
 /// Domain tag of the initial-state law identity.
 const LAW_DIGEST_TAG: &str = "antecedent.estimate.temporal_initial_state.law";
 
-/// Most support points of an initial-state law.
+/// Historical ceiling on the support points of an initial-state law.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: a law holds as many support points as the caller supplies, and a stored law is bounded by the byte ceiling of the reading context"
+)]
 pub const INITIAL_STATE_MAX_STATES: usize = 64;
 /// Largest deviation of a law's total mass from one.
 pub(crate) const INITIAL_STATE_MASS_TOLERANCE: f64 = 1e-9;
@@ -34,9 +38,6 @@ pub const INITIAL_STATE_INFERENCE_CLAIM: &str = "point_only";
 /// Detail: only a source law or a point state was supplied for a target-marginal query.
 pub(crate) const INITIAL_STATE_TARGET_LAW_MISSING: &str =
     antecedent_core::reason_details::initial_state::TARGET_LAW_MISSING;
-/// Detail: more support points than [`INITIAL_STATE_MAX_STATES`].
-pub(crate) const INITIAL_STATE_TOO_MANY_STATES: &str =
-    antecedent_core::reason_details::initial_state::TOO_MANY_STATES;
 /// Detail: a state with positive target mass has no history support.
 pub(crate) const INITIAL_STATE_SUPPORT_GAP: &str =
     antecedent_core::reason_details::initial_state::SUPPORT_GAP;
@@ -87,11 +88,12 @@ pub struct InitialStateLaw {
 }
 
 impl InitialStateLaw {
-    /// Declare a law over at most [`INITIAL_STATE_MAX_STATES`] state levels.
+    /// Declare a law over any number of distinct state levels. The law holds the support points
+    /// the caller supplies, so it needs no further memory of its own; marginalizing it costs one
+    /// addition per support point, charged with the histories it is read against.
     ///
     /// # Errors
-    /// `route_not_supported` / `initial_state.too_many_states` above the cap; a data
-    /// error for an empty, duplicated, negative, non-finite or non-normalized law
+    /// A data error for an empty, duplicated, negative, non-finite or non-normalized law
     /// or an empty snapshot id.
     pub fn new(
         population: InitialStatePopulation,
@@ -99,16 +101,6 @@ impl InitialStateLaw {
         states: Vec<(u32, f64)>,
     ) -> Result<Self, EstimationError> {
         let snapshot_id = snapshot_id.into();
-        if states.len() > INITIAL_STATE_MAX_STATES {
-            return Err(EstimationError::refused_detail(
-                reason_code!("route_not_supported"),
-                INITIAL_STATE_TOO_MANY_STATES,
-                format!(
-                    "{} support points exceed the cap of {INITIAL_STATE_MAX_STATES}",
-                    states.len()
-                ),
-            ));
-        }
         if snapshot_id.is_empty() || states.is_empty() {
             return Err(EstimationError::data_msg(
                 "an initial-state law needs a snapshot id and at least one state",

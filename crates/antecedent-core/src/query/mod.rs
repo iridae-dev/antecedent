@@ -118,11 +118,12 @@ pub use probability_rows::{ProbabilityRows, ProbabilityTable};
 pub use randomized::{
     RandomizationDesign, RandomizedEffectQuery, RandomizedEstimand, randomized_graphless_coordinate,
 };
+#[allow(deprecated, reason = "the deprecated constant stays exported until its removal")]
+pub use response::MAX_TEMPORAL_RESPONSE_CELLS;
 pub use response::{
     ContinuousDomain, DerivativeScale, DerivativeWeighting, FeedbackDeclaration, GridSpec,
-    MAX_NONPARAMETRIC_RESPONSE_DIM, MAX_TEMPORAL_RESPONSE_CELLS, ObservationAssumption,
-    ObservationSpec, ResponseFunctional, ResponseQuery, TEMPORAL_OBSERVATION_UNSUPPORTED,
-    TemporalResponseSpec, TemporalResponseSupport,
+    MAX_NONPARAMETRIC_RESPONSE_DIM, ObservationAssumption, ObservationSpec, ResponseFunctional,
+    ResponseQuery, TEMPORAL_OBSERVATION_UNSUPPORTED, TemporalResponseSpec, TemporalResponseSupport,
 };
 pub use sequential_contrast::SequentialContrastQuery;
 pub use simulate::{SimulateQuery, SimulationTarget};

@@ -180,10 +180,12 @@ fn guards(ctx: &ExecutionContext, values: usize) -> Result<(), RecalcRunError> {
     }
     Ok(())
 }
+/// Whether `names` are `n` distinct nonempty names. The number of variables has no fixed limit:
+/// the identification search is charged to the context's recursion work limit and the working
+/// set to its memory limit.
 fn names_valid(names: &[String], n: usize) -> bool {
     names.len() == n
         && n > 0
-        && n <= 12
         && names.iter().all(|name| !name.is_empty())
         && names.iter().collect::<std::collections::BTreeSet<_>>().len() == n
 }
@@ -705,6 +707,32 @@ impl MzRecalcRequest {
             })
         })
     }
+    /// Admit the search and evaluation budgets the request declares against `ctx`: the search
+    /// operations against its recursion work limit and the evaluation operations against its
+    /// composition work limit, so a declared budget never authorizes more work than the context
+    /// funds. Depths are the caller's declared recursion bounds and need no admission.
+    fn admit_declared_work(&self, ctx: &ExecutionContext) -> Result<(), RecalcRunError> {
+        if ctx.cancellation.is_cancelled() {
+            return Err(RecalcRunError::Request(RecalcRequestCode::Cancelled));
+        }
+        let search = u64::try_from(self.search.operations).unwrap_or(u64::MAX);
+        let evaluation = u64::try_from(self.limits.operations).unwrap_or(u64::MAX);
+        if search > ctx.id_work_limit() || evaluation > ctx.composition_work_limit() {
+            return Err(io_error(antecedent_io::IoError::Refused {
+                code: antecedent_core::reason_code!("execution_resource_limit"),
+                message: format!(
+                    "{}: the request declares {search} search operations and {evaluation} \
+                     evaluation operations; the execution context funds {} and {}; next \
+                     attempt: declare fewer operations or raise the id and composition work \
+                     limits",
+                    antecedent_core::reason_details::recalc::WORK_LIMIT_EXCEEDED,
+                    ctx.id_work_limit(),
+                    ctx.composition_work_limit()
+                ),
+            }));
+        }
+        Ok(())
+    }
     fn validate(&self) -> Result<(), RecalcRunError> {
         self.utility.validate()?;
         if !names_valid(&self.variable_names, self.graph.node_count())
@@ -890,6 +918,7 @@ pub fn execute_mz_with_receipt(
         "antecedent.recalc_static.MultiSourceSession.execute",
     )?;
     request.validate()?;
+    request.admit_declared_work(ctx)?;
     let ids = request.identities();
     let plan = scope_plan(&session.previous, &ids, session.boundary, request.supported());
     if !plan.is_executable() {

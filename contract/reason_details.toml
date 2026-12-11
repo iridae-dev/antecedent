@@ -6824,8 +6824,8 @@ meaning = "Only a source initial-state law or a point state is supplied for a ta
 [[detail]]
 id = "initial_state.too_many_states"
 family = "initial_state"
-codes = ["route_not_supported"]
-meaning = "The target law has more than 64 support points."
+codes = ["execution_resource_limit"]
+meaning = "A stored initial-state artifact exceeds the byte ceiling of the execution context that reads it."
 
 [[detail]]
 id = "initial_state_posterior.band_not_constructed"
@@ -14466,6 +14466,12 @@ codes = ["invalid_argument"]
 meaning = "The estimated required fitting workspace exceeds the execution context memory budget before a model solve."
 
 [[detail]]
+id = "recalc.work_limit_exceeded"
+family = "recalc"
+codes = ["execution_resource_limit"]
+meaning = "A recalculation request needs more joint cells, identification search operations or evaluation operations than the composition and id work limits of the execution context fund."
+
+[[detail]]
 id = "recalc.mz_action_out_of_support"
 family = "recalc"
 codes = ["route_not_supported"]
@@ -17690,8 +17696,8 @@ meaning = "A unit's observation times differ from a world's action times."
 [[detail]]
 id = "temporal_counterfactual.too_many_units"
 family = "temporal_counterfactual"
-codes = ["invalid_argument"]
-meaning = "More than 100000 units are supplied."
+codes = ["execution_resource_limit"]
+meaning = "The work or memory the units need exceeds the composition work limit or the memory limit of the execution context."
 
 [[detail]]
 id = "temporal_counterfactual.unpaired_histories"
@@ -17744,8 +17750,8 @@ meaning = "Checked response request specifies a method other than studentized; p
 [[detail]]
 id = "temporal_interval.studentized_bounds_exceeded"
 family = "temporal_interval"
-codes = ["route_not_supported"]
-meaning = "Original balanced score panel exceeds the native4096-unit construction bound."
+codes = ["execution_resource_limit"]
+meaning = "The replicates over the panel's units and histories need more logical operations than the fit work limit of the execution context funds."
 
 [[detail]]
 id = "temporal_interval.studentized_estimator_not_certified"

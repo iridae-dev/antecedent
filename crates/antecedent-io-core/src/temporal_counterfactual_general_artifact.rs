@@ -955,6 +955,46 @@ mod tests {
         assert_eq!(consumed.meta().horizon, 6);
     }
 
+    /// No count is fixed by the format: a long horizon over more units than the fixed route
+    /// admitted round-trips under the default context; a context with a smaller byte ceiling or
+    /// work limit refuses it.
+    #[test]
+    fn an_artifact_above_the_former_unit_ceiling_is_bounded_only_by_the_context() {
+        let n = 100_001_usize;
+        let mut big = request(3, 2);
+        let template = big.factual[0].clone();
+        big.factual = (0..n)
+            .map(|i| GeneralFactualUnitWire {
+                unit: format!("u{i}"),
+                history: format!("h{i}"),
+                ..template.clone()
+            })
+            .collect();
+        let units: Vec<String> = (0..n).map(|i| format!("u{i}")).collect();
+        for world in &mut big.worlds {
+            world.units = units.clone();
+        }
+        let ctx = ExecutionContext::for_tests(1);
+        let bytes = GeneralTemporalCounterfactualArtifact::seal_kernel(&big, &ctx)
+            .and_then(|artifact| artifact.to_bytes("large"))
+            .expect("sealed and exported without a fixed ceiling");
+        let read = GeneralTemporalCounterfactualArtifact::from_bytes_in(&bytes, None, &ctx)
+            .expect("the default context reads it back");
+        assert_eq!(read.result().units.len(), n);
+        let small = ExecutionContext::for_tests(1)
+            .with_memory_limit(Some(u64::try_from(bytes.len() / 2).unwrap_or(u64::MAX)));
+        assert!(
+            GeneralTemporalCounterfactualArtifact::from_bytes_in(&bytes, None, &small).is_err()
+        );
+        assert!(
+            GeneralTemporalCounterfactualArtifact::seal_kernel(
+                &big,
+                &ctx.with_composition_work_limit(1000)
+            )
+            .is_err()
+        );
+    }
+
     #[test]
     fn a_retained_identity_refuses_a_changed_world() {
         let ctx = ExecutionContext::for_tests(1);

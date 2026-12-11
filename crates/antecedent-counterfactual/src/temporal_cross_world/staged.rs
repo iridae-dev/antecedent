@@ -19,9 +19,9 @@ use antecedent_core::ExecutionContext;
 use super::{
     MAX_HORIZON, MAX_WORLDS, MECHANISM_CLASS, POLL_EVERY, SharedAbductionReceipt,
     TemporalCounterfactualError, TemporalCounterfactualResult, TemporalCounterfactualSpec,
-    UnitCounterfactual, UnitDrawDigest, abduce_unit, check_inputs, compile_fit, digest,
-    digest_draw, digest_factual, digest_fit, digest_graph, digest_history, poll, replay,
-    validate_graph,
+    UnitCounterfactual, UnitDrawDigest, abduce_unit, admit_run, admit_spec, check_inputs,
+    compile_fit, digest, digest_draw, digest_factual, digest_fit, digest_graph, digest_history,
+    poll, replay, validate_graph,
 };
 use crate::selective::matrix::{
     CapabilityStatus, ConditioningKind, CouplingKind, EvidenceKind, HistoryKind, MatrixRow,
@@ -171,6 +171,7 @@ impl TemporalExecutor {
         poll(ctx)?;
         validate_graph(&spec.graph)?;
         let mechs = compile_fit(&spec.graph, &spec.fit)?;
+        let _lease = admit_spec(spec, ctx)?;
         let mut factual: Vec<&FactualUnitHistory> = spec.factual.iter().collect();
         factual.sort_by(|a, b| a.unit.cmp(&b.unit));
         check_inputs(spec, &factual)?;
@@ -396,6 +397,16 @@ impl GeneralTemporalExecutor {
             ));
         }
         let mechs = check_fit(spec.horizon, &spec.fit)?;
+        let _lease = admit_run(
+            spec.factual.len(),
+            spec.worlds.len(),
+            node_count(spec.horizon),
+            spec.factual
+                .iter()
+                .map(|f| (f.unit.as_str().len() + f.history.as_str().len()) as u128)
+                .sum(),
+            ctx,
+        )?;
         let mut factual: Vec<&GeneralFactualHistory> = spec.factual.iter().collect();
         factual.sort_by(|a, b| a.unit.cmp(&b.unit));
         check_general_inputs(spec, &factual)?;

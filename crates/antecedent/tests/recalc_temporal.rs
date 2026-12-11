@@ -577,3 +577,33 @@ fn checked_response_retired_intervals_refuse_before_resampling() {
         assert_eq!(work.factor_evaluations, 0);
     }
 }
+
+// The panel size has no fixed limit: a request above the former unit ceiling runs under the
+// default context, and a context that does not fund its work refuses it.
+#[test]
+fn temporal_history_panel_size_is_bounded_by_the_execution_context_only() {
+    let base = effect();
+    let mut large = base.clone();
+    large.units = (0..14)
+        .flat_map(|copy| {
+            base.units.iter().map(move |unit| TemporalUnitWire {
+                unit_id: unit.unit_id + copy * 1_000_000,
+                histories: unit.histories.clone(),
+            })
+        })
+        .collect();
+    assert!(large.units.len() > 8192);
+    let result = run(&mut TemporalSession::new(), &large);
+    close(result.means[0], pin("target_p1_0_8", "response_11"));
+
+    let unfunded = ctx().with_composition_work_limit(1);
+    let (outcome, work) = count_static_work(|| {
+        execute_temporal_with_receipt(&mut TemporalSession::new(), &large, &unfunded)
+    });
+    assert!(matches!(
+        outcome,
+        Err(TemporalRunError::Io(antecedent_io::IoError::Refused { code, .. }))
+            if code == "execution_resource_limit"
+    ));
+    assert_eq!(work.factor_builds, 0);
+}

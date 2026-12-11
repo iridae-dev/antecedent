@@ -156,23 +156,22 @@ impl CheckedDerivativeResponseOperation {
     }
 
     /// Lease the bytes of the materialized derivative arrays on the context's memory budget
-    /// for the duration of the returned lease. A context that declares no budget keeps the
-    /// default ceiling of [`antecedent_core::MAX_TEMPORAL_RESPONSE_CELLS`] coordinates; a
-    /// declared budget sizes the derivative by itself.
+    /// for the duration of the returned lease. The derivative costs one unit of work per
+    /// coordinate, quoted against the composition work limit; its bytes are leased from the
+    /// memory limit. No coordinate count is fixed.
     fn admit_cells(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<antecedent_core::execution::AdmissionLease, CausalError> {
-        if ctx.memory_limit_bytes().is_none()
-            && self.max_derivative_cells > antecedent_core::MAX_TEMPORAL_RESPONSE_CELLS
+        if u64::try_from(self.max_derivative_cells).unwrap_or(u64::MAX)
+            > ctx.composition_work_limit()
         {
             return Err(CausalError::Resource {
                 message: format!(
                     "derivative response of {} outcome-treatment coordinates exceeds the \
-                     default ceiling of {}; declare a memory limit to size the derivative by \
-                     its budget",
+                     composition work limit {} of the execution context",
                     self.max_derivative_cells,
-                    antecedent_core::MAX_TEMPORAL_RESPONSE_CELLS
+                    ctx.composition_work_limit()
                 ),
             });
         }

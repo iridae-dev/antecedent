@@ -18,9 +18,11 @@ use std::collections::BTreeMap;
 use std::convert::Infallible;
 
 use antecedent_core::ExecutionContext;
+#[allow(deprecated, reason = "the retired ceiling stays exported until it is removed")]
+pub use antecedent_counterfactual::temporal_cross_world::MAX_UNITS;
 pub use antecedent_counterfactual::temporal_cross_world::{
-    MAX_HORIZON, MAX_UNITS, MAX_WORLDS, MECHANISM_CLASS, SharedAbductionReceipt,
-    TemporalCounterfactualResult, TemporalNode,
+    MAX_HORIZON, MAX_WORLDS, MECHANISM_CLASS, SharedAbductionReceipt, TemporalCounterfactualResult,
+    TemporalNode,
 };
 pub use antecedent_counterfactual::transported_gate::{
     PopulationRole, RegimeFactorKey, TransportedCounterfactualGate,
@@ -107,9 +109,11 @@ impl TemporalCounterfactual {
     /// # Errors
     /// `route_not_supported` (`temporal_counterfactual.unpaired_histories`, `.time_misaligned`,
     /// `.shared_history_missing`, `.latent_confounding`, `.refuting_history`), `invalid_argument`
-    /// (`.horizon_exceeded`, `.too_many_units`, `.invalid_graph`, `.fit_mismatch`,
-    /// `.history_name_invalid`, `.non_finite_history`) or cancellation. A refusal retains its
-    /// witness in [`RefusalWire::witness`].
+    /// (`.horizon_exceeded`, `.invalid_graph`, `.fit_mismatch`, `.history_name_invalid`,
+    /// `.non_finite_history`), `execution_resource_limit` (`.too_many_units`: the units' work or
+    /// memory exceeds the context's composition work limit or memory limit; the number of units
+    /// has no fixed limit) or cancellation. A refusal retains its witness in
+    /// [`RefusalWire::witness`].
     pub fn evaluate(
         request: &TemporalCounterfactualRequestWire,
         ctx: &ExecutionContext,

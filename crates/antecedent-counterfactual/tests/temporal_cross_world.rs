@@ -8,7 +8,7 @@ use antecedent_core::ExecutionContext;
 use antecedent_counterfactual::temporal_cross_world::{
     FactualUnitHistory, HistoryId, NamedActionHistory, NodeMechanism, SnapshotId,
     TemporalCounterfactualError, TemporalCounterfactualSpec, TemporalGraph, TemporalMechanismFit,
-    TemporalNode, UnitId, evaluate_temporal_counterfactual,
+    TemporalNode, UnitId, evaluate_temporal_counterfactual, staged::TemporalExecutor,
 };
 use antecedent_counterfactual::transported_gate::{
     PopulationRole, RegimeFactorKey, TransportedCounterfactualGate,
@@ -192,6 +192,98 @@ fn temporal_shared_scm_cancelled_context_stops() {
     context.cancellation.cancel();
     let error = evaluate_temporal_counterfactual(&spec(), &context).unwrap_err();
     assert_eq!(error, TemporalCounterfactualError::Cancelled);
+}
+
+/// `n` units cycling through the four closed-form histories.
+fn spec_of_units(n: usize) -> TemporalCounterfactualSpec {
+    let mut base = spec();
+    base.factual = (0..n)
+        .map(|i| FactualUnitHistory {
+            unit: unit(i),
+            history: HistoryId::new(format!("hist-{i}")),
+            times: [0, 1],
+            values: simulate(NOISE[i % 4], FACTUAL_ACTIONS[i % 4]),
+        })
+        .collect();
+    let units: Vec<UnitId> = (0..n).map(unit).collect();
+    base.plus.units = units.clone();
+    base.minus.units = units;
+    base
+}
+
+/// The number of units has no fixed limit: a request above the former ceiling runs under the
+/// default context.
+#[test]
+fn temporal_shared_scm_runs_above_the_former_unit_ceiling() {
+    let n = 100_001;
+    let result = evaluate_temporal_counterfactual(&spec_of_units(n), &ctx()).unwrap();
+    assert_eq!(result.units.len(), n);
+    assert_eq!(result.receipt.n_units, n);
+    assert!(result.receipt.is_self_consistent());
+    let truth = simulate(NOISE[0], PLUS)[4] - simulate(NOISE[0], MINUS)[4];
+    assert!((result.units[0].plus_outcome - result.units[0].minus_outcome - truth).abs() < 1e-9);
+}
+
+/// Work above the composition work limit is an execution resource limit, refused before any
+/// unit is evaluated; the same request runs once the limit funds it.
+#[test]
+fn temporal_shared_scm_work_above_the_composition_limit_is_refused() {
+    // 4 units x (2 worlds + 1) x 5 nodes = 60 logical operations.
+    let error = evaluate_temporal_counterfactual(&spec(), &ctx().with_composition_work_limit(59))
+        .unwrap_err();
+    let refusal = error.refusal().expect("a typed refusal");
+    assert_eq!(refusal.code, "execution_resource_limit");
+    assert_eq!(
+        refusal.detail,
+        antecedent_core::reason_details::temporal_counterfactual::TOO_MANY_UNITS
+    );
+    assert!(
+        evaluate_temporal_counterfactual(&spec(), &ctx().with_composition_work_limit(60)).is_ok()
+    );
+}
+
+/// Memory the pool cannot fund is an execution resource limit too.
+#[test]
+fn temporal_shared_scm_memory_above_the_limit_is_refused() {
+    let error =
+        evaluate_temporal_counterfactual(&spec(), &ctx().with_memory_limit(Some(64))).unwrap_err();
+    let refusal = error.refusal().expect("a typed refusal");
+    assert_eq!(refusal.code, "execution_resource_limit");
+    assert_eq!(
+        refusal.detail,
+        antecedent_core::reason_details::temporal_counterfactual::TOO_MANY_UNITS
+    );
+    assert!(
+        evaluate_temporal_counterfactual(&spec(), &ctx().with_memory_limit(Some(1 << 20))).is_ok()
+    );
+}
+
+/// Cancellation is checked before admission: a cancelled context with no budget left reports
+/// cancellation, not a resource limit.
+#[test]
+fn temporal_shared_scm_cancellation_precedes_admission() {
+    let context = ctx().with_composition_work_limit(1).with_memory_limit(Some(1));
+    context.cancellation.cancel();
+    assert_eq!(
+        evaluate_temporal_counterfactual(&spec(), &context).unwrap_err(),
+        TemporalCounterfactualError::Cancelled
+    );
+    let mut executor = TemporalExecutor::new();
+    assert!(matches!(
+        executor.execute_kernel(&spec(), &context),
+        Err(TemporalCounterfactualError::Cancelled)
+    ));
+}
+
+/// The selective executor admits the same budgets and keeps nothing from a refused run.
+#[test]
+fn temporal_selective_executor_refuses_an_unfunded_run_and_retains_nothing() {
+    let mut executor = TemporalExecutor::new();
+    let error =
+        executor.execute_kernel(&spec(), &ctx().with_composition_work_limit(1)).unwrap_err();
+    assert_eq!(error.refusal().expect("a typed refusal").code, "execution_resource_limit");
+    assert_eq!(executor.retained_len(), 0);
+    assert!(executor.execute_kernel(&spec_of_units(100_001), &ctx()).is_ok());
 }
 
 #[test]

@@ -106,25 +106,14 @@ class CallbackProvider:
         )
         if not isinstance(response, Response):
             raise CausalTypeError("callback must return external.Response")
-        if (
-            len(response.values) > 1024
-            or len(response.evidence) > 1024
-            or len(response.assumptions) > 1024
-        ):
-            raise CausalValueError(
-                "external_recalc.limits_exceeded: response exceeds bounds",
-                reason_code="invalid_argument",
-            )
+        # No count of the response is fixed here: the native session validates the values against
+        # the dose grid and the metadata against its limits, and the serialized response is
+        # admitted against the execution context's memory limit.
         quantities = (
             payload["quantities"]
             if response.quantities is None
             else [q._wire() for q in response.quantities]
         )
-        if len(quantities) > 1024 or len(response.probes) > 1024:
-            raise CausalValueError(
-                "external_recalc.limits_exceeded: response metadata exceeds bounds",
-                reason_code="invalid_argument",
-            )
         wire = {
             "provider": response.provider._wire(),
             "graph_id": response.graph_id or payload["graph_id"],

@@ -466,6 +466,7 @@ def temporal_fixed_population(
     snapshot: str,
     horizon: int = 2,
     latent_confounding: bool = False,
+    execution: Execution | None = None,
 ) -> TemporalCounterfactualEffect:
     """What would each unit's final outcome have been under two named action histories?
 
@@ -481,14 +482,19 @@ def temporal_fixed_population(
     ``temporal_counterfactual.unpaired_histories`` (``witness`` names the unit and world),
     ``.time_misaligned``, ``.shared_history_missing``, ``.latent_confounding`` or
     ``.refuting_history`` (``witness`` retains unit, history, node, residual and bound), and
-    with ``invalid_argument`` for ``.horizon_exceeded``, ``.too_many_units``,
-    ``.invalid_graph``, ``.fit_mismatch``, ``.history_name_invalid`` or
-    ``.non_finite_history``.
+    with ``invalid_argument`` for ``.horizon_exceeded``, ``.invalid_graph``,
+    ``.fit_mismatch``, ``.history_name_invalid`` or ``.non_finite_history``. A request whose
+    work or memory the ambient ``execution=`` context does not fund is refused with
+    ``execution_resource_limit`` and ``.too_many_units``; the number of units has no fixed
+    limit.
     """
     request = _fixed_population_request(
         histories, plus, minus, mechanisms, snapshot, horizon, latent_confounding
     )
-    report, artifact, refusal = _evaluate_temporal(request, "temporal_counterfactual")
+    execution = resolve_execution(execution)
+    report, artifact, refusal = execution._call(
+        _evaluate_temporal, request, "temporal_counterfactual", seed=execution.seed
+    )
     raise_refusal(refusal, TemporalRefusal)
     if report is None or artifact is None:  # pragma: no cover - the native contract
         raise CausalValueError(
@@ -506,6 +512,7 @@ def consume_temporal_counterfactual_artifact(
     *,
     expected_identity: TemporalCounterfactualIdentity | Mapping[str, str] | None = None,
     retained_identity: str | None = None,
+    execution: Execution | None = None,
 ) -> TemporalCounterfactualEffect:
     """Replay both worlds of an exported artifact and accept only an identical one.
 
@@ -539,7 +546,8 @@ def consume_temporal_counterfactual_artifact(
             "expected_identity must be a TemporalCounterfactualIdentity or a mapping"
         )
     data = bytes(artifact)
-    report, refusal = _consume_temporal(data, expected_json)
+    execution = resolve_execution(execution)
+    report, refusal = execution._call(_consume_temporal, data, expected_json, seed=execution.seed)
     raise_refusal(refusal, TemporalRefusal)
     if report is None:  # pragma: no cover - the native contract
         raise CausalValueError("the native consumer returned neither a result nor a refusal")
@@ -940,6 +948,7 @@ def temporal_worlds(
     snapshot: str,
     horizon: int,
     latent_confounding: bool = False,
+    execution: Execution | None = None,
 ) -> TemporalWorldsEffect:
     """What would each unit's final outcome have been under every named action history?
 
@@ -955,9 +964,11 @@ def temporal_worlds(
     ``temporal_counterfactual.unpaired_histories`` (``witness`` names the unit and world),
     ``.time_misaligned``, ``.shared_history_missing``, ``.latent_confounding`` or
     ``.refuting_history`` (``witness`` retains unit, history, residual and bound), and with
-    ``invalid_argument`` for ``.too_many_units``, ``.invalid_graph`` (zero horizon),
-    ``.fit_mismatch``, ``.history_name_invalid`` or ``.non_finite_history`` (including a
-    trajectory or action history of the wrong length).
+    ``invalid_argument`` for ``.invalid_graph`` (zero horizon), ``.fit_mismatch``,
+    ``.history_name_invalid`` or ``.non_finite_history`` (including a trajectory or action
+    history of the wrong length). A request whose work or memory the ambient ``execution=``
+    context does not fund is refused with ``execution_resource_limit`` and ``.too_many_units``;
+    neither the number of units nor the horizon has a fixed limit.
     """
     if isinstance(histories, str | bytes) or not isinstance(histories, Sequence):
         raise CausalTypeError("histories must be a sequence of WorldHistory")
@@ -995,8 +1006,12 @@ def temporal_worlds(
         "factual": [h._wire(horizon) for h in histories],
         "worlds": [w._wire(horizon, units) for w in worlds],
     }
-    report, artifact, refusal = _evaluate_general(
-        json.dumps(request, allow_nan=False), "temporal_counterfactual_general"
+    execution = resolve_execution(execution)
+    report, artifact, refusal = execution._call(
+        _evaluate_general,
+        json.dumps(request, allow_nan=False),
+        "temporal_counterfactual_general",
+        seed=execution.seed,
     )
     raise_refusal(refusal, TemporalRefusal)
     if report is None or artifact is None:  # pragma: no cover - the native contract
@@ -1015,6 +1030,7 @@ def consume_temporal_worlds_artifact(
     *,
     expected_identity: TemporalWorldsIdentity | Mapping[str, Any] | None = None,
     retained_identity: str | None = None,
+    execution: Execution | None = None,
 ) -> TemporalWorldsEffect:
     """Replay every world of an exported artifact and accept only an identical one.
 
@@ -1046,7 +1062,8 @@ def consume_temporal_worlds_artifact(
     else:
         raise CausalTypeError("expected_identity must be a TemporalWorldsIdentity or a mapping")
     data = bytes(artifact)
-    report, refusal = _consume_general(data, expected_json)
+    execution = resolve_execution(execution)
+    report, refusal = execution._call(_consume_general, data, expected_json, seed=execution.seed)
     raise_refusal(refusal, TemporalRefusal)
     if report is None:  # pragma: no cover - the native contract
         raise CausalValueError("the native consumer returned neither a result nor a refusal")

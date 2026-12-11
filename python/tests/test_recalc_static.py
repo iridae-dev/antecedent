@@ -433,6 +433,28 @@ def test_static_binding_resource_guards():
     assert result is not None and artifact is not None and error is None
 
 
+def test_declared_search_and_evaluation_budgets_come_from_the_execution():
+    from antecedent.errors import CausalResourceError
+
+    # Budgets above the former fixed ceilings run under the default execution.
+    large = replace(
+        mz_request(),
+        search_operations=100_000,
+        search_depth=64,
+        evaluation_operations=50_000_000,
+    )
+    result = require_success(MultiSourceSession().execute(large, execution=Execution(seed=3)))
+    assert result.means == pytest.approx([truth(0), truth(1)], abs=1e-11)
+    # An execution that does not fund the declared work refuses it before any stage runs.
+    for execution in (
+        Execution(seed=3, id_work_limit=1000),
+        Execution(seed=3, composition_work_limit=1_000_000),
+    ):
+        with pytest.raises(CausalResourceError) as caught:
+            require_success(MultiSourceSession().execute(large, execution=execution))
+        assert caught.value.reason_code == "execution_resource_limit"
+
+
 def test_static_capabilities_require_actual_native_programs():
     from antecedent.recalc_capabilities import (
         Family,

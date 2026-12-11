@@ -51,11 +51,25 @@ use antecedent_io::{
 };
 use std::{collections::BTreeMap, sync::Arc};
 
-const SEARCH: SidLimits = SidLimits { steps: 100_000, depth: 256 };
+/// The identification search budget of `ctx`: its recursion work limit bounds both the
+/// subproblems visited and, since each level of recursion is one subproblem, the depth.
+fn search_limits(ctx: &ExecutionContext) -> SidLimits {
+    let steps = usize::try_from(ctx.id_work_limit()).unwrap_or(usize::MAX);
+    SidLimits { steps, depth: steps }
+}
+/// The exact-evaluation budget of `ctx`: expression operations and provider row inspections are
+/// charged to its composition work limit. The nesting depth is the evaluator's own recursion
+/// bound, which protects the stack and does not depend on the request's size.
+fn evaluation_limits(ctx: &ExecutionContext) -> ExactEvaluationLimits {
+    ExactEvaluationLimits {
+        operations: usize::try_from(ctx.composition_work_limit()).unwrap_or(usize::MAX),
+        ..ExactEvaluationLimits::default()
+    }
+}
 /// Binary coordinates a history of `horizon` steps has: the state, each step's action and each
-/// later step's covariate, and the outcome.
+/// later step's covariate, and the outcome. Saturates rather than wrapping.
 const fn coordinate_count(horizon: usize) -> usize {
-    2 * horizon + 1
+    horizon.saturating_mul(2).saturating_add(1)
 }
 /// Names of the coordinates in time order: `s0, a1, l2, a2, ..., y`.
 fn coordinate_names(horizon: usize) -> Vec<String> {
@@ -134,7 +148,29 @@ impl std::error::Error for TemporalRunError {}
 fn refusal(detail: &str) -> TemporalRunError {
     IoError::Refused { code: reason_code!("route_not_supported"), message: detail.into() }.into()
 }
-fn validate(r: &TemporalRequest, ctx: &ExecutionContext) -> Result<(), TemporalRunError> {
+/// A refusal of work the execution context's limits do not fund.
+fn resource_limit(message: &str) -> TemporalRunError {
+    IoError::Refused {
+        code: reason_code!("execution_resource_limit"),
+        message: format!(
+            "{}: {message}",
+            antecedent_core::reason_details::recalc::WORK_LIMIT_EXCEEDED
+        ),
+    }
+    .into()
+}
+/// Admit the request against `ctx` before any of it is copied or fitted, returning the lease that
+/// holds the panel and the retained joint for the run.
+///
+/// The retained source joint is dense: `2^(2 x horizon + 1)` cells of eight bytes. The cells are
+/// admitted against the composition work limit (`BASELINE_JOINT_CELLS` under its default,
+/// scaled in proportion to the limit) and the memory limit; the horizon has no other bound. The
+/// panel is `PANEL_BYTES_PER_HISTORY` bytes per history and `PANEL_BYTES_PER_UNIT` per unit, plus
+/// the snapshot and initial-state identifiers, against the memory limit.
+fn validate(
+    r: &TemporalRequest,
+    ctx: &ExecutionContext,
+) -> Result<antecedent_core::execution::AdmissionLease, TemporalRunError> {
     UtilitySpec { benefit_per_unit: r.benefit_per_unit, cost: r.cost }.validate()?;
     if ctx.cancellation.is_cancelled() {
         return Err(RecalcRunError::Request(RecalcRequestCode::Cancelled).into());
@@ -149,11 +185,18 @@ fn validate(r: &TemporalRequest, ctx: &ExecutionContext) -> Result<(), TemporalR
     if r.horizon != 0 && breach == Some(Some(antecedent_io::ReplayBreach::Memory)) {
         return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded).into());
     }
-    if r.horizon == 0 || breach.is_none_or(|breach| breach.is_some()) {
-        return Err(refusal(
-            "temporal_transport.horizon: the joint over a history's binary coordinates must fit \
-             the retained joint cells",
-        ));
+    if r.horizon == 0 {
+        return Err(refusal("temporal_transport.horizon: a recalculation needs at least one step"));
+    }
+    if breach.is_none_or(|breach| breach.is_some()) {
+        return Err(resource_limit(&format!(
+            "the retained joint over a history of {} steps has 2^{} cells, above what the \
+             composition work limit {} funds; next attempt: shorten the history or raise the \
+             composition work limit",
+            r.horizon,
+            coordinate_count(r.horizon),
+            ctx.composition_work_limit()
+        )));
     }
     if r.lag_alignment != lag_alignment(r.horizon) {
         return Err(refusal(
@@ -174,10 +217,6 @@ fn validate(r: &TemporalRequest, ctx: &ExecutionContext) -> Result<(), TemporalR
         ));
     }
     if r.period.0 >= r.period.1
-        || r.edges.len() > 25
-        || r.bidirected.len() > 25
-        || r.snapshot_id.len() > 4096
-        || r.initial_state_id.len() > 4096
         || r.units.is_empty()
         || r.units.iter().flat_map(|u| &u.histories).any(|h| {
             h.time_id < r.period.0
@@ -192,16 +231,27 @@ fn validate(r: &TemporalRequest, ctx: &ExecutionContext) -> Result<(), TemporalR
     }
     // The panel is bounded by the caller's memory budget, not by a literal count.
     let histories: usize = r.units.iter().map(|u| u.histories.len()).sum();
+    let identifiers = r.snapshot_id.len().saturating_add(r.initial_state_id.len());
     let bytes = u64::try_from(histories)
         .unwrap_or(u64::MAX)
         .saturating_mul(PANEL_BYTES_PER_HISTORY)
         .saturating_add(
             u64::try_from(r.units.len()).unwrap_or(u64::MAX).saturating_mul(PANEL_BYTES_PER_UNIT),
+        )
+        .saturating_add(u64::try_from(identifiers).unwrap_or(u64::MAX))
+        .saturating_add(
+            u64::try_from(joint_cells.unwrap_or(0))
+                .unwrap_or(u64::MAX)
+                .saturating_mul(JOINT_CELL_BYTES),
         );
-    if ctx.memory_limit_bytes().into_iter().any(|limit| bytes > limit) {
-        return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded).into());
-    }
-    Ok(())
+    ctx.acquire_admission(0, bytes).map_err(|error| match error {
+        antecedent_core::execution::AdmissionError::Cancelled => {
+            RecalcRunError::Request(RecalcRequestCode::Cancelled).into()
+        }
+        _ => {
+            TemporalRunError::from(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded))
+        }
+    })
 }
 /// Bytes one history occupies across the request, the decoded panel and the fitted support.
 const PANEL_BYTES_PER_HISTORY: u64 = 256;
@@ -643,7 +693,7 @@ fn checked_unit_draw(
         .next()
         .ok_or(RecalcRunError::NoLiveState(Stage::Identification))?
         .proof;
-    let laws = data(&joint)?;
+    let laws = data(&joint, ctx)?;
     let prepared = sequences
         .into_iter()
         .map(|seq| {
@@ -654,8 +704,14 @@ fn checked_unit_draw(
     let rebuilt = Rebuilt { panel: Arc::clone(&live.panel), joint, fits, prepared };
     Ok(evaluate(&live.request, &rebuilt, ctx)?.2.ate)
 }
-fn data(joint: &ExactDiscreteLaw) -> Result<ExactTransportData, TemporalRunError> {
-    ExactTransportData::try_new(vec![joint.clone()], 4096)
+/// The exact-law data over the retained joint, materializing as many support rows as the joint
+/// has cells under `ctx` (the cells [`validate`] admitted).
+fn data(
+    joint: &ExactDiscreteLaw,
+    ctx: &ExecutionContext,
+) -> Result<ExactTransportData, TemporalRunError> {
+    let rows = antecedent_io::context_replay_bound(ctx, BASELINE_JOINT_CELLS, JOINT_CELL_BYTES);
+    ExactTransportData::try_new(vec![joint.clone()], rows.max(1))
         .map_err(|_| RecalcRunError::Request(RecalcRequestCode::InvalidTemporalProvider).into())
 }
 struct PreparedInitialShift {
@@ -680,7 +736,7 @@ fn prepare_shift(
             root: proof.root(),
             outcomes: Arc::from([v(0), outcome_variable(sequence.len())]),
             request,
-            limits: ExactEvaluationLimits::default(),
+            limits: evaluation_limits(ctx),
             tolerance: LawTolerance::default(),
         },
         laws,
@@ -706,23 +762,17 @@ fn source_proof(
     ctx: &ExecutionContext,
     recorder: &mut ReceiptRecorder,
 ) -> Result<Arc<CheckedInitialShiftSource>, TemporalRunError> {
-    let proof =
-        identify_initial_shift_source(&spec(r)?, &catalog(r)?, SEARCH, ctx).map_err(|error| {
-            match error {
-                antecedent_identify::IdentificationError::UnsupportedQuery { .. } => {
-                    IoError::Refused {
-                        code: reason_code!("route_not_supported"),
-                        message: error.to_string(),
-                    }
-                }
-                antecedent_identify::IdentificationError::MissingEvidence { .. } => {
-                    IoError::Refused {
-                        code: reason_code!("transport_missing_evidence"),
-                        message: error.to_string(),
-                    }
-                }
-                other => IoError::from(other),
-            }
+    let proof = identify_initial_shift_source(&spec(r)?, &catalog(r)?, search_limits(ctx), ctx)
+        .map_err(|error| match error {
+            antecedent_identify::IdentificationError::UnsupportedQuery { .. } => IoError::Refused {
+                code: reason_code!("route_not_supported"),
+                message: error.to_string(),
+            },
+            antecedent_identify::IdentificationError::MissingEvidence { .. } => IoError::Refused {
+                code: reason_code!("transport_missing_evidence"),
+                message: error.to_string(),
+            },
+            other => IoError::from(other),
         })?;
     recorder.record(Counter::Identification, 1);
     Ok(Arc::new(proof))
@@ -773,7 +823,7 @@ fn rebuild(
         for fitted in FittedSequenceHistory::fit_many(&units, &missing) {
             fits.insert(fitted.sequence().to_vec(), Arc::new(fitted));
         }
-        let laws = data(&joint)?;
+        let laws = data(&joint, ctx)?;
         let mut prepared = BTreeMap::new();
         for seq in r.functional.sequences() {
             if prepared.contains_key(&seq) {
@@ -902,7 +952,7 @@ fn execute_temporal(
     r: &TemporalRequest,
     ctx: &ExecutionContext,
 ) -> Result<TemporalOutcome, TemporalRunError> {
-    validate(r, ctx)?;
+    let _admitted = validate(r, ctx)?;
     initial_law(r)?;
     let requested = temporal_request_identities(r, ctx);
     let plan = session.plan(r, ctx);
@@ -974,7 +1024,7 @@ pub fn consume_temporal_recalc_artifact(
         crate::planner::lowered::ProgramCell::RecalculationTemporal,
         "antecedent.recalc_temporal.consume_temporal_result",
     )?;
-    let wire = TemporalRecalcArtifactWire::decode(bytes)?;
+    let wire = TemporalRecalcArtifactWire::decode_in(bytes, &scoped)?;
     if wire.seed != ctx.rng.master_seed() {
         return Err(RecalcRunError::Request(RecalcRequestCode::TemporalArtifactSeedMismatch).into());
     }

@@ -521,7 +521,7 @@ def test_dependent_interval_validates_its_arguments():
             execution=Execution(fit_work_limit=100),
         )
     )
-    assert error.reason_code == "route_not_supported"
+    assert error.reason_code == "execution_resource_limit"
     assert error.detail == reason_details.temporal_interval.STUDENTIZED_BOUNDS_EXCEEDED
 
     error = refusal_of(

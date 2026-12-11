@@ -118,17 +118,12 @@ fn inspect_laws(laws: &Bound<'_, PyAny>, catalog: &Bound<'_, PyAny>) -> PyResult
             &probabilities,
             antecedent::reason::reason_details::recalc::STATIC_INVALID_DATA,
         )?;
-        cells = cells.checked_add(n).ok_or_else(|| {
-            invalid(
-                antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-                "law size overflow",
-            )
-        })?;
+        cells = cells.checked_add(n).ok_or_else(|| resource_limit("law size overflow"))?;
         if cells > max_law_cells {
-            return Err(invalid(
-                antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-                "law cells exceed1million",
-            ));
+            return Err(resource_limit(format!(
+                "the laws hold {cells} cells, above the {max_law_cells} the execution context \
+                 funds; next attempt: raise the composition work limit or the memory limit"
+            )));
         }
         let counts = law.getattr("empirical_counts")?;
         if !counts.is_none()
@@ -137,25 +132,31 @@ fn inspect_laws(laws: &Bound<'_, PyAny>, catalog: &Bound<'_, PyAny>) -> PyResult
                 antecedent::reason::reason_details::recalc::STATIC_INVALID_DATA,
             )? > max_law_cells
         {
-            return Err(invalid(
-                antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-                "count cells exceed1million",
-            ));
+            return Err(resource_limit(format!(
+                "the empirical counts exceed the {max_law_cells} cells the execution context \
+                 funds; next attempt: raise the composition work limit or the memory limit"
+            )));
         }
         // The probability-cell budget above bounds the axes and their levels: a law holds one
         // probability per joint cell.
     }
-    if sequence_len(
+    // The number of environments is validated with the catalog; it has no fixed limit.
+    sequence_len(
         &catalog.getattr("environments")?,
         antecedent::reason::reason_details::recalc::MZ_INVALID_REQUEST,
-    )? > 5
-    {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-            "catalog exceeds declared limits",
-        ));
-    }
+    )?;
     Ok(())
+}
+/// A refusal of work or memory the caller's execution context does not fund.
+fn resource_limit(text: impl AsRef<str>) -> PyErr {
+    crate::with_reason_code(
+        crate::CausalResourceError::new_err(format!(
+            "{}: {}",
+            antecedent::reason::reason_details::recalc::WORK_LIMIT_EXCEEDED,
+            text.as_ref()
+        )),
+        antecedent::reason::reason_code!("execution_resource_limit"),
+    )
 }
 fn transport_request(
     graph: &Admg,
@@ -164,16 +165,21 @@ fn transport_request(
     text: &str,
 ) -> PyResult<MzRecalcRequest> {
     let wire: TransportWire = parse_json(text, "multi-source request")?;
-    if wire.sources.len() > 4
-        || wire.search_operations > 4096
-        || wire.search_depth > 24
-        || wire.evaluation_operations > 10_000_000
-        || wire.evaluation_depth > 256
-    {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-            "transport exceeds source/search/evaluation limits",
-        ));
+    // The declared search and evaluation operations are work: they are admitted against the
+    // recursion and composition work limits of the caller's execution context. The declared
+    // depths are the caller's recursion bounds, and the number of sources is charged to the
+    // search, so neither carries a fixed limit.
+    let context = crate::execution_api::context(0);
+    let search = u64::try_from(wire.search_operations).unwrap_or(u64::MAX);
+    let evaluation = u64::try_from(wire.evaluation_operations).unwrap_or(u64::MAX);
+    if search > context.id_work_limit() || evaluation > context.composition_work_limit() {
+        return Err(resource_limit(format!(
+            "the request declares {search} search operations and {evaluation} evaluation \
+             operations; the execution context funds {} and {}; next attempt: declare fewer \
+             operations or raise the id and composition work limits",
+            context.id_work_limit(),
+            context.composition_work_limit()
+        )));
     }
     inspect_laws(laws, catalog)?;
     let ids = |names: &[String]| -> PyResult<Arc<[VariableId]>> {

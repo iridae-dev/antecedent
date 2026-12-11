@@ -62,14 +62,6 @@ scope_fixture = { path = "crates/antecedent-io/tests/nested_markov_artifact.rs",
 
 [[bound]]
 record = "temporal.temporal_uncertain_initial_state"
-key = "max_initial_states"
-implementation = [{ path = "crates/antecedent-estimate/src/temporal_initial_state.rs", constant = "INITIAL_STATE_MAX_STATES" }]
-guard = { path = "crates/antecedent-estimate/src/temporal_initial_state.rs", pattern = "if\\ states\\.len\\(\\)\\ >\\ INITIAL_STATE_MAX_STATES\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/temporal_initial_state.rs", pattern = "if\\ states\\.len\\(\\)\\ >\\ INITIAL_STATE_MAX_STATES\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-estimate/tests/temporal_initial_state.rs", pattern = "\\bsource_state_only_refuses_a_source_law_and_a_point_state\\b" }
-
-[[bound]]
-record = "temporal.temporal_uncertain_initial_state"
 key = "max_horizon"
 implementation = [{ path = "crates/antecedent-io/src/temporal_initial_state_artifact.rs", pattern = 'sequence: \[u32; (2)\],\n        query' }]
 guard = { path = "crates/antecedent-io/src/temporal_initial_state_artifact.rs", pattern = 'steps != sequence\.len\(\)' }
@@ -85,35 +77,11 @@ refusal = { path = "crates/antecedent-estimate/src/temporal_refresh.rs", pattern
 scope_fixture = { path = "crates/antecedent-io/tests/temporal_refresh_artifact.rs", pattern = "\\bperiod_reseal_refuses_a_changed_period_snapshot_or_units\\b" }
 
 [[bound]]
-record = "temporal.general_temporal_counterfactual"
-key = "max_horizon"
-implementation = [{ path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", constant = "MAX_HORIZON" }]
-guard = { path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", pattern = "if\\ graph\\.horizon\\ >\\ MAX_HORIZON\\ \\{" }
-refusal = { path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", pattern = "if\\ graph\\.horizon\\ >\\ MAX_HORIZON\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-counterfactual/tests/temporal_cross_world.rs", pattern = "\\bunpaired_history_missing_unit_in_a_world_refuses_with_witness\\b" }
-
-[[bound]]
 record = "temporal.temporal_fixed_population"
 key = "max_horizon"
 implementation = [{ path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", constant = "MAX_HORIZON" }]
 guard = { path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", pattern = "if\\ graph\\.horizon\\ >\\ MAX_HORIZON\\ \\{" }
 refusal = { path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", pattern = "if\\ graph\\.horizon\\ >\\ MAX_HORIZON\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-counterfactual/tests/temporal_cross_world.rs", pattern = "\\bunpaired_history_missing_unit_in_a_world_refuses_with_witness\\b" }
-
-[[bound]]
-record = "temporal.general_temporal_counterfactual"
-key = "max_units"
-implementation = [{ path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", constant = "MAX_UNITS" }]
-guard = { path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", pattern = "if\\ factual\\.len\\(\\)\\ >\\ MAX_UNITS\\ \\{" }
-refusal = { path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", pattern = "if\\ factual\\.len\\(\\)\\ >\\ MAX_UNITS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-counterfactual/tests/temporal_cross_world.rs", pattern = "\\bunpaired_history_missing_unit_in_a_world_refuses_with_witness\\b" }
-
-[[bound]]
-record = "temporal.temporal_fixed_population"
-key = "max_units"
-implementation = [{ path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", constant = "MAX_UNITS" }]
-guard = { path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", pattern = "if\\ factual\\.len\\(\\)\\ >\\ MAX_UNITS\\ \\{" }
-refusal = { path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs", pattern = "if\\ factual\\.len\\(\\)\\ >\\ MAX_UNITS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent-counterfactual/tests/temporal_cross_world.rs", pattern = "\\bunpaired_history_missing_unit_in_a_world_refuses_with_witness\\b" }
 
 [[bound]]

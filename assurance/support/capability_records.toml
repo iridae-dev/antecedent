@@ -3058,7 +3058,7 @@ inherited_coverage_records = []
 id = "temporal.temporal_uncertain_initial_state"
 capability = "temporal.temporal_uncertain_initial_state"
 evidence_family = "A finite target initial-state joint, plus the existing source/target regime catalog and complete histories."
-provider = "antecedent_estimate::temporal_initial_state: exact finite-law integration over the declared target initial-state support (at most 64 states, masses summing to one within 1e-9), reading R(s0) from the panel's complete histories."
+provider = "antecedent_estimate::temporal_initial_state: exact finite-law integration over the declared target initial-state support (any number of states, masses summing to one within 1e-9), reading R(s0) from the panel's complete histories."
 inference_claim = "point_only"
 owners = ["antecedent-estimate", "antecedent-io", "antecedent", "python/antecedent/transport"]
 prerequisite_records = ["structural.two_step_temporal_estimate"]
@@ -3066,7 +3066,7 @@ identity_inputs = ["initial-state variable and target law", "time order", "sourc
 wire_changes = ["Additive temporal_initial_state_target_law_v1 artifact (kind temporal_initial_state_marginalization, version 1): premises (initial-state variable, time order, regimes, graph and proof ids), action sequence, the target law with its snapshot id, a panel tally summary, and the two labelled results. It is a different feature marker and kind from the existing specified-initial-state artifact and neither decoder accepts the other's bytes. Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "The specified-initial-state point remains unchanged and cannot be relabeled as marginalized."
 search = false
-bounds = { cancellation = true, max_initial_states = 64, max_horizon = 2 }
+bounds = { cancellation = true, max_horizon = 2 }
 refusals = [
   { detail = "initial_state.target_law_missing" },
   { detail = "initial_state.too_many_states" },
@@ -3183,7 +3183,7 @@ identity_inputs = ["temporal graph", "unit and history IDs", "factual observatio
 wire_changes = ["Additive versioned temporal_counterfactual_v1 artifact (bounded sectioned container, at most 128 MiB) carrying the request, per-unit outcomes, means and the shared-abduction receipt (worlds, horizon, units, one draw digest per unit, shared_by_both_worlds). Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "The existing static edge-intervention artifact stays fixed-population and atemporal."
 search = false
-bounds = { cancellation = true, max_horizon = 2, max_units = 100000 }
+bounds = { cancellation = true, max_units = "quoted against the execution", max_horizon = "quoted against the execution" }
 refusals = [
   { detail = "temporal_counterfactual.horizon_exceeded" },
   { detail = "temporal_counterfactual.invalid_graph" },
@@ -3230,7 +3230,7 @@ identity_inputs = ["temporal graph", "unit and history IDs", "factual observatio
 wire_changes = ["Additive versioned temporal_counterfactual_v1 artifact (bounded sectioned container, at most 128 MiB) carrying the request, per-unit outcomes, means and the shared-abduction receipt (worlds, horizon, units, one draw digest per unit, shared_by_both_worlds). Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "The existing static edge-intervention artifact stays fixed-population and atemporal."
 search = false
-bounds = { cancellation = true, max_horizon = 2, max_units = 100000 }
+bounds = { cancellation = true, max_horizon = 2, max_units = "quoted against the execution" }
 refusals = [
   { detail = "temporal_counterfactual.horizon_exceeded" },
   { detail = "temporal_counterfactual.invalid_graph" },

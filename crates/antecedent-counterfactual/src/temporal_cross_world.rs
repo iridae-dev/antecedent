@@ -45,13 +45,20 @@ use antecedent_contract::StructuredRefusal;
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 use thiserror::Error;
 
-/// Maximum number of units.
+/// Historical ceiling on the number of units.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the units' work and memory are admitted against the composition work limit and the memory limit of the execution context"
+)]
 pub const MAX_UNITS: usize = 100_000;
-/// Number of worlds of the fixed two-slice route (the two named action histories). Any other
-/// world count goes through [`general::evaluate_general_temporal_counterfactual`].
+/// Number of worlds of the fixed two-slice route: its receipt layout names exactly the two
+/// action histories `plus` and `minus`. This is the shape of the route, not a size limit; any
+/// other world count goes through [`general::evaluate_general_temporal_counterfactual`].
 pub const MAX_WORLDS: usize = 2;
-/// Horizon, in slices, of the fixed two-slice route. Any other horizon goes through
-/// [`general::evaluate_general_temporal_counterfactual`].
+/// Horizon, in slices, of the fixed two-slice route: its graph is the five-node
+/// `L0 -> A0 -> L1 -> A1 -> Y` layout and its receipt records this horizon. This is the shape of
+/// the route, not a size limit; any other horizon goes through
+/// [`general::evaluate_general_temporal_counterfactual`], which has no horizon limit.
 pub const MAX_HORIZON: usize = 2;
 /// Mechanism class of this route.
 pub const MECHANISM_CLASS: &str = "linear_gaussian_additive_noise";
@@ -324,6 +331,75 @@ fn unsupported(
     witness: Option<RefusingWitness>,
 ) -> TemporalCounterfactualError {
     refuse(antecedent_core::reason_code!("route_not_supported"), detail, offending, witness)
+}
+
+/// [`admit_run`] for a two-slice, two-world request.
+pub(crate) fn admit_spec(
+    spec: &TemporalCounterfactualSpec,
+    ctx: &ExecutionContext,
+) -> Result<antecedent_core::execution::AdmissionLease, TemporalCounterfactualError> {
+    let id_bytes: u128 = spec
+        .factual
+        .iter()
+        .map(|f| (f.unit.as_str().len() + f.history.as_str().len()) as u128)
+        .sum();
+    admit_run(spec.factual.len(), MAX_WORLDS, TemporalNode::ALL.len(), id_bytes, ctx)
+}
+
+/// A refusal that a work or memory budget of the execution context cannot fund.
+fn resource_limit(message: String) -> TemporalCounterfactualError {
+    refuse(
+        antecedent_core::reason_code!("execution_resource_limit"),
+        antecedent_core::reason_details::temporal_counterfactual::TOO_MANY_UNITS,
+        Some(message),
+        None,
+    )
+}
+
+/// Bytes a unit holds besides its identifiers and its per-node values: the retained draw row,
+/// its digest text and the result row.
+const UNIT_OVERHEAD_BYTES: u128 = 384;
+
+/// Admit a run of `units` units over `worlds` action histories and `nodes` nodes against `ctx`
+/// before anything is allocated, returning the lease that holds the run's memory.
+///
+/// Work is `units x (worlds + 1) x nodes` logical operations (one abduction pass and one replay
+/// per world, each touching every node) and must fit the composition work limit. Memory is
+/// `units x (384 + 8 x (nodes + worlds))` bytes plus twice the identifier bytes `id_bytes` (the
+/// unit and history ids are held in the draw rows and the result rows), and must fit the memory
+/// limit. Cancellation is checked first.
+pub(crate) fn admit_run(
+    units: usize,
+    worlds: usize,
+    nodes: usize,
+    id_bytes: u128,
+    ctx: &ExecutionContext,
+) -> Result<antecedent_core::execution::AdmissionLease, TemporalCounterfactualError> {
+    poll(ctx)?;
+    let limit = u128::from(ctx.composition_work_limit());
+    let work = (units as u128)
+        .saturating_mul((worlds as u128).saturating_add(1))
+        .saturating_mul(nodes as u128);
+    if work > limit {
+        return Err(resource_limit(format!(
+            "{units} units over {worlds} worlds and {nodes} nodes need {work} logical operations, \
+             above the composition work limit {limit}; next attempt: supply fewer units or \
+             worlds, or raise the composition work limit"
+        )));
+    }
+    let per_unit = UNIT_OVERHEAD_BYTES
+        .saturating_add((nodes as u128).saturating_add(worlds as u128).saturating_mul(8));
+    let bytes = (units as u128).saturating_mul(per_unit).saturating_add(id_bytes.saturating_mul(2));
+    let bytes = u64::try_from(bytes).unwrap_or(u64::MAX);
+    ctx.acquire_admission(0, bytes).map_err(|error| match error {
+        antecedent_core::execution::AdmissionError::Cancelled => {
+            TemporalCounterfactualError::Cancelled
+        }
+        other => resource_limit(format!(
+            "the run of {units} units needs {bytes} bytes the memory limit does not fund: \
+             {other}; next attempt: supply fewer units or raise the memory limit"
+        )),
+    })
 }
 
 /// Domain-separated canonical stream for one receipt component.
@@ -631,12 +707,6 @@ fn check_inputs(
             None,
         ));
     }
-    if factual.len() > MAX_UNITS {
-        return Err(invalid(
-            antecedent_core::reason_details::temporal_counterfactual::TOO_MANY_UNITS,
-            Some(factual.len().to_string()),
-        ));
-    }
     let names_ok = !spec.plus.name.trim().is_empty()
         && !spec.minus.name.trim().is_empty()
         && spec.plus.name != spec.minus.name;
@@ -788,7 +858,12 @@ fn replay(mechs: &[&NodeMechanism; 3], noise: &[f64; 3], actions: &[f64; 2]) -> 
 ///
 /// Abduction, action and prediction are one operation; the receipt records that
 /// both worlds read the same per-unit draw. Cancellation is polled before
-/// validation and every 1024 units.
+/// validation, before admission and every 1024 units.
+///
+/// The number of units has no fixed limit. Before any per-unit state is allocated the run is
+/// admitted against the execution context: `units x 3 x 5` logical operations against the
+/// composition work limit, and the bytes of the retained draws and result rows against the
+/// memory limit (see [`admit_run`]).
 ///
 /// # Errors
 ///
@@ -798,8 +873,10 @@ fn replay(mechs: &[&NodeMechanism; 3], noise: &[f64; 3], actions: &[f64; 2]) -> 
 /// `.latent_confounding` or `.refuting_history` (a factual history outside the
 /// declared noise support, retaining the unit, history, node, residual and bound
 /// in the witness); `invalid_argument` with `temporal_counterfactual.horizon_exceeded`,
-/// `.too_many_units`, `.invalid_graph`, `.fit_mismatch`, `.history_name_invalid` or
-/// `.non_finite_history`; or [`TemporalCounterfactualError::Cancelled`].
+/// `.invalid_graph`, `.fit_mismatch`, `.history_name_invalid` or
+/// `.non_finite_history`; `execution_resource_limit` with
+/// `temporal_counterfactual.too_many_units` (the work or memory the units need exceeds the
+/// context's limits); or [`TemporalCounterfactualError::Cancelled`].
 pub fn evaluate_temporal_counterfactual(
     spec: &TemporalCounterfactualSpec,
     ctx: &ExecutionContext,
@@ -807,6 +884,7 @@ pub fn evaluate_temporal_counterfactual(
     poll(ctx)?;
     validate_graph(&spec.graph)?;
     let mechs = compile_fit(&spec.graph, &spec.fit)?;
+    let _lease = admit_spec(spec, ctx)?;
     let mut factual: Vec<&FactualUnitHistory> = spec.factual.iter().collect();
     factual.sort_by(|a, b| a.unit.cmp(&b.unit));
     check_inputs(spec, &factual)?;

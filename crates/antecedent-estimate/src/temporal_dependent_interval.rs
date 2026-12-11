@@ -931,7 +931,7 @@ fn charge_interval_work(
     let work = (config.replicates as u128).saturating_add(1).saturating_mul(per_pass);
     if work > u128::from(ctx.fit_work_limit()) {
         return Err(EstimationError::refused_detail(
-            reason_code!("route_not_supported"),
+            reason_code!("execution_resource_limit"),
             detail,
             format!(
                 "{} replicates over {} units need {work} logical operations, above the \
@@ -1055,7 +1055,7 @@ fn studentize_replicates(
 /// `too_few_clusters` / `temporal_interval.too_few_units` below the minimum unit
 /// count; `route_not_supported` with `temporal_interval.unsupported_history` when the original panel (or
 /// too large a fraction of replicates) leaves a needed history unsupported;
-/// `route_not_supported` with `temporal_interval.studentized_bounds_exceeded` when the replicates
+/// `execution_resource_limit` with `temporal_interval.studentized_bounds_exceeded` when the replicates
 /// times the panel's histories exceed the execution's fit work limit;
 /// `transport_budget_cancel` on cancellation.
 pub fn dependent_unit_interval<E: TemporalEstimator + ?Sized>(
@@ -1159,12 +1159,7 @@ pub fn checked_paired_effect_interval<E: TemporalEstimator + ?Sized>(
             ),
         ));
     }
-    charge_interval_work(
-        panel,
-        config,
-        ctx,
-        antecedent_identify::sid::temporal_sequence::TEMPORAL_BOUNDS_EXCEEDED,
-    )?;
+    charge_interval_work(panel, config, ctx, TEMPORAL_INTERVAL_STUDENTIZED_BOUNDS_EXCEEDED)?;
     crate::transport::refuse_cancelled(ctx, "temporal dependent interval")?;
     let all = panel.units.iter().collect::<Vec<_>>();
     let point = estimator
