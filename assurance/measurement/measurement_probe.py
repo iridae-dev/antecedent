@@ -194,6 +194,11 @@ def quick_k(record: dict) -> int | None:
 # --------------------------------------------------------------------------
 
 
+# A run that scored fewer replicates than the prefix it was to reproduce compared nothing at
+# that prefix: the record is unprobed, never a mismatch.
+SHORT_RUN = "the probe produced fewer than"
+
+
 def compare(record: dict, observed: dict[int, dict[str, str]], k: int) -> list[str]:
     """What differs between the record's stored digests and a probe at `k`
     replicates (`observed`: grid point -> prefix digests); empty means a match.
@@ -218,8 +223,18 @@ def compare(record: dict, observed: dict[int, dict[str, str]], k: int) -> list[s
             )
             continue
         if str(k) not in seen:
+            # A short run still locates a difference in the prefixes it did reach.
+            differing = [
+                prefix
+                for prefix in sorted(
+                    int(p) for p in stored if str(p).isdigit() and int(p) < k
+                )
+                if str(prefix) in seen and seen[str(prefix)] != stored[str(prefix)]
+            ]
             problems.append(
-                f"grid point {point}: the probe produced fewer than {k} replicates"
+                f"grid point {point}: the first {differing[0]} replicates differ"
+                if differing
+                else f"grid point {point}: {SHORT_RUN} {k} replicates"
             )
             continue
         for prefix in sorted(
@@ -472,6 +487,12 @@ class Task:
     point: int
     k: int
     records: list[dict] = field(default_factory=list)
+    # Replicates to run when a test does not score every replicate (`short_tasks`); else `k`.
+    nsim: int | None = None
+
+    @property
+    def replicates(self) -> int:
+        return self.nsim if self.nsim is not None else self.k
 
     @property
     def stem(self) -> str:
@@ -591,6 +612,34 @@ def worktree_dirty() -> bool:
 
 
 RESULT_SUFFIX = ".probe-result.json"
+# A test that does not score every replicate reaches its prefix only in a longer run.
+SHORT_RUN_FACTOR = 1.5
+
+
+def short_tasks(tasks: list[Task], results: dict[str, dict]) -> list[Task]:
+    """The finished runs that scored fewer replicates than a record's prefix needs, each to be
+    run once more at `SHORT_RUN_FACTOR` times the replicates."""
+    import math
+
+    short = []
+    for task in tasks:
+        result = results.get(task.stem)
+        if result is None or result["status"] != 0 or task.nsim is not None:
+            continue
+        seen = [
+            result["observed"].get((str(rec["id"]), task.point)) for rec in task.records
+        ]
+        if any(digests and str(task.k) not in digests for digests in seen):
+            short.append(
+                Task(
+                    task.group,
+                    task.point,
+                    task.k,
+                    task.records,
+                    math.ceil(task.k * SHORT_RUN_FACTOR),
+                )
+            )
+    return short
 
 
 def task_threads(k: int, cores: int) -> int:
@@ -640,7 +689,7 @@ def kept_results(
             or saved.get("sha") != sha
             or saved.get("decision_context") != context
             or not isinstance(saved.get("k"), int)
-            or saved["k"] < task.k
+            or saved["k"] < task.replicates
             or not isinstance(saved.get("status"), int)
         ):
             continue
@@ -733,7 +782,7 @@ def run_tasks(
             json.dumps(
                 {
                     "status": int(result["status"]),
-                    "k": task.k,
+                    "k": task.replicates,
                     "sha": sha,
                     "decision_context": context,
                     "seconds": seconds,
@@ -754,7 +803,12 @@ def run_tasks(
     execute(
         ROOT,
         [
-            RunTask(task.group.spec, task.point, task_threads(task.k, cores), task.k)
+            RunTask(
+                task.group.spec,
+                task.point,
+                task_threads(task.replicates, cores),
+                task.replicates,
+            )
             for task in pending
         ],
         env=measurement_groups._measurement_env(strip_prefix=True),
@@ -828,9 +882,11 @@ def judge(
         observed: dict[int, dict[str, str]] = {}
         failed = []
         construction_problems = []
+        covering = 0
         for task in tasks:
             if not any(r is probe.record or r.get("id") == rid for r in task.records):
                 continue
+            covering += 1
             result = results.get(task.stem)
             if result is None or result["status"] != 0 or result["measured_at"] != sha:
                 failed.append(task.stem)
@@ -840,6 +896,10 @@ def judge(
             seen = result["observed"].get((rid, task.point))
             if seen is not None:
                 observed[task.point] = seen
+        if not covering:
+            # No run was planned for it, so nothing was compared: never a mismatch.
+            verdicts[rid] = "unprobed: no gate group measures this record"
+            continue
         if failed:
             verdicts[rid] = f"unprobed: the gate failed for {', '.join(sorted(failed))}"
             continue
@@ -848,6 +908,9 @@ def judge(
             verdicts[rid] = "unprobed: the record's test has no computable fingerprint"
             continue
         problems = construction_problems + compare(probe.record, observed, probe.k)
+        if problems and all(SHORT_RUN in problem for problem in problems):
+            verdicts[rid] = "unprobed: " + "; ".join(problems)
+            continue
         rows.append(
             {
                 "record_id": rid,
@@ -887,12 +950,14 @@ def select_records(ids: list[str]) -> list[dict]:
     verdicts = status.classify(records, attestations, fingerprints)
     # A record whose probe already differed at this very fingerprint would differ again:
     # only a re-measurement keeps it, so it is not run a second time.
+    # An attestation row carries the record's identity fingerprint (`judge`).
+    identity = status.identity_fingerprints(records, status.tree_fingerprinter())
     differed = {
         str(row.get("record_id"))
         for row in attestations
         if row.get("result") == "mismatch"
         and row.get("fingerprint")
-        and row.get("fingerprint") == fingerprints.get(str(row.get("record_id")))
+        and row.get("fingerprint") == identity.get(str(row.get("record_id")))
     }
     owed = [r for r in records if verdicts[str(r["id"])].status != status.CURRENT]
     skipped = [r for r in owed if str(r["id"]) in differed]
@@ -990,6 +1055,16 @@ def main(argv: list[str] | None = None) -> int:
         resume=not args.fresh,
         run=not args.collect,
     )
+    if not args.collect and (again := short_tasks(tasks, results)):
+        print(
+            f"== {len(again)} run(s) scored fewer replicates than their prefix; "
+            "running them longer =="
+        )
+        results.update(
+            run_tasks(
+                again, len(groups), args.jobs, decision_json, specs, clear=False
+            )
+        )
     if args.collect:
         # Only the records every one of whose runs finished are judged; the rest stay flagged.
         unfinished = {
