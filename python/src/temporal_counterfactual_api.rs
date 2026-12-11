@@ -51,13 +51,17 @@ fn failure(error: &TemporalCounterfactualArtifactError) -> PyErr {
 /// An artifact the execution context's byte ceiling or memory limit does not admit:
 /// `execution_resource_limit` with `temporal_counterfactual.execution_budget_exceeded`.
 fn artifact_limit(what: &str) -> PyErr {
-    with_reason_code(
-        crate::CausalResourceError::new_err(format!(
-            "{}: the artifact exceeds {what}; next attempt: raise the memory limit of the \
-             execution",
-            antecedent::reason::reason_details::temporal_counterfactual::EXECUTION_BUDGET_EXCEEDED
-        )),
-        antecedent::reason::reason_code!("execution_resource_limit"),
+    let detail =
+        antecedent::reason::reason_details::temporal_counterfactual::EXECUTION_BUDGET_EXCEEDED;
+    crate::with_detail(
+        with_reason_code(
+            crate::CausalResourceError::new_err(format!(
+                "{detail}: the artifact exceeds {what}; next attempt: raise the memory limit of \
+                 the execution"
+            )),
+            antecedent::reason::reason_code!("execution_resource_limit"),
+        ),
+        Some(detail),
     )
 }
 

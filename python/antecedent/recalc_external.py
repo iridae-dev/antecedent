@@ -35,6 +35,7 @@ from .recalc import (
     RecalcRefusal,
     SessionStanding,
     _execution,
+    _branch,
     _native_controls,
     _seed,
     session_standing,
@@ -156,7 +157,7 @@ class ExternalCallbackRequest:
                 "descriptor": self.descriptor._wire(),
                 "model_parameters": sorted(self.model_parameters.items()),
                 "seed": _seed(self.seed),
-                "branch": self.branch,
+                "branch": _branch(self.branch),
                 "idempotency_key": self.idempotency_key,
             }
         )

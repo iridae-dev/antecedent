@@ -244,6 +244,7 @@ def test_the_query_contract_has_no_fixed_horizon_count():
     # The execution memory budget bounds materialization, so the native spec reports
     # usize::MAX and long horizon lists construct.
     spec = temporal_response_spec
-    assert spec.max_horizons == spec.max_cells == 2**64 - 1
+    with pytest.deprecated_call():
+        assert spec.max_horizons == spec.max_cells == 2**64 - 1
     long = ResponseCurve(*_T, **_GRID, horizons=list(range(1, 1025)))
     assert len(long.horizons) == 1024

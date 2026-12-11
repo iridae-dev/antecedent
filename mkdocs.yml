@@ -165,6 +165,7 @@ nav:
     - Scientific interfaces: guides/build/scientific-interfaces.md
     - Interface contracts: interface-contracts.md
     - Provider callbacks: provider-callbacks.md
+    - Provider-supplied laws: provider-laws.md
     - External cyclic mechanisms: external-cyclic-mechanisms.md
     - Interoperability: guides/build/interoperability.md
     - Coming from DoWhy: interop_dowhy.md

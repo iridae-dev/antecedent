@@ -7,6 +7,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from . import _native
+from . import _reason_details as reason_details
 from .errors import CausalResourceError, CausalTypeError, CausalValueError
 from .recalc import _column
 
@@ -36,18 +37,23 @@ def _admit(values: int, memory_limit_bytes: int | None) -> None:
     the token travels to the run, which refuses with its family's ``recalc.cancelled`` result.
     """
     planned = values * BYTES_PER_VALUE
+    detail = reason_details.recalc.MEMORY_BUDGET_EXCEEDED
     if planned > MAX_PLANNED_BYTES:
-        raise CausalValueError(
-            f"recalc.limits_exceeded: planned input of {values} values overflows the checked "
-            f"byte count of {MAX_PLANNED_BYTES}",
-            reason_code="invalid_argument",
+        # The arguments are well formed; the plan is too large to account for.
+        error = CausalResourceError(
+            f"{detail}: planned input of {values} values overflows the checked byte count of "
+            f"{MAX_PLANNED_BYTES}"
         )
+        error.reason_code = "execution_resource_limit"
+        error.detail = detail
+        raise error
     if memory_limit_bytes is not None and planned > memory_limit_bytes:
         error = CausalResourceError(
-            f"recalc.memory_budget_exceeded: planned input copy of {planned} bytes "
+            f"{detail}: planned input copy of {planned} bytes "
             f"exceeds memory limit of {memory_limit_bytes} bytes"
         )
         error.reason_code = "execution_resource_limit"
+        error.detail = detail
         raise error
 
 

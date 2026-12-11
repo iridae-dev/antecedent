@@ -111,6 +111,16 @@ def _index(name: str, value: object, *, limit: int = _U32) -> int:
     return value
 
 
+def _consume_caps(max_summary_rows: int | None, max_units: int | None) -> dict[str, int]:
+    """The caps a caller stated, validated; a cap left out is the execution's to bound."""
+    caps: dict[str, int] = {}
+    if max_summary_rows is not None:
+        caps["max_summary_rows"] = _index("max_summary_rows", max_summary_rows, limit=_U64)
+    if max_units is not None:
+        caps["max_units"] = _index("max_units", max_units, limit=_U64)
+    return caps
+
+
 def _sequence(sequence: Sequence[int]) -> tuple[int, int]:
     steps = tuple(sequence)
     if len(steps) != HORIZON:
@@ -665,9 +675,18 @@ class TemporalIntervalCandidate(ScientificResult):
         identity=("expected_identity",),
     )
     def load(
-        cls, artifact: bytes, *, expected_identity: str, retained_identity: str | None = None
+        cls,
+        artifact: bytes,
+        *,
+        expected_identity: str,
+        execution: Execution | None = None,
+        retained_identity: str | None = None,
     ) -> TemporalIntervalCandidate:
-        """Recompute every original replicate in a fresh internal consumer."""
+        """Recompute every original replicate in a fresh internal consumer.
+
+        The replay runs under ``execution``: its memory limit and work limits refuse an
+        artifact they do not admit with ``execution_resource_limit``.
+        """
         _retained.admit(
             artifact,
             retained_identity,
@@ -690,7 +709,9 @@ class TemporalIntervalCandidate(ScientificResult):
             )
         if not isinstance(artifact, bytes) or not isinstance(expected_identity, str):
             raise CausalTypeError("artifact must be bytes and expected_identity must be str")
-        native, refusal = consumer(artifact, expected_identity)
+        native, refusal = call_native(
+            execution, consumer, artifact, expected_identity, cancel=None, memory=None
+        )
         raise_refusal(refusal, TemporalExtensionRefusal)
         return cls._from_native(native)
 
@@ -849,11 +870,16 @@ class ConsumedInitialState(ScientificResult):
 def consume_temporal_initial_state_artifact(
     artifact: bytes,
     *,
-    max_summary_rows: int = 1_000_000,
-    max_units: int = 100_000,
+    max_summary_rows: int | None = None,
+    max_units: int | None = None,
+    execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> ConsumedInitialState:
     """Independently replay an exported initial-state artifact.
+
+    ``max_summary_rows`` and ``max_units`` optionally cap the panel summary the artifact may
+    carry; a cap left out is governed by ``execution``, whose memory limit refuses a larger
+    artifact with ``execution_resource_limit``.
 
     The target law is rebuilt (a source-labelled law refuses as
     ``initial_state.target_law_missing``) and the marginalized and fixed values are
@@ -870,10 +896,13 @@ def consume_temporal_initial_state_artifact(
     artifact = container_bytes(artifact)
     if not isinstance(artifact, bytes):
         raise CausalTypeError("artifact must be bytes")
-    payload, refusal = _consume_initial_state(
+    payload, refusal = call_native(
+        execution,
+        _consume_initial_state,
         artifact,
-        max_summary_rows=_index("max_summary_rows", max_summary_rows, limit=_U64),
-        max_units=_index("max_units", max_units, limit=_U64),
+        cancel=None,
+        memory=None,
+        **_consume_caps(max_summary_rows, max_units),
     )
     data = _consumed(payload, refusal)
     marginalized, fixed, replayed = data["marginalized"], data["fixed"], data["replayed_fixed"]
@@ -920,11 +949,15 @@ class ConsumedRefresh(ScientificResult):
 def consume_temporal_refresh_artifact(
     artifact: bytes,
     *,
-    max_summary_rows: int = 1_000_000,
-    max_units: int = 100_000,
+    max_summary_rows: int | None = None,
+    max_units: int | None = None,
+    execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> ConsumedRefresh:
     """Independently re-decide and replay an exported refresh artifact.
+
+    ``max_summary_rows`` and ``max_units`` optionally cap the panel summaries the artifact may
+    carry; a cap left out is governed by ``execution``.
 
     Both windows are checked against their own panel summaries, the refresh is
     re-decided from the identities and both points are re-evaluated; a changed period,
@@ -941,10 +974,13 @@ def consume_temporal_refresh_artifact(
     artifact = container_bytes(artifact)
     if not isinstance(artifact, bytes):
         raise CausalTypeError("artifact must be bytes")
-    payload, refusal = _consume_refresh(
+    payload, refusal = call_native(
+        execution,
+        _consume_refresh,
         artifact,
-        max_summary_rows=_index("max_summary_rows", max_summary_rows, limit=_U64),
-        max_units=_index("max_units", max_units, limit=_U64),
+        cancel=None,
+        memory=None,
+        **_consume_caps(max_summary_rows, max_units),
     )
     data = _consumed(payload, refusal)
     receipt = data["receipt"]

@@ -287,18 +287,19 @@ pub(crate) fn with_reason_code(err: PyErr, code: &str) -> PyErr {
 
 /// The `execution_resource_limit` code and registered detail a message carries wherever its
 /// route's wrappers placed them (`reason=execution_resource_limit: <detail>: ...`), or `None`.
-fn embedded_resource_refusal(message: &str) -> Option<(&'static str, &'static str)> {
+/// The detail is `None` when the text names none that is registered; the code is kept.
+fn embedded_resource_refusal(message: &str) -> Option<(&'static str, Option<&'static str>)> {
     use antecedent::reason::reason_code::{PREFIX, split_prefix};
     let code = antecedent::reason::reason_code!("execution_resource_limit");
     let (found, tail) = split_prefix(&message[message.find(PREFIX)?..])?;
     if found != code {
         return None;
     }
-    let token = tail.split(':').next()?.trim();
+    let token = tail.split(':').next().map_or("", str::trim);
     let detail = antecedent::reason::reason_details::REASON_DETAILS
         .iter()
         .copied()
-        .find(|known| *known == token)?;
+        .find(|known| *known == token);
     Some((code, detail))
 }
 
@@ -309,7 +310,7 @@ pub(crate) fn resource_py_err(message: String) -> PyErr {
     let coded = embedded_resource_refusal(&message);
     let err = CausalResourceError::new_err(message);
     match coded {
-        Some((code, detail)) => with_detail(with_reason_code(err, code), Some(detail)),
+        Some((code, detail)) => with_detail(with_reason_code(err, code), detail),
         None => err,
     }
 }
@@ -772,7 +773,7 @@ pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
         RustCausalError::NotIdentified { status, search_capped, message } => {
             not_identified_py_err(status.as_str(), search_capped, message)
         }
-        RustCausalError::Resource { message } => CausalResourceError::new_err(message),
+        RustCausalError::Resource { message } => resource_py_err(message),
         RustCausalError::ReviewRequired {
             kind,
             algorithm,

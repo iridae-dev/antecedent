@@ -11,8 +11,12 @@ from __future__ import annotations
 
 import pytest
 from antecedent import _reason_details as reason_details
-from antecedent.errors import CausalSerializationError, CausalUnsupportedError
-from antecedent.execution import Execution
+from antecedent.errors import (
+    CausalResourceError,
+    CausalSerializationError,
+    CausalUnsupportedError,
+)
+from antecedent.execution import Execution, ResourceLimits
 from antecedent.outcomes import require_success
 from antecedent.transport._temporal_extensions import _temporal_dependent_interval_candidate
 from antecedent.transport.advanced import (
@@ -189,6 +193,26 @@ def test_initial_state_export_consumes_independently():
     assert consumed.premises["time_order"][0] == "s0"
     assert consumed.premises["graph_id"] == "two_slice_graph_v1"
     assert [c.state for c in consumed.contributions] == [0, 1]
+
+
+def test_initial_state_consumer_is_bounded_by_the_execution_and_by_caps_a_caller_states():
+    blob = bytes(held().export())
+    # No count is capped by default; stating a cap above the artifact's counts changes nothing.
+    assert consume_temporal_initial_state_artifact(blob).value == pytest.approx(0.421, abs=1e-12)
+    capped = consume_temporal_initial_state_artifact(
+        blob, max_summary_rows=10**9, max_units=10**9
+    )
+    assert capped.value == pytest.approx(0.421, abs=1e-12)
+    # A cap below the artifact's summary refuses it.
+    with pytest.raises(CausalSerializationError, match="limits_exceeded"):
+        consume_temporal_initial_state_artifact(blob, max_summary_rows=1)
+
+    # The execution's memory limit refuses bytes it cannot admit, as a resource refusal.
+    tight = Execution(limits=ResourceLimits(memory_bytes=len(blob) // 2))
+    error = refusal_of(lambda: consume_temporal_initial_state_artifact(blob, execution=tight))
+    assert isinstance(error, CausalResourceError)
+    assert error.reason_code == "execution_resource_limit"
+    assert error.detail == reason_details.initial_state.EXECUTION_BUDGET_EXCEEDED
 
 
 def test_initial_state_consumer_refuses_tampered_or_foreign_bytes():

@@ -14,6 +14,7 @@ from antecedent.errors import (
     CausalCancelledError,
     CausalError,
     CausalResourceError,
+    CausalValueError,
 )
 from antecedent.inference import MeasuredInference
 from antecedent.transport import advanced as tr
@@ -105,6 +106,29 @@ def _annotated_not_calibrated(result):
     for scalar in result.scalars:
         assert scalar.interval[0] <= scalar.point <= scalar.interval[1]
         assert scalar.calibration != "calibrated"
+
+
+def test_normal_nested_fit_has_no_fixed_sweep_ceiling():
+    # A sweep bound above the former 200000 is admitted: the ascent stops at convergence, so the
+    # bound costs nothing, and only the execution's fit work limit can refuse it.
+    funded = Execution(fit_work_limit=10**15)
+    _annotated_not_calibrated(produce(False, max_iterations=250_000, execution=funded))
+    with pytest.raises(CausalValueError):
+        produce(False, max_iterations=0, execution=funded)
+
+
+@pytest.mark.parametrize("bayesian", [False, True])
+def test_normal_nested_budget_refusals_are_resource_errors_with_their_registered_detail(bayesian):
+    limits = {"hmc_work_limit": 1} if bayesian else {"fit_work_limit": 1}
+    detail = (
+        reason_details.nested_markov.BAYESIAN_RESOURCE_LIMIT
+        if bayesian
+        else reason_details.nested_markov.FIT_RESOURCE_LIMIT
+    )
+    with pytest.raises(CausalResourceError) as caught:
+        produce(bayesian, execution=Execution(seed=817, **limits))
+    assert caught.value.reason_code == "execution_resource_limit"
+    assert caught.value.detail == detail
 
 
 @pytest.mark.parametrize("bayesian", [False, True])

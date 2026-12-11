@@ -486,9 +486,11 @@ def _nested_fisher_entry(
             reason_code="invalid_argument",
         )
     arguments = _nested_arguments(graph, regimes, max_iterations, tolerance)
-    if not 1 <= max_iterations <= 200_000:
+    # The only bounds are the native count's own range: zero sweeps cannot fit, and a count
+    # beyond 64 bits cannot be represented. How many sweeps a run may take is the execution's.
+    if not 1 <= max_iterations <= 2**64 - 1:
         raise CausalValueError(
-            "nested_markov.fisher_invalid_options: max_iterations must lie in 1..=200000",
+            "nested_markov.fisher_invalid_options: max_iterations must be a positive 64-bit count",
             reason_code="invalid_argument",
         )
     from .. import _native

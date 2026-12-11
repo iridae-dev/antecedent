@@ -784,6 +784,26 @@ def test_raw_and_convenience_cyclic_entries_honor_execution_controls() -> None:
         require_success(prepared.posterior(**options, execution=Execution(cancel=token)))
 
 
+def test_cyclic_sampler_has_no_fixed_ceiling_and_refuses_over_budget_work_with_its_detail() -> None:
+    from antecedent import _reason_details as reason_details
+
+    system = EquilibriumModel((Equation("x", 0.0, (0.0,), "identity"),), (1.0,))
+    prepared = system.prepare(
+        [[]],
+        [[0.0]],
+        parameters=[{"kind": "intercept", "equation": 0}],
+        # More rows than the former evidence ceiling: the data is bounded by the execution only.
+        rows=[{"values": [(-1) ** i * 0.5], "clamps": []} for i in range(300)],
+    )
+    options = {"prior_sd": 1.0, "chains": 2, "warmup": 8, "draws": 8, "proposal_scale": 0.1}
+    posterior = require_success(prepared.posterior(**options, execution=Execution(seed=82)))
+    assert len(posterior["samples"]) == 16
+    with pytest.raises(CausalResourceError) as caught:
+        require_success(prepared.posterior(**options, execution=Execution(hmc_work_limit=1)))
+    assert caught.value.reason_code == "execution_resource_limit"
+    assert caught.value.detail == reason_details.cyclic_family.SAMPLER_RESOURCE_LIMIT
+
+
 def test_multiple_equilibrium_joint_selection_law_abduction_and_artifact(tmp_path: Path) -> None:
     from antecedent.cyclic import (
         PolynomialCausalCandidate,

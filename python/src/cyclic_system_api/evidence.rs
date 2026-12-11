@@ -73,10 +73,8 @@ impl PyCyclicEvidence {
         if dependence.is_some_and(|value| !matches!(value, "aligned" | "independent")) {
             return Err(crate::value_err("dependence must be aligned or independent"));
         }
+        // How many products are composed is bounded by the execution's memory limit, below.
         let others = others.unwrap_or_default();
-        if others.len() > 256 {
-            return Err(crate::value_err("at most 256 additional evidence products"));
-        }
         let references = others.iter().map(|item| &item.inner).collect::<Vec<_>>();
         let samples = std::iter::once(&self.inner)
             .chain(references.iter().copied())

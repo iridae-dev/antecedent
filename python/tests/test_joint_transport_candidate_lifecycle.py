@@ -153,6 +153,34 @@ def test_candidate_frozen_four_plus_four_coordinates_match_the_full_joint_oracle
 
 
 @internal_only
+def test_joint_posterior_size_is_bounded_by_the_execution_fit_work_limit():
+    from antecedent import _reason_details as reason_details
+    from antecedent.errors import CausalResourceError
+    from antecedent.execution import Execution
+    from antecedent.transport._joint_posterior import _measured
+
+    options = fixture()
+    kwargs = dict(
+        treatment="a",
+        outcome="y",
+        varying="intercept",
+        sharing="independent_varying_blocks",
+        dependence="independent_samples",
+        basis_degree=1,
+        max_unsupported_mass=0.0,
+        conflict_z_threshold=3.0,
+        learned=False,
+    )
+    with pytest.raises(CausalResourceError) as caught:
+        _measured(execution=Execution(seed=77, fit_work_limit=1), **(kwargs | options))
+    assert caught.value.reason_code == "execution_resource_limit"
+    assert caught.value.detail in {
+        reason_details.bayesian_transport.TOO_MANY_PARAMETERS,
+        reason_details.bayesian_transport.TOO_MANY_DRAWS,
+    }
+
+
+@internal_only
 @pytest.mark.parametrize("learned", [False, True])
 @pytest.mark.parametrize("varying", ["intercept", "intercept_and_covariates"])
 @pytest.mark.parametrize("sharing", ["independent_varying_blocks", "shared_varying_block"])

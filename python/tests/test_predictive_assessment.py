@@ -940,6 +940,33 @@ def artifact_assessment(seed: int = 21, shift: float = 0.0) -> pa.PredictiveAsse
     )
 
 
+def test_assess_and_consume_are_bounded_by_the_execution_memory_limit_not_a_case_ceiling() -> None:
+    tight = ant.Execution(limits=ant.ResourceLimits(memory_bytes=1))
+    n = 30
+    with pytest.raises((CausalResourceError, PredictiveAssessmentRefusal)) as caught:
+        pa.assess(
+            observed(normals(n, 3)),
+            [predictor("a", [pa.Gaussian(0.0, 1.0)] * n)],
+            simulation(),
+            scores=("crps",),
+            dependence=pa.Dependence.iid(),
+            execution=tight,
+        )
+    assert caught.value.reason_code == "execution_resource_limit"
+    assert caught.value.detail == reason_details.predictive_assessment.RESOURCE_LIMIT_EXCEEDED
+
+    result = artifact_assessment()
+    artifact = bytes(result.export("assessment-test"))
+    # No case count is capped by default; a caller's own cap below the artifact refuses it.
+    assert pa.consume_predictive_assessment_artifact(artifact, result.identity).report == (
+        result.report
+    )
+    with pytest.raises((CausalResourceError, PredictiveAssessmentRefusal)) as caught:
+        pa.consume_predictive_assessment_artifact(artifact, result.identity, execution=tight)
+    assert caught.value.reason_code == "execution_resource_limit"
+    assert caught.value.detail == reason_details.predictive_assessment.RESOURCE_LIMIT_EXCEEDED
+
+
 def test_a_consumer_rescores_every_case_and_reproduces_the_report() -> None:
     result = artifact_assessment()
     artifact = bytes(result.export("assessment-test"))

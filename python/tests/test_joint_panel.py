@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from antecedent import Execution, ResourceLimits, joint_panel
+from antecedent import _reason_details as reason_details
 from antecedent.errors import CausalResourceError, CausalSerializationError, CausalValueError
 from antecedent.intervention_programs import clip, minimum, var
 from antecedent.outcomes import require_success

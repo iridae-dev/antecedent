@@ -255,12 +255,14 @@ def consume_joint_transport_posterior(
     expected_identity: Mapping[str, str],
     retained_identity: str | None = None,
     limits: Mapping[str, int] | None = None,
+    execution: Execution | None = None,
 ) -> JointTransportPosterior:
     """Fresh native re-fit under retained independent model/data identity expectations.
 
     ``limits`` optionally caps ``max_sources``, ``max_source_rows``, ``max_target_rows``,
     ``max_features``, ``max_draws``, ``max_draw_cells`` and ``max_datum_ids``; a limit left
-    out is governed by the execution context.
+    out is governed by ``execution``, whose memory limit and work limits refuse a larger
+    artifact with ``execution_resource_limit``.
     """
     _retained.admit(
         data,
@@ -278,10 +280,14 @@ def consume_joint_transport_posterior(
         )
     if kind not in ("gaussian", "learned_gaussian"):
         raise CausalValueError("kind must be gaussian or learned_gaussian")
-    text = consumer(
+    text = call_native(
+        execution,
+        consumer,
         data,
         json.dumps(dict(expected_identity), allow_nan=False),
         kind == "learned_gaussian",
+        cancel=None,
+        memory=None,
         **dict(limits or {}),
     )
     return JointTransportPosterior._from_native(kind, text, bytes(data))

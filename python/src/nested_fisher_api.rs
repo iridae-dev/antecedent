@@ -34,6 +34,14 @@ fn error(e: IoError) -> PyErr {
         IoError::Refused { code, message } if code == reason_code!("invalid_argument") => {
             crate::value_err_code(code, message)
         }
+        // A budget refusal leads its text with its registered detail; the resource error
+        // carries that detail and the code.
+        IoError::Refused { code, message } if code == reason_code!("execution_resource_limit") => {
+            crate::resource_py_err(format!(
+                "{}{code}: {message}",
+                antecedent::reason::reason_code::PREFIX
+            ))
+        }
         IoError::Refused { code, message } => crate::refusal(code, message),
         other => crate::value_err(other.to_string()),
     }

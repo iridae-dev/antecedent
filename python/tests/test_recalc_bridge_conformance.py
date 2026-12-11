@@ -92,9 +92,10 @@ def test_a_size_that_overflows_the_checked_byte_arithmetic_is_refused():
     )
     session = RecalcSession()
     for call in (session.plan, session.execute):
-        with pytest.raises(CausalValueError, match=r"recalc\.limits_exceeded.*overflows") as error:
+        with pytest.raises(CausalResourceError, match=r"memory_budget_exceeded.*overflows") as error:
             call(request)
-        assert error.value.reason_code == "invalid_argument"
+        assert error.value.reason_code == "execution_resource_limit"
+        assert error.value.detail == reason_details.recalc.MEMORY_BUDGET_EXCEEDED
     assert not session.is_live
 
 

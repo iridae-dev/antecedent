@@ -285,46 +285,69 @@ fn temporal_initial_state_prepare(
 
 /// Independently replay a framed initial-state artifact.
 #[pyfunction]
-#[pyo3(signature = (artifact, *, max_summary_rows=1_000_000, max_units=100_000))]
+#[pyo3(signature = (artifact, *, max_summary_rows=None, max_units=None))]
 fn consume_temporal_initial_state_artifact(
     artifact: &[u8],
-    max_summary_rows: usize,
-    max_units: usize,
+    max_summary_rows: Option<crate::bridge::Limit<usize>>,
+    max_units: Option<crate::bridge::Limit<usize>>,
 ) -> Outcome<String> {
     let raw = unframe(INITIAL_STATE_PREFIX, artifact, "temporal initial-state")?;
-    let limits = TemporalInitialStateConsumeLimits { max_summary_rows, max_units };
-    consume(antecedent::consume_temporal_initial_state_artifact(raw, &limits).map(
-        |(wire, replay)| {
-            serde_json::json!({
-                "marginalized": to_value(&wire.marginalized),
-                "fixed": to_value(&wire.fixed),
-                "replayed_value": replay.value,
-                "replayed_fixed": replay.fixed.map(|(state, value)| serde_json::json!({
-                    "state": state,
-                    "value": value,
-                })),
-                "law": to_value(&wire.law),
-                "panel_snapshot_id": wire.panel.snapshot_id,
-                "premises": to_value(&wire.premises),
-                "sequence": wire.sequence,
-                "inference_claim": wire.marginalized.inference_claim,
-            })
-            .to_string()
-        },
-    ))
+    let limits = consume_limits(max_summary_rows, max_units);
+    // The caller's execution policy bounds the artifact's bytes; a count left unset is bounded
+    // by it alone.
+    let ctx = crate::transport_common::execution_context(0, None, None);
+    let result = antecedent::execution::run_admitted(&ctx, || {
+        antecedent::consume_temporal_initial_state_artifact(raw, &limits)
+    });
+    consume(result.map(|(wire, replay)| {
+        serde_json::json!({
+            "marginalized": to_value(&wire.marginalized),
+            "fixed": to_value(&wire.fixed),
+            "replayed_value": replay.value,
+            "replayed_fixed": replay.fixed.map(|(state, value)| serde_json::json!({
+                "state": state,
+                "value": value,
+            })),
+            "law": to_value(&wire.law),
+            "panel_snapshot_id": wire.panel.snapshot_id,
+            "premises": to_value(&wire.premises),
+            "sequence": wire.sequence,
+            "inference_claim": wire.marginalized.inference_claim,
+        })
+        .to_string()
+    }))
+}
+
+/// The counts a caller bounds; one left unset is bounded only by the execution policy.
+fn consume_limits(
+    max_summary_rows: Option<crate::bridge::Limit<usize>>,
+    max_units: Option<crate::bridge::Limit<usize>>,
+) -> TemporalInitialStateConsumeLimits {
+    let mut limits = TemporalInitialStateConsumeLimits::default();
+    if let Some(rows) = max_summary_rows {
+        limits.max_summary_rows = rows.get();
+    }
+    if let Some(units) = max_units {
+        limits.max_units = units.get();
+    }
+    limits
 }
 
 /// Independently re-decide and replay a framed refresh artifact.
 #[pyfunction]
-#[pyo3(signature = (artifact, *, max_summary_rows=1_000_000, max_units=100_000))]
+#[pyo3(signature = (artifact, *, max_summary_rows=None, max_units=None))]
 fn consume_temporal_refresh_artifact(
     artifact: &[u8],
-    max_summary_rows: usize,
-    max_units: usize,
+    max_summary_rows: Option<crate::bridge::Limit<usize>>,
+    max_units: Option<crate::bridge::Limit<usize>>,
 ) -> Outcome<String> {
     let raw = unframe(REFRESH_PREFIX, artifact, "temporal refresh")?;
-    let limits = TemporalInitialStateConsumeLimits { max_summary_rows, max_units };
-    consume(antecedent::consume_temporal_refresh_artifact(raw, &limits).map(|(wire, replay)| {
+    let limits = consume_limits(max_summary_rows, max_units);
+    let ctx = crate::transport_common::execution_context(0, None, None);
+    let result = antecedent::execution::run_admitted(&ctx, || {
+        antecedent::consume_temporal_refresh_artifact(raw, &limits)
+    });
+    consume(result.map(|(wire, replay)| {
         serde_json::json!({
             "decision": wire.decision,
             "invalidation": wire.invalidation,

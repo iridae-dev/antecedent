@@ -69,7 +69,7 @@ from ._scientific import ScientificResult
 from ._validate import count as _count
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
-from .execution import Execution, resolve_execution
+from .execution import Execution, native_controls, resolve_execution
 
 __all__ = [
     "Bernoulli",
@@ -1239,11 +1239,13 @@ def assess(
         else {"level": float(score_interval[0]), "method": str(score_interval[1])},
     }
     handle = _unwrap(
-        _native.predictive_assessment_assess(
+        execution._call(
+            _native.predictive_assessment_assess,
             _dumps(spec),
             seed=_count(
                 execution.seed, "seed", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"
             ),
+            **native_controls(execution, cancel="cancel", memory="memory_limit_bytes"),
         )
     )
     return PredictiveAssessment(handle)
@@ -1258,12 +1260,15 @@ def consume_predictive_assessment_artifact(
     expected_identity: Identity | Mapping[str, Any] | str | None = None,
     *,
     max_cases: int | None = None,
+    execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> PredictiveAssessment:
     """Independently consume an artifact by re-scoring every case.
 
     ``expected_identity`` is an identity the consumer retained independently of the bytes; with it
-    a consistently resealed artifact of other laws or observations is refused.
+    a consistently resealed artifact of other laws or observations is refused. Without
+    ``max_cases`` the number of cases is bounded only by ``execution``: its memory limit and
+    work limits refuse a larger artifact with ``execution_resource_limit``.
 
     Raises:
         PredictiveAssessmentRefusal: ``predictive_assessment.wrong_contract`` for another
@@ -1289,7 +1294,16 @@ def consume_predictive_assessment_artifact(
         expected = expected_identity
     else:
         expected = _dumps(dict(expected_identity))
-    handle = _unwrap(_native.predictive_assessment_consume(bytes(artifact), expected, max_cases))
+    execution = resolve_execution(execution)
+    handle = _unwrap(
+        execution._call(
+            _native.predictive_assessment_consume,
+            bytes(artifact),
+            expected,
+            max_cases,
+            **native_controls(execution, cancel="cancel", memory="memory_limit_bytes"),
+        )
+    )
     return PredictiveAssessment(handle)
 
 

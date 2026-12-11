@@ -12,8 +12,8 @@ use std::sync::Arc;
 
 use antecedent::analysis::interface_contract::SupportDomain;
 use antecedent::contract::{
-    ExternalCapability, ExternalRefusal, LawProviderContract, ProviderObjectIdentity,
-    ProviderTrust, capability_from_name,
+    ExternalCapability, ExternalRefusal, ExternalTrustState, LawProviderContract,
+    ObservationOrigin, ProviderObjectIdentity, ProviderTrust, capability_from_name,
 };
 use antecedent::io::quantity_wire::DistributionMeaningWire;
 use antecedent::{
@@ -315,10 +315,66 @@ impl PyVerifiedProviderLaw {
         )
     }
 
-    /// The trust the law holds, in its canonical spelling.
+    /// The trust the receipt grants this declaration, in its canonical spelling.
     #[getter]
     fn trust(&self) -> &'static str {
-        ProviderTrust::ExactRequestVerified.as_wire()
+        if self.inner.trust().verifies_conditional_law(self.inner.declaration()) {
+            ProviderTrust::ExactRequestVerified.as_wire()
+        } else {
+            ProviderTrust::Unverified.as_wire()
+        }
+    }
+
+    /// Who produced the observations the receipt records: `library_run` when the library ran
+    /// the provider, `caller_reported` when the caller reported them, `none` when the receipt
+    /// covers no observation of this declaration.
+    #[getter]
+    fn observation_origin(&self) -> &'static str {
+        let origin = match self.inner.trust() {
+            ExternalTrustState::ExactRequestVerified(receipt) => {
+                receipt.observation_origin_of(self.inner.declaration())
+            }
+            _ => None,
+        };
+        if origin == Some(ObservationOrigin::LibraryRun) {
+            "library_run"
+        } else if origin == Some(ObservationOrigin::CallerReported) {
+            "caller_reported"
+        } else {
+            "none"
+        }
+    }
+
+    /// Run the probes again for a re-presented provider: the declaration must be this law's
+    /// own (a changed declared field is refused), and the provider is verified afresh under the
+    /// plan. Returns the new verified law, or the refusal as JSON.
+    #[pyo3(signature = (declaration_json, provider, plan_json, *, seed=1, memory_bytes=None, cancel=None))]
+    #[allow(clippy::too_many_arguments)]
+    fn reverify(
+        &self,
+        py: Python<'_>,
+        declaration_json: &str,
+        provider: Py<PyAny>,
+        plan_json: &str,
+        seed: u64,
+        memory_bytes: Option<u64>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<PyVerifiedProviderLaw>> {
+        let declaration = parse_declaration(declaration_json)?;
+        let plan = parse_plan(plan_json)?;
+        let executor: Arc<dyn LawExecutor> = Arc::new(PyExecutor {
+            object: provider,
+            declared: declaration.contract.capabilities.clone(),
+        });
+        let law = self.inner.clone();
+        let outcome = crate::detach_catch(py, move || {
+            let ctx = execution_context(seed, memory_bytes, cancel);
+            Ok(law.reverify(&declaration, executor, &plan, &ctx))
+        })?;
+        Ok(match outcome {
+            Ok(inner) => (Some(PyVerifiedProviderLaw { inner }), None),
+            Err(refusal) => (None, Some(refusal_json(&refusal))),
+        })
     }
 }
 

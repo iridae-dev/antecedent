@@ -9,6 +9,7 @@ import sys
 import antecedent as ant
 import pytest
 from antecedent import _native
+from antecedent import _reason_details as reason_details
 from antecedent import nuisance_scores as ns
 from antecedent.errors import (
     CausalCancelledError,
@@ -117,9 +118,13 @@ def test_expected_digest_is_checked_before_refitting_and_corruption_is_operation
     attempt = observe_native_attempts(
         lambda: _native.consume_array_fit_artifact(bytes(artifact), max_numbers=0)
     )
-    with pytest.raises(CausalResourceError):
+    with pytest.raises(CausalResourceError) as caught:
         attempt.unwrap()
+    assert caught.value.reason_code == "execution_resource_limit"
+    assert caught.value.detail == reason_details.array_fit.RESOURCE_LIMIT_EXCEEDED
     assert attempt.report.operations["posterior_fit"].attempted == 0
+    # With no cap stated the load is bounded by the execution alone, and replays.
+    assert _native.consume_array_fit_artifact(bytes(artifact)) is not None
 
 
 def test_native_export_and_replay_obey_resource_cancel_and_original_observer_errors():

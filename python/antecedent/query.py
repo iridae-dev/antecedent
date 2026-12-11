@@ -15,6 +15,7 @@ from math import isfinite
 from typing import Literal
 
 from ._columns import coerce_fields
+from ._deprecation import limit_deprecated
 from ._native import temporal_response_spec as _native_temporal_response_spec
 from ._validate import count as _count
 from .errors import CausalValueError
@@ -127,24 +128,45 @@ class TemporalResponseSpec:
     """Supported temporal-response query policy, supplied by Rust.
 
     Python may duplicate error checking against this object. It must not
-    define the cap, allowed policies, or lag default itself.
+    define the allowed policies or the lag default itself. A query has no fixed horizon or cell
+    count: the execution's work and memory limits bound what is computed.
     """
 
-    max_horizons: int
-    max_cells: int
     allowed_policies: tuple[str, ...]
     default_policy: str
     default_treatment_lag: int
+    _max_horizons: int = field(repr=False)
+    _max_cells: int = field(repr=False)
+
+    @property
+    def max_horizons(self) -> int:
+        """Not a limit: no query is refused for its horizon count (deprecated)."""
+        limit_deprecated(
+            "TemporalResponseSpec.max_horizons",
+            "the horizon count is bounded by the execution context",
+            since="3.2.0",
+        )
+        return self._max_horizons
+
+    @property
+    def max_cells(self) -> int:
+        """Not a limit: no query is refused for its cell count (deprecated)."""
+        limit_deprecated(
+            "TemporalResponseSpec.max_cells",
+            "the cell count is bounded by the execution context",
+            since="3.2.0",
+        )
+        return self._max_cells
 
 
 def _load_temporal_response_spec() -> TemporalResponseSpec:
     raw = _native_temporal_response_spec()
     return TemporalResponseSpec(
-        max_horizons=int(raw["max_horizons"]),
-        max_cells=int(raw["max_cells"]),
         allowed_policies=tuple(str(policy) for policy in raw["allowed_policies"]),
         default_policy=str(raw["default_policy"]),
         default_treatment_lag=int(raw["default_treatment_lag"]),
+        _max_horizons=int(raw["max_horizons"]),
+        _max_cells=int(raw["max_cells"]),
     )
 
 
@@ -152,13 +174,9 @@ temporal_response_spec = _load_temporal_response_spec()
 
 
 def _validate_horizons(horizons: Sequence[int]) -> None:
-    """Nonempty, ≥1, strictly increasing, capped — shared with TemporalResponseSpec."""
+    """Nonempty, at least 1 and strictly increasing; the count is not bounded here."""
     if len(horizons) == 0:
         raise CausalValueError("horizons must be non-empty")
-    if len(horizons) > temporal_response_spec.max_horizons:
-        raise CausalValueError(
-            f"horizons must contain at most {temporal_response_spec.max_horizons} entries"
-        )
     prev_h: int | None = None
     for h in horizons:
         h = _count(h, "horizon", minimum=1, maximum=2**32 - 1, type_error=CausalValueError)

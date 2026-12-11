@@ -478,6 +478,7 @@ SNAPSHOT: dict[str, set[str]] = {
         "program_claims",
         "proposals",
         "provider_callbacks",
+        "provider_law",
         "recalc",
         "recalc_adjusted",
         "recalc_capabilities",

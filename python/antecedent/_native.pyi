@@ -6378,10 +6378,10 @@ def temporal_initial_state_prepare(
     | None,
 ) -> tuple[NativeTemporalInitialState | None, str | None]: ...
 def consume_temporal_initial_state_artifact(
-    artifact: bytes, *, max_summary_rows: int = 1_000_000, max_units: int = 100_000
+    artifact: bytes, *, max_summary_rows: int | None = None, max_units: int | None = None
 ) -> tuple[str | None, str | None]: ...
 def consume_temporal_refresh_artifact(
-    artifact: bytes, *, max_summary_rows: int = 1_000_000, max_units: int = 100_000
+    artifact: bytes, *, max_summary_rows: int | None = None, max_units: int | None = None
 ) -> tuple[str | None, str | None]: ...
 
 _PeriodPrior = tuple[list[float], list[float], float, float]
@@ -10824,6 +10824,18 @@ class VerifiedProviderLaw:
     def provider_identity(self) -> tuple[str, str, str, str, str]: ...
     @property
     def trust(self) -> str: ...
+    @property
+    def observation_origin(self) -> str: ...
+    def reverify(
+        self,
+        declaration_json: str,
+        provider: object,
+        plan_json: str,
+        *,
+        seed: int = 1,
+        memory_bytes: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[VerifiedProviderLaw | None, str | None]: ...
 
 def provider_law_declaration_digest(declaration_json: str) -> tuple[str | None, str | None]: ...
 def provider_law_closed_form_digest(form_json: str) -> tuple[str | None, str | None]: ...
@@ -11325,7 +11337,11 @@ class PredictiveAssessmentHandle:
     def request_score_as_probability(self) -> str: ...
 
 def predictive_assessment_assess(
-    spec_json: str, *, seed: int = 0, cancel: CancellationToken | None = None
+    spec_json: str,
+    *,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
 ) -> tuple[PredictiveAssessmentHandle | None, str | None]: ...
 def predictive_assessment_consume(
     artifact: bytes,
@@ -11333,6 +11349,7 @@ def predictive_assessment_consume(
     max_cases: int | None = None,
     *,
     cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
 ) -> tuple[PredictiveAssessmentHandle | None, str | None]: ...
 def predictive_assessment_score_case(
     kind: str, form: str, law_json: str, outcome_json: str

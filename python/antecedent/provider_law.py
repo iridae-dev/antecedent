@@ -57,7 +57,7 @@ from . import _native
 from . import mechanism_composition as _mc
 from ._refusal import raise_refusal
 from .errors import CausalTypeError, CausalValueError
-from .execution import Execution, native_controls
+from .execution import Execution, native_controls, resolve_execution
 from .external import ExternalRefusal
 
 __all__ = [
@@ -398,7 +398,9 @@ class ProbePlan:
     """How a provider law is probed.
 
     ``points_per_parent`` probe values per parent, ``draws`` seeded draws per sampling probe,
-    ``seed`` of the draws, at most ``corners`` corners of the parent box, ``levels``
+    ``seed`` of the draws (an explicit plan seed wins; with ``seed=None`` the seed of the
+    ``execution`` the law is verified under is used), at most ``corners`` corners of the parent
+    box, ``levels``
     probability levels for the quantile and distribution function, ``standard_errors`` of the
     draws a sampled mean may differ from its declared value, the absolute ``tolerance`` of the
     exact checks, and ``probe_range`` for the unbounded side of a real or non-negative parent
@@ -407,7 +409,7 @@ class ProbePlan:
 
     points_per_parent: int = 5
     draws: int = 4096
-    seed: int = 1
+    seed: int | None = None
     corners: int = 8
     levels: int = 9
     standard_errors: float = 5.0
@@ -417,7 +419,8 @@ class ProbePlan:
     def __post_init__(self) -> None:
         _count(self.points_per_parent, "points_per_parent", minimum=1)
         _count(self.draws, "draws", minimum=2)
-        _count(self.seed, "seed", minimum=0)
+        if self.seed is not None:
+            _count(self.seed, "seed", minimum=0)
         _count(self.corners, "corners", minimum=0)
         _count(self.levels, "levels", minimum=1)
         if _finite(self.standard_errors, "standard_errors") <= 0.0:
@@ -430,12 +433,12 @@ class ProbePlan:
         if lower >= upper:
             raise CausalValueError("probe_range needs lower < upper")
 
-    def wire(self) -> dict[str, Any]:
-        """The plan the native layer reads."""
+    def wire(self, default_seed: int = 1) -> dict[str, Any]:
+        """The plan the native layer reads; ``default_seed`` stands in for an absent ``seed``."""
         return {
             "points_per_parent": self.points_per_parent,
             "draws": self.draws,
-            "seed": self.seed,
+            "seed": _count(default_seed if self.seed is None else self.seed, "seed", minimum=0),
             "corners": self.corners,
             "levels": self.levels,
             "standard_errors": float(self.standard_errors),
@@ -451,13 +454,67 @@ class VerifiedProviderLaw:
     The receipt covers the declaration it was produced for and no other: a change to any
     declared field is a different declaration with a different digest. ``trust`` is
     ``"verified_extension"``: exact-request verification by a library run, never native support.
+
+    ``observation_origin`` says who produced the observations the receipt records:
+    ``"library_run"`` for a law :func:`verify_provider_law` or :meth:`reverify` verified by running
+    the provider. A caller cannot state it: only a run of the library verifies a law.
+    ``declaration`` is the declaration the receipt covers.
     """
 
     declaration_digest: str
     receipt_digest: str
     provider_identity: ProviderIdentity
     trust: str
+    observation_origin: str
+    declaration: ProviderLawDeclaration = field(repr=False)
     _native_law: Any = field(default=None, repr=False, compare=False)
+
+    def reverify(
+        self,
+        provider: Any,
+        *,
+        declaration: ProviderLawDeclaration | None = None,
+        plan: ProbePlan | None = None,
+        execution: Execution | None = None,
+    ) -> VerifiedProviderLaw:
+        """Run the probes again for a re-presented provider, such as one that was reloaded.
+
+        The provider is verified afresh under ``plan`` (the default :class:`ProbePlan` when
+        omitted; its seed follows the rule of :func:`verify_provider_law`), against the
+        declaration this law covers and the closed form it was verified with. A ``declaration``
+        that differs in any declared field has another digest and is refused.
+
+        Raises:
+            ExternalRefusal: a declaration whose digest differs from this law's, or any
+                refusal of :func:`verify_provider_law`.
+        """
+        presented = self.declaration if declaration is None else declaration
+        if not isinstance(presented, ProviderLawDeclaration):
+            raise CausalTypeError("declaration must be a ProviderLawDeclaration")
+        if plan is not None and not isinstance(plan, ProbePlan):
+            raise CausalTypeError("plan must be a ProbePlan")
+        run = resolve_execution(execution)
+        handle, refusal = self._native_law.reverify(
+            _dumps(presented.wire()),
+            provider,
+            _dumps((plan or ProbePlan()).wire(default_seed=run.seed)),
+            **native_controls(run, seed="seed", cancel="cancel", memory="memory_bytes"),
+        )
+        raise_refusal(refusal, ExternalRefusal)
+        assert handle is not None
+        return _verified(handle, presented)
+
+
+def _verified(handle: Any, declaration: ProviderLawDeclaration) -> VerifiedProviderLaw:
+    return VerifiedProviderLaw(
+        declaration_digest=handle.declaration_digest,
+        receipt_digest=handle.receipt_digest,
+        provider_identity=ProviderIdentity(*handle.provider_identity),
+        trust=handle.trust,
+        observation_origin=handle.observation_origin,
+        declaration=declaration,
+        _native_law=handle,
+    )
 
 
 def _dumps(value: Mapping[str, Any]) -> str:
@@ -485,7 +542,9 @@ def verify_provider_law(
         closed_form: The closed form the declaration names by ``closed_form_digest``. A
             declaration that names one is refused without it, and a form whose digest differs
             from the declared one is refused.
-        execution: Seed, memory limit and cancellation of the run.
+        execution: Seed, memory limit and cancellation of the run. The seed of the draws is the
+            plan's ``seed`` when it states one, else ``execution.seed``; the same seed gives the
+            same probes.
 
     Returns:
         The :class:`VerifiedProviderLaw`.
@@ -502,19 +561,14 @@ def verify_provider_law(
         raise CausalTypeError("plan must be a ProbePlan")
     if closed_form is not None and not isinstance(closed_form, ClosedForm):
         raise CausalTypeError("closed_form must be a ClosedForm")
+    run = resolve_execution(execution)
     handle, refusal = _native.provider_law_verify(
         _dumps(declaration.wire()),
         provider,
-        _dumps((plan or ProbePlan()).wire()),
+        _dumps((plan or ProbePlan()).wire(default_seed=run.seed)),
         None if closed_form is None else _dumps(closed_form.wire()),
-        **native_controls(execution, seed="seed", cancel="cancel", memory="memory_bytes"),
+        **native_controls(run, seed="seed", cancel="cancel", memory="memory_bytes"),
     )
     raise_refusal(refusal, ExternalRefusal)
     assert handle is not None
-    return VerifiedProviderLaw(
-        declaration_digest=handle.declaration_digest,
-        receipt_digest=handle.receipt_digest,
-        provider_identity=ProviderIdentity(*handle.provider_identity),
-        trust=handle.trust,
-        _native_law=handle,
-    )
+    return _verified(handle, declaration)

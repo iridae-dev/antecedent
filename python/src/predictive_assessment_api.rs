@@ -661,15 +661,17 @@ impl PredictiveAssessmentHandle {
 
 /// Assess the declared laws against the realized observations.
 #[pyfunction]
-#[pyo3(signature = (spec_json, *, seed=0, cancel=None))]
+#[pyo3(signature = (spec_json, *, seed=0, cancel=None, memory_limit_bytes=None))]
 fn predictive_assessment_assess(
     spec_json: &str,
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PredictiveAssessmentHandle>> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let spec = parse_spec(&parse(spec_json, "predictive assessment")?)?;
-        let ctx = execution_context(seed, None, cancel);
+        let ctx = execution_context(seed, memory_limit_bytes, cancel);
         Ok(match PreparedPredictiveAssessment::assess(&spec, &ctx) {
             Ok(inner) => (Some(PredictiveAssessmentHandle { inner }), None),
             Err(refusal) => (None, Some(refusal_json(&refusal))),
@@ -680,14 +682,16 @@ fn predictive_assessment_assess(
 /// Independently consume an artifact by re-scoring every case, against an
 /// identity the consumer retained.
 #[pyfunction]
-#[pyo3(signature = (artifact, expected_identity_json=None, max_cases=None, *, cancel=None))]
+#[pyo3(signature = (artifact, expected_identity_json=None, max_cases=None, *, cancel=None, memory_limit_bytes=None))]
 fn predictive_assessment_consume(
     artifact: &[u8],
     expected_identity_json: Option<&str>,
     max_cases: Option<crate::bridge::Limit<usize>>,
     cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PredictiveAssessmentHandle>> {
     let max_cases = max_cases.map(crate::bridge::Limit::get);
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let expected = expected_identity_json
             .map(|text| parse(text, "assessment identity").and_then(|v| parse_identity(&v)))
@@ -696,7 +700,7 @@ fn predictive_assessment_consume(
         if let Some(max_cases) = max_cases {
             limits.max_cases = max_cases;
         }
-        let ctx = execution_context(0, None, cancel);
+        let ctx = execution_context(0, memory_limit_bytes, cancel);
         Ok(
             match consume_predictive_assessment_artifact(artifact, expected.as_ref(), limits, &ctx)
             {

@@ -2666,8 +2666,6 @@ class CyclicEvidence:
         assert execution is not None  # _with_execution resolves the retained policy.
         if dependence not in (None, "aligned", "independent"):
             raise CausalValueError("dependence must be aligned or independent")
-        if len(others) > 256:
-            raise CausalValueError("at most 256 additional evidence products")
         selected = tuple(
             require_success(item) if isinstance(item, Outcome) else item for item in others
         )
@@ -3451,7 +3449,7 @@ class StochasticDifferentialEquation:
 
         The result keeps ``fitting`` (optimizer), ``identification`` (observed information)
         and ``discretization`` (interval-rate evidence) apart. Unidentified parameters are
-        refused as ``dynamics_not_identified``. ``parameter_draws`` (0 or 2..512) propagates
+        refused as ``dynamics_not_identified``. ``parameter_draws`` (0, or at least 2) propagates
         the fit's sampling covariance through the simulation by common-random-number
         ensembles; that spread is reported separately from Monte Carlo and step error.
         """

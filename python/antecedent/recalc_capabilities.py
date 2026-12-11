@@ -180,9 +180,18 @@ _BASE = (
     IdentityRequirement(Stage.UTILITY, ("utility functional", "action mapping", "cost", "benefit")),
 )
 
+def _declared_stages(kind: str) -> tuple[Stage, ...]:
+    """The named stages of one branch kind: the slots :class:`Stage` declares as members.
+
+    A branch beyond them has the same requirements; the table lists the declared members so
+    that it covers exactly the stages the enumeration does.
+    """
+    return tuple(stage for stage in Stage if stage.value.startswith(f"{kind}."))
+
+
 _EXTERNAL = tuple(
     IdentityRequirement(
-        Stage.external_study(branch),
+        stage,
         (
             "external study snapshot and datum IDs",
             "source/target population",
@@ -194,7 +203,7 @@ _EXTERNAL = tuple(
             "inference standing",
         ),
     )
-    for branch in range(8)
+    for stage in _declared_stages("external_study")
 )
 
 _STANDING = (
@@ -210,10 +219,10 @@ _STANDING = (
     ),
     *(
         IdentityRequirement(
-            Stage.provider_standing(branch),
+            stage,
             ("provider verification level", "verification receipt", "revocation state"),
         )
-        for branch in range(8)
+        for stage in _declared_stages("provider_standing")
     ),
 )
 
