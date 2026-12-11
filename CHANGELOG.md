@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.2.0
+
+Changes since 3.1.0.
+
+### Added
+
+### Changed
+
+### Deprecated
+
+### Fixed
+
 ## 3.1.0
 
 Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what you can now do. [Migrate from 3.0 to 3.1](docs/migration-3.1.md) gives the calls that changed. A note that says a stored artifact still verifies means it still verifies.
