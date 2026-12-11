@@ -1271,12 +1271,14 @@ impl CheckedPolicyValueOperation {
             min_group_arm_rows,
             uncoupled_constraints: independent_policy_rows,
             disjoint_nuisance_training: self.query.disjoint_training_subjects,
-            rank_ownership: !self.query.uplift_training_subject_ids.is_empty()
-                && self
-                    .query
+            rank_ownership: if self.query.uplift_training_subject_ids.is_empty() {
+                self.query.crossfit_fold_ownership_valid && self.query.uplift_bin_count > 0
+            } else {
+                self.query
                     .uplift_training_subject_ids
                     .iter()
-                    .all(|id| !self.query.evaluation_subject_ids.contains(id)),
+                    .all(|id| !self.query.evaluation_subject_ids.contains(id))
+            },
             ..Default::default()
         };
         // The frequentist route of the policy shape the study's query declares.

@@ -251,7 +251,9 @@ pub struct PolicyValueQuery {
     pub evaluation_subject_ids: Arc<[Arc<str>]>,
     /// Whether training subject IDs were declared disjoint.
     pub disjoint_training_subjects: bool,
-    /// Whether fold IDs match the prediction-excluded fold IDs.
+    /// Whether fold IDs match the prediction-excluded fold IDs. The declaration
+    /// covers the outcome predictions and, when uplift bins are present, the
+    /// uplift scores, so cross-fitted scores need no disjoint training subjects.
     pub crossfit_fold_ownership_valid: bool,
     /// A global capacity or budget selected recommendations jointly across
     /// evaluation rows; row-score pointwise intervals are withheld.
@@ -393,7 +395,12 @@ impl PolicyValueQuery {
         {
             return Err(QueryError::InvalidPolicyValue(PolicyValueFault::PredictionInputs));
         }
-        if ipw && (self.disjoint_training_subjects || self.crossfit_fold_ownership_valid) {
+        // Without outcome predictions the excluded-fold declaration can only describe
+        // cross-fitted uplift scores, so it is meaningful under IPW only with uplift bins.
+        if ipw
+            && (self.disjoint_training_subjects
+                || (self.crossfit_fold_ownership_valid && self.uplift_bin_count == 0))
+        {
             return Err(QueryError::InvalidPolicyValue(PolicyValueFault::IpwOwnershipMetadata));
         }
         if self.uplift_bin_count == 0 {
@@ -402,7 +409,7 @@ impl PolicyValueQuery {
             }
         } else if self.uplift_bins.len() != n
             || self.uplift_bin_count > n
-            || self.uplift_training_subject_ids.is_empty()
+            || (self.uplift_training_subject_ids.is_empty() && !self.crossfit_fold_ownership_valid)
             || self
                 .uplift_training_subject_ids
                 .iter()
@@ -495,7 +502,18 @@ mod tests {
         ipw_without_nuisance.disjoint_training_subjects = false;
         let mut ipw_partial = ipw_without_nuisance.clone();
         ipw_partial.mu0 = Arc::from([1.0, 1.0]);
+        let mut fold_excluded_uplift = ipw_without_nuisance.clone();
+        fold_excluded_uplift.crossfit_fold_ownership_valid = true;
+        fold_excluded_uplift.uplift_bin_count = 1;
+        fold_excluded_uplift.uplift_bins = Arc::from([0, 0]);
+        let mut fold_excluded_without_uplift = ipw_without_nuisance.clone();
+        fold_excluded_without_uplift.crossfit_fold_ownership_valid = true;
+        let mut undeclared_uplift = fold_excluded_uplift.clone();
+        undeclared_uplift.crossfit_fold_ownership_valid = false;
         let cases = [
+            ("fold-excluded cross-fitted uplift scores", fold_excluded_uplift, true),
+            ("fold ownership without predictions or uplift", fold_excluded_without_uplift, false),
+            ("uplift scores with no ownership declaration", undeclared_uplift, false),
             ("aligned held-out contract with covered uplift bins", valid(), true),
             ("uplift bins covered and training disjoint", uplift([0, 0], 1, "training"), true),
             ("uplift bin outside the declared count", uplift([0, 1], 1, "training"), false),

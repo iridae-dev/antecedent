@@ -258,7 +258,11 @@ class PolicyValue:
     Policy constraints and action availability are checked on the evaluation
     rows before the retained native study is prepared. Omit both ``mu0`` and
     ``mu1`` for a fixed-policy IPW estimate. Supply both predictions with
-    disjoint training subjects or excluded-fold metadata for AIPW.
+    disjoint training subjects or excluded-fold metadata for AIPW. Uplift scores
+    are owned by ``uplift_training_subject_ids`` disjoint from the evaluation
+    subjects, or by the same ``fold_ids`` and ``prediction_excluded_fold_ids``
+    declaration when each score came from a fit that excluded its row's fold;
+    that declaration is accepted without ``mu0``/``mu1`` for uplift scores.
     """
 
     outcome: str
@@ -384,16 +388,22 @@ class PolicyValue:
                 raise CausalValueError(
                     "evaluation_subject_ids must be unique non-empty IDs for every row"
                 )
-            if any(
-                value is not None
-                for value in (
-                    self.training_subject_ids,
-                    self.fold_ids,
-                    self.prediction_excluded_fold_ids,
-                )
+            fold_metadata = (self.fold_ids, self.prediction_excluded_fold_ids)
+            if self.training_subject_ids is not None or (
+                self.uplift_scores is None and any(value is not None for value in fold_metadata)
             ):
                 raise CausalValueError("prediction ownership metadata requires mu0 and mu1")
-            ownership = "no_outcome_nuisance_predictions"
+            if any(value is not None for value in fold_metadata):
+                # Without outcome predictions the fold declaration covers the uplift scores.
+                ownership = _prediction_ownership(
+                    resolved(self.evaluation_subject_ids),
+                    len(self.policy.actions),
+                    None,
+                    resolved_opt(self.fold_ids),
+                    resolved_opt(self.prediction_excluded_fold_ids),
+                )
+            else:
+                ownership = "no_outcome_nuisance_predictions"
         else:
             ownership = _prediction_ownership(
                 resolved(self.evaluation_subject_ids),
@@ -495,14 +505,17 @@ class PolicyValue:
                 if self.uplift_training_subject_ids is not None
                 else ()
             )
+            cross_fitted = ownership == "caller_declared_cross_fitted_excluded_fold_ids"
             if (
-                not training
+                (not training and not cross_fitted)
                 or any(not isinstance(value, str) or not value for value in training)
                 or len(set(training)) != len(training)
                 or set(training) & set(self.evaluation_subject_ids)
             ):
                 raise CausalValueError(
-                    "uplift_training_subject_ids must be unique, non-empty, and disjoint from evaluation subjects"
+                    "uplift_training_subject_ids must be unique, non-empty, and disjoint from "
+                    "evaluation subjects, or the scores must be declared cross-fitted with "
+                    "fold_ids and prediction_excluded_fold_ids"
                 )
             coerce_fields(self, uplift_scores=tuple(float(v) for v in scores))
             coerce_fields(self, uplift_bin_count=int(self.uplift_bin_count))

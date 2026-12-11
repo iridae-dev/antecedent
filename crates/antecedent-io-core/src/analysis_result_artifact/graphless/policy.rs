@@ -892,11 +892,7 @@ fn validate_policy_uplift_bins(
                 rows.len() >= 300
                     && treated >= 50
                     && controls >= 50
-                    && !query.uplift_training_subject_ids.is_empty()
-                    && query
-                        .uplift_training_subject_ids
-                        .iter()
-                        .all(|id| !query.evaluation_subject_ids.contains(id))
+                    && uplift_scores_owned(query)
                     && bin.standard_error > 0.0
                     && bounds.iter().all(|value| value.is_finite())
                     && tolerance.close(bounds[0], bin.effect - span)
@@ -1211,11 +1207,7 @@ pub(in crate::analysis_result_artifact) fn validate_policy_graphless(
         .flat_map(|point| [point.observed_action_rows, point.observed_control_rows])
         .min()
         .unwrap_or(0);
-    let rank_ownership = !query.uplift_training_subject_ids.is_empty()
-        && query
-            .uplift_training_subject_ids
-            .iter()
-            .all(|id| !query.evaluation_subject_ids.contains(id));
+    let rank_ownership = uplift_scores_owned(query);
     let supported = graphless_admits(
         GraphlessSupportKey { family: "policy_value", design, method, inference_claim: claim },
         GraphlessAssignmentSupport {
@@ -1251,6 +1243,19 @@ pub(in crate::analysis_result_artifact) fn validate_policy_graphless(
         ));
     }
     Ok(())
+}
+
+/// Whether the uplift scores are owned away from the evaluation rows: trained on subjects
+/// disjoint from them, or declared fold-excluded with no training subjects named.
+fn uplift_scores_owned(query: &crate::query_wire::PolicyValueQueryWire) -> bool {
+    if query.uplift_training_subject_ids.is_empty() {
+        query.crossfit_fold_ownership_valid && query.uplift_bin_count > 0
+    } else {
+        query
+            .uplift_training_subject_ids
+            .iter()
+            .all(|id| !query.evaluation_subject_ids.contains(id))
+    }
 }
 
 #[cfg(test)]
