@@ -259,29 +259,24 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
             }),
             treatment: Some(cfg.treatment.name().into()),
             treatment_config: Some(learner_identity(cfg.treatment)),
-            score: Some(with_fold_assignment(
-                match (cfg.score, cfg.units.spec.as_ref()) {
-                    (antecedent_estimate::DmlScore::Aipw, None) => "aipw".into(),
-                    (antecedent_estimate::DmlScore::PartiallyLinear, None) => {
-                        "partially_linear".into()
-                    }
-                    // The unit declaration (and a dyad's second labels) change the science, so
-                    // they extend the score name only when declared.
-                    (score, Some(spec)) => format!(
-                        "{};{}",
-                        match score {
-                            antecedent_estimate::DmlScore::Aipw => "aipw",
-                            antecedent_estimate::DmlScore::PartiallyLinear => "partially_linear",
-                        },
-                        cluster_dml_key(
-                            spec,
-                            cfg.units.second.as_deref(),
-                            cfg.units.second_source.as_deref(),
-                        )
-                    ),
-                },
-                cfg.fold_assignment(),
-            )),
+            score: Some(match (cfg.score, cfg.units.spec.as_ref()) {
+                (antecedent_estimate::DmlScore::Aipw, None) => "aipw".into(),
+                (antecedent_estimate::DmlScore::PartiallyLinear, None) => "partially_linear".into(),
+                // The unit declaration (and a dyad's second labels) change the science, so
+                // they extend the score name only when declared.
+                (score, Some(spec)) => format!(
+                    "{};{}",
+                    match score {
+                        antecedent_estimate::DmlScore::Aipw => "aipw",
+                        antecedent_estimate::DmlScore::PartiallyLinear => "partially_linear",
+                    },
+                    cluster_dml_key(
+                        spec,
+                        cfg.units.second.as_deref(),
+                        cfg.units.second_source.as_deref(),
+                    )
+                ),
+            }),
             other_levels: other_levels_key(cfg.other_levels),
             interval_construction: construction_key(
                 cfg.interval_construction,
@@ -308,19 +303,13 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
                 cfg.interval_level,
                 &cfg.pointwise_profiles,
             ),
-            score: match (
-                cfg.units.spec.as_ref().map(|spec| {
-                    cluster_dml_key(
-                        spec,
-                        cfg.units.second.as_deref(),
-                        cfg.units.second_source.as_deref(),
-                    )
-                }),
-                cfg.fold_assignment(),
-            ) {
-                (key, None) => key,
-                (key, ids) => Some(with_fold_assignment(key.unwrap_or_default(), ids)),
-            },
+            score: cfg.units.spec.as_ref().map(|spec| {
+                cluster_dml_key(
+                    spec,
+                    cfg.units.second.as_deref(),
+                    cfg.units.second_source.as_deref(),
+                )
+            }),
             cluster_ids: declared_clusters(
                 cfg.units.first.as_deref(),
                 cfg.units.first_source.as_deref(),
@@ -512,7 +501,7 @@ fn cluster_dml_key(
 
 /// `key` extended by the digest of a declared fold assignment; `key` itself when the estimator
 /// draws its own folds, so existing identities are unchanged.
-fn with_fold_assignment(mut key: String, ids: Option<&[u32]>) -> String {
+pub(crate) fn with_fold_assignment(mut key: String, ids: Option<&[u32]>) -> String {
     if let Some(ids) = ids {
         if !key.is_empty() {
             key.push(';');

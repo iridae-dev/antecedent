@@ -24407,10 +24407,12 @@ pub fn <antecedent::analysis::decision_result::MultiArmDecisionAuthority>::fn fr
 pub fn <antecedent::analysis::decision_result::NativeEffectAuthority>::fn from_result(result: &antecedent::StudyResult) -> core::option::Option<Self>
 pub fn <antecedent::analysis::declared_learners::LearnerFactories>::fn admit_portable(&self) -> core::result::Result<(), antecedent::CausalError>
 pub fn <antecedent::analysis::declared_learners::LearnerFactories>::fn declared_portability(self, portable: bool) -> Self
+pub fn <antecedent::analysis::declared_learners::LearnerFactories>::fn fold_assignment(&self) -> core::option::Option<&[u32]>
 pub fn <antecedent::analysis::declared_learners::LearnerFactories>::fn identity(&self) -> &str
 pub fn <antecedent::analysis::declared_learners::LearnerFactories>::fn new(outcome: alloc::sync::Arc<dyn antecedent_learn::learner::LearnerFactory>, treatment: alloc::sync::Arc<dyn antecedent_learn::learner::LearnerFactory>, identity: impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, antecedent::CausalError>
 pub fn <antecedent::analysis::declared_learners::LearnerFactories>::fn outcome(&self) -> &dyn antecedent_learn::learner::LearnerFactory
 pub fn <antecedent::analysis::declared_learners::LearnerFactories>::fn treatment(&self) -> &dyn antecedent_learn::learner::LearnerFactory
+pub fn <antecedent::analysis::declared_learners::LearnerFactories>::fn with_fold_assignment(self, ids: alloc::vec::Vec<u32>) -> Self
 pub fn <antecedent::analysis::dependent_policy::DecisionReceipt>::const fn request(&self) -> &antecedent::analysis::dependent_policy::Request
 pub fn <antecedent::analysis::dependent_policy::DecisionReceipt>::fn consume_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_structure: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::dependent_policy::Evaluation), antecedent::analysis::dependent_policy::Refusal>
 pub fn <antecedent::analysis::dependent_policy::DecisionReceipt>::fn contract(&self) -> core::result::Result<antecedent_design::decision_contract::DecisionContract, antecedent::analysis::dependent_policy::Refusal>

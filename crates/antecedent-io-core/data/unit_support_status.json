@@ -12412,6 +12412,21 @@
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable": "flagged",
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.split_effect_estimate_nominal_95_coverage.v2_validation_not_applicable": "owed"
     },
+    "capability:design_based.supplied_mediation_sensitivity": {
+      "cov.mediation_sensitivity.not_applicable.frequentist.none.l95.supplied_mediation_breaks_even_at_its_own_correlation.v2_validation_not_applicable.hand_value": "owed"
+    },
+    "capability:design_based.supplied_msm_parameter_sensitivity": {
+      "cov.msm_parameter_sensitivity.not_applicable.frequentist.none.l95.weighted_regression_matches_the_closed_form_slope_and_robustness_value.v2_validation_not_applicable.hand_value": "owed"
+    },
+    "capability:design_based.supplied_omitted_variable_bias": {
+      "cov.omitted_variable_bias.not_applicable.frequentist.none.l95.supplied_summary_matches_the_robustness_value.v2_validation_not_applicable.hand_value": "owed"
+    },
+    "capability:design_based.supplied_posterior_predictive_target": {
+      "cov.posterior_predictive.not_applicable.bayesian.none.l95.supplied_predictive_tail_is_the_replicate_fraction.v2_validation_not_applicable.hand_value": "owed"
+    },
+    "capability:design_based.supplied_prior_sensitivity_target": {
+      "cov.prior_sensitivity.not_applicable.bayesian.none.l95.supplied_prior_shift_is_the_standardised_mean_shift.v2_validation_not_applicable.hand_value": "owed"
+    },
     "capability:design_based.switchback_evidence": {
       "cov.switchback.not_applicable.frequentist.none.l95.switchback_matches_the_horvitz_thompson_scores.v2_validation_not_applicable.hand_value": "flagged"
     },

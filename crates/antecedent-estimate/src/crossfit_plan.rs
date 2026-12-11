@@ -193,7 +193,9 @@ pub(crate) fn derive_fold_ids(
 }
 
 /// The number of folds a declared assignment names: its largest fold id plus one.
-pub(crate) fn declared_fold_count(ids: &[u32]) -> usize {
+#[doc(hidden)]
+#[must_use]
+pub fn declared_fold_count(ids: &[u32]) -> usize {
     ids.iter().max().map_or(0, |&largest| largest as usize + 1)
 }
 
@@ -208,7 +210,8 @@ pub(crate) fn declared_fold_count(ids: &[u32]) -> usize {
 /// A length that is not the source row count, a fold count that differs from the one the
 /// assignment names or is below two, a fold with no analysed row, or a problem that already
 /// carries whole-unit folds.
-pub(crate) fn declare_fold_assignment(
+#[doc(hidden)]
+pub fn declare_fold_assignment(
     problem: &mut crate::propensity::PreparedPropensityProblem,
     declared: &[u32],
     folds: usize,

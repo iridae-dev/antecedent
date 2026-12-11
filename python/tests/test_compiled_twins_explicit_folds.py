@@ -108,3 +108,40 @@ def test_explicit_folds_are_refused_when_they_conflict_or_do_not_fit():
     gap = np.where(ids == 1, 0, ids)
     with pytest.raises(Exception, match="at least one analysed row"):
         analyze_ate(data, GRAPH, "t", "y", learners=learners, fold_ids=gap)
+
+
+@pytest.mark.parametrize("estimator", ["dml", "dr_learner"])
+def test_weighted_explicit_folds_keep_the_out_of_fold_propensity(estimator):
+    outcome, treatment = _learners()
+    data = _data()
+    n = len(data["y"])
+    fold_ids = np.arange(n) % 4
+    # Mean exactly one, so the study's weight normalisation leaves the values unchanged.
+    weights = 0.5 + 0.5 * (np.arange(n) % 3)
+    compiled = analyze_ate(
+        data,
+        GRAPH,
+        "t",
+        "y",
+        learners=Learners(outcome, treatment),
+        fold_ids=fold_ids,
+        weights=weights,
+        estimator=estimator,
+    )
+    rows = list(compiled.row_ids)
+    design = np.column_stack([np.ones(len(rows)), np.asarray(data["z"])[rows]])
+    with pytest.warns(AntecedentDeprecationWarning, match="cross_fit_aipw"):
+        direct = cross_fit_aipw(
+            outcome,
+            treatment,
+            design,
+            np.asarray(data["y"])[rows],
+            np.asarray(data["t"])[rows],
+            fold_ids[rows],
+            weights=weights[rows],
+        )
+    assert compiled.propensity is not None
+    assert compiled.control == direct.control
+    assert compiled.treated == direct.treated
+    assert compiled.propensity == direct.propensity
+    assert compiled.fold_ids == direct.fold_ids

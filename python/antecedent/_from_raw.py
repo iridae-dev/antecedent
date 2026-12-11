@@ -400,7 +400,7 @@ def _interference_from_raw(raw: Any) -> InterferenceEstimate | None:
                 section.from_exposed_clusters,
                 section.to_exposed_clusters,
                 section.minimum_exposure_probability,
-                True,
+                section.from_exposed_clusters is not None,
                 section.maximum_exposure_probability,
                 section.clusters,
             )

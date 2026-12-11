@@ -647,6 +647,10 @@ name = "supplied_formula_measurement"
 path = "tests/supplied_formula_measurement.rs"
 
 [[test]]
+name = "supplied_sensitivity_measurement"
+path = "tests/supplied_sensitivity_measurement.rs"
+
+[[test]]
 name = "trial_aipw_caller_measurement"
 path = "tests/trial_aipw_caller_measurement.rs"
 

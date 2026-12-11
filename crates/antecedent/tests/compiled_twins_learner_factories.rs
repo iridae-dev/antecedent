@@ -80,11 +80,19 @@ fn factories_named(identity: &str) -> LearnerFactories {
 }
 
 fn run(fixture: &Fixture, spec: impl Into<antecedent::EstimatorSpec>) -> StudyResult {
+    run_with(fixture, spec, factories())
+}
+
+fn run_with(
+    fixture: &Fixture,
+    spec: impl Into<antecedent::EstimatorSpec>,
+    factories: LearnerFactories,
+) -> StudyResult {
     Study::tabular(fixture.data.clone())
         .graph(fixture.dag.clone())
         .query(fixture.query.clone())
         .estimator(spec)
-        .learner_factories(factories())
+        .learner_factories(factories)
         .refute(RefuteSuite::None)
         .build()
         .unwrap()
@@ -235,10 +243,11 @@ fn declared_fold_ids_reach_the_cross_fit_and_keep_the_arm_predictions() {
     let fixture = fixture();
     let ids: Vec<u32> =
         (0..fixture.data.row_count()).map(|row| u32::try_from(row % 4).unwrap()).collect();
-    let estimator = DmlAte::new().with_fold_assignment(ids.clone());
-    assert_eq!(estimator.folds, 4, "the fold count is the number of folds the ids name");
-    let compiled = run(&fixture, estimator.clone());
+    let estimator = DmlAte::new();
+    let compiled =
+        run_with(&fixture, estimator.clone(), factories().with_fold_assignment(ids.clone()));
     let effect = compiled.estimate().as_effect().unwrap();
+    assert_eq!(effect.crossfit.folds, Some(4), "the fold count is the number the ids name");
     assert_eq!(effect.crossfit.fold_assignment.as_deref(), Some(ids.as_slice()));
     let (control, treated) = effect.crossfit.outcome_arm_predictions().expect("arm predictions");
     let raw_propensity = effect.crossfit.raw_propensity_predictions().expect("propensity");
@@ -278,30 +287,52 @@ fn declared_fold_ids_reach_the_cross_fit_and_keep_the_arm_predictions() {
     );
 }
 
-/// A declared fold assignment is refused at preparation when it does not cover the source rows,
-/// leaves a fold without an analysed row, or disagrees with a fold count set afterwards.
+/// A declared fold assignment is refused when it does not cover the source rows, leaves a fold
+/// without an analysed row, or disagrees with the fold count the estimator declares.
 #[test]
 fn declared_fold_ids_are_validated_at_preparation() {
     let fixture = fixture();
     let n = fixture.data.row_count();
     let estimand = run(&fixture, DmlAte::new()).estimand.clone();
-    let prepare = |estimator: DmlAte| estimator.prepare(&fixture.data, &estimand, &fixture.query);
+    let declare = |ids: Vec<u32>, folds: usize| {
+        let mut problem = DmlAte::new().prepare(&fixture.data, &estimand, &fixture.query).unwrap();
+        antecedent_estimate::declare_fold_assignment(&mut problem, &ids, folds, n)
+    };
     let cyclic = |folds: usize, len: usize| -> Vec<u32> {
         (0..len).map(|row| u32::try_from(row % folds).unwrap()).collect()
     };
-    assert!(prepare(DmlAte::new().with_fold_assignment(cyclic(3, n))).is_ok());
-    assert!(prepare(DmlAte::new().with_fold_assignment(cyclic(3, n - 1))).is_err(), "length");
+    assert!(declare(cyclic(3, n), 3).is_ok());
+    assert!(declare(cyclic(3, n - 1), 3).is_err(), "length");
     let mut gap = cyclic(2, n);
     gap[0] = 2;
     for fold in gap.iter_mut().filter(|fold| **fold == 1) {
         *fold = 0;
     }
-    assert!(prepare(DmlAte::new().with_fold_assignment(gap)).is_err(), "an empty fold");
-    assert!(
-        prepare(DmlAte::new().with_fold_assignment(cyclic(3, n)).with_folds(5)).is_err(),
-        "a fold count changed after the assignment"
-    );
-    assert!(prepare(DmlAte::new().with_fold_assignment(vec![0; n])).is_err(), "one fold");
+    assert!(declare(gap, 3).is_err(), "an empty fold");
+    assert!(declare(cyclic(3, n), 5).is_err(), "a fold count the ids do not name");
+    assert!(declare(vec![0; n], 1).is_err(), "one fold");
+}
+
+/// A fold assignment declared with the learners is admitted only for a configured `DmlAte` or
+/// `DrLearner`.
+#[test]
+fn declared_fold_ids_are_admitted_for_the_dml_and_dr_learner_only() {
+    let fixture = fixture();
+    let n = fixture.data.row_count();
+    let ids: Vec<u32> = (0..n).map(|row| u32::try_from(row % 3).unwrap()).collect();
+    let build = |spec: antecedent::EstimatorSpec| {
+        Study::tabular(fixture.data.clone())
+            .graph(fixture.dag.clone())
+            .query(fixture.query.clone())
+            .estimator(spec)
+            .learner_factories(factories().with_fold_assignment(ids.clone()))
+            .refute(RefuteSuite::None)
+            .build()
+    };
+    assert!(build(AipwAte::new().into()).is_err());
+    assert!(build(CausalForest::new().into()).is_err());
+    assert!(build(DmlAte::new().into()).is_ok());
+    assert!(build(DrLearner::new().into()).is_ok());
 }
 
 /// Known truth: `y = 2t + z + 0.4e` with `t | z` logistic in `z`, so the declared linear outcome

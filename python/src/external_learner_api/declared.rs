@@ -36,7 +36,7 @@ impl Configured {
         method: &str,
         score: &str,
         folds: Option<usize>,
-        fold_ids: Option<Vec<u32>>,
+        fold_ids: Option<&[u32]>,
         sampling: Option<antecedent::estimate::SamplingWeights>,
     ) -> PyResult<Self> {
         if fold_ids.is_some() && folds.is_some() {
@@ -56,9 +56,6 @@ impl Configured {
                 let mut estimator = antecedent::estimate::DmlAte::new().with_score(score);
                 if let Some(folds) = folds {
                     estimator = estimator.with_folds(folds);
-                }
-                if let Some(ids) = fold_ids {
-                    estimator = estimator.with_fold_assignment(ids);
                 }
                 if let Some(weights) = sampling {
                     estimator = estimator.with_sampling_weights(weights);
@@ -86,9 +83,6 @@ impl Configured {
                 let mut estimator = antecedent::estimate::DrLearner::new();
                 if let Some(folds) = folds {
                     estimator = estimator.with_folds(folds);
-                }
-                if let Some(ids) = fold_ids {
-                    estimator = estimator.with_fold_assignment(ids);
                 }
                 if let Some(weights) = sampling {
                     estimator = estimator.with_sampling_weights(weights);
@@ -208,7 +202,7 @@ pub(super) fn declared_learner_ate(
         .map(antecedent::estimate::SamplingWeights::new)
         .transpose()
         .map_err(crate::py_err)?;
-    let configured = Configured::new(method, score, folds, fold_ids, sampling)?;
+    let configured = Configured::new(method, score, folds, fold_ids.as_deref(), sampling)?;
     let result: PyResult<_> = py.detach(|| {
         let t = data.schema().id_of(&treatment_name).map_err(crate::py_err)?;
         let y = data.schema().id_of(&outcome_name).map_err(crate::py_err)?;
@@ -230,6 +224,10 @@ pub(super) fn declared_learner_ate(
             identity,
         )
         .map_err(crate::py_err)?;
+        let factories = match fold_ids.as_deref() {
+            Some(ids) => factories.with_fold_assignment(ids.to_vec()),
+            None => factories,
+        };
         let study = antecedent::Study::tabular(data.clone())
             .graph(dag)
             .query(query.clone())
@@ -256,10 +254,15 @@ pub(super) fn declared_learner_ate(
             &effect.provenance.assumptions,
         ))
         .map_err(|error| crate::value_err(error.to_string()))?;
-        let propensity = effect.scores.table.as_ref().and_then(|table| {
-            let n = table.n_rows;
-            (table.propensities.len() == 2 * n).then(|| table.propensities[n..].to_vec())
-        });
+        // The propensity exactly as the learner returned it out of fold, kept on the fit's
+        // record whether or not the fit keeps a score table (a weighted fit keeps none).
+        let propensity =
+            effect.crossfit.raw_propensity_predictions().map(<[f64]>::to_vec).or_else(|| {
+                effect.scores.table.as_ref().and_then(|table| {
+                    let n = table.n_rows;
+                    (table.propensities.len() == 2 * n).then(|| table.propensities[n..].to_vec())
+                })
+            });
         let identification = (
             format!("{:?}", compiled.identification.status),
             compiled.estimand.method.to_string(),

@@ -24724,6 +24724,62 @@ path = "python/tests/test_compiled_twins_explicit_folds.py"
 gates = ["inventory"]
 
 [[test]]
+id = "calibration-field-deprecation-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_calibration_field_deprecation.py"
+gates = ["inventory"]
+
+[[test]]
+id = "compiled-twins-longitudinal-regime-ownership-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_compiled_twins_longitudinal_regime_ownership.py"
+gates = ["inventory"]
+
+[[test]]
+id = "counterfactual-noise-and-default-refutation-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_counterfactual_noise_and_default_refutation.py"
+gates = ["inventory"]
+
+[[test]]
+id = "family-measurement-units-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_family_measurement_units.py"
+gates = ["inventory"]
+
+[[test]]
+id = "named-family-measurement-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_named_family_measurement.py"
+gates = ["inventory"]
+
+[[test]]
+id = "rebind-row-aligned-declarations-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_rebind_row_aligned_declarations.py"
+gates = ["inventory"]
+
+[[test]]
+id = "survival-known-censoring-matrix-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_survival_known_censoring_matrix.py"
+gates = ["inventory"]
+
+[[test]]
+id = "declared-learner-fold-assignment"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/declared_learners.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "forecasting-provider-python"
 crate = "python"
 cargo_target = "script"
@@ -31539,6 +31595,13 @@ id = "antecedent-supplied-formula-calibration"
 crate = "antecedent"
 cargo_target = "supplied_formula_measurement"
 path = "crates/antecedent/tests/supplied_formula_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-supplied-sensitivity-calibration"
+crate = "antecedent"
+cargo_target = "supplied_sensitivity_measurement"
+path = "crates/antecedent/tests/supplied_sensitivity_measurement.rs"
 gates = ["inventory"]
 
 [[test]]

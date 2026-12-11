@@ -44,6 +44,11 @@ def test_estimate_warns_and_matches_the_compiled_route() -> None:
     assert direct.contrast.horvitz_thompson == compiled.contrast.horvitz_thompson
     assert direct.contrast.hajek == compiled.contrast.hajek
     assert direct.contrast.conservative_variance == compiled.contrast.conservative_variance
+    # The units observed at each exposure level and the partial-interference flag are the
+    # deprecated call's own support.
+    assert direct.support is not None and compiled.support is not None
+    assert (direct.support.from_exposed_units, direct.support.to_exposed_units) == (2, 2)
+    assert compiled.support == direct.support
 
 
 def _saturation():

@@ -137,11 +137,11 @@
     },
     {
       "path": "crates/antecedent-estimate/src/dml.rs",
-      "sha256": "afbe197154ddaca24921fce5e981cd9340b29ae0e8854301ba61851df35c70f1",
+      "sha256": "90f1dd1caf30563bbb14e86c6505272999edc78aad2a0458738b63907e0c8695",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 2045,
+          "line": 2046,
           "call": "CoverageTally::new(",
           "argument": "format!(\"learner_ate_known_truth_coverage {name}\"),\n                level,"
         }
@@ -6657,6 +6657,25 @@
         }
       ],
       "review": "Three source-fixed formulas: the VanderWeele-Ding E-value, the matched-pair Gamma power, and the saturated logistic proportion. Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/supplied_sensitivity_measurement.rs",
+      "sha256": "fee2359396f0852c8ab58d79197ab0d3f38441d10e3aea86b735e742de3c213c",
+      "labelled_calls": [
+        {
+          "line": 45,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 44,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Five source-fixed closed forms: the robustness value of a supplied summary, the mediation break-even at its own correlation, the standardised prior shift, the predictive tail fraction, and the weighted regression slope with its robustness value. Each label is that literal value. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/synthetic_control_measurement.rs",

@@ -54,9 +54,6 @@ pub struct DrLearner {
     /// Prespecified profiles evaluated with pointwise linear HC0 inference and published with
     /// the fit in [`crate::EstimateHeterogeneity::pointwise`]. Empty publishes none.
     pub pointwise_profiles: Vec<CateProfile>,
-    /// The caller's own cross-fit fold of every row of the source table, set by
-    /// [`Self::with_fold_assignment`].
-    fold_assignment: Option<Arc<[u32]>>,
 }
 
 type CateFitResult = (EffectEstimate, Option<Arc<[PointwiseCateEstimate]>>);
@@ -126,7 +123,6 @@ impl DrLearner {
             interval_construction: IntervalConstruction::Default,
             interval_level: crate::DECLARED_INTERVAL_LEVEL,
             pointwise_profiles: Vec::new(),
-            fold_assignment: None,
         }
     }
 
@@ -230,26 +226,6 @@ impl DrLearner {
         self
     }
 
-    /// Cross-fit on the caller's own folds: one fold id per row of the source table, in row
-    /// order. The fold count becomes the number the ids name (their largest plus one), so each
-    /// id below it must be used by at least one analysed row. Preparation refuses an assignment
-    /// of another length, a fold count changed afterwards by [`Self::with_folds`], an empty
-    /// fold, and a cluster-unit declaration (which owns the plan itself). The fold assignment is
-    /// part of the estimator's identity.
-    #[must_use]
-    pub fn with_fold_assignment(mut self, ids: Vec<u32>) -> Self {
-        self.folds = crate::crossfit_plan::declared_fold_count(&ids);
-        self.fold_assignment = Some(Arc::from(ids));
-        self
-    }
-
-    /// The declared fold assignment of every source row, when [`Self::with_fold_assignment`]
-    /// set one.
-    #[must_use]
-    pub fn fold_assignment(&self) -> Option<&[u32]> {
-        self.fold_assignment.as_deref()
-    }
-
     /// Overlap policy.
     #[must_use]
     pub const fn with_overlap(mut self, overlap: OverlapPolicy) -> Self {
@@ -286,14 +262,6 @@ impl DrLearner {
             query.outcome_functional == antecedent_core::OutcomeFunctional::Mean,
             self.overlap,
         )?;
-        if let Some(declared) = self.fold_assignment.as_deref() {
-            crate::crossfit_plan::declare_fold_assignment(
-                &mut problem,
-                declared,
-                self.folds,
-                data.row_count(),
-            )?;
-        }
         Ok(problem)
     }
 

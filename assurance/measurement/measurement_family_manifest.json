@@ -25,7 +25,7 @@
   ],
   "gate_sha256": "a58acd2f73aa08f1bb0a00d225f811e81ca31fe24631b5693d1ff39f4daead6d",
   "acceptance_sha256": "29c658ef6ce640d3bd1c947243ec5cb7046fa3f62bda492f40b4daef6c9466ba",
-  "label_audit_sha256": "0a1fb12e38fa44621c8bfb4c7f1f29bef046d52e0256f4bd17d97963770c2e2e",
+  "label_audit_sha256": "a7012f0d5c081f8b04f25395fc20ecc17ac542119c23d70b1cd29e919bf9af1d",
   "groups": [
     {
       "index": 1,
@@ -13691,8 +13691,33 @@
       "index": 2733,
       "label": "off_policy_measurement: off_policy_wald_interval_covers_the_target_value",
       "grid": true
+    },
+    {
+      "index": 2734,
+      "label": "supplied_sensitivity_measurement: supplied_summary_matches_the_robustness_value",
+      "grid": false
+    },
+    {
+      "index": 2735,
+      "label": "supplied_sensitivity_measurement: supplied_mediation_breaks_even_at_its_own_correlation",
+      "grid": false
+    },
+    {
+      "index": 2736,
+      "label": "supplied_sensitivity_measurement: supplied_prior_shift_is_the_standardised_mean_shift",
+      "grid": false
+    },
+    {
+      "index": 2737,
+      "label": "supplied_sensitivity_measurement: supplied_predictive_tail_is_the_replicate_fraction",
+      "grid": false
+    },
+    {
+      "index": 2738,
+      "label": "supplied_sensitivity_measurement: weighted_regression_matches_the_closed_form_slope_and_robustness_value",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "721499f4748c52a4f0f8f09176f439371e0da14a69d70c011a8c73d003c58ecf",
+  "source_groups_sha256": "ffc6c771598f15d305eb79b6394165ba1147407403506847f7bd5fd288184724",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

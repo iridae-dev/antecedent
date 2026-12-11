@@ -56,6 +56,8 @@ pub mod cpdag_scenarios;
 pub(crate) mod crossfit_aipw;
 mod crossfit_cache;
 mod crossfit_plan;
+#[doc(hidden)]
+pub use crossfit_plan::{declare_fold_assignment, declared_fold_count};
 pub mod cyclic_adam;
 mod cyclic_conjugate;
 pub mod cyclic_dynamic_inference;

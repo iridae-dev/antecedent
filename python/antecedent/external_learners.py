@@ -279,8 +279,9 @@ class ExternalAteEstimate:
     cate_standard_errors: tuple[float, ...] | None
     receipts: tuple[tuple[int, ProviderResult, ProviderResult], ...]
     fold_policy: FoldPolicy
-    #: Out-of-fold treatment propensity of each analysed row, when the fit keeps an AIPW
-    #: score table (set by :func:`analyze_ate`; the direct entries leave it ``None``).
+    #: Out-of-fold treatment propensity of each analysed row as the learner returned it, when
+    #: the fit cross-fits one (set by :func:`analyze_ate`, weighted fits included; the direct
+    #: entries leave it ``None``).
     propensity: tuple[float, ...] | None = None
     #: The compiled identification as ``(status, method, assumption_count, derivation_steps)``,
     #: set by :func:`analyze_ate` and the direct entries from the study the estimate ran in.

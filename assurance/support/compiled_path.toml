@@ -2532,6 +2532,10 @@ path = "antecedent_design::decision_robust_artifact::JointScenarioCarrier::seal_
 disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
 [[row]]
+path = "antecedent_design::decision_robust_artifact::JointScenarioCarrier::with_receipts"
+disposition = "not_scientific"
+reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+[[row]]
 path = "antecedent_design::decision_robust_artifact::admissible_contract_from_json"
 disposition = "consumer"
 [[row]]
@@ -5729,6 +5733,42 @@ path = "antecedent::PreparedStudy::refute_bound"
 source = "crates/antecedent/src/analysis/prepared/info.rs"
 disposition = "forwarded"
 witness = "self.refute("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::refute_retained_target"
+source = "crates/antecedent/src/analysis/target_validation.rs"
+disposition = "forwarded"
+witness = "evaluate_prepared_target(self, result, data, suite, config, options, ctx)?"
+
+[[rust_result]]
+path = "antecedent::analysis::target_validation::refute_prepared_target"
+source = "crates/antecedent/src/analysis/target_validation.rs"
+disposition = "consumer"
+witness = "let outcome = evaluate_prepared_target(prepared, result, data, suite, config, options, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::categorical_treatment::CategoricalTreatment::consume_with"
+source = "crates/antecedent/src/analysis/categorical_treatment.rs"
+disposition = "consumer"
+witness = "CategoricalTreatmentArtifact::from_bytes_with(bytes, expected, ctx)?"
+
+[[rust_result]]
+path = "antecedent::analysis::nonlinear_mediation::NonlinearMediation::consume_with"
+source = "crates/antecedent/src/analysis/nonlinear_mediation.rs"
+disposition = "consumer"
+witness = "NonlinearMediationArtifact::from_bytes_with(bytes, expected, data, ctx)?"
+
+[[rust_result]]
+path = "antecedent::analysis::vector_treatment::VectorTreatment::consume_with"
+source = "crates/antecedent/src/analysis/vector_treatment.rs"
+disposition = "consumer"
+witness = "VectorTreatmentArtifact::from_bytes_with(bytes, expected, ctx)?"
+
+[[rust_result]]
+path = "antecedent::StudyBuilder::admit_finished_discovery"
+source = "crates/antecedent/src/analysis/builder.rs"
+disposition = "consumer"
+witness = "super::structure_route::admit_finished_discovery("
 
 [[rust_result]]
 path = "antecedent::PreparedStudy::reexecute_retarget"
