@@ -457,6 +457,15 @@ def arrow_macro_tests(masked) -> list[tuple[str, list[str]]]:
     return result
 
 
+def declared_macro_test_attrs(path: Path) -> dict[str, list[str]]:
+    """The tests a measurement doc declares on a one-test macro call or a `name =>` arm of
+    this file, each with its attributes (`invocation_tests`, `arrow_macro_tests`)."""
+    masked = mask_rust(path.read_text(encoding="utf-8"))
+    declared = [*invocation_tests(masked), *arrow_macro_tests(masked)]
+    names = Counter(name for name, _ in declared)
+    return {name: attrs for name, attrs in declared if names[name] == 1}
+
+
 def _paths(root: Path, sha: str | None) -> list[str]:
     if sha is None and not (root / ".git").exists():
         return sorted(

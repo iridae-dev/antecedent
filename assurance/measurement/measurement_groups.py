@@ -451,7 +451,10 @@ def calibration_test(test: str, root: Path = ROOT) -> CalibrationTest | None:
         features.update(test_evidence.rust_test_features(path, function))
         is_ignored = ignored in problems
     else:
-        from measurement_source_groups import case_table_test_attrs
+        from measurement_source_groups import (
+            case_table_test_attrs,
+            declared_macro_test_attrs,
+        )
 
         if (
             args[0] != "--test"
@@ -460,15 +463,19 @@ def calibration_test(test: str, root: Path = ROOT) -> CalibrationTest | None:
         ):
             return None
         case_attrs = case_table_test_attrs(path).get(function)
-        if case_attrs is not None:
-            if test_evidence._disabling_cfg(case_attrs, features=True):
+        # A test its measurement doc declares on a macro call or a `name =>` arm: the same
+        # declaration the source groups run it by.
+        declared_attrs = (
+            declared_macro_test_attrs(path).get(function) if case_attrs is None else None
+        )
+        if case_attrs is not None or declared_attrs is not None:
+            attrs = case_attrs if case_attrs is not None else declared_attrs
+            if test_evidence._disabling_cfg(attrs, features=True):
                 return None
             features.update(
-                feature
-                for attr in case_attrs
-                for feature in test_evidence._cfg_features(attr)
+                feature for attr in attrs for feature in test_evidence._cfg_features(attr)
             )
-            is_ignored = True
+            is_ignored = case_attrs is not None or "#[ignore]" in attrs
         elif (is_ignored := _macro_test(path, function)) is None:
             return None
         full = function

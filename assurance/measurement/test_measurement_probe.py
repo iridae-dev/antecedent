@@ -408,6 +408,117 @@ class CollectorTests(unittest.TestCase):
         self.assertIn("prefix_digests", collector.POINT_FIELDS)
 
 
+class UnprobedTests(unittest.TestCase):
+    """A record nothing was compared for is unprobed, never a mismatch."""
+
+    class Group:
+        safe = "suite__test"
+        label = "suite: test"
+
+    def judged(self, tasks_of, observed_for):
+        rec = record()
+        (item,) = probe.plan([rec], "bounded")
+        tasks = tasks_of(rec, item)
+        results = {
+            task.stem: {
+                "status": 0,
+                "measured_at": HEAD,
+                "observed": {(RECORD_ID, task.point): observed_for(task.point, item.k)},
+            }
+            for task in tasks
+        }
+        return item, tasks, results, probe.judge(
+            [item], tasks, results, HEAD, {RECORD_ID: FINGERPRINT}
+        )
+
+    def all_points(self, rec, item):
+        return [probe.Task(self.Group(), point, item.k, [rec]) for point in probe.GRID_POINTS]
+
+    def test_a_record_no_group_measures_is_unprobed(self) -> None:
+        _, _, _, (rows, verdicts) = self.judged(lambda rec, item: [], lambda p, k: {})
+        self.assertEqual(rows, [])
+        self.assertTrue(verdicts[RECORD_ID].startswith("unprobed: no gate group"))
+
+    def test_a_run_short_of_its_prefix_is_unprobed_and_run_longer(self) -> None:
+        item, tasks, results, (rows, verdicts) = self.judged(
+            self.all_points, lambda p, k: {"10": digest(p, 10)}
+        )
+        self.assertEqual(rows, [])
+        self.assertTrue(verdicts[RECORD_ID].startswith("unprobed: "), verdicts)
+        again = probe.short_tasks(tasks, results)
+        self.assertEqual(len(again), len(tasks))
+        self.assertTrue(all(task.replicates > item.k for task in again))
+        self.assertEqual(probe.short_tasks(again, results), [])
+
+    def test_a_short_run_whose_reached_prefix_differs_is_a_mismatch(self) -> None:
+        _, _, _, (rows, verdicts) = self.judged(
+            self.all_points, lambda p, k: {"10": "changed"}
+        )
+        self.assertEqual([row["result"] for row in rows], ["mismatch"])
+        self.assertIn("first 10 replicates differ", verdicts[RECORD_ID])
+
+
+class ResumeTests(unittest.TestCase):
+    """Which finished runs a later probe keeps."""
+
+    DECISION = '{"id":"example"}'
+
+    class Group:
+        safe = "suite__test"
+        label = "suite: test"
+
+    def finished(self, directory: Path, **changes) -> probe.Task:
+        import hashlib
+
+        task = probe.Task(self.Group(), 1, 100, [record()])
+        stem = directory / task.stem
+        saved = {
+            "status": 0,
+            "k": 100,
+            "sha": HEAD,
+            "decision_context": hashlib.sha256(self.DECISION.encode()).hexdigest(),
+            "seconds": 1.0,
+        }
+        saved.update(changes)
+        stem.with_name(stem.name + probe.RESULT_SUFFIX).write_text(json.dumps(saved))
+        stem.with_name(stem.name + ".log").write_text(f"measurement-measured-at {HEAD}\n")
+        stem.with_name(stem.name + ".coverage.json").write_text("{}")
+        return task
+
+    def kept(self, directory: Path, task: probe.Task) -> dict:
+        return probe.kept_results([task], directory, HEAD, self.DECISION)
+
+    def test_a_finished_run_of_this_commit_is_kept(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            task = self.finished(Path(scratch))
+            kept = self.kept(Path(scratch), task)
+            self.assertEqual(kept[task.stem]["status"], 0)
+            self.assertEqual(kept[task.stem]["measured_at"], HEAD)
+
+    def test_a_failed_run_keeps_its_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            task = self.finished(Path(scratch), status=1)
+            self.assertEqual(self.kept(Path(scratch), task)[task.stem]["status"], 1)
+
+    def test_another_commit_context_or_a_shorter_run_is_not_kept(self) -> None:
+        for change in ({"sha": PROBED}, {"decision_context": "other"}, {"k": 32}):
+            with tempfile.TemporaryDirectory() as scratch:
+                task = self.finished(Path(scratch), **change)
+                self.assertEqual(self.kept(Path(scratch), task), {}, change)
+
+    def test_a_run_stopped_before_its_coverage_is_not_kept(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            task = self.finished(Path(scratch))
+            (Path(scratch) / f"{task.stem}.coverage.json").unlink()
+            self.assertEqual(self.kept(Path(scratch), task), {})
+
+    def test_short_runs_take_one_thread_and_no_run_exceeds_the_cores(self) -> None:
+        self.assertEqual(probe.task_threads(1, 10), 1)
+        self.assertEqual(probe.task_threads(320, 10), 2)
+        self.assertEqual(probe.task_threads(1000, 10), 5)
+        self.assertEqual(probe.task_threads(1000, 2), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -42,6 +42,11 @@ different digest there would say nothing about the code.
 covers it (`covers`) and its fingerprint equals the tree's. Commit the attestation
 file with the change it attests. A real run needs a
 clean tree (the gate refuses a dirty one); `--dry-run` prints the commands only.
+
+Each finished run leaves its result beside its log, so a probe that is stopped loses only
+the runs in flight: run it again at the same commit and it keeps what finished (`--fresh`
+re-runs everything). `--collect` runs nothing and attests the records whose runs have all
+finished, which is how a partial probe is handed to another machine.
 """
 
 from __future__ import annotations
@@ -189,6 +194,11 @@ def quick_k(record: dict) -> int | None:
 # --------------------------------------------------------------------------
 
 
+# A run that scored fewer replicates than the prefix it was to reproduce compared nothing at
+# that prefix: the record is unprobed, never a mismatch.
+SHORT_RUN = "the probe produced fewer than"
+
+
 def compare(record: dict, observed: dict[int, dict[str, str]], k: int) -> list[str]:
     """What differs between the record's stored digests and a probe at `k`
     replicates (`observed`: grid point -> prefix digests); empty means a match.
@@ -213,8 +223,18 @@ def compare(record: dict, observed: dict[int, dict[str, str]], k: int) -> list[s
             )
             continue
         if str(k) not in seen:
+            # A short run still locates a difference in the prefixes it did reach.
+            differing = [
+                prefix
+                for prefix in sorted(
+                    int(p) for p in stored if str(p).isdigit() and int(p) < k
+                )
+                if str(prefix) in seen and seen[str(prefix)] != stored[str(prefix)]
+            ]
             problems.append(
-                f"grid point {point}: the probe produced fewer than {k} replicates"
+                f"grid point {point}: the first {differing[0]} replicates differ"
+                if differing
+                else f"grid point {point}: {SHORT_RUN} {k} replicates"
             )
             continue
         for prefix in sorted(
@@ -467,6 +487,12 @@ class Task:
     point: int
     k: int
     records: list[dict] = field(default_factory=list)
+    # Replicates to run when a test does not score every replicate (`short_tasks`); else `k`.
+    nsim: int | None = None
+
+    @property
+    def replicates(self) -> int:
+        return self.nsim if self.nsim is not None else self.k
 
     @property
     def stem(self) -> str:
@@ -585,34 +611,159 @@ def worktree_dirty() -> bool:
     return _repo.strict_git_dirty(ROOT)
 
 
+RESULT_SUFFIX = ".probe-result.json"
+# A test that does not score every replicate reaches its prefix only in a longer run.
+SHORT_RUN_FACTOR = 1.5
+
+
+def short_tasks(tasks: list[Task], results: dict[str, dict]) -> list[Task]:
+    """The finished runs that scored fewer replicates than a record's prefix needs, each to be
+    run once more at `SHORT_RUN_FACTOR` times the replicates."""
+    import math
+
+    short = []
+    for task in tasks:
+        result = results.get(task.stem)
+        if result is None or result["status"] != 0 or task.nsim is not None:
+            continue
+        seen = [
+            result["observed"].get((str(rec["id"]), task.point)) for rec in task.records
+        ]
+        if any(digests and str(task.k) not in digests for digests in seen):
+            short.append(
+                Task(
+                    task.group,
+                    task.point,
+                    task.k,
+                    task.records,
+                    math.ceil(task.k * SHORT_RUN_FACTOR),
+                )
+            )
+    return short
+
+
+def task_threads(k: int, cores: int) -> int:
+    """Worker threads of one probe run. A run also executes a single-threaded coverage slice,
+    so short runs take few threads and more of them run at once; only the longest prefix
+    takes a wide share. The digests do not depend on the thread count."""
+    if k <= 32:
+        return 1
+    if k <= 320:
+        return max(1, min(2, cores))
+    return max(1, min(5, cores))
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(text, encoding="utf-8", newline="\n")
+    temporary.replace(path)
+
+
+def kept_results(
+    tasks: list[Task], log_dir: Path, sha: str, decision_json: str
+) -> dict[str, dict]:
+    """The finished runs of an earlier probe of this commit that still answer these tasks:
+    `stem -> result`. A run is kept when its result file names this commit, this decision
+    context and at least the task's replicates, and its log and coverage are both present
+    (the coverage is written last, so a run stopped midway is never kept)."""
+    import hashlib
+    import json
+
+    from measurement_runner import coverage_path
+
+    context = hashlib.sha256(decision_json.encode("utf-8")).hexdigest()
+    kept: dict[str, dict] = {}
+    for task in tasks:
+        stem = log_dir / task.stem
+        log = stem.with_name(stem.name + ".log")
+        try:
+            saved = json.loads(
+                stem.with_name(stem.name + RESULT_SUFFIX).read_text(encoding="utf-8")
+            )
+            json.loads(coverage_path(stem).read_text(encoding="utf-8"))
+            text = log.read_text(encoding="utf-8", errors="ignore")
+        except (OSError, ValueError):
+            continue
+        if (
+            not isinstance(saved, dict)
+            or saved.get("sha") != sha
+            or saved.get("decision_context") != context
+            or not isinstance(saved.get("k"), int)
+            or saved["k"] < task.replicates
+            or not isinstance(saved.get("status"), int)
+        ):
+            continue
+        observed, measured, issues = probe_output(text, task.records)
+        if measured != sha:
+            continue
+        kept[task.stem] = {
+            "status": saved["status"],
+            "observed": observed,
+            "measured_at": measured,
+            "construction_problems": issues,
+        }
+    return kept
+
+
 def run_tasks(
     tasks: list[Task],
     total: int,
-    jobs: int,
+    jobs: int | None,
     decision_json: str,
     specs: list | None = None,
     log_dir: Path | None = None,
     clear: bool = True,
+    resume: bool = True,
+    run: bool = True,
 ) -> dict[str, dict]:
     """Run each task as a measurement does (`measurement_runner.execute`) at its `k`
     replicates in smoke mode: the same frozen decision context and seeds, never gated.
-    Logs go to `log_dir` (default `PROBE_LOG_DIR`), which is emptied first unless `clear` is
-    false. `stem -> {status, observed, measured_at}`."""
+    Logs go to `log_dir` (default `PROBE_LOG_DIR`). With `resume`, the finished runs of an
+    earlier probe of this commit are kept (`kept_results`) and only the rest run; everything
+    else in the directory is removed first unless `clear` is false. Each finished run leaves a
+    result file beside its log, so a stopped probe loses only the runs in flight. With `run`
+    false nothing is built or run: the result is what was kept. A run starts when its threads
+    (`task_threads`) fit the cores the running ones leave; `jobs` caps the runs at once.
+    `stem -> {status, observed, measured_at}`."""
+    import hashlib
+    import json
+    import time
+
     import measurement_groups
+    from measurement_runner import BUILDS
     from measurement_runner import Task as RunTask
     from measurement_runner import execute
 
     log_dir = PROBE_LOG_DIR if log_dir is None else log_dir
     log_dir.mkdir(parents=True, exist_ok=True)
-    if clear:
+    sha = head_sha()
+    results: dict[str, dict] = (
+        kept_results(tasks, log_dir, sha, decision_json) if resume else {}
+    )
+    if clear and run:
+        keep = tuple(f"{stem}." for stem in results)
         for stale in log_dir.glob("*"):
-            stale.unlink()
-    threads = max(1, (os.cpu_count() or 1) // max(jobs, 1))
-    results: dict[str, dict] = {}
-    by_key = {(task.group.index, task.point): task for task in tasks}
+            if stale.is_file() and not (
+                stale.name.startswith(keep) or (results and stale.name == BUILDS)
+            ):
+                stale.unlink()
+    if results:
+        print(
+            f"  kept {len(results)} finished run(s) of this commit; "
+            f"{len(tasks) - len(results)} to run",
+            flush=True,
+        )
+    pending = [task for task in tasks if task.stem not in results]
+    if not run or not pending:
+        return results
+    cores = os.cpu_count() or 1
+    context = hashlib.sha256(decision_json.encode("utf-8")).hexdigest()
+    by_key = {(task.group.index, task.point): task for task in pending}
+    started = time.monotonic()
+    finished = [0]
 
-    def done(run: RunTask, result: dict) -> None:
-        task = by_key[run.key]
+    def done(run_task: RunTask, result: dict) -> None:
+        task = by_key[run_task.key]
         log = log_dir / f"{task.stem}.log"
         observed, measured, issues = (
             probe_output(log.read_text(encoding="utf-8", errors="ignore"), task.records)
@@ -625,22 +776,50 @@ def run_tasks(
             "measured_at": measured,
             "construction_problems": issues,
         }
+        seconds = float(result.get("seconds", 0.0))
+        _write_atomic(
+            log_dir / f"{task.stem}{RESULT_SUFFIX}",
+            json.dumps(
+                {
+                    "status": int(result["status"]),
+                    "k": task.replicates,
+                    "sha": sha,
+                    "decision_context": context,
+                    "seconds": seconds,
+                },
+                sort_keys=True,
+            ),
+        )
+        finished[0] += 1
+        elapsed = time.monotonic() - started
+        left = (len(pending) - finished[0]) * elapsed / finished[0]
         print(
-            f"  {'ok' if result['status'] == 0 else 'FAILED'}: {task.group.label} [p{task.point}] k={task.k}",
+            f"  {'ok' if result['status'] == 0 else 'FAILED'}: {task.group.label} [p{task.point}] k={task.k}"
+            f" in {seconds:.0f}s [{finished[0]}/{len(pending)}, {elapsed / 60:.0f} min elapsed,"
+            f" about {left / 60:.0f} min left at this rate]",
             flush=True,
         )
 
     execute(
         ROOT,
-        [RunTask(task.group.spec, task.point, threads, task.k) for task in tasks],
+        [
+            RunTask(
+                task.group.spec,
+                task.point,
+                task_threads(task.replicates, cores),
+                task.replicates,
+            )
+            for task in pending
+        ],
         env=measurement_groups._measurement_env(strip_prefix=True),
         log_dir=log_dir,
-        jobs=max(jobs, 1),
+        jobs=max(1, min(jobs or cores, cores)),
         first_nsim=measurement_groups.FIRST_NSIM,
         recheck_nsim=measurement_groups.RECHECK_NSIM,
         smoke=True,
         decision_context=decision_json,
         on_done=done,
+        budget=measurement_groups.SimulationBudget(cores),
         groups=specs,
     )
     return results
@@ -703,9 +882,11 @@ def judge(
         observed: dict[int, dict[str, str]] = {}
         failed = []
         construction_problems = []
+        covering = 0
         for task in tasks:
             if not any(r is probe.record or r.get("id") == rid for r in task.records):
                 continue
+            covering += 1
             result = results.get(task.stem)
             if result is None or result["status"] != 0 or result["measured_at"] != sha:
                 failed.append(task.stem)
@@ -715,6 +896,10 @@ def judge(
             seen = result["observed"].get((rid, task.point))
             if seen is not None:
                 observed[task.point] = seen
+        if not covering:
+            # No run was planned for it, so nothing was compared: never a mismatch.
+            verdicts[rid] = "unprobed: no gate group measures this record"
+            continue
         if failed:
             verdicts[rid] = f"unprobed: the gate failed for {', '.join(sorted(failed))}"
             continue
@@ -723,6 +908,9 @@ def judge(
             verdicts[rid] = "unprobed: the record's test has no computable fingerprint"
             continue
         problems = construction_problems + compare(probe.record, observed, probe.k)
+        if problems and all(SHORT_RUN in problem for problem in problems):
+            verdicts[rid] = "unprobed: " + "; ".join(problems)
+            continue
         rows.append(
             {
                 "record_id": rid,
@@ -757,12 +945,28 @@ def select_records(ids: list[str]) -> list[dict]:
         if missing:
             raise SystemExit(f"no active coverage record(s): {', '.join(missing)}")
         return [by_id[i] for i in ids]
-    verdicts = status.classify(
-        records,
-        status.load_attestations(),
-        status.tree_fingerprints(records),
-    )
-    return [r for r in records if verdicts[str(r["id"])].status != status.CURRENT]
+    attestations = status.load_attestations()
+    fingerprints = status.tree_fingerprints(records)
+    verdicts = status.classify(records, attestations, fingerprints)
+    # A record whose probe already differed at this very fingerprint would differ again:
+    # only a re-measurement keeps it, so it is not run a second time.
+    # An attestation row carries the record's identity fingerprint (`judge`).
+    identity = status.identity_fingerprints(records, status.tree_fingerprinter())
+    differed = {
+        str(row.get("record_id"))
+        for row in attestations
+        if row.get("result") == "mismatch"
+        and row.get("fingerprint")
+        and row.get("fingerprint") == identity.get(str(row.get("record_id")))
+    }
+    owed = [r for r in records if verdicts[str(r["id"])].status != status.CURRENT]
+    skipped = [r for r in owed if str(r["id"]) in differed]
+    if skipped:
+        print(
+            f"{len(skipped)} record(s) already differed at their current fingerprint and are "
+            "not probed again: they are owed a re-measurement"
+        )
+    return [r for r in owed if str(r["id"]) not in differed]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -777,7 +981,20 @@ def main(argv: list[str] | None = None) -> int:
         "--dry-run", action="store_true", help="print the commands only"
     )
     parser.add_argument(
-        "--jobs", type=int, default=2, help="gate jobs at a time (default 2)"
+        "--jobs",
+        type=int,
+        default=None,
+        help="most runs at a time (default: as many as their threads fit the cores)",
+    )
+    parser.add_argument(
+        "--fresh",
+        action="store_true",
+        help="re-run every task, discarding the finished runs of an earlier probe of this commit",
+    )
+    parser.add_argument(
+        "--collect",
+        action="store_true",
+        help="run nothing: attest the records whose runs an earlier probe of this commit finished",
     )
     args = parser.parse_args(argv)
 
@@ -801,10 +1018,10 @@ def main(argv: list[str] | None = None) -> int:
     tasks, unmatched = tasks_for(probes, groups)
     for rid in unmatched:
         print(f"warning: no gate group measures {rid}", file=sys.stderr)
-    threads = max(1, (os.cpu_count() or 1) // max(args.jobs, 1))
+    cores = os.cpu_count() or 1
     if args.dry_run:
         for task in tasks:
-            print(dry_run_line(task, len(groups), threads))
+            print(dry_run_line(task, len(groups), task_threads(task.k, cores)))
         for probe in probes:
             if probe.k is None:
                 print(
@@ -829,7 +1046,44 @@ def main(argv: list[str] | None = None) -> int:
     probed = {planned.record["id"]: planned.record for planned in probes}
     print(f"== probing {len(probes)} record(s) at {sha} ({len(tasks)} gate job(s)) ==")
     specs = [group.spec for group in groups if group.spec is not None]
-    results = run_tasks(tasks, len(groups), args.jobs, decision_json, specs)
+    results = run_tasks(
+        tasks,
+        len(groups),
+        args.jobs,
+        decision_json,
+        specs,
+        resume=not args.fresh,
+        run=not args.collect,
+    )
+    if not args.collect and (again := short_tasks(tasks, results)):
+        print(
+            f"== {len(again)} run(s) scored fewer replicates than their prefix; "
+            "running them longer =="
+        )
+        results.update(
+            run_tasks(
+                again, len(groups), args.jobs, decision_json, specs, clear=False
+            )
+        )
+    if args.collect:
+        # Only the records every one of whose runs finished are judged; the rest stay flagged.
+        unfinished = {
+            str(rec["id"])
+            for task in tasks
+            if task.stem not in results
+            for rec in task.records
+        }
+        probes = [
+            planned
+            for planned in probes
+            if planned.k is not None and str(planned.record["id"]) not in unfinished
+        ]
+        print(
+            f"== collecting {len(probes)} record(s) from {len(results)} finished run(s); "
+            f"{len(unfinished)} record(s) have runs still to do =="
+        )
+        if not probes:
+            return 1
     if head_sha() != sha or worktree_dirty():
         print(
             "FAIL: HEAD or the working tree changed during the probe; nothing was written."
