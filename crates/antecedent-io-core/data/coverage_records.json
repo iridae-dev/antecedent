@@ -220111,6 +220111,136 @@
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
     },
     {
+      "id": "cov.predictive_check.design_based.bayesian.none.l95.posterior_check_false_rejection_under_a_correct_model.v2_validation_not_applicable.location_tail",
+      "query": "PredictiveCheck",
+      "graph_class": "DesignBased",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Bayesian",
+      "estimator": "gaussian_conjugate",
+      "interval_method": "none",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "normal_inverse_gamma",
+      "functional": "posterior_predictive_location_tail",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 75,
+      "n_max": 200,
+      "replicates_min": 0,
+      "posterior_draws_min": 400,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 75,
+          "n_max": 75,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 100,
+          "n_max": 100,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 200,
+          "n_max": 200,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "one_sided",
+      "one_sided": {
+        "side": "lower",
+        "target": "0.95",
+        "criterion": "predictive check rejects at most alpha = 0.05 of the time when its stated model is correct"
+      },
+      "dgp": "crates/antecedent/tests/predictive_check_measurement.rs::correct_model",
+      "test": "crates/antecedent/tests/predictive_check_measurement.rs::posterior_check_false_rejection_under_a_correct_model",
+      "measurement_sha": "daba0c042d9a815e4a4720904eb90036c2ba208a"
+    },
+    {
+      "id": "cov.predictive_check.design_based.bayesian.none.l95.prior_check_false_rejection_under_data_from_the_stated_prior.v2_validation_not_applicable.location_tail",
+      "query": "PredictiveCheck",
+      "graph_class": "DesignBased",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Bayesian",
+      "estimator": "gaussian_conjugate",
+      "interval_method": "none",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "gaussian_known_error_law",
+      "functional": "prior_predictive_location_tail",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 75,
+      "n_max": 200,
+      "replicates_min": 0,
+      "posterior_draws_min": 400,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.96",
+      "mcse": "0.009797958971132717",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 75,
+          "n_max": 75,
+          "observed": "0.9675",
+          "mcse": "0.008866192813152663",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 100,
+          "n_max": 100,
+          "observed": "0.9625",
+          "mcse": "0.009499177595981663",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 200,
+          "n_max": 200,
+          "observed": "0.96",
+          "mcse": "0.009797958971132717",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "one_sided",
+      "one_sided": {
+        "side": "lower",
+        "target": "0.95",
+        "criterion": "predictive check rejects at most alpha = 0.05 of the time when its stated model is correct"
+      },
+      "dgp": "crates/antecedent/tests/predictive_check_measurement.rs::stated_prior",
+      "test": "crates/antecedent/tests/predictive_check_measurement.rs::prior_check_false_rejection_under_data_from_the_stated_prior",
+      "measurement_sha": "daba0c042d9a815e4a4720904eb90036c2ba208a"
+    },
+    {
       "id": "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior",
       "query": "PredictiveOutcome",
       "graph_class": "Dag",
@@ -373370,6 +373500,8 @@
     "cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_beta_binomial_uniform_interval_l95.v2_validation_not_applicable",
     "cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_gamma_poisson_uniform_interval_l95.v2_validation_not_applicable",
     "cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_linear_uniform_interval_l95.v2_validation_not_applicable",
+    "cov.predictive_check.design_based.bayesian.none.l95.posterior_check_false_rejection_under_a_correct_model.v2_validation_not_applicable.location_tail",
+    "cov.predictive_check.design_based.bayesian.none.l95.prior_check_false_rejection_under_data_from_the_stated_prior.v2_validation_not_applicable.location_tail",
     "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior",
     "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_control_l95.v2_validation_none.v2_structure_graph_posterior",
     "cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior",
@@ -375646,6 +375778,9 @@
     "capability:design_based.policy_subsampling": [
       "cov.cross_fitted_learned_policy_value.declared_dag_checked_backdoor.frequentist.cross_fitted_policy_subsampling_basic_v2.l95.graph_narrow_cross_fitted_subsampling_policy_l95.v2_validation_not_applicable"
     ],
+    "capability:design_based.posterior_predictive_check": [
+      "cov.predictive_check.design_based.bayesian.none.l95.posterior_check_false_rejection_under_a_correct_model.v2_validation_not_applicable.location_tail"
+    ],
     "capability:design_based.predictive_assessment_sealed_report": [
       "cov.sealed_report.not_applicable.frequentist.none.l95.sealed_report_matches_the_gaussian_scores.v2_validation_not_applicable.hand_value"
     ],
@@ -375684,6 +375819,9 @@
     ],
     "capability:design_based.prepared_policy_value": [
       "cov.exact_point.not_applicable.frequentist.none.l95.set_outcome_matches_the_hand_value.v2_validation_not_applicable.hand_value"
+    ],
+    "capability:design_based.prior_predictive_check": [
+      "cov.predictive_check.design_based.bayesian.none.l95.prior_check_false_rejection_under_data_from_the_stated_prior.v2_validation_not_applicable.location_tail"
     ],
     "capability:design_based.proposal_arrival": [
       "cov.proposal_arrival.not_applicable.frequentist.none.l95.unequal_arms_match_the_generating_model.v2_validation_not_applicable.arm_proportions"

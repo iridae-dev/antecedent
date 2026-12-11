@@ -7486,7 +7486,7 @@
     "capability:design_based.penalized_propensity_aipw": "owed",
     "capability:design_based.penalized_propensity_aipw_bayesian": "current",
     "capability:design_based.policy_subsampling": "current",
-    "capability:design_based.posterior_predictive_check": "owed",
+    "capability:design_based.posterior_predictive_check": "current",
     "capability:design_based.predictive_assessment_sealed_report": "current",
     "capability:design_based.predictive_calibration_diagnostics": "current",
     "capability:design_based.predictive_distribution_drift": "current",
@@ -7496,7 +7496,7 @@
     "capability:design_based.prepared_adjusted_recalculation": "current",
     "capability:design_based.prepared_policy_value": "current",
     "capability:design_based.prepared_score_retarget": "owed",
-    "capability:design_based.prior_predictive_check": "owed",
+    "capability:design_based.prior_predictive_check": "current",
     "capability:design_based.proposal_arrival": "current",
     "capability:design_based.quadratic_dose_bayesian": "current",
     "capability:design_based.quadratic_dose_estimate": "owed",
@@ -11812,7 +11812,7 @@
       "cov.cross_fitted_learned_policy_value.declared_dag_checked_backdoor.frequentist.cross_fitted_policy_subsampling_basic_v2.l95.graph_narrow_cross_fitted_subsampling_policy_l95.v2_validation_not_applicable": "current"
     },
     "capability:design_based.posterior_predictive_check": {
-      "cov.predictive_check.design_based.bayesian.none.l95.posterior_check_false_rejection_under_a_correct_model.v2_validation_not_applicable.location_tail": "owed"
+      "cov.predictive_check.design_based.bayesian.none.l95.posterior_check_false_rejection_under_a_correct_model.v2_validation_not_applicable.location_tail": "current"
     },
     "capability:design_based.predictive_assessment_sealed_report": {
       "cov.sealed_report.not_applicable.frequentist.none.l95.sealed_report_matches_the_gaussian_scores.v2_validation_not_applicable.hand_value": "current"
@@ -11860,7 +11860,7 @@
       "cov.prepared_score_retarget.not_applicable.frequentist.analytic_se.l95.prepared_score_retarget_interval_covers_the_tilted_effect.v2_validation_not_applicable": "owed"
     },
     "capability:design_based.prior_predictive_check": {
-      "cov.predictive_check.design_based.bayesian.none.l95.prior_check_false_rejection_under_data_from_the_stated_prior.v2_validation_not_applicable.location_tail": "owed"
+      "cov.predictive_check.design_based.bayesian.none.l95.prior_check_false_rejection_under_data_from_the_stated_prior.v2_validation_not_applicable.location_tail": "current"
     },
     "capability:design_based.proposal_arrival": {
       "cov.proposal_arrival.not_applicable.frequentist.none.l95.unequal_arms_match_the_generating_model.v2_validation_not_applicable.arm_proportions": "current"

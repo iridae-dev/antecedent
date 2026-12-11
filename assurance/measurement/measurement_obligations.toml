@@ -117,6 +117,8 @@ gate = [
   "refuter_error_rates_measurement: temporal_frequentist_refuters_power_against_a_misreported_target",
   "refuter_error_rates_measurement: static_bayesian_predictive_check_power_against_a_misreported_target",
   "refuter_error_rates_measurement: temporal_bayesian_predictive_check_power_against_a_misreported_target",
+  "predictive_check_measurement: prior_check_power_against_a_misstated_prior",
+  "predictive_check_measurement: posterior_check_power_against_neglected_curvature",
   "conjugate_prior_measurement: beta_binomial_posterior_covers_under_the_stated_prior",
   "conjugate_prior_measurement: gamma_poisson_posterior_covers_under_the_stated_prior",
   "conjugate_prior_measurement: beta_binomial_misspecified_prior_matches_its_exact_coverage",
