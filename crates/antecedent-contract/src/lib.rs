@@ -48,6 +48,7 @@ pub mod plan;
 pub mod program_binding;
 pub mod propagation_chain;
 pub mod provenance;
+pub mod provider_law;
 pub mod provider_transport;
 pub mod provider_trust;
 pub mod provider_verification;
@@ -156,10 +157,12 @@ pub use propagation_chain::{
     ChainDecl, ChainPlan, ChainReading, ChainRefusal, check_propagation_chain,
 };
 pub use provenance::{ArtifactId, ProvenanceError, ProvenanceGraph, ProvenanceNode};
+pub use provider_law::{DisturbanceCoupling, ProviderLawDeclaration, ProviderLawFault};
 pub use provider_trust::ProviderTrust;
 pub use provider_verification::{
-    ExecutionContract, ProviderVerificationReceipt, VerificationSubject, VerifiedContractKind,
-    VerifiedRequest, verify_external_object, verify_provider_requests,
+    ExecutionContract, ObservationOrigin, ProviderVerificationReceipt, VerificationSubject,
+    VerifiedContractKind, VerifiedRequest, verify_conditional_law, verify_conditional_law_run,
+    verify_external_object, verify_provider_requests,
 };
 pub use quantity::{
     DistributionMeaning, QuantityCondition, QuantityMismatch, QuantityRole, ScientificQuantity,

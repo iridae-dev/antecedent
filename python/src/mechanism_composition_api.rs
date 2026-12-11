@@ -127,7 +127,7 @@ fn external_refusals_json(refusals: &[ExternalRefusal]) -> String {
 // Declarations.
 // ---------------------------------------------------------------------------
 
-fn parse_quantity(value: &Json) -> PyResult<ScientificQuantity> {
+pub(crate) fn parse_quantity(value: &Json) -> PyResult<ScientificQuantity> {
     let wire: ScientificQuantityWire = serde_json::from_value(value.clone())
         .map_err(|error| crate::value_err(format!("invalid quantity coordinate: {error}")))?;
     ScientificQuantity::try_from(wire).map_err(crate::value_err)
@@ -308,7 +308,7 @@ pub(crate) fn parse_mechanism(value: &Json) -> PyResult<MechanismInput> {
     })
 }
 
-fn parse_admission(value: &Json) -> PyResult<TransportAdmission> {
+pub(crate) fn parse_admission(value: &Json) -> PyResult<TransportAdmission> {
     let map = object(value, "admission")?;
     let coordinate = match text(map, "coordinate")?.as_str() {
         "population" => AdmissionCoordinate::Population,

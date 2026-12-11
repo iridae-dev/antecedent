@@ -21,7 +21,7 @@ use crate::batch::{MechanismWorkspace, ParentBatch, ValueBatch, ValueBatchMut};
 use crate::compile::{CompiledCausalModel, MechanismSlot, ParentGatherPlan};
 use crate::error::ModelError;
 use crate::mechanism::{
-    NoiseInferenceMode, categorical_noise, noise_inference_mode_of, reference_noise,
+    NoiseInferenceMode, categorical_noise, noise_inference_mode_of, reference_noise_of,
     sample_noise_column,
 };
 use crate::overlay::ModelView;
@@ -85,7 +85,7 @@ pub struct NoiseTable {
 /// What [`NoiseTable::fix`] sets the chosen noise coordinates to.
 #[derive(Clone, Copy, Debug)]
 pub enum NoiseFix<'a> {
-    /// Each node's reference noise ([`reference_noise`]): the value that reconstructs it at
+    /// Each node's reference noise ([`reference_noise_of`]): the value that reconstructs it at
     /// its typical output.
     Reference,
     /// One noise value for every row of every listed node.
@@ -368,7 +368,7 @@ fn fixed_source<'a>(
     slot: &MechanismSlot,
 ) -> Fixed<'a> {
     match fix {
-        NoiseFix::Reference => Fixed::Constant(reference_noise(slot)),
+        NoiseFix::Reference => Fixed::Constant(reference_noise_of(slot)),
         NoiseFix::Constant(v) => Fixed::Constant(v),
         NoiseFix::Columns(cols) => Fixed::Column(&cols[i * n_rows..(i + 1) * n_rows]),
         NoiseFix::FromTable(other) => {
@@ -388,6 +388,10 @@ fn validate_fixed(slot: &MechanismSlot, fixed: &Fixed<'_>) -> Result<(), ModelEr
         MechanismSlot::Discrete { .. }
             | MechanismSlot::DiscreteBasis { .. }
             | MechanismSlot::TreeCategorical { .. }
+    ) || matches!(
+        slot,
+        MechanismSlot::Dynamic { mechanism, .. }
+            if mechanism.noise_meaning() == crate::compile::DynamicNoiseMeaning::UnitUniform
     );
     let check = |v: f64| -> Result<(), ModelError> {
         if categorical {
@@ -707,5 +711,49 @@ impl NoiseReplayer {
         let table = NoiseTable::sample_admitted(view, n_rows, ctx)?;
         let values = self.replay_admitted(view, NoiseSource::Table(&table), 0, ctx)?;
         Ok((values, table))
+    }
+}
+
+#[cfg(test)]
+mod unit_uniform_dynamic_tests {
+    use super::*;
+    use crate::provider_law::LawCoupling;
+    use crate::provider_law::test_support::{logistic_slot, plain_slot};
+
+    fn accepts(slot: &MechanismSlot, fixed: &Fixed<'_>) -> bool {
+        validate_fixed(slot, fixed).is_ok()
+    }
+
+    #[test]
+    fn fixed_noise_of_a_unit_uniform_dynamic_node_must_be_a_unit_interval_draw() {
+        for coupling in [LawCoupling::RankPreserving, LawCoupling::None] {
+            let slot = logistic_slot(coupling);
+            assert!(accepts(&slot, &Fixed::Constant(0.5)));
+            for bad in [0.0, 1.0, -0.1, 1.5, f64::NAN] {
+                assert!(!accepts(&slot, &Fixed::Constant(bad)), "{bad}");
+            }
+            assert!(!accepts(&slot, &Fixed::Column(&[0.2, 1.0])));
+            assert!(accepts(&slot, &Fixed::Column(&[0.2, 0.9])));
+            assert_eq!(fixed_source(NoiseFix::Reference, 0, 0, 2, &slot).constant(), Some(0.5));
+        }
+    }
+
+    #[test]
+    fn fixed_noise_of_a_residual_dynamic_node_keeps_the_additive_rule() {
+        for slot in [logistic_slot(LawCoupling::AdditiveResidual), plain_slot()] {
+            assert!(accepts(&slot, &Fixed::Constant(-3.0)));
+            assert!(accepts(&slot, &Fixed::Constant(0.0)));
+            assert!(!accepts(&slot, &Fixed::Constant(f64::NAN)));
+            assert_eq!(fixed_source(NoiseFix::Reference, 0, 0, 2, &slot).constant(), Some(0.0));
+        }
+    }
+
+    impl Fixed<'_> {
+        fn constant(&self) -> Option<f64> {
+            match self {
+                Self::Constant(v) => Some(*v),
+                Self::Column(_) => None,
+            }
+        }
     }
 }

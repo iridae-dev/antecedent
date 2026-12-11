@@ -1679,6 +1679,15 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_composition.provenance_declared_mechanism_unacknowledged",
     "mechanism_composition.provenance_missing_artifact",
     "mechanism_composition.provenance_missing_evidence",
+    "mechanism_composition.provider_law_closed_form_absent",
+    "mechanism_composition.provider_law_coupling_support_inadmissible",
+    "mechanism_composition.provider_law_coupling_undeclared",
+    "mechanism_composition.provider_law_input_not_honoured",
+    "mechanism_composition.provider_law_interval_needs_parameters",
+    "mechanism_composition.provider_law_operation_undeclared",
+    "mechanism_composition.provider_law_origin_not_preserved",
+    "mechanism_composition.provider_law_region_violated",
+    "mechanism_composition.provider_law_resource_refused",
     "mechanism_composition.publication_not_supported",
     "mechanism_composition.quantity_conditioned_event",
     "mechanism_composition.quantity_conditioning_mismatch",
@@ -5269,6 +5278,15 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_composition.provenance_declared_mechanism_unacknowledged", &["mechanism_composition_incoherent"]),
     ("mechanism_composition.provenance_missing_artifact", &["mechanism_composition_incoherent"]),
     ("mechanism_composition.provenance_missing_evidence", &["mechanism_composition_incoherent"]),
+    ("mechanism_composition.provider_law_closed_form_absent", &["route_not_supported"]),
+    ("mechanism_composition.provider_law_coupling_support_inadmissible", &["mechanism_composition_incoherent"]),
+    ("mechanism_composition.provider_law_coupling_undeclared", &["route_not_supported"]),
+    ("mechanism_composition.provider_law_input_not_honoured", &["route_not_supported"]),
+    ("mechanism_composition.provider_law_interval_needs_parameters", &["uncertainty_representation_insufficient"]),
+    ("mechanism_composition.provider_law_operation_undeclared", &["external_capability_missing"]),
+    ("mechanism_composition.provider_law_origin_not_preserved", &["mechanism_composition_incoherent"]),
+    ("mechanism_composition.provider_law_region_violated", &["callback_output_invalid", "route_not_supported"]),
+    ("mechanism_composition.provider_law_resource_refused", &["execution_resource_limit"]),
     ("mechanism_composition.publication_not_supported", &["not_supported"]),
     ("mechanism_composition.quantity_conditioned_event", &["quantity_semantics_mismatch"]),
     ("mechanism_composition.quantity_conditioning_mismatch", &["quantity_semantics_mismatch"]),
@@ -11201,6 +11219,24 @@ pub mod mechanism_composition {
     pub const PROVENANCE_MISSING_ARTIFACT: &str = "mechanism_composition.provenance_missing_artifact";
     /// Detail `mechanism_composition.provenance_missing_evidence`.
     pub const PROVENANCE_MISSING_EVIDENCE: &str = "mechanism_composition.provenance_missing_evidence";
+    /// Detail `mechanism_composition.provider_law_closed_form_absent`.
+    pub const PROVIDER_LAW_CLOSED_FORM_ABSENT: &str = "mechanism_composition.provider_law_closed_form_absent";
+    /// Detail `mechanism_composition.provider_law_coupling_support_inadmissible`.
+    pub const PROVIDER_LAW_COUPLING_SUPPORT_INADMISSIBLE: &str = "mechanism_composition.provider_law_coupling_support_inadmissible";
+    /// Detail `mechanism_composition.provider_law_coupling_undeclared`.
+    pub const PROVIDER_LAW_COUPLING_UNDECLARED: &str = "mechanism_composition.provider_law_coupling_undeclared";
+    /// Detail `mechanism_composition.provider_law_input_not_honoured`.
+    pub const PROVIDER_LAW_INPUT_NOT_HONOURED: &str = "mechanism_composition.provider_law_input_not_honoured";
+    /// Detail `mechanism_composition.provider_law_interval_needs_parameters`.
+    pub const PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS: &str = "mechanism_composition.provider_law_interval_needs_parameters";
+    /// Detail `mechanism_composition.provider_law_operation_undeclared`.
+    pub const PROVIDER_LAW_OPERATION_UNDECLARED: &str = "mechanism_composition.provider_law_operation_undeclared";
+    /// Detail `mechanism_composition.provider_law_origin_not_preserved`.
+    pub const PROVIDER_LAW_ORIGIN_NOT_PRESERVED: &str = "mechanism_composition.provider_law_origin_not_preserved";
+    /// Detail `mechanism_composition.provider_law_region_violated`.
+    pub const PROVIDER_LAW_REGION_VIOLATED: &str = "mechanism_composition.provider_law_region_violated";
+    /// Detail `mechanism_composition.provider_law_resource_refused`.
+    pub const PROVIDER_LAW_RESOURCE_REFUSED: &str = "mechanism_composition.provider_law_resource_refused";
     /// Detail `mechanism_composition.publication_not_supported`.
     pub const PUBLICATION_NOT_SUPPORTED: &str = "mechanism_composition.publication_not_supported";
     /// Detail `mechanism_composition.quantity_conditioned_event`.

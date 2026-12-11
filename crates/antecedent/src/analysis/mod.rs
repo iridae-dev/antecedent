@@ -321,6 +321,7 @@ pub mod propagation_chain;
 pub mod propagation_chain_decision;
 pub mod propagation_chain_robust_decision;
 pub mod provider_callbacks;
+mod provider_law;
 pub(crate) mod query_support;
 pub mod randomized_adjustment;
 pub mod randomized_missing;
@@ -401,6 +402,8 @@ pub use admg_conditional_transport::{
     consume_admg_conditional_obstruction_artifact, consume_admg_conditional_transport_artifact,
     export_admg_conditional_obstruction,
 };
+pub use antecedent_contract::{DisturbanceCoupling, ProviderLawDeclaration};
+pub use antecedent_model::{LawExecutor, ProviderFailure};
 pub(crate) use checked_bayesian_class_conditional::CheckedBayesianClassConditional;
 pub(crate) use checked_bayesian_graph_posterior::{
     CheckedBayesianGraphPosteriorAte, CheckedBayesianGraphPosteriorAtePremises,
@@ -575,6 +578,10 @@ pub use provider_callbacks::{
     predictive_law_source, refuse_identification_evidence, refuse_interval, refuse_joint_law,
     refuse_native_trust, refuse_posterior_guarantee, register_callback_source,
     supersede_callback_source, verification_holds,
+};
+pub use provider_law::{
+    ProbePlan, ProviderClosedForm, VerifiedProviderLaw, closed_form_digest, verify_provider_law,
+    verify_provider_law_with_closed_form,
 };
 pub use rank_drop_estimate::{RankDropEstimate, estimate_with_rank_drop};
 pub use recovery::{

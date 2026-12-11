@@ -46,17 +46,17 @@ use super::{
     observational_survival_api, policy_api, posterior_boundary_api, posterior_row_api,
     predictive_assessment_api, preflight_api, prepared_api, prior_bank, prior_signal_api,
     program_claims_api, propagation_chain_api, proposal_arrival_api, provider_api,
-    provider_callbacks_api, quasi_api, recalc_adjusted_api, recalc_api, recalc_bayesian_api,
-    recalc_cell_api, recalc_composite_api, recalc_design_api, recalc_dr_api, recalc_external_api,
-    recalc_standing_api, recalc_static_api, recalc_temporal_api, recovery_api, recovery_chain_api,
-    recurrent_api, regimes_api, repair_api, response_api, scenario_invariance_api,
-    scientific_bridge_api, scope_refusal_api, selective_discovery_api, sensitivity_decision_api,
-    sensitivity_source_api, set_not_identified_error_class, set_review_error_class,
-    set_strategy_incompatible_error_class, set_unsupported_error_class, set_value_error_class,
-    smoothed_dose_api, source_evidence_api, source_projection_api, stability, state_api,
-    study_planning_api, survival_api, temporal_api, temporal_counterfactual_api,
-    temporal_extension_api, temporal_support, temporal_transport_api, tolerances_api,
-    transport_admg_conditional_api, transport_counterfactual_api,
+    provider_callbacks_api, provider_law_api, quasi_api, recalc_adjusted_api, recalc_api,
+    recalc_bayesian_api, recalc_cell_api, recalc_composite_api, recalc_design_api, recalc_dr_api,
+    recalc_external_api, recalc_standing_api, recalc_static_api, recalc_temporal_api, recovery_api,
+    recovery_chain_api, recurrent_api, regimes_api, repair_api, response_api,
+    scenario_invariance_api, scientific_bridge_api, scope_refusal_api, selective_discovery_api,
+    sensitivity_decision_api, sensitivity_source_api, set_not_identified_error_class,
+    set_review_error_class, set_strategy_incompatible_error_class, set_unsupported_error_class,
+    set_value_error_class, smoothed_dose_api, source_evidence_api, source_projection_api,
+    stability, state_api, study_planning_api, survival_api, temporal_api,
+    temporal_counterfactual_api, temporal_extension_api, temporal_support, temporal_transport_api,
+    tolerances_api, transport_admg_conditional_api, transport_counterfactual_api,
     transport_counterfactual_sampled_api, transport_exact_api, transport_grid_api,
     transport_interference_api, transport_joint_sensitivity_api, transport_mixed_api,
     transport_mz_api, transport_revalidation_api, transport_scenario_api,
@@ -214,6 +214,7 @@ pub(super) fn register_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     measured_exposure_api::register(m)?;
     tolerances_api::register(m)?;
     mechanism_composition_api::register(m)?;
+    provider_law_api::register(m)?;
     mechanism_revision_api::register(m)?;
     typed_mechanism_transport_api::register(m)?;
     observation_query_api::register(m)?;

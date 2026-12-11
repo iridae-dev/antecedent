@@ -26,7 +26,7 @@
 //! Budhathoki et al. (2022) average out-of-coalition players over the noise distribution.
 //! This implementation uses the cheaper **point-mass reference**: a player outside the
 //! coalition has its noise term set to its mechanism's own median
-//! ([`antecedent_model::reference_noise`]) — `0` for centred additive noise, `0.5` for a
+//! ([`antecedent_model::reference_noise_of`]) — `0` for centred additive noise, `0.5` for a
 //! categorical node's `U(0,1)` CDF-bin draw. Shapley efficiency then gives
 //! `Σφ = score(y) − v(∅)`, where `v(∅)` is the score of the target
 //! reconstructed with *every* noise term at the reference; it is published per row as
@@ -47,7 +47,7 @@ use antecedent_data::{TableView, TabularData};
 use antecedent_graph::{BitSet, DenseNodeId, GraphWorkspace};
 use antecedent_model::{
     CompiledCausalModel, MechanismWorkspace, NoiseBatchMut, ParentGatherPlan, ValueBatchMut,
-    evaluate_batch_topo, reference_noise,
+    evaluate_batch_topo, reference_noise_of,
 };
 
 use crate::coalition::{Coalition, ensure_player_bitset};
@@ -341,7 +341,7 @@ fn score_anomalies_grouped(
                 }
             }
             for &node in &players_dense {
-                let reference = reference_noise(model.mechanisms.get(node));
+                let reference = reference_noise_of(model.mechanisms.get(node));
                 player_factual.push(exo.noise[node.as_usize() * exo.n_units + row]);
                 noise_buf[node.as_usize()] = reference;
                 player_reference.push(reference);
