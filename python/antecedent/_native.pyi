@@ -8896,9 +8896,9 @@ def consume_array_fit_artifact(
     artifact: bytes,
     *,
     expected_identity: str | None = None,
-    max_numbers: int = 4_000_000,
-    max_draws: int = 200_000,
-    max_columns: int = 1_024,
+    max_numbers: int | None = None,
+    max_draws: int | None = None,
+    max_columns: int | None = None,
     threads: int | None = None,
 ) -> _ArrayFit: ...
 def evaluate_dose_grid_bias_aware_compiled(

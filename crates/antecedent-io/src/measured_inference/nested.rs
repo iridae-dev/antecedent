@@ -1,7 +1,5 @@
 //! Actual nested-model executions, each scalar annotated by its method-specific records.
-use super::{
-    MeasuredExpectation, MeasuredInference, ScalarExecution, authorize, compare_replay, decode,
-};
+use super::{MeasuredExpectation, MeasuredInference, ScalarExecution, authorize, compare_replay};
 use crate::IoError;
 use crate::nested_markov_artifact::{
     NestedFisherArtifact, NestedMarkovConsumeLimits, NestedMarkovExpectation, NestedOptionsWire,
@@ -20,13 +18,11 @@ fn outside(message: &str) -> IoError {
         message: format!("nested_markov.measured_scope: {message}"),
     }
 }
-fn label_scope(names: &[String]) -> Result<(), IoError> {
-    if names.iter().any(|name| name.len() > 256) {
-        return Err(outside(
-            "original graph variable labels exceed the measured 256 UTF-8 byte bound",
-        ));
-    }
-    Ok(())
+/// Whether every original graph variable label is within the 256 UTF-8 bytes the records
+/// measured. A longer label is outside the measured protocol, not refused: the estimate and
+/// its interval are reported with calibration `not_measured`.
+fn label_scope(names: &[String]) -> bool {
+    names.iter().all(|name| name.len() <= 256)
 }
 fn fit_scope(options: &FitOptions) -> Result<(), IoError> {
     let frozen = FitOptions::default();
@@ -75,7 +71,8 @@ fn fisher_authority(
     actual: &NestedMarkovUncertainty,
 ) -> Result<MeasuredInference, IoError> {
     let measured = wire_fit_scope(artifact.point.options).is_ok()
-        && actual.nominal_level.to_bits() == 0.95_f64.to_bits();
+        && actual.nominal_level.to_bits() == 0.95_f64.to_bits()
+        && label_scope(&artifact.point.graph.variables);
     let points = [
         artifact.point.receipt.contrast.model_means[0],
         artifact.point.receipt.contrast.model_means[1],
@@ -106,7 +103,8 @@ fn fisher_authority(
 }
 fn bayesian_authority(artifact: &Artifact) -> Result<MeasuredInference, IoError> {
     let measured = wire_fit_scope(artifact.point.options).is_ok()
-        && bayesian_scope(&artifact.prior, &artifact.options).is_ok();
+        && bayesian_scope(&artifact.prior, &artifact.options).is_ok()
+        && label_scope(&artifact.point.graph.variables);
     if artifact.posterior.diagnostics.len() != 14
         || artifact.posterior.diagnostics.iter().any(|d| {
             !d.rank_rhat.is_finite()
@@ -152,8 +150,8 @@ impl NestedFisherArtifact {
     /// Execute the original Fisher engine and authorize every reported scalar.
     /// The original candidate retains its `not_measured` standing.
     /// # Errors
-    /// Labels over the measured byte bound or a native estimation refusal; a fit protocol
-    /// outside the measured one is reported with calibration `not_measured`.
+    /// A native estimation refusal; a fit protocol, level or variable label outside the
+    /// measured one is reported with calibration `not_measured`.
     #[deprecated(
         since = "3.1.0",
         note = "use the compiled NestedMarkovFisherInterval route, which runs this kernel function with the same inputs"
@@ -174,7 +172,6 @@ impl NestedFisherArtifact {
         level: f64,
         ctx: &ExecutionContext,
     ) -> Result<(Self, MeasuredInference), IoError> {
-        label_scope(&input.graph.variables)?;
         let (artifact, actual) = Self::build_with_uncertainty(input, options, level, ctx)?;
         let measured = fisher_authority(&artifact, &actual)?;
         Ok((artifact, measured))
@@ -188,13 +185,13 @@ impl NestedFisherArtifact {
         limits: NestedMarkovConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, MeasuredInference), IoError> {
-        let wire = decode(bytes, expected)?;
-        if expected.route != "nested_fisher" || wire.source.len() > 256 * 1024 {
+        let wire = super::decode_within(bytes, expected, ctx)?;
+        if expected.route != "nested_fisher"
+            || wire.source.len()
+                > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)
+        {
             return Err(outside("Fisher route or source bound mismatch"));
         }
-        let declared: Self = crate::from_cbor(&wire.source)?;
-        label_scope(&declared.point.graph.variables)?;
-        drop(declared);
         let original = NestedMarkovExpectation {
             premises_digest: Some(expected.premises_digest.clone()),
             data_digest: Some(expected.data_digest.clone()),
@@ -228,9 +225,9 @@ impl NestedFisherArtifact {
 impl Artifact {
     /// Execute the unchanged eleven-dimensional posterior and authorize three scalars.
     /// # Errors
-    /// Labels over the measured byte bound, an original refusal, or posterior diagnostics
-    /// that fail the frozen Rhat/ESS criteria; an unmeasured prior, fit or sampler is
-    /// reported with calibration `not_measured`.
+    /// An original refusal, or posterior diagnostics that fail the frozen Rhat/ESS criteria;
+    /// an unmeasured prior, fit, sampler or variable label is reported with calibration
+    /// `not_measured`.
     #[deprecated(
         since = "3.1.0",
         note = "use the compiled NestedMarkovPosterior route, which runs this kernel function with the same inputs"
@@ -253,7 +250,6 @@ impl Artifact {
         options: Options,
         ctx: &ExecutionContext,
     ) -> Result<(Self, MeasuredInference), IoError> {
-        label_scope(&input.graph.variables)?;
         let artifact = Self::build_kernel(input, fit_options, prior, options, ctx)?;
         let measured = bayesian_authority(&artifact)?;
         Ok((artifact, measured))
@@ -265,7 +261,6 @@ impl Artifact {
     /// As [`Self::build_measured`], less the fit.
     #[doc(hidden)]
     pub fn authorize_measured(&self) -> Result<MeasuredInference, IoError> {
-        label_scope(&self.point.graph.variables)?;
         bayesian_authority(self)
     }
     /// Independently replay the checked point and every posterior draw before support.
@@ -277,15 +272,15 @@ impl Artifact {
         limits: Limits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, MeasuredInference), IoError> {
-        let wire = decode(bytes, expected)?;
+        let wire = super::decode_within(bytes, expected, ctx)?;
         if expected.route != "nested_bayesian"
-            || wire.source.len() > limits.bytes.min(16 * 1024 * 1024)
+            || wire.source.len()
+                > limits
+                    .bytes
+                    .min(antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx))
         {
             return Err(outside("Bayesian route or source bound mismatch"));
         }
-        let declared: Self = crate::from_cbor(&wire.source)?;
-        label_scope(&declared.point.graph.variables)?;
-        drop(declared);
         let original = Expectation {
             premises_digest: Some(expected.premises_digest.clone()),
             point: NestedMarkovExpectation {
@@ -355,13 +350,15 @@ mod tests {
         }
     }
     #[test]
-    fn measured_graph_label_bound_counts_utf8_bytes_and_refuses_before_fit() {
-        assert!(label_scope(&["x".repeat(256), "é".repeat(128)]).is_ok());
-        assert!(label_scope(&["x".repeat(257)]).is_err());
-        assert!(label_scope(&["é".repeat(129)]).is_err());
+    fn measured_graph_label_bound_counts_utf8_bytes_and_does_not_refuse_the_fit() {
+        assert!(label_scope(&["x".repeat(256), "é".repeat(128)]));
+        assert!(!label_scope(&["x".repeat(257)]));
+        assert!(!label_scope(&["é".repeat(129)]));
         let mut graph = antecedent_estimate::nested_markov_binary::AdmgDeclaration::selected();
         graph.variables[0] = "x".repeat(257);
         let input = NestedMarkovInput { graph, regimes: vec![] };
+        // A longer label is outside the measured protocol, not a refusal: what refuses this
+        // input is the pilot's own regime check, never the label.
         let error = NestedFisherArtifact::build_measured_kernel(
             &input,
             &FitOptions::default(),
@@ -369,9 +366,7 @@ mod tests {
             &ExecutionContext::for_tests(0),
         )
         .unwrap_err();
-        assert!(
-            matches!(error,IoError::Refused{code,..} if code==antecedent_core::reason_code!("route_not_supported"))
-        );
+        assert!(!error.to_string().contains("nested_markov.measured_scope"));
     }
     #[test]
     fn not_measured_nested_settings_no_longer_gate_so_invalid_data_is_what_refuses() {

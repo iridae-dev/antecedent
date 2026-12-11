@@ -154,8 +154,16 @@ impl PyArrayFit {
 
 fn consumer_error(error: ArrayFitError) -> antecedent::CausalError {
     match error {
+        // The refusal leads its text with the reason code and detail the artifact assigns it:
+        // `execution_resource_limit` for the byte ceiling and the replay allowance.
         error @ ArrayFitError::LimitsExceeded(_) => {
-            antecedent::CausalError::Resource { message: error.to_string() }
+            let (code, detail) = error.refusal();
+            antecedent::CausalError::Resource {
+                message: format!(
+                    "{prefix}{code}: {detail}: array fit artifact: {error}",
+                    prefix = antecedent::reason::reason_code::PREFIX
+                ),
+            }
         }
         error @ (ArrayFitError::Admission(_) | ArrayFitError::Refused { .. }) => error.into(),
         error => antecedent::CausalError::Serialization(antecedent::io::IoError::Convert(
@@ -166,14 +174,14 @@ fn consumer_error(error: ArrayFitError) -> antecedent::CausalError {
 
 /// Select this consumer by array_fit_replay_v1; replay the native recipe exactly once.
 #[pyfunction]
-#[pyo3(signature = (artifact, *, expected_identity=None, max_numbers=4_000_000, max_draws=200_000, max_columns=1_024, threads=None))]
+#[pyo3(signature = (artifact, *, expected_identity=None, max_numbers=None, max_draws=None, max_columns=None, threads=None))]
 fn consume_array_fit_artifact(
     py: Python<'_>,
     artifact: Py<PyBytes>,
     expected_identity: Option<String>,
-    max_numbers: usize,
-    max_draws: usize,
-    max_columns: usize,
+    max_numbers: Option<crate::bridge::Limit<usize>>,
+    max_draws: Option<crate::bridge::Limit<usize>>,
+    max_columns: Option<crate::bridge::Limit<usize>>,
     threads: Option<u32>,
 ) -> PyResult<PyArrayFit> {
     let bytes = artifact.bind(py).as_bytes();
@@ -186,7 +194,13 @@ fn consume_array_fit_artifact(
             "expected_identity must be 64 lowercase hexadecimal characters",
         ));
     }
-    let limits = ArrayFitConsumeLimits { max_numbers, max_draws, max_columns };
+    // An absent bound leaves that count to the byte ceiling and work limit of the execution
+    // policy the call runs under.
+    let limits = ArrayFitConsumeLimits {
+        max_numbers: max_numbers.map_or(usize::MAX, crate::bridge::Limit::get),
+        max_draws: max_draws.map_or(usize::MAX, crate::bridge::Limit::get),
+        max_columns: max_columns.map_or(usize::MAX, crate::bridge::Limit::get),
+    };
     let identity_bound = expected_identity.is_some();
     let fit = detach_catch(py, move || {
         execute_score(0, threads, "array_fit_consume", |_| {

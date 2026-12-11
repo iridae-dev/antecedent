@@ -210,7 +210,7 @@ fn classify(
                 CyclicArtifactError::Admission(_)
                 | CyclicArtifactError::ByteLimit(_)
                 | CyclicArtifactError::Execution(EquilibriumError::Resource(_)),
-            ) => return crate::CausalResourceError::new_err(message),
+            ) => return crate::resource_py_err(message),
             _ => {}
         }
         if antecedent::execution::is_admission_refusal(current)
@@ -219,7 +219,7 @@ fn classify(
                 Some(EquilibriumError::Resource(_))
             )
         {
-            return crate::CausalResourceError::new_err(message);
+            return crate::resource_py_err(message);
         }
         cause = current.source();
     }

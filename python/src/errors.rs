@@ -285,6 +285,35 @@ pub(crate) fn with_reason_code(err: PyErr, code: &str) -> PyErr {
     })
 }
 
+/// The `execution_resource_limit` code and registered detail a message carries wherever its
+/// route's wrappers placed them (`reason=execution_resource_limit: <detail>: ...`), or `None`.
+fn embedded_resource_refusal(message: &str) -> Option<(&'static str, &'static str)> {
+    use antecedent::reason::reason_code::{PREFIX, split_prefix};
+    let code = antecedent::reason::reason_code!("execution_resource_limit");
+    let (found, tail) = split_prefix(&message[message.find(PREFIX)?..])?;
+    if found != code {
+        return None;
+    }
+    let token = tail.split(':').next()?.trim();
+    let detail = antecedent::reason::reason_details::REASON_DETAILS
+        .iter()
+        .copied()
+        .find(|known| *known == token)?;
+    Some((code, detail))
+}
+
+/// The Python resource error for `message`. A sampler's refusal leads its text with the
+/// `execution_resource_limit` reason code and the route's registered detail; the error carries
+/// them as `reason_code` and `detail`, however deep in the wrapped text they sit.
+pub(crate) fn resource_py_err(message: String) -> PyErr {
+    let coded = embedded_resource_refusal(&message);
+    let err = CausalResourceError::new_err(message);
+    match coded {
+        Some((code, detail)) => with_detail(with_reason_code(err, code), Some(detail)),
+        None => err,
+    }
+}
+
 /// Attach the registered detail id a refusal carries (`detail`).
 ///
 /// Additive: set only when the refusal names one, so every other exception reads the

@@ -109,6 +109,10 @@ pub enum DynamicInferenceAnswer {
 fn dynamic_error(error: DynamicInferenceError) -> CyclicArtifactError {
     match error {
         DynamicInferenceError::Model(model) => CyclicArtifactError::Execution(model),
+        // Work or memory the execution context does not fund keeps its resource typing.
+        DynamicInferenceError::Resource(message) => CyclicArtifactError::Execution(
+            antecedent_model::nonlinear_equilibrium::EquilibriumError::Resource(message),
+        ),
         other => invalid(format!("dynamic inference refused: {other}")),
     }
 }

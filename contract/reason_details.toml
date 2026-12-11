@@ -10380,6 +10380,42 @@ codes = ["invalid_argument"]
 meaning = "Original source, method, identity or resource validation rejects incompatible inputs before granting measured scalar authority."
 
 [[detail]]
+id = "nested_markov.bayesian_resource_limit"
+family = "nested_markov"
+codes = ["execution_resource_limit"]
+meaning = "The posterior sampler's quoted work exceeds the HMC work limit, or its retained draws and diagnostics exceed the memory limit or admission pool, of the execution context."
+
+[[detail]]
+id = "nested_markov.fit_resource_limit"
+family = "nested_markov"
+codes = ["execution_resource_limit"]
+meaning = "The constrained-likelihood fit's declared sweep bound quotes more work than the fit work limit of the execution context admits."
+
+[[detail]]
+id = "array_fit.resource_limit_exceeded"
+family = "array_fit"
+codes = ["execution_resource_limit"]
+meaning = "An array-fit artifact's bytes exceed the byte ceiling of the reading workflow, or its replay quotes more operations than the replay work allowance (by default the HMC work limit of the execution context) admits."
+
+[[detail]]
+id = "cyclic_family.sampler_resource_limit"
+family = "cyclic_family"
+codes = ["execution_resource_limit"]
+meaning = "A cyclic-family posterior sampler's quoted work exceeds the HMC work limit, or its retained draws exceed the memory limit or admission pool, of the execution context."
+
+[[detail]]
+id = "joint_panel.sampler_resource_limit"
+family = "joint_panel"
+codes = ["execution_resource_limit"]
+meaning = "A joint-panel posterior sampler's quoted work exceeds the HMC work limit, or its retained draws exceed the memory limit or admission pool, of the execution context."
+
+[[detail]]
+id = "cyclic_family.response_resource_limit"
+family = "cyclic_family"
+codes = ["execution_resource_limit"]
+meaning = "The posterior response or retained joint draws a cyclic-family request asks for exceed the memory limit or admission pool of the execution context."
+
+[[detail]]
 id = "nested_markov.bayesian_sampler_scope"
 family = "nested_markov"
 codes = ["route_not_supported"]

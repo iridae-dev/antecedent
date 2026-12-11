@@ -941,7 +941,7 @@ pub struct BoundedComponentCalibrationCandidate {
 
 #[allow(
     clippy::cast_possible_truncation,
-    reason = "chains and draws are bounded by the posterior schedule's own limits"
+    reason = "the training row count is a usize that fits u64"
 )]
 fn component_basis(
     query: &str,
@@ -969,7 +969,10 @@ fn component_basis(
         Arc::from("point"),
         schedule.training.len() as u64,
         None,
-        Some((schedule.chains * schedule.draws_per_chain) as u32),
+        schedule
+            .chains
+            .checked_mul(schedule.draws_per_chain)
+            .and_then(|draws| u32::try_from(draws).ok()),
         0.0,
     )
     .with_validation("not_applicable")

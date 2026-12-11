@@ -431,7 +431,10 @@ impl DynamicPrior {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DynamicPosteriorOptions {
-    /// Independent chains, 2 to 16.
+    /// Independent chains, at least 2. The work and memory limits of the execution context
+    /// bound the chains, the iterations and the draws: the sampler quotes
+    /// `chains * (warmup + draws)` transitions against the HMC work limit and leases the
+    /// retained draws before any chain starts.
     pub chains: usize,
     /// Discarded iterations per chain.
     pub warmup: usize,
@@ -452,15 +455,14 @@ impl Default for DynamicPosteriorOptions {
 impl DynamicPosteriorOptions {
     fn sampler(self, p: usize) -> Result<MetropolisOptions, DynamicInferenceError> {
         let proposal_scale = self.proposal_scale.unwrap_or(2.38 / (p as f64).sqrt());
-        if !(2..=16).contains(&self.chains)
-            || !(8..=100_000).contains(&self.draws)
-            || self.warmup > 100_000
+        if self.chains < 2
+            || self.draws < 8
             || !proposal_scale.is_finite()
             || proposal_scale <= 0.0
             || !self.start_spread.is_finite()
             || self.start_spread <= 0.0
         {
-            return Err(invalid("posterior chains, draws, warmup, proposal or start spread"));
+            return Err(invalid("posterior chains, draws, proposal or start spread"));
         }
         Ok(MetropolisOptions {
             chains: self.chains,
@@ -1141,9 +1143,15 @@ fn posterior<F: Family>(
         Ok(sampled) => sampled,
         Err(error) => {
             return Err(match (resource.into_inner(), error) {
-                (Some(message), _) | (None, MetropolisError::Resource(message)) => {
-                    DynamicInferenceError::Resource(message)
-                }
+                (Some(message), _) => DynamicInferenceError::Resource(message),
+                // Work or memory the execution context does not fund leads its text with the
+                // `execution_resource_limit` reason code and the sampler's detail.
+                (None, MetropolisError::Resource(message)) => DynamicInferenceError::Resource(
+                    MetropolisError::coded_resource_text(
+                        crate::cyclic_likelihood::SAMPLER_RESOURCE_DETAIL,
+                        &message,
+                    ),
+                ),
                 (None, MetropolisError::Invalid(reason)) => invalid(reason),
                 (None, MetropolisError::Cancelled) => DynamicInferenceError::Cancelled,
             });

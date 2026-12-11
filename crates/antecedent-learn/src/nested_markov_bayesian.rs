@@ -41,8 +41,15 @@ pub const COORDINATES: [&str; OUTPUTS] = [
 ];
 /// Frozen stream generator and non-additive domain/chain derivation.
 pub const RNG: &str = "causal_splitmix64_top53_rngfactory_bayesian_domain_chain_index_v1";
-/// Maximum retained draws per chain; diagnostics have quadratic lag work.
-pub(crate) const MAX_DRAWS: usize = 8192;
+/// Operations charged for one gamma draw or slice proposal: a block log-density evaluation of
+/// eleven prior terms and sixteen cell logarithms, with the draw itself.
+const PROPOSAL_WORK: u128 = 64;
+/// Autocovariance passes the diagnostics make over each output column: the bulk effective
+/// sample size and the two tail indicators.
+const AUTOCOVARIANCE_PASSES: u128 = 3;
+/// Largest total of the sixteen cell counts: the counts and their sums are held as `f64`, which
+/// represents every integer up to this total exactly.
+const EXACT_COUNT_TOTAL: u128 = 1 << 53;
 /// Immutable algorithm identity, including RNG and diagnostic semantics.
 pub const METHOD: &str = "verma_beta_kernel_conjugate_coordinate_slice_splitmix64_rank_folded_v1";
 
@@ -55,6 +62,10 @@ pub enum BayesianRefusal {
     /// Cancelled or exhausted work budget; no partial posterior is returned.
     #[error("Bayesian sampling work refused: {0}")]
     Budget(&'static str),
+    /// The request's sampling, diagnostic or memory size exceeds the work or memory limit of the
+    /// execution context; nothing was sampled.
+    #[error("Bayesian sampler request exceeds the execution limits: {0}")]
+    ResourceLimit(String),
     /// Numerical boundary or nonfinite state; no draw is silently removed.
     #[error("Bayesian numerical failure: {0}")]
     Numerical(&'static str),
@@ -78,17 +89,24 @@ impl Default for Prior {
     }
 }
 
-/// Bounded seeded request. Diagnostic gates cannot be relaxed by this request.
+/// Seeded request. Diagnostic gates cannot be relaxed by this request. No count has a fixed
+/// ceiling: the sampling work (at most `max_proposals` proposals), the diagnostic work
+/// (`outputs * chains * draws^2` autocovariance operations in the worst case) and the retained
+/// memory are admitted against the execution context before any chain starts.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Options {
-    /// Four or more independently seeded chains, at most eight.
+    /// Independently seeded chains, at least 2: the rank-normalized split R-hat compares
+    /// chains. Fewer chains leave the gates harder to meet, never undefined.
     pub chains: usize,
-    /// Warmup sweeps per chain, at most 65536.
+    /// Warmup sweeps per chain. No method minimum: the sampler adapts nothing during warmup,
+    /// and the gates judge the retained sweeps.
     pub warmup: usize,
-    /// Retained sweeps per chain, 256..=8192.
+    /// Retained sweeps per chain, at least 8: the split diagnostics halve each chain and need
+    /// four draws in each half. The effective-sample-size gate (400) is judged on the draws
+    /// that are retained, so a request too short to meet it ends in non-convergence.
     pub draws: usize,
-    /// Total gamma/slice proposals across all chains, at most 100 million.
+    /// Total gamma/slice proposals across all chains the sampler may spend before it refuses.
     pub max_proposals: usize,
     /// Master seed; stream derivation is part of METHOD.
     pub seed: u64,
@@ -289,7 +307,8 @@ fn slice(
 }
 /// Fit the frozen full-dimensional candidate. No partial or failed-chain output.
 /// # Errors
-/// Invalid declaration, cancellation/budget, numerical boundary or convergence gate.
+/// Invalid declaration, cancellation/budget, work or memory above the limits of the execution
+/// context ([`BayesianRefusal::ResourceLimit`]), numerical boundary or convergence gate.
 pub fn fit(
     counts: &[u64; 16],
     prior: &Prior,
@@ -328,21 +347,79 @@ pub struct ChainDraws {
     pub proposals: usize,
 }
 
-/// Admit the memory the posterior and its diagnostics need.
+/// The operations a request is quoted at: its sampling work, `max_proposals * 64` (the sampler
+/// never spends more proposals than it declares), plus its diagnostic work for `OUTPUTS`
+/// columns, `3 * chains * draws^2 / 2` autocovariance operations per column in the worst case
+/// (`3` passes over `2 * chains` split segments of `draws / 2` draws, each lag a pass over its
+/// segment) and `OUTPUTS^2 * chains * draws` covariance operations. Saturating.
+#[doc(hidden)]
+#[must_use]
+pub fn quoted_work(options: &Options) -> u128 {
+    let chains = options.chains as u128;
+    let draws = options.draws as u128;
+    let columns = OUTPUTS as u128;
+    let sampling = (options.max_proposals as u128).saturating_mul(PROPOSAL_WORK);
+    let lags = columns
+        .saturating_mul(AUTOCOVARIANCE_PASSES)
+        .saturating_mul(chains)
+        .saturating_mul(draws)
+        .saturating_mul(draws)
+        / 2;
+    let covariance = columns.saturating_mul(columns).saturating_mul(chains).saturating_mul(draws);
+    sampling.saturating_add(lags).saturating_add(covariance)
+}
+
+/// The bytes a request holds: the retained rows, their column copies, sort buffers and the
+/// diagnostics' scratch (`chains * draws * OUTPUTS * 8 * 4`) plus a fixed 64 KiB of workspace.
+/// Saturating.
+#[doc(hidden)]
+#[must_use]
+pub fn quoted_bytes(options: &Options) -> u128 {
+    (options.chains as u128)
+        .saturating_mul(options.draws as u128)
+        .saturating_mul(OUTPUTS as u128 * 8 * 4)
+        .saturating_add(65536)
+}
+
+/// Admit the work and the memory the posterior and its diagnostics need: a cancelled context
+/// is refused first, then work above the HMC work limit of `ctx` ([`quoted_work`]), then bytes
+/// ([`quoted_bytes`]) above its memory limit or admission pool. The returned lease holds the
+/// bytes while the sampler runs.
 ///
 /// # Errors
-/// A memory limit or admission pool that refuses the request.
+/// Cancellation, work above the HMC work limit, or a memory limit or admission pool that
+/// refuses the request ([`BayesianRefusal::ResourceLimit`]).
 #[doc(hidden)]
 pub fn admission(
     options: &Options,
     ctx: &ExecutionContext,
 ) -> Result<antecedent_core::execution::AdmissionLease, BayesianRefusal> {
-    let required = (options.chains * options.draws * OUTPUTS * 8 * 4 + 65536) as u64;
-    if ctx.memory_limit_bytes().into_iter().any(|limit| required > limit) {
-        return Err(BayesianRefusal::Budget("posterior/diagnostic memory limit"));
+    if ctx.cancellation.is_cancelled() {
+        return Err(BayesianRefusal::Budget("cancelled"));
     }
-    ctx.acquire_admission(0, required)
-        .map_err(|_| BayesianRefusal::Budget("posterior/diagnostic admission pool"))
+    let work = quoted_work(options);
+    let limit = ctx.hmc_work_limit();
+    if work > u128::from(limit) {
+        return Err(BayesianRefusal::ResourceLimit(format!(
+            "{} chains of {} warmup and {} retained sweeps within {} proposals are quoted at \
+             {work} operations, above the HMC work limit {limit}; next attempt: request fewer \
+             chains, sweeps or proposals, or raise the HMC work limit",
+            options.chains, options.warmup, options.draws, options.max_proposals
+        )));
+    }
+    let required = u64::try_from(quoted_bytes(options)).map_err(|_| {
+        BayesianRefusal::ResourceLimit("the posterior's memory overflows the byte count".into())
+    })?;
+    ctx.acquire_admission(0, required).map_err(|error| match error {
+        antecedent_core::execution::AdmissionError::Cancelled => {
+            BayesianRefusal::Budget("cancelled")
+        }
+        other => BayesianRefusal::ResourceLimit(format!(
+            "the posterior and its diagnostics need {required} bytes, which the memory limit or \
+             admission pool of the execution context does not fund: {other}; next attempt: \
+             request fewer chains or sweeps, or raise the memory limit"
+        )),
+    })
 }
 
 fn conjugate_shapes(counts: &[u64; 16], prior: &Prior) -> [(f64, f64); 3] {
@@ -404,7 +481,7 @@ pub fn fit_chain(
         let (lo, hi) = bracket(&p, k);
         p[k] = lo + (hi - lo) * (0.1 + 0.8 * uniform(&mut rng));
     }
-    for sweep in 0..options.warmup + options.draws {
+    for sweep in 0..options.warmup.saturating_add(options.draws) {
         for k in 0..3 {
             p[k] = beta(shapes[k].0, shapes[k].1, &mut rng, &mut work)?;
         }
@@ -466,25 +543,27 @@ pub fn check_request(
     validate(counts, prior, options)
 }
 fn validate(counts: &[u64; 16], prior: &Prior, o: &Options) -> Result<(), BayesianRefusal> {
-    if counts.iter().any(|n| *n == 0 || *n > 1_000_000_000) {
+    if counts.iter().any(|n| *n == 0)
+        || counts.iter().map(|n| u128::from(*n)).sum::<u128>() > EXACT_COUNT_TOTAL
+    {
         return Err(BayesianRefusal::Invalid(
-            "positive integer counts at most one billion per cell",
+            "positive integer counts whose total is exact in f64 (at most 2^53)",
         ));
     }
     if prior.alpha.iter().chain(&prior.beta).any(|v| !v.is_finite() || *v < 1.0 || *v > 1_000_000.0)
     {
         return Err(BayesianRefusal::Invalid("Beta shapes in [1,1000000]"));
     }
-    if !(4..=8).contains(&o.chains)
-        || !(256..=MAX_DRAWS).contains(&o.draws)
-        || o.warmup < 128
-        || o.warmup > 65536
+    // The minimums are the diagnostics': the split R-hat compares at least two chains, and the
+    // split effective-sample-size estimate needs eight retained sweeps per chain.
+    if o.chains < 2
+        || o.draws < 8
         || o.max_proposals == 0
-        || o.max_proposals > 100_000_000
         || o.credible_mass.to_bits() != 0.95_f64.to_bits()
     {
         return Err(BayesianRefusal::Invalid(
-            "bounded sampler request and fixed 95% credible mass",
+            "at least 2 chains (the split R-hat compares chains) and 8 retained sweeps per chain \
+             (the split diagnostics need them), a proposal budget and a fixed 95% credible mass",
         ));
     }
     Ok(())

@@ -243,15 +243,16 @@ fn compile_cyclic_posterior_action_decision_checked(
         .chains
         .checked_mul(request.draws_per_chain)
         .ok_or(CyclicPosteriorDecisionError::Invalid("posterior draw count overflow"))?;
+    // The parameter, chain and draw counts have no fixed ceiling: the sampler quotes its work
+    // against the HMC work limit and leases its draws from the admission pool of the context,
+    // and the program gate below admits the compiled plan against the same context.
     if request.parameters.is_empty()
-        || request.parameters.len() > 128
-        || draws.checked_mul(request.parameters.len()).is_none_or(|cells| cells > 1_000_000)
+        || draws.checked_mul(request.parameters.len()).is_none()
         || request.training.is_empty()
         || !request.prior_sd.is_finite()
         || request.prior_sd <= 0.0
         || request.chains < 2
         || request.draws_per_chain < 100
-        || draws > 8192
         || request.warmup == 0
         || !request.proposal_scale.is_finite()
         || request.proposal_scale <= 0.0

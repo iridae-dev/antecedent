@@ -21,6 +21,28 @@ pub(super) const PANEL_LEAPFROG_STEPS: u32 = 10;
 pub(super) const PANEL_TARGET_ACCEPT: f64 = 0.8;
 /// Most trajectory doublings of a No-U-Turn transition when a posterior is sampled again.
 pub(super) const PANEL_NUTS_DEPTH: u32 = 8;
+/// Detail of a panel posterior sampler refused for work or memory by the execution context.
+const SAMPLER_RESOURCE_DETAIL: &str = "joint_panel.sampler_resource_limit";
+
+/// The panel refusal of a sampler error: cancellation stays cancellation, and work or memory
+/// the execution context does not fund is a resource refusal that carries the
+/// `execution_resource_limit` reason code and the panel sampler's detail.
+pub(super) fn sampler_error(
+    error: antecedent_prob::metropolis::MetropolisError,
+    ctx: &ExecutionContext,
+) -> PanelError {
+    use antecedent_prob::metropolis::MetropolisError;
+    if ctx.cancellation.is_cancelled() {
+        return PanelError::Cancelled;
+    }
+    match error {
+        MetropolisError::Cancelled => PanelError::Cancelled,
+        MetropolisError::Resource(message) => PanelError::Resource(
+            MetropolisError::coded_resource_text(SAMPLER_RESOURCE_DETAIL, &message),
+        ),
+        other => PanelError::Numerical(other.to_string()),
+    }
+}
 /// Standard deviation, in whitened units, of the offset each chain of a second run starts from.
 /// The first run's dispersed starts have already exposed the failure; on a posterior whose
 /// Hill shape or carryover decay is flat far from the mass, a start that far out lands on a
@@ -153,8 +175,9 @@ pub(super) fn optimize_target_with_score(
     objective_fn: &impl Fn(&[f64]) -> f64,
     score_fn: &impl Fn(&[f64]) -> Result<Vec<f64>, PanelError>,
 ) -> Result<LocalFit, PanelError> {
+    // The iteration bound is a stopping rule with no ceiling: the loop ends at the score
+    // tolerance, at the bound or at cancellation, and allocates nothing per iteration.
     if options.max_iterations == 0
-        || options.max_iterations > 100_000
         || !options.gradient_tolerance.is_finite()
         || options.gradient_tolerance <= 0.0
     {
@@ -612,16 +635,19 @@ pub(super) fn log_prior(data: &PanelData, x: &[f64], prior: &PanelPrior) -> f64 
 pub(super) fn validate_options(options: &PanelFitOptions) -> Result<usize, PanelError> {
     match &options.inference {
         PanelInference::Frequentist { draws } | PanelInference::FrequentistBootstrap { draws } => {
-            if *draws > 100_000 {
-                return Err(invalid("at most 100000 frequentist draw slots"));
-            }
+            // The draw slots have no fixed ceiling: the fit leases the retained slots
+            // (`fit_memory`) from the admission pool, which the memory limit of the execution
+            // context bounds.
             Ok(*draws)
         }
         PanelInference::Bayesian { prior, sampler } => {
             validate_prior(prior)?;
-            if !(2..=16).contains(&sampler.chains)
-                || !(8..=100_000).contains(&sampler.draws)
-                || sampler.warmup > 100_000
+            // The chains, draws and warmup have no fixed ceiling: the sampler quotes its work
+            // against the HMC work limit of the context and leases its draws before sampling.
+            // The minimums are the diagnostics': the split R-hat compares at least two chains
+            // and the effective-sample-size estimate needs at least eight draws per chain.
+            if sampler.chains < 2
+                || sampler.draws < 8
                 || !sampler.proposal_scale.is_finite()
                 || sampler.proposal_scale <= 0.0
                 || !sampler.max_rhat.is_finite()
@@ -629,7 +655,10 @@ pub(super) fn validate_options(options: &PanelFitOptions) -> Result<usize, Panel
                 || !sampler.min_ess.is_finite()
                 || sampler.min_ess <= 0.0
             {
-                return Err(invalid("bounded sampler dimensions and positive convergence policy"));
+                return Err(invalid(
+                    "at least 2 chains and 8 draws per chain (the R-hat and effective-sample-size \
+                     diagnostics need them) and a positive convergence policy",
+                ));
             }
             sampler
                 .chains
@@ -1100,13 +1129,7 @@ fn whitened_run(
             &target,
         )
     }
-    .map_err(|error| {
-        if ctx.cancellation.is_cancelled() {
-            PanelError::Cancelled
-        } else {
-            PanelError::Numerical(error.to_string())
-        }
-    })?;
+    .map_err(|error| sampler_error(error, ctx))?;
     let transformed: Vec<_> = samples.samples.chunks_exact(p).flat_map(transform).collect();
     let summary = mcmc_summary_parallel(&transformed, sampler.chains, sampler.draws, p, ctx)
         .map_err(PanelError::from)?;
