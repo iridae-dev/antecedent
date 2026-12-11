@@ -157,6 +157,19 @@ fn error(error: &TemporalRunError) -> String {
             )
         }
         TemporalRunError::Io(antecedent::io::IoError::Refused { code, .. })
+            if *code == "execution_resource_limit" =>
+        {
+            refusal_json(
+                antecedent::reason::reason_code!("execution_resource_limit"),
+                "score_artifact",
+                antecedent::reason::reason_details::recalc::WORK_LIMIT_EXCEEDED,
+                None,
+                None,
+                &error.to_string(),
+                None,
+            )
+        }
+        TemporalRunError::Io(antecedent::io::IoError::Refused { code, .. })
             if *code == "transport_missing_evidence" =>
         {
             refusal_json(

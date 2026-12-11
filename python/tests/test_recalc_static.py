@@ -401,13 +401,13 @@ def test_static_receipt_only_fresh_refit_boundary(kind, tmp_path):
 
 
 def test_static_binding_resource_guards():
-    from antecedent.errors import CausalValueError
+    from antecedent.errors import CausalResourceError
     from antecedent.recalc_static import _response_spec, _transport_spec
 
     r = response_request()
     session = StaticResponseSession()
     # A short first column must not hide a later oversized column.
-    with pytest.raises(CausalValueError) as caught:
+    with pytest.raises(CausalResourceError) as caught:
         require_success(
             session._handle.execute(
                 ["t", "m", "y"],
@@ -417,7 +417,7 @@ def test_static_binding_resource_guards():
                 memory_limit_bytes=800_000,
             )
         )
-    assert caught.value.reason_code == "invalid_argument"
+    assert caught.value.reason_code == "execution_resource_limit"
     assert reason_details.recalc.MEMORY_BUDGET_EXCEEDED in str(caught.value)
     mz = mz_request()
 

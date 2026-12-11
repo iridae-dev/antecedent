@@ -230,7 +230,7 @@ fn adjusted_error_refusal(error: &RecalcRunError) -> String {
                     (antecedent::reason::reason_code!("cancelled_no_claim"), "score_artifact")
                 }
                 antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED => {
-                    (antecedent::reason::reason_code!("invalid_argument"), "score_artifact")
+                    (antecedent::reason::reason_code!("execution_resource_limit"), "score_artifact")
                 }
                 antecedent::reason::reason_details::recalc::INVALID_TARGET_WEIGHTS => {
                     (antecedent::reason::reason_code!("invalid_argument"), "target_population")

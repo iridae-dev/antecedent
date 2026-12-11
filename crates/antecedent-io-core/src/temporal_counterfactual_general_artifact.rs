@@ -775,13 +775,20 @@ impl GeneralTemporalCounterfactualArtifact {
     /// instead of the ambient memory limit, and the bytes are admitted against it for the decode.
     ///
     /// # Errors
-    /// As [`Self::from_bytes`]; a decode refusal when the context cannot admit the bytes.
+    /// As [`Self::from_bytes`]; `LimitsExceeded` when the context's memory limit cannot hold the
+    /// bytes, and `Cancelled` when the context is cancelled.
     pub fn from_bytes_in(
         bytes: &[u8],
         expected: Option<&GeneralTemporalIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
-        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
+        let _lease =
+            crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| match error {
+                crate::IoError::Admission(
+                    antecedent_core::execution::AdmissionError::Cancelled,
+                ) => Error::Cancelled,
+                _ => Error::LimitsExceeded("execution context memory"),
+            })?;
         Self::from_bytes_within_ceiling(
             bytes,
             expected,

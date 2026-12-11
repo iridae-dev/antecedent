@@ -73,8 +73,8 @@ pub const TEMPORAL_INTERVAL_UNSUPPORTED_HISTORY: &str =
 pub const TEMPORAL_INTERVAL_TOO_MANY_REPLICATES: &str =
     antecedent_core::reason_details::temporal_interval::TOO_MANY_REPLICATES;
 /// Refusal detail: the studentized request exceeds the fit work limit.
-pub(crate) const TEMPORAL_INTERVAL_STUDENTIZED_BOUNDS_EXCEEDED: &str =
-    antecedent_core::reason_details::temporal_interval::STUDENTIZED_BOUNDS_EXCEEDED;
+pub(crate) const TEMPORAL_INTERVAL_EXECUTION_BUDGET_EXCEEDED: &str =
+    antecedent_core::reason_details::temporal_interval::EXECUTION_BUDGET_EXCEEDED;
 
 fn unknown_units(message: impl AsRef<str>) -> EstimationError {
     EstimationError::refused_detail(
@@ -1055,7 +1055,7 @@ fn studentize_replicates(
 /// `too_few_clusters` / `temporal_interval.too_few_units` below the minimum unit
 /// count; `route_not_supported` with `temporal_interval.unsupported_history` when the original panel (or
 /// too large a fraction of replicates) leaves a needed history unsupported;
-/// `execution_resource_limit` with `temporal_interval.studentized_bounds_exceeded` when the replicates
+/// `execution_resource_limit` with `temporal_interval.execution_budget_exceeded` when the replicates
 /// times the panel's histories exceed the execution's fit work limit;
 /// `transport_budget_cancel` on cancellation.
 pub fn dependent_unit_interval<E: TemporalEstimator + ?Sized>(
@@ -1075,7 +1075,7 @@ pub fn dependent_unit_interval<E: TemporalEstimator + ?Sized>(
     // The studentization needs a score per original unit and a per-draw SE. A request beyond
     // the execution's work limit is refused: answering it with the retired percentile
     // construction would return another interval than the one declared.
-    charge_interval_work(panel, config, ctx, TEMPORAL_INTERVAL_STUDENTIZED_BOUNDS_EXCEEDED)?;
+    charge_interval_work(panel, config, ctx, TEMPORAL_INTERVAL_EXECUTION_BUDGET_EXCEEDED)?;
     if panel.units.len() < config.min_units.max(2) {
         return Err(EstimationError::refused_detail(
             reason_code!("too_few_clusters"),
@@ -1159,7 +1159,7 @@ pub fn checked_paired_effect_interval<E: TemporalEstimator + ?Sized>(
             ),
         ));
     }
-    charge_interval_work(panel, config, ctx, TEMPORAL_INTERVAL_STUDENTIZED_BOUNDS_EXCEEDED)?;
+    charge_interval_work(panel, config, ctx, TEMPORAL_INTERVAL_EXECUTION_BUDGET_EXCEEDED)?;
     crate::transport::refuse_cancelled(ctx, "temporal dependent interval")?;
     let all = panel.units.iter().collect::<Vec<_>>();
     let point = estimator

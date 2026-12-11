@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 from antecedent import _native
 from antecedent import _reason_details as reason_details
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalResourceError, CausalValueError
 from antecedent.execution import Execution, ResourceLimits
 from antecedent.outcomes import require_success
 from antecedent.recalc import RecalcRefusal, RecalcRequest, RecalcSession, Utility
@@ -113,10 +113,10 @@ def test_a_declared_size_above_the_budget_is_refused_before_any_large_allocation
     try:
         for call in (session.plan, session.execute):
             with pytest.raises(
-                CausalValueError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED
+                CausalResourceError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED
             ) as error:
                 call(request, execution=Execution(limits=ResourceLimits(memory_bytes=budget)))
-            assert error.value.reason_code == "invalid_argument"
+            assert error.value.reason_code == "execution_resource_limit"
         peak = tracemalloc.get_traced_memory()[1]
     finally:
         tracemalloc.stop()
@@ -184,7 +184,7 @@ def test_a_request_above_the_downstream_limit_names_the_limit_and_the_requested_
     request = wide_table(1_000, 4, 4333607)
     requested = 1_000 * 4 * 8
     limit = requested - 1
-    with pytest.raises(CausalValueError) as error:
+    with pytest.raises(CausalResourceError) as error:
         require_success(
             RecalcSession().execute(
                 request, execution=Execution(limits=ResourceLimits(memory_bytes=limit))
@@ -193,4 +193,4 @@ def test_a_request_above_the_downstream_limit_names_the_limit_and_the_requested_
     message = str(error.value)
     assert reason_details.recalc.MEMORY_BUDGET_EXCEEDED in message
     assert str(requested) in message and str(limit) in message
-    assert error.value.reason_code == "invalid_argument"
+    assert error.value.reason_code == "execution_resource_limit"

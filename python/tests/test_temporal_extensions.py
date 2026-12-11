@@ -522,7 +522,7 @@ def test_dependent_interval_validates_its_arguments():
         )
     )
     assert error.reason_code == "execution_resource_limit"
-    assert error.detail == reason_details.temporal_interval.STUDENTIZED_BOUNDS_EXCEEDED
+    assert error.detail == reason_details.temporal_interval.EXECUTION_BUDGET_EXCEEDED
 
     error = refusal_of(
         lambda: temporal_dependent_interval(

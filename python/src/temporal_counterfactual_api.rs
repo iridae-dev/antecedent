@@ -43,12 +43,22 @@ fn failure(error: &TemporalCounterfactualArtifactError) -> PyErr {
         TemporalCounterfactualArtifactError::Cancelled => {
             CausalCancelledError::new_err("cancelled during temporal_counterfactual")
         }
-        TemporalCounterfactualArtifactError::LimitsExceeded(what) => with_reason_code(
-            value_err(format!("temporal_counterfactual.limits_exceeded: {what}")),
-            antecedent::reason::reason_code!("invalid_argument"),
-        ),
+        TemporalCounterfactualArtifactError::LimitsExceeded(what) => artifact_limit(what),
         other => crate::serialization_err(other.to_string()),
     }
+}
+
+/// An artifact the execution context's byte ceiling or memory limit does not admit:
+/// `execution_resource_limit` with `temporal_counterfactual.execution_budget_exceeded`.
+fn artifact_limit(what: &str) -> PyErr {
+    with_reason_code(
+        crate::CausalResourceError::new_err(format!(
+            "{}: the artifact exceeds {what}; next attempt: raise the memory limit of the \
+             execution",
+            antecedent::reason::reason_details::temporal_counterfactual::EXECUTION_BUDGET_EXCEEDED
+        )),
+        antecedent::reason::reason_code!("execution_resource_limit"),
+    )
 }
 
 fn check_size(text: &str) -> PyResult<()> {
@@ -147,10 +157,7 @@ fn general_failure(error: &GeneralTemporalCounterfactualArtifactError) -> PyErr 
         GeneralTemporalCounterfactualArtifactError::Cancelled => {
             CausalCancelledError::new_err("cancelled during temporal_counterfactual")
         }
-        GeneralTemporalCounterfactualArtifactError::LimitsExceeded(what) => with_reason_code(
-            value_err(format!("temporal_counterfactual.limits_exceeded: {what}")),
-            antecedent::reason::reason_code!("invalid_argument"),
-        ),
+        GeneralTemporalCounterfactualArtifactError::LimitsExceeded(what) => artifact_limit(what),
         other => crate::serialization_err(other.to_string()),
     }
 }

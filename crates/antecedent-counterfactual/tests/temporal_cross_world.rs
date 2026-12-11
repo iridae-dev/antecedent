@@ -235,7 +235,7 @@ fn temporal_shared_scm_work_above_the_composition_limit_is_refused() {
     assert_eq!(refusal.code, "execution_resource_limit");
     assert_eq!(
         refusal.detail,
-        antecedent_core::reason_details::temporal_counterfactual::TOO_MANY_UNITS
+        antecedent_core::reason_details::temporal_counterfactual::EXECUTION_BUDGET_EXCEEDED
     );
     assert!(
         evaluate_temporal_counterfactual(&spec(), &ctx().with_composition_work_limit(60)).is_ok()
@@ -251,7 +251,7 @@ fn temporal_shared_scm_memory_above_the_limit_is_refused() {
     assert_eq!(refusal.code, "execution_resource_limit");
     assert_eq!(
         refusal.detail,
-        antecedent_core::reason_details::temporal_counterfactual::TOO_MANY_UNITS
+        antecedent_core::reason_details::temporal_counterfactual::EXECUTION_BUDGET_EXCEEDED
     );
     assert!(
         evaluate_temporal_counterfactual(&spec(), &ctx().with_memory_limit(Some(1 << 20))).is_ok()

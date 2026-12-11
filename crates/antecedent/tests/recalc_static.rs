@@ -427,6 +427,33 @@ fn bounded_search_missing_provider_and_shared_evidence_keep_point_only_contract(
     consume_mz_transport_artifact(&bytes, MzTransportConsumeLimits::default(), &ctx).unwrap();
 }
 
+// The search and evaluation operations a request declares are admitted against the id and
+// composition work limits of the context; cancellation is observed before either is consulted.
+#[test]
+fn declared_work_is_admitted_against_the_execution_context() {
+    let request = mz();
+    let base = ExecutionContext::for_tests(13);
+    let search = u64::try_from(request.search.operations).unwrap();
+    let evaluation = u64::try_from(request.limits.operations).unwrap();
+    for starved in
+        [base.with_id_work_limit(search - 1), base.with_composition_work_limit(evaluation - 1)]
+    {
+        assert!(matches!(
+            execute_mz_with_receipt(&mut MzRecalcSession::new(), &request, &starved),
+            Err(RecalcRunError::Execution(antecedent::CausalError::Serialization(
+                antecedent_io::IoError::Refused { code: "execution_resource_limit", .. }
+            )))
+        ));
+    }
+    execute_mz_with_receipt(&mut MzRecalcSession::new(), &request, &base).unwrap();
+    let cancelled = base.with_id_work_limit(1).with_composition_work_limit(1);
+    cancelled.cancellation.cancel();
+    assert!(matches!(
+        execute_mz_with_receipt(&mut MzRecalcSession::new(), &request, &cancelled),
+        Err(RecalcRunError::Request(RecalcRequestCode::Cancelled))
+    ));
+}
+
 #[test]
 fn graph_and_query_substitution_recheck_identification() {
     let ctx = ExecutionContext::for_tests(17);

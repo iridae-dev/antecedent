@@ -586,7 +586,31 @@ impl TemporalIntervalArtifactWire {
         limits: &TemporalIntervalConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, DependentInterval), IoError> {
-        let _admitted = antecedent_io_core::artifact_admission::admit_artifact(ctx, bytes)?;
+        // Every stored count is bounded by the bytes that hold it, so the byte ceiling of the
+        // context is checked before anything is decoded and the memory the decode needs is
+        // admitted before it is allocated.
+        let over = |message: String| IoError::Refused {
+            code: antecedent_core::reason_code!("execution_resource_limit"),
+            message: format!(
+                "{}: {message}; next attempt: raise the memory limit",
+                antecedent_core::reason_details::temporal_interval::EXECUTION_BUDGET_EXCEEDED
+            ),
+        };
+        let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+        if bytes.len() > ceiling {
+            return Err(over(format!(
+                "the artifact of {} bytes exceeds the byte ceiling {ceiling} of the execution \
+                 context",
+                bytes.len()
+            )));
+        }
+        let _admitted = antecedent_io_core::artifact_admission::admit_artifact(ctx, bytes)
+            .map_err(|error| match error {
+                cancelled @ IoError::Admission(
+                    antecedent_core::execution::AdmissionError::Cancelled,
+                ) => cancelled,
+                other => over(format!("the execution context cannot hold the artifact ({other})")),
+            })?;
         let wire = Self::decode(bytes)?;
         let replayed = wire.verify(limits, ctx)?;
         Ok((wire, replayed))

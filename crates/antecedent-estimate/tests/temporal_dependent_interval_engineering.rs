@@ -215,7 +215,7 @@ fn dynamic_scm_interval_refuses_bounds_unsupported_histories_and_cancellation() 
     assert_eq!(code, "execution_resource_limit");
     assert!(
         message.contains(
-            antecedent_core::reason_details::temporal_interval::STUDENTIZED_BOUNDS_EXCEEDED
+            antecedent_core::reason_details::temporal_interval::EXECUTION_BUDGET_EXCEEDED
         ),
         "{message}"
     );

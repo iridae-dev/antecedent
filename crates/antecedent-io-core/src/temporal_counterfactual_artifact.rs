@@ -870,7 +870,7 @@ impl TemporalCounterfactualArtifact {
     /// # Errors
     /// The core evaluator's refusals (`temporal_counterfactual.unpaired_histories`,
     /// `.time_misaligned`, `.refuting_history`, `execution_resource_limit` with
-    /// `.too_many_units`, ...) and cancellation. The number of units has no fixed limit: the
+    /// `.execution_budget_exceeded`, ...) and cancellation. The number of units has no fixed limit: the
     /// execution context's work and memory limits govern it.
     pub fn seal(
         request: &TemporalCounterfactualRequestWire,
@@ -1003,13 +1003,22 @@ impl TemporalCounterfactualArtifact {
     /// instead of the ambient memory limit, and the bytes are admitted against it for the decode.
     ///
     /// # Errors
-    /// As [`Self::from_bytes`]; a decode refusal when the context cannot admit the bytes.
+    /// As [`Self::from_bytes`]; `LimitsExceeded` when the context's memory limit cannot hold the
+    /// bytes, and `Cancelled` when the context is cancelled.
     pub fn from_bytes_in(
         bytes: &[u8],
         expected: Option<&TemporalCounterfactualIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
-        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
+        let _lease =
+            crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| match error {
+                crate::IoError::Admission(
+                    antecedent_core::execution::AdmissionError::Cancelled,
+                ) => TemporalCounterfactualArtifactError::Cancelled,
+                _ => {
+                    TemporalCounterfactualArtifactError::LimitsExceeded("execution context memory")
+                }
+            })?;
         Self::from_bytes_within(
             bytes,
             expected,

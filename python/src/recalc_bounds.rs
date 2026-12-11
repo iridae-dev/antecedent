@@ -6,7 +6,7 @@ use antecedent::prelude::ExecutionContext;
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyTuple};
 
-use crate::recalc_api::invalid;
+use crate::recalc_api::{invalid, memory_budget_exceeded};
 
 /// Bytes the bridge allocates per `f64` value it takes from the caller.
 const BYTES_PER_VALUE: u64 = 8;
@@ -33,10 +33,9 @@ pub(crate) fn check_values(
         })?;
     let limit = ctx.memory_limit_bytes().into_iter().min();
     if let Some(limit) = limit.filter(|limit| bytes > *limit) {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED,
-            format!("planned input copy of {bytes} bytes exceeds memory limit of {limit} bytes"),
-        ));
+        return Err(memory_budget_exceeded(format!(
+            "planned input copy of {bytes} bytes exceeds memory limit of {limit} bytes"
+        )));
     }
     Ok(())
 }

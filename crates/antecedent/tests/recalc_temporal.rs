@@ -607,3 +607,51 @@ fn temporal_history_panel_size_is_bounded_by_the_execution_context_only() {
     ));
     assert_eq!(work.factor_builds, 0);
 }
+
+// The artifact of a request above the former unit and history ceilings is read back under the
+// default context; a context whose byte ceiling is below the artifact's size refuses it as an
+// execution resource limit.
+#[test]
+fn temporal_history_artifact_above_the_former_ceilings_is_bounded_by_the_context_bytes() {
+    let base = effect();
+    let cells: Vec<TemporalHistoryWire> =
+        base.units.iter().map(|unit| unit.histories[0].clone()).collect();
+    let mut large = base.clone();
+    large.period = (0, 40);
+    large.units = (0..14u64)
+        .flat_map(|copy| {
+            cells.iter().enumerate().map(move |(index, cell)| TemporalUnitWire {
+                unit_id: copy * 1_000_000 + index as u64,
+                histories: (0..16u64)
+                    .map(|step| TemporalHistoryWire { time_id: 2 * step, ..cell.clone() })
+                    .collect(),
+            })
+        })
+        .collect();
+    assert!(large.units.len() > 8192);
+    assert!(large.units.iter().map(|unit| unit.histories.len()).sum::<usize>() > 131_072);
+    let mut producer = TemporalSession::new();
+    let expected = run(&mut producer, &large);
+    let bytes = producer.export_result().unwrap();
+    let (_, replayed) = consume_temporal_recalc_artifact(&bytes, &ctx()).unwrap();
+    close(replayed.recalc.law.ate, expected.recalc.law.ate);
+    let small = ctx().with_memory_limit(Some(u64::try_from(bytes.len() / 2).unwrap()));
+    assert!(matches!(
+        consume_temporal_recalc_artifact(&bytes, &small),
+        Err(TemporalRunError::Io(antecedent_io::IoError::Refused { code, .. }))
+            if code == "execution_resource_limit"
+    ));
+}
+
+// Cancellation is observed before any budget is consulted: a cancelled context with no work or
+// memory left reports cancellation, not a resource limit.
+#[test]
+fn temporal_history_cancellation_precedes_admission() {
+    let context = ctx().with_composition_work_limit(1).with_memory_limit(Some(1));
+    context.cancellation.cancel();
+    let outcome = execute_temporal_with_receipt(&mut TemporalSession::new(), &effect(), &context);
+    assert!(matches!(
+        outcome,
+        Err(TemporalRunError::Recalc(RecalcRunError::Request(RecalcRequestCode::Cancelled)))
+    ));
+}

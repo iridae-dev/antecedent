@@ -248,9 +248,11 @@ fn dr_error_refusal(error: &RecalcRunError) -> String {
             let (code, stage) = match detail {
                 antecedent::reason::reason_details::recalc::DR_PREDICTION_SCHEMA_MISMATCH
                 | antecedent::reason::reason_details::recalc::DR_FIT_COUNTER_MISMATCH
-                | antecedent::reason::reason_details::recalc::DR_EFFECT_UNAVAILABLE
-                | antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED => {
+                | antecedent::reason::reason_details::recalc::DR_EFFECT_UNAVAILABLE => {
                     (antecedent::reason::reason_code!("invalid_argument"), "score_artifact")
+                }
+                antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED => {
+                    (antecedent::reason::reason_code!("execution_resource_limit"), "score_artifact")
                 }
                 antecedent::reason::reason_details::recalc::DR_PREDICTOR_UNAVAILABLE
                 | antecedent::reason::reason_details::recalc::DR_SCORES_UNAVAILABLE

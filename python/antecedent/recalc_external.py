@@ -135,8 +135,8 @@ class ExternalCallbackRequest:
     """Request to run one attested mean callback under declared dependencies.
 
     Holds the program binding, the external ``spec``, the callback ``descriptor``, the input
-    ``data`` and ``model_parameters`` (at most 256), the ``seed`` and ``branch`` and an optional
-    ``idempotency_key``.
+    ``data`` and ``model_parameters`` (their size is admitted against the execution context), the
+    ``seed`` and ``branch`` and an optional ``idempotency_key``.
     """
     program: ProgramBinding
     spec: ExternalSpec
@@ -148,11 +148,6 @@ class ExternalCallbackRequest:
     idempotency_key: str | None = None
 
     def _wire(self) -> str:
-        if len(self.model_parameters) > 256:
-            raise CausalValueError(
-                "external_recalc.limits_exceeded: parameter count exceeds bound",
-                reason_code="invalid_argument",
-            )
         return json.dumps(
             {
                 "program": self.program._wire(),

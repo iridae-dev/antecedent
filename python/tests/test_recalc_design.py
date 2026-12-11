@@ -242,7 +242,7 @@ def test_design_receipt_only_boundary_and_supplied_raw_refit(kind):
 
 
 def test_design_resource_guards_and_native_capabilities():
-    from antecedent.errors import CausalValueError
+    from antecedent.errors import CausalResourceError
     from antecedent.recalc_capabilities import (
         Family,
         Operation,
@@ -256,7 +256,7 @@ def test_design_resource_guards_and_native_capabilities():
     session = DesignSession()
     assert retained_kind(session) == RetainedKind.READABLE
     # The native copy is refused against the caller's budget before any column is taken.
-    with pytest.raises(CausalValueError) as caught:
+    with pytest.raises(CausalResourceError) as caught:
         require_success(
             session._handle.execute(
                 ["z", "t", "y"],
@@ -265,9 +265,9 @@ def test_design_resource_guards_and_native_capabilities():
                 memory_limit_bytes=800_000,
             )
         )
-    assert caught.value.reason_code == "invalid_argument"
+    assert caught.value.reason_code == "execution_resource_limit"
     assert reason_details.recalc.MEMORY_BUDGET_EXCEEDED in str(caught.value)
-    with pytest.raises(CausalValueError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED):
+    with pytest.raises(CausalResourceError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED):
         require_success(
             session.execute(r, execution=Execution(limits=ResourceLimits(memory_bytes=1)))
         )

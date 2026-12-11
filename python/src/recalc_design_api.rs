@@ -166,9 +166,11 @@ fn design_error(error: &DesignRunError) -> String {
                 | antecedent::reason::reason_details::recalc::INVALID_DESIGN_ARTIFACT
                 | antecedent::reason::reason_details::recalc::DESIGN_POINT_UNAVAILABLE
                 | antecedent::reason::reason_details::recalc::IV_DIAGNOSTICS_UNAVAILABLE
-                | antecedent::reason::reason_details::recalc::DESIGN_EFFECT_UNAVAILABLE
-                | antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED => {
+                | antecedent::reason::reason_details::recalc::DESIGN_EFFECT_UNAVAILABLE => {
                     (antecedent::reason::reason_code!("invalid_argument"), "score_artifact")
+                }
+                antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED => {
+                    (antecedent::reason::reason_code!("execution_resource_limit"), "score_artifact")
                 }
                 _ => (antecedent::reason::reason_code!("invalid_argument"), "score_artifact"),
             };

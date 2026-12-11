@@ -103,8 +103,7 @@ fn before_copy(
     if memory
         .is_some_and(|limit| limit < (bytes as u64).saturating_mul(8).saturating_add(1024 * 1024))
     {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED,
+        return Err(crate::recalc_api::memory_budget_exceeded(
             "planned artifact decoding/copies exceed memory limit",
         ));
     }

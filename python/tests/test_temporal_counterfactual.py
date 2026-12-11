@@ -811,6 +811,8 @@ def test_work_and_memory_come_from_the_execution() -> None:
         with pytest.raises(TemporalRefusal) as raised:
             run(execution=execution)
         assert raised.value.reason_code == "execution_resource_limit"
-        assert raised.value.detail == reason_details.temporal_counterfactual.TOO_MANY_UNITS
+        assert (
+            raised.value.detail == reason_details.temporal_counterfactual.EXECUTION_BUDGET_EXCEEDED
+        )
     # The refusal is the context's, not a fixed ceiling: the default context runs the request.
     assert run().receipt.n_units == 4

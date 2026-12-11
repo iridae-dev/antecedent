@@ -257,6 +257,18 @@ fn layout(horizon: usize) -> (u32, &'static str) {
     }
 }
 
+/// The refusal of an artifact larger than the byte ceiling of the reading context.
+fn artifact_over_ceiling(len: usize, ceiling: usize) -> IoError {
+    IoError::Refused {
+        code: antecedent_core::reason_code!("execution_resource_limit"),
+        message: format!(
+            "{}: the artifact of {len} bytes exceeds the byte ceiling {ceiling} of the execution \
+             context; next attempt: raise the memory limit",
+            antecedent_core::reason_details::recalc::MEMORY_BUDGET_EXCEEDED
+        ),
+    }
+}
+
 /// Coordinates of a history over `horizon` steps: the state, each step's action and each later
 /// step's covariate, and the outcome. Saturates rather than wrapping.
 fn coordinates(horizon: usize) -> usize {
@@ -453,10 +465,30 @@ impl TemporalRecalcArtifactWire {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        if bytes.len() > crate::artifact_admission::artifact_byte_ceiling(ctx) {
-            return Err(IoError::Convert("temporal_recalc.artifact_limit".into()));
+        let ceiling = crate::artifact_admission::artifact_byte_ceiling(ctx);
+        if bytes.len() > ceiling {
+            return Err(artifact_over_ceiling(bytes.len(), ceiling));
         }
-        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
+        let _lease =
+            crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| match error {
+                IoError::Admission(antecedent_core::execution::AdmissionError::Cancelled) => {
+                    IoError::Refused {
+                        code: antecedent_core::reason_code!("transport_budget_cancel"),
+                        message: format!(
+                            "{}: cancelled before the artifact was admitted",
+                            antecedent_core::reason_details::recalc::CANCELLED
+                        ),
+                    }
+                }
+                other => IoError::Refused {
+                    code: antecedent_core::reason_code!("execution_resource_limit"),
+                    message: format!(
+                        "{}: the execution context cannot hold the artifact while it decodes \
+                         ({other}); next attempt: raise the memory limit",
+                        antecedent_core::reason_details::recalc::MEMORY_BUDGET_EXCEEDED
+                    ),
+                },
+            })?;
         let wire: Self = crate::from_cbor(bytes)?;
         wire.validate()?;
         Ok(wire)
@@ -464,7 +496,7 @@ impl TemporalRecalcArtifactWire {
 
     fn decode_within(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {
         if bytes.len() > max_bytes {
-            return Err(IoError::Convert("temporal_recalc.artifact_limit".into()));
+            return Err(artifact_over_ceiling(bytes.len(), max_bytes));
         }
         let wire: Self = crate::from_cbor(bytes)?;
         wire.validate()?;

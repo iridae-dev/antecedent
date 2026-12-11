@@ -6822,10 +6822,16 @@ codes = ["transport_missing_evidence"]
 meaning = "Only a source initial-state law or a point state is supplied for a target-marginal query."
 
 [[detail]]
-id = "initial_state.too_many_states"
+id = "initial_state.execution_budget_exceeded"
 family = "initial_state"
 codes = ["execution_resource_limit"]
 meaning = "A stored initial-state artifact exceeds the byte ceiling of the execution context that reads it."
+
+[[detail]]
+id = "initial_state.too_many_states"
+family = "initial_state"
+codes = ["route_not_supported"]
+meaning = "No longer emitted: a target law holds any number of support points. Kept so a caller that names the id still resolves it."
 
 [[detail]]
 id = "initial_state_posterior.band_not_constructed"
@@ -14462,8 +14468,8 @@ meaning = "A request or artifact exceeds the bounded size of the Python bridge, 
 [[detail]]
 id = "recalc.memory_budget_exceeded"
 family = "recalc"
-codes = ["invalid_argument"]
-meaning = "The estimated required fitting workspace exceeds the execution context memory budget before a model solve."
+codes = ["execution_resource_limit"]
+meaning = "The estimated required fitting workspace or planned input copy exceeds the execution context memory budget before a model solve."
 
 [[detail]]
 id = "recalc.work_limit_exceeded"
@@ -17622,6 +17628,12 @@ codes = ["route_not_supported"]
 meaning = "A consumer retained an expected identity and the artifact's snapshot, unit histories, action histories or mechanism fit differ."
 
 [[detail]]
+id = "temporal_counterfactual.execution_budget_exceeded"
+family = "temporal_counterfactual"
+codes = ["execution_resource_limit"]
+meaning = "The work or memory the units need exceeds the composition work limit or the memory limit of the execution context, or a stored artifact exceeds the byte ceiling of the context that reads it."
+
+[[detail]]
 id = "temporal_counterfactual.fit_mismatch"
 family = "temporal_counterfactual"
 codes = ["invalid_argument"]
@@ -17696,8 +17708,8 @@ meaning = "A unit's observation times differ from a world's action times."
 [[detail]]
 id = "temporal_counterfactual.too_many_units"
 family = "temporal_counterfactual"
-codes = ["execution_resource_limit"]
-meaning = "The work or memory the units need exceeds the composition work limit or the memory limit of the execution context."
+codes = ["invalid_argument"]
+meaning = "No longer emitted: the number of units has no fixed limit. Kept so a caller that names the id still resolves it."
 
 [[detail]]
 id = "temporal_counterfactual.unpaired_histories"
@@ -17722,6 +17734,12 @@ id = "temporal_interval.consumer_unavailable"
 family = "temporal_interval"
 codes = ["route_not_supported"]
 meaning = "The checked temporal interval consumer is unavailable in this build."
+
+[[detail]]
+id = "temporal_interval.execution_budget_exceeded"
+family = "temporal_interval"
+codes = ["execution_resource_limit"]
+meaning = "The replicates over the panel's units and histories need more logical operations than the fit work limit of the execution context funds, or a stored artifact exceeds the byte ceiling or memory limit of the context that reads it."
 
 [[detail]]
 id = "temporal_interval.interval_not_supported"
@@ -17750,8 +17768,8 @@ meaning = "Checked response request specifies a method other than studentized; p
 [[detail]]
 id = "temporal_interval.studentized_bounds_exceeded"
 family = "temporal_interval"
-codes = ["execution_resource_limit"]
-meaning = "The replicates over the panel's units and histories need more logical operations than the fit work limit of the execution context funds."
+codes = ["route_not_supported"]
+meaning = "No longer emitted: the panel size has no fixed limit. Kept so a caller that names the id still resolves it."
 
 [[detail]]
 id = "temporal_interval.studentized_estimator_not_certified"

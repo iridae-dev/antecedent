@@ -331,7 +331,12 @@ impl PanelSummaryWire {
     /// # Errors
     /// `initial_state.support_gap` when the state has no support.
     pub fn response(&self, s0: u32) -> Result<f64, IoError> {
-        let rows = self.rows.iter().filter(|r| r.s0 == s0).collect::<Vec<_>>();
+        // The rows are strictly increasing in `(s0, l2)` (checked by [`Self::check`]), so those of
+        // one state are a contiguous run found by bisection: reading every state of a law costs
+        // one pass over the rows in all, however many states the law holds.
+        let start = self.rows.partition_point(|r| r.s0 < s0);
+        let rows = &self.rows[start..];
+        let rows = &rows[..rows.partition_point(|r| r.s0 == s0)];
         let n_state: u64 = rows.iter().map(|r| r.n_covariate).sum();
         if n_state == 0 {
             return Err(Self::support_gap(s0, "no history starts in it under the first action"));
@@ -654,7 +659,7 @@ impl TemporalInitialStateArtifactWire {
                 message: format!(
                     "{}: limits_exceeded: {} bytes exceed the byte ceiling {ceiling} of the \
                      execution context",
-                    antecedent_core::reason_details::initial_state::TOO_MANY_STATES,
+                    antecedent_core::reason_details::initial_state::EXECUTION_BUDGET_EXCEEDED,
                     bytes.len()
                 ),
             });

@@ -485,8 +485,8 @@ def temporal_fixed_population(
     with ``invalid_argument`` for ``.horizon_exceeded``, ``.invalid_graph``,
     ``.fit_mismatch``, ``.history_name_invalid`` or ``.non_finite_history``. A request whose
     work or memory the ambient ``execution=`` context does not fund is refused with
-    ``execution_resource_limit`` and ``.too_many_units``; the number of units has no fixed
-    limit.
+    ``execution_resource_limit`` and ``.execution_budget_exceeded``; the number of units has no
+    fixed limit.
     """
     request = _fixed_population_request(
         histories, plus, minus, mechanisms, snapshot, horizon, latent_confounding
@@ -967,8 +967,8 @@ def temporal_worlds(
     ``invalid_argument`` for ``.invalid_graph`` (zero horizon), ``.fit_mismatch``,
     ``.history_name_invalid`` or ``.non_finite_history`` (including a trajectory or action
     history of the wrong length). A request whose work or memory the ambient ``execution=``
-    context does not fund is refused with ``execution_resource_limit`` and ``.too_many_units``;
-    neither the number of units nor the horizon has a fixed limit.
+    context does not fund is refused with ``execution_resource_limit`` and
+    ``.execution_budget_exceeded``; neither the number of units nor the horizon has a fixed limit.
     """
     if isinstance(histories, str | bytes) or not isinstance(histories, Sequence):
         raise CausalTypeError("histories must be a sequence of WorldHistory")

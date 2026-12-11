@@ -303,7 +303,7 @@ pub(crate) fn static_error(error: &RecalcRunError) -> String {
                     (antecedent::reason::reason_code!("route_not_supported"), "score_artifact")
                 }
                 antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED => {
-                    (antecedent::reason::reason_code!("invalid_argument"), "score_artifact")
+                    (antecedent::reason::reason_code!("execution_resource_limit"), "score_artifact")
                 }
                 _ => (antecedent::reason::reason_code!("invalid_argument"), "score_artifact"),
             };
@@ -372,6 +372,15 @@ pub(crate) fn static_error(error: &RecalcRunError) -> String {
                     (
                         antecedent::reason::reason_code!("invalid_argument"),
                         antecedent::reason::reason_details::recalc::STATIC_INVALID_FACTOR,
+                        "score_artifact",
+                    )
+                }
+                CausalError::Serialization(IoError::Refused { code, .. })
+                    if *code == "execution_resource_limit" =>
+                {
+                    (
+                        antecedent::reason::reason_code!("execution_resource_limit"),
+                        antecedent::reason::reason_details::recalc::WORK_LIMIT_EXCEEDED,
                         "score_artifact",
                     )
                 }

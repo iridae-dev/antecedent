@@ -350,7 +350,7 @@ pub(crate) fn admit_spec(
 fn resource_limit(message: String) -> TemporalCounterfactualError {
     refuse(
         antecedent_core::reason_code!("execution_resource_limit"),
-        antecedent_core::reason_details::temporal_counterfactual::TOO_MANY_UNITS,
+        antecedent_core::reason_details::temporal_counterfactual::EXECUTION_BUDGET_EXCEEDED,
         Some(message),
         None,
     )
@@ -875,8 +875,8 @@ fn replay(mechs: &[&NodeMechanism; 3], noise: &[f64; 3], actions: &[f64; 2]) -> 
 /// in the witness); `invalid_argument` with `temporal_counterfactual.horizon_exceeded`,
 /// `.invalid_graph`, `.fit_mismatch`, `.history_name_invalid` or
 /// `.non_finite_history`; `execution_resource_limit` with
-/// `temporal_counterfactual.too_many_units` (the work or memory the units need exceeds the
-/// context's limits); or [`TemporalCounterfactualError::Cancelled`].
+/// `temporal_counterfactual.execution_budget_exceeded` (the work or memory the units need
+/// exceeds the context's limits); or [`TemporalCounterfactualError::Cancelled`].
 pub fn evaluate_temporal_counterfactual(
     spec: &TemporalCounterfactualSpec,
     ctx: &ExecutionContext,

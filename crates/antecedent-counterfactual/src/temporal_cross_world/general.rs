@@ -509,8 +509,8 @@ pub(super) fn replay(
 ///
 /// The refusals of [`super::evaluate_temporal_counterfactual`] (unpaired or misaligned
 /// histories, a refuting factual history, a mismatched fit, non-finite values, and
-/// `execution_resource_limit` with `temporal_counterfactual.too_many_units` for work or memory
-/// the context does not fund) for the general layout,
+/// `execution_resource_limit` with `temporal_counterfactual.execution_budget_exceeded` for work
+/// or memory the context does not fund) for the general layout,
 /// `temporal_counterfactual.invalid_graph` for a zero horizon, and
 /// [`TemporalCounterfactualError::Cancelled`].
 pub fn evaluate_general_temporal_counterfactual(

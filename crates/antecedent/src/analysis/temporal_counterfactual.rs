@@ -110,7 +110,7 @@ impl TemporalCounterfactual {
     /// `route_not_supported` (`temporal_counterfactual.unpaired_histories`, `.time_misaligned`,
     /// `.shared_history_missing`, `.latent_confounding`, `.refuting_history`), `invalid_argument`
     /// (`.horizon_exceeded`, `.invalid_graph`, `.fit_mismatch`, `.history_name_invalid`,
-    /// `.non_finite_history`), `execution_resource_limit` (`.too_many_units`: the units' work or
+    /// `.non_finite_history`), `execution_resource_limit` (`.execution_budget_exceeded`: the units' work or
     /// memory exceeds the context's composition work limit or memory limit; the number of units
     /// has no fixed limit) or cancellation. A refusal retains its witness in
     /// [`RefusalWire::witness`].

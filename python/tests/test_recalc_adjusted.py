@@ -468,7 +468,7 @@ def test_adjusted_accepts_inputs_beyond_the_former_row_and_value_ceilings(rows, 
 def test_adjusted_over_budget_input_is_refused_before_it_is_copied():
     from antecedent import _native
     from antecedent._recalc_bounds import _columns
-    from antecedent.errors import CausalValueError
+    from antecedent.errors import CausalResourceError
     from antecedent.recalc_adjusted import _spec
 
     request = linear_request()
@@ -479,18 +479,18 @@ def test_adjusted_over_budget_input_is_refused_before_it_is_copied():
         size = 2**50
 
     with pytest.raises(
-        CausalValueError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED
+        CausalResourceError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED
     ) as error:
         _columns({"a": Claimed()}, memory_limit_bytes=2**40)
-    assert error.value.reason_code == "invalid_argument"
+    assert error.value.reason_code == "execution_resource_limit"
 
     session = AdjustedSession()
     for call in (session.plan, session.execute):
         with pytest.raises(
-            CausalValueError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED
+            CausalResourceError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED
         ) as error:
             call(request, execution=Execution(limits=ResourceLimits(memory_bytes=values * 8 - 1)))
-        assert error.value.reason_code == "invalid_argument"
+        assert error.value.reason_code == "execution_resource_limit"
     assert not session.is_live
     # The limit is exact: the same request runs when the copy fits.
     require_success(
@@ -505,7 +505,7 @@ def test_adjusted_over_budget_input_is_refused_before_it_is_copied():
     native = _native.AdjustedSessionHandle()
     columns = [np.asarray(v) for v in request.data.values()]
     with pytest.raises(
-        CausalValueError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED
+        CausalResourceError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED
     ) as error:
         require_success(
             native.execute(
@@ -515,9 +515,9 @@ def test_adjusted_over_budget_input_is_refused_before_it_is_copied():
                 memory_limit_bytes=8,
             )
         )
-    assert error.value.reason_code == "invalid_argument"
+    assert error.value.reason_code == "execution_resource_limit"
     assert not native.is_live()
-    with pytest.raises(CausalValueError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED):
+    with pytest.raises(CausalResourceError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED):
         require_success(
             native.predict(
                 [[0.0, 0.0]] * 10,
@@ -525,7 +525,7 @@ def test_adjusted_over_budget_input_is_refused_before_it_is_copied():
                 memory_limit_bytes=8,
             )
         )
-    with pytest.raises(CausalValueError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED):
+    with pytest.raises(CausalResourceError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED):
         require_success(
             AdjustedSession().predict(
                 [[0.0, 0.0]] * 10,

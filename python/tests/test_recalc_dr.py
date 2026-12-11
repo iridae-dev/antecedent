@@ -9,7 +9,7 @@ import antecedent as ac
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalResourceError, CausalValueError
 from antecedent.estimators import DML, DRLearner
 from antecedent.execution import Execution
 from antecedent.learners import Auto, Linear, Logistic, Ridge
@@ -349,7 +349,7 @@ def test_dr_bounded_native_input_and_learner_configs():
     r = request()
     session = DrSession()
     spec = json.dumps(_spec(r))
-    with pytest.raises(CausalValueError) as caught:
+    with pytest.raises(CausalResourceError) as caught:
         require_success(
             session._handle.execute(
                 ["z", "w", "t", "y"],
@@ -358,7 +358,7 @@ def test_dr_bounded_native_input_and_learner_configs():
                 memory_limit_bytes=800_000,
             )
         )
-    assert caught.value.reason_code == "invalid_argument"
+    assert caught.value.reason_code == "execution_resource_limit"
     assert reason_details.recalc.MEMORY_BUDGET_EXCEEDED in str(caught.value)
     # The public declaration refuses a one-fold cross-fit before any request exists; the native
     # boundary independently refuses the same count in a request spelled directly.
@@ -388,7 +388,7 @@ def test_dr_bounded_native_input_and_learner_configs():
     )
     assert error is None
     assert json.loads(report)["model_fits"] == 0
-    with pytest.raises(CausalValueError) as caught:
+    with pytest.raises(CausalResourceError) as caught:
         require_success(
             session._handle.predict(
                 [[0]] * 100001,
@@ -396,7 +396,7 @@ def test_dr_bounded_native_input_and_learner_configs():
                 memory_limit_bytes=800_000,
             )
         )
-    assert caught.value.reason_code == "invalid_argument"
+    assert caught.value.reason_code == "execution_resource_limit"
     assert reason_details.recalc.MEMORY_BUDGET_EXCEEDED in str(caught.value)
 
 

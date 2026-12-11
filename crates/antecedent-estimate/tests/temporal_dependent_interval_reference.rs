@@ -330,7 +330,7 @@ fn a_studentized_request_beyond_the_work_limit_is_refused_not_rerouted() {
     assert_eq!(code, "execution_resource_limit");
     assert!(
         message.contains(
-            antecedent_core::reason_details::temporal_interval::STUDENTIZED_BOUNDS_EXCEEDED
+            antecedent_core::reason_details::temporal_interval::EXECUTION_BUDGET_EXCEEDED
         ),
         "{message}"
     );

@@ -12,7 +12,7 @@ import antecedent as ac
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalResourceError, CausalValueError
 from antecedent.execution import Execution, ResourceLimits
 from antecedent.outcomes import require_success
 from antecedent.recalc import RecalcReceipt, RecalcRefusal, ResumeContext, Utility
@@ -187,14 +187,14 @@ def test_bayesian_exact_refusals_preserve_native_rows_and_bounds():
             stage,
         )
         assert session.effect_draws == rows and session.identities == ids
-    with pytest.raises(CausalValueError) as error:
+    with pytest.raises(CausalResourceError) as error:
         require_success(
             session.execute(
                 replace(req, inference=ac.Bayesian(backend="conjugate", n_draws=10**9)),
                 execution=Execution(seed=41, limits=ResourceLimits(memory_bytes=2**26)),
             )
         )
-    assert error.value.reason_code == "invalid_argument"
+    assert error.value.reason_code == "execution_resource_limit"
     assert reason_details.recalc.MEMORY_BUDGET_EXCEEDED in str(error.value)
     assert (
         require_success(session.execute(req, execution=Execution(seed=41))).receipt.totals.total

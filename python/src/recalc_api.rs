@@ -42,6 +42,32 @@ pub(crate) fn invalid(detail: &str, text: impl AsRef<str>) -> PyErr {
     )
 }
 
+/// The failure of a refused run-time request: `execution_resource_limit` for a request the memory
+/// limit of the execution context does not fund, `invalid_argument` for a malformed one.
+pub(crate) fn request_failure(detail: RecalcRequestCode) -> PyErr {
+    if detail.reason_code() == antecedent::reason::reason_code!("execution_resource_limit") {
+        memory_budget_exceeded(
+            "the request needs more memory than the execution context funds; next attempt: \
+             raise the memory limit or shrink the request",
+        )
+    } else {
+        invalid(detail.as_str(), "the request is malformed")
+    }
+}
+
+/// A recalculation request the memory limit of the execution context does not fund:
+/// `execution_resource_limit` with `recalc.memory_budget_exceeded`.
+pub(crate) fn memory_budget_exceeded(text: impl AsRef<str>) -> PyErr {
+    with_reason_code(
+        crate::CausalResourceError::new_err(format!(
+            "{}: {}",
+            antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED,
+            text.as_ref()
+        )),
+        antecedent::reason::reason_code!("execution_resource_limit"),
+    )
+}
+
 pub(crate) fn artifact_invalid(error: &RecalcReceiptArtifactError) -> PyErr {
     invalid(antecedent::reason::reason_details::recalc::INVALID_DECLARATION, error.to_string())
 }
@@ -616,9 +642,7 @@ impl PyRecalcSession {
                 Err(RecalcRunError::Refused(plan)) => Ran::Refused(plan),
                 Err(RecalcRunError::NoLiveState(stage)) => Ran::NoLiveState(stage),
                 Err(RecalcRunError::Request(RecalcRequestCode::Cancelled)) => Ran::Cancelled,
-                Err(RecalcRunError::Request(detail)) => {
-                    Ran::Failed(invalid(detail.as_str(), "the request is malformed"))
-                }
+                Err(RecalcRunError::Request(detail)) => Ran::Failed(request_failure(detail)),
                 Err(RecalcRunError::Execution(error)) => Ran::Failed(py_err(error)),
                 Err(RecalcRunError::Receipt(error)) => Ran::Failed(py_msg(error)),
             };
