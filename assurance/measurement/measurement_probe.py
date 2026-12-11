@@ -584,6 +584,12 @@ def probe_output(text: str, expected: list[dict]) -> tuple[dict, str | None, dic
             "dgp",
         )
         changed = [axis for axis in axes if payload.get(axis) != record.get(axis)]
+        # A record measured under another owner unit scores a unit the test no longer
+        # returns: reproducing its digests does not carry it to the unit of today.
+        if record.get("result_unit") and list(payload.get("result_unit") or ()) != list(
+            record["result_unit"]
+        ):
+            changed.append("result_unit")
         point = next(
             (entry for entry in record["grid"] if entry["point"] == key[1]), {}
         )

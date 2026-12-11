@@ -329,6 +329,28 @@ class AttestationTests(unittest.TestCase):
         self.assertIn("functional", problems["cov.example", 1])
         self.assertIn("interval_counts", problems["cov.example", 1])
 
+    def test_matching_prefix_cannot_attest_a_record_scored_under_another_owner_unit(self):
+        old = {
+            "id": "cov.example",
+            "grid": [{"point": 1}],
+            "result_unit": ["graphless", "family:pointwise"],
+        }
+        payload = {
+            "id": "cov.example",
+            "grid_point": 1,
+            "prefix_digests": {"10": "unchanged"},
+            "result_unit": ["graphless", "family:band"],
+        }
+        _, _, problems = probe.probe_output(
+            "measurement-record " + json.dumps(payload), [old]
+        )
+        self.assertIn("result_unit", problems["cov.example", 1])
+        payload["result_unit"] = ["graphless", "family:pointwise"]
+        _, _, problems = probe.probe_output(
+            "measurement-record " + json.dumps(payload), [old]
+        )
+        self.assertEqual(problems, {})
+
 
 class JudgeTests(unittest.TestCase):
     class Group:
