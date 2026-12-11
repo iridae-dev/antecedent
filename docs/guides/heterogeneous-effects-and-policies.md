@@ -5,7 +5,7 @@ Who benefits from a treatment, and what would a rule that treats only some peopl
 | You want | Route | Needs |
 |---|---|---|
 | The value of a policy, observational data | [`observational_policy.policy_value`](#observational-policy-value) | A declared action support and adjustment columns |
-| The value of a fixed binary policy, randomized data | [`policy.evaluate_policy_doubly_robust`](#evaluate-a-fixed-policy-under-randomized-assignment) | Known assignment propensities and outcome predictions |
+| The value of a fixed binary policy, randomized data | [`policy.PolicyValue`](#evaluate-a-fixed-policy-under-randomized-assignment) | Known assignment propensities and outcome predictions |
 | Response at chosen doses within baseline groups | [`policy.ConditionalDoseResponse`](#conditional-dose-response-at-chosen-doses) | A dose density you supply |
 | The effect at a covariate profile | [`DrLearner::fit_pointwise_profiles`](#pointwise-cate-at-a-covariate-profile) (Rust) | Repeated covariate profiles present in both arms |
 
@@ -105,22 +105,24 @@ They are influence-function standard errors labelled `calibration == "not_measur
 
 ## Evaluate a fixed policy under randomized assignment
 
-Call `policy.evaluate_policy_doubly_robust`. It evaluates fixed binary recommendations with randomized assignment propensities and supplied outcome predictions. `mu0` is the predicted outcome of each row under control. `mu1` is the predicted outcome under treatment.
+Declare `policy.PolicyValue` and pass it to `analyze(data, query=...)`. Read `value.policy_value`. It evaluates fixed binary recommendations with randomized assignment propensities and supplied outcome predictions. `mu0` is the predicted outcome of each row under control. `mu1` is the predicted outcome under treatment.
 
 ```python
+import antecedent as ant
 from antecedent import policy
+from antecedent.outcomes import require_success
 
-result = policy.evaluate_policy_doubly_robust(
-    {"y": outcome},
-    outcome="y",
-    assignment=assigned,                    # one bool per row: the randomized action
-    propensity=0.5,                         # P(assigned), a scalar or one value per row
+query = policy.PolicyValue(
+    "y",
+    assigned,                               # one bool per row: the randomized action
+    0.5,                                    # P(assigned), a scalar or one value per row
+    policy.BinaryPolicy(recommended),       # one bool per row
+    subject_ids,                            # evaluation subject IDs
     mu0=predicted_control,
     mu1=predicted_treated,
-    policy=policy.BinaryPolicy(recommended),  # one bool per row
-    evaluation_subject_ids=subject_ids,
     training_subject_ids=training_ids,      # or fold_ids= with prediction_excluded_fold_ids=
 )
+result = require_success(ant.analyze({"y": outcome}, query=query)).policy_value
 result.policy_value, result.policy_value_standard_error
 result.incremental_value, result.incremental_value_standard_error
 ```
@@ -129,9 +131,9 @@ For each row it combines the predicted potential outcome under the recommendatio
 
 Provide unique evaluation subject IDs. Provide one of two ownership contracts. Training subject IDs must be disjoint from evaluation subjects. Or fold IDs must match the fold excluded when each row's predictions and recommendation were produced. These checks validate only the supplied metadata. They do not inspect model training records. Randomization propensities must be strictly between zero and one. The standard errors assume independent evaluation subjects. They condition on the supplied nuisance predictions and policy. No clustered standard error or calibrated interval is claimed.
 
-The call evaluates a precomputed policy. It does not train it. Identification requires the declared randomized assignment, consistency and no interference. It creates no support-matrix support. When propensities are unknown, or the policy may have been learned from the same rows, use the observational analysis above.
+The query evaluates a precomputed policy. It does not train it. Identification requires the declared randomized assignment, consistency and no interference. It creates no support-matrix support. When propensities are unknown, or the policy may have been learned from the same rows, use the observational analysis above.
 
-The example [`policy_value_evaluation.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/policy_value_evaluation.py) scores a fixed policy under known propensities with the inverse-propensity form. Call `policy.evaluate_policy`. It needs no outcome predictions. It reports a point value only.
+The example [`policy_value_evaluation.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/policy_value_evaluation.py) scores a fixed policy under known propensities with the inverse-propensity form. Declare `policy.PolicyValue` without `mu0` and `mu1`, and pass `estimator="randomized.ipw_policy_net"` to `analyze`. It needs no outcome predictions. It reports a point value only.
 
 ## Conditional dose-response at chosen doses
 

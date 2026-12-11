@@ -44,6 +44,11 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class PosteriorSummary:
+    """Which posterior quantiles and threshold probability a Bayesian recalculation reports.
+
+    ``lower_probability`` and ``upper_probability`` set the quantile levels; ``threshold`` is
+    the value whose posterior probability of lying below is reported.
+    """
     lower_probability: float = 0.025
     upper_probability: float = 0.975
     threshold: float = 0.0
@@ -69,6 +74,11 @@ class BayesianRequest:
 
 @dataclass(frozen=True, slots=True)
 class BayesianLaw:
+    """The posterior law of the effect as summarized: moments, quantiles and a threshold mass.
+
+    ``probability_below`` is the posterior probability below the requested threshold and
+    ``draws`` the number of retained native draws behind the summary.
+    """
     mean: float
     standard_deviation: float
     lower_quantile: float
@@ -79,6 +89,7 @@ class BayesianLaw:
 
 @dataclass(frozen=True, slots=True)
 class BayesianResult:
+    """A Bayesian recalculation: its plan, receipt, posterior law and the resulting decision."""
     plan: RecalcPlan
     receipt: RecalcReceipt
     law: BayesianLaw

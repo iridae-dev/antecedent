@@ -100,9 +100,12 @@ else:
 
 # 4. A closed-form program has a portable encoding and a content identity that moves with it.
 data = encode_policy_program(NAMES, [floor])
-assert decode_policy_program(NAMES, data) == (floor,)
+kept = antecedent.artifacts.artifact_identity(data)
+assert decode_policy_program(NAMES, data, retained_identity=kept) == (floor,)
 identity = policy_program_identity(NAMES, [floor])
-assert identity == policy_program_identity(NAMES, decode_policy_program(NAMES, data))
+assert identity == policy_program_identity(
+    NAMES, decode_policy_program(NAMES, data, retained_identity=kept)
+)
 other = transform("price", maximum(10, 0.9 * generated()))
 assert policy_program_identity(NAMES, [other]) != identity
 
@@ -149,7 +152,9 @@ artifact = encode_policy_program(
     NAMES, [CallbackProgram("price", recoverable, reads=[GENERATED], mode="transform")]
 )
 assert required_callbacks(artifact) == (record,)
-(restored,) = decode_policy_program(NAMES, artifact, callbacks=[replayed])
+(restored,) = decode_policy_program(
+    NAMES, artifact, callbacks=[replayed], retained_identity=antecedent.artifacts.artifact_identity(artifact)
+)
 np.testing.assert_array_equal(
     sample_callbacks(model, [restored], N_DRAWS, execution=antecedent.Execution(seed=7)).draws[0],
     floored,

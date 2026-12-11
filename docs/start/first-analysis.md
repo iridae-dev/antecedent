@@ -46,13 +46,13 @@ result = ant.estimate(study)
 print("Answer type:", result.answer.kind)
 print("Estimated effect:", result.answer.value)
 print("Uncertainty:", result.uncertainty.summary)
-print("Calibration:", result.inspect().calibration.status)
+print("Measurement:", result.measurement)
 assert abs(result.answer.value - 2) < 0.5  # the simulated truth is 2
 ```
 
 Expect a `point` answer close to **2**. Sampling noise means it will not be exactly 2. The small bootstrap budget keeps the page quick; it is not a recommended budget for a final analysis.
 
-`result` is an `Outcome`. Read `result.answer.kind` before extracting a number, then the identification, support, uncertainty and calibration. [Reading a result](reading-a-result.md) explains each. Every successful analysis retains a reusable study: `result.study` carries the graph, question and settings forward.
+`result` is an `Outcome`. Read `result.answer.kind` before extracting a number, then the identification, support, uncertainty and measurement. `result.measurement` says, for each published product such as the interval, which assurance record covers it and whether that record is current, or why nothing measures it; it annotates the result and never changes the answer. [Reading a result](reading-a-result.md) explains each. Every successful analysis retains a reusable study: `result.study` carries the graph, question and settings forward.
 
 The full report is available as data or as text:
 

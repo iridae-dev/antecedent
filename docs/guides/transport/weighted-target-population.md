@@ -40,22 +40,27 @@ In Rust, call `WeightedTargetDeclaration::kernel(kernel, covariates, center, sca
 
 ## Carry a trial effect to the target
 
-A trial gives the effect among participants. To carry it to a neighbourhood of the non-participants, declare the target over the covariates of every row, trial and target rows alike. Pass that target to `transport.estimate_trial_effect`:
+A trial gives the effect among participants. To carry it to a neighbourhood of the non-participants, declare the target over the covariates of every row, trial and target rows alike. Pass that target to the transport query:
 
 ```python
-estimate = transport.estimate_trial_effect(
-    identification, treatment, outcome, trial, selection_probability, treatment_probability,
+query = transport.TransportQuery(
+    ant.ResponseCurve("a", "y", grid=[0.0, 1.0]),
+    transport.SelectionDiagram("trial", "target", []),
+    source_experiments=["a"],
+    trial="trial",
+    selection_probability="s",
+    treatment_probability="e",
     target=target_kernel(TransportKernel("gaussian", 0.8), center={"z": 1.0}),
-    covariates={"z": z},
 )
-estimate.ipw, estimate.ipw_se
-estimate.weighted_target.overlap      # the weights over the target rows
-estimate.trial_overlap                # the weights the trial rows carry toward the target
+result = ant.analyze(data, graph=graph, query=query)
+result.estimate.ate, result.estimate.se_analytic
+result.weighted_target.overlap        # the weights over the target rows
+result.weighted_target.trial_overlap  # the weights the trial rows carry toward the target
 ```
 
 The target is the non-participant rows reweighted by the declaration. The trial rows reach it through the usual selection odds multiplied by the same weights. Two gates apply, both the gate described below. One is over the weights on the target rows. One is over the weights the trial rows carry. With constant weights the estimate is the unweighted contrast. In Rust, call `transport_trial_to_weighted_target`.
 
-Declare the same target on `transport.TransportQuery(..., trial=..., selection_probability=..., treatment_probability=..., target=target_kernel(...))`; in Rust, use `StudyBuilder::weighted_target` beside `transport_trial`. `analyze` reports the weighted-target effect and a Wald interval from the delta-method standard error. `result.weighted_target` retains the declaration and both overlap diagnostics. Target validity is checked when the query is built; lack of overlap refuses before estimation.
+In Rust, use `StudyBuilder::weighted_target` beside `transport_trial`. `analyze` reports the weighted-target effect and a Wald interval from the delta-method standard error. `result.weighted_target` retains the declaration and both overlap diagnostics. Target validity is checked when the query is built; lack of overlap refuses before estimation.
 
 Under Bayesian inference, draws use a Bayesian bootstrap of trial rows with each score multiplied by its target weight. Observation weights and declared cluster or series dependence refuse a weighted target because their constructions also weight the same rows. Graph classes and graph posteriors refuse it because each member would need its own target. An unset target leaves the query unchanged. The kernel, covariates, floor and weight identity are bound into the transport query's identity, wire and digest when present.
 
@@ -95,7 +100,7 @@ The weights enter the query identity. Two kernels, two bandwidths or two centers
 
 - The target is a reweighting of the analysed rows. A target outside the rows' support is refused. It is not extrapolated.
 - The weights are fixed by the declaration. Estimating them from the data and carrying that uncertainty is not part of the interval.
-- A weighted target applies to `AverageEffect` on a table. It also applies to the trial-to-target contrast of `estimate_trial_effect`. Other queries, frames and designs refuse it. The coverage of its Wald interval is attached to the calibration groups and is not yet measured. A transport query that declares a weighted target carries it in its core definition, its wire form and its digest. Two targets never share a query identity.
+- A weighted target applies to `AverageEffect` on a table. It also applies to the trial-to-target contrast of a `TransportQuery`. Other queries, frames and designs refuse it. The coverage of its Wald interval is attached to the calibration groups and is not yet measured. A transport query that declares a weighted target carries it in its core definition, its wire form and its digest. Two targets never share a query identity.
 - Prior composition has its own weighted target over per-row unit effects. See [priors](../../priors.md).
 
 ## Related

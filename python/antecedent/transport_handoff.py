@@ -80,8 +80,10 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class TransportIdentity:
-    """How a claim was carried: where it was learned, where it was carried, the selection
-    diagram (a 64-hex identity) and the declared invariance and selection assumptions."""
+    """How a claim was carried between populations.
+
+    Holds where it was learned, where it was carried, the selection diagram (a 64-hex identity)
+    and the declared invariance and selection assumptions."""
 
     source_populations: tuple[str, ...]
     target_population: str

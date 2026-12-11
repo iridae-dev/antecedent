@@ -973,8 +973,10 @@ def _claim_bindings(bindings: Sequence[ClaimBinding]) -> str:
 
 
 def freshness_effects(bindings: Sequence[ClaimBinding]) -> tuple[Effect, ...]:
-    """The effects of claim freshness: a withdrawn claim is withdrawn, a superseded claim or one
-    whose snapshot no longer matches recomputes, and an offline receiver learns nothing."""
+    """Return the effects of claim freshness on each binding.
+
+    A withdrawn claim is withdrawn, a superseded claim or one whose snapshot no longer matches
+    recomputes, and an offline receiver learns nothing."""
     return _effects_of(_native.composition_freshness_effects(_claim_bindings(bindings)))
 
 
@@ -1090,9 +1092,10 @@ def invalidation_effects(
 
 
 def query_revalidation(log: Iterable[InvalidationEntry], query: int, since: int) -> str:
-    """The class of a query after version ``since``: ``still_valid`` when no entry concerns it,
-    ``recompute`` for changed data or premises, ``withdrawn`` when a premise it rested on was
-    removed."""
+    """Return the class of a query after version ``since``.
+
+    The class is ``still_valid`` when no entry concerns it, ``recompute`` for changed data or
+    premises, or ``withdrawn`` when a premise it rested on was removed."""
     return str(_native.composition_query_revalidation(_log_text(log), int(query), int(since)))
 
 
@@ -1109,8 +1112,9 @@ def registry_record_identity(record_id: str) -> str:
 
 
 def registry_record_attests(record: str) -> bool:
-    """Whether ``record`` (a digest from :func:`registry_record_identity`) names a shipped
-    coverage record that currently attests the code it measured.
+    """Return whether ``record`` names a shipped record that still attests the code it measured.
+
+    ``record`` is a digest from :func:`registry_record_identity`.
 
     A digest that names no shipped record, or a record the current build no longer attests,
     is ``False``.

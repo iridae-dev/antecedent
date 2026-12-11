@@ -19,7 +19,7 @@ The recipe below writes a temporary CSV so that it runs without a shipped datase
 
 <!-- example: examples/python/your_data.py -->
 
-The simulated effect is 2, and the script checks that its estimate is within 0.3. `study.inspect()` shows what preparation established before fitting; `result.answer.value` gives the estimate. `result.inspect().calibration.status` describes whether a matching measurement supports the interval, and `result.measurement` reports the unit's product evidence. See [read a result](../start/reading-a-result.md).
+The simulated effect is 2, and the script checks that its estimate is within 0.3. `study.inspect()` shows what preparation established before fitting; `result.answer.value` gives the estimate. `result.measurement` reports what the records of the unit say about each product, including whether a record measured the interval. See [read a result](../start/reading-a-result.md).
 
 For your own data, an effect interpretation still depends on the declared graph; this recipe does not test that graph. It stops at a missing required value rather than filling or dropping it. Choose and document an observation policy before preparing your analysis; see [the observation contract](../observation-contract.md).
 

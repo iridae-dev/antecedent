@@ -19,6 +19,7 @@ from __future__ import annotations
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import adaptive_inference as ai
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.adaptive_inference import AdaptiveInferenceRefusal
 from antecedent.outcomes import require_success
 
@@ -387,7 +388,8 @@ def test_the_posterior_matches_the_hand_calculation_and_is_unsupported():
     )
     assert posterior.estimator_id == "bayesian.repeated_measures_arm_contrast"
     assert posterior.supported is False
-    assert posterior.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert posterior.calibration == "not_measured"
 
 
 def test_the_posterior_is_independent_of_the_assignment_probabilities_and_keeps_them():

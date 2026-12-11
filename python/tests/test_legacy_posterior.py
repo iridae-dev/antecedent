@@ -14,6 +14,7 @@ import dataclasses
 import numpy as np
 import pytest
 from antecedent import _native
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalError, CausalTypeError
 from antecedent.joint_distribution import DistributionIdentity, ScientificQuantity
 from antecedent.legacy_posterior import LegacyPosteriorBinding, convert_legacy_posterior
@@ -81,7 +82,8 @@ def test_facade_returns_the_converted_artifact_without_rebuilding_the_law() -> N
     )
     np.testing.assert_array_equal(np.asarray(law), _ROWS)
     assert law.semantic == "causal_functional_posterior"
-    assert law.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert law.calibration == "not_measured"
     assert law.trust == "unverified"
     receipt = law.to_dict()["legacy_posterior"]
     assert receipt["quantities"] == [

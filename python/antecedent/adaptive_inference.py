@@ -570,6 +570,8 @@ def _request_json(request: Request) -> str:
 
 @dataclass(repr=False, frozen=True, slots=True)
 class ArmPosterior(ScientificResult):
+    """One arm's Beta posterior with its mean, variance, probability of being best and expected loss."""
+
     alpha: float
     beta: float
     mean: float
@@ -580,11 +582,18 @@ class ArmPosterior(ScientificResult):
 
 @dataclass(repr=False, frozen=True, slots=True)
 class PosteriorSummary(ScientificResult):
+    """Per-arm Beta posteriors from a Bayesian posterior request."""
+
     arms: tuple[ArmPosterior, ...]
 
 
 @dataclass(repr=False, frozen=True, slots=True)
 class StoppingSummary(ScientificResult):
+    """Posterior stopping decision: the leading arm, its evidence and whether to stop.
+
+    ``best_arm`` is the arm index; ``probability_best`` and ``expected_loss`` are its posterior
+    probability of being best and its expected loss; ``stop`` is the rule's decision."""
+
     best_arm: int
     probability_best: float
     expected_loss: float
@@ -593,6 +602,10 @@ class StoppingSummary(ScientificResult):
 
 @dataclass(repr=False, frozen=True, slots=True)
 class WeightingSummary(ScientificResult):
+    """Adaptively weighted estimate with its variance and weight diagnostics.
+
+    ``effective_units`` and ``max_weight_share`` show how concentrated the weights are."""
+
     estimate: float
     variance: float
     units: int
@@ -602,6 +615,8 @@ class WeightingSummary(ScientificResult):
 
 @dataclass(repr=False, frozen=True, slots=True)
 class ArmSequence(ScientificResult):
+    """One arm's count, running mean and anytime-valid confidence bounds."""
+
     count: int
     mean: float
     lower: float
@@ -610,6 +625,8 @@ class ArmSequence(ScientificResult):
 
 @dataclass(repr=False, frozen=True, slots=True)
 class SequenceSummary(ScientificResult):
+    """Per-arm confidence sequences and the anytime-valid bounds on the arm contrast."""
+
     arms: tuple[ArmSequence, ...]
     contrast_lower: float
     contrast_upper: float
@@ -617,6 +634,8 @@ class SequenceSummary(ScientificResult):
 
 @dataclass(repr=False, frozen=True, slots=True)
 class SequentialLook(ScientificResult):
+    """One group-sequential look: its critical value, test statistic and alpha spent."""
+
     critical: float
     statistic: float
     spent: float
@@ -624,6 +643,10 @@ class SequentialLook(ScientificResult):
 
 @dataclass(repr=False, frozen=True, slots=True)
 class SequentialSummary(ScientificResult):
+    """Group-sequential boundary results over all looks.
+
+    ``stopped_at`` is the index of the first look that crossed its boundary, or ``None``."""
+
     stopped_at: int | None
     looks: tuple[SequentialLook, ...]
 
@@ -2283,7 +2306,7 @@ class RepeatedMeasuresPosterior(ScientificResult):
         return {
             "estimator_id": self.estimator_id,
             "route": self.report["route"],
-            "calibration": self.calibration,
+            "calibration": self._calibration_label(),
         }
 
     def inspect(self) -> Any:
@@ -2301,7 +2324,7 @@ class RepeatedMeasuresPosterior(ScientificResult):
                         payload={
                             "credible_level": self.report["credible_level"],
                             "contrast": self.report["contrast"],
-                            "calibration": self.calibration,
+                            "calibration": self._calibration_label(),
                         },
                     ),
                     "support": SlotModel(
@@ -2342,6 +2365,11 @@ class RepeatedMeasuresPosterior(ScientificResult):
 
     @property
     def calibration(self) -> str:
+        """The posterior's calibration label. Deprecated: use :attr:`measurement`."""
+        _deprecation.accessor_deprecated("RepeatedMeasuresPosterior.calibration", "measurement")
+        return self._calibration_label()
+
+    def _calibration_label(self) -> str:
         return str(self.report["calibration"])
 
     @property

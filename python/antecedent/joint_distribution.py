@@ -523,7 +523,7 @@ class JointDistributionArtifact(ScientificResult):
       execution state and ``"verified_extension"`` an exact-request verification receipt, so
       both are refused here. ``trust`` is the same argument under its older name.
 
-    Read :attr:`identity`, :attr:`calibration` and :attr:`trust` first, then summarize with
+    Read :attr:`identity` and :attr:`trust` first, then summarize with
     :meth:`mean`, :meth:`covariance` and :meth:`joint_product_expectation`. ``numpy.asarray``
     returns a bounded NumPy-owned copy of the draws.
 
@@ -713,11 +713,17 @@ class JointDistributionArtifact(ScientificResult):
 
     @property
     def calibration(self) -> str:
-        """The declared calibration status of the draws.
+        """The declared calibration status of the draws. Deprecated: use :attr:`measurement`.
 
         One of ``"exact"``, ``"point_only"``, ``"measured"`` or ``"not_measured"``; a
         declaration carried with the draws, not itself a calibration result.
         """
+        from ._deprecation import accessor_deprecated
+
+        accessor_deprecated("JointDistributionArtifact.calibration", "measurement")
+        return self._declared_calibration()
+
+    def _declared_calibration(self) -> str:
         return json.loads(self._native.metadata_json)["calibration"]
 
     @property

@@ -1,6 +1,6 @@
 # Refute the quantity a result reports and bound an untestable assumption
 
-How sensitive is a prepared study's answer to perturbations or to violations of assumptions? This guide covers refits under placebo, resampling and negative-control perturbations, and ranges for selected violations that the data cannot test directly. Prepare the study with `refute="none"` for the refits. Sensitivity ranges require an estimate with its interval, coefficient statistics, matched differences or posterior draws, depending on the route.
+How sensitive is a prepared study's answer to perturbations or to violations of assumptions? This guide covers refits under placebo, resampling and negative-control perturbations, and ranges for selected violations that the data cannot test directly. Prepare the study with `refute="none"` for the refits. Sensitivity ranges read the prepared study's own result, or the matched differences, estimates or draws you supply when they were computed outside the library.
 
 A refutation speaks to one quantity. The `Refute` suites (`cheap`, `placebo`, `full`) perturb
 the data and re-estimate a scalar average effect. They say nothing about a conditional
@@ -171,18 +171,23 @@ remain typed exceptions. Diagnostic operating characteristics remain not_measure
 ## Sensitivity ranges
 
 ```python
+import antecedent as ant
 from antecedent import validation
 
-result = validation.evalue(1.8, lower=1.2, upper=2.7)   # a risk ratio and its interval
+study = ant.prepare(data, graph=graph, query=ant.AverageEffect("treatment", "outcome"))
+result = validation.sensitivity_range(study, "evalue")   # reads the study's own average effect
 result.summary                    # the method's own numbers
 band = result.range               # AssumptionRange
 band.assumption, band.parameter   # what is relaxed, and the parameter that relaxes it
 band.tested                       # RangePoint(parameter, target, test) per probed value
 band.break_even                   # value at which the conclusion is explained away
 band.break_even_significance      # value at which it loses significance, when reached
+
+# An estimate computed outside the library: a risk ratio and its interval.
+external = validation.supplied_evalue(1.8, lower=1.2, upper=2.7)
 ```
 
-Each analysis returns a `SensitivityResult` whose `range` is an `AssumptionRange`. The
+`sensitivity_range(study, analysis)` takes a prepared study or its retained outcome. It reads the treatment, outcome and adjustment set the study identified, on the observations that produced the result, so no estimate, standard error or column is supplied. Each analysis returns a `SensitivityResult` whose `range` is an `AssumptionRange`. The
 range names the assumption it relaxes, the range of the sensitivity parameter it probed,
 the target or its test at each value, and the break-even value at which the conclusion is
 explained away or loses significance. The range is an assumption range. It is not a
@@ -190,12 +195,12 @@ confidence interval. It states no sampling coverage. Its `calibration` field rec
 calibration status. The target identity is bound into the range's identity. A range
 computed for one target cannot be cited by a claim on another.
 
-| Function | Assumption relaxed | Parameter | Break-even |
+| Entry point | Assumption relaxed | Parameter | Break-even |
 | --- | --- | --- | --- |
-| `validation.evalue` | no unmeasured confounding, on the risk-ratio scale (VanderWeele and Ding 2017) | confounder risk ratio with treatment and outcome | the E-value of the estimate and of the confidence limit nearest the null |
-| `validation.omitted_variable_bias`, `omitted_variable_bias_from_data` | no unmeasured confounding in a linear adjustment (Cinelli and Hazlett 2020) | partial R² with treatment and outcome | the robustness values `RV_q` and `RV_{q,α}`; benchmarks bound a confounder `k` times as strong as an observed covariate |
-| `validation.rosenbaum_bounds`, `matched_sets_sensitivity` | random assignment within matched sets (Rosenbaum 2002) | hidden bias `Γ` | the largest `Γ` at which the upper-bound p-value stays at most `α` |
-| `validation.mediation_sensitivity` | sequential ignorability of the mediator (Imai, Keele and Yamamoto 2010) | mediator-outcome error correlation `ρ` | the residual correlation, at which the indirect effect vanishes |
+| `validation.sensitivity_range(study, "evalue")`; `validation.supplied_evalue` for an estimate computed outside the library | no unmeasured confounding, on the risk-ratio scale (VanderWeele and Ding 2017) | confounder risk ratio with treatment and outcome | the E-value of the estimate and of the confidence limit nearest the null |
+| `validation.sensitivity_range(study, "omitted_variable_bias")` | no unmeasured confounding in a linear adjustment (Cinelli and Hazlett 2020) | partial R² with treatment and outcome | the robustness values `RV_q` and `RV_{q,α}`; benchmarks bound a confounder `k` times as strong as an observed covariate |
+| `validation.matched_design_sensitivity(differences)`, or `matched_design_sensitivity(sets=...)` for matched sets with several controls | random assignment within matched sets (Rosenbaum 2002) | hidden bias `Γ` | the largest `Γ` at which the upper-bound p-value stays at most `α` |
+| `validation.refute_target(study, checks=TargetRefutationSpec(suite="cheap", mediator=...))` on an `ant.MediationEffect` study | sequential ignorability of the mediator (Imai, Keele and Yamamoto 2010) | mediator-outcome error correlation `ρ` | the residual correlation, at which the indirect effect vanishes |
 
 E-values convert odds ratios, hazard ratios and standardized mean differences
 to the risk-ratio scale by the published approximations. An odds or hazard
@@ -219,13 +224,13 @@ coordinate is. Its range is read at the **weakest coordinate**. The break-even
 value is the smallest across coordinates. Each tested value reports the
 weakest coordinate's adjusted effect.
 
-| Function | Reads | Weakest-coordinate rule |
+| Entry point | Reads | Weakest-coordinate rule |
 | --- | --- | --- |
-| `validation.evalue_vector` | one estimate and interval per label | smallest E-value; tested target is the smallest adjusted risk ratio oriented away from the null |
-| `validation.omitted_variable_bias_vector` | one coefficient, standard error and degrees of freedom per label | smallest `RV_q` and `RV_{q,α}`; tested target is the smallest share of an estimate left |
-| `validation.rosenbaum_bounds_vector` | matched-pair differences per label | smallest `Γ*` (absent when a coordinate does not reject at `Γ = 1`); tested value is the largest upper-bound p-value |
-| `validation.evalue_posterior` | posterior draws per label | each draw is bias-adjusted at every strength; `test` is the joint posterior probability that every coordinate keeps its reported side, `break_even` the smallest E-value of a posterior median |
-| `validation.omitted_variable_bias_posterior` | coefficient draws and the per-draw bias scale `sd(Y|D,X)/sd(D|X)` | each draw moves toward the null by `scale * sqrt(R²yz R²dz / (1 - R²dz))`; the break-even is the equal partial R² at which the posterior median (and the credible limit) reaches zero |
+| `validation.sensitivity_vector_range(studies, "evalue")`, one study per coordinate; `validation.supplied_evalue_vector` for estimates computed outside the library | one estimate and interval per label | smallest E-value; tested target is the smallest adjusted risk ratio oriented away from the null |
+| `validation.sensitivity_vector_range(studies, "omitted_variable_bias")` | one coefficient, standard error and degrees of freedom per label | smallest `RV_q` and `RV_{q,α}`; tested target is the smallest share of an estimate left |
+| `validation.matched_design_sensitivity(differences, labels=labels)` | matched-pair differences per label | smallest `Γ*` (absent when a coordinate does not reject at `Γ = 1`); tested value is the largest upper-bound p-value |
+| `validation.sensitivity_range(study, "evalue_posterior")` on a Bayesian average effect; `validation.supplied_evalue_posterior` for draws computed outside the library | posterior draws per label | each draw is bias-adjusted at every strength; `test` is the joint posterior probability that every coordinate keeps its reported side, `break_even` the smallest E-value of a posterior median |
+| `validation.sensitivity_range(study, "omitted_variable_bias_posterior")` | coefficient draws and the per-draw bias scale `sd(Y|D,X)/sd(D|X)` | each draw moves toward the null by `scale * sqrt(R²yz R²dz / (1 - R²dz))`; the break-even is the equal partial R² at which the posterior median (and the credible limit) reaches zero |
 
 The confounding structure stays an assumption of the analysis. The posterior
 variants carry uncertainty about the effect through it. They do not make the
@@ -234,21 +239,21 @@ range cannot be cited for a vector claim.
 
 ### Mediation components and marginal structural model parameters
 
-| Function | Reads | Assumption relaxed |
+| Entry point | Reads | Assumption relaxed |
 | --- | --- | --- |
-| `validation.mediation_sensitivity_vector` | one mediator and several outcomes (or horizons); `component="indirect"` or `"direct"` | sequential ignorability of the mediator: the error correlation `ρ` of Imai, Keele and Yamamoto (2010). The total effect does not depend on `ρ`, so the direct effect is the total minus the indirect effect at `ρ`; the indirect effect vanishes at the residual correlation `ρ̃` and the direct effect at `w / sqrt(1 + w²)`, `w = (ρ̃ - β₁/A) / sqrt(1 - ρ̃²)`, `A = β₂σ₁/σ₂`. The break-even is the correlation of smallest magnitude at which some outcome's component reaches zero |
-| `validation.mediation_sensitivity_posterior` | coordinate-major draws of the mediator coefficient, the two residual standard deviations, their correlation and the total effect | the same, draw by draw; `test` is the joint posterior probability that every outcome keeps its side, `break_even` the correlation at which the weakest posterior median reaches zero and `break_even_significance` the same for the credible limit |
-| `validation.msm_parameter_sensitivity` | an outcome, the exposure terms of a marginal structural model and its subject weights | sequential exchangeability (no unmeasured time-varying confounding): the model is fitted by weighted least squares with the weights held fixed, each exposure parameter has a robust (HC1) standard error and the effective degrees of freedom `(Σw)²/Σw² - p`, and the partial-R² range is read at the weakest parameter |
-| `model="mediation"` or `model="marginal_structural"` on `evalue_vector`, `evalue_posterior`, `omitted_variable_bias_vector`, `omitted_variable_bias_posterior` | the E-value or partial-R² analysis of a mediation component or an MSM parameter | no unmeasured mediator-outcome confounding (treatment unconfounded), or sequential exchangeability; the range records that assumption in its identity |
-| `validation.mediation_path_sensitivity` | one mediator and several outcomes; `path="treatment_mediator"`, `"mediator_outcome"`, `"treatment_outcome"` (the direct effect given the mediator) or `"indirect"` | no unmeasured confounding of that path (each bound to its own assumption); for `"indirect"` both paths are confounded at the tested strength, each coefficient moving toward zero by its own worst-case bias, the share left is the product of the two paths' shares and the break-even is the equal partial R² at which that product falls to `1 - q` (at `q = 1`, the smaller of the two robustness values) |
-| `validation.msm_parameter_sensitivity_refit` | as `msm_parameter_sensitivity`, with the stabilized-weight models of each time point | as above, with every weight model refitted in each unit-bootstrap replicate, so the standard error carries the cost of estimating the weights |
+| `validation.sensitivity_vector_range(studies, "mediation_component", component=...)` over one `ant.MediationEffect` study per outcome | one mediator and several outcomes (or horizons); `component="indirect"` or `"direct"` | sequential ignorability of the mediator: the error correlation `ρ` of Imai, Keele and Yamamoto (2010). The total effect does not depend on `ρ`, so the direct effect is the total minus the indirect effect at `ρ`; the indirect effect vanishes at the residual correlation `ρ̃` and the direct effect at `w / sqrt(1 + w²)`, `w = (ρ̃ - β₁/A) / sqrt(1 - ρ̃²)`, `A = β₂σ₁/σ₂`. The break-even is the correlation of smallest magnitude at which some outcome's component reaches zero |
+| `validation.sensitivity_range(study, "mediation_posterior")` on an `ant.MediationEffect` study | the reference posterior of the linear working model: draws of the mediator coefficient, the two residual standard deviations, their correlation and the total effect | the same, draw by draw; `test` is the joint posterior probability that every outcome keeps its side, `break_even` the correlation at which the weakest posterior median reaches zero and `break_even_significance` the same for the credible limit |
+| `validation.sensitivity_range(study, "msm_parameters")` on a longitudinal regime study fitted with the marginal structural model method | the outcome, the exposure terms of the marginal structural model and its subject weights | sequential exchangeability (no unmeasured time-varying confounding): the model is fitted by weighted least squares with the weights held fixed, each exposure parameter has a robust (HC1) standard error and the effective degrees of freedom `(Σw)²/Σw² - p`, and the partial-R² range is read at the weakest parameter |
+| `"mediation_component_evalue"`, `"mediation_component_ovb"` (vector), `"mediation_component_evalue_posterior"`, `"mediation_component_ovb_posterior"`, `"msm_parameter_evalue"`, `"msm_parameter_evalue_posterior"` and `"msm_parameters_ovb_posterior"` analyses of `sensitivity_range` and `sensitivity_vector_range` | the E-value or partial-R² analysis of a mediation component or an MSM parameter | no unmeasured mediator-outcome confounding (treatment unconfounded), or sequential exchangeability; the range records that assumption in its identity |
+| `validation.sensitivity_vector_range(studies, "mediation_path", path=...)` over one `ant.MediationEffect` study per outcome | one mediator and several outcomes; `path="treatment_mediator"`, `"mediator_outcome"`, `"treatment_outcome"` (the direct effect given the mediator) or `"indirect"` | no unmeasured confounding of that path (each bound to its own assumption); for `"indirect"` both paths are confounded at the tested strength, each coefficient moving toward zero by its own worst-case bias, the share left is the product of the two paths' shares and the break-even is the equal partial R² at which that product falls to `1 - q` (at `q = 1`, the smaller of the two robustness values) |
+| `validation.sensitivity_range(study, "msm_parameters_refit", numerators=..., denominators=...)` | as `"msm_parameters"`, with the stabilized-weight models of each time point | as above, with every weight model refitted in each unit-bootstrap replicate, so the standard error carries the cost of estimating the weights |
 
 Each single path is the Cinelli and Hazlett analysis of that regression
 coefficient. `T → M` is in the mediator regression. `M → Y` and `T → Y` are in the
 outcome regression. The weight-refit standard error is the spread of the
 bootstrap replicates. The robust error that holds estimated weights fixed is
 reported beside it (`fixed_weight_standard_error`). It is conservative for an
-estimated denominator model. The plain `msm_parameter_sensitivity` is a
+estimated denominator model. The plain `"msm_parameters"` analysis is a
 conservative analysis. The refit is the one that matches repeated sampling.
 
 The marginal sensitivity model (`msm_sensitivity`) and the decision

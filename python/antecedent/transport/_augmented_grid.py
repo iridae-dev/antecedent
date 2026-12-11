@@ -20,6 +20,11 @@ from ._impl.identify import TransportIdentification, TransportQuery, _response_a
 
 @dataclass(repr=False, frozen=True, slots=True)
 class SelectionOverlap(ScientificResult):
+    """Overlap diagnostics of the selection model behind an augmented response grid.
+
+    Reports the smallest and largest selection probability, the effective sample size and
+    the count of extreme weights.
+    """
     probability_min: float
     probability_max: float
     effective_sample_size: float

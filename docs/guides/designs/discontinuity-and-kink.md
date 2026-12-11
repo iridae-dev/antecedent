@@ -89,7 +89,7 @@ Three limits come with these rows.
 - **Serial dependence in calendar time.** The errors are modelled as a first-order autoregression. This is a premise you declare. The call does not check it. The rows were measured with AR(1) errors at coefficient 0.7. A strongly persistent higher-order error (an AR(2) at 0.5 and 0.3) under-covers.
 - **The Bayesian fixed-bandwidth posterior** was measured on data that follow its own model. The responses are Gaussian. They are linear on each side of the cutoff inside the window. The coefficient prior scale is 100. Curvature inside the window is outside the row. Another prior scale is outside the row. A selected bandwidth is outside the row.
 
-The interval at a selected bandwidth does not account for choosing the bandwidth on the same data. Each interval carries its calibration status (`result.inspect().calibration`).
+The interval at a selected bandwidth does not account for choosing the bandwidth on the same data. Read what the records say about each interval on `result.measurement`.
 
 ## Assumptions you declare
 

@@ -259,21 +259,35 @@ assert abs(partial["robust"]["evaluated_mass"] - 0.85) < 1e-12
 
 # %%
 sealed = compiled.export()
+sealed_identity = ant.artifacts.artifact_identity(sealed)
 retained_identity = source.identity
-independent_source = require_success(ant.load(source.export(), expected=retained_identity))
+source_bytes = source.export()
+independent_source = require_success(
+    ant.load(
+        source_bytes,
+        expected=retained_identity,
+        retained_identity=ant.artifacts.artifact_identity(source_bytes),
+    )
+)
 independent = require_success(robust.compile_robust_decision(study, maximin, independent_source))
 assert independent.program_identity == compiled.program_identity
 
-replayed = require_success(ant.load(sealed, context=LoadContext(robust_source=independent)))
+replayed = require_success(ant.load(sealed, context=LoadContext(robust_source=independent), retained_identity=sealed_identity)
+)
 assert dict(replayed) == dict(result)
 print(f"replayed choice {replayed.verdict.selected}, identical to the evaluated result")
 
 try:
-    ant.load(sealed)
+    ant.load(sealed, retained_identity=sealed_identity)
 except CausalValueError as error:
     print("without an independent owner:", type(error).__name__)
 else:
     raise AssertionError("loading without an independent owner should refuse")
 
 # A source whose identity differs from the retained one is not accepted.
-assert ant.load(source.export(), expected="0" * 64).accepted is False
+assert (
+    ant.load(
+        source_bytes, expected="0" * 64, retained_identity=ant.artifacts.artifact_identity(source_bytes)
+    ).accepted
+    is False
+)

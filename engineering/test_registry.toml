@@ -11309,6 +11309,13 @@ path = "scripts/test_check_generated.py"
 gates = ["inventory"]
 
 [[test]]
+id = "generate-python-api-pages-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_generate_python_api_pages.py"
+gates = ["inventory"]
+
+[[test]]
 id = "check-registry-integrity-script"
 crate = "scripts"
 cargo_target = "script"

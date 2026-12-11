@@ -8,10 +8,9 @@ Bring a model from another package to supply nuisance predictions for an average
 | Held-out nuisance propensities on the study's fold plan | `propensity` and `fold_ids` of the `analyze_ate` result |
 | Rolling-origin forecasts to assess | `antecedent.forecasting.rolling`, then [`predictive_assessment.assess`](../predictive-assessment.md) |
 
-If your code still calls `dml_ate`, `aipw_ate`, `dr_learner_ate`, `causal_forest_ate`, or
-`cross_fit_aipw`, switch to `analyze_ate`. Those five names still run, and they warn.
-They will be removed in 4.0. `cross_fit_aipw` is the one that only returns the nuisance
-predictions, for a fold assignment you supply.
+`analyze_ate` covers double machine learning, AIPW, the DR-learner and the causal forest
+through its `estimator` argument. The held-out nuisance predictions come from its result, on the
+study's own fold plan.
 
 ## What a provider result establishes
 

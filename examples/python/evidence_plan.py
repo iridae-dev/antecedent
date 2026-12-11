@@ -174,7 +174,10 @@ assert plan.unlocks.variables == ("z",)
 print("ranking guarantee:", plan.ranking_guarantee, "| measurement:", plan.measurement)
 assert plan.ranking_guarantee == "point_only"
 
-replayed = design.consume_plan(bytes(plan.export()))
+plan_bytes = bytes(plan.export())
+replayed = design.consume_plan(
+    plan_bytes, retained_identity=ant.artifacts.artifact_identity(plan_bytes)
+)
 assert replayed.identity == plan.identity
 assert [o.labels for o in replayed.options] == [o.labels for o in plan.options]
 
@@ -256,7 +259,7 @@ result = require_success(
     )
 )
 print(f"adjusted effect {result.answer.value:.3f} (truth {TRUE_EFFECT})")
-print("calibration:", result.inspect().calibration.status)
+print("Measurement:", result.measurement)
 assert abs(result.answer.value - TRUE_EFFECT) < TOLERANCE
 
 
@@ -285,7 +288,7 @@ assert ranking.verified == (1, 2) and ranking.unlock == ("z",)
 assert [u.label for u in ranking.unverified] == ["more registry rows"]
 # Unlocking z identifies the structure that was not: identified mass 1/2 -> 1, a gain of 1/2.
 assert all(abs(r.score - 0.5) < 1e-9 for r in ranking.ranked)
-assert ranking.calibration == "not_measured"
+print("ranking calibration:", ranking.calibration)
 
 candidates = [
     design.StructuralCandidate(

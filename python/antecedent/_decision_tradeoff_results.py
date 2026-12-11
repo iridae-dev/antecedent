@@ -77,8 +77,10 @@ class Switch:
 
 @dataclass(frozen=True, slots=True)
 class Region:
-    """One box of trade-off values the certified route kept: ``best`` when one action is proven
-    best everywhere in it, otherwise the ``candidates`` still possibly best."""
+    """One box of trade-off values the certified route kept.
+
+    ``best`` is set when one action is proven best everywhere in the box; otherwise
+    ``candidates`` lists the actions still possibly best."""
 
     lower: Mapping[str, float]
     upper: Mapping[str, float]
@@ -141,9 +143,10 @@ class SampledMass:
 
 @dataclass(frozen=True, slots=True)
 class SampledMargin:
-    """The expected-value margin of ``first`` over ``second`` at one vertex of the admissible
-    trade-offs, on the sampled measure, with its Monte Carlo standard error (``None`` when a
-    sampled class drew a single member)."""
+    """The expected-value margin of ``first`` over ``second`` at one trade-off vertex.
+
+    It is taken at a vertex of the admissible trade-offs on the sampled measure, with its Monte
+    Carlo standard error (``None`` when a sampled class drew a single member)."""
 
     first: str
     second: str

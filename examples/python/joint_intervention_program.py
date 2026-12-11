@@ -248,9 +248,11 @@ assert whole_program_attempt(undeclared)["outcome"] == "Rejected"
 # grants no current authority.
 
 # %%
+exported = bytes(result.export(execution=Execution(seed=SEED)))
+retained_identity = antecedent.artifacts.artifact_identity(exported)
 replay = require_success(
     joint_panel.consume(
-        bytes(result.export(execution=Execution(seed=SEED))), execution=Execution(seed=SEED)
+        exported, execution=Execution(seed=SEED), retained_identity=retained_identity
     )
 )
 assert replay["point"] == report["point"]

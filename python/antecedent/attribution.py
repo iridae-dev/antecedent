@@ -418,8 +418,10 @@ def anomaly_attribution(
     posterior_draws: int = 0,
     bootstrap_replicates: int = 0,
 ) -> Any:
-    """Anomaly scores of ``outcomes``; with an uncertainty option the result also carries the
-    posterior or bootstrap of each target's mean anomaly score."""
+    """Return the anomaly scores of ``outcomes``.
+
+    With an uncertainty option the result also carries the posterior or bootstrap of each
+    target's mean anomaly score."""
     point = _native.anomaly_attribution(names, columns, edges, outcomes, max_units=max_units)
     if not _wants(posterior_draws, bootstrap_replicates):
         return point
@@ -476,9 +478,11 @@ def attribution_uncertainty(
     bootstrap_replicates: int = 0,
     execution: Execution | None = None,
 ) -> AttributionUncertainty:
-    """The uncertainty of an attribution of ``kind`` (``distribution_change``,
-    ``root_causes``, ``robust_change``, ``structure_change``, ``paths``, ``feature_relevance``,
-    ``anomaly`` or ``unit_change``) with the parameters ``params`` that kind takes."""
+    """Return the uncertainty of an attribution of one ``kind``.
+
+    ``kind`` is ``distribution_change``, ``root_causes``, ``robust_change``, ``structure_change``,
+    ``paths``, ``feature_relevance``, ``anomaly`` or ``unit_change``; ``params`` are the parameters
+    that kind takes."""
     if not _wants(posterior_draws, bootstrap_replicates):
         raise ValueError("ask for posterior_draws or bootstrap_replicates")
     return _uncertainty(

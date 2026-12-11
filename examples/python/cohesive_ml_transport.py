@@ -44,7 +44,9 @@ def ml_example():
     result = require_success(ac.estimate(study))
     # The portable fitted model contains the source rows; share it accordingly.
     fitted = result.fitted_model_from_source(data)
-    model = FittedEffectModel.load(fitted.export())
+    exported = fitted.export()
+    kept = ac.artifacts.artifact_identity(exported)
+    model = FittedEffectModel.load(exported, retained_identity=kept)
     predictions = model.predict({"z": [-1.0, 0.0, 1.0]})
     assert predictions == fitted.predict({"z": [-1.0, 0.0, 1.0]})
     return study, result, model
@@ -81,7 +83,8 @@ def transport_example():
         execution=ac.Execution(seed=8),
     )
     artifact = result.export()
-    loaded = ac.load(artifact, expected=artifact.expectation)
+    kept = ac.artifacts.artifact_identity(artifact)
+    loaded = ac.load(artifact, expected=artifact.expectation, retained_identity=kept)
     assert loaded.answer.kind == result.answer.kind
     assert loaded.answer.value == result.answer.value
     assert abs(result.answer.value - 2.0) < 1e-10

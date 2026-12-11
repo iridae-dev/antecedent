@@ -15,7 +15,7 @@ This recipe follows a retained randomized design that refuses changed assignment
 | Changed retained design | Structured error and named offending column | Reprepare under the changed design; never pretend it is an observation-only refresh. |
 | Missing transport evidence | Identification certificate and support slots | Supply the required population/regime law; see [transport failures](transport-failure.md). |
 | Mean offered where a law is required | Consumer contract and remedy | Supply the required joint law, or use a criterion that only needs the declared mean. |
-| Interval outside measured scope | Calibration status and reason | Report the actual standing; do not inherit a component's coverage. |
+| Interval outside measured scope | `result.measurement` and its `reason` | Report the actual standing; do not inherit a component's coverage. |
 
 The [full refusal reference](../reference/refusal-codes.md) lists registered details and remedies. The [transport examples](../examples.md) provide neighboring successes and failures for exact-law and complementary-source identification.
 

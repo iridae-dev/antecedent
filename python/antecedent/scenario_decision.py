@@ -79,9 +79,11 @@ StructuralVerdictKind = Literal[
 
 
 class ScenarioDecisionRefusal(DecisionRefusal):
-    """A refused scenario decision (``decision_claims.*``, ``decision_adapters.*`` or
-    ``scenario_decision.*``): a result that cannot be read as claims, weights that were
-    not declared, a source that changed, or a policy the contract does not declare."""
+    """Refusal for a scenario decision that cannot be read or satisfied.
+
+    Codes are ``decision_claims.*``, ``decision_adapters.*`` or ``scenario_decision.*``: a
+    result that cannot be read as claims, weights that were not declared, a source that changed,
+    or a policy the contract does not declare."""
 
 
 @dataclass(frozen=True, slots=True)

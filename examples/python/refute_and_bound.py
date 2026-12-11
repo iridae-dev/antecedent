@@ -113,10 +113,9 @@ for check in report.reports:
     print(f"  {check.refuter}: passed={check.passed} (informative={check.informative})")
 for refusal in report.refused:
     print(f"  refused {refusal.refuter}: {refusal.reason}")
-print("Calibration:", report.calibration)
+print("Measurement:", report.measurement)
 assert passed["target.placebo_treatment"]
 assert passed["target.random_common_cause"]
-assert report.calibration == "not_measured"
 
 
 # %% [markdown]
@@ -130,9 +129,7 @@ assert report.calibration == "not_measured"
 r2dz = partial_r2(u, t, [x])
 r2yz = partial_r2(u, y, [t, x])
 print(f"True strength of u: R2 with treatment {r2dz:.3f}, with outcome {r2yz:.3f}")
-sens = v.omitted_variable_bias_from_data(
-    data, outcome="y", treatment="t", covariates=["x"], r2yz_extreme=r2yz
-)
+sens = v.sensitivity_range(study, "omitted_variable_bias", r2yz_extreme=r2yz)
 assert abs(sens.summary["estimate"] - restricted) < 1e-6
 assert sens.range is not None
 grid = [(p.parameter, p.target) for p in sens.range.tested]
@@ -142,7 +139,7 @@ for share, moved in grid:
     bound = se * np.sqrt(N - 3) * np.sqrt(r2yz * share / (1 - share))
     assert abs(moved - (restricted - bound)) < 1e-6, (share, moved)
 at_or_above = next((s, m) for s, m in grid if s >= r2dz)
-print(f"Robustness value RV_1: {sens.range.break_even:.3f} (calibration {sens.range.calibration})")
+print(f"Robustness value RV_1: {sens.range.break_even:.3f}")
 print(f"At R2 with treatment {at_or_above[0]} (first probed value at or above the truth):")
 print(f"  adjusted estimate {at_or_above[1]:.3f}, reported estimate {restricted:.3f}")
 slack = 3 * se  # the full regression's coefficient estimates the truth within sampling error
@@ -176,8 +173,8 @@ def p_at(result: v.SensitivityResult, gamma: float) -> float:
     return next(p.target for p in result.range.tested if abs(p.parameter - gamma) < 1e-12)
 
 
-real = v.rosenbaum_bounds(pair_differences(0.8, 1), gammas=gammas)
-null = v.rosenbaum_bounds(pair_differences(0.0, 2), gammas=gammas)
+real = v.matched_design_sensitivity(pair_differences(0.8, 1), gammas=gammas)
+null = v.matched_design_sensitivity(pair_differences(0.0, 2), gammas=gammas)
 for label, result in (("effect 0.8", real), ("null", null)):
     print(
         f"{label}: p(Gamma=1) = {p_at(result, 1.0):.4f}, p(Gamma={gamma_true:.2f}) = "
@@ -192,13 +189,13 @@ assert null.range.break_even_significance < real.range.break_even_significance
 # %% [markdown]
 # ## A typed refusal
 #
-# A sensitivity analysis needs a positive standard error; the API refuses anything else rather
-# than returning a number.
+# A sensitivity analysis needs a significance level strictly between 0 and 1; the API refuses
+# anything else rather than returning a number.
 
 # %%
 try:
-    v.omitted_variable_bias(0.5, -1.0, 100.0)
+    v.sensitivity_range(study, "omitted_variable_bias", alpha=-0.5)
 except CausalError as refusal:
     print(f"Refused ({type(refusal).__name__}): {refusal}")
 else:
-    raise AssertionError("a negative standard error must be refused")
+    raise AssertionError("a negative significance level must be refused")

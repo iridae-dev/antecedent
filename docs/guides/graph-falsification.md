@@ -1,15 +1,20 @@
 # Check a graph against data
 
-A graph can imply conditional independencies that the data can challenge. `antecedent.gcm.evaluate_graph` checks those implications before you fit mechanisms, comparing the declared DAG with random relabellings of its nodes. It needs the graph and one finite numeric column per node; it fits no mechanisms and computes no likelihood.
+A graph can imply conditional independencies that the data can challenge. `antecedent.graph_falsification.falsify_study_graph` checks those implications before you fit mechanisms, comparing the study's declared DAG with random relabellings of its nodes. It needs a study prepared on the graph and one finite numeric column per node; it fits no mechanisms and computes no likelihood.
 
 A graph that explains the observed independencies no better than its relabelled alternatives is rejected. A graph that is not rejected is not thereby proved causal: the data may lack a testable implication, or a wrong graph may still pass the comparison.
 
 ```python
-from antecedent.gcm import evaluate_graph
+import antecedent as ant
+from antecedent.graph_falsification import falsify_study_graph
 
-result = evaluate_graph(
-    data,                                   # every column is a node
-    [("z", "t"), ("z", "y"), ("t", "y")],   # (parent, child) edges
+study = ant.prepare(
+    data,                                   # every column named by the graph or query is a node
+    graph=[("z", "t"), ("z", "y"), ("t", "y")],   # (parent, child) edges
+    query=ant.AverageEffect("t", "y"),
+)
+result = falsify_study_graph(
+    study,
     ci_test="parcorr",                      # or "gpdc", "gsquared", "knn_dependence", ...
     alpha=0.01,                             # level for one implication (default 0.05)
     n_permutations=500,                     # relabellings to compare with (default 200)
@@ -21,7 +26,7 @@ result.permutation_seed, result.execution_seed, result.tests_run, result.max_ci_
 result.limitations
 ```
 
-In Rust, call `antecedent::gcm::evaluate_graph(&dag, &data, &config, &ctx)`. Both calls use the
+In Rust, call `antecedent::gcm::evaluate_graph(&dag, &data, &config, &ctx)`. Both languages use the
 engine `antecedent_model::falsify_graph`.
 
 Read `result.outcome` first. Then read `result.limitations`, which states in words what the

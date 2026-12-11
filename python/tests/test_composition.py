@@ -24,6 +24,7 @@ import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import composition as comp
 from antecedent import decision
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError
 from antecedent.joint_distribution import (
     DistributionIdentity,
@@ -190,7 +191,9 @@ def test_composition_boundary_metadata_only_exact_artifact_is_refused_as_native(
     np.testing.assert_array_equal(
         np.asarray(artifact), [[1.0, 4.0, 0.0], [2.0, 0.0, 0.0], [3.0, 2.0, 0.0], [2.0, 6.0, 0.0]]
     )
-    assert artifact.trust == "native_supported" and artifact.calibration == "exact"
+    assert artifact.trust == "native_supported"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert artifact.calibration == "exact"
     with pytest.raises(comp.UnverifiedTrustRefusal) as refused:
         comp.DecisionInput.from_distribution("native", artifact, requirement="native")
     assert refused.value.detail == reason_details.composition_boundary.METADATA_ONLY_NATIVE_CLAIM

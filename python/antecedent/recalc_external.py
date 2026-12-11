@@ -45,6 +45,11 @@ CallbackPolicy = Literal["deterministic", "seeded", "stateful", "side_effecting"
 
 @dataclass(frozen=True, slots=True)
 class CallbackDescriptor:
+    """Declare a foreign mean callback: its provider, environment and invocation policy.
+
+    ``policy`` is one of ``deterministic``, ``seeded``, ``stateful``, ``side_effecting`` or
+    ``unknown`` (the default); ``idempotency_supported`` states whether a retry is safe.
+    """
     provider: ProviderObject
     environment_id: str
     policy: CallbackPolicy = "unknown"
@@ -138,6 +143,12 @@ class CallbackProvider:
 
 @dataclass(frozen=True, slots=True, eq=False)
 class ExternalCallbackRequest:
+    """Request to run one attested mean callback under declared dependencies.
+
+    Holds the program binding, the external ``spec``, the callback ``descriptor``, the input
+    ``data`` and ``model_parameters`` (at most 256), the ``seed`` and ``branch`` and an optional
+    ``idempotency_key``.
+    """
     program: ProgramBinding
     spec: ExternalSpec
     descriptor: CallbackDescriptor
@@ -177,12 +188,18 @@ class ExternalCallbackRefusal(RecalcRefusal):
 
 @dataclass(frozen=True, slots=True)
 class ExternalCallbackResult:
+    """A callback recalculation: its plan, receipt and the externally attested claim."""
     plan: RecalcPlan
     receipt: RecalcReceipt
     claim: BoundExternalClaim
 
 
 class ExternalCallbackSession:
+    """A live session that plans and runs one attested mean callback and retains its state.
+
+    The outputs stay externally attested: a receipt confers neither native causal
+    identification nor uncertainty calibration. :attr:`standing` lists the declared inputs.
+    """
     __slots__ = ("_handle",)
 
     def __init__(self) -> None:

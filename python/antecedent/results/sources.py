@@ -199,6 +199,10 @@ _MEAN_PRODUCERS = {
 
 
 def is_mean_producer(source: Any) -> bool:
+    """Return whether a result (or an accepted outcome's value) can supply decision means.
+
+    An outcome that was not accepted is never a mean producer.
+    """
     from ..outcomes import Outcome
 
     if isinstance(source, Outcome):

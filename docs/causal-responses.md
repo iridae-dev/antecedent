@@ -1032,4 +1032,4 @@ Read `reason_code`, `detail` and `remedy` on the raised error; the codes are lis
 - [Answer and retarget a family of effects](guides/batch-retarget.md) and [reuse DML scores to retarget](guides/dml-scores.md) build on the retargeting shown above; [`retarget_adjusted_fit.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/retarget_adjusted_fit.py) is the matching script.
 - [Heterogeneous effects and policies](guides/heterogeneous-effects-and-policies.md) covers a dose response within baseline groups.
 - [Several treatment levels](guides/treatment-levels.md) covers a discrete treatment with more than two levels.
-- [Read a result](start/reading-a-result.md) explains calibration statuses and the uncertainty kinds named here.
+- [Read a result](start/reading-a-result.md) explains `result.measurement` and the uncertainty kinds named here.

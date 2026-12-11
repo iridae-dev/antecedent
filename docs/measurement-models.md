@@ -369,7 +369,7 @@ issued); a claim of native trust is refused by name. Refusals are
 `MeasurementModelRefusal`; `estimate` returns an `Outcome` that carries the
 refusal instead of raising it. Carrying a prepared model into another population
 (`transport_measurement_model`, `verify_measurement_transport`,
-`transport_pooled_differential`) is described in
+`compile_pooled_differential_transport`) is described in
 [transported decisions and measurement](guides/transported-decisions-and-measurement.md).
 
 `antecedent.measurement_exposure` offers `correct_exposure_misclassification`

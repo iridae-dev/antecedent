@@ -223,4 +223,4 @@ Each refusal carries a registered code and a `detail`; read both from the raised
 - [Heterogeneous effects and policies](heterogeneous-effects-and-policies.md) for the value of a rule that assigns one of several actions.
 - [Responses, derivatives and distributions](../causal-responses.md) when the treatment is a continuous dose.
 - [Sampling weights](sampling-weights.md) and [clusters](clustered-dml.md) for the row declarations the categorical route reads.
-- [Reading a result](../start/reading-a-result.md) for calibration statuses such as `not_measured`.
+- [Reading a result](../start/reading-a-result.md) for how to read `result.measurement`.

@@ -126,7 +126,7 @@ probability under `min_probability` is refused as `positivity_violated`. Consist
 required. No interference between units is required. The history is declared. It is not
 checked. A single-decision excursion with a known law does not substitute for it. This call is
 the one that corrects confounding of the decision. The nuisance fit is inside every interval.
-The interval carries the cost of estimating the assignment law. Read its calibration status
+The interval carries the cost of estimating the assignment law. Read the result's `measurement`
 before relying on coverage.
 
 ## Whole static regimes on a continuous outcome

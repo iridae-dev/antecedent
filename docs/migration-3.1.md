@@ -242,4 +242,4 @@ outcome.measurement                                  # what the unit's records s
 outcome.measurement.reason                           # why nothing is measured, when nothing is
 ```
 
-`result.inspect().calibration` is unchanged: it still says whether a coverage record covers this execution's interval. In Rust, call `StudyResult::citations()` and `StudyResult::measurement()`; each family result that had a `calibration()` has a `measurement()`.
+`result.calibration` and `RepeatedMeasuresPosterior.calibration` and `JointDistributionArtifact.calibration` warn and point to `measurement`. `result.inspect().calibration` also warns when user code reads it and names `result.measurement`; rendering the inspection and `to_dict()` are unchanged and do not warn. In Rust, call `StudyResult::citations()` and `StudyResult::measurement()`; each family result that had a `calibration()` has a `measurement()`.

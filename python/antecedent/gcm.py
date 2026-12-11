@@ -85,7 +85,7 @@ def attribute_paths_discovered(
     max_len: int = 16,
     execution: Execution | None = None,
 ):
-    """:func:`fit_gcm_discovered`, then the fitted model's ``attribute_paths``.
+    """Run :func:`fit_gcm_discovered`, then the fitted model's ``attribute_paths``.
 
     Attributes the effect of ``sources`` on ``outcome`` to the causal paths between them,
     enumerating at most ``max_paths`` paths of at most ``max_len`` edges. The model is fitted
@@ -110,7 +110,7 @@ def anomaly_attribution_discovered(
     max_units: int = 0,
     execution: Execution | None = None,
 ):
-    """:func:`fit_gcm_discovered`, then the fitted model's ``anomaly_attribution``.
+    """Run :func:`fit_gcm_discovered`, then the fitted model's ``anomaly_attribution``.
 
     Attributes the values of ``outcomes`` in each unit to upstream causes; ``max_units``
     bounds the units attributed (``0``, the default, attributes every row). Returns
@@ -133,7 +133,7 @@ def attribute_distribution_change_discovered(
     n_samples: int = 500,
     execution: Execution | None = None,
 ):
-    """:func:`fit_gcm_discovered`, then the fitted model's ``attribute_distribution_change``.
+    """Run :func:`fit_gcm_discovered`, then the fitted model's ``attribute_distribution_change``.
 
     Attributes the change in the distribution of ``outcome`` between the baseline rows
     ``[baseline_start, baseline_end)`` and the comparison rows

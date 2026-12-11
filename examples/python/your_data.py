@@ -48,8 +48,8 @@ def main():
         print(
             "Effect:",
             result.answer.value,
-            "calibration:",
-            result.inspect().calibration.status,
+            "measurement:",
+            result.measurement,
         )
         assert result.answer.kind == "point"
         assert abs(result.answer.value - 2) < 0.3

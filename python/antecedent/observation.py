@@ -35,6 +35,11 @@ class Complete:
 
 @dataclass(frozen=True, slots=True)
 class RightCensored:
+    """Declare a right-censored outcome: the latent outcome and the columns that record it.
+
+    ``latent`` is the scientific outcome, ``observed`` the recorded value, ``censoring`` the
+    censoring column and ``event`` the event indicator column. All four must be non-empty names.
+    """
     latent: str
     observed: str
     censoring: str
@@ -47,6 +52,11 @@ class RightCensored:
 
 @dataclass(frozen=True, slots=True)
 class LeftCensored:
+    """Declare a left-censored outcome: the latent outcome and the columns that record it.
+
+    ``latent`` is the scientific outcome, ``observed`` the recorded value, ``censoring`` the
+    censoring column and ``event`` the event indicator column. All four must be non-empty names.
+    """
     latent: str
     observed: str
     censoring: str
@@ -59,6 +69,10 @@ class LeftCensored:
 
 @dataclass(frozen=True, slots=True)
 class IntervalCensored:
+    """Declare an interval-censored outcome known only to lie between two columns.
+
+    ``lower`` and ``upper`` name the columns holding the interval ends of ``latent``.
+    """
     latent: str
     lower: str
     upper: str
@@ -70,6 +84,11 @@ class IntervalCensored:
 
 @dataclass(frozen=True, slots=True)
 class Truncated:
+    """Declare a truncated outcome, seen only inside optional bound columns.
+
+    ``lower`` and ``upper`` name bound columns; at least one is required, otherwise
+    :class:`~antecedent.errors.CausalValueError` is raised.
+    """
     latent: str
     observed: str
     lower: str | None = None
@@ -88,6 +107,10 @@ class Truncated:
 
 @dataclass(frozen=True, slots=True)
 class Selected:
+    """Declare a selected outcome, recorded only where the selection column marks it.
+
+    ``observed`` is the recorded column and ``indicator`` the selection column.
+    """
     latent: str
     observed: str
     indicator: str

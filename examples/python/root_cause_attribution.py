@@ -24,7 +24,7 @@ is read from where along the graph the row stops looking ordinary.
 What this does NOT claim. The attributions assume the declared graph and mechanisms fitted
 from the data; they are not tests of that graph. The bootstrap standard error is a spread
 over mechanism refits (see ``antecedent.attribution``), not a coverage claim; the script
-prints the calibration status the result reports.
+prints the measurement the result reports.
 
 Run: ``python examples/python/root_cause_attribution.py``.
 """
@@ -128,9 +128,9 @@ assert {t.node for t in tests if t.changed} == {"y"}
 # ## The same question as a query, and an uncertainty readout
 #
 # `ChangeAttribution` runs the attribution through `ant.analyze` on an explicit graph and
-# returns a result with identification and calibration records. A bootstrap over refits of
+# returns a result with identification and measurement records. A bootstrap over refits of
 # every mechanism gives the spread of the total; the module documents that spread as
-# uncalibrated, and the script prints the calibration status the result itself reports.
+# uncalibrated, and the script prints the measurement the result itself reports.
 
 # %%
 dag = ant.Dag.from_edges(NAMES, EDGES)
@@ -140,7 +140,7 @@ query = ant.ChangeAttribution(
 )
 result = require_success(ant.analyze(table, graph=dag, query=query))
 print("query total:", round(result.change_attribution.total_change, 3))
-print("calibration status:", result.inspect().calibration.status)
+print("Measurement:", result.measurement)
 assert abs(result.change_attribution.total_change - change.total_change) < 0.1
 top = max(result.change_attribution.contributions, key=lambda c: c[1])
 assert top[0] == "m"
@@ -185,7 +185,7 @@ found = require_success(
     ant.analyze(dict(zip(NAMES, anomalous, strict=True)), graph=dag, query=query_a)
 )
 assert [s.top_row for s in found.anomaly if s.outcome in {"m", "y"}] == [ROW, ROW]
-print("AnomalyAttribution query agrees; calibration:", found.inspect().calibration.status)
+print("AnomalyAttribution query agrees; measurement:", found.measurement)
 
 # %% [markdown]
 # ## Check the change attribution

@@ -373,8 +373,10 @@ def _run(execution: Any, call: Callable[..., T], *args: Any) -> T:
 
 
 class SpillRegistry:
-    """A directory of spilled results whose byte budget never exceeds the admission pool of
-    the :class:`~antecedent.execution.Execution` it is opened under."""
+    """A directory of spilled results with a bounded byte budget.
+
+    The budget never exceeds the admission pool of the :class:`~antecedent.execution.Execution`
+    it is opened under."""
 
     def __init__(self, directory: str | Path, budget_bytes: int, *, execution: Any = None) -> None:
         if isinstance(budget_bytes, bool) or not isinstance(budget_bytes, int) or budget_bytes < 0:

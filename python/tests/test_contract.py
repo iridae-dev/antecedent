@@ -5,6 +5,7 @@ from __future__ import annotations
 import antecedent as ant
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalUnsupportedError
 from antecedent.outcomes import require_success
 from antecedent.query import AverageEffect
@@ -381,7 +382,8 @@ def test_calibration_reads_from_contract() -> None:
 
 
 def test_calibration_prepared_is_not_executed() -> None:
-    calibration = _prepare(_data()).inspect().calibration
+    with pytest.warns(AntecedentDeprecationWarning, match="result.measurement"):
+        calibration = _prepare(_data()).inspect().calibration
     assert calibration.status == "not_measured"
     assert calibration.reason == "not_executed"
 

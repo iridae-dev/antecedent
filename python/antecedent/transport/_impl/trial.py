@@ -73,6 +73,11 @@ class TrialAipw:
 
 @dataclass(frozen=True, slots=True)
 class TrialAipwQuery:
+    """Query a learned trial-to-target contrast on a graph and selection diagram.
+
+    It names the ``treatment`` and ``outcome`` and requires ``provider=`` :class:`TrialAipw`
+    and ``inference=`` :class:`TransportInference` when prepared.
+    """
     graph: Admg
     diagram: SelectionDiagram
     treatment: str
@@ -121,6 +126,11 @@ class TrialNuisanceDiagnostics:
 
 @dataclass(frozen=True, slots=True)
 class LearnedTrialEstimate(ScientificResult):
+    """Learned trial-to-target contrast with a bootstrap interval and diagnostics.
+
+    ``interval`` is ``None`` when uncertainty is not available (see ``uncertainty_reason``).
+    ``replicates`` and ``failures`` record the bootstrap; :meth:`inspect` reads its reasoning.
+    """
     acceptance: Any = field(default=None, init=False, repr=False, compare=False)
 
     estimate: float

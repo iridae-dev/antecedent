@@ -141,9 +141,10 @@ class SupportRefusal(CompositionRefusal):
 
 
 class DependenceRefusal(CompositionRefusal):
-    """Inputs that may not be combined: shared or unknown dependence, an undeclared
-    operation, an unsupported route, draws that cannot be paired, or atoms that
-    would be averaged without declared probabilities."""
+    """Refusal for inputs that may not be combined.
+
+    Causes are shared or unknown dependence, an undeclared operation, an unsupported route,
+    draws that cannot be paired, or atoms that would be averaged without declared probabilities."""
 
 
 def _refusal_type(refusal: Mapping[str, Any]) -> type[CompositionRefusal]:

@@ -140,8 +140,10 @@ class DependentColumn:
 
 @dataclass(frozen=True)
 class RankReport:
-    """Numerical rank of the ``[1 | Z]`` design; which columns are named dependent follows
-    the priority order (the adjustment-set order here), the rank does not."""
+    """Numerical rank of the ``[1 | Z]`` design.
+
+    Which columns are named dependent follows the priority order (the adjustment-set order
+    here); the rank does not."""
 
     design_columns: int
     numerical_rank: int

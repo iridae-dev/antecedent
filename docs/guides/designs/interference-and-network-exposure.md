@@ -39,29 +39,38 @@ This contrast is the direct effect at one treated neighbor. `ExposureLevel(0.0, 
 First, clusters are completely randomized to a low or high treatment saturation. Then units are assigned independently by Bernoulli draws within their cluster at that saturation. Supply the realized saturation probability for every row. The estimator checks the realized cluster allocation.
 
 ```python
+import antecedent as ant
 from antecedent import interference
+from antecedent.outcomes import require_success
 
-effects = interference.estimate_saturation_effects(
-    data,
-    assignment=assignment,
-    edges=edges,
-    design=interference.SaturationDesign(
-        clusters, low_probability=0.2, high_probability=0.8,
-        high_clusters=8, realized_saturation=saturation,  # one probability per row
-    ),
-    partial_interference=interference.PartialInterference(clusters),
-    exposure=interference.NeighborFraction(),
-    outcome="y",
-    reference_neighbor_exposure=0.5,
-    low_neighbor_exposure=0.0,
-    high_neighbor_exposure=1.0,
+design = interference.SaturationDesign(
+    clusters, low_probability=0.2, high_probability=0.8,
+    high_clusters=8, realized_saturation=saturation,  # one probability per row
 )
-effects.direct.hajek, effects.spillover.hajek, effects.total.hajek
+contrasts = {
+    "direct": ((0.0, 0.5), (1.0, 0.5)),
+    "spillover": ((0.0, 0.0), (0.0, 1.0)),
+    "total": ((0.0, 0.0), (1.0, 1.0)),
+}
+effects = {}
+for name, (from_level, to_level) in contrasts.items():
+    query = ant.InterferenceQuery(
+        design,
+        interference.NeighborFraction(),
+        interference.ExposureContrast(
+            "y", interference.ExposureLevel(*from_level), interference.ExposureLevel(*to_level)
+        ),
+        network=edges,
+        realized_assignment=assignment,
+        partial_interference=interference.PartialInterference(clusters),
+    )
+    effects[name] = require_success(ant.analyze({"y": y}, graph=[], query=query)).interference
+effects["direct"].contrast.hajek, effects["spillover"].contrast.hajek, effects["total"].contrast.hajek
 ```
 
 `clusters` holds one cluster label per row. `high_clusters` is the number of clusters allocated the high saturation. The arguments are yours. The maintained executing test is `python/tests/test_saturation_interference.py`.
 
-It returns three Horvitz-Thompson and Hajek contrasts:
+The three queries give Horvitz-Thompson and Hajek contrasts:
 
 | Contrast | Compares |
 | --- | --- |
@@ -69,38 +78,44 @@ It returns three Horvitz-Thompson and Hajek contrasts:
 | Spillover | High versus low neighbor exposure, among untreated units |
 | Total | Treated with high neighbor exposure versus untreated with low neighbor exposure |
 
-Marginal exposure probabilities are computed exactly over the declared cluster allocations and the within-cluster Bernoulli assignments. When a unit's neighbor-exposure distribution has more distinct values than the calculation's state budget, the call refuses. It does not approximate.
+Marginal exposure probabilities are computed exactly over the declared cluster allocations and the within-cluster Bernoulli assignments. When a unit's neighbor-exposure distribution has more distinct values than the calculation's state budget, the analysis refuses. It does not approximate.
 
-Each contrast reports observed unit and cluster support. It reports a covariance-free Young variance bound that covers dependence from both randomization stages. That bound is not a confidence interval. It carries no coverage claim. For an interval, ask `analyze` for one contrast at a time. Use an `interference.InterferenceQuery` whose assignment is the `SaturationDesign`. It reports a pointwise 95% cluster interval when each saturation arm has at least 24 clusters. Each requested exposure level must be observed in at least eight clusters. That is the `two_stage_saturation` row of the [graphless support matrix](../../graphless-support-matrix.md).
+Each contrast reports observed unit and cluster support. It reports a covariance-free Young variance bound that covers dependence from both randomization stages. That bound is not a confidence interval. It carries no coverage claim. The `analyze` result for each contrast reports a pointwise 95% cluster interval when each saturation arm has at least 24 clusters. Each requested exposure level must be observed in at least eight clusters. That is the `two_stage_saturation` row of the [graphless support matrix](../../graphless-support-matrix.md).
 
 ## Observed assignment on a network
 
 When treatment was not randomized, supply the probability of each unit's own exposure and the probability of the comparison exposure.
 
 ```python
+import antecedent as ant
 from antecedent import interference
+from antecedent.outcomes import require_success
 
-estimate = interference.estimate_observational_network_exposure(
-    data,
-    outcome="y",
-    assignment=assignment,
-    edges=edges,
-    clusters=clusters,
+query = ant.InterferenceQuery(
+    interference.ObservedExposureDesign(
+        clusters=clusters,
+        propensity_from=p_from,   # each unit's probability of being at from_level
+        propensity_to=p_to,       # each unit's probability of being at to_level
+        propensity_provenance="externally_estimated",
+        assume_network_exchangeability=True,
+    ),
+    interference.NeighborCount(),
+    interference.ExposureContrast(
+        "y", interference.ExposureLevel(0.0, 0.0), interference.ExposureLevel(1.0, 0.0)
+    ),
+    network=edges,
+    realized_assignment=assignment,
     partial_interference=interference.PartialInterference(clusters),
-    exposure=interference.NeighborCount(),
-    from_level=interference.ExposureLevel(0.0, 0.0),
-    to_level=interference.ExposureLevel(1.0, 0.0),
-    propensity_from=p_from,   # each unit's probability of being at from_level
-    propensity_to=p_to,       # each unit's probability of being at to_level
-    propensity_provenance="externally_estimated",
 )
+result = require_success(ant.analyze({"y": y}, graph=[], query=query))
+result.estimate.ate, result.interference.contrast.hajek
 ```
 
-The call takes a fixed network and an observed binary treatment. It takes two requested own-treatment and neighbor exposure levels. It takes exposure probabilities you provide. The probabilities may be declared `known` or `externally_estimated`. Antecedent does not fit the exposure model. On `analyze`, `ObservedExposureDesign` carries them with the provenance and your `assume_network_exchangeability=True` declaration. Antecedent refuses the design without that declaration.
+The query takes a fixed network and an observed binary treatment. It takes two requested own-treatment and neighbor exposure levels. It takes exposure probabilities you provide. The probabilities may be declared `known` or `externally_estimated`. Antecedent does not fit the exposure model. `ObservedExposureDesign` carries them with the provenance and your `assume_network_exchangeability=True` declaration. Antecedent refuses the design without that declaration.
 
-The call checks that edges stay in the declared partition. It checks that the probabilities are positive. It checks that both requested exposure levels are observed. It reports unit and cluster support. The result is a Horvitz-Thompson point contrast and a Hajek point contrast. It also has a cluster sandwich variance for the Horvitz-Thompson contrast.
+The analysis checks that edges stay in the declared partition. It checks that the probabilities are positive. It checks that both requested exposure levels are observed. It reports unit and cluster support. The result is a Horvitz-Thompson point contrast and a Hajek point contrast. It also has a cluster sandwich variance for the Horvitz-Thompson contrast.
 
-The direct utility is point-only. On `analyze`, known fixed propensities give a pointwise 95% cluster t interval when there are at least 30 independent clusters. Each requested exposure needs eight observed clusters. The between-cluster score variation must be positive. Externally estimated propensities keep the point. Thinner support keeps the point. Both refuse the interval explicitly. The interval holds the supplied probabilities fixed. It leaves out uncertainty from estimating the exposure model.
+Known fixed propensities give a pointwise 95% cluster t interval when there are at least 30 independent clusters. Each requested exposure needs eight observed clusters. The between-cluster score variation must be positive. Externally estimated propensities keep the point. Thinner support keeps the point. Both refuse the interval explicitly. The interval holds the supplied probabilities fixed. It leaves out uncertainty from estimating the exposure model.
 
 ## What you are claiming
 
@@ -114,7 +129,7 @@ An observed-network estimate identifies a causal exposure contrast only if you d
 - consistency and positivity of the exposure levels,
 - partial interference: no spillover between clusters.
 
-A randomized saturation design replaces the confounding claim with the randomization. It keeps the other four conditions. In both cases Antecedent reports support. It cannot test any of the conditions. The two direct utilities are point utilities outside the graphless support matrix. The `analyze` intervals described above are pointwise. They hold these conditions as declared.
+A randomized saturation design replaces the confounding claim with the randomization. It keeps the other four conditions. In both cases Antecedent reports support. It cannot test any of the conditions. The `analyze` intervals described above are pointwise. They hold these conditions as declared.
 
 ## Refusals
 

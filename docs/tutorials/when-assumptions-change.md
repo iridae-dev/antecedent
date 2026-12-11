@@ -75,10 +75,11 @@ The recommendation is `reidentify`, not `refresh`. Refreshing would repeat Janua
 
 ### How wrong is the graph as a whole?
 
-The staleness finding is about single statements. [`evaluate_graph`](../guides/graph-falsification.md) asks a different question of the whole graph: does it explain the table better than random relabellings of its own nodes?
+The staleness finding is about single statements. [`falsify_study_graph`](../guides/graph-falsification.md) asks a different question of the whole graph: does it explain the table better than random relabellings of its own nodes?
 
 ```python
-checked = evaluate_graph(april, GRAPH, alpha=0.01, n_permutations=500, permutation_seed=7)
+study = ant.prepare(april, graph=GRAPH, query=QUERY)
+checked = falsify_study_graph(study, alpha=0.01, n_permutations=500, permutation_seed=7)
 checked.outcome, checked.n_violations     # "not_rejected", 3 of 7
 ```
 
@@ -128,7 +129,7 @@ The new link between engagement and support can be read at least three ways, and
 | Support contacts change engagement | `not_rejected`, 1 of 5 violated | -0.61 |
 | An unmeasured cause drives engagement, support and cancellation | not testable this way | refused: `effect_not_identified` |
 
-The first two are complete graphs, so each is tested with `evaluate_graph` and estimated with `analyze`. The data discard the first. The second survives the check and gives -0.61.
+The first two are complete graphs, so each is tested with `falsify_study_graph` on its prepared study and estimated with `analyze`. The data discard the first. The second survives the check and gives -0.61.
 
 The third is declared as a graph with unmeasured common causes, and the question is put to it as it stands.
 

@@ -49,6 +49,11 @@ from .transport._candidate_data import detached, freeze
 
 @dataclass(frozen=True, slots=True)
 class TemporalHistory:
+    """One unit's binary two-step history: states, two actions and the outcome.
+
+    ``time_id`` labels the history. ``s0`` is the initial state, ``a1`` and ``a2`` the actions,
+    ``l2`` the intermediate state (all binary) and ``y`` the outcome.
+    """
     time_id: int
     s0: int
     a1: int
@@ -59,17 +64,20 @@ class TemporalHistory:
 
 @dataclass(frozen=True, slots=True)
 class TemporalUnit:
+    """One repeated unit and the histories it owns, under its ``unit_id``."""
     unit_id: int
     histories: Sequence[TemporalHistory]
 
 
 @dataclass(frozen=True, slots=True)
 class TemporalResponse:
+    """Declare the mean response under one action ``sequence`` of the two steps."""
     sequence: tuple[int, int]
 
 
 @dataclass(frozen=True, slots=True)
 class TemporalEffect:
+    """Declare the effect of an ``active`` action sequence against a ``control`` sequence."""
     active: tuple[int, int]
     control: tuple[int, int]
 
@@ -149,6 +157,10 @@ class TemporalRequest:
 
 @dataclass(frozen=True, slots=True)
 class TemporalResult:
+    """A temporal recalculation: plan, receipt, declared functional, means, law and decision.
+
+    ``means`` holds the point means behind the functional and ``law`` the law of the quantity.
+    """
     plan: RecalcPlan
     receipt: RecalcReceipt
     functional: TemporalResponse | TemporalEffect
@@ -180,6 +192,10 @@ def _result(payload: tuple[str | None, bytes | None, str | None]) -> TemporalRes
 
 
 class TemporalSession(_Session):
+    """A live session that plans and runs checked binary two-step history recalculation.
+
+    Retains the source-bound histories so exported results can be consumed independently.
+    """
     __slots__ = ()
 
     _standing_kind = "temporal"
@@ -290,6 +306,7 @@ class TemporalSession(_Session):
 
 @dataclass(frozen=True, slots=True)
 class TemporalReplay:
+    """A temporal result consumed from an artifact, with the fresh session that recomputed it."""
     session: TemporalSession
     result: TemporalResult
 

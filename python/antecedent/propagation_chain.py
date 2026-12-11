@@ -357,8 +357,10 @@ def affine(
     own_factors: Sequence[tuple[str, str]] = (),
     decision_reference: float | None = None,
 ) -> ChainStage:
-    """``input_0 * scale + shift``; a coefficient is a number, :func:`fixed` or
-    :func:`input_coefficient` (an uncertain slope or intercept read from another input)."""
+    """Build a chain stage computing ``input_0 * scale + shift``.
+
+    A coefficient is a number, :func:`fixed` or :func:`input_coefficient` (an uncertain slope
+    or intercept read from another input)."""
     op = {
         "op": "affine",
         "scale": scale if isinstance(scale, Mapping) else fixed(scale),

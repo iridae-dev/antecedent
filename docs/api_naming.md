@@ -49,8 +49,7 @@ support-matrix support.
 `RandomizedEffect(..., ancova_covariates=("x1", "x2"))` complements
 one-covariate CUPED with multiple pre-treatment covariates for independent
 Bernoulli assignment. The query and artifact retain the covariate identities
-and report point-only HC0 uncertainty. `estimate_ancova_effect` is the
-deprecated direct form of that fit. Same-sample CUPED is
+and report point-only HC0 uncertainty. Same-sample CUPED is
 `estimated_cuped=EstimatedCUPED(...)` on the same query.
 The supported trial-IPW cell is
 `antecedent.transport.advanced.TransportQuery`; the structural transport compiler is

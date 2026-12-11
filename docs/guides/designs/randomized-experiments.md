@@ -47,7 +47,7 @@ updated = antecedent.estimate(antecedent.rebind(result.study, data={"revenue": f
 - `fit.effect` is the intention-to-treat contrast `E[Y(Z = 1)] - E[Y(Z = 0)]` over the trial's units: the effect of being assigned, whether or not the unit complied.
 - `fit.uncertainty` names the variance construction and `fit.interval_95` is present only when the design meets that construction's support rule. When it does not, you get the point estimate and a labelled variance, and the diagnostic names the rule that was not met.
 - `fit.support_status` says whether the design and its interval meet a row of the [graphless support matrix](../../graphless-support-matrix.md). A result outside the matrix still executes, with that status attached.
-- `result.inspect().calibration` reports whether a matching coverage measurement applies to the interval, and `result.value.measurement` what the measurement records of the unit say about each product; see [Uncertainty](../../concepts/uncertainty.md).
+- `result.measurement` reports whether a matching coverage measurement applies to the interval, and what the measurement records of the unit say about each product; see [Uncertainty](../../concepts/uncertainty.md).
 
 ## Choose the assignment design
 
@@ -156,14 +156,14 @@ Carryover is `"none"` or `"first_order"`. Dependence is `"independent"`, `"compo
 
 Unrestricted carryover, and dependence you leave unnamed, are refused with `not_supported`. The refusal says what to declare instead.
 
-A Bayesian result does not become a stronger claim by running. `result.evidence_status` is not `"supported"`. Read the calibration on `result.inspect().calibration`.
+A Bayesian result does not become a stronger claim by running. `result.evidence_status` is not `"supported"`. Read the measurement on `result.measurement`.
 
 ## Variants
 
 Runnable example: [`examples/python/experiment_designs.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/experiment_designs.py).
 
-- **Precision adjustment.** You have a column measured before assignment, and it predicts the outcome. On a Bernoulli trial, `estimated_cuped=EstimatedCUPED("baseline")` estimates the pooled slope from these rows and reports it as `adjustment_coefficient`. `cuped=FixedCUPED(...)` uses a coefficient you fixed before seeing these outcomes. `ancova_covariates=(...)` fits the covariates in the same regression as the treatment, and reports an HC0 variance that treats rows as independent. The column cannot be measured after treatment. `CUPAC(covariate)` is the same adjustment when the column is a prediction you already aggregated to the randomization unit. A locked `coefficient` is the fixed-slope version. Leaving it out estimates the slope: the pooled slope on a Bernoulli trial, or the slope of the cluster totals on a cluster design. Antecedent does not fit that prediction model. If your code still calls `estimate_cuped_effect`, switch to `EstimatedCUPED`. The old call warns. Multi-arm designs do not take any of these adjustments.
-- **Exact randomization test.** Set `exact_randomization_test=True` on a Bernoulli or complete `RandomizedEffect` of at most 20 units. The call enumerates the assignments and tests the sharp null that no unit had an effect. Read `randomization_p_value` and `randomization_allocations`. This is a test, not a confidence interval. If your code still calls `experiment.exact_randomization_test`, set the flag on the query instead. The old call warns.
+- **Precision adjustment.** You have a column measured before assignment, and it predicts the outcome. On a Bernoulli trial, `estimated_cuped=EstimatedCUPED("baseline")` estimates the pooled slope from these rows and reports it as `adjustment_coefficient`. `cuped=FixedCUPED(...)` uses a coefficient you fixed before seeing these outcomes. `ancova_covariates=(...)` fits the covariates in the same regression as the treatment, and reports an HC0 variance that treats rows as independent. The column cannot be measured after treatment. `CUPAC(covariate)` is the same adjustment when the column is a prediction you already aggregated to the randomization unit. A locked `coefficient` is the fixed-slope version. Leaving it out estimates the slope: the pooled slope on a Bernoulli trial, or the slope of the cluster totals on a cluster design. Antecedent does not fit that prediction model.  Multi-arm designs do not take any of these adjustments.
+- **Exact randomization test.** Set `exact_randomization_test=True` on a Bernoulli or complete `RandomizedEffect` of at most 20 units. The call enumerates the assignments and tests the sharp null that no unit had an effect. Read `randomization_p_value` and `randomization_allocations`. This is a test, not a confidence interval.
 - **Sampling weights.** `RandomizedEffect(..., weights="w")` targets the weighted population for an unadjusted Bernoulli or complete design. See [sampling weights](../sampling-weights.md).
 - **Noncompliance.** `experiment.ComplierEffect` takes observed treatment receipt under Bernoulli encouragement and reports the intention-to-treat effect, the first stage, and the Wald complier effect under exclusion and monotonicity, which you declare. `experiment.TreatmentOnTreated` is the recipient-target version under one-sided noncompliance. Both report an influence-function variance and no interval.
 

@@ -201,8 +201,9 @@ def _memberships(memberships: Sequence[EvidenceMembership]) -> list[dict[str, An
 
 @dataclass(frozen=True)
 class Derivation:
-    """The identification of an effect under the declared graph of a session's mechanisms,
-    retained so a later revision is judged against its own premises.
+    """The identification of an effect under the declared graph of a session's mechanisms.
+
+    It is retained so a later revision is judged against its own premises.
 
     Obtain one from :meth:`MechanismRevisionSession.identify` and pass it as ``derivation=`` to a
     revision. ``identified`` says whether the declared graph identifies the effect. A revision

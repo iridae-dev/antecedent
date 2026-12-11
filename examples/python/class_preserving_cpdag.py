@@ -51,7 +51,7 @@ def main() -> None:
     )
     print("Partial answer:", envelope.answer)
     print("Identification:", envelope.inspect().identification)
-    print("Calibration:", envelope.inspect().calibration.status)
+    print("Measurement:", envelope.measurement)
     assert envelope.answer.kind in {"bounds", "partial"}
     assert envelope.answer.value is None
     assert _ant_api.estimate(envelope.study).answer == envelope.answer

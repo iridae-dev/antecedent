@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """What did a treatment change, net of the trend the untreated group also followed?
 
-`antecedent.quasi` carries quasi-experimental designs. `estimate_did` is the
-2x2 repeated-cross-section point utility; `PanelDifferenceInDifferences` runs
-through the retained `analyze` study path and reports a subject-clustered
-standard error. The graphless support matrix lists when a difference-in-differences
+`antecedent.quasi` carries quasi-experimental designs. `PanelDifferenceInDifferences`
+runs through the retained `analyze` study path for both a repeated cross-section
+(`repeated_cross_section`, one sampled subject per row) and a balanced panel, and
+reports a subject-clustered standard error. The graphless support matrix lists when a difference-in-differences
 interval is supported, and these tiny fixtures are far below its cluster minimums.
 Identification rests on the declared parallel-trends assumption, which two periods cannot test.
 
@@ -17,11 +17,7 @@ from __future__ import annotations
 
 import numpy as np
 from antecedent import analyze
-from antecedent.quasi import (
-    DifferenceInDifferences,
-    PanelDifferenceInDifferences,
-    estimate_did,
-)
+from antecedent.quasi import PanelDifferenceInDifferences
 
 
 def main() -> None:
@@ -30,12 +26,18 @@ def main() -> None:
     treated = np.array([False, False, True, True] * 4)
     post = np.array([False, True, False, True] * 4)
     outcome = 10.0 + 3.0 * post + 4.0 * (treated & post)
-    did = estimate_did(
-        {"y": outcome, "group": treated, "after": post},
-        DifferenceInDifferences("y", "group", "after"),
+    sampled = analyze(
+        {
+            "y": outcome,
+            "unit": [f"u{i}" for i in range(len(outcome))],
+            "group": treated,
+            "after": post,
+        },
+        query=PanelDifferenceInDifferences.repeated_cross_section("y", "unit", "group", "after"),
     )
-    print(f"2x2 DiD estimate={did.estimate} uncertainty={did.uncertainty}")
-    print("assumptions:", did.assumptions)
+    did = sampled.value.panel_did
+    print(f"2x2 DiD estimate={did.estimate} se={did.standard_error}")
+    print("Measurement:", sampled.measurement)
     # The fixture is built with a treated-post effect of exactly 4.
     assert abs(did.estimate - 4.0) < 1e-9, did.estimate
 

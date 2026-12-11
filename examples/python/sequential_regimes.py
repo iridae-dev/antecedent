@@ -11,13 +11,13 @@ treatment, which a single adjusted regression cannot handle.
 The truth for each regime is computed by Monte Carlo: the same process is simulated 400,000
 times with the regime imposed. The script then fits its own nuisance models from one observed
 sample of 4,000 subjects, hands the predictions and treatment probabilities to
-`regimes.evaluate_sequential_gformula` and `regimes.evaluate_sequential_doubly_robust`, and
-asserts each value against that truth within a stated tolerance, plus the ordering of the
+`ant.analyze` as `regimes.LongitudinalRegime` queries (`method="g_formula"` and
+`method="sequential_dr"`), and asserts each value against that truth within a stated tolerance, plus the ordering of the
 regimes. Each value is also checked against a short numpy recomputation of what the function
 documents. Two inputs are refused with their reasons.
 
-Both values are point-only: no standard error or interval, and no check that models were
-trained without the subjects they predict. Their validity rests on sequential exchangeability
+Both values are point values: the query reports no interval for them, and the models you supply
+are checked only for the fold ownership you declare. Their validity rests on sequential exchangeability
 (the score captures all confounding), positivity and the models you supply.
 
 Run: ``python examples/python/sequential_regimes.py``."""
@@ -25,9 +25,11 @@ Run: ``python examples/python/sequential_regimes.py``."""
 from __future__ import annotations
 
 # %%
+import antecedent as ant
 import numpy as np
 from antecedent.errors import CausalValueError
-from antecedent.regimes import evaluate_sequential_doubly_robust, evaluate_sequential_gformula
+from antecedent.outcomes import require_success
+from antecedent.regimes import LongitudinalRegime
 
 SEED = 20260613
 N = 4_000
@@ -58,16 +60,12 @@ def simulate(n, rng, policy=None):
     return scores, treated.astype(bool), rewards
 
 
-def treat_when_low(t, past_treatments, covariates):
-    """The API callback form: the rule reads the current score (last covariate row)."""
-    return bool(covariates[-1][0] < 0.0)
-
-
-# Each regime: the API spelling, and the same rule vectorised for the simulation.
+# Each regime as a rule of (period, current score), used both for the simulation and to write
+# down the action each subject's own history calls for in every period.
 REGIMES = {
-    "always treat": ([True] * T, lambda t, score: np.ones(score.shape, bool)),
-    "never treat": ([False] * T, lambda t, score: np.zeros(score.shape, bool)),
-    "treat if score < 0": (treat_when_low, lambda t, score: score < 0.0),
+    "always treat": lambda t, score: np.ones(score.shape, bool),
+    "never treat": lambda t, score: np.zeros(score.shape, bool),
+    "treat if score < 0": lambda t, score: score < 0.0,
 }
 
 # %% [markdown]
@@ -78,7 +76,7 @@ REGIMES = {
 
 # %%
 truth = {}
-for name, (_, policy) in REGIMES.items():
+for name, policy in REGIMES.items():
     _, _, rewards = simulate(N_TRUTH, np.random.default_rng(SEED + 1), policy)
     truth[name] = float(rewards.sum(axis=1).mean())
     print(f"{name:20s} true value {truth[name]:.3f}")
@@ -99,6 +97,26 @@ total = rewards.sum(axis=1)
 earlier = np.cumsum(rewards, axis=1) - rewards  # reward collected before each period
 folds = rng.permutation(N) % 2
 subject_ids = [f"s{i}" for i in range(N)]
+DATA = {"total": total}
+
+
+def regime_query(policy, **fields):
+    """The regime as a longitudinal query: the action the rule calls for at each subject's scores."""
+    actions = np.column_stack([policy(t, scores[:, t]) for t in range(T)])
+    return LongitudinalRegime(
+        outcome="total",
+        treatment_history=treated.tolist(),
+        actions=actions.tolist(),
+        treatment_probabilities=propensity.tolist(),
+        subject_ids=subject_ids,
+        fold_ids=folds.tolist(),
+        **fields,
+    )
+
+
+def analyze_regime(query):
+    outcome = ant.analyze(DATA, query=query, refute="none")
+    return outcome, require_success(outcome).longitudinal_regime
 
 
 def fit_logistic(x, y):
@@ -182,24 +200,18 @@ def gformula_predictions(policy, draws=40):
 
 
 gformula = {}
-for name, (regime, policy) in REGIMES.items():
+for name, policy in REGIMES.items():
     predictions = gformula_predictions(policy)
-    result = evaluate_sequential_gformula(
-        period_outcome_predictions=predictions,
-        treatment_history=treated,
-        regime=regime,
-        treatment_probabilities=propensity,
-        subject_ids=subject_ids,
-        fold_ids=folds,
-        covariate_history=scores[:, :, None],
+    outcome, result = analyze_regime(
+        regime_query(policy, method="g_formula", period_outcome_predictions=predictions.tolist())
     )
     gformula[name] = result.value
     print(f"{name:20s} g-formula {result.value:.3f}  (true {truth[name]:.3f})")
     assert abs(result.value - truth[name]) < TOL_GFORMULA, (name, result.value)
     # The documented estimate is the mean over subjects of the summed period predictions.
-    assert abs(result.value - predictions.sum(axis=1).mean()) < 1e-9
-    assert result.subject_count == N
+    assert abs(result.value - predictions.sum(axis=1).mean()) < 1e-9, (result.value, predictions.sum(axis=1).mean())
 print("uncertainty:", result.uncertainty, "| support:", result.support_status)
+print("Measurement:", outcome.measurement)
 
 # %% [markdown]
 # ## Sequential doubly robust value
@@ -211,25 +223,22 @@ print("uncertainty:", result.uncertainty, "| support:", result.support_status)
 
 # %%
 doubly_robust = {}
-for name, (regime, policy) in REGIMES.items():
+for name, policy in REGIMES.items():
     q = q_predictions(policy)
-    result = evaluate_sequential_doubly_robust(
-        outcomes=total,
-        outcome_observed=np.ones(N, bool),
-        observation_history=np.ones((N, T), bool),
-        treatment_history=treated,
-        regime=regime,
-        q_predictions=q,
-        treatment_probabilities=propensity,
-        subject_ids=subject_ids,
-        fold_ids=folds,
-        prediction_fold_ids=folds,
-        covariate_history=scores[:, :, None],
+    outcome, result = analyze_regime(
+        regime_query(
+            policy,
+            method="sequential_dr",
+            q_predictions=q.tolist(),
+            observation_history=np.ones((N, T), bool).tolist(),
+            prediction_fold_ids=folds.tolist(),
+            excluded_fold_predictions=True,
+        )
     )
     doubly_robust[name] = result.value
     print(
         f"{name:20s} doubly robust {result.value:.3f}  (true {truth[name]:.3f}), "
-        f"min regime-action probability {result.minimum_regime_action_probability:.3f}"
+        f"min regime-action probability {result.minimum_action_probability:.3f}"
     )
     assert abs(result.value - truth[name]) < TOL_DR, (name, result.value)
 
@@ -240,7 +249,8 @@ for name, (regime, policy) in REGIMES.items():
         p_action = np.where(actions[:, t], propensity[:, t], 1.0 - propensity[:, t])
         value = q[:, t] + (treated[:, t] == actions[:, t]) * (value - q[:, t]) / p_action
     assert abs(result.value - value.mean()) < 1e-8, (name, result.value, value.mean())
-print("uncertainty:", result.uncertainty, "| crossfit:", result.crossfit_status)
+print("uncertainty:", result.uncertainty, "| interval:", result.value_interval_95)
+print("Measurement:", outcome.measurement)
 
 # %% [markdown]
 # ## Rank the regimes
@@ -277,28 +287,42 @@ def refusal_of(call):
     raise AssertionError("the call should have been refused")
 
 
-regime, policy = REGIMES["always treat"]
+policy = REGIMES["always treat"]
 q = q_predictions(policy)
-shared = dict(
-    outcomes=total,
-    outcome_observed=np.ones(N, bool),
-    observation_history=np.ones((N, T), bool),
-    treatment_history=treated,
-    regime=regime,
-    q_predictions=q,
-    subject_ids=subject_ids,
-    fold_ids=folds,
+sequential = dict(
+    method="sequential_dr",
+    q_predictions=q.tolist(),
+    observation_history=np.ones((N, T), bool).tolist(),
+    excluded_fold_predictions=True,
 )
 small = propensity.copy()
 small[0, 0] = 0.001
 positivity = refusal_of(
-    lambda: evaluate_sequential_doubly_robust(
-        **shared, treatment_probabilities=small, prediction_fold_ids=folds
+    lambda: analyze_regime(
+        LongitudinalRegime(
+            outcome="total",
+            treatment_history=treated.tolist(),
+            actions=[True] * T,
+            treatment_probabilities=small.tolist(),
+            subject_ids=subject_ids,
+            fold_ids=folds.tolist(),
+            prediction_fold_ids=folds.tolist(),
+            **sequential,
+        )
     )
 )
 misaligned = refusal_of(
-    lambda: evaluate_sequential_doubly_robust(
-        **shared, treatment_probabilities=propensity, prediction_fold_ids=1 - folds
+    lambda: analyze_regime(
+        LongitudinalRegime(
+            outcome="total",
+            treatment_history=treated.tolist(),
+            actions=[True] * T,
+            treatment_probabilities=propensity.tolist(),
+            subject_ids=subject_ids,
+            fold_ids=folds.tolist(),
+            prediction_fold_ids=(1 - folds).tolist(),
+            **sequential,
+        )
     )
 )
 for label, error in (("probability below the floor", positivity), ("misaligned folds", misaligned)):

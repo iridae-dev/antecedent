@@ -6,7 +6,7 @@ The target is the value of regime `g`: the mean outcome had every subject follow
 
 Identification requires three conditions at every period: the regime's action is unconfounded given observed history (**sequential exchangeability**); it has positive probability given that history (**sequential positivity**); and observed reward equals the potential reward under the actions actually received (**consistency**). These are premises of the answer, not consequences of fitting the models.
 
-`antecedent.regimes` offers two estimators. The sequential g-formula sums period-specific conditional reward predictions; the sequential doubly robust estimator adds a backward-recursive correction using assignment and censoring probabilities. Both take subject-level matrices with one row per unique subject and one column per period.
+`antecedent.regimes.LongitudinalRegime` offers two estimators, selected by `method`. The sequential g-formula sums period-specific conditional reward predictions; the sequential doubly robust estimator adds a backward-recursive correction using assignment and censoring probabilities. Both take subject-level matrices with one row per unique subject and one column per period.
 
 If you want Antecedent to fit the treatment and outcome models, see [Sequentially randomized designs and regime survival](../temporal-designs.md). Its observational regime contrast fits them. It puts the fits inside the interval.
 
@@ -15,17 +15,22 @@ Runnable example: [`examples/python/sequential_regimes.py`](https://github.com/i
 ## Sequential g-formula value
 
 ```python
-from antecedent.regimes import evaluate_sequential_gformula
+import antecedent as ant
+from antecedent.outcomes import require_success
+from antecedent.regimes import LongitudinalRegime
 
-value = evaluate_sequential_gformula(
+query = LongitudinalRegime(
+    outcome="reward",                          # the column the study retains
+    method="g_formula",
     period_outcome_predictions=q_predictions,  # subjects x periods
     treatment_history=treatment_history,
-    regime=[False, True],  # or a callback(time, past_treatments, covariates)
+    actions=[False, True],
     treatment_probabilities=propensity_by_subject_period,
-    censoring_survival=censoring_survival_by_subject_period,
+    censoring_probabilities=censoring_survival_by_subject_period,
     subject_ids=subject_ids,
     fold_ids=fold_ids,
 )
+value = require_success(ant.analyze({"reward": reward_column}, query=query)).longitudinal_regime
 ```
 
 Each prediction must already be the conditional mean reward under the regime's action for that history. Include the continuation you want counted downstream. The estimate sums each subject's period predictions. It averages those sums.
@@ -35,21 +40,24 @@ Treatment probabilities and censoring survival are checked against the positivit
 ## Sequential doubly robust value
 
 ```python
-from antecedent.regimes import evaluate_sequential_doubly_robust
-
-value = evaluate_sequential_doubly_robust(
-    outcomes=terminal_outcome,                # one per subject
+query = LongitudinalRegime(
+    outcome="terminal_outcome",               # one per subject
+    method="sequential_dr",
     outcome_observed=outcome_observed,        # False where the terminal outcome is missing
     observation_history=observed,             # subjects x periods, monotone after censoring
     treatment_history=treatment_history,
-    regime=[False, True],
+    actions=[False, True],
     q_predictions=q_predictions,              # subjects x periods, cross-fitted
     treatment_probabilities=propensity_by_subject_period,
     censoring_probabilities=g_by_subject_period,
     subject_ids=subject_ids,
     fold_ids=fold_ids,
     prediction_fold_ids=prediction_fold_ids,
+    excluded_fold_predictions=True,           # you declare each prediction came from other folds
 )
+value = require_success(
+    ant.analyze({"terminal_outcome": terminal_outcome}, query=query)
+).longitudinal_regime
 ```
 
 You supply terminal outcomes. You supply the observation history. You supply sequential treatment and censoring probabilities. You supply one cross-fitted conditional prediction `Q` per subject and period. For each subject the recursion starts at the terminal outcome and runs backward:

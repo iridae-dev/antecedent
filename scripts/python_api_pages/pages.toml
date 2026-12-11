@@ -1,0 +1,458 @@
+[[page]]
+slug = "declare-data"
+title = "Declare data"
+scope = "get a table or panel into the engine, check its quality, and declare how missing values and target populations are handled."
+modules = ["data", "data_diagnostics", "cohort_pushdown", "missing", "population", "temporal_panel", "recurrent", "derived"]
+root = ["DataDiagnostics", "diagnose_data"]
+featured = [
+  "data.table",
+  "antecedent.diagnose_data",
+  "antecedent.DataDiagnostics",
+  "data.panel",
+  "data.from_parquet",
+  "missing.MissingPolicy",
+  "population.target_treated",
+  "population.target_named",
+  "temporal_panel.prepare_panel",
+]
+see_also = [
+  "guides/your-data.md",
+  "guides/data-ingestion.md",
+  "guides/data-diagnostics.md",
+  "guides/missing-data.md",
+  "guides/large-tables.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "declare-structure"
+title = "Declare structure"
+scope = "state, learn, review and falsify the causal graph."
+modules = ["graph", "accepted_graph", "discovery", "discovery_validation", "selective_discovery", "graph_falsification", "rpcmci_portable", "graph_imputation_decision"]
+root = ["AcceptedGraph", "Dag", "Cpdag", "Pag", "Admg", "TemporalDag"]
+featured = [
+  "antecedent.Dag",
+  "antecedent.Admg",
+  "antecedent.Cpdag",
+  "antecedent.Pag",
+  "antecedent.TemporalDag",
+  "discovery.PC",
+  "discovery.BackgroundKnowledge",
+  "antecedent.AcceptedGraph",
+  "graph_falsification.falsify_study_graph",
+]
+see_also = [
+  "selective-discovery.md",
+  "guides/discovery-background-knowledge.md",
+  "guides/graph-falsification.md",
+  "graph_uncertainty.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "declare-queries"
+title = "Declare a query"
+scope = "write the question as a typed query, from average effects to mediation and counterfactuals."
+modules = ["query", "intervention", "model_operations", "observation_query", "categorical_treatment", "vector_treatment", "multi_level_treatment", "dose_grid", "nonlinear_mediation", "latent_class", "recovery_chain", "matched", "finite_discrete", "observational_survival", "observational_policy"]
+root = ["TemporalQuery", "AnomalyAttribution", "AnomalyReference", "AverageDerivative", "AverageEffect", "ChangeAttribution", "ConditionalEffect", "Counterfactual", "DirectionalDerivative", "Elasticity", "FeedbackMechanism", "InterferenceQuery", "InterventionalDistribution", "InterventionResponse", "MediationEffect", "NestedCounterfactual", "PathSpecificEffect", "PulseEffect", "PointDerivative", "ResponseCurve", "ResponseJacobian", "SemiElasticity", "SustainedEffect", "TemporalConditionalPulse", "TemporalConditionalSustained", "TemporalMediationEffect"]
+featured = [
+  "antecedent.AverageEffect",
+  "antecedent.ConditionalEffect",
+  "antecedent.ResponseCurve",
+  "antecedent.MediationEffect",
+  "antecedent.PathSpecificEffect",
+  "antecedent.Counterfactual",
+  "antecedent.SustainedEffect",
+  "antecedent.PulseEffect",
+  "antecedent.TemporalQuery",
+  "model_operations.ArrowStrengths",
+]
+see_also = [
+  "causal-responses.md",
+  "supported-analyses.md",
+  "guides/treatment-levels.md",
+  "guides/mediation-and-latent-classes.md",
+  "observation-queries.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "configure"
+title = "Choose inference, estimators and execution"
+scope = "say how an analysis runs, with inference, estimators, learners, priors and execution limits."
+modules = ["inference", "estimators", "ids", "learners", "execution", "execution_attempt", "priors", "design_models", "external_learners"]
+root = ["Execution", "Checkpoint", "CheckpointRefusal", "ResourceLimits", "TemporalMaterializationLimits", "RandomizationTestLimits", "CachePolicy", "CancellationToken", "Frequentist", "Bayesian", "ClassPrior", "UnitKey", "Identifier", "Estimator", "Latency", "Refute"]
+featured = [
+  "antecedent.Frequentist",
+  "antecedent.Bayesian",
+  "antecedent.Execution",
+  "estimators.Aipw",
+  "estimators.DML",
+  "estimators.PropensityWeighting",
+  "estimators.LinearAdjustment",
+  "learners.Auto",
+  "antecedent.ResourceLimits",
+  "antecedent.CancellationToken",
+]
+see_also = [
+  "python-options.md",
+  "guides/penalized-aipw.md",
+  "guides/sampling-weights.md",
+  "priors.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "prepare-and-analyze"
+title = "Prepare and analyze"
+scope = "run an analysis with prepare, estimate, rebind and reconfigure, plus preflight checks and async entry points."
+modules = ["prepared", "identify", "estimation", "handoff", "aio", "preflight"]
+root = ["analyze", "prepare", "identify", "estimate", "rebind", "reconfigure", "PreparedAnalysis", "Identification", "build_flavor"]
+featured = [
+  "antecedent.analyze",
+  "antecedent.prepare",
+  "antecedent.estimate",
+  "antecedent.rebind",
+  "antecedent.reconfigure",
+  "antecedent.identify",
+  "estimation.prepare_many",
+  "estimation.analyze_many",
+  "preflight.diagnose",
+  "aio.analyze",
+  "antecedent.PreparedAnalysis",
+]
+see_also = [
+  "start/first-analysis.md",
+  "python-options.md",
+  "guides/preflight-diagnostics.md",
+  "guides/batch-retarget.md",
+  "guides/plan-view.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "results"
+title = "Read results and refusals"
+scope = "read an outcome, including answers, refusals, inspection reports, errors, fallback and repair."
+modules = ["results/", "tier_diagnostics", "outcomes", "errors", "fallback", "repair", "proposals", "proposal_arrival"]
+root = ["Outcome", "Refusal", "Analysis", "AnalysisResult", "CausalError", "ReviewRequired"]
+featured = [
+  "antecedent.Outcome",
+  "antecedent.AnalysisResult",
+  "antecedent.Refusal",
+  "outcomes.require_success",
+  "results.InspectionReport",
+  "antecedent.CausalError",
+  "antecedent.ReviewRequired",
+  "tier_diagnostics.tier_diagnostics",
+  "fallback.AnalysisWithFallback",
+  "repair.obligations",
+]
+see_also = [
+  "start/reading-a-result.md",
+  "concepts/refusals.md",
+  "guides/refusal-recipes.md",
+  "guides/fallback.md",
+  "guides/tier-diagnostics.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "evidence"
+title = "Citations, measurement and evidence"
+scope = "cite the methods behind a result, read its measurement, and track which evidence contributed."
+modules = ["citations", "measurement", "evidence_ledger", "evidence_generation", "arrival_ledger", "source_evidence", "source_projection", "functional_source", "effect_constancy_review"]
+featured = [
+  "citations.bibliography",
+  "citations.provenance_of",
+  "citations.Citation",
+  "measurement.measurement_of",
+  "measurement.Measurement",
+  "evidence_ledger.EvidenceLedger",
+  "evidence_ledger.consume_evidence_ledger_artifact",
+  "source_evidence.SourceEvidence",
+]
+see_also = [
+  "guides/citing-a-study.md",
+  "evidence-ledger.md",
+  "concepts/results-are-claims.md",
+  "concepts/assurance.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "decide"
+title = "Decide"
+scope = "turn results into a choice with contracts, robust decisions, learned trade-offs and decisions from specific sources."
+modules = ["decision", "decision_evidence", "decision_robust", "decision_learning", "decision_reliability", "choice_inference", "scenario_decision", "sensitivity_decision", "mixed_decision", "cohort_decision", "cyclic_decisions", "intervention_schedule_decision", "bridge_transport_decision", "inverse", "inverse_query", "inverse_sources"]
+featured = [
+  "decision.Contract",
+  "decision.Action",
+  "decision.Criterion",
+  "decision.x",
+  "decision.attribute",
+  "decision_robust.admissible_contract",
+  "decision_robust.robust",
+  "sensitivity_decision.decide",
+  "decision_learning.LearnedSet",
+  "inverse.InverseQuery",
+]
+see_also = [
+  "decisions.md",
+  "preference-learning.md",
+  "decision-reliability.md",
+  "guides/mixed-decisions.md",
+  "guides/inverse-outcome.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "sensitivity"
+title = "Sensitivity and robustness"
+scope = "probe assumptions the data cannot test, with confounding and missing-outcome bounds, refutation and effect constancy."
+modules = ["mnar_sensitivity", "mnar_fixed_shift", "msm_sensitivity", "longitudinal_joint_sensitivity", "validation", "temporal", "descriptive", "sampling_assumption_union", "mechanism_discrepancy", "scenario_invariance"]
+featured = [
+  "msm_sensitivity.msm_ate_sensitivity",
+  "msm_sensitivity.MsmStratum",
+  "msm_sensitivity.OutcomeLaw",
+  "mnar_sensitivity.mnar_ate_sensitivity",
+  "validation.refute_target",
+  "validation.sensitivity_range",
+  "validation.supplied_evalue",
+  "temporal.effect_constancy",
+  "mechanism_discrepancy.diagnose_mechanism_discrepancy",
+]
+see_also = [
+  "sensitivity-and-robustness.md",
+  "guides/target-native-validation.md",
+  "guides/descriptive-comparison.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "plan-studies"
+title = "Plan the next study and adapt policies"
+scope = "choose the next study, plan sample size, and evaluate or optimise adaptive policies."
+modules = ["design/", "adaptive_policy", "sequential_evaluation", "adaptive_inference"]
+featured = [
+  "design.rank_designs",
+  "design.StructurePrior",
+  "design.Measurement",
+  "design.Experiment",
+  "design.plan_experiment",
+  "design.evsi",
+  "design.evidence_plan",
+  "adaptive_policy.search",
+  "sequential_evaluation.evaluate",
+  "adaptive_inference.AdaptiveDesign",
+]
+see_also = [
+  "design-ranking.md",
+  "guides/power-and-sample-size.md",
+  "adaptive-policies.md",
+  "sequential-evaluation.md",
+  "adaptive-inference.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "persist"
+title = "Persist, load and migrate"
+scope = "export results as artifacts, load them elsewhere, save studies, and read artifacts from a previous release."
+modules = ["artifacts", "compiled_study", "release_migration", "legacy_posterior", "compact_export", "prediction", "state"]
+root = ["load"]
+featured = [
+  "antecedent.load",
+  "artifacts.ArtifactExpectation",
+  "artifacts.ArtifactAcceptance",
+  "artifacts.artifact_identity",
+  "artifacts.inspect",
+  "compiled_study.write",
+  "compiled_study.open_study",
+  "state.CausalState",
+  "release_migration.consume_previous_release_artifact",
+]
+see_also = [
+  "artifacts.md",
+  "guides/saved-studies.md",
+  "guides/notebook-to-system.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "recalculate"
+title = "Recalculate and refresh"
+scope = "keep results current with staleness checks, selective recalculation and receipts."
+modules = ["recalc", "recalc_adjusted", "recalc_bayesian", "recalc_capabilities", "recalc_cell", "recalc_composite", "recalc_design", "recalc_dr", "recalc_external", "recalc_static", "recalc_temporal", "recalc_update", "drift", "nuisance_scores"]
+root = ["staleness"]
+featured = [
+  "antecedent.staleness",
+  "drift.StalenessPolicy",
+  "drift.baseline",
+  "drift.staleness",
+  "recalc.plan_recalculation",
+  "recalc.RecalcRequest",
+  "recalc.RecalcSession",
+  "recalc.RecalcReceipt",
+  "recalc.session_standing",
+  "recalc_cell.resume_from_scores",
+]
+see_also = [
+  "guides/staleness.md",
+  "recalculation-capabilities.md",
+  "guides/retained-refresh.md",
+  "guides/dml-scores.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "experiments"
+title = "Experiments and quasi-experimental designs"
+scope = "analyze randomized and quasi-experimental designs, including difference in differences, survival, regimes and interference."
+modules = ["experiment", "factorial", "policy", "quasi", "survival", "regimes", "interference", "temporal_designs"]
+featured = [
+  "experiment.ExperimentDesign",
+  "experiment.RandomizedEffect",
+  "experiment.RandomizationTest",
+  "experiment.MultiArmExperimentDesign",
+  "factorial.FactorialDesign",
+  "quasi.DifferenceInDifferences",
+  "quasi.StaggeredAdoption",
+  "survival.SurvivalOutcome",
+  "regimes.LongitudinalRegime",
+  "interference.ClusterRandomization",
+  "policy.BinaryPolicy",
+  "policy.PolicyEvaluation",
+]
+see_also = [
+  "guides/temporal-designs.md",
+  "guides/heterogeneous-effects-and-policies.md",
+  "guides/clustered-dml.md",
+  "examples.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "transport"
+title = "Transport to a target population"
+scope = "carry a response from the populations you studied to a target population, and decide on the transported claim."
+modules = ["transport/", "transported_constructors", "transported_counterfactual", "transported_response", "transport_handoff", "typed_mechanism_transport", "temporal_counterfactual"]
+featured = [
+  "transport.Transport",
+  "transport.Evidence",
+  "transport.Source",
+  "transport.ExactTransportData",
+  "transport.StatisticalTransportData",
+  "transport.TrialAipw",
+  "transport.EmpiricalTable",
+  "transport.TransportInference",
+  "transport.sensitivity.transport_sensitivity",
+  "transport.revalidation.revalidate",
+  "transported_response.evaluate_transported",
+]
+see_also = [
+  "transport-counterfactuals.md",
+  "guides/transported-decisions-and-measurement.md",
+  "guides/transport-scope.md",
+  "guides/transport-failure.md",
+  "guides/assumption-range-and-revalidation.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "structural-models"
+title = "Structural models, feedback and counterfactuals"
+scope = "fit and query graphical causal models for edge strengths, attribution, counterfactuals, intervention programs and feedback systems."
+modules = ["gcm", "model", "counterfactual", "attribution", "intrinsic_influence", "intervention_programs", "intervention_callbacks", "cyclic", "external_mechanisms", "events", "forecasting", "latent_soft_intervention", "cross_world", "cross_world_execution", "counterfactual_id", "pag_identification", "temporal_model"]
+featured = [
+  "model.fit_gcm",
+  "model.sample_do",
+  "attribution.attribute_root_causes",
+  "attribution.anomaly_attribution",
+  "counterfactual.counterfactual_ite",
+  "gcm.intrinsic_influence",
+  "cross_world.path_specific_effect",
+  "cyclic.discover_cyclic",
+  "temporal_model.rollout_dynamics",
+]
+see_also = [
+  "guides/gcm-estimands.md",
+  "guides/cyclic-systems.md",
+  "guides/intervention-programs.md",
+  "guides/intrinsic-influence.md",
+  "cross-world-execution.md",
+  "guides/event-processes.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "composition"
+title = "Compose and propagate"
+scope = "combine sources into one decision with bundles, verification, joint laws, propagation and mechanism revision."
+modules = ["composition", "composition_bundle", "composition_verification", "joint_distribution", "joint_law_propagation", "propagation_chain", "horizon_composition", "discretized_composition", "mechanism_composition", "mechanism_revision", "joint_panel", "program_claims", "external"]
+featured = [
+  "composition.check_composition",
+  "composition.CompositionReceipt",
+  "composition_bundle.Bundle",
+  "composition_bundle.BundleBuilder",
+  "composition_verification.CompositionVerification",
+  "joint_law_propagation.linear_moments",
+  "joint_distribution.JointDistributionArtifact",
+  "propagation_chain.PropagationChain",
+  "mechanism_revision.MechanismRevisionSession",
+]
+see_also = [
+  "composition.md",
+  "joint-law-propagation.md",
+  "composition-verification.md",
+  "guides/composition-workflows.md",
+  "guides/mechanism-revision.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "measurement-models"
+title = "Measurement and observation models"
+scope = "correct for noisy measurement with measurement models, exposure misclassification, bridges and predictive assessment."
+modules = ["measurement_models", "measurement_exposure", "exposure_measurement", "observation", "scientific_bridge", "patient_surrogate", "predictive_assessment"]
+featured = [
+  "measurement_models.MeasurementModel",
+  "measurement_models.MeasurementVariable",
+  "measurement_models.BinaryParameters",
+  "measurement_models.AnalysisBinding",
+  "measurement_models.prepare_measurement_model",
+  "exposure_measurement.MisclassifiedExposure",
+  "measurement_exposure.ExposureError",
+  "scientific_bridge.finite_joint_decision",
+  "predictive_assessment.assess",
+]
+see_also = [
+  "measurement-models.md",
+  "scientific-bridges.md",
+  "predictive-assessment.md",
+]
+allowed_missing = 0
+
+[[page]]
+slug = "callbacks"
+title = "Callbacks, interfaces and extension points"
+scope = "plug in your own functions through provider protocols, callbacks, interface contracts and host integration."
+modules = ["extensibility", "provider_callbacks", "interface_contract", "host", "recipe_glm"]
+featured = [
+  "provider_callbacks.CallbackDeclaration",
+  "provider_callbacks.ProviderIdentity",
+  "provider_callbacks.FunctionProvider",
+  "provider_callbacks.CallbackSession",
+  "provider_callbacks.Request",
+  "provider_callbacks.provider",
+  "extensibility.CausalProvider",
+  "interface_contract.bridge_contract",
+  "host.schema",
+]
+see_also = [
+  "provider-callbacks.md",
+  "interface-contracts.md",
+  "callback-security.md",
+  "guides/external-learners-and-forecasts.md",
+]
+allowed_missing = 0

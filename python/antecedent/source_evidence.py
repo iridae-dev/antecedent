@@ -24,6 +24,11 @@ from .joint_distribution import ScientificQuantity
 
 @dataclass(frozen=True, slots=True)
 class ScopedDiagnostic:
+    """A diagnostic a source producer attached to one scientific quantity, with its scope.
+
+    Carries the ``detail``, its ``scope``, the producer's ``local_value`` and ``global_values``,
+    and the ``source_coordinate`` it concerns. Imported diagnostics retain their original claim.
+    """
     id: str
     detail: str
     scope: str

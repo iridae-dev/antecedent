@@ -123,22 +123,20 @@ print(source_result)
 # the prepared branch; `antecedent.rebind(study, data=new_data)` returns a new branch on
 # the new data without changing the original. Earlier results stay unchanged.
 #
-# The report explains the answer and its limitations. Check calibration too:
-# `not_measured` means no coverage record measured this construction; the interval is
-# reported without a calibration claim.
-# A passing diagnostic does not fill that gap.
+# The report explains the answer and its limitations. Read `measurement` too: it lists each
+# published product with the record that measured it, or the reason nothing did.
+# A passing diagnostic does not stand in for a measurement record.
 
 # %%
 study = source_result.study
 report = source_result.inspect().to_dict()
 print("Answer:", source_result.answer)
-calibration = source_result.inspect().calibration
-print("Calibration:", calibration.status, calibration.reason)
+print("Measurement:", source_result.measurement)
 print(report)
 
 # Archive the full execution separately from the posterior used as a prior.
 encoded = source_result.export()
-loaded = antecedent.load(encoded)
+loaded = antecedent.load(encoded, expected=encoded.expectation)
 assert loaded.acceptance.recognized
 assert bytes(loaded.export()) == bytes(encoded)
 

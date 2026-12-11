@@ -163,7 +163,7 @@ def main() -> None:
         f"95% CI=[{a_lo:.4f}, {a_hi:.4f}] "
         f"(full-sample nuisances; not cross-fit DML)"
     )
-    print("Calibration:", ipw.inspect().calibration.status)
+    print("Measurement:", ipw.measurement)
 
 
 if __name__ == "__main__":

@@ -168,11 +168,16 @@ class PopulationFactor:
 
 @dataclass(frozen=True, slots=True)
 class DirectFormula:
+    """A transport formula that reads one population-labelled factor directly."""
     factor: PopulationFactor
 
 
 @dataclass(frozen=True, slots=True)
 class StandardizationFormula:
+    """A transport formula that standardizes the source response over ``over``.
+
+    ``source_response`` and ``target_law`` are the two :class:`PopulationFactor` terms.
+    """
     over: Sequence[str]
     source_response: PopulationFactor
     target_law: PopulationFactor
@@ -180,6 +185,10 @@ class StandardizationFormula:
 
 @dataclass(frozen=True, slots=True)
 class RecursiveFactorizationFormula:
+    """A transport formula given as a sum over ``sum_out`` of a product of factors.
+
+    ``factors`` are the population-labelled :class:`PopulationFactor` terms of the product.
+    """
     sum_out: Sequence[str]
     factors: Sequence[PopulationFactor]
 
@@ -189,6 +198,10 @@ TransportFormula = DirectFormula | StandardizationFormula | RecursiveFactorizati
 
 @dataclass(frozen=True, slots=True)
 class TransportCertificate:
+    """Certificate that a transport formula was derived: the ``rule`` and the selection targets.
+
+    ``selection_targets`` names the mechanism-selection variables the rule relies on.
+    """
     rule: str
     selection_targets: Sequence[str]
 
@@ -217,6 +230,12 @@ class MissingEvidenceCertificate:
 
 @dataclass(frozen=True, slots=True)
 class TransportIdentification:
+    """The result of identifying a transport query: a formula, if any, and its certificate.
+
+    ``formula`` is ``None`` unless the effect is transportable (:attr:`transportable`);
+    ``certificate`` then explains the refusal, and ``outcome`` keeps the earlier status
+    spelling. Read :attr:`identification_status` for the canonical status.
+    """
     formula: TransportFormula | None
     certificate: TransportCertificate | NotCertifiedCertificate | MissingEvidenceCertificate
     outcome: str = "not_certified"
@@ -265,6 +284,12 @@ class TrialTransportEstimate:
     # Rule id of the transport certificate that authorized this estimate, so the result
     # carries its own identification provenance rather than relying on the caller to
     # remember which `TransportIdentification` it passed to `estimate_trial_effect`.
+    """Inverse-probability-weighted trial-to-target contrast, with overlap diagnostics.
+
+    ``ipw`` and ``aipw`` are the point contrasts (``aipw`` is ``None`` when not computed),
+    ``rule`` names the certificate that authorized them and ``overlap`` reports the selection
+    and treatment overlap. The ``*_se`` fields are set only for a weighted target.
+    """
     rule: str
     ipw: float
     aipw: float | None

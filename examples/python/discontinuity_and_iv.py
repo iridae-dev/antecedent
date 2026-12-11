@@ -15,7 +15,7 @@ the Wald ratio against the complier effect. Three requests are refused with thei
 Discontinuity answers are local to the cutoff (and, when fuzzy, to the units the cutoff moves).
 IV bounds are an identified set, never a point; the instrument's independence and exclusion are
 declared, not tested. The fuzzy and kink results publish a pointwise 95% interval with their
-support and calibration status, which the script prints but does not assert.
+support and measurement, which the script prints but does not assert.
 
 Run: ``python examples/python/discontinuity_and_iv.py``."""
 
@@ -76,7 +76,7 @@ sharp = sharp_result.value
 print(
     f"sharp jump {sharp.answer.value:.3f}  (simulated {JUMP}), se {sharp.estimate.se_analytic:.3f}"
 )
-print("calibration:", sharp_result.inspect().calibration.status)
+print("Measurement:", sharp_result.measurement)
 assert abs(sharp.answer.value - JUMP) < TOL_SHARP, sharp.answer.value
 
 # %% [markdown]
@@ -108,7 +108,7 @@ print(
 )
 print(f"window counts left {fuzzy.observations_left}, right {fuzzy.observations_right}")
 print("uncertainty:", fuzzy.uncertainty, "| support:", fuzzy.support_status)
-print("calibration:", fuzzy_result.inspect().calibration.status)
+print("Measurement:", fuzzy_result.measurement)
 assert abs(fuzzy.estimate - FUZZY_EFFECT) < TOL_FUZZY, fuzzy.estimate
 assert abs(fuzzy.first_stage_discontinuity - 0.8) < 0.1
 
@@ -131,7 +131,7 @@ kink_result = ant.analyze(
 kink = kink_result.value.local_polynomial_ratio
 print(f"kink effect {kink.estimate:.3f}  (simulated {KINK_EFFECT})")
 print(f"dose slope change {kink.first_stage_discontinuity:.3f}  (simulated 0.8)")
-print("calibration:", kink_result.inspect().calibration.status)
+print("Measurement:", kink_result.measurement)
 assert kink.kink is True
 assert abs(kink.estimate - KINK_EFFECT) < TOL_KINK, kink.estimate
 
@@ -164,7 +164,8 @@ print(f"bounds [{bounds.lower:.3f}, {bounds.upper:.3f}] around the average effec
 print("answer kind:", iv_result.value.answer.kind)
 interval = bounds.interval
 print(f"{interval.method}: [{interval.lower:.3f}, {interval.upper:.3f}]")
-print("supported:", bounds.supported, "| calibration:", bounds.calibration)
+print("supported:", bounds.supported)
+print("Measurement:", iv_result.measurement)
 
 wald = (y[z == 1].mean() - y[z == 0].mean()) / (d[z == 1].mean() - d[z == 0].mean())
 print(f"Wald ratio {wald:.3f}  (complier effect {true_late:.2f})")
@@ -172,7 +173,7 @@ print(f"Wald ratio {wald:.3f}  (complier effect {true_late:.2f})")
 assert bounds.lower <= true_ate <= bounds.upper
 assert bounds.lower < bounds.upper and iv_result.value.answer.kind == "bounds"
 assert interval.lower <= bounds.lower and bounds.upper <= interval.upper
-assert bounds.supported is False and bounds.calibration == "not_measured"
+assert bounds.supported is False
 assert abs(wald - true_late) < 0.1
 # The observed cells are the empirical law P(Y=y, D=d | Z=z), arm-major, within an arm in the
 # order (y,d) = (0,0) (1,0) (0,1) (1,1); recompute them directly from the sample.

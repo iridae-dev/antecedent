@@ -9,6 +9,8 @@ from urllib.parse import unquote, urlsplit
 from docs_hooks import publication_exclusions
 from generate_example_catalog import entries
 
+ROOT = Path(__file__).resolve().parents[1]
+
 
 class Page(HTMLParser):
     def __init__(self, text):
@@ -62,6 +64,17 @@ def check(site):
             preview = site / "notebook-previews" / (Path(row["notebook"]).stem + ".html")
             if not preview.is_file():
                 errors.append(f"Missing notebook preview: {row['id']}")
+    # Every generated API page links into the pdoc reference (`../../python/antecedent...html#Name`).
+    # The loop above resolves each link's file and anchor; this makes sure the pages exist and
+    # that their links rendered as links, so a page cannot pass by carrying none.
+    for source in sorted((ROOT / "docs" / "api").glob("*.md")):
+        if source.name == "index.md":
+            continue
+        html = site / "api" / source.stem / "index.html"
+        if html not in pages:
+            errors.append(f"Missing API page: api/{source.stem}/index.html")
+        elif not any("python/antecedent" in href for href in pages[html].links):
+            errors.append(f"api/{source.stem}/index.html: no links into the Python reference")
     required = [
         "index.html",
         "support-lookup/index.html",

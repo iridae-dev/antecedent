@@ -40,6 +40,12 @@ from .recalc_static import StaticResponseRequest, StaticResponseSession, _respon
 
 @dataclass(frozen=True, slots=True)
 class CompositeRequest:
+    """Request for the shared workflow of one native response and two attested mean callbacks.
+
+    Holds the native response request and program binding, the two external callback
+    requests, the decision contract, the ``support_policy`` (``compare_supported`` or
+    ``require_all``) and the input order.
+    """
     native: StaticResponseRequest
     native_program: ProgramBinding
     externals: tuple[ExternalCallbackRequest, ExternalCallbackRequest]
@@ -50,6 +56,7 @@ class CompositeRequest:
 
 @dataclass(frozen=True, slots=True)
 class CompositeResult:
+    """A composite recalculation: its plan, receipt and the supported decision."""
     plan: RecalcPlan
     receipt: RecalcReceipt
     decision: SupportedDecision

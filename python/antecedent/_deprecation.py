@@ -75,3 +75,22 @@ def _caller_level() -> int:
         frame = frame.f_back
         level += 1
     return level
+
+
+def field_read_deprecated(name: str, replacement: str) -> None:
+    """Warn that the model field ``name`` is replaced by ``replacement`` (removed in 4.0).
+
+    Called from a model's attribute lookup, two frames below the reader. A read by this
+    package or by the model library (rendering, serialization, comparison) is not a caller's
+    read and does not warn.
+    """
+    reader = sys._getframe(2)
+    origin = os.path.abspath(reader.f_code.co_filename)
+    package = os.path.dirname(os.path.abspath(__file__))
+    if origin.startswith(package) or f"{os.sep}pydantic{os.sep}" in origin:
+        return
+    warnings.warn(
+        f"{name} is deprecated; use {replacement} instead (removed in 4.0)",
+        AntecedentDeprecationWarning,
+        stacklevel=3,
+    )

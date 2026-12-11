@@ -402,7 +402,7 @@ predictions carry no pointwise intervals. Robinson PLR
 requires a constant conditional effect to interpret its slope as the ATE.
 The known-truth fixture in `assurance/verification/conformance/estimate/learner_ate/fixture.json`
 covers a binary-treatment linear SCM at one sample size; it does not support
-nonlinear-provider or CATE interval calibration. Read each result's calibration status and matching coverage record;
+nonlinear-provider or CATE interval calibration. Read each result's `measurement` and matching coverage record;
 coverage for a marginal ATE does not support pointwise CATE intervals.
 
 This is not a reimplementation of EconML's estimator set:

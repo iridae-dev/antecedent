@@ -143,7 +143,6 @@ __all__ = [
     "discovery_data_source",
     "discovery_rows_source",
     "inspect_selective_discovery_artifact",
-    "replace",
     "request_score_search_reuse",
     "CompiledResume",
     "resume_compiled",
@@ -1872,8 +1871,9 @@ def sample_split_parent_set_effect(
     tiers: Sequence[Sequence[str]] = (),
     execution: Execution | None = None,
 ) -> ParentSetEffect:
-    """Discover on half of the rows and estimate the treatment's effect on the other half,
-    accepting the class when the treatment's parent set is unambiguous.
+    """Discover on half of the rows and estimate the treatment's effect on the other half.
+
+    The class is accepted when the treatment's parent set is unambiguous.
 
     ``data`` maps ten to twenty searched variables to finite 1-D float arrays of exchangeable
     rows. ``transformation`` is declared before the data are touched: ``"linear"``, or

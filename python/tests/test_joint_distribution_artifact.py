@@ -7,6 +7,7 @@ import sys
 
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.artifacts import DistributionIdentity, JointDistributionArtifact, ScientificQuantity
 from antecedent.errors import CausalResourceError
 from antecedent.execution import Execution, ResourceLimits
@@ -99,7 +100,8 @@ def test_weights_and_coordinate_mask_survive_python_export() -> None:
     assert loaded.weights == (1.0, 3.0)
     assert loaded.supported == (True, False)
     assert loaded.trust == "unverified"
-    assert loaded.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert loaded.calibration == "not_measured"
 
 
 def test_independent_marginals_refuse_python_joint_operations() -> None:

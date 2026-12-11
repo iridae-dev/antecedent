@@ -17,7 +17,7 @@ The example does four things: estimate survival and RMST with weights, show the 
 independent-censoring curve (the same estimator with `G = 1`) is biased, estimate a cause-specific
 cumulative incidence with a competing event, and show the refusal of a `G` below the positivity
 floor. In real data `G` must be fitted and checked by you; here it is supplied and never fitted
-or verified, the results are point-only, and nothing is claimed about delayed entry or intervals.
+or verified, the results carry no interval, and nothing is claimed about delayed entry.
 
 Run: `python examples/python/survival_ipcw.py`.
 """
@@ -25,13 +25,15 @@ Run: `python examples/python/survival_ipcw.py`.
 from __future__ import annotations
 
 # %%
+import antecedent as ant
 import numpy as np
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalUnsupportedError
+from antecedent.observation import IndependentGiven
+from antecedent.outcomes import require_success
 from antecedent.survival import (
     CompetingRisksOutcome,
+    KnownCensoringSurvival,
     SurvivalOutcome,
-    estimate_cumulative_incidence_ipcw,
-    estimate_survival_ipcw,
 )
 
 rng = np.random.default_rng(20261106)
@@ -95,6 +97,15 @@ def censoring_survival(data: dict[str, np.ndarray], times: np.ndarray) -> np.nda
     return np.exp(-data["rate"][:, None] * times[None, :])
 
 
+def with_censoring_columns(data: dict[str, np.ndarray], times: np.ndarray, survival=None):
+    """The data table with one censoring-survival column per grid time, and the matching spec."""
+    g = censoring_survival(data, times) if survival is None else survival
+    columns = tuple(f"g{j}" for j in range(len(times)))
+    table = {name: values for name, values in data.items() if name != "rate"}
+    table.update({column: g[:, j] for j, column in enumerate(columns)})
+    return table, KnownCensoringSurvival(tuple(float(t) for t in times), columns)
+
+
 def grid(data: dict[str, np.ndarray]) -> np.ndarray:
     """Strictly increasing from zero, containing every observed duration."""
     return np.unique(np.concatenate([[0.0], data["duration"]]))
@@ -111,7 +122,18 @@ data = simulate(2500)
 times = grid(data)
 censored_share = {z: 1 - data["event"][data["z"] == z].mean() for z in (0, 1)}
 print(f"{len(times)} grid times; share not observed to fail: {censored_share}")
-query = SurvivalOutcome("duration", "event", "treated", TAU, randomized=True)
+
+def survival_query(known):
+    return SurvivalOutcome(
+        "duration",
+        "event",
+        "treated",
+        TAU,
+        randomized=True,
+        observation_assumption=IndependentGiven(()),
+        known_censoring=known,
+    )
+
 
 # %% [markdown]
 # ## Weight by the censoring survival
@@ -121,9 +143,9 @@ query = SurvivalOutcome("duration", "event", "treated", TAU, randomized=True)
 # nearest 6.
 
 # %%
-weighted = estimate_survival_ipcw(
-    data, query, times=times, censoring_survival=censoring_survival(data, times)
-)
+table, known = with_censoring_columns(data, times)
+weighted_outcome = ant.analyze(table, query=survival_query(known), refute="none")
+weighted = require_success(weighted_outcome).survival
 k = int(np.argmin(np.abs(np.array(weighted.times) - 6.0)))
 t_star = weighted.times[k]
 truth_c, truth_t = true_survival(t_star, False), true_survival(t_star, True)
@@ -132,14 +154,15 @@ print(f"survival at t={t_star:.2f}:")
 print(f"  control {weighted.control_survival[k]:.3f} (truth {truth_c:.3f})")
 print(f"  treated {weighted.treated_survival[k]:.3f} (truth {truth_t:.3f})")
 print(f"RMST difference {weighted.rmst_difference:.3f} (truth {truth_rmst_diff:.3f})")
-print("minimum G:", round(weighted.minimum_censoring_survival, 3))
+print("minimum G supplied:", round(float(censoring_survival(data, times).min()), 3))
 print("provenance:", weighted.censoring_survival_provenance)
 print("uncertainty:", weighted.uncertainty, "| support:", weighted.support_status)
+print("Measurement:", weighted_outcome.measurement)
 
 assert abs(weighted.control_survival[k] - truth_c) < 0.07
 assert abs(weighted.treated_survival[k] - truth_t) < 0.07
 assert abs(weighted.rmst_difference - truth_rmst_diff) < 0.7
-assert weighted.uncertainty == "point_only"
+assert weighted.uncertainty == "point_only_no_interval"
 
 # %% [markdown]
 # ## The independent-censoring curve is biased
@@ -149,9 +172,12 @@ assert weighted.uncertainty == "point_only"
 # reads high.
 
 # %%
-naive = estimate_survival_ipcw(
-    data, query, times=times, censoring_survival=np.ones((len(data["duration"]), len(times)))
+naive_table, naive_known = with_censoring_columns(
+    data, times, np.ones((len(data["duration"]), len(times)))
 )
+naive = require_success(
+    ant.analyze(naive_table, query=survival_query(naive_known), refute="none")
+).survival
 truth_control = true_survival(t_star, False)
 naive_error = naive.control_survival[k] - truth_control
 weighted_error = weighted.control_survival[k] - truth_control
@@ -170,12 +196,22 @@ assert abs(weighted_error) < 0.6 * naive_error
 # %%
 cdata = simulate(3500, competing=True, rates=MILD_CENSOR_RATE)
 ctimes = grid(cdata)
-competing_query = CompetingRisksOutcome(
-    "duration", "cause", "treated", target_cause=1, tau=TAU, randomized=True
+ctable, cknown = with_censoring_columns(cdata, ctimes)
+cif_outcome = ant.analyze(
+    ctable,
+    query=CompetingRisksOutcome(
+        "duration",
+        "cause",
+        "treated",
+        target_cause=1,
+        tau=TAU,
+        randomized=True,
+        observation_assumption=IndependentGiven(()),
+        known_censoring=cknown,
+    ),
+    refute="none",
 )
-cif = estimate_cumulative_incidence_ipcw(
-    cdata, competing_query, times=ctimes, censoring_survival=censoring_survival(cdata, ctimes)
-)
+cif = require_success(cif_outcome).survival
 truth_difference = true_incidence(True) - true_incidence(False)
 truth_ctl, truth_trt = true_incidence(False), true_incidence(True)
 print(f"incidence at tau: control {cif.control_incidence[-1]:.3f} (truth {truth_ctl:.3f})")
@@ -184,22 +220,24 @@ print(f"incidence difference {cif.incidence_difference:.3f} (truth {truth_differ
 assert abs(cif.control_incidence[-1] - truth_ctl) < 0.04
 assert abs(cif.treated_incidence[-1] - truth_trt) < 0.04
 assert abs(cif.incidence_difference - truth_difference) < 0.05
+print("Measurement:", cif_outcome.measurement)
 
 # %% [markdown]
 # ## A `G` below the positivity floor is refused
 #
 # If a subject's supplied probability of remaining uncensored is almost zero, its weight would
-# dominate the curve. The estimator refuses it rather than returning a number.
+# dominate the curve. The compiled study refuses it rather than returning a number.
 
 # %%
 bad = censoring_survival(data, times)
 bad[0, len(times) // 2 :] = 0.001
+bad_table, bad_known = with_censoring_columns(data, times, bad)
 try:
-    estimate_survival_ipcw(data, query, times=times, censoring_survival=bad)
-except CausalValueError as refusal:
+    require_success(ant.analyze(bad_table, query=survival_query(bad_known), refute="none"))
+except CausalUnsupportedError as refusal:
     code = getattr(refusal, "reason_code", None)
     label = type(refusal).__name__ + (f" [{code}]" if code else "")
     print(f"refused: {label}: {str(refusal).splitlines()[0]}")
-    assert "positivity floor" in str(refusal)
+    assert "positivity" in str(refusal)
 else:
     raise AssertionError("a G below the floor should be refused")

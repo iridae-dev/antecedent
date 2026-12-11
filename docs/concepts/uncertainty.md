@@ -28,23 +28,18 @@ When an answer combines several uncertain quantities, the dependence between the
 
 ## Reading calibration status
 
-An interval has a construction (how it was formed) and, separately, a calibration status (whether a measured record supports it). Read it from the result:
+An interval has a construction (how it was formed) and, separately, a measurement (whether a record measured the product it belongs to, and how it performed). Read it from the result:
 
 ```python
-result.inspect().calibration.status
+result.measurement
 ```
 
-| Status | Meaning |
-| --- | --- |
-| `calibrated` | A coverage record matches this execution, the execution is inside that record's measured scope, and the record still attests the current code |
-| `outside_measured_scope` | A record matches, but the execution is outside its measured scope, or the record is stale or no longer attesting |
-| `measured_below_nominal` | The governing record measured coverage below nominal at this sample size; the observed coverage is reported |
-| `not_measured` | No record exists, or no interval was reported; a reason code says why |
+`result.measurement.products` lists, for each product the result's unit publishes, the `kind` of measurement (`interval_coverage`, `one_sided_coverage`, `success_rate` or `exact_agreement`), the `target` it is held to, the `measured` value over its `replicates`, the `record_id`, and the record's `currency`: `current` when it measured the current code, `owed_after_change` when the code changed since, `not_measured` when no record exists. `result.measurement.is_measured` and `is_complete` say whether some or every product has a current record. When none does, `result.measurement.reason` says why (`not_measured_yet`, `publishes_no_product`, `owed_after_code_change` or `no_evidence_unit`). See [reading a result](../start/reading-a-result.md#measurement).
 
-"Calibrated" is a property of a matching measurement that still applies, not of the method in general. A passing diagnostic, an identified effect and a successful run do not establish it. An interval can be a useful, well-defined construction and still be uncalibrated for the setting you ran.
+A measurement belongs to a unit and a product, not to the method in general. A passing diagnostic, an identified effect and a successful run do not establish it. An interval can be a useful, well-defined construction and still have no record that measures it for the setting you ran.
 
-A route without a matching record reports `not_measured` with its reason, even when its interval is well defined. Read each result's status rather than assuming one; the [support matrix](../support-matrix.md) lists which constructions have measurements.
+A result is reported whatever its measurement says; the measurement annotates it and refuses nothing. Read each result's measurement rather than assuming one; the [support matrix](../support-matrix.md) lists which constructions have measurements.
 
 ## Point-only and enclosures
 
-Some routes return a value with no interval, because no interval claim is supported. A finite-law decision value can be exact under the supplied law and still lack a sampling interval. Others return a structural envelope or an assumption range. Each label says what the range ranges over; none is a confidence statement unless its calibration status says so.
+Some routes return a value with no interval, because no interval claim is supported. A finite-law decision value can be exact under the supplied law and still lack a sampling interval. Others return a structural envelope or an assumption range. Each label says what the range ranges over; none is a confidence statement unless its measurement says so.

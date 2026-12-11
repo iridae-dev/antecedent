@@ -18,6 +18,7 @@ from dataclasses import replace
 
 from antecedent import (
     CachePolicy,
+    artifacts,
     Execution,
     decision,
 )
@@ -516,7 +517,10 @@ except ValueError as error:
     withdrawal = str(error)
 else:
     raise AssertionError("Current decision must depend on the experimental evidence")
-replay = require_success(jp.consume(fitted_artifact, execution=EXECUTION))
+retained_identity = artifacts.artifact_identity(fitted_artifact)
+replay = require_success(
+    jp.consume(fitted_artifact, execution=EXECUTION, retained_identity=retained_identity)
+)
 assert replay["point"] == report["point"] and not replay["grants_current_authority"]
 summary = {
     "selected_program": selected,

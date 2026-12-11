@@ -116,7 +116,8 @@ def execute(study):
         "claim": claim,
         "value": float(outcome.answer.value),
         "support_status": report.support.payload["matrix_status"],
-        "calibration": report.calibration.status,
+        "measured": outcome.measurement.is_measured,
+        "measurement_reason": outcome.measurement.reason,
     }
     return response, outcome
 
@@ -162,17 +163,17 @@ assert plan["support_status"] == "supported"
 # %% [markdown]
 # ## Run it and read the claim
 #
-# Execution returns the claim, its support status and the calibration status. The host's
+# Execution returns the claim, its support status and what is measured. The host's
 # own acceptance policy turns that into an action; a stricter policy sends it to review.
 
 # %%
-# 2. Execute and read the claim, the support status and the calibration status.
+# 2. Execute and read the claim, the support status and the measurement.
 response, outcome = execute(study)
 print("response:", json.dumps({k: v for k, v in response.items() if k != "claim"}))
 assert response["status"] == "supported"
 assert response["claim"]["kind"] == "point"
 assert abs(response["value"] - TRUE_EFFECT) < 0.6
-assert isinstance(response["calibration"], str)
+assert isinstance(response["measured"], bool)
 decision = decide(response, policy)
 assert decision == "act"
 # The same answer under a stricter host policy is not acted on.

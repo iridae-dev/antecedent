@@ -15,7 +15,7 @@ effect (and the pre-adoption leads against zero), each within a stated tolerance
 are refused with their reasons.
 
 Synthetic control and synthetic difference-in-differences report points only. The event study
-publishes a pointwise 95% interval for each post-adoption cell, each with its calibration
+publishes a pointwise 95% interval for each post-adoption cell, each with its measurement
 status; they are pointwise intervals, not a simultaneous band, and the script does not assert
 them. Identification rests on assumptions the data cannot confirm (no anticipation, comparable
 donors or parallel trends, no interference); a close pre-adoption fit or flat leads do not
@@ -112,7 +112,7 @@ sc = sc_result.value.synthetic_control
 print(f"effect {sc.estimate:.3f}  (applied {true_single:.3f})")
 print(f"pre-adoption RMSE {sc.pre_treatment_rmse:.3f}, effective donors {sc.effective_donors:.1f}")
 print("uncertainty:", sc.uncertainty, "| support:", sc.support_status)
-print("calibration:", sc_result.inspect().calibration.status)
+print("Measurement:", sc_result.measurement)
 print(
     f"placebo tail fraction {sc.placebo_rank_p_value:.3f} (exchangeability assumed; "
     "not an interval or a calibrated test)"
@@ -136,7 +136,7 @@ sdid_result = analyze(
 )
 sdid = sdid_result.value.synthetic_did
 print(f"effect {sdid.estimate:.3f}  (applied {true_single:.3f})")
-print("uncertainty:", sdid.uncertainty, "| calibration:", sdid_result.inspect().calibration.status)
+print("uncertainty:", sdid.uncertainty, "| measurement:", sdid_result.measurement)
 print("heaviest time weights:", sorted(sdid.time_weights, key=lambda w: -w[1])[:3])
 
 assert abs(sum(w for _, w in sdid.donor_weights) - 1.0) < 1e-6
@@ -155,7 +155,7 @@ event_result = analyze(
     rows, query=StaggeredAdoption("y", "unit", "period", "cohort", event_study=True)
 )
 event = event_result.value.panel_did
-print("calibration:", event_result.inspect().calibration.status, "|", event.uncertainty)
+print("measurement:", event_result.measurement, "|", event.uncertainty)
 
 post_errors, lead_errors = [], []
 for cell in event.effects:

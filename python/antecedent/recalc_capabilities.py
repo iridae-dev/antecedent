@@ -83,6 +83,11 @@ class IdentityRequirement:
 
 @dataclass(frozen=True, slots=True)
 class Adapter:
+    """One existing adapter a recalculation capability can select.
+
+    Names the retained object kind and state type, the Python and Rust entry points, the
+    ``operation`` it serves and its ``scope``. Selecting an adapter is not execution support.
+    """
     retained: RetainedKind
     state_type: type[object]
     python_path: str
@@ -93,6 +98,14 @@ class Adapter:
 
 @dataclass(frozen=True, slots=True)
 class Capability:
+    """One recalculation capability: the identities it preserves and the adapters serving it.
+
+    ``identities`` declares, per stage, the identity fields the operation must preserve or
+    invalidate and ``retained_objects`` describes the state a family keeps (and what does not
+    count as resumable state). Both are declarative: adapter selection inspects the actual state
+    (:func:`require_adapter`), not these fields. ``refusal_code`` and ``refusal_detail`` are used
+    when no adapter is available; ``inference`` states how the producing claim carries over.
+    """
     family: Family
     operation: Operation
     identities: tuple[IdentityRequirement, ...]

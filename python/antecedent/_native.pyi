@@ -212,20 +212,34 @@ class CausalError(Exception):
     # report a mass); an empty sequence otherwise.
     route_diagnostics: Sequence[dict[str, object]]
 
-class CausalIdentifyError(CausalError): ...
-class CausalEstimateError(CausalError): ...
-class CausalValidateError(CausalError): ...
-class CausalDiscoveryError(CausalError): ...
-class CausalModelError(CausalError): ...
-class CausalCounterfactualError(CausalError): ...
-class CausalAttributionError(CausalError): ...
-class CausalDataError(CausalError): ...
-class CausalGraphError(CausalError): ...
-class CausalDesignError(CausalError): ...
-class CausalStateError(CausalError): ...
-class CausalSerializationError(CausalError): ...
-class CausalCompileError(CausalError): ...
-class CausalResourceError(CausalError): ...
+class CausalIdentifyError(CausalError):
+    """Raised when identification of the requested quantity fails."""
+class CausalEstimateError(CausalError):
+    """Raised when an estimation fails."""
+class CausalValidateError(CausalError):
+    """Raised when a validation or refutation computation fails."""
+class CausalDiscoveryError(CausalError):
+    """Raised when structure discovery fails."""
+class CausalModelError(CausalError):
+    """Raised when a structural model is invalid or cannot be fitted."""
+class CausalCounterfactualError(CausalError):
+    """Raised when a counterfactual computation fails."""
+class CausalAttributionError(CausalError):
+    """Raised when an attribution (change, anomaly or relevance) computation fails."""
+class CausalDataError(CausalError):
+    """Raised when the supplied data or its schema is invalid or mismatched."""
+class CausalGraphError(CausalError):
+    """Raised when a graph is invalid, for example cyclic or malformed."""
+class CausalDesignError(CausalError):
+    """Raised when a study design or a decision-design callback fails."""
+class CausalStateError(CausalError):
+    """Raised when a retained state, cache or session operation fails."""
+class CausalSerializationError(CausalError):
+    """Raised when artifact bytes are malformed or do not match what was expected."""
+class CausalCompileError(CausalError):
+    """Raised when a study or query cannot be compiled to an executable route."""
+class CausalResourceError(CausalError):
+    """Raised when an operation would exceed a resource limit."""
 
 class CausalPendingEdge:
     """One unreviewed edge carried on a review error (native-constructed)."""
@@ -236,6 +250,8 @@ class CausalPendingEdge:
     at_target: str
 
 class CausalReviewError(CausalError):
+    """Raised when estimation is blocked on a graph review that is still incomplete."""
+
     kind: str
     algorithm: str | None
     pending_edge_count: int
@@ -281,7 +297,8 @@ def accept_rpcmci(
     """Run RPCMCI and return the reviewed accepted graph when one regime was found."""
 
 class CausalUnsupportedError(CausalError): ...
-class CausalCancelledError(CausalError): ...
+class CausalCancelledError(CausalError):
+    """Raised when an operation stops because its cancellation token fired."""
 
 class CancellationToken:
     """A cooperative cancellation flag shared with a running operation.
@@ -304,6 +321,8 @@ class CancellationToken:
     def _child(self) -> CancellationToken: ...
 
 class ArrowLoadInfo:
+    """Row, column and byte counts from a conversion probe of a float64 table."""
+
     row_count: int
     column_count: int
     bytes_copied: int
@@ -1335,6 +1354,8 @@ class ResamplingSection:
     half_width_rel_mc_error: float | None
 
 class PosteriorArtifact:
+    """A decoded posterior artifact: per-coordinate summaries and the draws."""
+
     n_draws: int
     mean: list[float]
     sd: list[float]
@@ -1390,6 +1411,8 @@ class PosteriorArtifact:
     ) -> PosteriorArtifact: ...
 
 class DiscoveredLink:
+    """One lagged link found by temporal discovery, with its test statistic and p-values."""
+
     source: str
     source_lag: int
     target: str
@@ -1400,6 +1423,8 @@ class DiscoveredLink:
     conditioning_set: list[tuple[str, int]]
 
 class GraphEdge:
+    """One marked edge, with its endpoint marks, from an oriented temporal CPDAG or PAG."""
+
     source: str
     source_lag: int
     target: str
@@ -1427,6 +1452,8 @@ class StabilityStructure:
     edges: list[GraphEdge]
 
 class StructureStabilityResult:
+    """The tabulated sampling distribution of one structure search: edge and structure frequencies."""
+
     algorithm_id: str
     base_algorithm: str
     structure_class: str
@@ -1450,6 +1477,8 @@ class StructureStabilityResult:
     ) -> float: ...
 
 class PcmciDiscoveryResult:
+    """The result of PCMCI discovery: the retained lagged links and the run's counters."""
+
     links: list[DiscoveredLink]
     algorithm_id: str
     algorithm_config: str
@@ -1493,6 +1522,8 @@ class CompiledRoute:
     ) -> tuple[Any, dict[str, str] | None]: ...
 
 class RpcmciDiscoverySummary:
+    """The result of RPCMCI discovery: typed regimes and their edges, without collapsing to one graph."""
+
     algorithm: str
     n_regimes: int
     regime_ids: list[int]
@@ -1513,6 +1544,8 @@ class RpcmciDiscoverySummary:
     data_identity: str | None
 
 class GraphPosterior:
+    """A columnar graph posterior returned by Bayesian discovery: weighted graphs and edge marginals."""
+
     names: list[str]
     n_vars: int
     n_graphs: int
@@ -1574,11 +1607,15 @@ class GraphPosterior:
     ) -> GraphPosterior: ...
 
 class MediationEffectsSummary:
+    """Total, direct and mediated effects from a temporal mediation analysis."""
+
     total: float
     direct: float
     mediated: float
 
 class PredictSummary:
+    """The mean of a conditional linear prediction and the number of rows it used."""
+
     mean_prediction: float
     n: int
 
@@ -3091,6 +3128,8 @@ class PreparedAnalysis:
     ) -> list[str]: ...
 
 class GcmIteResult:
+    """Result of a graphical causal model counterfactual individual treatment effect."""
+
     mean_ite: float
     n_units: int
     noise_inference: str
@@ -3105,6 +3144,8 @@ class GcmIteResult:
     def inspect(self) -> dict[str, str]: ...
 
 class GcmSampleResult:
+    """Samples from a graphical causal model under hard interventions: column means and full draws."""
+
     column_means: list[float]
     n_draws: int
     n_nodes: int
@@ -3118,10 +3159,14 @@ class GcmSampleResult:
     def inspect(self) -> dict[str, str]: ...
 
 class Contribution:
+    """A named contribution score, for a node or a path label."""
+
     name: str
     score: float
 
 class ChangeAttributionResult:
+    """A change-attribution summary: the total change, its contributions and optional path breakdown."""
+
     total_change: float
     contributions: list[tuple[str, float]]
     path_breakdown: list[tuple[list[str], float]]
@@ -3134,6 +3179,8 @@ class ChangeAttributionResult:
     def inspect(self) -> dict[str, str]: ...
 
 class AnomalyScores:
+    """Anomaly scores of one outcome, per row, with the mean and the top-scoring row."""
+
     outcome: str
     mean_score: float
     n_units: int
@@ -3142,6 +3189,8 @@ class AnomalyScores:
     top_row: int | None
 
 class MechanismChangeDetection:
+    """The mechanism-change test of one node: statistic, p-values and whether it changed."""
+
     node: str
     statistic: float
     p_value: float
@@ -3151,6 +3200,8 @@ class MechanismChangeDetection:
     p_value_floor: float | None
 
 class FeatureRelevance:
+    """The relevance score of one feature under interventions."""
+
     feature: str
     score: float
 
@@ -3179,6 +3230,8 @@ class DesignRanking:
     violations: list[DesignConstraintViolation]
 
 class DecisionEvaluation:
+    """Expected utility, expected regret against perfect information and the Bayes action of a decision."""
+
     expected_utility: float
     posterior_regret: float
     chosen_action: int
@@ -3788,16 +3841,19 @@ def policy_program_identity(names: list[str], policies: str) -> str: ...
 def load_float64_columns(
     names: list[str],
     columns: Sequence[NDArray[Any]],
-) -> ArrowLoadInfo: ...
+) -> ArrowLoadInfo:
+    """Convert NumPy float64 columns to library-owned storage and return the load counts; retains no data."""
 def load_float64_panel_columns(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
     unit_lengths: list[int],
-) -> ArrowLoadInfo: ...
+) -> ArrowLoadInfo:
+    """Convert row-concatenated NumPy columns to per-unit storage and return the load counts."""
 def load_float64_arrow_c_columns(
     names: list[str],
     columns: Sequence[object],
-) -> ArrowLoadInfo: ...
+) -> ArrowLoadInfo:
+    """Convert Arrow C-interface columns to library-owned storage and return the load counts."""
 def analyze_ate_many(
     names: list[str],
     columns: Sequence[Any],
@@ -4277,7 +4333,8 @@ def discover_rpcmci(
     cancel: CancellationToken | None = None,
     max_cond_size: int = 2,
 ) -> RpcmciDiscoverySummary: ...
-def two_regime_half_split(series_len: int) -> list[int]: ...
+def two_regime_half_split(series_len: int) -> list[int]:
+    """Return the two-regime half-split regime ids for a series of the given length (opt-in for RPCMCI)."""
 def discover_pooled_posterior(
     algorithm: str,
     names: list[str],
@@ -4385,6 +4442,8 @@ def discover_bootstrap_stability(
 ) -> StructureStabilityResult: ...
 
 class RegimeStabilityResult:
+    """One structure-stability table per labelled regime of a regime-PCMCI stability search."""
+
     regimes: list[int]
     tables: list[StructureStabilityResult]
     def table(self, regime: int) -> StructureStabilityResult: ...
@@ -4533,7 +4592,8 @@ def predict_conditional_summary(
     *,
     parent_lag: int = 1,
     level: float = 1.0,
-) -> PredictSummary: ...
+) -> PredictSummary:
+    """Return the mean of a conditional (associational) linear prediction over lag-aligned rows."""
 def counterfactual_ite(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4810,7 +4870,8 @@ def evaluate_decision_py(
     actions: list[float],
     outcomes: list[float],
     utility: Callable[..., Any],
-) -> DecisionEvaluation: ...
+) -> DecisionEvaluation:
+    """Evaluate a decision problem under a Python utility callback over actions and outcomes."""
 def evaluate_binary_policy(
     outcome: NDArray[np.float64],
     assignment: list[bool],
@@ -5006,8 +5067,10 @@ def group_time_att(
 ) -> list[tuple[int, int, float, int, int, float, int]]: ...
 def decode_posterior_artifact(
     bytes: list[int] | bytes, retained_identity: str | None = None
-) -> PosteriorArtifact: ...
-def encode_posterior_artifact(artifact: PosteriorArtifact) -> bytes: ...
+) -> PosteriorArtifact:
+    """Decode serialized posterior-artifact bytes into a PosteriorArtifact."""
+def encode_posterior_artifact(artifact: PosteriorArtifact) -> bytes:
+    """Re-encode a decoded PosteriorArtifact to container bytes."""
 
 class Dag:
     """A directed acyclic graph over named variables: the causal structure of a static study.
@@ -5206,6 +5269,8 @@ class Admg:
         """Whether ``x`` and ``y`` are m-separated given the set ``z`` (default empty)."""
 
 class TemporalAdmg:
+    """A named temporal ADMG: lagged nodes with directed and bidirected latent-confounder edges."""
+
     @classmethod
     def from_lagged_edges(
         cls,
@@ -5247,6 +5312,8 @@ class TemporalDag:
     def node_count(self) -> int: ...
 
 class TemporalCpdag:
+    """A named temporal CPDAG over lagged variables, with directed and undirected edges."""
+
     @classmethod
     def from_lagged_edges(
         cls,
@@ -5258,6 +5325,8 @@ class TemporalCpdag:
     def node_count(self) -> int: ...
 
 class TemporalPag:
+    """A named temporal PAG over lagged variables, with marked lagged edges."""
+
     @classmethod
     def from_marked_lagged_edges(
         cls,
@@ -5340,7 +5409,8 @@ def encode_model_bundle(
     variable_names: list[str],
     edges: list[tuple[int, int]],
     mechanisms: list[tuple[str, float | None, list[float] | None, float | None]],
-) -> bytes: ...
+) -> bytes:
+    """Encode a minimal structural model bundle (names, edges, mechanism slots) to bytes."""
 def validate_pcmci_block_bootstrap(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -8274,7 +8344,8 @@ def estimate_with_rank_drop_json(
 def decision_contract_normalize(contract_json: str) -> tuple[str | None, str | None]: ...
 def evaluate_decision(
     contract_json: str, source: JointDistributionArtifact
-) -> tuple[str | None, str | None]: ...
+) -> tuple[str | None, str | None]:
+    """Evaluate a decision contract on joint draws; return the result JSON or a refusal JSON."""
 def export_decision_contract(contract_json: str, artifact_id: str) -> bytes: ...
 def load_decision_contract(data: bytes, expected_identity: str) -> str: ...
 def export_decision_result(
@@ -14073,6 +14144,8 @@ class _IndexSnapshot:
     def __len__(self) -> int: ...
 
 class GraphScoreCache:
+    """Per-node local scores of one dataset, with incremental parent-set changes."""
+
     def __init__(
         self,
         columns: Sequence[Sequence[float]],
@@ -14093,6 +14166,8 @@ class GraphScoreCache:
     def clear(self) -> None: ...
 
 class RollingMechanismDiagnostics:
+    """Rolling linear-Gaussian mechanism fit and residual diagnostics over the last window rows."""
+
     def __init__(self, ncols: int, window: int) -> None: ...
     def append_row(self, row: list[float], y: float) -> None: ...
     def append_batch(self, rows: list[float], y: list[float]) -> None: ...

@@ -4,6 +4,7 @@
 from dataclasses import FrozenInstanceError
 
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.cyclic import (
     BipartiteCausalGraph,
     CyclicGraph,
@@ -113,7 +114,8 @@ def test_system_live_study_and_loaded_artifact_without_study():
     )
     outcome = prepared.execute()
     assert outcome.study is prepared
-    assert outcome.inspect().calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="result.measurement"):
+        assert outcome.inspect().calibration == "not_measured"
     value = require_success(outcome)
     loaded = consume_artifact(bytes(value.export()), expected_identity=value.identity)
     assert loaded.study is None

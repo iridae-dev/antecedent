@@ -33,6 +33,7 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import decision, external
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.artifacts import artifact_identity
 from antecedent.errors import CausalSerializationError, CausalUnsupportedError
 from antecedent.extensibility import ProviderTrust
@@ -84,7 +85,8 @@ def test_joint_draw_round_trips_and_reproduces_covariance_utility_and_summary() 
         assert law.joint_product_expectation(0, 1) == pytest.approx(1.0, abs=TOLERANCE)
         assert law.identity == expected
         assert law.trust == "unverified"
-        assert law.calibration == "exact"
+        with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+            assert law.calibration == "exact"
         assert law.shape == (2, 2)
     assert np.array_equal(np.asarray(from_python), np.asarray(from_rust))
     assert np.asarray(from_python).tolist() == [[0.0, 0.0], [1.0, 2.0]]

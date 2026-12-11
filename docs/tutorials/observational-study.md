@@ -97,7 +97,7 @@ On the survey data, the estimated average effect is a gain of 3.44 kg, with a bo
 
 Read the overlap diagnostics alongside the estimate. The smallest estimated propensity (`est.overlap_propensity_min`) is about 0.05, and the effective sample size (`est.overlap_ess`) is about 1,013 from 1,566 retained rows. These summaries suggest less extreme weighting than in [the NSW comparison](when-overlap-fails.md), where propensities reach the boundary and Antecedent refuses without an overlap policy. They do not prove that the covariates are balanced or that confounding is absent.
 
-Also read `result.inspect().calibration.status`, which the example prints. It says whether a measured coverage record supports this interval construction; the interval is reported whatever the status says. [Reading a result](../start/reading-a-result.md#calibration-status) lists the statuses, and `result.measurement` gives what the records of the unit say about each product ([measurement](../start/reading-a-result.md#measurement)).
+Also read `result.measurement`, which the example prints. It says what the measurement records of the unit say about each product, including whether a measured coverage record supports this interval construction; the interval is reported whatever the measurement says ([measurement](../start/reading-a-result.md#measurement)).
 
 ## Continued use: the effect among those who quit
 
@@ -132,11 +132,10 @@ On the real file, AIPW combines propensity weighting with an outcome model and g
 
 ## Sensitivity: how strong would an unmeasured confounder need to be?
 
-The E-value converts the estimate and its standard error into the minimum strength of association, with both quitting and weight change, that an unmeasured confounder would need to explain the estimate away. It reads the effect on a standardized scale, dividing by the outcome standard deviation among those who did not quit:
+The E-value converts the study's own result into the minimum strength of association, with both quitting and weight change, that an unmeasured confounder would need to explain the estimate away. It reads the effect on a standardized scale, dividing by the residual standard deviation of the outcome:
 
 ```python
-sd = float(np.nanstd(outcome[qsmk == 0], ddof=1))
-sens = v.evalue(effect / sd, standard_error=se / sd, scale="standardized_mean_difference")
+sens = v.sensitivity_range(study, "evalue")
 ```
 
 `sens.range.break_even` is the E-value, on the risk-ratio scale, and `sens.range.assumption` names the untestable assumption it concerns; the example prints both and asserts that the E-value is above 1. A large E-value says the conclusion is hard to overturn with one confounder; it cannot say whether such a confounder exists.

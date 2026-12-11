@@ -104,9 +104,11 @@ def prepare(
     weights: Sequence[float] | None = None,
     execution: Execution | None = None,
 ) -> PreparedEventProgram:
-    """Compile a forecast, likelihood, worlds, assessment, update, future study,
-    offspring functional, excitation challenge, marked fit, excitation question,
-    excluded shock, or release study.
+    """Compile an event request into a prepared event program.
+
+    The request is a forecast, likelihood, worlds, assessment, update, future study, offspring
+    functional, excitation challenge, marked fit, excitation question, excluded shock, or
+    release study.
 
     For world composition, pass a retained event result as `source`. An
     excitation question takes a declared structure as `graph`: one compiled graph

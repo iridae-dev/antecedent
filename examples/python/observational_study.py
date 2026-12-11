@@ -224,7 +224,7 @@ if real:
 # ## Estimate and read the diagnostics
 #
 # Read the effect with its interval, the overlap diagnostics (smallest propensity and
-# effective sample size) and the calibration status.
+# effective sample size) and the measurement record.
 
 # %%
 se = est.se_bootstrap or est.se_analytic
@@ -239,7 +239,7 @@ print(
     f"Overlap: smallest propensity {est.overlap_propensity_min:.3f}; effective sample "
     f"size {est.overlap_ess:.0f} of {missing.accounting.rows_kept} rows."
 )
-print("Calibration:", result.inspect().calibration.status)
+print("Measurement:", result.measurement)
 assert est.overlap_propensity_min > 0.01  # good overlap, unlike the NSW/PSID comparison
 assert np.isfinite([effect, lo, hi]).all() and lo < hi
 
@@ -294,12 +294,12 @@ assert np.isfinite(estimates).all()
 # %% [markdown]
 # ## Sensitivity: how strong would an unmeasured confounder need to be?
 #
-# The E-value reads the effect on a standardized scale (effect over outcome standard
-# deviation) and states the confounder strength needed to explain it away.
+# The E-value reads the study's own result on a standardized scale (effect over the
+# residual standard deviation of the outcome) and states the confounder strength needed
+# to explain it away.
 
 # %%
-sd = float(np.nanstd(outcome[qsmk == 0], ddof=1))
-sens = v.evalue(effect / sd, standard_error=se / sd, scale="standardized_mean_difference")
+sens = v.sensitivity_range(study, "evalue")
 assert sens.range is not None and sens.range.break_even > 1.0
 print(
     f"E-value {sens.range.break_even:.2f}: an unmeasured confounder would need at least "

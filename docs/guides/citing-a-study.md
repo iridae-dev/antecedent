@@ -66,7 +66,7 @@ Report the record id and digest. The digest is the SHA-256 that a record's revie
 - **Wrapper records** delegate their numerics to other records. Those records are cited too, with the role `covered_by`.
 - **Unlinked components** are identifier or estimator ids whose strategy-table pointer names no provenance record. They are listed in `unlinked` rather than given a guessed citation.
 
-Provenance is descriptive. It changes no number, support status or [calibration annotation](../concepts/uncertainty.md). It does not replace the [support status](../support-matrix.md) or the [independent numerical checks](scientific-verification.md) behind a supported route.
+Provenance is descriptive. It changes no number, support status or [measurement annotation](../concepts/uncertainty.md). It does not replace the [support status](../support-matrix.md) or the [independent numerical checks](scientific-verification.md) behind a supported route.
 
 ## Exported artifacts
 

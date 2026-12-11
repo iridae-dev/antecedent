@@ -174,7 +174,7 @@ def main() -> None:
             execution=antecedent.Execution(seed=13),
         )
     )
-    print("Calibration:", target.inspect().calibration.status)
+    print("Measurement:", target.measurement)
     assert target.posterior is not None
     assert np.isfinite(target.posterior.effect_mean)
     # Declared truths: the earlier surveys fit their own effects, and the target

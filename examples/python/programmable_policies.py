@@ -289,7 +289,9 @@ def callback_example(model, conditional):
     )
     (record,) = required_callbacks(artifact)
     recovered = recover_callback(source, record)
-    restored = decode_policy_program(NAMES, artifact, callbacks=[recovered])
+    restored = decode_policy_program(
+        NAMES, artifact, callbacks=[recovered], retained_identity=ant.artifacts.artifact_identity(artifact)
+    )
     np.testing.assert_array_equal(
         sample_callbacks(model, restored, 128, execution=EXECUTION).draws, expected
     )
@@ -470,7 +472,9 @@ artifact = encode_policy_program(NAMES, policies["adaptive"])
 identity = policy_program_identity(NAMES, policies["adaptive"])
 verified = consume_policy_program(artifact, expected_identity=identity, supplied=NAMES)
 assert verified.identity == identity
-decoded = decode_policy_program(NAMES, artifact)
+decoded = decode_policy_program(
+    NAMES, artifact, retained_identity=ant.artifacts.artifact_identity(artifact)
+)
 assert encode_policy_program(NAMES, decoded) == artifact
 replay = columns(
     counterfactual_temporal_policy(

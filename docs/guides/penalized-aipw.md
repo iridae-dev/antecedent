@@ -209,8 +209,8 @@ cancelled bootstrap reports the stop and publishes no SE.
 ## Calibration
 
 The calibration design measures the 95% ridge and lasso analytic and refit-bootstrap
-intervals at the coordinates below. An interval reports `calibrated` only when a current
-coverage record covers its exact coordinate. Read `result.inspect().calibration`. The
+intervals at the coordinates below. An interval carries a current
+coverage record only when one covers its exact coordinate. Read `result.measurement`. The
 coverage tests in
 `crates/antecedent-estimate/src/calibration_coverage.rs` and the binding check in
 `crates/antecedent/tests/measurement_binding.rs` confirm that each record's nuisance label

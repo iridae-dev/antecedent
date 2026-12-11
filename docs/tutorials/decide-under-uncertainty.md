@@ -49,7 +49,7 @@ If advertising had zero effect and the test assumptions held, a result at least 
 
 A threshold of 0.05 is a convention for a hypothesis test. A business decision weighs what each outcome costs, and it need not share that threshold.
 
-The result carries its own claim and calibration standing. Read `result.inspect().calibration` to see it. Unless it reports a matching measurement, the standard error is a reported number, not an interval with demonstrated coverage.
+The result carries its own claim and measurement. Read `result.measurement` to see it. Unless a product carries a current measurement, the standard error is a reported number, not an interval with demonstrated coverage.
 
 ## The decision contract
 

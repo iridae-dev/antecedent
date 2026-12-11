@@ -175,7 +175,7 @@ Antecedent retains measurement records with their settings and source revision. 
 
 A result reports identification, support, uncertainty, assumptions and measurement separately. [Results are claims](../concepts/results-are-claims.md) explains those fields, and [reading a result](../start/reading-a-result.md) shows how to inspect them.
 
-The result carries the pieces of the model above. It says whether its route is supported. In a development build, it also says `would_refuse`. It carries the identification, the calibration status of each interval, the published methods behind its route (`result.citations()`) and what the measurement records of its unit say about each of its products (`result.measurement`). See [citing a study](citing-a-study.md).
+The result carries the pieces of the model above. It says whether its route is supported. In a development build, it also says `would_refuse`. It carries the identification, the published methods behind its route (`result.citations()`) and what the measurement records of its unit say about each of its products (`result.measurement`). See [citing a study](citing-a-study.md).
 
 Loading an exported result checks that the artifact is intact and recomputes nothing. Opt-in replay recomputes the published numbers and reports any part that is not intact, not replayable or a mismatch. Neither checks the verification assumptions about the real system. Those remain the researcher's responsibility.
 

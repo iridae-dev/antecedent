@@ -90,7 +90,7 @@ for name, result, truth in (("direct", direct, 2.0), ("spillover", spill, 3.0)):
         f"conservative variance bound={fit.contrast.conservative_variance:.1f} "
         f"probabilities={fit.from_probability_method}/{fit.to_probability_method}"
     )
-    print("  calibration:", result.inspect().calibration.status)
+    print("  Measurement:", result.measurement)
     assert abs(fit.contrast.hajek - truth) < 1.0, (name, fit.contrast.hajek)
 
 # %% [markdown]
@@ -180,29 +180,31 @@ for name, from_level, to_level, truth in (
     )
     assert abs(fit.contrast.hajek - truth) < 1.5, (name, fit.contrast.hajek)
 print("uncertainty:", fit.uncertainty_semantics)
-print("calibration:", result.inspect().calibration.status)
+print("Measurement:", result.measurement)
 
 # %% [markdown]
 # ## Refusals
 #
 # A declared partition that the assignment does not randomize leaves the exposure probabilities
-# undefined, so the low-level estimator refuses it. An edge that leaves its declared cluster
+# undefined, so the query is refused. An edge that leaves its declared cluster
 # violates partial interference and is refused on the retained path.
 
 # %%
-bernoulli_with_partition = ant.InterferenceQuery(
+bernoulli_with_partition_query = ant.InterferenceQuery(
     interference.BernoulliAssignment(0.5),
     interference.NeighborCount(),
     contrast(level(0.0, 0.0), level(1.0, 0.0)),
+    network=cluster_edges,
+    realized_assignment=treated.tolist(),
     partial_interference=partition,
 )
 try:
-    interference.estimate(
-        {"y": y2}, assignment=treated.tolist(), edges=cluster_edges, query=bernoulli_with_partition
+    require_success(
+        ant.analyze({"y": y2}, graph=[], query=bernoulli_with_partition_query)
     )
-except ValueError as refusal:
+except (CausalError, ValueError) as refusal:
     print("refused:", describe(refusal))
-    assert "ClusterRandomization" in str(refusal)
+    assert "cluster or saturation randomization" in str(refusal)
 else:
     raise AssertionError("a partition without cluster randomization should be refused")
 

@@ -236,7 +236,8 @@ def identification_followups(n):
     assert checked.classification("factorial_128") == "verified_sufficient"
     assert checked.classification("factorial_256") == "verified_sufficient"
     assert checked.inference_claim == "none"
-    replay = repair.consume(checked.export())
+    exported = checked.export()
+    replay = repair.consume(exported, retained_identity=ant.artifacts.artifact_identity(exported))
     assert replay.outcome == checked.outcome
     # A randomized component study does not identify the effect of voluntarily inspecting it.
     mechanism = repair.HedgeContract(

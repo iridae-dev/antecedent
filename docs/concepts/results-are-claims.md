@@ -5,7 +5,8 @@ A result of `0.23` has almost no scientific meaning by itself. A claim says what
 ```python
 result = ant.analyze(data, graph=graph, query=query)
 report = result.inspect()
-report.identification, report.support, report.uncertainty, report.assumptions, report.calibration
+report.identification, report.support, report.uncertainty, report.assumptions
+result.measurement, result.citations()
 ```
 
 `result.answer` is the answer; `result.inspect()` is the claim around it. This sketch names the slots; the [first analysis](../start/first-analysis.md) shows them with output.
@@ -18,7 +19,7 @@ report.identification, report.support, report.uncertainty, report.assumptions, r
 | Target | The estimand: the quantity the question asks for, for a stated population and time |
 | Assumptions | What was taken as given |
 | Evidence | The data, experiments or declared laws behind it, and their support for the requested coordinates |
-| Uncertainty | Which sources are represented, how an interval was built and whether a calibration record supports it |
+| Uncertainty | Which sources are represented, how an interval was built and what the measurement records say about it (`result.measurement`) |
 | Methods | The provenance records behind the route that ran: published sources, documented deviations and review scope (`result.citations()`; see [citing a study](../guides/citing-a-study.md)) |
 | Limits | What the claim does not establish |
 
@@ -57,7 +58,7 @@ These words name different checks. Each applies to a particular object, and none
 | Scientific refusal | A typed refusal because the combination is outside what the route can support; the result carries the reason code |
 | Development build | A build that runs a route that is not supported and reports `would_refuse` beside the result |
 | Independently checked | A named calculation or proposition was compared with an appropriate independent reference |
-| Calibration status | An annotation on an interval: `calibrated`, `outside_measured_scope`, `measured_below_nominal` or `not_measured`. It never decides whether a route runs |
+| Measurement | An annotation on the result's published products (`result.measurement`): per product, the record, its target and measured value, and whether it measured the current code. It never decides whether a route runs |
 | Loaded | A saved result is intact and its recorded answer is kept; nothing is recomputed |
 | Replayed | Opt-in replay recomputed every published part of a loaded result and each agreed |
 | Current authority | A supported workflow checked the current standing of its sources for present use |
@@ -75,4 +76,4 @@ A route that runs can still be model-conditional, and its interval can still be 
 
 - Not a statement that the causal model describes reality. Antecedent aims not to make a stronger claim than the declared assumptions, evidence, implemented methods and data warrant.
 - Not a number that survives serialization by itself. An exported result preserves its contract; loading it recreates the report, not the dataset or a live study.
-- Not a diagnostic of your graph. A passing diagnostic and an identified effect do not establish calibration.
+- Not a diagnostic of your graph. A passing diagnostic and an identified effect do not establish a measurement.

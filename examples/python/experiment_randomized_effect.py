@@ -6,7 +6,7 @@ noise). The design is declared, so no graph is needed. Its row-aligned inputs (r
 assignment, unit ids) are named by data column here (arrays also work); `prepare` resolves the
 names and freezes the design, and `rebind` reuses it with outcome-only data.
 
-The script asserts the ITT estimate is within 0.5 of 2.0. The interval's support and calibration
+The script asserts the ITT estimate is within 0.5 of 2.0. The interval's support and measurement
 status are printed as reported, not asserted; interval claims for randomized designs are rows of
 docs/graphless-support-matrix.md.
 
@@ -41,7 +41,7 @@ def main() -> None:
 
     result = analyze(data, query=query)
     fit = result.value.randomized_effect
-    print("Calibration:", result.inspect().calibration.status)
+    print("Measurement:", result.measurement)
     print(f"ITT effect={fit.effect:.4f} 95% interval={fit.interval_95}")
     print("uncertainty:", fit.uncertainty, "support:", fit.support_status)
     # The simulated assignment lifts revenue by 2.0.

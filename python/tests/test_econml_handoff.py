@@ -7,6 +7,7 @@ import json
 import antecedent
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.extensibility import FoldPolicy, ProviderResult, ProviderTrust
 from antecedent.external import BoundExternalClaim
 from antecedent.external_learners import ExternalAteEstimate
@@ -456,9 +457,13 @@ def test_attach_export_load_keeps_attested_external_estimate() -> None:
     assert loaded.calibration.status == "not_measured"
     assert loaded.calibration.reason == "attested_not_reverifiable"
     inspect = loaded.inspect()
-    assert inspect.calibration.status == "not_measured"
-    assert inspect.calibration.reason == "attested_not_reverifiable"
-    assert attached.inspect().calibration.status == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="result.measurement"):
+        slot = inspect.calibration
+    assert slot.status == "not_measured"
+    assert slot.reason == "attested_not_reverifiable"
+    with pytest.warns(AntecedentDeprecationWarning, match="result.measurement"):
+        attached_slot = attached.inspect().calibration
+    assert attached_slot.status == "not_measured"
     other = spec.attach(
         learner="econml.dml.CausalForestDML",
         learner_config={"n_estimators": 100},

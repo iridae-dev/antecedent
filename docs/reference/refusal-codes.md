@@ -785,7 +785,7 @@ Each detail below is registered with its top-level code and a remedy in `assuran
 | `adaptive_inference.guarantee_not_transferable` | `adaptive_assumption_violated` | Establish the guarantee for this cell. |
 | `adaptive_inference.independence_assumed_for_dependent_measurements` | `adaptive_assumption_violated` | Use the cluster-robust unit-level analysis. |
 | `adaptive_inference.input_invalid` | `invalid_argument` | Declare prior shapes of at least one and between two and 64 arms. |
-| `adaptive_inference.interval_names_no_quantity` | `quantity_semantics_mismatch` | Request the interval of a named result with measured_interval, which reports it with its calibration status; the point values and uncalibrated diagnostics are the result. |
+| `adaptive_inference.interval_names_no_quantity` | `quantity_semantics_mismatch` | Request the interval of a named result with compiled_interval, which reports it with its measurement; the point values and uncalibrated diagnostics are the result. |
 | `adaptive_inference.ledger_limit` | `invalid_argument` | Reduce the units or looks. |
 | `adaptive_inference.look_out_of_range` | `invalid_argument` | Name a look within the declared interim analyses. |
 | `adaptive_inference.looks_overlap_unknown` | `evidence_overlap_unknown` | Declare the observations behind each look. |

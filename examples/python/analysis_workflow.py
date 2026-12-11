@@ -46,8 +46,7 @@ artifact = result.export()
 loaded = ant.load(artifact, expected=artifact.expectation)
 
 print(result)
-calibration = result.inspect().calibration
-print("Calibration:", calibration.status, calibration.reason)
+print("Measurement:", result.measurement)
 json.dumps(report, allow_nan=False)
 
 # The default analysis carries refutation reports. Loading checks the artifact is intact and

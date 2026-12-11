@@ -91,7 +91,8 @@ def main() -> None:
     assert [row[0] for row in refreshed.value.response.values] == [0.4, 0.7]
     assert [row[0] for row in result.value.response.values] == [0.5, 0.8]
     artifact = result.export()
-    consumed = ant.load(artifact, expected=artifact.expectation)
+    kept = ant.artifacts.artifact_identity(artifact)
+    consumed = ant.load(artifact, expected=artifact.expectation, retained_identity=kept)
     assert consumed is not None
     print(refreshed)
 

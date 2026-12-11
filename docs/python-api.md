@@ -1,9 +1,9 @@
 # Python API
 
-This page is the index to the Python reference: the generated symbol reference, the guides that
-document each area by task, and a table of every public module. In the module table, each row
-gives the module name as imported under `antecedent`, one line on what it does, and the page
-that covers it by task.
+This page is the index to the Python reference: a reference page for each stage of the
+workflow, the generated symbol reference, the guides that document each area by task, and a
+table of every public module. In the module table, each row gives the module name as imported
+under `antecedent`, one line on what it does, and the page that covers it by task.
 
 New to Antecedent? Start with the [Python quickstart](start/first-analysis.md). For options and
 defaults, use the [workflow reference](python-options.md).
@@ -22,21 +22,49 @@ python -m pip install antecedent pdoc
 python -m pdoc antecedent -o site/python
 ```
 
-## Go directly to a public symbol
+## How the API fits together
 
-| Task | Reference |
-| --- | --- |
-| Run in an asyncio application | [Async analysis and streaming](#async-analysis-and-streaming) |
-| Analyze or prepare | <a href="../python/antecedent.html#analyze">analyze</a>, <a href="../python/antecedent.html#prepare">prepare</a> |
-| Persist and consume | <a href="../python/antecedent.html#load">load</a>, <a href="../python/antecedent/artifacts.html">artifacts</a> |
-| Interpret a result | <a href="../python/antecedent/results.html">results</a> |
-| Correct measurement | <a href="../python/antecedent/measurement_models.html">measurement_models</a> |
-| Track evidence overlap | <a href="../python/antecedent/evidence_ledger.html">evidence_ledger</a> |
-| Decide across trade-offs, fixed or ranges | <a href="../python/antecedent/decision.html">decision</a>, <a href="../python/antecedent/decision_learning.html">decision_learning</a>, <a href="../python/antecedent.html#UnitKey">UnitKey</a>, <a href="../python/antecedent/inference.html#ClassPrior">ClassPrior</a> |
-| Move a 3.0 call to its 3.1 form | [Migrate from 3.0 to 3.1](migration-3.1.md) |
-| Ask a derivative or cross-world question over time | [TemporalQuery](causal-responses.md#ask-a-derivative-or-cross-world-question-over-time) |
-| Declare adaptive procedures | <a href="../python/antecedent/adaptive_inference.html">adaptive_inference</a> |
-| Bind a callback contract | <a href="../python/antecedent/provider_callbacks.html">provider_callbacks</a> |
+An analysis moves through the same stages every time. Each stage has a reference page that
+opens with a short explanation and a runnable example, then lists the names to reach for
+first, then every public name with its signature and purpose.
+
+1. **Declare** what you know and what you ask. Hand the engine your data, state or learn the
+   causal graph, and write the question as a typed query.
+2. **Prepare and analyze.** `antecedent.prepare` checks the question against the graph and
+   data and returns a study; `antecedent.estimate` runs it. `antecedent.analyze` does both in
+   one call. Choose inference, estimators and execution limits when you declare.
+3. **Read the result.** An analysis returns an `Outcome`: an answer or a typed refusal.
+   `result.citations()` names the methods behind it and `result.measurement` says which
+   assurance records cover each published product.
+4. **Decide.** Evaluate a decision contract on the result, test how the conclusion holds up
+   under weaker assumptions, and rank the next study to run.
+5. **Persist and recalculate.** Export the result as an artifact, load it elsewhere, and
+   refresh it when data or settings change without redoing unchanged work.
+
+The pages below follow that order. The last six cover families that have their own
+vocabulary: experiments, transport, structural models, composition, measurement models and
+callbacks.
+
+<!-- generated:python-api-pages:begin -->
+- [Declare data](api/declare-data.md): get a table or panel into the engine, check its quality, and declare how missing values and target populations are handled.
+- [Declare structure](api/declare-structure.md): state, learn, review and falsify the causal graph.
+- [Declare a query](api/declare-queries.md): write the question as a typed query, from average effects to mediation and counterfactuals.
+- [Choose inference, estimators and execution](api/configure.md): say how an analysis runs, with inference, estimators, learners, priors and execution limits.
+- [Prepare and analyze](api/prepare-and-analyze.md): run an analysis with prepare, estimate, rebind and reconfigure, plus preflight checks and async entry points.
+- [Read results and refusals](api/results.md): read an outcome, including answers, refusals, inspection reports, errors, fallback and repair.
+- [Citations, measurement and evidence](api/evidence.md): cite the methods behind a result, read its measurement, and track which evidence contributed.
+- [Decide](api/decide.md): turn results into a choice with contracts, robust decisions, learned trade-offs and decisions from specific sources.
+- [Sensitivity and robustness](api/sensitivity.md): probe assumptions the data cannot test, with confounding and missing-outcome bounds, refutation and effect constancy.
+- [Plan the next study and adapt policies](api/plan-studies.md): choose the next study, plan sample size, and evaluate or optimise adaptive policies.
+- [Persist, load and migrate](api/persist.md): export results as artifacts, load them elsewhere, save studies, and read artifacts from a previous release.
+- [Recalculate and refresh](api/recalculate.md): keep results current with staleness checks, selective recalculation and receipts.
+- [Experiments and quasi-experimental designs](api/experiments.md): analyze randomized and quasi-experimental designs, including difference in differences, survival, regimes and interference.
+- [Transport to a target population](api/transport.md): carry a response from the populations you studied to a target population, and decide on the transported claim.
+- [Structural models, feedback and counterfactuals](api/structural-models.md): fit and query graphical causal models for edge strengths, attribution, counterfactuals, intervention programs and feedback systems.
+- [Compose and propagate](api/composition.md): combine sources into one decision with bundles, verification, joint laws, propagation and mechanism revision.
+- [Measurement and observation models](api/measurement-models.md): correct for noisy measurement with measurement models, exposure misclassification, bridges and predictive assessment.
+- [Callbacks, interfaces and extension points](api/callbacks.md): plug in your own functions through provider protocols, callbacks, interface contracts and host integration.
+<!-- generated:python-api-pages:end -->
 
 ## Task guides
 

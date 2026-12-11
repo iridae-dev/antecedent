@@ -694,8 +694,10 @@ class Contribution:
 
 @dataclass(frozen=True, slots=True)
 class Pool:
-    """Generalized-least-squares pooling; ``sampling_covariance`` is row-major ``k x k`` over the
-    contributions sorted by source identity, independent when absent."""
+    """Generalized-least-squares pooling of source contributions.
+
+    ``sampling_covariance`` is row-major ``k x k`` over the contributions sorted by source
+    identity, independent when absent."""
 
     sampling_covariance: Sequence[float] | None = None
 
@@ -788,8 +790,10 @@ def from_synthesis(
 
 @dataclass(frozen=True, slots=True)
 class BridgeDiagram:
-    """The declared selection diagram between the population the surrogate was validated in and
-    the population the claim is about, by the variables a selection node points into."""
+    """The declared selection diagram bridging a surrogate's population to the claim's.
+
+    The surrogate's population is the one it was validated in; the claim's is the one the claim
+    is about. Selection nodes are given by the variables they point into."""
 
     source_population: str
     target_population: str

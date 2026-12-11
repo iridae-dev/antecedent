@@ -550,16 +550,15 @@ print(measured_result)
 # runs the prepared branch; `antecedent.rebind(study, data=new_data)` returns a new branch
 # on the new data and leaves the original and its earlier results unchanged.
 #
-# The report states the answer and its limitations. Read the calibration status too:
-# `not_measured` means no coverage record measured this construction, so the interval is
-# reported without a calibration claim. A passing diagnostic does not fill that gap.
+# The report states the answer and its limitations. Read `measurement` too: it lists each
+# published product with the record that measured it, or the reason nothing did. A passing
+# diagnostic does not stand in for a measurement record.
 
 # %%
 study = measured_result.study
 report = measured_result.inspect().to_dict()
 print("Answer:", measured_result.answer)
-calibration = measured_result.inspect().calibration
-print("Calibration:", calibration.status, calibration.reason)
+print("Measurement:", measured_result.measurement)
 print(report)
 
 # `prepare` checks identification without estimating, so the estimate can run later; it

@@ -2,7 +2,7 @@
 
 Use this page to analyse data from an experiment whose assignment adapts to outcomes, that is looked at before it ends, or that stops on a rule. You can read a Bayesian posterior, a decision-theoretic stopping rule, an adaptively weighted estimate, a group-sequential boundary or an anytime-valid confidence sequence, each as its own named paradigm. To plan such a design before it runs, see [power and sample size](guides/power-and-sample-size.md); to enumerate what a declared procedure can produce under supplied truths, see the [`adaptive_procedure.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/adaptive_procedure.py) example.
 
-The final sample of such an experiment is never analysed as if the design had been fixed: an analysis that presumes a fixed design is refused for adaptive data (`adaptive_design_ignored`). Every route below is point-only, and an unqualified interval request is refused (`quantity_semantics_mismatch`) because an interval belongs to one named result. `measured_interval` reports the interval of one named result for every procedure with a construction, annotated with its calibration status; the procedure cells listed under [Intervals that can be offered](#intervals-that-can-be-offered) are those a whole-procedure coverage record measures.
+The final sample of such an experiment is never analysed as if the design had been fixed: an analysis that presumes a fixed design is refused for adaptive data (`adaptive_design_ignored`). Every route below is point-only, and an unqualified interval request is refused (`quantity_semantics_mismatch`) because an interval belongs to one named result. `compiled_interval` reports the interval of one named result for every procedure with a construction, annotated with its measurement; the procedure cells listed under [Intervals that can be offered](#intervals-that-can-be-offered) are those a whole-procedure coverage record measures.
 
 ## Read a posterior from a two-look Thompson trial
 
@@ -34,14 +34,14 @@ for arm in result.payload.arms:
 print(result.paradigm, result.claim)   # bayesian_posterior point_only
 ```
 
-`look` is zero-based, so `look=1` reads every outcome available by the second look. Each arm's posterior is `Beta(alpha, beta)` with `alpha = prior_alpha + successes` and `beta = prior_beta + failures`: here `Beta(2, 1)` for control (mean 2/3) and `Beta(1, 2)` for treatment (mean 1/3). `probability_best` is the posterior probability that the arm has the highest success probability and `expected_loss` the posterior expected shortfall from the best arm if you choose this one. These are exact under the declared prior; `claim` is `point_only` because no frequentist coverage is attached. For an interval with its calibration status, call `session.measured_interval(request)` ([below](#intervals-that-can-be-offered)).
+`look` is zero-based, so `look=1` reads every outcome available by the second look. Each arm's posterior is `Beta(alpha, beta)` with `alpha = prior_alpha + successes` and `beta = prior_beta + failures`: here `Beta(2, 1)` for control (mean 2/3) and `Beta(1, 2)` for treatment (mean 1/3). `probability_best` is the posterior probability that the arm has the highest success probability and `expected_loss` the posterior expected shortfall from the best arm if you choose this one. These are exact under the declared prior; `claim` is `point_only` because no frequentist coverage is attached. For an interval with its measurement, call `session.compiled_interval(request)` ([below](#intervals-that-can-be-offered)).
 
 ## Use the replayed result in a decision
 
 For the two-arm, single-outcome Bernoulli posterior at its last declared look,
 `compiled_interval` seals and independently replays the adaptive contract and result.
 `AdaptiveDecisionSource` binds the replayed second-arm success probability to a caller-declared
-scientific coordinate and retains its interval and calibration standing:
+scientific coordinate and retains its interval and measurement:
 
 ```python
 from antecedent import decision
@@ -324,7 +324,7 @@ procedure, and a contract records it as `predictable_plug_in_empirical_bernstein
 declared and validated, and only the Hoeffding sequence reads it. This is a
 finite-time theorem under its
 premise, not a measured coverage of the whole procedure: every number is
-`derived_not_measured`, and its calibration status is `not_measured` unless a
+`derived_not_measured`, and its measurement reports no current record unless a
 coverage record covers it. `simulate_participant_procedure` (Python:
 `ParticipantProcedure.simulate`) runs the whole procedure end to
 end and records, per replicate, how it ended and whether the sequences covered
@@ -415,9 +415,9 @@ These are properties of the simulation under the stated truth. They are not a co
 
 ## Intervals that can be offered
 
-Whole-procedure coverage of an adaptive procedure is measured as a whole, over its data-generating process, nominal level, support range and boundary probes. Coverage of a fixed-sample interval at the final sample size, or of a component estimator, does not substitute. Read `result.inspect().calibration` for the status of what you hold.
+Whole-procedure coverage of an adaptive procedure is measured as a whole, over its data-generating process, nominal level, support range and boundary probes. Coverage of a fixed-sample interval at the final sample size, or of a component estimator, does not substitute. Read `result.measurement` for what the records say about what you hold.
 
-`AdaptiveInferenceSession.measured_interval(request)` seals and replays the result, builds the interval from the retained history and resolves it against the current coverage record. The cells below are those a coverage record measures; for them the calibration status is `calibrated` while a record currently attests the cell. Any other procedure, prior, threshold, exploration mass or look schedule still reports its interval, annotated `not_measured` or `outside_measured_scope`, because a record for one cell never covers another. Calibration never gates the interval; only a result that carries no interval of the asked kind (a stopping decision, for example) refuses, with `route_not_supported`.
+`AdaptiveInferenceSession.compiled_interval(request)` seals and replays the result, builds the interval from the retained history and reports it with its measurement. The cells below are those a coverage record measures; for them the measurement carries that record. Any other procedure, prior, threshold, exploration mass or look schedule still reports its interval, with a measurement that names no record for it, because a record for one cell never covers another. Measurement never gates the interval; only a result that carries no interval of the asked kind (a stopping decision, for example) refuses, with `route_not_supported`.
 
 | Cell | Interval | Planned size | Does not say |
 | --- | --- | --- | --- |
@@ -446,7 +446,7 @@ contract; any element may be `None` and is then refused by name),
 `AdaptiveInferenceSession.prepare`, `analyze` (also `analyse`) with one request class per paradigm
 (`BayesianPosterior`, `PosteriorStopping`, `AdaptiveWeighting`, `ConfidenceSequence`,
 `GroupSequential`), `fixed_sample` (always refused for adaptive data), `interval`
-(always refused, `quantity_semantics_mismatch`; use `measured_interval`), `interim_evidence`, `export`,
+(always refused, `quantity_semantics_mismatch`; use `compiled_interval`), `interim_evidence`, `export`,
 `consume_adaptive_monitoring_contract_artifact`,
 `consume_adaptive_inference_result_artifact` and `procedure_matrix()`. The
 participant-level family is `ParticipantDeclaration` (with `ArmPrior`,

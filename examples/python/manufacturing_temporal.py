@@ -44,7 +44,7 @@ def main() -> None:
     )
     result = require_success(outcome)
     assert result.answer.kind == "point"
-    print("Calibration:", result.inspect().calibration.status)
+    print("Measurement:", result.measurement)
     print(
         f"ATE={result.answer.value:.4f} plan={result.performance.plan_id} "
         f"peak_mem={result.performance.peak_memory_bytes} method={result.estimate.method}"

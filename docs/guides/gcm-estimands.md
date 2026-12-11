@@ -2,36 +2,44 @@
 
 A structural causal model fits a mechanism for each node of a graph you declare. Once fitted, it can simulate an intervention, ask what a unit's outcome would have been, or recover the disturbances associated with draws. These are different questions, with different estimands.
 
-Call `antecedent.model.fit_gcm(names, columns, edges)` to obtain a `FittedGcm`, then choose the method for the question you want to ask.
+Pass the data, the edge list and a query to `antecedent.analyze(data, graph=edges, query=...)`. Antecedent fits the mechanisms and answers the question you ask; the queries are in `antecedent.model_operations`, plus `antecedent.Counterfactual`. To keep and replay the noise of one fitted model, call `antecedent.model.fit_gcm(names, columns, edges)` to obtain a `FittedGcm`.
 
-Use a fitted model to explore mechanisms, simulate interventions, and attribute change. Every number it returns is conditional on the declared graph and the fitted mechanisms. None is an identified nonparametric effect. No method on this page reports an interval with a coverage claim. When you need identification and inference, use the lifecycle (`antecedent.prepare` / `antecedent.estimate`) instead.
+Use a fitted model to explore mechanisms, simulate interventions, and attribute change. Every number it returns is conditional on the declared graph and the fitted mechanisms. None is an identified nonparametric effect. No method on this page reports an interval with a coverage claim. When you need identification and inference, use the lifecycle (`antecedent.prepare` / `antecedent.estimate`) with an effect query instead.
 
 You need one numeric column per node (NumPy float64 or Arrow). You need the edge list of the graph. To control which mechanism families are candidates, see [choose and inspect mechanisms](mechanism-selection.md).
 
-## Fit the model
+## Declare the model
 
 The example is a linear chain with a direct edge, `x -> m -> y` and `x -> y`, so every answer below has a closed form to compare against.
 
 ```python
 import numpy as np
 import antecedent
+from antecedent import model_operations as mo
+from antecedent.outcomes import require_success
 
 rng = np.random.default_rng(11)
 n = 2000
 x = rng.normal(loc=3.0, scale=1.0, size=n)
 m = 1.0 + 0.8 * x + rng.normal(scale=0.3, size=n)
 y = 0.5 * m + 0.2 * x + rng.normal(scale=0.1, size=n)
-names, columns = ["x", "m", "y"], [x, m, y]
+data = {"x": x, "m": m, "y": y}
 edges = [("x", "m"), ("m", "y"), ("x", "y")]
-gcm = antecedent.model.fit_gcm(names, columns, edges)
+
+
+def ask(query, seed=None, **options):
+    execution = antecedent.Execution(seed=seed) if seed is not None else None
+    return require_success(
+        antecedent.analyze(data, graph=edges, query=query, execution=execution, **options)
+    )
 ```
 
-The methods that sample take `execution=antecedent.Execution(seed=...)`. The same seed reproduces the same draws.
+The queries that sample take their seed from `execution=antecedent.Execution(seed=...)`. The same seed reproduces the same draws. Each answer names its compiled program on `program_identity`.
 
 ## Edge strengths
 
 ```python
-for arrow in gcm.arrow_strengths():
+for arrow in ask(mo.ArrowStrengths()).arrow_strengths:
     print(arrow.parent, arrow.child, round(arrow.coefficient, 2), round(arrow.strength, 2),
           round(arrow.variance_contribution, 2))
 ```
@@ -47,7 +55,7 @@ child in the child's squared units. It is the numerator of the first-order appro
 ## Population contrast under `do`
 
 ```python
-unit = gcm.population_do_contrast("x", "y", 1.0, execution=antecedent.Execution(seed=3))
+unit = ask(mo.PopulationContrast("x", "y", 1.0), seed=3).contrast
 print(unit.contrast, unit.stderr)       # about 0.6 = 0.5 * 0.8 + 0.2, standard error 0
 ```
 
@@ -60,13 +68,13 @@ against the causal direction is exactly zero.
 ## Interventional means and samples
 
 ```python
-print(gcm.interventional_mean("y", {"x": 2.0}, 20000, execution=antecedent.Execution(seed=4)))       # about 1.7
-kde = gcm.do_sample("kde", "y", {"x": 2.0}, 4000, execution=antecedent.Execution(seed=6))
+print(ask(mo.InterventionalMean("y", {"x": 2.0}, 20000), seed=4).mean)       # about 1.7
+kde = ask(mo.DoSampling("kde", "y", {"x": 2.0}, 4000), seed=6).do_sample
 print(kde.method, kde.mean, kde.density(1.7))
 ```
 
-`interventional_mean(outcome, interventions, n)` is the mean of `n` forward draws of `outcome`
-under the hard interventions. `do_sample` returns the draws themselves. Pass the sampler by name.
+`InterventionalMean(outcome, interventions, n)` is the mean of `n` forward draws of `outcome`
+under the hard interventions. `DoSampling` returns the draws themselves. Pass the sampler by name.
 
 - `"kde"` is a smoothed draw. `bandwidth` is reported.
 - `"mcmc"` reports `accept_rate`.
@@ -77,20 +85,26 @@ An unknown sampler name is refused. A node that is not in the graph is refused.
 ## Unit-level counterfactual contrasts
 
 ```python
-shared = gcm.counterfactual_contrasts(["m", "y"], {"x": 1.0}, {"x": 0.0}, execution=antecedent.Execution(seed=5))
-print(shared.contrast("y").mean_ite, shared.noise_inference)
-joint = gcm.counterfactual_contrasts(["y"], {"x": 1.0, "m": 2.0}, {"x": 0.0, "m": 0.0}, execution=antecedent.Execution(seed=5))
-print(joint.contrast("y").mean_ite)                  # pins the mediator: 0.5 * 2 + 0.2 = 1.2
-print(gcm.simultaneous_counterfactual("y", {"x": 1.0}, {"m": 2.0}, execution=antecedent.Execution(seed=2)))
+shared = ask(antecedent.Counterfactual("x", "m", also_outcomes=("y",)), seed=5, refute="none")
+print({c.outcome: c.mean_effect for c in shared.counterfactual_contrasts})
+joint = ask(
+    antecedent.Counterfactual(
+        "x", "y", active_interventions={"m": 2.0}, control_interventions={"m": 0.0}
+    ),
+    seed=5, refute="none",
+)
+print(np.mean(joint.unit_effects))                   # pins the mediator: 0.5 * 2 + 0.2 = 1.2
+print(ask(mo.SimultaneousCounterfactual("y", {"x": 1.0}, {"m": 2.0}), seed=2).mean)
 ```
 
-`counterfactual_contrasts(outcomes, active, control)` abduces each observed unit's noise once.
+`Counterfactual(treatment, outcome, also_outcomes=...)` abduces each observed unit's noise once.
 Abduction recovers the noise that reproduces the unit's row under the fitted mechanisms. The call
 compares the outcomes between two worlds of simultaneous hard interventions on that noise. Each
-contrast carries one effect per unit and their mean, `mean_ite`. `noise_inference` names how the
-noise was recovered. `"Invertible"` is an exact residual. `"PosteriorNoise"` is used when a
-categorical node's noise is drawn from the observed category's bin under a rank-preservation
-assumption. Overlapping intervention sets in `simultaneous_counterfactual` are refused.
+contrast carries one effect per unit and their mean, `mean_effect`. An exact residual recovers the
+noise of an invertible mechanism; a categorical node's noise is drawn from the observed
+category's bin under a rank-preservation assumption. `active_interventions` and
+`control_interventions` add a joint baseline and must intervene on the same variables.
+Overlapping intervention sets in `SimultaneousCounterfactual` are refused.
 
 ## Keep and replay the noise
 
@@ -117,11 +131,11 @@ With `a`'s noise held at zero every unit shares one `a`, so `b` varies only thro
 ## Evaluate the graph
 
 ```python
-evaluation = gcm.evaluate(execution=antecedent.Execution(seed=1))
+evaluation = ask(mo.FittedModelEvaluation(), seed=1).evaluation
 print(evaluation.falsified, evaluation.in_sample_loglik)
 ```
 
-`evaluate` tests the graph's local Markov implications against the data at level `alpha`
+`FittedModelEvaluation` tests the graph's local Markov implications against the data at level `alpha`
 (default 0.05). It compares the in-sample likelihood with a permutation baseline
 (`permutation_loglik`). A graph that omits a strong edge is reported as `falsified`. A passing
 evaluation does not establish the graph. See [check a graph against data](graph-falsification.md).

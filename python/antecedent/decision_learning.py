@@ -275,8 +275,10 @@ BeliefSource = Forecast | AnalysisAsOf | Realized | Stated
 
 @dataclass(frozen=True, slots=True, eq=False)
 class Record:
-    """One recorded choice (or stated comparison): the options, the one chosen, where the
-    expectations came from, and the evidence-ledger rows it rests on (each row counts once)."""
+    """One recorded choice (or stated comparison) to learn trade-off ranges from.
+
+    Holds the options, the one chosen, where the expectations came from, and the evidence-ledger
+    rows it rests on (each row counts once)."""
 
     id: str
     decider: str
@@ -457,8 +459,10 @@ class LearnedSet:
 
 @dataclass(frozen=True, slots=True)
 class Conflict:
-    """Records that cannot all hold under the declared model: a smallest (or irreducible) set of
-    them, and the smallest tolerance at which every one becomes compatible.
+    """Records that cannot all hold under the declared model.
+
+    Carries a smallest (or irreducible) set of them, and the smallest tolerance at which every
+    one becomes compatible.
 
     Under a value with shape parameters the conflict is proven by subdivision; ``kind`` is
     ``not_minimised`` when it could not be proven that fewer of these records are compatible, and
@@ -473,10 +477,11 @@ class Conflict:
 
 @dataclass(frozen=True, slots=True)
 class Undetermined:
-    """Records whose compatibility with the declared model is proven neither way: no box of
-    shape values was proven compatible and not every box was proven incompatible before the
-    subdivision stopped. ``region`` holds the undecided boxes; a larger box budget or a smaller
-    minimum width may settle it."""
+    """Records whose compatibility with the declared model is proven neither way.
+
+    No box of shape values was proven compatible and not every box was proven incompatible
+    before the subdivision stopped. ``region`` holds the undecided boxes; a larger box budget or
+    a smaller minimum width may settle it."""
 
     decider: str | None
     n_records: int

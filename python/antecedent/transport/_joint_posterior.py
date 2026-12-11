@@ -36,6 +36,10 @@ from ._impl import TransportIdentification
 
 @dataclass(frozen=True, slots=True)
 class JointTransportIdentity:
+    """Identify the data a joint transport input was built from: a snapshot digest and datum ids.
+
+    Both must be nonempty, and the datum ids unique.
+    """
     snapshot_digest: str
     datum_ids: tuple[str, ...]
 
@@ -106,12 +110,22 @@ class GaussianTransportPrior:
 
 @dataclass(frozen=True, slots=True)
 class JointTransportPriors:
+    """The two Gaussian prior blocks of a joint transport model.
+
+    ``invariant`` covers coefficients shared across populations and ``varying`` those that
+    may differ; each is a :class:`GaussianTransportPrior`.
+    """
     invariant: GaussianTransportPrior
     varying: GaussianTransportPrior
 
 
 @dataclass(frozen=True, slots=True)
 class JointTransportSource:
+    """One source population's data for a joint transport model.
+
+    Holds the source ``id``, its ``population``, the data ``identity`` and ``data``, and the
+    outcome ``noise_variance``.
+    """
     id: str
     population: str
     identity: JointTransportIdentity
@@ -121,6 +135,10 @@ class JointTransportSource:
 
 @dataclass(frozen=True, slots=True)
 class JointTransportTarget:
+    """The target population's data for a joint transport model.
+
+    Holds the ``population`` name, the data ``identity`` and ``data``.
+    """
     population: str
     identity: JointTransportIdentity
     data: Mapping[str, Any]

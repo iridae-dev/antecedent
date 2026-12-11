@@ -42,8 +42,10 @@ class CompiledQuantity:
 
 @dataclass(frozen=True, slots=True)
 class TradeOffRange:
-    """One trade-off as the contract and the compiled plan state it: its units, its declared
-    range (``lower == upper`` for a fixed value) and the assumption the range stands on."""
+    """One trade-off as the contract and the compiled plan state it.
+
+    Holds its units, its declared range (``lower == upper`` for a fixed value) and the
+    assumption the range stands on."""
 
     id: str
     units: str
@@ -54,8 +56,10 @@ class TradeOffRange:
 
 @dataclass(frozen=True, slots=True)
 class JointLawInput:
-    """One column of a study's law that the joint law of several studies reads: the study's
-    position, the canonical identity of the quantity and the chain stage it becomes."""
+    """One column of a study's law that the joint law of several studies reads.
+
+    Holds the study's position, the canonical identity of the quantity and the chain stage it
+    becomes."""
 
     study: int
     quantity: str
@@ -80,10 +84,11 @@ class JointLawPlan:
 
 @dataclass(frozen=True, slots=True)
 class DesignLawPlan:
-    """The resampling law a compiled design draws when the decision needs one law of its
-    outcomes: ``static_regime_refits`` or ``independent_unit_bootstrap``, the unit resampled
-    (``subject``, ``cluster``, ``pair`` or ``sequence``), the number of refits, their seed and
-    the declared sampling premise (required for an independent-unit bootstrap)."""
+    """The resampling law a compiled design draws when a decision needs one law of its outcomes.
+
+    It is ``static_regime_refits`` or ``independent_unit_bootstrap``, with the unit resampled
+    (``subject``, ``cluster``, ``pair`` or ``sequence``), the number of refits, their seed and the
+    declared sampling premise (required for an independent-unit bootstrap)."""
 
     kind: str
     unit: str

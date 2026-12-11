@@ -14,8 +14,9 @@ Run: ``python examples/python/graph_falsification.py``."""
 
 from __future__ import annotations
 
+import antecedent as ant
 import numpy as np
-from antecedent.gcm import evaluate_graph
+from antecedent.graph_falsification import falsify_study_graph
 
 TRUE_PAIRS = [("x0", "x1"), ("x2", "x3"), ("x4", "x5"), ("x6", "x7")]
 CROSSED_PAIRS = [("x0", "x2"), ("x1", "x3"), ("x4", "x6"), ("x5", "x7")]
@@ -31,6 +32,14 @@ def linear_pairs(rows: int, seed: int) -> dict[str, np.ndarray]:
     return data
 
 
+
+def falsify(data, edges, **settings):
+    """Prepare the table on the declared graph, then falsify the study's own graph."""
+    first, last = edges[0][0], edges[-1][1]
+    study = ant.prepare(data, graph=edges, query=ant.AverageEffect(treatment=first, outcome=last))
+    return falsify_study_graph(study, **settings)
+
+
 data = linear_pairs(1500, 5)
 options = {"alpha": 0.01, "n_permutations": 300, "permutation_seed": 11}
 
@@ -38,7 +47,7 @@ options = {"alpha": 0.01, "n_permutations": 300, "permutation_seed": 11}
 # The p-value is the share of relabellings that do as well, so a small one means the graph is
 # informative and not rejected. That is not "correct": Markov-equivalent graphs cannot be told
 # apart.
-right = evaluate_graph(data, TRUE_PAIRS, **options)
+right = falsify(data, TRUE_PAIRS, **options)
 assert right.outcome == "not_rejected"
 assert right.p_value is not None and right.p_value < 0.05
 assert right.n_implications == len(right.evidence) == 48
@@ -48,14 +57,14 @@ assert any("shuffled-outcome" in text for text in right.limitations)
 
 # Joining independent variables leaves each truly dependent pair unconnected, so the graph
 # asserts independencies the data contradict and does no better than its relabellings.
-wrong = evaluate_graph(data, CROSSED_PAIRS, **options)
+wrong = falsify(data, CROSSED_PAIRS, **options)
 assert wrong.outcome == "rejected"
 assert wrong.p_value is not None and wrong.p_value > 0.5
 assert wrong.n_violations is not None and wrong.n_violations >= 6
 assert any(test.violated and test.p_value < 0.01 for test in wrong.evidence)
 
 # The verdict depends on random relabellings; a fixed seed reproduces it exactly.
-again = evaluate_graph(data, TRUE_PAIRS, **options)
+again = falsify(data, TRUE_PAIRS, **options)
 assert again.permutation_violations == right.permutation_violations
 assert again.p_value == right.p_value
 
@@ -63,7 +72,7 @@ assert again.p_value == right.p_value
 independent = np.random.default_rng(2)
 noise = {name: independent.normal(size=200) for name in "abcd"}
 complete = [("a", "b"), ("a", "c"), ("a", "d"), ("b", "c"), ("b", "d"), ("c", "d")]
-nothing = evaluate_graph(noise, complete)
+nothing = falsify(noise, complete)
 assert nothing.outcome == "uninformative"
 assert nothing.uninformative_reason == "no_testable_implication"
 
@@ -83,14 +92,14 @@ nonlinear_options = {
     "ci_replicates": 99,
     "permutation_seed": 4,
 }
-linear_test = evaluate_graph(curved, claims_independence, **nonlinear_options)
-nonlinear_test = evaluate_graph(curved, claims_independence, ci_test="gpdc", **nonlinear_options)
+linear_test = falsify(curved, claims_independence, **nonlinear_options)
+nonlinear_test = falsify(curved, claims_independence, ci_test="gpdc", **nonlinear_options)
 assert linear_test.n_violations is not None and linear_test.n_violations <= 2
 assert nonlinear_test.n_violations is not None and nonlinear_test.n_violations >= 4
 assert nonlinear_test.outcome == "rejected"
 
 # A budget that cannot cover the implications is reported as incomplete, not guessed at.
-capped = evaluate_graph(linear_pairs(400, 5), TRUE_PAIRS, alpha=0.01, max_ci_tests=5)
+capped = falsify(linear_pairs(400, 5), TRUE_PAIRS, alpha=0.01, max_ci_tests=5)
 assert capped.outcome == "incomplete" and capped.p_value is None
 assert capped.stop == "search.operations" and capped.search_receipt is not None
 print(f"matched graph p={right.p_value:.4f}; crossed graph p={wrong.p_value:.3f}")

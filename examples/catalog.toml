@@ -26,7 +26,7 @@ topic = "Tutorials"
 level = "advanced"
 dependencies = []
 runtime = "up to 1 min"
-claim = "Model-conditional contrast of a whole program over its baseline, checked against the declared mechanism (terminal-week effect 4); uncertainty comes from draws every world shares. Per-period randomization does not by itself identify a held-out whole-program effect. Read result.inspect().calibration for interval calibration status."
+claim = "Model-conditional contrast of a whole program over its baseline, checked against the declared mechanism (terminal-week effect 4); uncertainty comes from draws every world shares. Per-period randomization does not by itself identify a held-out whole-program effect. Read result.measurement for what the measurement records say about the interval."
 
 [[example]]
 id = "beyond_marketing_mix"
@@ -202,7 +202,7 @@ topic = "Start here"
 level = "beginner"
 dependencies = []
 runtime = "up to 1 min"
-claim = "A rebound branch moves the simulated effect of 2 by exactly the added 1 while the original result stays fixed, and a saved result loads intact; replay lists the refutation reports as not replayable. Read result.inspect().calibration for the interval's calibration status."
+claim = "A rebound branch moves the simulated effect of 2 by exactly the added 1 while the original result stays fixed, and a saved result loads intact; replay lists the refutation reports as not replayable. Read result.measurement for what the measurement records say about the interval."
 
 [[example]]
 id = "refusal_recipes"
@@ -428,7 +428,7 @@ topic = "Experiments and study designs"
 level = "beginner"
 dependencies = []
 runtime = "up to 1 min"
-claim = "ITT effect within 0.5 of the simulated 2.0 under a declared Bernoulli(0.5) design; rebinding reuses the frozen design with outcome-only data. The interval's support and calibration status are printed, not asserted."
+claim = "ITT effect within 0.5 of the simulated 2.0 under a declared Bernoulli(0.5) design; rebinding reuses the frozen design with outcome-only data. The interval's support and measurement are printed, not asserted."
 
 [[example]]
 id = "factorial_cell_means"
@@ -626,7 +626,7 @@ topic = "Structural models and feedback"
 level = "advanced"
 dependencies = []
 runtime = "up to 1 min"
-claim = "Held-out joint-intervention prediction and a unit-level counterfactual within 0.035 of an independent reference generator, under a specified structure and covariance; a fresh process loads the artifact and reproduces the report. Read result.inspect().calibration for the calibration status of any interval."
+claim = "Held-out joint-intervention prediction and a unit-level counterfactual within 0.035 of an independent reference generator, under a specified structure and covariance; a fresh process loads the artifact and reproduces the report. Read result.measurement for what the measurement records say about the interval."
 
 [[example]]
 id = "recovered_feedback_law"

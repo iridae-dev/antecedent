@@ -169,11 +169,11 @@ Runnable example: [`examples/python/panel_designs.py`](https://github.com/iridae
 ## Boundaries
 
 - Covariate adjustment at the unit level for synthetic control is not available. Use the covariate-adjusted DiD or a rollout estimator.
-- Intervals on every call above are pointwise. Read each result's calibration status before relying on coverage.
+- Intervals on every call above are pointwise. Read each result's `measurement` before relying on coverage.
 - If treatment turns on and off, the call refuses and names the next option. It also refuses when units influence each other. It also refuses when the panel is unbalanced where the estimator requires balance. See [Refusals](../../concepts/refusals.md) for how a refusal reaches your code and [refusal codes](../../reference/refusal-codes.md) for each code and its remedy.
 
 ## Related
 
 - [Regression discontinuity and kink](discontinuity-and-kink.md) for threshold rules.
 - [Sequential regimes](sequential-regimes.md) and [temporal designs](../temporal-designs.md) when treatment varies over time within units.
-- [Uncertainty](../../concepts/uncertainty.md) for how to read an interval's calibration status.
+- [Uncertainty](../../concepts/uncertainty.md) for how to read a result's measurement.

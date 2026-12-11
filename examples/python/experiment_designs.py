@@ -16,7 +16,7 @@ designs are simulated from declared mechanisms with known truths, each analyzed 
 
 Assertions compare each headline number with the simulation's parameter within a stated
 tolerance (several standard errors) or with a closed form computed here. The printed
-calibration and support fields say what each result does and does not carry; a tolerance in
+measurement and support fields say what each result does and does not carry; a tolerance in
 standard errors is a check on this seeded simulation, not a coverage claim. The exact test
 covers the sharp null of no effect for any unit and says nothing about effect size, and no result
 here speaks to a design other than the one declared.
@@ -83,7 +83,7 @@ result = require_success(ant.analyze({"y": y.ravel()}, query=query, refute="none
 fit = result.randomized_effect
 print(f"switchback effect={fit.effect:.3f} se={fit.standard_error:.3f} 95%={fit.interval_95}")
 print("uncertainty:", fit.uncertainty, "| support:", fit.support_status)
-print("calibration:", result.inspect().calibration.status)
+print("Measurement:", result.measurement)
 assert abs(fit.effect - 2.0) < 4.0 * fit.standard_error, fit.effect
 assert fit.interval_95 is not None and fit.interval_95[0] < 2.0 < fit.interval_95[1]
 
@@ -126,7 +126,7 @@ bayes_result = require_success(
 )
 post = bayes_result.posterior
 print(f"first-order carryover posterior mean={post.effect_mean:.3f} sd={post.effect_sd:.3f}")
-print("calibration:", bayes_result.inspect().calibration)
+print("Measurement:", bayes_result.measurement)
 assert abs(post.effect_mean - 2.0) < 4.0 * post.effect_sd + 0.1, post.effect_mean
 
 try:

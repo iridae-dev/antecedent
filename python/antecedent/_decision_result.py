@@ -32,10 +32,11 @@ Standing = Literal[
 
 @dataclass(frozen=True, slots=True)
 class CompiledReceipt:
-    """What a decision compiled with its analysis ran: the bound and contract identities, the
-    causal contracts it was bound to, the identity of every compiled plan and of the result each
-    executed (``None`` where a plan reports none), and the measure and options the decision
-    read."""
+    """The record of what a decision compiled with its analysis ran.
+
+    Holds the bound and contract identities, the causal contracts it was bound to, the identity
+    of every compiled plan and of the result each executed (``None`` where a plan reports none),
+    and the measure and options the decision read."""
 
     bound_identity: str
     contract_identity: str

@@ -864,9 +864,11 @@ class RowAccountingView(ResultModel):
 
 
 class ImputationWaldView(ResultModel):
-    """The pooled Wald test (Li, Raghunathan and Rubin's ``D1``) that every coordinate equals
-    ``null``, referred to an ``F`` law with ``df_numerator`` and ``df_denominator`` degrees of
-    freedom (an infinite denominator is the chi-square reference over ``df_numerator``)."""
+    """The pooled Wald test that every coordinate equals ``null``.
+
+    It is Li, Raghunathan and Rubin's ``D1``, referred to an ``F`` law with ``df_numerator`` and
+    ``df_denominator`` degrees of freedom (an infinite denominator is the chi-square reference
+    over ``df_numerator``)."""
 
     null: tuple[float, ...]
     statistic: float
@@ -875,9 +877,9 @@ class ImputationWaldView(ResultModel):
 
 
 class ImputationExtraView(ResultModel):
-    """A quantity of the answer with no published variance, pooled by its mean over the
-    completed tables; ``between`` is its between-imputation variance, a lower bound on its
-    pooled variance."""
+    """A quantity with no published variance, pooled by its mean over the completed tables.
+
+    ``between`` is its between-imputation variance, a lower bound on its pooled variance."""
 
     label: str
     points: tuple[float, ...]

@@ -1,0 +1,3 @@
+These modules are the extension points. When part of an analysis is computed by code the engine does not own, such as a law, a posterior or a nested callback, you declare what the function computes, who stands behind it and how it can be replayed. The engine checks the declaration, calls the function, and records the result with a standing that says it came from outside.
+
+`extensibility` holds the typing protocols for slow-path Python callbacks, `provider_callbacks` the declarations and sessions, `interface_contract` the checks that two components fit together, and `host` the contract for software built on Antecedent. Read the [callback security review](../callback-security.md) before you run code you did not write.

@@ -10,7 +10,7 @@ This page covers the declared-graph transport question of [Carry an effect to an
 | Theorem-scoped impossibility | `ident.certificate["identification_status"] == "proven_non_transportable"` | Complementary sources in [the meta-grid example](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/transport_meta_grid.py) |
 | Missing evidence | `ident.inspect().support`, `answer.kind == "unavailable"` | Full versus partial catalog in the same meta-grid example |
 | Local support or positivity | `result.support` | A supported assignment on the same grid |
-| Uncalibrated or unavailable interval | `result.inspect().calibration`, `result.inspect().uncertainty` | Exact law (no interval) beside the [statistical bootstrap](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/rust/transport_statistical.rs) |
+| Unmeasured or unavailable interval | `result.measurement`, `result.inspect().uncertainty` | Exact law (no interval) beside the [statistical bootstrap](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/rust/transport_statistical.rs) |
 | Budget exhaustion | a raised `transport.identification_budget`, or a stage whose `identification_status` is `budget_cancel` | The same query under default `SidLimits` |
 
 ## One identification-status vocabulary
@@ -61,7 +61,7 @@ The surface `support.status` is the weakest point label, with `missing_evidence`
 
 ## Uncalibrated or unavailable interval
 
-Exact supplied laws report no sampling interval. An empirical table publishes a pointwise percentile bootstrap. That bootstrap is nominal unless a coverage record is bound to that construction. Read `result.inspect().calibration`. Read `result.inspect().uncertainty`.
+Exact supplied laws report no sampling interval. An empirical table publishes a pointwise percentile bootstrap. That bootstrap is nominal unless a coverage record is bound to that construction. Read `result.measurement`. Read `result.inspect().uncertainty`.
 
 ## Budget exhaustion
 

@@ -9,7 +9,7 @@ The data are 400 deterministic steps: defects equal 0.9 times the pressure one s
 0.1 times the pressure two steps earlier, with no noise. The script asserts that the surface
 carries pointwise and simultaneous bands, that the exported result loads, and that estimating the
 study again reproduces it; it prints the values rather than asserting them, and reports each
-band's calibration status as computed. The slowly varying pressure series is strongly
+band's measurement as computed. The slowly varying pressure series is strongly
 autocorrelated, which the declared graph omits, so the printed surface does not separate the two
 lag coefficients; the Rust example uses a series whose lags are uncorrelated and checks the
 surface against 0.9 and 0.1.
@@ -61,7 +61,7 @@ result = require_success(
 assert result.response is not None
 curve_result = result
 study = result.study
-print("Calibration:", result.inspect().calibration.status)
+print("Measurement:", result.measurement)
 artifact = result.export()
 loaded = load(artifact, expected=artifact.expectation)
 assert loaded.acceptance.recognized

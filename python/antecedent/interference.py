@@ -271,8 +271,9 @@ class WeightedNeighborExposure:
 
 @dataclass(frozen=True, slots=True)
 class ExposureLevel:
-    """An exposure value: the unit's ``own`` treatment and its ``neighbors`` exposure (default
-    ``0.0``), on the scale of the query's exposure mapping.
+    """An exposure value: the unit's ``own`` treatment and its ``neighbors`` exposure.
+
+    ``neighbors`` defaults to ``0.0``; both are on the scale of the query's exposure mapping.
     """
 
     own: float
@@ -1181,8 +1182,10 @@ def consume_dependent_policy_evaluation(
     structure_identity: str | None = None,
     execution: Execution | None = None,
 ) -> DependentPolicyEvaluation:
-    """Replay a retained receipt: the exposure mapping, cluster and neighbourhood
-    declaration, response model, every fit, resample and the decision.
+    """Replay a retained dependent-policy receipt into a fresh evaluation.
+
+    The replay covers the exposure mapping, cluster and neighbourhood declaration, response
+    model, every fit, resample and the decision.
 
     ``structure_identity``, when given, is the identity the caller retained for the
     declaration; a receipt whose declaration differs is refused.

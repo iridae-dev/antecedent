@@ -71,4 +71,4 @@ The runnable recipe, [`examples/python/dowhy_handoff.py`](https://github.com/iri
 
 ## Choose a library for the question
 
-[Compare Antecedent with other libraries](../../comparison.md) describes where each library's strengths and scope lie, including estimators Antecedent does not ship and calls where Antecedent's native result carries a stated calibration or support status. Read each result's `inspect().calibration` and support status rather than inferring them from the library that computed the number.
+[Compare Antecedent with other libraries](../../comparison.md) describes where each library's strengths and scope lie, including estimators Antecedent does not ship and calls where Antecedent's native result carries a stated measurement or support status. Read each result's `measurement` and support status rather than inferring them from the library that computed the number.

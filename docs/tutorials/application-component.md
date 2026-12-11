@@ -95,7 +95,7 @@ def execute(study):
         "claim": claim,
         "value": float(outcome.answer.value),
         "support_status": report.support.payload["matrix_status"],
-        "calibration": report.calibration.status,
+        "measurement": str(outcome.measurement),
     }
     return response, outcome
 ```
@@ -109,7 +109,7 @@ For a successful outcome the host reads four things.
 | `claim["status"]` | `supported`, `partial` or `unsupported`, decided by one rule shared with Rust. `supported` means the claim is identified under the declared structure and evaluated, so the host may use it as stated. It does not check the declared structure. |
 | `claim["kind"]` | The kind of answer: a `point`, or `bounds` or `incomplete` when the structure identifies less. A `partial` claim must travel with its limit. |
 | `support_status` | The support status of the route that ran. |
-| `calibration` | Whether an interval carries a calibration record. Read the status field; do not infer it from whether an interval is present. |
+| `measurement` | What the measurement records of the result's unit say about each product, as the one-line summary of `outcome.measurement`. Read it; do not infer it from whether an interval is present. |
 
 With 160 simulated users, the estimate should be close to two extra sessions per week. Sampling variation explains why the script checks it with a tolerance. This request returns a `supported` point estimate. It requests no interval.
 

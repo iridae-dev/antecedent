@@ -95,16 +95,15 @@ average = require_success(analyze(data, graph=graph, query=average_query))
 # the prepared branch; `antecedent.rebind(study, data=new_data)` returns a new branch on the
 # new data without changing the original. Earlier results stay unchanged.
 #
-# The report explains the answer and its limitations. Check calibration too:
-# `not_measured` means no coverage record measured this construction, so the interval is
-# reported without a calibration claim. A passing diagnostic does not fill that gap.
+# The report explains the answer and its limitations. Read `measurement` too: it lists each
+# published product with the record that measured it, or the reason nothing did. A passing
+# diagnostic does not stand in for a measurement record.
 
 # %%
 study = curve.study
 report = curve.inspect().to_dict()
 print("Answer:", curve.answer)
-calibration = curve.inspect().calibration
-print("Calibration:", calibration.status, calibration.reason)
+print("Measurement:", curve.measurement)
 print(report)
 
 # %% [markdown]

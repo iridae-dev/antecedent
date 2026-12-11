@@ -202,7 +202,7 @@ Keep `expected_identity` separately from the artifact. A fresh consumer replays 
 | Learned joint Gaussian transport | `transport.advanced.learned_joint_transport` | `target_effect` |
 | Binary nested-Markov Bayesian inference | `transport.advanced.binary_nested_markov` | `mean0`, `mean1`, `contrast` |
 | Binary nested-Markov Fisher inference | `transport.advanced.binary_nested_markov_fisher_interval` | `mean0`, `mean1`, `contrast` |
-| Direct temporal inference | `transport.advanced.temporal_dependent_interval` | `response` |
+| Direct temporal inference | `transport.TemporalUnitPanel.compiled_dependent_interval` | `response` |
 | Checked temporal recalculation | `recalc_temporal.TemporalSession.dependent_interval` | `response` or `effect` |
 | Sampled observation recovery | `transport.advanced.sampled_observation_recovery` | `recovered_effect` |
 

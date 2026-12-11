@@ -63,6 +63,7 @@ GENERATED: dict[str, Check] = {
     "supported-bounds": ["scripts/generate_supported_bounds.py", "--check"],
     "verification-tests": ["scripts/verification_tests.py", "--check"],
     "engineering-filter": ["scripts/evidence_audit.py", "rust-engineering-filter", "--check"],
+    "python-api-pages": ["scripts/generate_python_api_pages.py", "--check"],
     "verification-coverage": ["scripts/producer_closure.py", "verification-coverage"],
 }
 

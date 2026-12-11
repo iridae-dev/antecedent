@@ -87,6 +87,11 @@ class Event:
 
 @dataclass(frozen=True, slots=True)
 class PanelRow:
+    """One opportunity's assembled record: assignment, delivery, outcomes and covariates.
+
+    ``censored`` and ``window_complete`` decide what :meth:`outcome_status` reports for an
+    outcome that did not arrive.
+    """
     opportunity: Opportunity
     assignment: int | str | None
     probability_one: float | None

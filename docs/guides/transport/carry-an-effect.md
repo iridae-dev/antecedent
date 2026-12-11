@@ -116,7 +116,7 @@ A transported value is a claim about the target conditional on the diagram you d
 
 - **Identification.** Check `ident.certificate["identification_status"]`. Also check `ident.inspect().identification`. On a `transport.advanced.identify` result, read `ident.identification_status`. `identified` means a checked formula exists from the supplied evidence. It says nothing about whether the selection diagram is right.
 - **Support.** `result.support` locates the coordinates where evidence is missing or the target has mass the source never saw. Unsupported coordinates are kept and labelled, not dropped.
-- **Uncertainty.** Exact supplied laws carry no sampling interval. An empirical table publishes a pointwise percentile bootstrap. That bootstrap is nominal unless a coverage record is bound to that exact construction. Read `result.inspect().calibration`. Read `result.inspect().uncertainty`. Do not infer coverage from the name of the parent estimator.
+- **Uncertainty.** Exact supplied laws carry no sampling interval. An empirical table publishes a pointwise percentile bootstrap. That bootstrap is nominal unless a coverage record is bound to that exact construction. Read `result.measurement`. Read `result.inspect().uncertainty`. Do not infer coverage from the name of the parent estimator.
 - **Point only.** Many transport procedures return a point with the premises that produced it. A range from an assumption analysis is a different object from a confidence interval. A structural envelope over scenarios is a different object from a confidence interval. Each result labels which one it is.
 
 Structural transport is separate from prior transfer. `antecedent.transport` asks whether source experiments and target observations identify a response in the target. `antecedent.priors` moves statistical evidence after the causal quantity is already defined.
@@ -137,26 +137,28 @@ The two last codes are described under [other registered refusal codes](../../re
 
 ## Unsupported utilities
 
-Two low-level functions sit outside the study lifecycle. Use them to inspect numbers, not to make a claim.
+One low-level function sits outside the study lifecycle. Use it to inspect numbers, not to make a claim.
 
-Call `transport.advanced.estimate_trial_effect`. You get the trial IPW point. From supplied outcome regressions (`mu0`, `mu1`), you also get the augmented IPW point. Both come back with the overlap report in a `TrialTransportEstimate`. There is no study, no export and no calibration slot. There is no support. The point agrees with `analyze` for the construction both support. `transport.advanced.estimate_augmented_response_grid` evaluates caller-supplied regressions and local response weights on a dose grid under a checked identification:
+The trial IPW point, and the augmented IPW point from supplied outcome regressions (`mu0`, `mu1`), come from `ant.analyze(data, graph=admg, query=transport.TransportQuery(..., trial=..., selection_probability=..., treatment_probability=..., outcome_regressions=("mu0", "mu1")))`, with the overlap report on `result.transport_overlap`. `transport.advanced.compile_augmented_response_grid` compiles caller-supplied regressions and local response weights on a dose grid, named as columns of the data, under a checked identification; its `execute()` returns the grid:
 
 ```python
 from antecedent.transport import advanced as transport
 
-reading = transport.estimate_augmented_response_grid(
-    identification,
-    outcome=outcome, trial=trial_membership,
-    selection_probability=selection_probability, grid=dose_grid,
-    observed_regression=observed_regression,
-    target_regression=target_regression, response_weight=response_weight,
+compiled = transport.compile_augmented_response_grid(
+    data,
+    graph=admg,
+    query=query,   # a TransportQuery over the dose grid
+    observed_regression="m",
+    grid_regressions=["m0", "m1"],   # one column per grid value
+    response_weights=["w0", "w1"],   # one column per grid value
 )
+reading = compiled.execute()
 reading.mean
 reading.source_effective_sample_size
 reading.selection_overlap
 ```
 
-`identification` is the result of `transport.identify(graph=..., query=...)` for the `TransportQuery`. `target_regression` and `response_weight` have shape `(grid_size, row_count)`. Antecedent checks the numerical inputs. It checks that the certificate authorizes this equation. The result is point-only. It adds no fitted estimator, no interval and no double-robustness claim.
+The compiled program names every column it reads. Antecedent checks the numerical inputs. It checks that the certificate authorizes this equation. The result is point-only. It adds no fitted estimator, no interval and no double-robustness claim.
 
 ## Boundaries
 

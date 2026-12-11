@@ -250,7 +250,7 @@ def fitted_intrinsic_influence(
     max_sources: int = 64,
     execution: Execution | None = None,
 ) -> IntrinsicInfluence:
-    """:func:`intrinsic_influence` on an already fitted model, without refitting it.
+    """Run :func:`intrinsic_influence` on an already fitted model, without refitting it.
 
     ``fitted`` is the handle ``fit_gcm`` returned: its structure, mechanisms and rows are the
     ones the attribution uses, so the result equals ``intrinsic_influence`` on the data and edges

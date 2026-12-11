@@ -15,7 +15,7 @@ Run: ``python examples/python/repair_obligations.py``."""
 
 from __future__ import annotations
 
-from antecedent import Dag, repair
+from antecedent import Dag, artifacts, repair
 
 NAMES = ["t", "y", "z1", "z2", "w1", "w2", "w3"]
 EDGES = [("z1", "t"), ("z1", "y"), ("z2", "t"), ("z2", "y"), ("t", "y")]
@@ -70,5 +70,8 @@ assert result.inference_claim == "none"
 partial = repair.repair(contract, studies[:2])
 assert partial.outcome == "none_certified" and partial.best is None
 
-replayed = repair.consume(result.export())
+exported = result.export()
+replayed = repair.consume(
+    exported, retained_identity=artifacts.artifact_identity(exported)
+)
 assert replayed.outcome == "repaired" and replayed.best == result.best

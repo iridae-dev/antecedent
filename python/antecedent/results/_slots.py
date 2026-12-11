@@ -276,6 +276,10 @@ def _json_records(contract: Mapping[str, Any], key: str) -> tuple[dict[str, Any]
 
 @dataclass(frozen=True, slots=True)
 class SlotView:
+    """One reasoning slot of a result: whether it is available, why not, and its summary.
+
+    ``payload`` holds the slot's structured content.
+    """
     available: bool
     reason: str | None
     summary: str
@@ -284,6 +288,12 @@ class SlotView:
 
 @dataclass(frozen=True, slots=True)
 class ReasoningSlots:
+    """The four reasoning slots of a result, with the identities of the compiled program.
+
+    ``identification``, ``support``, ``uncertainty`` and ``assumptions`` are :class:`SlotView`
+    values read from the result's native contract; the remaining fields are program, claim
+    and binding identities (``None`` when the contract does not carry them).
+    """
     identification: SlotView
     support: SlotView
     uncertainty: SlotView

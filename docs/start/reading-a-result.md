@@ -2,7 +2,7 @@
 
 A result is a claim: an answer together with what it was asked, what it assumed, what evidence supported it and where it stops. This page shows where each part lives on the `Outcome` that `ant.estimate` and `ant.analyze` return. The examples continue [your first analysis](first-analysis.md), whose data are simulated with a known effect of 2.
 
-Read in this order: the kind of answer, identification, uncertainty, calibration status, support status, diagnostics, the methods behind the route, then the limits. The condition under which each is true is a property of that part, not of the whole result.
+Read in this order: the kind of answer, identification, uncertainty, measurement, support status, diagnostics, the methods behind the route, then the limits. The condition under which each is true is a property of that part, not of the whole result.
 
 | Part | Where to read it |
 |---|---|
@@ -10,10 +10,9 @@ Read in this order: the kind of answer, identification, uncertainty, calibration
 | Identification | `result.inspect().identification.summary` |
 | Assumptions | `result.assumptions` |
 | Uncertainty | `result.uncertainty.summary`, `result.value.interval_bindings` |
-| Calibration status | `result.inspect().calibration.status` |
 | Support | `result.support` |
 | Diagnostics | `result.diagnostics` |
-| Measurement | `result.measurement` |
+| Measurement | `result.measurement` (`.unit`, `.products`, `.is_measured`, `.is_complete`, `.reason`) |
 | Methods | `result.citations()` |
 | Refusal | `result.accepted`, `result.refusal.code` |
 
@@ -65,22 +64,44 @@ for binding in result.value.interval_bindings:
 
 `method` names the construction (`analytic_se`, `bootstrap_se`, `circular_block_se`, `posterior_quantile`, `identified_set`, `anderson_rubin` and others, or `none`), and `dependence` names the dependence rule (`iid`, `cluster`, `serial_hac` and so on). `level` is `None` when no interval was formed. See [uncertainty](../concepts/uncertainty.md).
 
-## Calibration status
-
-`result.inspect().calibration.status` annotates the reported interval with whether a measured coverage record supports it. The interval is reported whatever the status says.
-
-| Status | Meaning |
-|---|---|
-| `calibrated` | A matching coverage record still attests the current code and includes this execution's scope |
-| `outside_measured_scope` | A record matches the construction, but this execution is outside its measured range, replicates, draws or unidentified mass, or the record no longer attests the current code |
-| `measured_below_nominal` | The governing record is a boundary record: it measured coverage below nominal at this sample size (`observed_coverage` carries it) |
-| `not_measured` | No coverage record measured this construction, level or identification, or no interval was reported; read the reason code |
-
-An implemented interval, an identified effect or a passing diagnostic does not establish calibration. Calibration is recorded per method and scope, so when the status is not `calibrated`, read the reason code in `calibration.reason`. [Assurance](../concepts/assurance.md) describes what a coverage record holds.
-
 ## Measurement
 
-`result.measurement` says what the assurance records of the unit the result ran under hold for each product the unit publishes: the kind of measurement (interval coverage, one-sided coverage, a success rate such as recovery or decision correctness, or exact agreement with hand-computed values), the target, the measured value with its Monte Carlo error, the sample-size grid and replicates, the record id, and whether the record measured the current code. When no product carries a current measurement, `measurement.reason` says why: `not_measured_yet`, `publishes_no_product` (a decision, derivation or receipt with nothing computed to score), `owed_after_code_change` or `no_evidence_unit`. The measurement annotates the result and refuses nothing. It replaces the per-family `calibration` accessors, which stay until 4.0 with a deprecation warning.
+`result.measurement` annotates the reported intervals and other products with what the assurance records of the unit the result ran under hold. The annotation refuses nothing: the interval is reported whatever the measurement says, and a result that does not refuse is verified.
+
+```python
+print("Measurement:", result.measurement)
+for product in result.measurement.products:
+    print(product.product, product.record_id, product.currency, product.kind, product.target, product.measured, product.replicates)
+```
+
+The measurement carries:
+
+- `unit`: the evidence unit the result ran under, as `"<kind>:<record id>"`, or `None` for a result decided under none.
+- `products`: one `MeasuredProduct` per assay of each published product. Each has the `product` name, the `record_id`, the `currency` of the record, and, once a record exists, the `kind`, the `target` it is held to, the `measured` value, the `replicates`, and the `measured_rows` range of sample sizes.
+- `is_measured`: at least one product carries a current measurement. `is_complete`: every product does. `product(name)` returns the assays of one product.
+- `reason`: why no product carries a current measurement, and `None` otherwise.
+
+| `kind` | What `measured` is held against `target` |
+|---|---|
+| `interval_coverage` | Achieved coverage of an interval against its nominal level |
+| `one_sided_coverage` | Achieved rate of a one-sided criterion against its target rate |
+| `success_rate` | A success rate, such as recovery of a planted graph or decision correctness, against its target |
+| `exact_agreement` | Agreement with hand-computed values, with a target of 1 |
+
+| `currency` | Meaning |
+|---|---|
+| `current` | The record measured the current code |
+| `owed_after_change` | The record exists, but the code changed since it was measured |
+| `not_measured` | No record exists yet |
+
+| `reason` | Meaning |
+|---|---|
+| `not_measured_yet` | No product has a record yet |
+| `publishes_no_product` | A decision, derivation or receipt with no computed value to score |
+| `owed_after_code_change` | Records exist but none measured the current code |
+| `no_evidence_unit` | The result was decided under no evidence unit |
+
+An implemented interval, an identified effect or a passing diagnostic does not establish that a product was measured. Measurement is recorded per unit and product. [Assurance](../concepts/assurance.md) describes what a record holds.
 
 ## Support status
 
@@ -89,7 +110,7 @@ An implemented interval, an identified effect or a passing diagnostic does not e
 - **Empirical support of this answer.** `result.support` records the empirical support for the answer, for example overlap or sample size for the target population.
 - **Support of the route.** A route is supported when a named combination of question, structure, evidence, inference and estimator has provenance and an independent scientific check that currently passes. A route that is not supported refuses in release builds with `not_supported` and names the missing evidence; a development build runs it and reports `would_refuse` beside the result (`result.value.would_refuse` on an effect analysis, always empty in a release build). Look a combination up in [support lookup](../support-lookup.md).
 
-The calibration status of an interval (`calibrated`, `outside_measured_scope`, `measured_below_nominal` or `not_measured`) is an annotation, not a condition for running. Successful execution does not upgrade the scientific claim.
+The measurement of a product is an annotation, not a condition for running. Successful execution does not upgrade the scientific claim.
 
 ## Diagnostics
 
@@ -97,11 +118,11 @@ The calibration status of an interval (`calibrated`, `outside_measured_scope`, `
 
 ## Methods and citations
 
-`result.citations()` lists the published sources behind the route the result executed, the identification strategy and the estimator the plan resolved, once each, with the caveats (documented deviations from the published method, what the method review did not cover) of the records that cite them and each record's id and digest. `antecedent.citations.provenance_of(result)` gives the records themselves. A refusal executed no route, so it cites nothing. Provenance is descriptive: it changes no number, support status or calibration annotation. `result.provenance` is a different thing, the execution's own provenance graph. To cite the methods of a whole study, see [citing a study](../guides/citing-a-study.md).
+`result.citations()` lists the published sources behind the route the result executed, the identification strategy and the estimator the plan resolved, once each, with the caveats (documented deviations from the published method, what the method review did not cover) of the records that cite them and each record's id and digest. `antecedent.citations.provenance_of(result)` gives the records themselves. A refusal executed no route, so it cites nothing. Provenance is descriptive: it changes no number, support status or measurement annotation. `result.provenance` is a different thing, the execution's own provenance graph. To cite the methods of a whole study, see [citing a study](../guides/citing-a-study.md).
 
 ## Limits
 
-A result also records what it does not establish. Read the assumptions that remain active, the intervals that are not calibrated, and any `partial` or `bounds` answer. An exported result preserves its contract. On load, `acceptance` reports whether the artifact is intact and, when replay was requested, what was recomputed and whether it agrees; it does not say whether the causal assumptions are true. See [results are claims](../concepts/results-are-claims.md).
+A result also records what it does not establish. Read the assumptions that remain active, the products whose measurement is not current, and any `partial` or `bounds` answer. An exported result preserves its contract. On load, `acceptance` reports whether the artifact is intact and, when replay was requested, what was recomputed and whether it agrees; it does not say whether the causal assumptions are true. See [results are claims](../concepts/results-are-claims.md).
 
 ## Refusals and raised errors
 

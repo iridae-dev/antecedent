@@ -27,7 +27,7 @@ study = ci.ChoiceStudy(
 session = ci.ChoiceInferenceSession.prepare(study)   # raises ChoiceInferenceRefusal on a bad contract
 posterior = require_success(session.analyze(ci.Posterior(look=0)))
 posterior.mean, posterior.probability_best           # per option, in the declared order
-posterior.calibration                                # "not_measured"
+posterior.measurement                                # what the unit's records say about each product
 ```
 
 `prepare` raises `ChoiceInferenceRefusal` with one `choice_inference.*` detail per missing element or inconsistency. `analyze`, like `operating_characteristics`, `rank_studies` and `rank_hierarchical_studies`, returns an `Outcome`; `require_success` raises its refusal instead.
@@ -38,18 +38,18 @@ posterior.calibration                                # "not_measured"
 | --- | --- | --- | --- |
 | Declare | `ChoiceStudy` / `ChoiceDesignDeclaration` | ordered options, what a choice means, the population, every respondent's rows, retained sources, looks and stopping rule; nothing is defaulted and a missing element is its own typed refusal | that a stated preference identifies a behavioural or causal outcome |
 | Qualify prior | retained sources | each source becomes a Dirichlet prior at a power-prior discount, only when its ordered options, meaning and population match the target; cross-population transfer is refused | that a distribution transports across populations; the discount is a declaration, not an estimated transfer |
-| Infer | `Posterior`, `Stopping`, `Hierarchical`, `HierarchicalStopping` | the pooled Dirichlet posterior of one choice per respondent, the hierarchical Dirichlet-multinomial posterior of repeated choices (two or three options), or the contract's stopping decision on either; each authorized by the procedure matrix | a calibrated interval; every result is point-only with `calibration: not_measured` |
+| Infer | `Posterior`, `Stopping`, `Hierarchical`, `HierarchicalStopping` | the pooled Dirichlet posterior of one choice per respondent, the hierarchical Dirichlet-multinomial posterior of repeated choices (two or three options), or the contract's stopping decision on either; each authorized by the procedure matrix | a calibrated interval; every result is point-only, with no interval measurement attached |
 | Operating characteristics | `operating_characteristics` | the exact law of the declared sequential procedure (selection, stop at each look, horizon, expected enrolment) under a fixed truth or a Dirichlet prior predictive | a bound over other truths, an error rate for any other truth, a coverage statement |
 | Rank | `rank_studies` (Python `rank_hierarchical_studies` for a hierarchical posterior) | expected value of sample information over the pooled posterior at a look (exact enumeration or Monte Carlo), or over a hierarchical posterior for one new respondent making one or two choices; net of cost | that the application should field the study |
 | Export / consume | `export`, `consume_choice_inference_result_artifact` | `choice_inference_result_v1`, bound to its contract; the consumer replays the contract through the evidence ledger and recomputes every value | a stored number that was not recomputed |
 
 ## Dependence and conflict
 
-The same observation row is never counted twice, between a source and the respondents or between sources: the evidence ledger judges overlap and a contract that repeats a row is refused (`choice_inference.source_overlaps_respondents`, `choice_inference.sources_overlap`). Pooled sources require one choice per distinct respondent, identified by a bare respondent ID or `ID#0`; these spellings are normalized for overlap checks. Pooled counts of respondents who chose repeatedly, and pooled sources under a hierarchical outcome, are refused rather than treated as independent. Heterogeneity is screened per source with a prior-predictive log evidence ratio against a vague prior versus the remaining sources and current look; above `ln 10` the source is flagged, and the posterior reports the flag, while stopping decisions and study rankings refuse until it is resolved (`choice_inference.source_conflict`). For fractional power-prior counts this is a generalized score rather than a calibrated Bayes factor. The threshold is a screen with not_measured calibration.
+The same observation row is never counted twice, between a source and the respondents or between sources: the evidence ledger judges overlap and a contract that repeats a row is refused (`choice_inference.source_overlaps_respondents`, `choice_inference.sources_overlap`). Pooled sources require one choice per distinct respondent, identified by a bare respondent ID or `ID#0`; these spellings are normalized for overlap checks. Pooled counts of respondents who chose repeatedly, and pooled sources under a hierarchical outcome, are refused rather than treated as independent. Heterogeneity is screened per source with a prior-predictive log evidence ratio against a vague prior versus the remaining sources and current look; above `ln 10` the source is flagged, and the posterior reports the flag, while stopping decisions and study rankings refuse until it is resolved (`choice_inference.source_conflict`). For fractional power-prior counts this is a generalized score rather than a calibrated Bayes factor. The threshold is a screen with no measurement behind it.
 
 ## Intervals
 
-`interval()` refuses (`quantity_semantics_mismatch`): an interval belongs to one named result. `measured_interval(request)` builds the interval of one result and reports it with its calibration status. The measured choice cells (the routes below) resolve against the current coverage records; a study outside them still reports its interval, annotated `not_measured`, and inside them the status is `calibrated` only under a current record. Only a stopping decision has no interval (`route_not_supported`). The measured cells are Dirichlet share intervals of the pooled posterior (final-only, and looks under an efficacy or decision-theoretic rule) and the hierarchical population-share interval (final-only and looks under a decision-theoretic rule).
+`interval()` refuses (`quantity_semantics_mismatch`): an interval belongs to one named result. `compiled_interval(request)` builds the interval of one result through the compiled route and reports it with its measurement. The measured choice cells (the routes below) are held by coverage records; a study outside them still reports its interval, and its measurement says that no record covers that cell. Only a stopping decision has no interval (`route_not_supported`). The measured cells are Dirichlet share intervals of the pooled posterior (final-only, and looks under an efficacy or decision-theoretic rule) and the hierarchical population-share interval (final-only and looks under a decision-theoretic rule).
 
 ## Verification
 
@@ -62,7 +62,7 @@ Provenance records: `adaptive_inference.dirichlet_choice`, `adaptive_inference.h
 
 ## Calibration
 
-Every reported interval carries its calibration status; `measured_interval` reports it with the interval. The coverage designs behind these routes are:
+Every reported interval carries its `measurement`; `compiled_interval` reports it with the interval. The coverage designs behind these routes are:
 
 - `crates/antecedent/tests/choice_inference_measurement.rs` holds `#[ignore]`d prior-predictive expectation checks (probability-best calibration, correctness of the selected option at the stopping threshold, EVSI against realized gain, the procedure law against simulation, and the conflict screen's false-flag rate against its Markov bound of one in ten).
 - `crates/antecedent-estimate/tests/choice_interval_measurement.rs` holds four record-emitting coverage designs (pooled share interval, hierarchical population-share interval, with and without looks).

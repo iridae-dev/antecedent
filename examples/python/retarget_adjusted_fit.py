@@ -18,7 +18,7 @@ so nothing was re-collected or refit; and weights that depend on the treatment a
 
 What the result does not claim: the retargeted interval is conditional on the target weights
 being fixed. It does not account for estimating the weights, does not propagate bootstrap
-uncertainty and is not doubly robust. Its calibration status is printed as reported.
+uncertainty and is not doubly robust. Its measurement is printed as reported.
 
 Run: ``python examples/python/retarget_adjusted_fit.py``.
 """
@@ -130,10 +130,10 @@ assert before.data_snapshot_id == after.data_snapshot_id
 assert before.target_weights_id is None and after.target_weights_id is not None
 
 # %% [markdown]
-# ## The interval and its calibration status
+# ## The interval and its measurement
 #
 # The standard error is the original coefficient covariance pushed through the weighted averaging,
-# with the target weights held fixed. The calibration status is reported as the library records
+# with the target weights held fixed. `measurement` is reported as the library records
 # it; a changed target has no measured coverage of its own.
 
 # %%
@@ -142,8 +142,7 @@ se = getattr(estimate, "se_analytic", None)
 if se is not None:
     print(f"standard error (target weights fixed): {se:.4f}")
     assert se > 0.0
-calibration = retargeted.inspect().calibration
-print("calibration:", calibration.status, calibration.reason)
+print("Measurement:", retargeted.measurement)
 
 # %% [markdown]
 # ## Weights that depend on the treatment refuse

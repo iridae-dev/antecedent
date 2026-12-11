@@ -39,7 +39,7 @@ import antecedent as ant
 import numpy as np
 from antecedent import discovery as disc
 from antecedent import drift, repair
-from antecedent.gcm import evaluate_graph
+from antecedent.graph_falsification import falsify_study_graph
 from antecedent.outcomes import require_success
 
 ROWS = 4000
@@ -94,6 +94,11 @@ def marks(result, a: str, b: str) -> tuple[str, str] | None:
     return None
 
 
+def falsify(data, edges):
+    """Prepare the table on this graph, then test the study's own graph against the table."""
+    return falsify_study_graph(ant.prepare(data, graph=edges, **ESTIMATE), **FALSIFY)
+
+
 def implication(result, node: str, other: str):
     """The old graph's implied independence of `node` and `other`, as tested on one table."""
     return next(t for t in result.evidence if (t.node, t.other) == (node, other))
@@ -131,7 +136,7 @@ GRAPH = [
 study = ant.prepare(january, graph=accepted, **ESTIMATE)
 first = require_success(ant.estimate(study))
 print(f"January effect {first.answer.value:.3f} (simulated truth {TRUE_EFFECT})")
-print("calibration:", first.inspect().calibration.status)
+print("Measurement:", first.measurement)
 assert abs(first.answer.value - TRUE_EFFECT) < 0.1
 record.append(("January", "estimate under the reviewed graph", f"{first.answer.value:.2f}"))
 
@@ -176,15 +181,15 @@ record.append(("April", "staleness diagnostic", stale.recommendation))
 # %% [markdown]
 # ## How wrong is the graph as a whole?
 #
-# The staleness finding is about single statements. `evaluate_graph` asks a different
+# The staleness finding is about single statements. Falsifying the graph asks a different
 # question of the whole graph: does it explain the table better than random relabellings of
 # its own nodes? In April it still does. "Not rejected" only says the graph is better than
 # chance, which a partly wrong graph easily is. Its list of implications shows the same
 # failure the staleness diagnostic found.
 
 # %%
-control = evaluate_graph(customers(3), GRAPH, **FALSIFY)
-checked = evaluate_graph(april, GRAPH, **FALSIFY)
+control = falsify(customers(3), GRAPH)
+checked = falsify(april, GRAPH)
 for label, result in (("second January sample", control), ("April", checked)):
     failed = [(t.node, t.other) for t in result.evidence if t.violated]
     print(
@@ -260,7 +265,7 @@ readings = {
 }
 answers = {}
 for label, edges in readings.items():
-    fit = evaluate_graph(april, edges, **FALSIFY)
+    fit = falsify(april, edges)
     effect = require_success(ant.analyze(april, graph=edges, **ESTIMATE)).answer.value
     answers[label] = effect
     print(f"{label}: {fit.outcome}, {fit.n_violations} violated, effect {effect:.3f}")
@@ -395,7 +400,7 @@ small_study = ant.prepare(small_january, graph=SMALL, **ESTIMATE)
 small_before = require_success(ant.estimate(small_study)).answer.value
 small_after = require_success(ant.estimate(ant.rebind(small_study, data=small_april))).answer.value
 small_stale = require_success(drift.staleness(small_study, small_april, policy=policy))
-small_check = evaluate_graph(small_april, SMALL, **FALSIFY)
+small_check = falsify(small_april, SMALL)
 print(f"three columns: January {small_before:.3f}, April {small_after:.3f}")
 print("staleness:", small_stale.recommendation, "| graph check:", small_check.outcome)
 untested = dict(small_stale.not_evaluated)

@@ -501,7 +501,7 @@ retained. A Frequentist multi-atom aggregate publishes a joint-IF SE only for
 a scalar (one-coordinate `InterventionResponse`) when atom influences align on
 the shared rows; a multi-atom curve, or unaligned influences, withholds
 uncertainty with `estimate.response.graph_posterior.no_uncertainty_method`. The
-interval reports its calibration status in `result.inspect().calibration`.
+interval reports its measurement status in `result.measurement`.
 Failed estimation mass is unevaluable, not unidentified, and makes the result
 `GraphDependent`. Temporal graph-posterior analysis covers pulse, single- or
 multi-step sustained effects, single-horizon Frequentist or Bayesian temporal
@@ -971,8 +971,7 @@ and `ChangeAttribution` run on every static and temporal graph class (see
   `antecedent.transport.advanced`): single-source selection
   diagrams, the `identify` stage, and `advanced.TransportQuery`, whose trial-to-target
   IPW reports separate selection and treatment overlap diagnostics
-  (`result.transport_overlap`). `transport.advanced.estimate_trial_effect` is an
-  unsupported IPW/AIPW utility that returns bare numbers. Distinct from Bayesian prior/evidence transfer in
+  (`result.transport_overlap`). Distinct from Bayesian prior/evidence transfer in
   `antecedent.priors`.
 * **Randomized interference** (`antecedent.interference`): assignment design,
   exposure mapping, and exposure-contrast estimands with Horvitz–Thompson and
@@ -1129,8 +1128,7 @@ and `ChangeAttribution` run on every static and temporal graph class (see
   influence-function variance;
   `RandomizedEffect(..., estimated_cuped=EstimatedCUPED(...))` provides
   one-covariate CUPED precision adjustment through `analyze`, with a standard
-  error and the pooled slope on `adjustment_coefficient`. The direct
-  `experiment.estimate_cuped_effect` is the deprecated form of that route. `RandomizedEffect(...,
+  error and the pooled slope on `adjustment_coefficient`. `RandomizedEffect(...,
   ancova_covariates=("baseline_a", "baseline_b", "baseline_c"))` carries ANCOVA
   with three or more pre-assignment covariates through the retained Rust Study
   and Python `prepare` / `analyze`
@@ -1251,16 +1249,15 @@ discovered-structure transport `antecedent.transport.discovered`. The
 ## Treatment policy evaluation
 
 `antecedent.policy.BinaryPolicy` represents fixed binary recommendations or a
-deterministic top-k ranking. `evaluate_policy` uses known randomized assignment
+deterministic top-k ranking. `PolicyValue` uses known randomized assignment
 propensities to estimate value and value relative to a reference, while applying
 declared treatment costs, availability, capacity, and budget limits. The caller
 must supply evaluation rows held out from policy selection; the API cannot
-verify that separation. This direct utility publishes point estimates only;
-the retained `PolicyValue` interval route is described below. Learned-policy
-guarantees and unrestricted regret are not claimed. `uplift_by_score` also
+verify that separation. Point estimates are published with this form; the interval route is described below. Learned-policy
+guarantees and unrestricted regret are not claimed. `PolicyValue(..., uplift_scores=..., uplift_bin_count=...)` also
 reports held-out HT contrasts and standard errors over caller-supplied ranked
 score bins; it does not fit or verify cross-fitted CATE scores. These are
-point utilities and do not add supported support-matrix cells. The same module
+point results and do not add supported support-matrix cells. The same module
 provides fixed multi-action recommendations with randomized
 Horvitz–Thompson evaluation, per-action capacity, availability, cost, and
 budget checks. It requires known positive action probabilities and does not
@@ -1283,8 +1280,7 @@ at least 300 and nuisance predictions trained on disjoint subjects. Each
 policy needs at least 10 realized assignment matches for policy and reference.
 Cross-fitted nuisance predictions, potentially binding global capacity or
 budget selection, smaller samples, and degenerate score variance remain
-point-only. Direct `evaluate_policy` and `evaluate_policy_doubly_robust`
-remain point utilities. Exact generated graphless matrix rows support paired
+point-only. The point-only forms of `PolicyValue` stay point-only. Exact generated graphless matrix rows support paired
 policy-value and incremental-value intervals only for known 0.5 Bernoulli
 binary assignment (IPW or disjoint held-out AIPW), the published interval
 pair, sufficient realized assignment support, and uncoupled recommendations.
@@ -1340,8 +1336,7 @@ disjoint from evaluation IDs, each bin contains at least 300 independent
 randomized evaluation subjects and 50 observed treated and control subjects,
 and its row-score variance is positive. The two 2,000-draw known-truth bin
 coverage rates were 0.9425 and 0.9515. Each bin interval is separate; there
-is no simultaneous top-k band or learned-ranking guarantee. Direct
-`uplift_by_score` remains point-only because its API does not retain ranking
+is no simultaneous top-k band or learned-ranking guarantee. Uplift bins without declared ranking training IDs remain point-only because the query does not retain ranking
 training ownership. Exact generated graphless rows support all requested
 uplift-bin intervals together with the paired policy-value intervals for a
 fixed precomputed binary policy with disjoint declared ranking training IDs.
@@ -1573,10 +1568,9 @@ subjects, 50 observed matching histories, 50 effective matching histories,
 and a positive score standard error. Below those floors it gives a specific
 interval refusal. A 2,000-replicate randomized two-period calibration with
 independent censoring checks coverage at the reported level. This route
-is outside the support-matrix axes; the direct
-`evaluate_regime_value` utility returns a point value.
+is outside the support-matrix axes; the `method="ipw"` regime returns a point value.
 
-`antecedent.regimes.evaluate_regime_value` evaluates a prespecified static or
+`LongitudinalRegime(..., method="ipw")` evaluates a prespecified static or
 history-adaptive binary regime from subject-level treatment histories. It uses
 caller-supplied sequential probabilities for treatment and remaining observed
 through each period, applying a trajectory-level inverse-probability score in
@@ -1586,16 +1580,16 @@ point value, matched observed fraction, effective sample size, and maximum
 weight, but no standard error or interval. The caller must justify consistency,
 sequential exchangeability, and treatment/censoring positivity; probability
 floors only refuse near-zero supplied support and do not diagnose a causal
-design. This utility has no support-matrix support, does not fit nuisance
-models or cross-fit. `evaluate_sequential_gformula` adds a plug-in value path
+design. This path has no support-matrix support, does not fit nuisance
+models or cross-fit. `method="g_formula"` adds a plug-in value path
 from caller-supplied period-specific conditional reward predictions. It checks
 probability positivity and preserves one fold ID per subject in result
 provenance, but does not fit models or verify that predictions are out of fold.
-`evaluate_sequential_doubly_robust` adds backward-recursive augmentation from
+`method="sequential_dr"` adds backward-recursive augmentation from
 caller-supplied Q predictions, treatment/censoring probabilities, and aligned
 subject/prediction fold IDs. It checks dropout monotonicity and ownership
 alignment but cannot verify actual out-of-fold fitting. These three paths remain
-unsupported point utilities without standard errors or intervals.
+unsupported point values without standard errors or intervals.
 `LongitudinalRegime.marginal_structural_model(...)`, run through
 `prepare` or `analyze` (reporting `result.longitudinal_regime`), estimates
 an additive terminal-outcome MSM with one treatment coefficient per period.
@@ -1628,14 +1622,17 @@ is not verified. Each row is one subject, so repeated periods cannot be split
 across analysis units.
 
 ```python
-summary = ant.regimes.evaluate_regime_value(
-    outcomes=terminal_outcome,
+query = ant.regimes.LongitudinalRegime(
+    outcome="terminal_outcome",
     treatment_history=treatment_by_subject_and_period,
-    regime=[False, True, True],
+    actions=[False, True, True],
     treatment_probabilities=conditional_probability_of_treatment,
+    subject_ids=subject_ids,
     outcome_observed=terminal_outcome_observed,
-    censoring_survival=conditional_probability_of_remaining_observed,
+    censoring_probabilities=conditional_probability_of_remaining_observed,
+    method="ipw",
 )
+summary = ant.analyze({"terminal_outcome": terminal_outcome}, query=query).value.longitudinal_regime
 ```
 
 ```python

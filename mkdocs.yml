@@ -183,7 +183,26 @@ nav:
   - Support lookup: support-lookup.md
   - Support matrix: support-matrix.md
   - Design-family support matrix: graphless-support-matrix.md
-  - Python API: python-api.md
+  - Python API:
+    - python-api.md
+    - Declare data: api/declare-data.md
+    - Declare structure: api/declare-structure.md
+    - Declare a query: api/declare-queries.md
+    - Choose inference, estimators and execution: api/configure.md
+    - Prepare and analyze: api/prepare-and-analyze.md
+    - Read results and refusals: api/results.md
+    - Citations, measurement and evidence: api/evidence.md
+    - Decide: api/decide.md
+    - Sensitivity and robustness: api/sensitivity.md
+    - Plan the next study and adapt policies: api/plan-studies.md
+    - Persist, load and migrate: api/persist.md
+    - Recalculate and refresh: api/recalculate.md
+    - Experiments and quasi-experimental designs: api/experiments.md
+    - Transport to a target population: api/transport.md
+    - Structural models, feedback and counterfactuals: api/structural-models.md
+    - Compose and propagate: api/composition.md
+    - Measurement and observation models: api/measurement-models.md
+    - Callbacks, interfaces and extension points: api/callbacks.md
   - Python workflow options: python-options.md
   - Rust and Python names: api_naming.md
   - Refusal codes: reference/refusal-codes.md

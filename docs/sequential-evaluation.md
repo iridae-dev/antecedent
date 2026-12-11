@@ -278,7 +278,7 @@ Withdrawal blocks the checked current path. Historical lookups remain available.
   time-homogeneous within its horizon by construction; carrying them to
   another period is an invariance claim across periods that is not declared
   or checked here.
-- **Uncertainty.** The exact value is a point. The off-policy estimate carries a 95% Wald interval from the importance-weighted standard error (`mean(wG) +- z * sqrt(var(wG) / n)`), reported with its calibration status (`interval.calibration` in Python); it needs two trajectories. The rollout standard error is an uncalibrated diagnostic, and an interval of an exact or rollout value is refused (`uncertainty_representation_insufficient`).
+- **Uncertainty.** The exact value is a point. The off-policy estimate carries a 95% Wald interval from the importance-weighted standard error (`mean(wG) +- z * sqrt(var(wG) / n)`), reported with its calibration status (`measurement` on the interval in Python); it needs two trajectories. The rollout standard error is an uncalibrated diagnostic, and an interval of an exact or rollout value is refused (`uncertainty_representation_insufficient`).
 
 ## Facade
 

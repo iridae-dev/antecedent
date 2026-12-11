@@ -192,7 +192,8 @@ assert twice["numerical"] == read["numerical"]
 assert again.replay()["numerical"] == read["numerical"]
 assert other.replay()["numerical"]["baselines"] != read["numerical"]["baselines"]
 # The generic loader reads the same bytes through the same consumer.
-assert require_success(ant.load(artifact)).acceptance.replayed
+kept = ant.artifacts.artifact_identity(artifact)
+assert require_success(ant.load(artifact, retained_identity=kept)).acceptance.replayed
 
 # %% [markdown]
 # ## Read the calibration status
@@ -217,10 +218,12 @@ assert status in {"calibrated", "outside_measured_scope", "measured_below_nomina
 # %%
 edited = bytearray(bytes(artifact))
 edited[-3] ^= 0x01
-error = refused(lambda: transport.consume_joint_sensitivity_interval(bytes(edited)))
+error = refused(lambda: transport.consume_joint_sensitivity_interval(bytes(edited), retained_identity=kept)
+)
 print("edited bytes:", type(error).__name__, getattr(error, "reason_code", None))
 
-error = refused(lambda: transport.consume_joint_sensitivity_interval(bytes(artifact)[:-7]))
+error = refused(lambda: transport.consume_joint_sensitivity_interval(bytes(artifact)[:-7], retained_identity=kept)
+)
 print("truncated bytes:", type(error).__name__)
 
 error = refused(lambda: artifact.replay(max_replicates=REPLICATES - 1))

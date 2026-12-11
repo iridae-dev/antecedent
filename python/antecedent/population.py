@@ -430,26 +430,32 @@ def weighted_target_declaration(
 
 
 def target_all() -> AllRows:
+    """Return the target population of all observed rows (:class:`AllRows`)."""
     return AllRows()
 
 
 def target_treated() -> Treated:
+    """Return the target population of rows with observed treatment (:class:`Treated`)."""
     return Treated()
 
 
 def target_untreated() -> Untreated:
+    """Return the target population of rows without treatment (:class:`Untreated`)."""
     return Untreated()
 
 
 def target_named(name: str) -> Named:
+    """Return the target population of a named predicate in a :class:`PopulationRegistry`."""
     return Named(str(name))
 
 
 def target_rows(rows: Sequence[int]) -> Rows:
+    """Return the target population of an explicit set of row indices (:class:`Rows`)."""
     return Rows(tuple(_row_indices(rows)))
 
 
 def target_custom_distribution(distribution_id: int) -> CustomDistribution:
+    """Return the target population of a registered custom distribution, by ``distribution_id``."""
     return CustomDistribution(_id(distribution_id, "distribution_id"))
 
 
@@ -492,6 +498,10 @@ def coerce_target_population(spec: object) -> dict[str, object] | None:
 def registry_wire(
     registry: PopulationRegistry | None,
 ) -> tuple[dict[str, list[int]], dict[int, list[float] | DistributionBinding]]:
+    """Return a registry's named row sets and distributions in the form the native study reads.
+
+    ``None`` gives two empty mappings.
+    """
     if registry is None:
         return {}, {}
     return (

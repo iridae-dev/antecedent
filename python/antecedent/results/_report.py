@@ -22,6 +22,7 @@ from pydantic import (
 from pydantic.config import ExtraValues
 
 from .._columns import coerce_fields
+from .._deprecation import field_read_deprecated
 from .._freeze import freeze, is_retained_frozen, retain_frozen, thaw
 
 InspectionStage = Literal[
@@ -124,6 +125,11 @@ class InspectionReport(BaseModel):
     family: str | None = None
     details: Any = None
     operations: tuple[str, ...] = ()
+
+    def __getattribute__(self, name: str) -> Any:
+        if name == "calibration":
+            field_read_deprecated("inspect().calibration", "result.measurement")
+        return super().__getattribute__(name)
 
     @field_validator("contract", mode="wrap")
     @classmethod

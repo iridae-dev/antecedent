@@ -1,11 +1,11 @@
 """Evaluate a longitudinal treatment regime by inverse-probability g-formula.
 
-`antecedent.regimes.evaluate_regime_value` estimates the value of a prespecified
+`antecedent.analyze` with an inverse-probability `regimes.LongitudinalRegime` query estimates the value of a prespecified
 static or history-adaptive treatment rule under caller-declared sequential
 randomization probabilities. It reweights the observed trajectories that follow
 the regime and reports the value, effective sample size, matched fraction, and
-maximum weight. It is a point utility (`uncertainty == "not_estimated"`) and
-does not verify that the supplied probabilities are correct.
+maximum weight. The value is a point
+with no interval (`uncertainty == "point_only_no_interval"`), and the query does not verify that the supplied probabilities are correct.
 
 The fixture is simulated with a declared mechanism, so its answers are known.
 Two randomization times at p=0.5 give four equally likely treatment paths, one
@@ -19,8 +19,10 @@ Run: `python examples/python/regime_value.py`."""
 
 from __future__ import annotations
 
+import antecedent as ant
 import numpy as np
-from antecedent.regimes import evaluate_regime_value
+from antecedent.outcomes import require_success
+from antecedent.regimes import LongitudinalRegime
 
 
 def main() -> None:
@@ -30,12 +32,16 @@ def main() -> None:
     truth = {(False, False): 2.0, (True, False): 3.0, (True, True): 3.5}
 
     for regime, expected in truth.items():
-        result = evaluate_regime_value(
-            outcomes=outcomes,
+        query = LongitudinalRegime(
+            outcome="y",
             treatment_history=histories,
-            regime=list(regime),
-            treatment_probabilities=probabilities,
+            actions=list(regime),
+            treatment_probabilities=probabilities.tolist(),
+            subject_ids=[f"s{i}" for i in range(len(histories))],
+            method="ipw",
         )
+        outcome = ant.analyze({"y": outcomes}, query=query, refute="none")
+        result = require_success(outcome).longitudinal_regime
         print(
             f"regime {regime}: value={result.value} (truth {expected}), "
             f"effective sample size={result.effective_sample_size}, "
@@ -49,7 +55,8 @@ def main() -> None:
         assert abs(result.matched_observed_fraction - 0.25) < 1e-9
         assert abs(result.maximum_weight - 4.0) < 1e-9
         # The value is a point utility; the probabilities are the caller's declaration.
-        assert result.uncertainty == "not_estimated"
+        assert result.uncertainty == "point_only_no_interval"
+    print("Measurement:", outcome.measurement)
     print("Read this as a value under declared probabilities, with no interval.")
 
 

@@ -1071,8 +1071,10 @@ def sensitivity_vector_range(
     ] = "indirect",
     execution: Execution | None = None,
 ) -> SensitivityResult:
-    """One sensitivity analysis of several prepared studies' compiled results, read as the
-    coordinates of one vector target at the weakest coordinate.
+    """Return one sensitivity analysis of several prepared studies as a vector target.
+
+    The compiled results of ``sources`` are read as the coordinates of one vector target at the
+    weakest coordinate.
 
     Each source is a canonical prepared study or its retained outcome; each coordinate's summary
     is the one :func:`sensitivity_range` computes for that study, and the target is labelled by
@@ -1838,8 +1840,9 @@ def supplied_evalue_vector(
     model: str | None = None,
     execution: Execution | None = None,
 ) -> SensitivityResult:
-    """E-values of every coordinate of a vector of estimates computed outside the library, read
-    at the weakest coordinate, through a compiled program.
+    """Return E-values for every coordinate of a vector of externally computed estimates.
+
+    The vector is read at the weakest coordinate, through a compiled program.
 
     The arguments and the summary are those of :func:`evalue_vector`, with the same numbers, and
     ``program``, the identity of the compiled program.
@@ -1900,8 +1903,10 @@ def supplied_evalue_posterior(
 
 
 def amplify(gamma: float, lam: float) -> float | None:
-    """Outcome effect ``Delta`` an unobserved covariate with treatment effect ``lam`` needs to
-    produce hidden bias ``gamma`` (Rosenbaum and Silber 2009); ``None`` when ``lam <= gamma``."""
+    """Return the outcome effect an unobserved covariate needs to produce bias ``gamma``.
+
+    The covariate has treatment effect ``lam``; the result is the outcome effect ``Delta`` it needs
+    (Rosenbaum and Silber 2009), and ``None`` when ``lam <= gamma``."""
     return _sensitivity_amplify(float(gamma), float(lam))
 
 

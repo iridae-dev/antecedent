@@ -7,6 +7,8 @@ tests check that the Python surface reaches it and that the accessors it replace
 
 from __future__ import annotations
 
+import warnings
+
 import antecedent as ant
 import numpy as np
 import pytest
@@ -61,6 +63,19 @@ def test_the_replaced_accessors_warn_and_keep_their_values() -> None:
         records = result.method_provenance
     assert [record.id for record in records.records] == ["identify.backdoor", "estimate.aipw"]
     assert result.citations()
+
+
+def test_the_inspection_calibration_field_warns_but_serialization_does_not() -> None:
+    result = ant.analyze(confounded(), graph=GRAPH, query=QUERY, estimator=Aipw(bootstrap=0)).value
+    report = result.inspect()
+    with pytest.warns(AntecedentDeprecationWarning, match="result.measurement"):
+        slot = report.calibration
+    assert slot.status == report.to_dict()["calibration"]["status"]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", AntecedentDeprecationWarning)
+        report.to_dict()
+        repr(report)
+        report.model_dump()
 
 
 def test_a_loaded_result_reads_the_unit_its_producer_ran_under() -> None:

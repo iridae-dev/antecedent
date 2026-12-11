@@ -61,21 +61,9 @@ Runnable example: [`examples/python/survival_ipcw.py`](https://github.com/iridae
 
 If censoring depends on baseline covariates, supply the probability that each subject is still uncensored at each time (the censoring survival `G`). The estimator weights by its inverse. You must fit and check `G`. Antecedent does not estimate censoring models. Antecedent does not verify where the probabilities came from.
 
-```python
-weighted = antecedent.survival.estimate_survival_ipcw(
-    data,
-    query,
-    times=[0.0, 30.0, 60.0, 180.0],
-    censoring_survival=subject_survival_of_censoring,
-    minimum_probability=0.01,
-)
-weighted.rmst_difference
-weighted.censoring_survival_provenance
-```
-
 The grid must be strictly increasing from zero through `tau`. It must include every recorded event and censoring time. Each matrix entry is a subject's probability of remaining uncensored immediately before that time. The estimator uses inverse-`G` weighted event and risk counts at each event time. It integrates the right-continuous curve for RMST. It refuses probabilities outside (0, 1]. It refuses a probability below the declared floor. It refuses a row that is not monotone. It refuses weighted event counts above the risk set. The minimum `G` and event-time risk-set sizes are diagnostics. They are not inference.
 
-The same kernel runs through `prepare` / `analyze`. Put the probabilities in data columns, one per time point, and name the conditioning variables in the observation assumption:
+Put the probabilities in data columns, one per time point, and name the conditioning variables in the observation assumption:
 
 ```python
 query = antecedent.survival.SurvivalOutcome(
@@ -88,6 +76,8 @@ query = antecedent.survival.SurvivalOutcome(
     ),
 )
 result = antecedent.analyze(data, query=query)
+result.value.survival.rmst_difference
+result.value.survival.censoring_survival_provenance
 ```
 
 The artifact freezes the grid, the column identities, the floor, and the conditioning variables. A rebound study reads the columns from the new table in the same row order. With `Frequentist(bootstrap=399)` the pointwise intervals keep each subject's probabilities with that subject in every resample. The probabilities are held fixed and never refit. The result labels that `caller_supplied_fixed_not_fitted_or_verified`. The intervals leave out uncertainty from fitting `G`. Assumptions include correct supplied probabilities, censoring positivity, and independent censoring given the supplied history. They include random assignment, consistency, and no interference. This call has no simultaneous band.
@@ -179,7 +169,7 @@ row = result.posterior_row
 row.posterior_mean("survival_difference"), row.credible_interval("survival_difference")
 ```
 
-The answer is on `result.posterior_row`. The estimator is `bayesian.piecewise_survival`. The coordinates are `survival_difference` and `rmst_difference`. There is no `result.survival`. There is no scalar `ate`. The interval is a posterior statement under the declared partition and prior. `row.supported` is `False`. `row.calibration` carries its calibration status. With a nearly flat prior and a fine partition the posterior tracks the product-limit estimate. With twelve rows the prior matters a great deal. The interval is wide. See [Declare a likelihood and prior](randomized-experiments.md#declare-a-likelihood-and-prior-for-a-bayesian-answer) for the other declarations.
+The answer is on `result.posterior_row`. The estimator is `bayesian.piecewise_survival`. The coordinates are `survival_difference` and `rmst_difference`. There is no `result.survival`. There is no scalar `ate`. The interval is a posterior statement under the declared partition and prior. `row.supported` is `False`. `result.measurement` carries its measurement status. With a nearly flat prior and a fine partition the posterior tracks the product-limit estimate. With twelve rows the prior matters a great deal. The interval is wide. See [Declare a likelihood and prior](randomized-experiments.md#declare-a-likelihood-and-prior-for-a-bayesian-answer) for the other declarations.
 
 ## When treatment was observed, not randomized
 

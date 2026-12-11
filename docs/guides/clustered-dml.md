@@ -33,7 +33,7 @@ result = ant.analyze(
 result.answer.value                        # cross-fitted average effect
 result.value.estimate.se_analytic          # cluster-sandwich standard error of the scores
 result.value.estimate.score_table          # per-row scores with their fold ids
-result.inspect().calibration               # calibration status of the reported interval
+result.measurement                         # what the unit's records say about each product
 ```
 
 `cluster_ids` is the cluster label (a non-negative integer) of every complete-case row, aligned
@@ -162,9 +162,9 @@ receipt's `reference_df`.
   the route reports its own sandwich standard error rather than ignoring the request.
 - **Calibration.** `crates/antecedent/tests/cluster_dml_measurement.rs`
   (`cluster_dml_t_wald_interval`, registered in `assurance/measurement/measurement_groups.toml`)
-  scores the facade's published interval over a sample grid of cluster counts. A one-way 95%
-  cluster interval reports `calibrated` only inside the row range of its coverage record
-  (read `result.inspect().calibration`). This construction does not measure the dyadic
+  scores the facade's published interval over a sample grid of cluster counts. The coverage
+  record of a one-way 95% cluster interval is read on `result.measurement`, with the row range
+  it measured. This construction does not measure the dyadic
   `multiway` coordinate; a dyadic interval never inherits its one-way coverage record.
 
 **Known-truth check.** `crates/antecedent-estimate/tests/cluster_dml_known_truth.rs` draws

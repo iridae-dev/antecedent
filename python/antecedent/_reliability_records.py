@@ -101,6 +101,11 @@ class StreamAccounting(ReportRecord):
 
 @dataclass(frozen=True, slots=True)
 class MonteCarloErrorReport(ReportRecord):
+    """Monte Carlo error of a decision assessment: candidate, decision and difference estimates.
+
+    Carries the ``functional`` estimated, each candidate's estimate, the decision's estimate,
+    each candidate's difference against the decision, and the ``streams`` accounting.
+    """
     functional: str | Mapping[str, Any]
     candidates: tuple[CandidateEstimate, ...]
     decision: McEstimate
@@ -159,6 +164,11 @@ class TopKEstimate(ReportRecord):
 
 @dataclass(frozen=True, slots=True)
 class CandidateRankStatement(ReportRecord):
+    """Ranking statement for one candidate: expected utility and the probabilities it ranks well.
+
+    Each probability is a Monte Carlo estimate: best, in the top ``k`` for each requested ``k``,
+    and (when a baseline was given) better than the baseline.
+    """
     id: str
     expected_utility: McEstimate
     probability_best: McEstimate
@@ -168,6 +178,12 @@ class CandidateRankStatement(ReportRecord):
 
 @dataclass(frozen=True, slots=True)
 class DependenceStatement(ReportRecord):
+    """State how the draws behind a reliability report depend on one another.
+
+    Names the ``coupling`` across candidates and the dependence within a stream, counts
+    repeated evaluations, and records whether candidates were adaptively generated and whether
+    validation was independent of selection (``None`` when not stated).
+    """
     coupling: str | Mapping[str, Any]
     within_stream: str | Mapping[str, Any]
     repeated_evaluations: int
@@ -177,6 +193,12 @@ class DependenceStatement(ReportRecord):
 
 @dataclass(frozen=True, slots=True)
 class CalibrationCoordinate(ReportRecord):
+    """The setting a reliability report was produced at, the key calibration is read against.
+
+    Holds the candidate-set size, Monte Carlo budget, selection rule, functional, coupling,
+    paradigm and within-stream dependence, and whether importance weights or adaptive
+    candidate generation were used.
+    """
     candidate_set_size: int
     mc_budget: int
     selection_rule: str
@@ -196,9 +218,15 @@ class SpreadReport(ReportRecord):
 
 @dataclass(frozen=True, slots=True)
 class SourceUncertainty(ReportRecord):
+    """Uncertainty from the candidate sources: the spread of each candidate across sources."""
     spread: SpreadReport
 
 
 @dataclass(frozen=True, slots=True)
 class SelectionUncertainty(ReportRecord):
+    """Uncertainty from selecting the winning candidate: the selection assessment it carries.
+
+    The ``selected`` assessment holds the in-sample estimate, any winner's-curse bound and any
+    held-out assessment.
+    """
     selected: SelectionAssessment
