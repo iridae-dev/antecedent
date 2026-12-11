@@ -49,9 +49,8 @@ use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status
 
 use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_estimate::joint_bayesian_transport::{
-    DataIdentity, GaussianPrior, JOINT_TRANSPORT_MAX_DRAWS, JOINT_TRANSPORT_MAX_PARAMETERS,
-    JointPriors, JointTransportCalibration, JointTransportOptions, PriorProvenance, SourceData,
-    TargetData,
+    DataIdentity, GaussianPrior, JointPriors, JointTransportCalibration, JointTransportOptions,
+    PriorProvenance, SourceData, TargetData,
 };
 use antecedent_estimate::learned_joint_transport::{
     LearnedJointFit, LearnedJointModel, fit_learned_joint_transport,
@@ -444,12 +443,12 @@ struct DataView<'a> {
 
 impl LearnedJointArtifactWire {
     /// Fit the model through the Rust core and build the artifact from its inputs and
-    /// result, with the fit returned alongside. Nothing is exported that a default
-    /// consumer would refuse on size.
+    /// result, with the fit returned alongside. The export applies no size ceiling: the fit the
+    /// context admitted is written whole, and a reader's own context bounds what it reads.
     ///
     /// # Errors
-    /// An engine refusal (with its reason code and `learned_joint_transport.*` detail), a
-    /// result larger than the default consumer bounds, or an encoding failure.
+    /// An engine refusal (with its reason code and `learned_joint_transport.*` detail) or an
+    /// encoding failure.
     #[deprecated(
         since = "3.1.0",
         note = "use the compiled LearnedJointTransport route, which runs this kernel function with the same inputs"
@@ -493,7 +492,6 @@ impl LearnedJointArtifactWire {
             premises_digest: String::new(),
             data_digest: String::new(),
         };
-        wire.check_limits(&LearnedJointConsumeLimits::default())?;
         wire.premises_digest = wire.expected_premises_digest()?;
         wire.data_digest = wire.expected_data_digest()?;
         Ok((wire, fit))
@@ -515,7 +513,7 @@ impl LearnedJointArtifactWire {
                 .iter()
                 .map(|s| (s.id.as_str(), s.noise_variance.to_bits()))
                 .collect(),
-            bounds: (JOINT_TRANSPORT_MAX_DRAWS, JOINT_TRANSPORT_MAX_PARAMETERS),
+            bounds: crate::joint_bayesian_transport_artifact::RECORDED_BOUNDS,
         };
         crate::digest_hex(IdentityDomain::TransportCertificate, &view)
     }
@@ -585,8 +583,12 @@ impl LearnedJointArtifactWire {
     fn check_limits(
         &self,
         limits: &LearnedJointConsumeLimits,
+        ctx: &ExecutionContext,
     ) -> Result<(), LearnedJointArtifactError> {
         let exceeded = LearnedJointArtifactError::LimitsExceeded;
+        // Every stored count is a count of eight-byte values held in bytes the context admits,
+        // so none can exceed the values its byte ceiling can hold.
+        let values = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) / 8;
         let rows: usize = self.sources.iter().map(|s| s.outcome.len()).sum();
         let priors = [&self.model.invariant_prior, &self.model.varying_prior];
         let ids: usize = self
@@ -601,35 +603,41 @@ impl LearnedJointArtifactWire {
                 }
             }))
             .sum();
-        let prior_cells = JOINT_TRANSPORT_MAX_PARAMETERS * JOINT_TRANSPORT_MAX_PARAMETERS;
-        if limits.max_sources.is_some_and(|max| self.sources.len() > max) {
+        if self.sources.len() > values
+            || limits.max_sources.is_some_and(|max| self.sources.len() > max)
+        {
             return Err(exceeded("source count"));
         }
-        if limits.max_source_rows.is_some_and(|max| rows > max) {
+        if rows > values || limits.max_source_rows.is_some_and(|max| rows > max) {
             return Err(exceeded("source rows"));
         }
-        if limits.max_target_rows.is_some_and(|max| self.target.rows > max) {
+        if self.target.rows > values
+            || limits.max_target_rows.is_some_and(|max| self.target.rows > max)
+        {
             return Err(exceeded("target rows"));
         }
-        if limits.max_features.is_some_and(|max| self.model.features.len() > max) {
+        if self.model.features.len() > values
+            || limits.max_features.is_some_and(|max| self.model.features.len() > max)
+        {
             return Err(exceeded("feature count"));
         }
         if limits
             .max_draws
             .is_some_and(|max| self.options.draws > max || self.result.draws.n_draws > max)
-            || self.options.draws > JOINT_TRANSPORT_MAX_DRAWS
+            || self.options.draws > values
+            || self.result.draws.n_draws > values
         {
             return Err(exceeded("draw count"));
         }
-        if limits.max_draw_cells.is_some_and(|max| self.result.draws.values.len() > max) {
+        if self.result.draws.values.len() > values
+            || limits.max_draw_cells.is_some_and(|max| self.result.draws.values.len() > max)
+        {
             return Err(exceeded("draw values"));
         }
-        if limits.max_datum_ids.is_some_and(|max| ids > max) {
+        if ids > values || limits.max_datum_ids.is_some_and(|max| ids > max) {
             return Err(exceeded("datum ids"));
         }
-        if priors.iter().any(|p| {
-            p.mean.len() > JOINT_TRANSPORT_MAX_PARAMETERS || p.covariance.len() > prior_cells
-        }) {
+        if priors.iter().any(|p| p.mean.len() > values || p.covariance.len() > values) {
             return Err(exceeded("prior size"));
         }
         Ok(())
@@ -679,8 +687,15 @@ impl LearnedJointArtifactWire {
         limits: LearnedJointConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, LearnedJointFit), IoError> {
-        let wire = Self::decode(bytes)?;
-        wire.check_limits(&limits)?;
+        let wire = {
+            let _lease =
+                crate::joint_bayesian_transport_artifact::admit_wire_bytes(bytes, ctx, || {
+                    LearnedJointArtifactError::LimitsExceeded("artifact bytes").into()
+                })?;
+            let wire = Self::decode(bytes)?;
+            wire.check_limits(&limits, ctx)?;
+            wire
+        };
         crate::require_digest(
             &wire.premises_digest,
             wire.expected_premises_digest(),
@@ -906,9 +921,9 @@ impl LearnedJointArtifactWire {
                         .into(),
             });
         }
-        let envelope = crate::measured_inference::decode(bytes, expected)?;
+        let envelope = crate::measured_inference::decode_within(bytes, expected, ctx)?;
         let preliminary = Self::decode(&envelope.source)?;
-        preliminary.check_limits(&limits)?;
+        preliminary.check_limits(&limits, ctx)?;
         crate::measured_inference::transport::protocol(
             &crate::measured_inference::transport::Model {
                 graph: preliminary.model.graph,

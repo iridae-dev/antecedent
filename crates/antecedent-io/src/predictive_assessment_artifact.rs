@@ -45,11 +45,10 @@ use antecedent_io_core::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayT
 use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use antecedent_validate::predictive_assessment::{
     AssessmentIdentity, DependenceDeclaration, EnsembleCrpsForm, FitDeclaration, ForecastLaw,
-    Horizon, LawSource, MAX_CASES, MAX_JOINT_DIMENSION, MAX_LAW_ATOMS, MAX_PREDICTORS,
-    ObservationKey, Outcome, OverlapPolicy, OverlapStatus, PredictiveAssessmentError,
-    PredictiveAssessmentReport, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
-    ProviderIdentity, ProviderTrustLabel, RealizedObservations, ScoreKind, ValidationDesign,
-    admit_comparisons, assess_predictive_laws,
+    Horizon, LawSource, ObservationKey, Outcome, OverlapPolicy, OverlapStatus,
+    PredictiveAssessmentError, PredictiveAssessmentReport, PredictiveAssessmentSpec,
+    PredictiveTarget, PredictorLaws, ProviderIdentity, ProviderTrustLabel, RealizedObservations,
+    ScoreKind, ValidationDesign, admit_comparisons, assess_predictive_laws,
 };
 use serde::{Deserialize, Serialize};
 
@@ -71,7 +70,11 @@ pub const PREDICTIVE_ASSESSMENT_INTERVAL: &str = "not_reported";
     note = "the memory limit of the execution context sets the ceiling a reader applies; removed in 4.0"
 )]
 pub const MAX_PREDICTIVE_ASSESSMENT_ARTIFACT_BYTES: usize = 256 * 1024 * 1024;
-/// Most numbers (`f64` words) an artifact may carry.
+/// Former ceiling on the numbers (`f64` words) an artifact may carry.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the byte ceiling of the execution context bounds the numbers an artifact carries"
+)]
 pub const MAX_PREDICTIVE_ASSESSMENT_NUMBERS: usize = 32 * 1024 * 1024;
 /// The standing caveats every artifact carries.
 pub const PREDICTIVE_ASSESSMENT_CAVEATS: [&str; 3] = [
@@ -516,6 +519,9 @@ impl Writer {
 
 struct Reader<'a> {
     values: RealCursor<'a, Error>,
+    /// Words in the numbers section: no stored count can exceed what the section holds, and
+    /// the section is itself bounded by the byte ceiling of the reading context.
+    capacity: usize,
 }
 
 fn numbers_end_early() -> Error {
@@ -524,7 +530,7 @@ fn numbers_end_early() -> Error {
 
 impl<'a> Reader<'a> {
     fn new(values: &'a [f64]) -> Self {
-        Self { values: RealCursor::new(values, numbers_end_early) }
+        Self { values: RealCursor::new(values, numbers_end_early), capacity: values.len() }
     }
 
     fn take(&mut self) -> Result<f64, Error> {
@@ -554,16 +560,16 @@ impl<'a> Reader<'a> {
             0 => Ok(ForecastLaw::Gaussian { mean: self.take()?, sd: self.take()? }),
             1 => Ok(ForecastLaw::Bernoulli { probability: self.take()? }),
             2 => {
-                let k = self.count(MAX_LAW_ATOMS)?;
+                let k = self.count(self.capacity)?;
                 Ok(ForecastLaw::Categorical { probabilities: self.slice(k)? })
             }
             3 => {
-                let n = self.count(MAX_LAW_ATOMS)?;
+                let n = self.count(self.capacity)?;
                 let support = self.slice(n)?;
                 Ok(ForecastLaw::FiniteReal { support, probabilities: self.slice(n)? })
             }
             4 => {
-                let m = self.count(MAX_LAW_ATOMS)?;
+                let m = self.count(self.capacity)?;
                 Ok(ForecastLaw::EmpiricalSample { draws: self.slice(m)? })
             }
             5 => {
@@ -578,14 +584,14 @@ impl<'a> Reader<'a> {
                 })
             }
             6 => {
-                let dimension = self.count(MAX_JOINT_DIMENSION)?;
-                let n = self.count(MAX_LAW_ATOMS)?;
+                let dimension = self.count(self.capacity)?;
+                let n = self.count(self.capacity)?;
                 let atoms = self.slice(n.saturating_mul(dimension))?;
                 Ok(ForecastLaw::JointFinite { dimension, atoms, probabilities: self.slice(n)? })
             }
             _ => {
-                let dimension = self.count(MAX_JOINT_DIMENSION)?;
-                let m = self.count(MAX_LAW_ATOMS)?;
+                let dimension = self.count(self.capacity)?;
+                let m = self.count(self.capacity)?;
                 Ok(ForecastLaw::JointSample {
                     dimension,
                     draws: self.slice(m.saturating_mul(dimension))?,
@@ -602,7 +608,7 @@ impl<'a> Reader<'a> {
                 Ok(Outcome::Category(u32::try_from(category).map_err(|_| malformed("category"))?))
             }
             "vector" => {
-                let d = self.count(MAX_JOINT_DIMENSION)?;
+                let d = self.count(self.capacity)?;
                 Ok(Outcome::Vector(self.slice(d)?))
             }
             _ => Err(malformed("outcome family")),
@@ -834,9 +840,6 @@ fn encode_parts(
     }
     let result_labels: Vec<String> = flat.numbers.iter().map(|(label, _)| label.clone()).collect();
     writer.values.extend(flat.numbers.iter().map(|(_, value)| *value));
-    if writer.values.len() > MAX_PREDICTIVE_ASSESSMENT_NUMBERS {
-        return Err(Error::LimitsExceeded("numbers"));
-    }
     let meta = PredictiveAssessmentMeta {
         version: PREDICTIVE_ASSESSMENT_ARTIFACT_VERSION,
         feature: PREDICTIVE_ASSESSMENT_ARTIFACT_FEATURE.to_owned(),
@@ -962,22 +965,23 @@ pub struct PredictiveAssessmentConsumeLimits {
 }
 
 impl Default for PredictiveAssessmentConsumeLimits {
+    /// No fixed count caps on cases, predictors or numbers: the byte ceiling of the reading
+    /// context bounds what the artifact can hold.
     fn default() -> Self {
-        Self {
-            max_cases: MAX_CASES,
-            max_predictors: MAX_PREDICTORS,
-            max_numbers: MAX_PREDICTIVE_ASSESSMENT_NUMBERS,
-        }
+        Self { max_cases: usize::MAX, max_predictors: usize::MAX, max_numbers: usize::MAX }
     }
 }
 
 // Budget both the linear paired-difference, serial lag, and fit-overlap work under the
 // same comparison allowance, before cloning the stored comparison declarations.
-fn check_comparison_work(meta: &PredictiveAssessmentMeta, limit: usize) -> Result<(), Error> {
+// An allowance the context funds refuses as the context's resource limit; one the consumer
+// declared is that consumer's own limit.
+fn check_comparison_work(
+    meta: &PredictiveAssessmentMeta,
+    limit: usize,
+    context_funded: bool,
+) -> Result<(), Error> {
     let cases = usize::try_from(meta.cases).map_err(|_| Error::LimitsExceeded("cases"))?;
-    if meta.predictors.len() > MAX_PREDICTORS {
-        return Err(Error::LimitsExceeded("comparison work"));
-    }
     let lag =
         (meta.dependence.kind == "serial").then_some(meta.dependence.truncation_lag).flatten();
     admit_comparisons(
@@ -1002,7 +1006,10 @@ fn check_comparison_work(meta: &PredictiveAssessmentMeta, limit: usize) -> Resul
         u64::try_from(limit).unwrap_or(u64::MAX),
     )
     .map_err(|error| {
-        if error.detail() == antecedent_validate::predictive_assessment::detail::BOUNDS_EXCEEDED {
+        let detail = error.detail();
+        let budget = antecedent_validate::predictive_assessment::detail::RESOURCE_LIMIT_EXCEEDED;
+        let count = antecedent_validate::predictive_assessment::detail::BOUNDS_EXCEEDED;
+        if detail == count || (detail == budget && !context_funded) {
             Error::LimitsExceeded("comparison work")
         } else {
             refused(&error)
@@ -1272,17 +1279,20 @@ impl PredictiveAssessmentArtifact {
     /// exceeded, a changed identity ([`Error::IdentityMismatch`]), a stored value
     /// that does not replay ([`Error::ResultMismatch`]), or a refusal of the
     /// assessment contract on the stored declarations.
+    ///
+    /// The allowance for comparison work is the composition work limit of `ctx`.
     pub fn from_bytes_with_limits(
         bytes: &[u8],
         expected: Option<&AssessmentIdentity>,
         limits: PredictiveAssessmentConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
-        Self::from_bytes_with_replay_operations(
+        Self::consume(
             bytes,
             expected,
             limits,
-            antecedent_io_core::distribution_replay::MAX_REPLAY_OPERATIONS,
+            usize::try_from(ctx.composition_work_limit()).unwrap_or(usize::MAX),
+            true,
             ctx,
         )
     }
@@ -1324,6 +1334,17 @@ impl PredictiveAssessmentArtifact {
         max_replay_operations: usize,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
+        Self::consume(bytes, expected, limits, max_replay_operations, false, ctx)
+    }
+
+    fn consume(
+        bytes: &[u8],
+        expected: Option<&AssessmentIdentity>,
+        limits: PredictiveAssessmentConsumeLimits,
+        max_replay_operations: usize,
+        context_funded: bool,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, Error> {
         let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
         let (meta, number_bytes, keys) = decode_container(bytes, ceiling)?;
         check_claims(&meta)?;
@@ -1334,7 +1355,7 @@ impl PredictiveAssessmentArtifact {
         {
             return Err(Error::UnsupportedSemantics("legacy held-out provenance"));
         }
-        check_comparison_work(&meta, max_replay_operations)?;
+        check_comparison_work(&meta, max_replay_operations, context_funded)?;
         if number_bytes.len() % 8 != 0 {
             return Err(malformed("numbers section length"));
         }

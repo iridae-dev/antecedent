@@ -19,7 +19,7 @@ use std::convert::Infallible;
 use antecedent_core::{ExecutionContext, reason_code};
 
 use super::calibration::{
-    CalibrationDiagnostics, check_configuration, diagnose, distribution_drift,
+    CalibrationDiagnostics, check_configuration, diagnose, diagnostic_cost, distribution_drift,
 };
 use super::compare::{ScoreDifference, difference};
 use super::design::{
@@ -30,16 +30,21 @@ use super::identity::{
     predictor_digest, whole_digest,
 };
 use super::law::{
-    ForecastLaw, Horizon, MAX_PREDICTORS, ObservationKey, Outcome, PredictiveTarget, PredictorLaws,
+    ForecastLaw, Horizon, ObservationKey, Outcome, PredictiveTarget, PredictorLaws,
     RealizedObservations,
 };
 use super::overlap::{OverlapPolicy, OverlapStatus, decide_overlap, fit_overlap};
 use super::refusal::{
-    PredictiveAssessmentError, bounds, cancelled, detail, invalid, refuse, unsupported,
+    PredictiveAssessmentError, bounds, cancelled, detail, invalid, refuse, resource_limit,
+    unsupported,
 };
 use super::score::{EnsembleCrpsForm, ScoreKind, score_case_validated};
 
-/// Largest total scoring and comparison work an assessment accepts.
+/// Historical ceiling on the total scoring and comparison work of an assessment.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the work is charged to the composition work limit of the execution context"
+)]
 pub const MAX_ASSESSMENT_WORK: u64 = 4_000_000_000;
 /// Admit directed comparisons before cloning or replay. Work units count each
 /// case/score/pair for seven linear passes and once per declared serial lag.
@@ -58,13 +63,10 @@ pub fn admit_comparisons(
     serial_lag: Option<u32>,
     max_work: u64,
 ) -> Result<u64, PredictiveAssessmentError> {
-    if predictors.len() > MAX_PREDICTORS {
-        return Err(bounds("too many predictors for comparisons"));
-    }
     let max_pairs = predictors
         .len()
         .checked_mul(predictors.len().saturating_sub(1))
-        .ok_or_else(|| bounds("comparison count overflows"))?;
+        .ok_or_else(|| resource_limit("comparison count overflows"))?;
     let count = if pairs.is_empty() { predictors.len().saturating_sub(1) } else { pairs.len() };
     if count > max_pairs {
         return Err(bounds("comparison count exceeds the directed predictor pairs"));
@@ -74,7 +76,7 @@ pub fn admit_comparisons(
         .and_then(|n| n.checked_mul(u64::try_from(count).ok()?))
         .and_then(|n| n.checked_mul(u64::try_from(scores).ok()?))
         .and_then(|n| n.checked_mul(u64::from(serial_lag.unwrap_or(0)) + 7))
-        .ok_or_else(|| bounds("comparison work overflows"))?;
+        .ok_or_else(|| resource_limit("comparison work overflows"))?;
     // The later resolver linearly searches predictor names for each explicit endpoint.
     let lookup_work = if pairs.is_empty() {
         0
@@ -83,7 +85,7 @@ pub fn admit_comparisons(
             .ok()
             .and_then(|n| n.checked_mul(u64::try_from(predictors.len()).ok()?))
             .and_then(|n| n.checked_mul(2))
-            .ok_or_else(|| bounds("comparison lookup work overflows"))?
+            .ok_or_else(|| resource_limit("comparison lookup work overflows"))?
     };
     // Bound bytes before inserting or looking up any attacker-controlled name
     // in the B-trees. Two admissions can run during replay; 24 units per
@@ -92,7 +94,7 @@ pub fn admit_comparisons(
     // flattened labels. Explicit names also pay for linear resolution and
     // canonical declaration copies.
     let length = |name: &str| {
-        u64::try_from(name.len()).map_err(|_| bounds("comparison name work overflows"))
+        u64::try_from(name.len()).map_err(|_| resource_limit("comparison name work overflows"))
     };
     let tree_height = |n: usize| u64::from(usize::BITS - n.leading_zeros());
     let predictor_height = tree_height(predictors.len());
@@ -100,10 +102,10 @@ pub fn admit_comparisons(
     let predictor_bytes = predictors
         .iter()
         .try_fold(0_u64, |sum, (name, _)| sum.checked_add(length(name).ok()?))
-        .ok_or_else(|| bounds("comparison name work overflows"))?;
+        .ok_or_else(|| resource_limit("comparison name work overflows"))?;
     let predictor_byte_work = predictor_bytes
         .checked_mul(24 * predictor_height + 2)
-        .ok_or_else(|| bounds("comparison name work overflows"))?;
+        .ok_or_else(|| resource_limit("comparison name work overflows"))?;
     let selected_bytes = if pairs.is_empty() {
         if let Some((anchor, _)) = predictors.first() {
             predictors[1..]
@@ -111,7 +113,7 @@ pub fn admit_comparisons(
                 .try_fold(0_u64, |sum, (name, _)| {
                     sum.checked_add(length(anchor).ok()?)?.checked_add(length(name).ok()?)
                 })
-                .ok_or_else(|| bounds("comparison name work overflows"))?
+                .ok_or_else(|| resource_limit("comparison name work overflows"))?
         } else {
             0
         }
@@ -121,12 +123,12 @@ pub fn admit_comparisons(
             .try_fold(0_u64, |sum, (candidate, reference)| {
                 sum.checked_add(length(candidate).ok()?)?.checked_add(length(reference).ok()?)
             })
-            .ok_or_else(|| bounds("comparison name work overflows"))?
+            .ok_or_else(|| resource_limit("comparison name work overflows"))?
     };
     let score_units = u64::try_from(scores)
         .ok()
         .and_then(|n| n.checked_mul(6))
-        .ok_or_else(|| bounds("comparison name work overflows"))?;
+        .ok_or_else(|| resource_limit("comparison name work overflows"))?;
     let pair_units = if pairs.is_empty() {
         score_units
     } else {
@@ -135,18 +137,18 @@ pub fn admit_comparisons(
             .and_then(|n| n.checked_add(24 * (predictor_height + count_height)))
             .and_then(|n| n.checked_add(2))
             .and_then(|n| n.checked_add(score_units))
-            .ok_or_else(|| bounds("comparison name work overflows"))?
+            .ok_or_else(|| resource_limit("comparison name work overflows"))?
     };
     let name_work = selected_bytes
         .checked_mul(pair_units)
         .and_then(|n| n.checked_add(predictor_byte_work))
-        .ok_or_else(|| bounds("comparison name work overflows"))?;
+        .ok_or_else(|| resource_limit("comparison name work overflows"))?;
     let mut work = work
         .checked_add(lookup_work)
         .and_then(|n| n.checked_add(name_work))
-        .ok_or_else(|| bounds("comparison work overflows"))?;
+        .ok_or_else(|| resource_limit("comparison work overflows"))?;
     if work > max_work {
-        return Err(bounds(format!(
+        return Err(resource_limit(format!(
             "comparison work {work} exceeds the {max_work} operation allowance"
         )));
     }
@@ -160,15 +162,15 @@ pub fn admit_comparisons(
     }
     let key_work = |keys: u64| -> Result<u64, PredictiveAssessmentError> {
         let units = u64::from(u64::BITS - keys.leading_zeros()) + 2;
-        keys.checked_mul(units).ok_or_else(|| bounds("fit key work overflows"))
+        keys.checked_mul(units).ok_or_else(|| resource_limit("fit key work overflows"))
     };
     let mut charge = |a: u64, b: u64| -> Result<(), PredictiveAssessmentError> {
         work = work
             .checked_add(key_work(a)?)
             .and_then(|n| n.checked_add(key_work(b).ok()?))
-            .ok_or_else(|| bounds("comparison work overflows"))?;
+            .ok_or_else(|| resource_limit("comparison work overflows"))?;
         if work > max_work {
-            return Err(bounds(format!(
+            return Err(resource_limit(format!(
                 "comparison work {work} exceeds the {max_work} operation allowance"
             )));
         }
@@ -264,7 +266,7 @@ pub struct ScoreIntervalRequest {
 pub struct PredictiveAssessmentSpec {
     /// The realized observations, with their identities and target.
     pub observations: RealizedObservations,
-    /// The predictors to assess (at most [`MAX_PREDICTORS`]).
+    /// The predictors to assess (at least one).
     pub predictors: Vec<PredictorLaws>,
     /// How the held-out cases were formed.
     pub design: ValidationDesign,
@@ -328,16 +330,13 @@ impl PredictiveAssessmentSpec {
     /// A design or dependence declaration whose arrays do not have one entry per
     /// case, or an iid declaration for a temporal or clustered design.
     pub fn canonicalized(&self) -> Result<Self, PredictiveAssessmentError> {
-        if self.predictors.len() > MAX_PREDICTORS {
-            return Err(bounds("too many predictors for comparisons"));
-        }
         admit_comparisons(
             self.observations.ids.len(),
             &comparison_predictors(&self.predictors),
             self.scores.len(),
             &self.comparisons,
             serial_lag(self.dependence.as_ref()),
-            MAX_ASSESSMENT_WORK,
+            antecedent_core::numerical_admission::composition_work_limit(),
         )?;
         let resolved =
             resolve_design(&self.design, self.dependence.as_ref(), &self.observations.ids)?;
@@ -525,17 +524,17 @@ fn sorted_keys(keys: &[ObservationKey]) -> Vec<ObservationKey> {
 }
 
 /// Validate everything that does not need the design resolved.
-fn validate_spec(spec: &PredictiveAssessmentSpec) -> Result<(), PredictiveAssessmentError> {
-    if spec.predictors.len() > MAX_PREDICTORS {
-        return Err(bounds("too many predictors for comparisons"));
-    }
+fn validate_spec(
+    spec: &PredictiveAssessmentSpec,
+    ctx: &ExecutionContext,
+) -> Result<(), PredictiveAssessmentError> {
     let comparison_work = admit_comparisons(
         spec.observations.ids.len(),
         &comparison_predictors(&spec.predictors),
         spec.scores.len(),
         &spec.comparisons,
         serial_lag(spec.dependence.as_ref()),
-        MAX_ASSESSMENT_WORK,
+        ctx.composition_work_limit(),
     )?;
     if spec.score_interval.is_some() {
         return Err(interval_refusal());
@@ -555,11 +554,8 @@ fn validate_spec(spec: &PredictiveAssessmentSpec) -> Result<(), PredictiveAssess
             ),
         ));
     }
-    if spec.predictors.is_empty() || spec.predictors.len() > MAX_PREDICTORS {
-        return Err(bounds(format!(
-            "{} predictors supplied; 1 to {MAX_PREDICTORS} are admitted",
-            spec.predictors.len()
-        )));
+    if spec.predictors.is_empty() {
+        return Err(bounds("an assessment needs at least one predictor"));
     }
     let mut names: Vec<&str> = spec.predictors.iter().map(|p| p.name.as_str()).collect();
     names.sort_unstable();
@@ -586,6 +582,14 @@ fn validate_spec(spec: &PredictiveAssessmentSpec) -> Result<(), PredictiveAssess
     let fit_work = comparison_predictors(&spec.predictors)
         .iter()
         .fold(0u64, |sum, (_, keys)| sum.saturating_add(*keys));
+    let (diagnostic_work, diagnostic_bytes) =
+        diagnostic_cost(cases, spec.pit_bins, spec.reliability_bins, spec.interval_levels.len());
+    if ctx.memory_limit_bytes().is_some_and(|limit| diagnostic_bytes > limit) {
+        return Err(resource_limit(format!(
+            "the diagnostic bins need {diagnostic_bytes} bytes, above the memory limit of the \
+             execution context. Declare fewer bins"
+        )));
+    }
     let work: u64 = spec
         .predictors
         .iter()
@@ -594,10 +598,20 @@ fn validate_spec(spec: &PredictiveAssessmentSpec) -> Result<(), PredictiveAssess
         .saturating_mul(spec.scores.len() as u64)
         .saturating_add(comparison_work)
         .saturating_add(fit_work);
-    if work > MAX_ASSESSMENT_WORK {
-        return Err(bounds(format!(
-            "the assessment needs about {work} scoring and comparison operations; at most \
-             {MAX_ASSESSMENT_WORK} are admitted. Assess fewer cases or smaller samples"
+    let limit = ctx.composition_work_limit();
+    if work > limit {
+        return Err(resource_limit(format!(
+            "the assessment needs about {work} scoring and comparison operations; the \
+             composition work limit of the execution context admits {limit}. Assess fewer cases \
+             or smaller samples, or raise the limit"
+        )));
+    }
+    let diagnostic_limit = ctx.fit_work_limit();
+    if diagnostic_work > diagnostic_limit {
+        return Err(resource_limit(format!(
+            "the diagnostics need about {diagnostic_work} operations; the fit work limit of the \
+             execution context admits {diagnostic_limit}. Declare fewer interval levels or bins, \
+             or raise the limit"
         )));
     }
     Ok(())
@@ -685,7 +699,7 @@ pub fn assess_predictive_laws(
     spec: &PredictiveAssessmentSpec,
     ctx: &ExecutionContext,
 ) -> Result<PredictiveAssessmentReport, PredictiveAssessmentError> {
-    validate_spec(spec)?;
+    validate_spec(spec, ctx)?;
     let keys = &spec.observations.ids;
     let resolved = resolve_design(&spec.design, spec.dependence.as_ref(), keys)?;
     let assessed = sorted_keys(keys);

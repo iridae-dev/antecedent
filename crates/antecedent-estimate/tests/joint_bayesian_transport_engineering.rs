@@ -11,8 +11,8 @@
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_estimate::EstimationError;
 use antecedent_estimate::joint_bayesian_transport::{
-    DETAIL_CANCELLED, DETAIL_FEATURE_MISMATCH, DETAIL_INVALID_PRIOR, DETAIL_MISSING_LAW,
-    DETAIL_PRIOR_DATA_OVERLAP, DETAIL_PRIOR_DIMENSION, DETAIL_SINGULAR_FIT,
+    DETAIL_CANCELLED, DETAIL_FEATURE_MISMATCH, DETAIL_INVALID_INPUT, DETAIL_INVALID_PRIOR,
+    DETAIL_MISSING_LAW, DETAIL_PRIOR_DATA_OVERLAP, DETAIL_PRIOR_DIMENSION, DETAIL_SINGULAR_FIT,
     DETAIL_SOURCE_DEPENDENCE, DETAIL_TOO_MANY_DRAWS, DETAIL_TOO_MANY_PARAMETERS,
     DETAIL_UNSUPPORTED_GRAPH, DETAIL_WEAK_OVERLAP, DataIdentity, GaussianPrior, JointDraws,
     JointPriors, JointTransportCalibration, JointTransportFit, JointTransportModel,
@@ -426,12 +426,37 @@ fn joint_posterior_oracle_draws_are_seeded_and_bounded() {
     assert_eq!(a.model_identity, b.model_identity);
     let top = fit(&model(), &sources, &JointTransportOptions { draws: 100_000, seed: 1 }).unwrap();
     assert_eq!(top.draws.n_draws, 100_000);
-    for bad in [0, 100_001] {
-        let refusal =
-            fit(&model(), &sources, &JointTransportOptions { draws: bad, seed: 1 }).unwrap_err();
-        assert_eq!(refusal.code, "invalid_argument");
-        assert_eq!(refusal.detail, DETAIL_TOO_MANY_DRAWS);
-    }
+    let zero = fit(&model(), &sources, &JointTransportOptions { draws: 0, seed: 1 }).unwrap_err();
+    assert_eq!(zero.code, "invalid_argument");
+    assert_eq!(zero.detail, DETAIL_INVALID_INPUT);
+    // Draws are charged to the context's fit work limit: one operation under the quote
+    // refuses, the exact quote admits and returns the draws of an unconstrained context.
+    let five_hundred = JointTransportOptions { draws: 500, seed: 9 };
+    let dim = a.parameter_names.len() as u64;
+    let quote = 500 * dim * (dim + (sources.len() + 1) as u64);
+    let refused_ctx = ExecutionContext::for_tests(1).with_fit_work_limit(quote - 1);
+    let refusal = fit_joint_bayesian_transport(
+        &identified(),
+        &model(),
+        &sources,
+        Some(&target()),
+        &five_hundred,
+        &refused_ctx,
+    )
+    .unwrap_err();
+    assert_eq!(refusal.code, "execution_resource_limit");
+    assert_eq!(refusal.detail, DETAIL_TOO_MANY_DRAWS);
+    let ctx = ExecutionContext::for_tests(1).with_fit_work_limit(quote);
+    let admitted = fit_joint_bayesian_transport(
+        &identified(),
+        &model(),
+        &sources,
+        Some(&target()),
+        &five_hundred,
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(admitted.draws, a.draws);
 }
 
 #[test]
@@ -734,11 +759,13 @@ fn prior_data_overlap_bounds_and_source_dependence_refuse() {
     };
     let mut m = model();
     m.features = (0..p).collect();
-    let ctx = ExecutionContext::for_tests(1);
+    // 261 parameters factor in about 18 million operations: a fit work limit of one million
+    // refuses them.
+    let ctx = ExecutionContext::for_tests(1).with_fit_work_limit(1_000_000);
     let refusal =
         fit_joint_bayesian_transport(&id, &m, &[wide_source], Some(&wide_target), &options(), &ctx)
             .unwrap_err();
-    assert_eq!(refusal.code, "invalid_argument");
+    assert_eq!(refusal.code, "execution_resource_limit");
     assert_eq!(refusal.detail, DETAIL_TOO_MANY_PARAMETERS);
 }
 

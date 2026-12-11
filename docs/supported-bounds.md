@@ -47,8 +47,6 @@ The table between the markers below is generated from the records. Prose outside
 | Record | Bound | Value | Implementation |
 | --- | --- | ---: | --- |
 | propagation_chain.joint_distribution_moments | max_coordinates | 1024 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
-| structural.joint_bayesian_transport | max_draws | 100000 | `crates/antecedent-estimate/src/joint_bayesian_transport.rs` |
-| structural.joint_bayesian_transport | max_model_parameters | 256 | `crates/antecedent-estimate/src/joint_bayesian_transport.rs` |
 | structural.nested_markov_posterior | max_observed | 6 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
 | discovery.binary_nested_markov_pilot | max_observed | 6 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
 | structural.nested_markov_posterior | max_iterations | 1000000 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
@@ -116,8 +114,6 @@ The table between the markers below is generated from the records. Prose outside
 | structural.transported_path_specific | max_mechanisms | 256 | `crates/antecedent-io-core/src/transported_counterfactual_artifact.rs` |
 | structural.transported_path_specific | max_support_points | 65536 | `crates/antecedent-io-core/src/transported_counterfactual_artifact.rs` |
 | structural.transported_path_specific | max_declarations | 256 | `crates/antecedent-io-core/src/transported_counterfactual_artifact.rs` |
-| structural.learned_joint_transport | max_draws | 100000 | `crates/antecedent-estimate/src/joint_bayesian_transport.rs` |
-| structural.learned_joint_transport | max_model_parameters | 256 | `crates/antecedent-estimate/src/joint_bayesian_transport.rs` |
 | structural.learned_joint_transport | max_basis_degree | 6 | `crates/antecedent-learn/src/bayesian_basis_regression.rs` |
 | propagation_chain.recalculation_frozen_scores_artifact | max_rows | 2097152 | `crates/antecedent-io-core/src/frozen_scores_artifact.rs` |
 | recalculation.operation_inventory | max_external_branches | 8 | `crates/antecedent-core/src/recalc.rs` |
@@ -181,10 +177,6 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.posterior_affine_bridge | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.joint_outcome_bridge | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.sampling_distribution_bridge | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
-| design_based.predictive_proper_scores | max_cases | 16777216 | `crates/antecedent-validate/src/predictive_assessment/law.rs` |
-| design_based.predictive_proper_scores | max_predictors | 1024 | `crates/antecedent-validate/src/predictive_assessment/law.rs` |
-| design_based.predictive_proper_scores | max_law_atoms | 1048576 | `crates/antecedent-validate/src/predictive_assessment/law.rs` |
-| design_based.predictive_proper_scores | max_joint_dimension | 1024 | `crates/antecedent-validate/src/predictive_assessment/law.rs` |
 | composition_verification.claim_revalidation | max_nodes | 512 | `crates/antecedent-contract/src/composition_verification/graph.rs` |
 | propagation_chain.joint_law_dependence_envelope | max_marginal_atoms | 100000 | `crates/antecedent-stats/src/joint_law.rs` |
 | propagation_chain.joint_law_dependence_envelope | max_lattice_checks | 4000000 | `crates/antecedent-stats/src/joint_law.rs` |

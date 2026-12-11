@@ -24,10 +24,9 @@ use antecedent_validate::predictive_assessment::{
     energy_score_weighted, exact_expected_score, score_case, variance_of_mean,
 };
 use antecedent_validate::predictive_assessment::{
-    MAX_BINS, MAX_JOINT_DIMENSION, MAX_LAW_ATOMS, MAX_PREDICTORS, OverlapPolicy, OverlapStatus,
-    PredictiveAssessmentError, PredictiveReplicates, ProviderIdentity, ProviderTrustLabel,
-    ScoreIntervalQuery, ScoreIntervalRequest, construct_expected_score_interval, crps_gaussian,
-    log_score_gaussian,
+    OverlapPolicy, OverlapStatus, PredictiveAssessmentError, PredictiveReplicates,
+    ProviderIdentity, ProviderTrustLabel, ScoreIntervalQuery, ScoreIntervalRequest,
+    construct_expected_score_interval, crps_gaussian, log_score_gaussian,
 };
 
 fn ctx() -> ExecutionContext {
@@ -389,10 +388,7 @@ fn exact_expected_score_refuses_malformed_finite_truths() {
     let error =
         exact_expected_score(ScoreKind::Energy, &forecast, &overflowing_dimension).unwrap_err();
     assert_eq!(error.detail(), detail::INVALID_LAW, "{error}");
-    assert!(
-        error.to_string().contains("a vector truth needs a bounded positive dimension"),
-        "{error}"
-    );
+    assert!(error.to_string().contains("a vector truth needs a positive dimension"), "{error}");
 }
 
 #[test]
@@ -964,12 +960,7 @@ fn a_malformed_diagnostic_configuration_is_refused() {
         spec.interval_levels = levels;
         spec
     };
-    for spec in [
-        build(1, vec![0.5]),
-        build(10, vec![1.5]),
-        build(10, vec![0.0]),
-        build(MAX_BINS + 1, vec![]),
-    ] {
+    for spec in [build(1, vec![0.5]), build(10, vec![1.5]), build(10, vec![0.0])] {
         let (code, slot) = refusal(assess_predictive_laws(&spec, &ctx()));
         assert_eq!(code, "invalid_argument");
         assert_eq!(slot, detail::DIAGNOSTIC_NOT_DEFINED);
@@ -981,27 +972,35 @@ fn a_malformed_diagnostic_configuration_is_refused() {
 
 #[test]
 fn declared_bounds_on_predictors_atoms_and_joint_dimension_are_refused() {
+    // The sizes are charged to the work limit of the execution context, not to fixed counts.
+    let small = ctx().with_composition_work_limit(1);
     let one = |name: String| predictor(&name, gaussian_laws(1, 0.0, 1.0), Horizon::Contemporaneous);
     let spec = PredictiveAssessmentSpec::new(
         observations(gaussian_outcomes(1, 31), Horizon::Contemporaneous),
-        (0..=MAX_PREDICTORS).map(|i| one(format!("p{i}"))).collect(),
+        (0..3).map(|i| one(format!("p{i}"))).collect(),
         ValidationDesign::HeldOutSplit,
         vec![ScoreKind::Crps],
     );
-    let (code, slot) = refusal(assess_predictive_laws(&spec, &ctx()));
-    assert_eq!((code.as_str(), slot.as_str()), ("route_not_supported", detail::BOUNDS_EXCEEDED));
+    let (code, slot) = refusal(assess_predictive_laws(&spec, &small));
+    assert_eq!(
+        (code.as_str(), slot.as_str()),
+        ("execution_resource_limit", detail::RESOURCE_LIMIT_EXCEEDED)
+    );
 
-    let too_many_draws = ForecastLaw::EmpiricalSample { draws: vec![0.0; MAX_LAW_ATOMS + 1] };
+    let many_draws = ForecastLaw::EmpiricalSample { draws: vec![0.0; 3] };
     let spec = PredictiveAssessmentSpec::new(
         observations(gaussian_outcomes(1, 32), Horizon::Contemporaneous),
-        vec![predictor("big", vec![too_many_draws], Horizon::Contemporaneous)],
+        vec![predictor("big", vec![many_draws], Horizon::Contemporaneous)],
         ValidationDesign::HeldOutSplit,
         vec![ScoreKind::Crps],
     );
-    let (code, slot) = refusal(assess_predictive_laws(&spec, &ctx()));
-    assert_eq!((code.as_str(), slot.as_str()), ("invalid_argument", detail::INVALID_LAW));
+    let (code, slot) = refusal(assess_predictive_laws(&spec, &small));
+    assert_eq!(
+        (code.as_str(), slot.as_str()),
+        ("execution_resource_limit", detail::RESOURCE_LIMIT_EXCEEDED)
+    );
 
-    let width = MAX_JOINT_DIMENSION + 1;
+    let width = 3;
     let wide = ForecastLaw::JointSample { dimension: width, draws: vec![0.0; width] };
     let spec = PredictiveAssessmentSpec::new(
         RealizedObservations {
@@ -1013,8 +1012,11 @@ fn declared_bounds_on_predictors_atoms_and_joint_dimension_are_refused() {
         ValidationDesign::HeldOutSplit,
         vec![ScoreKind::Energy],
     );
-    let (code, slot) = refusal(assess_predictive_laws(&spec, &ctx()));
-    assert_eq!((code.as_str(), slot.as_str()), ("invalid_argument", detail::INVALID_LAW));
+    let (code, slot) = refusal(assess_predictive_laws(&spec, &small));
+    assert_eq!(
+        (code.as_str(), slot.as_str()),
+        ("execution_resource_limit", detail::RESOURCE_LIMIT_EXCEEDED)
+    );
 }
 
 const FORECAST_A: (f64, f64) = (0.3, 1.2);

@@ -98,11 +98,11 @@ fn joint_scope_refusal(request: &JointBayesianRequest<'_>) -> Option<ScopeRefusa
             return Some(invalid_joint("graph_class must be fixed_dag, admg or graph_posterior"));
         }
     }
-    if request.draws == 0 || request.draws > joint::JOINT_TRANSPORT_MAX_DRAWS {
+    if request.draws == 0 {
         return Some(ScopeRefusal::new(
             antecedent_core::reason_code!("invalid_argument"),
-            joint::DETAIL_TOO_MANY_DRAWS,
-            format!("draw count must be in 1..={}", joint::JOINT_TRANSPORT_MAX_DRAWS),
+            joint::DETAIL_INVALID_INPUT,
+            "draw count must be at least 1",
         ));
     }
     if !matches!(request.dependence, "independent_samples" | "overlapping_units" | "unknown") {
@@ -131,19 +131,9 @@ fn joint_scope_refusal(request: &JointBayesianRequest<'_>) -> Option<ScopeRefusa
             "the target covariate law (a nonempty target sample) is required",
         ));
     }
-    let Some(parameters) = joint_parameters(request) else {
+    if joint_parameters(request).is_none() {
         return Some(invalid_joint(
             "varying must be intercept or intercept_and_covariates and sharing independent_varying_blocks or shared_varying_block",
-        ));
-    };
-    if parameters > joint::JOINT_TRANSPORT_MAX_PARAMETERS {
-        return Some(ScopeRefusal::new(
-            antecedent_core::reason_code!("invalid_argument"),
-            joint::DETAIL_TOO_MANY_PARAMETERS,
-            format!(
-                "the model has {parameters} parameters; the bound is {}",
-                joint::JOINT_TRANSPORT_MAX_PARAMETERS
-            ),
         ));
     }
     None

@@ -171,16 +171,14 @@ fn actual_checked_joint_posterior_retention_and_independent_replay() {
         consumed: vec![request.sources[0].identity.clone()],
     };
     let prior_mean = request.model.priors.varying.mean.clone();
-    request.model.priors.varying.mean.resize(
-        antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_PARAMETERS + 1,
-        0.0,
-    );
+    request.model.priors.varying.mean.resize(1 << 18, 0.0);
+    let small = ExecutionContext::for_tests(19).with_memory_limit(Some(1 << 20));
     let (failure, work) =
-        count_bayesian_work(|| execute_joint_bayesian_with_receipt(&mut session, &request, &ctx));
+        count_bayesian_work(|| execute_joint_bayesian_with_receipt(&mut session, &request, &small));
     assert!(matches!(
         failure,
         Err(antecedent::analysis::recalc_receipt::RecalcRunError::Request(
-            antecedent::analysis::recalc_receipt::RecalcRequestCode::BayesianWorkspaceLimit
+            antecedent::analysis::recalc_receipt::RecalcRequestCode::MemoryBudgetExceeded
         ))
     ));
     assert_eq!(work.model_fits + work.posterior_draws, 0);
@@ -194,4 +192,37 @@ fn actual_checked_joint_posterior_retention_and_independent_replay() {
             .total(),
         0
     );
+}
+#[test]
+fn more_sources_than_any_consumer_default_fit_export_and_replay_under_a_default_context() {
+    let ctx = ExecutionContext::for_tests(19);
+    let mut request = request();
+    request.sources = (0..70)
+        .map(|index| {
+            let id = format!("s{index}");
+            let treatment = (0..8).map(|row| row % 2 == 1).collect::<Vec<_>>();
+            let outcome = treatment.iter().map(|t| if *t { 3.0 } else { 1.0 }).collect();
+            SourceData {
+                id: id.clone(),
+                identity: DataIdentity {
+                    snapshot_digest: format!("snapshot-{id}"),
+                    datum_ids: (0..8).map(|row| format!("{id}-{row}")).collect(),
+                },
+                treatment,
+                outcome,
+                covariates: vec![],
+                noise_variance: 1.0,
+            }
+        })
+        .collect();
+    let mut session = JointBayesianSession::new();
+    execute_joint_bayesian_with_receipt(&mut session, &request, &ctx).unwrap();
+    let bytes = session.export_result().unwrap();
+    let (_, replayed) = JointBayesianArtifactWire::consume_with_limits(
+        &bytes,
+        JointBayesianConsumeLimits::default(),
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(replayed, *session.fit().unwrap());
 }

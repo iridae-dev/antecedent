@@ -488,3 +488,118 @@ fn joint_posterior_artifact_refuses_stored_sizes_above_the_consumer_limits() {
         assert!(message.contains("consumer limit exceeded"), "{message}");
     }
 }
+
+/// More covariates than any consumer default once admitted, with every other size small.
+const WIDE_FEATURES: usize = 40;
+
+fn wide_inputs() -> (TransportIdentification, JointTransportModel, Vec<SourceData>, TargetData) {
+    let p = WIDE_FEATURES;
+    let n = 120;
+    let raw: Vec<u32> = (0..u32::try_from(p).expect("a small feature count")).collect();
+    let over: Vec<VariableId> = raw.iter().copied().map(VariableId::from_raw).collect();
+    let source_response = PopulationFactor {
+        population: Arc::from("source"),
+        regime: None,
+        variables: Arc::from([VariableId::from_raw(100)]),
+        conditioned_on: Arc::from(over.clone()),
+        interventions: Arc::from([VariableId::from_raw(101)]),
+    };
+    let target_law = PopulationFactor {
+        population: Arc::from("target"),
+        regime: None,
+        variables: Arc::from(over.clone()),
+        conditioned_on: Arc::from([]),
+        interventions: Arc::from([]),
+    };
+    let id = TransportIdentification::Transportable {
+        formula: TransportFormula::Standardize {
+            over: Arc::from(over.clone()),
+            source_response,
+            target_law,
+        },
+        certificate: TransportCertificate {
+            rule: Arc::from("transport.sid.standardize"),
+            selection_targets: Arc::from(over),
+            premises: Arc::from([Arc::from("standardizers are pre-treatment")]),
+        },
+    };
+    let covariates: Vec<Vec<f64>> = (0..p)
+        .map(|j| (0..n).map(|i| (0.37 * (j as f64 + 1.0) * i as f64 + j as f64).sin()).collect())
+        .collect();
+    let treatment: Vec<bool> = (0..n).map(|i| i % 2 == 0).collect();
+    let outcome: Vec<f64> = (0..n)
+        .map(|i| {
+            let t = if treatment[i] { 1.0 } else { 0.0 };
+            1.0 + 0.5 * covariates[0][i]
+                + t * (2.0 + 1.5 * covariates[0][i])
+                + 0.3 * (1.3 * i as f64).cos()
+        })
+        .collect();
+    let rows = 30;
+    let target = TargetData {
+        identity: DataIdentity {
+            snapshot_digest: "snap-target".into(),
+            datum_ids: (0..rows).map(|j| format!("t-{j}")).collect(),
+        },
+        rows,
+        covariates: covariates.iter().map(|column| column[..rows].to_vec()).collect(),
+    };
+    let source = SourceData {
+        id: "wide".into(),
+        identity: DataIdentity {
+            snapshot_digest: "snap-wide".into(),
+            datum_ids: (0..n).map(|i| format!("wide-{i}")).collect(),
+        },
+        treatment,
+        outcome,
+        covariates,
+        noise_variance: 0.09,
+    };
+    let model = JointTransportModel {
+        graph: TransportGraphClass::FixedDag,
+        features: raw,
+        varying: VaryingBlock::Intercept,
+        sharing: SourceSharing::IndependentVaryingBlocks,
+        dependence: SourceDependence::IndependentSamples,
+        priors: JointPriors {
+            invariant: GaussianPrior::isotropic(2 * p + 1, 0.0, 4.0, PriorProvenance::Declared),
+            varying: GaussianPrior::isotropic(1, 0.0, 4.0, PriorProvenance::Declared),
+        },
+        max_unsupported_mass: 0.0,
+        conflict_z_threshold: 3.0,
+    };
+    (id, model, vec![source], target)
+}
+
+#[test]
+fn a_fit_above_the_former_fixed_sizes_exports_and_loads_under_a_default_context() {
+    let (id, model, sources, target) = wide_inputs();
+    let options = JointTransportOptions { draws: 200, seed: 5 };
+    let (wire, fit) =
+        JointBayesianArtifactWire::build(&id, &model, &sources, &target, options, &ctx())
+            .expect("a fit the context admitted exports whatever its size");
+    let bytes = wire.export().expect("export");
+    let (_, replayed) = JointBayesianArtifactWire::consume_with_limits(
+        &bytes,
+        JointBayesianConsumeLimits::default(),
+        &ctx(),
+    )
+    .expect("a default consumer under a default context loads it");
+    assert_eq!(replayed, fit);
+    // The same bytes are refused by a consumer whose own limit is lower, and by a default
+    // consumer whose context has too small a memory limit to read them.
+    let explicit = JointBayesianConsumeLimits {
+        max_features: Some(32),
+        ..JointBayesianConsumeLimits::default()
+    };
+    assert!(JointBayesianArtifactWire::consume_with_limits(&bytes, explicit, &ctx()).is_err());
+    let small = ctx().with_memory_limit(Some(64 * 1024));
+    assert!(
+        JointBayesianArtifactWire::consume_with_limits(
+            &bytes,
+            JointBayesianConsumeLimits::default(),
+            &small,
+        )
+        .is_err()
+    );
+}

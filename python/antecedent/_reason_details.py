@@ -2964,6 +2964,7 @@ class predictive_assessment:  # noqa: N801
     OVERLAP_UNKNOWN: Final = "predictive_assessment.overlap_unknown"
     PROVIDER_IDENTITY_INCOMPLETE: Final = "predictive_assessment.provider_identity_incomplete"
     REPORT_REPLAY_MISMATCH: Final = "predictive_assessment.report_replay_mismatch"
+    RESOURCE_LIMIT_EXCEEDED: Final = "predictive_assessment.resource_limit_exceeded"
     SCORE_NOT_DEFINED: Final = "predictive_assessment.score_not_defined"
     SCORE_NOT_PROBABILITY: Final = "predictive_assessment.score_not_probability"
     SERIAL_LAG_BELOW_HORIZON: Final = "predictive_assessment.serial_lag_below_horizon"
@@ -6970,6 +6971,7 @@ ALL: Final[tuple[str, ...]] = (
     "predictive_assessment.overlap_unknown",
     "predictive_assessment.provider_identity_incomplete",
     "predictive_assessment.report_replay_mismatch",
+    "predictive_assessment.resource_limit_exceeded",
     "predictive_assessment.score_not_defined",
     "predictive_assessment.score_not_probability",
     "predictive_assessment.serial_lag_below_horizon",
@@ -8627,8 +8629,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "bayesian_transport.singular_fit": ("design_rank_deficient",),
     "bayesian_transport.source_dependence": ("sampling_dependence_unknown",),
     "bayesian_transport.support_resource_limit": ("execution_resource_limit",),
-    "bayesian_transport.too_many_draws": ("invalid_argument",),
-    "bayesian_transport.too_many_parameters": ("invalid_argument",),
+    "bayesian_transport.too_many_draws": ("execution_resource_limit",),
+    "bayesian_transport.too_many_parameters": ("execution_resource_limit",),
     "bayesian_transport.unsupported_graph": ("route_not_supported",),
     "bayesian_transport.weak_overlap": ("transport_support_failure",),
     "binary_recovery_posterior.band_not_constructed": ("route_not_supported",),
@@ -9891,8 +9893,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "learned_joint_transport.rank_deficient": ("design_rank_deficient",),
     "learned_joint_transport.source_dependence": ("sampling_dependence_unknown",),
     "learned_joint_transport.support_resource_limit": ("execution_resource_limit",),
-    "learned_joint_transport.too_many_draws": ("invalid_argument",),
-    "learned_joint_transport.too_many_parameters": ("invalid_argument",),
+    "learned_joint_transport.too_many_draws": ("execution_resource_limit",),
+    "learned_joint_transport.too_many_parameters": ("execution_resource_limit",),
     "learned_joint_transport.unsupported_graph": ("route_not_supported",),
     "learned_joint_transport.weak_overlap": ("transport_support_failure",),
     "learned_transport.bootstrap_below_floor": ("estimator_inference_mismatch",),
@@ -10619,6 +10621,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "predictive_assessment.overlap_unknown": ("evidence_overlap_unknown",),
     "predictive_assessment.provider_identity_incomplete": ("invalid_argument",),
     "predictive_assessment.report_replay_mismatch": ("invalid_argument",),
+    "predictive_assessment.resource_limit_exceeded": ("execution_resource_limit",),
     "predictive_assessment.score_not_defined": ("route_not_supported",),
     "predictive_assessment.score_not_probability": ("route_not_supported",),
     "predictive_assessment.serial_lag_below_horizon": ("sampling_dependence_unknown",),

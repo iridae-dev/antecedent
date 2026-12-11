@@ -80,10 +80,21 @@ use antecedent_identify::{TransportFormula, TransportIdentification};
 use std::collections::BTreeSet;
 use std::fmt;
 
-/// Most posterior draws one fit may request. The live path refuses a larger declaration.
+/// Former ceiling on posterior draws, kept as a figure recorded in every fit identity and
+/// artifact digest. Nothing enforces it: the draws are charged to the fit work limit and the
+/// memory limit of the execution context.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the fit work limit and the memory limit of the execution context bound the draws; kept as a recorded identity figure"
+)]
 pub const JOINT_TRANSPORT_MAX_DRAWS: usize = 100_000;
-/// Most model parameters (invariant plus every varying block) one fit may declare.
-/// The live path refuses a larger declaration.
+/// Former ceiling on model parameters, kept as a figure recorded in every fit identity and
+/// artifact digest. Nothing enforces it: the parameters are charged to the fit work limit and
+/// the memory limit of the execution context.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the fit work limit and the memory limit of the execution context bound the parameters; kept as a recorded identity figure"
+)]
 pub const JOINT_TRANSPORT_MAX_PARAMETERS: usize = 256;
 /// Sampler recorded on exact conjugate fits.
 pub const JOINT_TRANSPORT_SAMPLER: &str = "exact_conjugate_iid";
@@ -104,10 +115,11 @@ pub const DETAIL_SUPPORT_RESOURCE_LIMIT: &str =
 /// Detail of a singular or numerically failed fit.
 pub const DETAIL_SINGULAR_FIT: &str =
     antecedent_core::reason_details::bayesian_transport::SINGULAR_FIT;
-/// Detail of a draw count outside `1..=JOINT_TRANSPORT_MAX_DRAWS`.
+/// Detail of posterior draws whose work exceeds the execution context's fit work limit.
 pub const DETAIL_TOO_MANY_DRAWS: &str =
     antecedent_core::reason_details::bayesian_transport::TOO_MANY_DRAWS;
-/// Detail of a model with more than `JOINT_TRANSPORT_MAX_PARAMETERS` parameters.
+/// Detail of a model whose parameter count exceeds what the execution context's fit work
+/// limit funds.
 pub const DETAIL_TOO_MANY_PARAMETERS: &str =
     antecedent_core::reason_details::bayesian_transport::TOO_MANY_PARAMETERS;
 /// Detail of a missing target covariate law.
@@ -294,7 +306,8 @@ pub struct TargetData {
 /// Draw request.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct JointTransportOptions {
-    /// Number of aligned joint draws, `1..=`[`JOINT_TRANSPORT_MAX_DRAWS`].
+    /// Number of aligned joint draws, at least one; the execution context's fit work limit and
+    /// memory limit bound it.
     pub draws: usize,
     /// Master seed of the draw stream.
     pub seed: u64,
@@ -976,12 +989,8 @@ fn validate_declaration(
         .at("validate")
         .into());
     }
-    if options.draws == 0 || options.draws > JOINT_TRANSPORT_MAX_DRAWS {
-        return Err(invalid(
-            DETAIL_TOO_MANY_DRAWS,
-            format!("draw count must be in 1..={JOINT_TRANSPORT_MAX_DRAWS}"),
-        )
-        .into());
+    if options.draws == 0 {
+        return Err(invalid(DETAIL_INVALID_INPUT, "draw count must be at least 1").into());
     }
     if model.dependence != SourceDependence::IndependentSamples {
         return Err(JointTransportRefusal::new(
@@ -1138,14 +1147,111 @@ pub(crate) fn check_prior_data_overlap(
     Ok(())
 }
 
-/// Most logical operations (index builds and nearest-source queries, in coordinate touches) one
-/// support test may quote. A test quoted above it refuses with `execution_resource_limit`
-/// before any index is built.
+/// Historical ceiling on the logical operations of one support test.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the support test's work is charged to the composition work limit of the execution context"
+)]
 pub const JOINT_TRANSPORT_MAX_SUPPORT_WORK: u64 = 4_000_000_000;
 
 /// Dimension up to which a k-d tree answers nearest-source queries in logarithmic time; above
 /// it the quote is the exhaustive scan.
 const SUPPORT_TREE_MAX_DIM: u64 = 8;
+
+/// Bytes of dense `f64` matrices of the model's order a fit holds at once (prior covariance,
+/// posterior precision, its factor and a work matrix).
+const DENSE_MODEL_COPIES: u128 = 4;
+
+/// Why a fit's declared size cannot be funded by the execution context.
+#[doc(hidden)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum FitSizeRefusal {
+    /// The parameter count's dense work exceeds the fit work limit.
+    Parameters(String),
+    /// The draws' work exceeds the fit work limit.
+    Draws(String),
+    /// The admission pool cannot hold the model's dense matrices.
+    Memory(String),
+}
+
+impl FitSizeRefusal {
+    /// The typed refusal, under the caller's `(parameters, draws, admission)` details. Work
+    /// above the limit is an `execution_resource_limit`; an unfunded pool keeps the
+    /// admission refusal the draw buffer already raises.
+    pub(crate) fn into_refusal(
+        self,
+        details: (&'static str, &'static str, &'static str),
+    ) -> JointTransportRefusal {
+        let (parameters, draws, admission) = details;
+        let (code, detail, message) = match self {
+            Self::Parameters(message) => {
+                (antecedent_core::reason_code!("execution_resource_limit"), parameters, message)
+            }
+            Self::Draws(message) => {
+                (antecedent_core::reason_code!("execution_resource_limit"), draws, message)
+            }
+            Self::Memory(message) => {
+                (antecedent_core::reason_code!("transport_budget_cancel"), admission, message)
+            }
+        };
+        JointTransportRefusal::new(code, detail, message).at("validate")
+    }
+}
+
+/// Admit a fit of `dim` parameters, `draws` aligned draws and `effects` effect vectors against
+/// `ctx`: the dense work of factoring the `dim x dim` posterior (`dim^3`) and of back-solving
+/// and projecting every draw (`dim * (dim + effects)` each) must fit the fit work limit, and
+/// the pool must hold the dense matrices. The returned lease holds those bytes while the fit
+/// runs.
+///
+/// # Errors
+///
+/// The work or the dense matrices exceed what `ctx` funds.
+#[doc(hidden)]
+pub fn admit_fit_size(
+    dim: usize,
+    draws: usize,
+    effects: usize,
+    ctx: &ExecutionContext,
+) -> Result<antecedent_core::execution::AdmissionLease, FitSizeRefusal> {
+    let limit = u128::from(ctx.fit_work_limit());
+    let order = dim as u128;
+    let factor_work = order.saturating_mul(order).saturating_mul(order);
+    if factor_work > limit {
+        return Err(FitSizeRefusal::Parameters(format!(
+            "the model has {dim} parameters; factoring its posterior needs {factor_work} \
+             operations, above the fit work limit {limit}; next attempt: declare fewer \
+             covariates or raise the fit work limit"
+        )));
+    }
+    let draw_work =
+        (draws as u128).saturating_mul(order.saturating_mul(order.saturating_add(effects as u128)));
+    if draw_work > limit {
+        return Err(FitSizeRefusal::Draws(format!(
+            "{draws} draws of {dim} parameters need {draw_work} operations, above the fit work \
+             limit {limit}; next attempt: request fewer draws or raise the fit work limit"
+        )));
+    }
+    let bytes = order
+        .saturating_mul(order)
+        .saturating_mul(DENSE_MODEL_COPIES)
+        .saturating_mul(size_of::<f64>() as u128);
+    u64::try_from(bytes)
+        .map_err(|_| "the dense model size overflows".to_owned())
+        .and_then(|bytes| ctx.acquire_admission(0, bytes).map_err(|error| error.to_string()))
+        .map_err(|detail| {
+            FitSizeRefusal::Memory(format!(
+                "the admission pool cannot fund the {dim}-parameter model: {detail}"
+            ))
+        })
+}
+
+/// Parameter count of the model `model` declares over `sources` sources.
+#[doc(hidden)]
+#[must_use]
+pub fn declared_parameters(model: &JointTransportModel, sources: usize) -> usize {
+    Layout::new(model.features.len(), model, sources).dim()
+}
 
 /// Target rows tested between cancellation checks.
 const SUPPORT_QUERY_CHUNK: usize = 1024;
@@ -1228,7 +1334,7 @@ fn support_radius(rows: usize, dim: usize) -> f64 {
 ///
 /// # Errors
 ///
-/// Cancellation, a quoted work above [`JOINT_TRANSPORT_MAX_SUPPORT_WORK`] or memory the context
+/// Cancellation, a quoted work above the composition work limit of `ctx` or memory the context
 /// cannot fund, or covariates that cannot be indexed.
 pub(crate) fn unsupported_mass(
     sources: &[SourceData],
@@ -1247,11 +1353,12 @@ pub(crate) fn unsupported_mass(
                 SupportTestFailure::ResourceLimit("the support test's work quote overflows".into())
             })?;
     }
-    if work > JOINT_TRANSPORT_MAX_SUPPORT_WORK {
+    let limit = ctx.composition_work_limit();
+    if work > limit {
         return Err(SupportTestFailure::ResourceLimit(format!(
-            "the support test needs {work} operations, above the limit \
-             {JOINT_TRANSPORT_MAX_SUPPORT_WORK}; next attempt: subsample the source or target \
-             rows, or declare fewer covariates"
+            "the support test needs {work} operations, above the composition work limit \
+             {limit}; next attempt: subsample the source or target rows, declare fewer \
+             covariates, or raise the composition work limit"
         )));
     }
     let mut supported = vec![false; target.rows];
@@ -1418,6 +1525,7 @@ fn calibration_model_identity(
     model_identity_with_source_labels(model, layout, sources, &labels)
 }
 
+#[allow(deprecated, reason = "the retired ceilings stay as recorded identity figures")]
 fn model_identity_with_source_labels(
     model: &JointTransportModel,
     layout: &Layout,
@@ -1550,6 +1658,31 @@ pub fn fit_joint_bayesian_transport(
     fit_inner(id, model, sources, target, options, ctx).map_err(|refusal| *refusal)
 }
 
+/// Admit the fit's dense work and matrices against `ctx`, refusing a cancelled context first.
+fn admit_fit(
+    dim: usize,
+    draws: usize,
+    sources: usize,
+    ctx: &ExecutionContext,
+) -> Result<antecedent_core::execution::AdmissionLease, Refused> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(JointTransportRefusal::new(
+            antecedent_core::reason_code!("transport_budget_cancel"),
+            DETAIL_CANCELLED,
+            "joint transport was cancelled",
+        )
+        .at("validate")
+        .into());
+    }
+    admit_fit_size(dim, draws, sources + 1, ctx).map_err(|refusal| {
+        Refused::from(refusal.into_refusal((
+            DETAIL_TOO_MANY_PARAMETERS,
+            DETAIL_TOO_MANY_DRAWS,
+            antecedent_core::reason_details::bayesian_transport::ADMISSION_REFUSED,
+        )))
+    })
+}
+
 fn fit_inner(
     id: &TransportIdentification,
     model: &JointTransportModel,
@@ -1562,16 +1695,7 @@ fn fit_inner(
     validate_sources(model, sources)?;
     let target = validate_target(model, target)?;
     let layout = Layout::new(model.features.len(), model, sources.len());
-    if layout.dim() > JOINT_TRANSPORT_MAX_PARAMETERS {
-        return Err(invalid(
-            DETAIL_TOO_MANY_PARAMETERS,
-            format!(
-                "the model has {} parameters; the bound is {JOINT_TRANSPORT_MAX_PARAMETERS}",
-                layout.dim()
-            ),
-        )
-        .into());
-    }
+    let _dense = admit_fit(layout.dim(), options.draws, sources.len(), ctx)?;
     let theta = prior_block(&model.priors.invariant, layout.q)?;
     let gamma = prior_block(&model.priors.varying, layout.r)?;
     check_unit_ownership(sources, target)?;

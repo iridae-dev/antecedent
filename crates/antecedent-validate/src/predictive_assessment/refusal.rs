@@ -61,8 +61,11 @@ pub mod detail {
     pub const NOT_A_CAUSAL_CLAIM: &str = "predictive_assessment.not_a_causal_claim";
     /// A predictive score was offered as a probability that a claim holds.
     pub const SCORE_NOT_PROBABILITY: &str = "predictive_assessment.score_not_probability";
-    /// A declared bound was exceeded.
+    /// A request that no count of cases, predictors or comparisons can satisfy.
     pub const BOUNDS_EXCEEDED: &str = "predictive_assessment.bounds_exceeded";
+    /// The scoring, comparison or diagnostic work, or the diagnostic memory, exceeds a limit of
+    /// the execution context.
+    pub const RESOURCE_LIMIT_EXCEEDED: &str = "predictive_assessment.resource_limit_exceeded";
     /// The assessment was cancelled before a result existed.
     pub const CANCELLED: &str = "predictive_assessment.cancelled";
 }
@@ -117,6 +120,10 @@ pub(crate) fn unsupported(
 
 pub(crate) fn bounds(message: impl Into<String>) -> PredictiveAssessmentError {
     unsupported(detail::BOUNDS_EXCEEDED, message)
+}
+
+pub(crate) fn resource_limit(message: impl Into<String>) -> PredictiveAssessmentError {
+    refuse(reason_code!("execution_resource_limit"), detail::RESOURCE_LIMIT_EXCEEDED, message)
 }
 
 pub(crate) fn cancelled() -> PredictiveAssessmentError {

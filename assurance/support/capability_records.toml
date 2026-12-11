@@ -2738,7 +2738,7 @@ identity_inputs = ["source and target populations", "transport derivation (certi
 wire_changes = ["Additive: joint_bayesian_transport_conjugate_v1 artifact (format version 1) carrying the model, priors with provenance, the checked identification, the draw request, source and target identities with their observations, the exact posterior moments, aligned joint draws, diagnostics and calibration = not_measured; a consumer re-fits from the stored observations and accepts only a bit-identical result. No existing wire is reinterpreted."]
 compatibility = "The existing learned continuous analytic interval is unchanged; neither it nor the closed percentile bootstrap supports this posterior."
 search = false
-bounds = { cancellation = true, max_draws = 100000, max_model_parameters = 256 }
+bounds = { work = "charged to ExecutionContext.fit_work_limit", memory = "ExecutionContext.memory.hard_limit_bytes", cancellation = true }
 refusals = [
   { detail = "bayesian_transport.support_resource_limit" },
   { detail = "bayesian_transport.admission_refused", remedy = "Reduce the joint draw request or supply sufficient execution capacity." },
@@ -8081,7 +8081,7 @@ identity_inputs = ["source and target populations", "transport derivation (certi
 wire_changes = ["Additive: learned_joint_transport_conjugate_v1 artifact (format version 1) carrying the model with its basis degree, priors with provenance, the checked identification, the draw request, source and target identities with their observations, the exact posterior moments of the learn fit, aligned joint draws, diagnostics with the basis rank, the graph / provider / query record and calibration = not_measured; a consumer re-fits from the stored observations and accepts only a bit-identical result. No existing wire is reinterpreted."]
 compatibility = "The existing joint Bayesian transport engine, the existing learned continuous analytic interval and the existing percentile bootstrap are unchanged; none of them supports this posterior."
 search = false
-bounds = { cancellation = true, max_draws = 100000, max_model_parameters = 256, max_basis_degree = 6 }
+bounds = { work = "charged to ExecutionContext.fit_work_limit", memory = "ExecutionContext.memory.hard_limit_bytes", max_basis_degree = 6, cancellation = true }
 refusals = [
   { detail = "learned_joint_transport.support_resource_limit" },
   { detail = "learned_joint_transport.admission_refused", remedy = "Reduce draws or widen the available execution budget." },
@@ -14450,14 +14450,15 @@ compatibility = "Additive."
 search = false
 prerequisite_records = []
 prerequisite_reason = "New model-independent scoring contract with no previously executing predecessor; it consumes laws and observations and supports no causal or interval claim."
-bounds = { max_cases = 16777216, max_predictors = 1024, max_law_atoms = 1048576, max_joint_dimension = 1024, cancellation = true }
+bounds = { work = "charged to ExecutionContext.composition_work_limit; diagnostics to ExecutionContext.fit_work_limit", memory = "ExecutionContext.memory.hard_limit_bytes", cancellation = true }
 refusals = [
   { detail = "predictive_assessment.invalid_law", remedy = "Supply a Gaussian with a positive sd, a Bernoulli probability in [0, 1], or finite and categorical laws whose probabilities are non-negative and sum to one." },
   { detail = "predictive_assessment.invalid_observations", remedy = "Declare each realized observation once with its own identity and a finite outcome of one kind." },
   { detail = "predictive_assessment.outcome_kind", remedy = "Supply outcomes of the kind the laws predict." },
   { detail = "predictive_assessment.target_mismatch", remedy = "Supply observations of the quantity the law predicts, or restate the law for the observed target; no conversion is inferred." },
   { detail = "predictive_assessment.horizon_mismatch", remedy = "Supply observations at the horizon the law predicts, or restate the law at the observed horizon." },
-  { detail = "predictive_assessment.bounds_exceeded", when = "More cases, predictors, atoms or scoring work than the contract bounds admit.", remedy = "Assess fewer cases, predictors or smaller samples." },
+  { detail = "predictive_assessment.bounds_exceeded", when = "No cases or predictors to assess, fewer than two cases for a standard error, or more comparisons than directed predictor pairs.", remedy = "Assess at least one case and one predictor, and name each comparison once." },
+  { detail = "predictive_assessment.resource_limit_exceeded", when = "The scoring, comparison or diagnostic work, or the diagnostic memory, exceeds the work or memory limit of the execution context.", remedy = "Assess fewer cases or smaller samples, declare fewer bins or levels, or raise the limit of the execution context." },
   { detail = "predictive_assessment.cancelled", remedy = "Rerun without cancellation." },
   { detail = "predictive_assessment.score_not_defined", remedy = "Request a score the law supports, or supply the law in a family that supports it (a density for the log score)." },
   { detail = "predictive_assessment.log_score_infinite", remedy = "Score by the CRPS or Brier score, or supply a law with the outcome in its support." },
@@ -14540,7 +14541,8 @@ refusals = [
   { detail = "predictive_assessment.outcome_kind", remedy = "Supply outcomes of the kind the laws predict." },
   { detail = "predictive_assessment.target_mismatch", remedy = "Supply observations of the quantity the law predicts, or restate the law for the observed target; no conversion is inferred." },
   { detail = "predictive_assessment.horizon_mismatch", remedy = "Supply observations at the horizon the law predicts, or restate the law at the observed horizon." },
-  { detail = "predictive_assessment.bounds_exceeded", when = "More cases, predictors, atoms or scoring work than the contract bounds admit.", remedy = "Assess fewer cases, predictors or smaller samples." },
+  { detail = "predictive_assessment.bounds_exceeded", when = "No cases or predictors to assess, fewer than two cases for a standard error, or more comparisons than directed predictor pairs.", remedy = "Assess at least one case and one predictor, and name each comparison once." },
+  { detail = "predictive_assessment.resource_limit_exceeded", when = "The scoring, comparison or diagnostic work, or the diagnostic memory, exceeds the work or memory limit of the execution context.", remedy = "Assess fewer cases or smaller samples, declare fewer bins or levels, or raise the limit of the execution context." },
   { detail = "predictive_assessment.cancelled", remedy = "Rerun without cancellation." },
   { detail = "predictive_assessment.iid_not_supported_for_dependent_design", remedy = "Declare serial dependence with its truncation lag, or cluster dependence with the cluster labels." },
   { detail = "predictive_assessment.serial_lag_below_horizon", remedy = "Declare a truncation lag of at least horizon - 1 that is shorter than the number of cases." },
@@ -14610,7 +14612,8 @@ refusals = [
   { detail = "predictive_assessment.outcome_kind", remedy = "Supply outcomes of the kind the laws predict." },
   { detail = "predictive_assessment.target_mismatch", remedy = "Supply observations of the quantity the law predicts, or restate the law for the observed target; no conversion is inferred." },
   { detail = "predictive_assessment.horizon_mismatch", remedy = "Supply observations at the horizon the law predicts, or restate the law at the observed horizon." },
-  { detail = "predictive_assessment.bounds_exceeded", when = "More cases, predictors, atoms or scoring work than the contract bounds admit.", remedy = "Assess fewer cases, predictors or smaller samples." },
+  { detail = "predictive_assessment.bounds_exceeded", when = "No cases or predictors to assess, fewer than two cases for a standard error, or more comparisons than directed predictor pairs.", remedy = "Assess at least one case and one predictor, and name each comparison once." },
+  { detail = "predictive_assessment.resource_limit_exceeded", when = "The scoring, comparison or diagnostic work, or the diagnostic memory, exceeds the work or memory limit of the execution context.", remedy = "Assess fewer cases or smaller samples, declare fewer bins or levels, or raise the limit of the execution context." },
   { detail = "predictive_assessment.cancelled", remedy = "Rerun without cancellation." },
   { detail = "predictive_assessment.diagnostic_not_defined", remedy = "Declare bins between 2 and 1000 and interval levels strictly inside (0, 1)." },
   { detail = "predictive_assessment.law_callback_not_built", remedy = "Supply the law as a Gaussian, Bernoulli, categorical, finite or sample law, or as provider-evaluated density and cumulative values declared through the provider contract." },
@@ -14679,7 +14682,8 @@ refusals = [
   { detail = "predictive_assessment.outcome_kind", remedy = "Supply outcomes of the kind the laws predict." },
   { detail = "predictive_assessment.target_mismatch", remedy = "Supply observations of the quantity the law predicts, or restate the law for the observed target; no conversion is inferred." },
   { detail = "predictive_assessment.horizon_mismatch", remedy = "Supply observations at the horizon the law predicts, or restate the law at the observed horizon." },
-  { detail = "predictive_assessment.bounds_exceeded", when = "More cases, predictors, atoms or scoring work than the contract bounds admit.", remedy = "Assess fewer cases, predictors or smaller samples." },
+  { detail = "predictive_assessment.bounds_exceeded", when = "No cases or predictors to assess, fewer than two cases for a standard error, or more comparisons than directed predictor pairs.", remedy = "Assess at least one case and one predictor, and name each comparison once." },
+  { detail = "predictive_assessment.resource_limit_exceeded", when = "The scoring, comparison or diagnostic work, or the diagnostic memory, exceeds the work or memory limit of the execution context.", remedy = "Assess fewer cases or smaller samples, declare fewer bins or levels, or raise the limit of the execution context." },
   { detail = "predictive_assessment.cancelled", remedy = "Rerun without cancellation." },
   { detail = "predictive_assessment.in_sample", remedy = "Assess on observations outside the predictor's fit set, or accept the in_sample label by not requiring held-out observations." },
   { detail = "predictive_assessment.overlap_unknown", remedy = "Declare the row-level observations it was fitted or tuned on through the evidence ledger, or accept the unverified label." },

@@ -1248,6 +1248,27 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-estimate/src/joint_bayesian_transport.rs"
+kind = "member"
+item = "JOINT_TRANSPORT_MAX_DRAWS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-estimate/src/joint_bayesian_transport.rs"
+kind = "member"
+item = "JOINT_TRANSPORT_MAX_PARAMETERS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-estimate/src/joint_bayesian_transport.rs"
+kind = "member"
+item = "JOINT_TRANSPORT_MAX_SUPPORT_WORK"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-estimate/src/joint_design/compiled.rs"
 kind = "fn"
 item = "execute"
@@ -2257,6 +2278,13 @@ removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-io/src/predictive_assessment_artifact.rs"
+kind = "member"
+item = "MAX_PREDICTIVE_ASSESSMENT_NUMBERS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-io/src/predictive_assessment_artifact.rs"
 kind = "fn"
 item = "predictive_assessment_calibration"
 since = "3.1.0"
@@ -2911,6 +2939,55 @@ file = "crates/antecedent-validate/src/msm_sensitivity.rs"
 kind = "member"
 item = "MSM_MAX_WORK"
 since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/assess.rs"
+kind = "member"
+item = "MAX_ASSESSMENT_WORK"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
+kind = "member"
+item = "MAX_BINS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
+kind = "member"
+item = "MAX_INTERVAL_LEVELS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/law.rs"
+kind = "member"
+item = "MAX_CASES"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/law.rs"
+kind = "member"
+item = "MAX_JOINT_DIMENSION"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/law.rs"
+kind = "member"
+item = "MAX_LAW_ATOMS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/law.rs"
+kind = "member"
+item = "MAX_PREDICTORS"
+since = "3.2.0"
 removed_in = "4.0"
 
 [[deprecation]]
@@ -5774,6 +5851,15 @@ removed_in = "4.0"
 [[deprecation]]
 file = "python/antecedent/adaptive_inference.py"
 kind = "python"
+item = "RepeatedMeasuresPosterior.calibration"
+scope = "RepeatedMeasuresPosterior.calibration"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/adaptive_inference.py"
+kind = "python"
 item = "antecedent.adaptive_inference.AdaptiveInferenceSession.measured_interval"
 scope = "AdaptiveInferenceSession.measured_interval"
 replacement = "antecedent.adaptive_inference.AdaptiveInferenceSession.compiled_interval(request)"
@@ -6038,6 +6124,15 @@ kind = "python"
 item = "antecedent.interference.estimate_saturation_effects"
 scope = "estimate_saturation_effects"
 replacement = "antecedent.analyze(data, graph=[], query=InterferenceQuery(SaturationDesign(...), exposure, ExposureContrast(...), network=, realized_assignment=, partial_interference=)) once per contrast"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/joint_distribution.py"
+kind = "python"
+item = "JointDistributionArtifact.calibration"
+scope = "JointDistributionArtifact.calibration"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
 

@@ -363,12 +363,17 @@ fn serial_lag_amplification_is_refused_before_assessment() {
     });
     let (_, bytes) = sealed(&base);
     let (mut meta, numbers, keys) = decode_parts_for_test(&bytes).unwrap();
-    // A valid declared lag, still below the horizon, but requiring more than
-    // the default 50 million serial terms across the two score differences.
+    // A valid declared lag, still below the horizon, but requiring more than the 50 million
+    // work units the context's composition work limit admits across the two score differences.
     meta.dependence.truncation_lag = Some(u32::try_from(n - 1).expect("fixture lag fits"));
     let forged = encode_parts_for_test(&meta, &numbers, &keys, "expensive-lag").unwrap();
-    let error = PredictiveAssessmentArtifact::from_bytes(&forged, None, &ctx()).unwrap_err();
-    assert_eq!(error, Error::LimitsExceeded("comparison work"));
+    let limited = ctx().with_composition_work_limit(50_000_000);
+    let error = PredictiveAssessmentArtifact::from_bytes(&forged, None, &limited).unwrap_err();
+    let (code, detail, _) = error.refusal().expect("a budget refusal is typed");
+    assert_eq!(
+        (code, detail.as_str()),
+        ("execution_resource_limit", "predictive_assessment.resource_limit_exceeded")
+    );
 }
 
 #[test]
@@ -666,4 +671,35 @@ fn artifact_version_must_match_the_key_section_layout() {
         PredictiveAssessmentArtifact::from_bytes(&bad_v1, None, &ctx()),
         Err(Error::Malformed(_))
     ));
+}
+
+#[test]
+fn more_predictors_than_any_consumer_default_seal_export_and_replay_under_a_default_context() {
+    let n = 6;
+    let outcomes: Vec<Outcome> = (0..n).map(|i| Outcome::Real((i as f64 - 2.5) / 3.0)).collect();
+    let predictors: Vec<PredictorLaws> = (0..1100)
+        .map(|k| predictor(&format!("p{k}"), laws(n, 0.001 * f64::from(k), 1.0)))
+        .collect();
+    let mut many = PredictiveAssessmentSpec::new(
+        RealizedObservations { target: target(), ids: (0..n as u64).map(key).collect(), outcomes },
+        predictors,
+        ValidationDesign::HeldOutSplit,
+        vec![ScoreKind::Log],
+    );
+    many.dependence = Some(DependenceDeclaration::Iid);
+    let (artifact, bytes) = sealed(&many);
+    let consumed =
+        PredictiveAssessmentArtifact::from_bytes(&bytes, Some(artifact.identity()), &ctx())
+            .unwrap();
+    assert_eq!(consumed.report(), artifact.report());
+    // A consumer's own limit still refuses, and so does a default consumer whose context cannot
+    // hold the artifact.
+    let few = PredictiveAssessmentConsumeLimits { max_predictors: 1024, ..Default::default() };
+    assert_eq!(
+        PredictiveAssessmentArtifact::from_bytes_with_limits(&bytes, None, few, &ctx())
+            .unwrap_err(),
+        Error::LimitsExceeded("predictors")
+    );
+    let small = ctx().with_memory_limit(Some(1024));
+    assert!(PredictiveAssessmentArtifact::from_bytes(&bytes, None, &small).is_err());
 }

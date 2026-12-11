@@ -7,15 +7,13 @@
 //! names why not); calibration annotates it and never withholds it. This module validates a
 //! request against the row's scope with the core's own bounds and details and returns the
 //! scope refusal as plain data, so a caller learns the real obstruction (an unsupported graph,
-//! unknown dependence, a missing source or target law, a bound) before any fit runs.
+//! unknown dependence, a missing source or target law) before any fit runs.
 //!
 //! The function returns the refusal as plain data; a binding raises it. It never runs a fit.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_estimate::joint_bayesian_transport::{
-    JOINT_TRANSPORT_MAX_DRAWS, JOINT_TRANSPORT_MAX_PARAMETERS, JointTransportRefusal,
-};
+use antecedent_estimate::joint_bayesian_transport::JointTransportRefusal;
 use antecedent_estimate::learned_joint_transport as learned;
 use antecedent_learn::PolynomialBasis;
 
@@ -109,10 +107,10 @@ fn scope_refusal(request: &LearnedJointRequest<'_>) -> Option<LearnedJointRefusa
             "the polynomial basis degree must be in 1..=6",
         ));
     };
-    if request.draws == 0 || request.draws > JOINT_TRANSPORT_MAX_DRAWS {
+    if request.draws == 0 {
         return Some(LearnedJointRefusal::invalid(
-            learned::DETAIL_TOO_MANY_DRAWS,
-            format!("draw count must be in 1..={JOINT_TRANSPORT_MAX_DRAWS}"),
+            learned::DETAIL_INVALID_INPUT,
+            "draw count must be at least 1",
         ));
     }
     if !matches!(request.dependence, "independent_samples" | "overlapping_units" | "unknown") {
@@ -142,19 +140,11 @@ fn scope_refusal(request: &LearnedJointRequest<'_>) -> Option<LearnedJointRefusa
             "the target covariate law (a nonempty target sample) is required",
         ));
     }
-    let Some(count) = parameters(request, basis.width(request.features)) else {
+    if parameters(request, basis.width(request.features)).is_none() {
         return Some(LearnedJointRefusal::invalid(
             learned::DETAIL_INVALID_INPUT,
             "varying must be intercept or intercept_and_covariates and sharing \
              independent_varying_blocks or shared_varying_block",
-        ));
-    };
-    if count > JOINT_TRANSPORT_MAX_PARAMETERS {
-        return Some(LearnedJointRefusal::invalid(
-            learned::DETAIL_TOO_MANY_PARAMETERS,
-            format!(
-                "the model has {count} parameters; the bound is {JOINT_TRANSPORT_MAX_PARAMETERS}"
-            ),
         ));
     }
     None

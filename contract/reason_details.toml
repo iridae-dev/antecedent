@@ -1467,7 +1467,7 @@ meaning = "An in-scope request carries no identification of the transport functi
 id = "bayesian_transport.invalid_input"
 family = "bayesian_transport"
 codes = ["invalid_argument"]
-meaning = "A source, target or tolerance is malformed (shape, finiteness, noise variance, identity or duplicate id)."
+meaning = "A source, target or tolerance is malformed (shape, finiteness, noise variance, identity or duplicate id), or the draw count is zero."
 
 [[detail]]
 id = "bayesian_transport.invalid_prior"
@@ -1520,14 +1520,14 @@ meaning = "The target support test exceeds its execution resources."
 [[detail]]
 id = "bayesian_transport.too_many_draws"
 family = "bayesian_transport"
-codes = ["invalid_argument"]
-meaning = "The draw count is zero or above 100000."
+codes = ["execution_resource_limit"]
+meaning = "The draws' dense work exceeds the fit work limit of the execution context."
 
 [[detail]]
 id = "bayesian_transport.too_many_parameters"
 family = "bayesian_transport"
-codes = ["invalid_argument"]
-meaning = "The model declares more than 256 parameters."
+codes = ["execution_resource_limit"]
+meaning = "The model's parameter count exceeds what the fit work limit of the execution context funds."
 
 [[detail]]
 id = "bayesian_transport.unsupported_graph"
@@ -8115,7 +8115,7 @@ meaning = "The polynomial basis degree is outside 1 to 6."
 id = "learned_joint_transport.invalid_input"
 family = "learned_joint_transport"
 codes = ["invalid_argument"]
-meaning = "A source, target or tolerance is malformed (shape, finiteness, noise variance, identity or duplicate id), or the learn fit rejects the design."
+meaning = "A source, target or tolerance is malformed (shape, finiteness, noise variance, identity or duplicate id), the draw count is zero, or the learn fit rejects the design."
 
 [[detail]]
 id = "learned_joint_transport.invalid_prior"
@@ -8168,14 +8168,14 @@ meaning = "The target support test exceeds its execution resources."
 [[detail]]
 id = "learned_joint_transport.too_many_draws"
 family = "learned_joint_transport"
-codes = ["invalid_argument"]
-meaning = "The draw count is zero or above 100000."
+codes = ["execution_resource_limit"]
+meaning = "The draws' dense work exceeds the fit work limit of the execution context."
 
 [[detail]]
 id = "learned_joint_transport.too_many_parameters"
 family = "learned_joint_transport"
-codes = ["invalid_argument"]
-meaning = "The model declares more than 256 parameters."
+codes = ["execution_resource_limit"]
+meaning = "The model's parameter count exceeds what the fit work limit of the execution context funds."
 
 [[detail]]
 id = "learned_joint_transport.unsupported_graph"
@@ -11439,7 +11439,7 @@ meaning = "An observed treatment is not a level of the declared support."
 id = "predictive_assessment.bounds_exceeded"
 family = "predictive_assessment"
 codes = ["route_not_supported"]
-meaning = "More cases, predictors, atoms or scoring work than the contract bounds admit."
+meaning = "No cases or predictors to assess, fewer than two cases for a standard error, or more comparisons than directed predictor pairs."
 
 [[detail]]
 id = "predictive_assessment.cancelled"
@@ -11560,6 +11560,12 @@ id = "predictive_assessment.report_replay_mismatch"
 family = "predictive_assessment"
 codes = ["invalid_argument"]
 meaning = "A stored score, difference or diagnostic does not recompute from the stored laws and observations."
+
+[[detail]]
+id = "predictive_assessment.resource_limit_exceeded"
+family = "predictive_assessment"
+codes = ["execution_resource_limit"]
+meaning = "The scoring, comparison or diagnostic work, or the diagnostic memory, exceeds the work or memory limit of the execution context."
 
 [[detail]]
 id = "predictive_assessment.score_not_defined"
