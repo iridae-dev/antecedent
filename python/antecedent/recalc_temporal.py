@@ -466,11 +466,11 @@ class CheckedTemporalIntervalIdentity:
         for name in ("snapshot_id", "initial_state_id"):
             value = getattr(self, name)
             try:
-                valid = isinstance(value, str) and bool(value) and len(value.encode()) <= 4096
+                valid = isinstance(value, str) and bool(value) and bool(value.encode())
             except UnicodeError:
                 valid = False
             if not valid:
-                raise CausalValueError(f"{name} must be a nonempty bounded identity")
+                raise CausalValueError(f"{name} must be a nonempty identity")
         if not isinstance(self.config, CheckedTemporalIntervalConfig):
             raise CausalTypeError("config must be a CheckedTemporalIntervalConfig")
         if (

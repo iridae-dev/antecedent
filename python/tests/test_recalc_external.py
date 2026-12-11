@@ -26,9 +26,11 @@ from antecedent.recalc_external import (
 )
 
 
-def fixture(policy="deterministic", branch=0):
+def fixture(policy="deterministic", branch=0, grid=(0.0, 1.0)):
     ident = ac.identify(
-        graph=[("a", "y")], names=["a", "y"], query=ac.ResponseCurve("a", "y", grid=[0.0, 1.0])
+        graph=[("a", "y")],
+        names=["a", "y"],
+        query=ac.ResponseCurve("a", "y", grid=list(grid)),
     )
     spec = external.response(ident, outcome_units="score", dose_units="dose", population="target")
     program = ProgramBinding.from_spec(spec)
@@ -88,6 +90,28 @@ def test_callback_actual_invocation_cache_branch_receipt_and_full_rerun():
     )
     consumed = require_success(RecalcReceipt.consume(bytes(first.receipt.export())))
     assert consumed.totals.external_invocations == 1
+
+
+def test_a_response_above_the_former_wrapper_ceiling_runs_and_a_small_budget_refuses_it():
+    from antecedent.errors import CausalResourceError
+
+    # 1,201 doses: more values than the former per-response ceiling of 1,024.
+    grid = [index / 1200 for index in range(1201)]
+    request, provider, _ = fixture(grid=grid)
+    result = require_success(ExternalCallbackSession().execute(request, provider=provider))
+    assert len(result.claim.values) == len(grid)
+    np.testing.assert_allclose(result.claim.values, [3.0 + 2.0 * dose for dose in grid], atol=1e-9)
+    # The execution context's memory limit, not a fixed count, refuses the same request.
+    with pytest.raises(CausalResourceError) as error:
+        require_success(
+            ExternalCallbackSession().execute(
+                request,
+                provider=provider,
+                execution=Execution(limits=ResourceLimits(memory_bytes=1_000_000)),
+            )
+        )
+    assert error.value.reason_code == "execution_resource_limit"
+    assert error.value.detail == reason_details.recalc.MEMORY_BUDGET_EXCEEDED
 
 
 def test_callback_policy_descriptor_and_bound_output_failures_count_actual_attempts():
@@ -191,7 +215,7 @@ def test_callback_native_handle_cycle_is_collectible():
 
 def test_callback_cancellation_bounds_and_replay_mismatch_are_typed():
     from antecedent import _native
-    from antecedent.errors import CausalValueError
+    from antecedent.errors import CausalResourceError
 
     request, provider, calls = fixture()
     cancel = _native.CancellationToken()
@@ -225,7 +249,7 @@ def test_callback_cancellation_bounds_and_replay_mismatch_are_typed():
     )
     assert error.value.attempt["invocations"] == 1
     oversized = replace(request, data={"a": np.zeros(100_001)})
-    with pytest.raises(CausalValueError) as error:
+    with pytest.raises(CausalResourceError) as error:
         require_success(
             ExternalCallbackSession().execute(
                 oversized,
@@ -233,7 +257,7 @@ def test_callback_cancellation_bounds_and_replay_mismatch_are_typed():
                 execution=Execution(limits=ResourceLimits(memory_bytes=800_000)),
             )
         )
-    assert error.value.reason_code == "invalid_argument" and (
+    assert error.value.reason_code == "execution_resource_limit" and (
         reason_details.recalc.MEMORY_BUDGET_EXCEEDED in str(error.value)
     )
     session = ExternalCallbackSession()

@@ -491,22 +491,20 @@ impl CheckedTemporalResponseOperation {
     }
 
     /// Take the bytes of the response surface from the operation's admission budget
-    /// for the duration of the returned lease. The surface is bounded by the memory
-    /// budget the context declares; a context with no declared budget keeps the
-    /// default ceiling of [`antecedent_core::MAX_TEMPORAL_RESPONSE_CELLS`] cells.
+    /// for the duration of the returned lease. The surface costs one unit of work per
+    /// dose-by-horizon cell, quoted against the composition work limit, and its bytes are
+    /// leased from the memory limit of the context; no cell count is fixed.
     fn admit_surface(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<antecedent_core::execution::AdmissionLease, CausalError> {
-        if ctx.memory_limit_bytes().is_none()
-            && self.surface_cells > antecedent_core::MAX_TEMPORAL_RESPONSE_CELLS
-        {
+        if u64::try_from(self.surface_cells).unwrap_or(u64::MAX) > ctx.composition_work_limit() {
             return Err(CausalError::Resource {
                 message: format!(
-                    "temporal response surface of {} dose-by-horizon cells exceeds the default \
-                     ceiling of {}; declare a memory limit to size the surface by its budget",
+                    "temporal response surface of {} dose-by-horizon cells exceeds the \
+                     composition work limit {} of the execution context",
                     self.surface_cells,
-                    antecedent_core::MAX_TEMPORAL_RESPONSE_CELLS
+                    ctx.composition_work_limit()
                 ),
             });
         }
@@ -606,12 +604,17 @@ mod tests {
     }
 
     #[test]
-    fn surface_admission_follows_the_declared_memory_budget() {
+    fn surface_admission_follows_the_work_and_memory_limits_of_the_context() {
         let (mut operation, _) = operation(0);
-        operation.surface_cells = antecedent_core::MAX_TEMPORAL_RESPONSE_CELLS + 1;
+        // Above the former default cell ceiling, an unbudgeted context admits the surface.
+        operation.surface_cells = 1_000_001;
         let bytes = operation.surface_cells as u64 * SURFACE_CELL_BYTES;
         let unbudgeted = ExecutionContext::for_tests(41).with_memory_limit(None);
-        assert!(matches!(operation.admit_surface(&unbudgeted), Err(CausalError::Resource { .. })));
+        assert!(operation.admit_surface(&unbudgeted).is_ok());
+        let unfunded = ExecutionContext::for_tests(41)
+            .with_memory_limit(None)
+            .with_composition_work_limit(1_000_000);
+        assert!(matches!(operation.admit_surface(&unfunded), Err(CausalError::Resource { .. })));
         let roomy = ExecutionContext::for_tests(41).with_memory_limit(Some(bytes));
         assert!(operation.admit_surface(&roomy).is_ok());
         let tight = ExecutionContext::for_tests(41).with_memory_limit(Some(bytes - 1));

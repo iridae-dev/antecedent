@@ -91,7 +91,7 @@ These consumers keep the point-only status and the non-rejection caveats. Agreem
 - **Output.** Per-unit final outcomes in both worlds and their sample mean contrast, with a shared-abduction receipt an independent consumer replays.
 - **Claim.** Point only.
 - **Entry points.** `antecedent.temporal_counterfactual.temporal_fixed_population` and `consume_temporal_counterfactual_artifact`.
-- **Refusals.** `temporal_counterfactual.*`, with `route_not_supported` (`unpaired_histories`, `time_misaligned`, `shared_history_missing`, `latent_confounding`, `refuting_history`) and `invalid_argument` (`horizon_exceeded`, `too_many_units`, `invalid_graph`, `fit_mismatch`, `history_name_invalid`, `non_finite_history`).
+- **Refusals.** `temporal_counterfactual.*`, with `route_not_supported` (`unpaired_histories`, `time_misaligned`, `shared_history_missing`, `latent_confounding`, `refuting_history`) and `invalid_argument` (`horizon_exceeded`, `invalid_graph`, `fit_mismatch`, `history_name_invalid`, `non_finite_history`), and `execution_resource_limit` (`execution_budget_exceeded`: the work or memory of the units exceeds the limits of the execution context).
 
 Transporting a path-specific counterfactual to a named target needs both an identified target transport functional and a fixed-population cross-world theorem for the same quantity. The general entry `transported_path_specific` never evaluates and names the finite-law route, covered in [Transport counterfactual and sampled quantities](transport-counterfactuals.md).
 

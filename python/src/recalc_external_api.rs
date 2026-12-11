@@ -198,12 +198,9 @@ impl ExternalMeanProvider for PythonProvider {
             crate::bridge::check_declared_len(text.len()?, "callback output")?;
             let json = text.to_str()?;
             let response: ResponseWire = parse_json(json, "callback output")?;
-            if response.values.len() > 1024 || response.quantities.len() > 1024 {
-                return Err(invalid(
-                    antecedent::reason::reason_details::external_recalc::LIMITS_EXCEEDED,
-                    "callback values/coordinates exceed bound",
-                ));
-            }
+            // The response is bounded by the bytes the execution context admitted above, and the
+            // session validates its values against the dose grid and its metadata against the
+            // session's metadata limits; no count of its own is fixed here.
             response_from_wire(&response).map_err(|cause| {
                 invalid(
                     antecedent::reason::reason_details::external_recalc::INVALID_OUTPUT,

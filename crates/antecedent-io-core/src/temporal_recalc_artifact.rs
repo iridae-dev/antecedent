@@ -22,8 +22,6 @@ pub const TEMPORAL_RECALC_VERSION: u32 = 1;
 pub const TEMPORAL_RECALC_HORIZON_VERSION: u32 = 2;
 /// The number of steps of the original layout.
 const ORIGINAL_HORIZON: usize = 2;
-/// Most steps an artifact may declare.
-const MAX_HORIZON: usize = 64;
 /// Published inference scope.
 pub const TEMPORAL_RECALC_INFERENCE: &str = "empirical_point_only";
 
@@ -259,10 +257,22 @@ fn layout(horizon: usize) -> (u32, &'static str) {
     }
 }
 
-/// Most directed or bidirected edges a request over `horizon` steps may carry.
-fn max_edges(horizon: usize) -> usize {
-    let variables = 2 * horizon + 1;
-    25.max(variables.saturating_mul(variables - 1) / 2)
+/// The refusal of an artifact larger than the byte ceiling of the reading context.
+fn artifact_over_ceiling(len: usize, ceiling: usize) -> IoError {
+    IoError::Refused {
+        code: antecedent_core::reason_code!("execution_resource_limit"),
+        message: format!(
+            "{}: the artifact of {len} bytes exceeds the byte ceiling {ceiling} of the execution \
+             context; next attempt: raise the memory limit",
+            antecedent_core::reason_details::recalc::MEMORY_BUDGET_EXCEEDED
+        ),
+    }
+}
+
+/// Coordinates of a history over `horizon` steps: the state, each step's action and each later
+/// step's covariate, and the outcome. Saturates rather than wrapping.
+fn coordinates(horizon: usize) -> usize {
+    horizon.saturating_mul(2).saturating_add(1)
 }
 
 impl TemporalRecalcArtifactWire {
@@ -384,7 +394,10 @@ impl TemporalRecalcArtifactWire {
             message: format!("temporal_recalc.artifact_invalid: {s}"),
         };
         let horizon = self.request.horizon;
-        if horizon == 0 || horizon > MAX_HORIZON {
+        // The shape is checked for consistency, not against a fixed size: every count here is a
+        // count of values the artifact's bytes hold, and the reader's byte ceiling (the
+        // execution context's memory limit) bounds those bytes before they are decoded.
+        if horizon == 0 {
             return Err(invalid_temporal_artifact(
                 "unsupported or unbounded empirical point shape",
             ));
@@ -397,11 +410,7 @@ impl TemporalRecalcArtifactWire {
             || self.inference != TEMPORAL_RECALC_INFERENCE
             || !self.value.is_finite()
             || self.reports.len() != self.request.functional.sequences().len()
-            || self.request.units.len() > 8192
-            || self.request.units.iter().map(|u| u.histories.len()).sum::<usize>() > 131_072
-            || self.request.edges.len() > max_edges(horizon)
-            || self.request.bidirected.len() > max_edges(horizon)
-            || self.request.lag_alignment.len() != 2 * horizon + 1
+            || self.request.lag_alignment.len() != coordinates(horizon)
             || self
                 .request
                 .units
@@ -442,8 +451,52 @@ impl TemporalRecalcArtifactWire {
     /// # Errors
     /// Malformed/unsupported bytes or stale data/premise identity.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
-        if bytes.len() > crate::artifact_admission::artifact_byte_ceiling_ambient() {
-            return Err(IoError::Convert("temporal_recalc.artifact_limit".into()));
+        Self::decode_within(bytes, crate::artifact_admission::artifact_byte_ceiling_ambient())
+    }
+
+    /// As [`Self::decode`] under the execution context: the byte ceiling is the context's memory
+    /// limit (the untrusted-bytes default when it sets none) and the bytes are admitted against
+    /// that limit while they are decoded. No count of units, histories, edges or steps is fixed;
+    /// each is bounded by the bytes that hold it.
+    ///
+    /// # Errors
+    /// As [`Self::decode`]; an admission refusal when the context cannot hold the bytes.
+    pub fn decode_in(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let ceiling = crate::artifact_admission::artifact_byte_ceiling(ctx);
+        if bytes.len() > ceiling {
+            return Err(artifact_over_ceiling(bytes.len(), ceiling));
+        }
+        let _lease =
+            crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| match error {
+                IoError::Admission(antecedent_core::execution::AdmissionError::Cancelled) => {
+                    IoError::Refused {
+                        code: antecedent_core::reason_code!("transport_budget_cancel"),
+                        message: format!(
+                            "{}: cancelled before the artifact was admitted",
+                            antecedent_core::reason_details::recalc::CANCELLED
+                        ),
+                    }
+                }
+                other => IoError::Refused {
+                    code: antecedent_core::reason_code!("execution_resource_limit"),
+                    message: format!(
+                        "{}: the execution context cannot hold the artifact while it decodes \
+                         ({other}); next attempt: raise the memory limit",
+                        antecedent_core::reason_details::recalc::MEMORY_BUDGET_EXCEEDED
+                    ),
+                },
+            })?;
+        let wire: Self = crate::from_cbor(bytes)?;
+        wire.validate()?;
+        Ok(wire)
+    }
+
+    fn decode_within(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {
+        if bytes.len() > max_bytes {
+            return Err(artifact_over_ceiling(bytes.len(), max_bytes));
         }
         let wire: Self = crate::from_cbor(bytes)?;
         wire.validate()?;

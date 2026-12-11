@@ -1161,6 +1161,20 @@ recalc_request_codes! {
     WeightedOverlapFailed => antecedent_core::reason_details::recalc::WEIGHTED_OVERLAP_FAILED,
 }
 
+impl RecalcRequestCode {
+    /// The registered reason code the refusal of this request carries: a request the memory limit
+    /// of the execution context does not fund is `execution_resource_limit`; every other code
+    /// rejects a malformed or unsupported request and is `invalid_argument`.
+    #[must_use]
+    pub fn reason_code(self) -> &'static str {
+        if matches!(self, Self::MemoryBudgetExceeded) {
+            antecedent_core::reason_code!("execution_resource_limit")
+        } else {
+            antecedent_core::reason_code!("invalid_argument")
+        }
+    }
+}
+
 impl fmt::Display for RecalcRequestCode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
@@ -1206,12 +1220,14 @@ impl fmt::Display for RecalcRunError {
 impl std::error::Error for RecalcRunError {}
 
 impl RecalcRunError {
-    /// The registered reason code of a malformed request (`invalid_argument`); other
-    /// failures carry their own codes through the plan, the study or the receipt.
+    /// The registered reason code of a refused request (`invalid_argument`, or
+    /// `execution_resource_limit` for a request the memory limit does not fund, see
+    /// [`RecalcRequestCode::reason_code`]); other failures carry their own codes through the
+    /// plan, the study or the receipt.
     #[must_use]
     pub fn request_reason_code(&self) -> Option<&'static str> {
         match self {
-            Self::Request(_) => Some(antecedent_core::reason_code!("invalid_argument")),
+            Self::Request(code) => Some(code.reason_code()),
             _ => None,
         }
     }

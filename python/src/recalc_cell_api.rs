@@ -68,15 +68,17 @@ fn plan_refusal_json(plan: &RecalcPlan) -> String {
     )
 }
 
-/// A malformed run-time request (`recalc.<snake_case>` detail).
-fn request_refusal_json(detail: &str) -> String {
+/// A refused run-time request (`recalc.<snake_case>` detail): `execution_resource_limit` for a
+/// request the memory limit does not fund, `invalid_argument` for a malformed one.
+fn request_refusal_json(code: antecedent::analysis::recalc_receipt::RecalcRequestCode) -> String {
+    let detail = code.as_str();
     refusal_json(
-        antecedent::reason::reason_code!("invalid_argument"),
+        code.reason_code(),
         "",
         detail,
         None,
         None,
-        &format!("the request is malformed: {detail}"),
+        &format!("the request is refused: {detail}"),
         None,
     )
 }
@@ -109,7 +111,7 @@ fn classify(result: Result<RecalcOutcome, RecalcRunError>, planned: Option<&Reca
         Ok(outcome) => Ran::Done(Box::new(outcome)),
         Err(RecalcRunError::Refused(plan)) => Ran::Refused(plan_refusal_json(&plan)),
         Err(RecalcRunError::NoLiveState(stage)) => Ran::Refused(no_live_state_json(stage, planned)),
-        Err(RecalcRunError::Request(detail)) => Ran::Refused(request_refusal_json(detail.as_str())),
+        Err(RecalcRunError::Request(detail)) => Ran::Refused(request_refusal_json(detail)),
         Err(RecalcRunError::Execution(error)) => Ran::Failed(py_err(error)),
         Err(RecalcRunError::Receipt(error)) => Ran::Failed(py_msg(error)),
     }
@@ -119,7 +121,7 @@ fn export_refusal(error: RecalcRunError) -> PyResult<ExportPayload> {
     match error {
         RecalcRunError::Refused(plan) => Ok((None, Some(plan_refusal_json(&plan)))),
         RecalcRunError::NoLiveState(stage) => Ok((None, Some(no_live_state_json(stage, None)))),
-        RecalcRunError::Request(detail) => Ok((None, Some(request_refusal_json(detail.as_str())))),
+        RecalcRunError::Request(detail) => Ok((None, Some(request_refusal_json(detail)))),
         RecalcRunError::Execution(error) => Err(py_err(error)),
         RecalcRunError::Receipt(error) => Err(py_msg(error)),
     }
@@ -868,9 +870,7 @@ impl PyScoreResume {
                 Ok((Some(serde_json::to_string(&plan_to_wire(&plan)).map_err(py_msg)?), None))
             }
             Err(RecalcRunError::Refused(plan)) => Ok((None, Some(plan_refusal_json(&plan)))),
-            Err(RecalcRunError::Request(detail)) => {
-                Ok((None, Some(request_refusal_json(detail.as_str()))))
-            }
+            Err(RecalcRunError::Request(detail)) => Ok((None, Some(request_refusal_json(detail)))),
             Err(other) => Err(py_msg(other)),
         }
     }

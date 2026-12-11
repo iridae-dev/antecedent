@@ -185,6 +185,9 @@ impl ExternalCallbackError {
                 antecedent_core::reason_details::recalc::CANCELLED => {
                     antecedent_core::reason_code!("cancelled_no_claim")
                 }
+                antecedent_core::reason_details::recalc::MEMORY_BUDGET_EXCEEDED => {
+                    antecedent_core::reason_code!("execution_resource_limit")
+                }
                 antecedent_core::reason_details::recalc::UNAVAILABLE_PROVIDER => {
                     antecedent_core::reason_code!("score_table_unavailable")
                 }

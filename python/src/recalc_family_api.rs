@@ -118,11 +118,13 @@ pub(crate) fn run_error(error: &RecalcRunError, fallback: &'static str) -> Strin
                 }
                 antecedent::reason::reason_details::recalc::BAYESIAN_EFFECT_UNAVAILABLE
                 | antecedent::reason::reason_details::recalc::BAYESIAN_WORKSPACE_LIMIT
-                | antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED
                 | antecedent::reason::reason_details::recalc::INVALID_TEMPORAL_PROVIDER
                 | antecedent::reason::reason_details::recalc::TEMPORAL_ARTIFACT_MISMATCH
                 | antecedent::reason::reason_details::recalc::TEMPORAL_ARTIFACT_SEED_MISMATCH => {
                     (antecedent::reason::reason_code!("invalid_argument"), "score_artifact")
+                }
+                antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED => {
+                    (antecedent::reason::reason_code!("execution_resource_limit"), "score_artifact")
                 }
                 _ => (antecedent::reason::reason_code!("invalid_argument"), "score_artifact"),
             };
@@ -158,6 +160,15 @@ pub(crate) fn run_error(error: &RecalcRunError, fallback: &'static str) -> Strin
                     antecedent::reason::reason_details::recalc::CANCELLED,
                     "score_artifact",
                 ),
+                CausalError::Serialization(antecedent::io::IoError::Refused { code, .. })
+                    if *code == "execution_resource_limit" =>
+                {
+                    (
+                        antecedent::reason::reason_code!("execution_resource_limit"),
+                        antecedent::reason::reason_details::recalc::WORK_LIMIT_EXCEEDED,
+                        "score_artifact",
+                    )
+                }
                 _ => (
                     antecedent::reason::reason_code!("route_not_supported"),
                     fallback,

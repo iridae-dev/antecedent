@@ -401,13 +401,13 @@ def test_static_receipt_only_fresh_refit_boundary(kind, tmp_path):
 
 
 def test_static_binding_resource_guards():
-    from antecedent.errors import CausalValueError
+    from antecedent.errors import CausalResourceError
     from antecedent.recalc_static import _response_spec, _transport_spec
 
     r = response_request()
     session = StaticResponseSession()
     # A short first column must not hide a later oversized column.
-    with pytest.raises(CausalValueError) as caught:
+    with pytest.raises(CausalResourceError) as caught:
         require_success(
             session._handle.execute(
                 ["t", "m", "y"],
@@ -417,7 +417,7 @@ def test_static_binding_resource_guards():
                 memory_limit_bytes=800_000,
             )
         )
-    assert caught.value.reason_code == "invalid_argument"
+    assert caught.value.reason_code == "execution_resource_limit"
     assert reason_details.recalc.MEMORY_BUDGET_EXCEEDED in str(caught.value)
     mz = mz_request()
 
@@ -431,6 +431,28 @@ def test_static_binding_resource_guards():
         MultiSourceSession()._handle.execute(mz.graph, mz.catalog, raw, _transport_spec(mz))
     )
     assert result is not None and artifact is not None and error is None
+
+
+def test_declared_search_and_evaluation_budgets_come_from_the_execution():
+    from antecedent.errors import CausalResourceError
+
+    # Budgets above the former fixed ceilings run under the default execution.
+    large = replace(
+        mz_request(),
+        search_operations=100_000,
+        search_depth=64,
+        evaluation_operations=50_000_000,
+    )
+    result = require_success(MultiSourceSession().execute(large, execution=Execution(seed=3)))
+    assert result.means == pytest.approx([truth(0), truth(1)], abs=1e-11)
+    # An execution that does not fund the declared work refuses it before any stage runs.
+    for execution in (
+        Execution(seed=3, id_work_limit=1000),
+        Execution(seed=3, composition_work_limit=1_000_000),
+    ):
+        with pytest.raises(CausalResourceError) as caught:
+            require_success(MultiSourceSession().execute(large, execution=execution))
+        assert caught.value.reason_code == "execution_resource_limit"
 
 
 def test_static_capabilities_require_actual_native_programs():

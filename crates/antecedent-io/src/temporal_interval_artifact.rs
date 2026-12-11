@@ -55,7 +55,9 @@ fn layout(horizon: Option<usize>) -> (u32, &'static str) {
     }
 }
 
-/// Consumer bounds. Nothing the artifact stores raises them.
+/// Bounds a consumer imposes. Nothing the artifact stores raises them. The default sets no count
+/// of its own: the bytes the reading context admits bound the panel, and its fit work limit
+/// bounds the replay.
 #[derive(Clone, Copy, Debug)]
 pub struct TemporalIntervalConsumeLimits {
     /// Most units a panel may carry.
@@ -68,7 +70,7 @@ pub struct TemporalIntervalConsumeLimits {
 
 impl Default for TemporalIntervalConsumeLimits {
     fn default() -> Self {
-        Self { max_units: 100_000, max_histories: 2_000_000, max_replicates: 2000 }
+        Self { max_units: usize::MAX, max_histories: usize::MAX, max_replicates: usize::MAX }
     }
 }
 
@@ -577,12 +579,38 @@ impl TemporalIntervalArtifactWire {
     /// Decode and replay.
     ///
     /// # Errors
-    /// As [`Self::decode`] and [`Self::verify`].
+    /// As [`Self::decode`] and [`Self::verify`], and `execution_resource_limit` when the bytes
+    /// exceed the byte ceiling or the memory limit of `ctx`.
     pub fn consume(
         bytes: &[u8],
         limits: &TemporalIntervalConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, DependentInterval), IoError> {
+        // Every stored count is bounded by the bytes that hold it, so the byte ceiling of the
+        // context is checked before anything is decoded and the memory the decode needs is
+        // admitted before it is allocated.
+        let over = |message: String| IoError::Refused {
+            code: antecedent_core::reason_code!("execution_resource_limit"),
+            message: format!(
+                "{}: {message}; next attempt: raise the memory limit",
+                antecedent_core::reason_details::temporal_interval::EXECUTION_BUDGET_EXCEEDED
+            ),
+        };
+        let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+        if bytes.len() > ceiling {
+            return Err(over(format!(
+                "the artifact of {} bytes exceeds the byte ceiling {ceiling} of the execution \
+                 context",
+                bytes.len()
+            )));
+        }
+        let _admitted = antecedent_io_core::artifact_admission::admit_artifact(ctx, bytes)
+            .map_err(|error| match error {
+                cancelled @ IoError::Admission(
+                    antecedent_core::execution::AdmissionError::Cancelled,
+                ) => cancelled,
+                other => over(format!("the execution context cannot hold the artifact ({other})")),
+            })?;
         let wire = Self::decode(bytes)?;
         let replayed = wire.verify(limits, ctx)?;
         Ok((wire, replayed))

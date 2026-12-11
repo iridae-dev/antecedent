@@ -70,6 +70,8 @@ from .outcomes import outcome_operation, require_success
 
 ARTIFACT_KIND = "recalc_receipt_v1"
 MAX_EXTERNAL_BRANCHES = 8
+"""Number of external-study branch slots in the stage layout. It is the shape of the recorded
+stage identities (the decision stage depends on every slot), not a bound on problem size."""
 
 Retarget = Literal["supported", "not_declared", "incompatible"]
 """Whether a target-population change is a supported reweighting of retained scores
@@ -175,7 +177,7 @@ class Stage(StrEnum):
 
 
 def _branch(branch: int) -> int:
-    if not isinstance(branch, int) or isinstance(branch, bool) or not 0 <= branch < 8:
+    if not isinstance(branch, int) or isinstance(branch, bool) or not 0 <= branch < MAX_EXTERNAL_BRANCHES:
         raise CausalValueError(
             f"external-study branch must be an integer in [0, {MAX_EXTERNAL_BRANCHES}), "
             f"got {branch!r}"

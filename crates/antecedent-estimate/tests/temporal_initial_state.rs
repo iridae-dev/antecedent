@@ -28,7 +28,7 @@ use antecedent_estimate::temporal_dependent_interval::{
     SequenceHistory, TemporalUnitPanel, UnitHistories,
 };
 use antecedent_estimate::temporal_initial_state::{
-    FixedStateEffect, FixedStateQuery, INITIAL_STATE_MAX_STATES, MarginalizedEffect,
+    FixedStateEffect, FixedStateQuery, MarginalizedEffect,
 };
 use antecedent_estimate::temporal_initial_state::{
     InitialStateLaw, InitialStatePopulation, InitialStateSpec, MarginalizedQuery,
@@ -288,20 +288,11 @@ fn source_state_only_refuses_support_gaps_bounds_and_malformed_laws() {
         "{message}"
     );
 
-    let many = (0..=INITIAL_STATE_MAX_STATES as u32)
-        .map(|s| (s, 1.0 / (INITIAL_STATE_MAX_STATES + 1) as f64))
-        .collect();
-    let (code, message) =
-        refused(InitialStateLaw::new(InitialStatePopulation::Target, "many", many).unwrap_err());
-    assert_eq!(code, "route_not_supported");
-    assert!(
-        message.contains(antecedent_core::reason_details::initial_state::TOO_MANY_STATES),
-        "{message}"
-    );
-    let at_cap = (0..INITIAL_STATE_MAX_STATES as u32)
-        .map(|s| (s, 1.0 / INITIAL_STATE_MAX_STATES as f64))
-        .collect();
-    assert!(InitialStateLaw::new(InitialStatePopulation::Target, "cap", at_cap).is_ok());
+    // A law above the former support-point ceiling is bounded only by what the caller supplies.
+    let count = 1_000_u32;
+    let many = (0..count).map(|s| (s, 1.0 / f64::from(count))).collect();
+    let law = InitialStateLaw::new(InitialStatePopulation::Target, "many", many).unwrap();
+    assert_eq!(law.states().len(), 1_000);
 
     for bad in [
         vec![],

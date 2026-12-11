@@ -7,7 +7,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from . import _native
-from .errors import CausalTypeError, CausalValueError
+from .errors import CausalResourceError, CausalTypeError, CausalValueError
 from .recalc import _column
 
 BYTES_PER_VALUE = 8
@@ -43,11 +43,12 @@ def _admit(values: int, memory_limit_bytes: int | None) -> None:
             reason_code="invalid_argument",
         )
     if memory_limit_bytes is not None and planned > memory_limit_bytes:
-        raise CausalValueError(
+        error = CausalResourceError(
             f"recalc.memory_budget_exceeded: planned input copy of {planned} bytes "
-            f"exceeds memory limit of {memory_limit_bytes} bytes",
-            reason_code="invalid_argument",
+            f"exceeds memory limit of {memory_limit_bytes} bytes"
         )
+        error.reason_code = "execution_resource_limit"
+        raise error
 
 
 def _value_count(column: ArrayLike) -> int:

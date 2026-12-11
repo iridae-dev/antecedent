@@ -30,7 +30,7 @@ use antecedent_counterfactual::temporal_cross_world::staged::{
     TemporalExecution, TemporalExecutor,
 };
 use antecedent_counterfactual::temporal_cross_world::{
-    FactualUnitHistory, HistoryId, MAX_UNITS, MECHANISM_CLASS, NamedActionHistory, NodeMechanism,
+    FactualUnitHistory, HistoryId, MECHANISM_CLASS, NamedActionHistory, NodeMechanism,
     RefusingWitness, SharedAbductionReceipt, SnapshotId, TemporalCounterfactualError,
     TemporalCounterfactualResult, TemporalCounterfactualSpec, TemporalGraph, TemporalMechanismFit,
     TemporalNode, UnitId, evaluate_temporal_counterfactual,
@@ -823,11 +823,10 @@ fn request_of(
     meta: &TemporalCounterfactualMeta,
     values: &[u8],
 ) -> Result<TemporalCounterfactualRequestWire, TemporalCounterfactualArtifactError> {
+    // The unit count is bounded by the bytes of the metadata the reader's byte ceiling admitted;
+    // the arithmetic saturates so an inconsistent count is a length mismatch, never an overflow.
     let n = meta.units.len();
-    if n > MAX_UNITS {
-        return Err(TemporalCounterfactualArtifactError::LimitsExceeded("units"));
-    }
-    if values.len() != n * REALS_PER_UNIT * 8 {
+    if Some(values.len()) != n.checked_mul(REALS_PER_UNIT * 8) {
         return Err(TemporalCounterfactualArtifactError::Malformed("values section length".into()));
     }
     let reals = reals_of(values);
@@ -870,14 +869,13 @@ impl TemporalCounterfactualArtifact {
     ///
     /// # Errors
     /// The core evaluator's refusals (`temporal_counterfactual.unpaired_histories`,
-    /// `.time_misaligned`, `.refuting_history`, ...), cancellation and the format's bounds.
+    /// `.time_misaligned`, `.refuting_history`, `execution_resource_limit` with
+    /// `.execution_budget_exceeded`, ...) and cancellation. The number of units has no fixed limit: the
+    /// execution context's work and memory limits govern it.
     pub fn seal(
         request: &TemporalCounterfactualRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
-        if request.factual.len() > MAX_UNITS {
-            return Err(TemporalCounterfactualArtifactError::LimitsExceeded("units"));
-        }
         let mut request = request.clone();
         request.factual.sort_by(|a, b| a.unit.cmp(&b.unit));
         let spec = spec_of(&request)?;
@@ -1005,13 +1003,22 @@ impl TemporalCounterfactualArtifact {
     /// instead of the ambient memory limit, and the bytes are admitted against it for the decode.
     ///
     /// # Errors
-    /// As [`Self::from_bytes`]; a decode refusal when the context cannot admit the bytes.
+    /// As [`Self::from_bytes`]; `LimitsExceeded` when the context's memory limit cannot hold the
+    /// bytes, and `Cancelled` when the context is cancelled.
     pub fn from_bytes_in(
         bytes: &[u8],
         expected: Option<&TemporalCounterfactualIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
-        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
+        let _lease =
+            crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| match error {
+                crate::IoError::Admission(
+                    antecedent_core::execution::AdmissionError::Cancelled,
+                ) => TemporalCounterfactualArtifactError::Cancelled,
+                _ => {
+                    TemporalCounterfactualArtifactError::LimitsExceeded("execution context memory")
+                }
+            })?;
         Self::from_bytes_within(
             bytes,
             expected,
@@ -1160,15 +1167,13 @@ pub struct SelectiveTemporalReport {
 /// [`TemporalCounterfactualArtifact::seal`] on the same request.
 ///
 /// # Errors
-/// The one-shot evaluator's refusals, cancellation and the format's bounds.
+/// The one-shot evaluator's refusals (including the execution context's work and memory
+/// limits on the number of units) and cancellation.
 pub fn execute_selective(
     executor: &mut TemporalExecutor,
     request: &TemporalCounterfactualRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<SelectiveTemporalReport, TemporalCounterfactualArtifactError> {
-    if request.factual.len() > MAX_UNITS {
-        return Err(TemporalCounterfactualArtifactError::LimitsExceeded("units"));
-    }
     let mut request = request.clone();
     request.factual.sort_by(|a, b| a.unit.cmp(&b.unit));
     let spec = spec_of(&request)?;
@@ -1329,6 +1334,40 @@ mod identity_site_tests {
                 units,
             },
         }
+    }
+
+    /// No count is fixed by the format: an artifact above the former unit ceiling round-trips
+    /// under the default context, is refused when the context's byte ceiling is below its size,
+    /// and its units' work is refused by a small work limit.
+    #[test]
+    fn an_artifact_above_the_former_unit_ceiling_is_bounded_only_by_the_context() {
+        let n = 100_001;
+        let mut big = request();
+        big.factual = (0..n)
+            .map(|i| FactualUnitWire {
+                unit: format!("unit-{i}"),
+                history: format!("hist-{i}"),
+                times: [0, 1],
+                values: simulate(NOISE[i % 3], ACTIONS[i % 3]),
+            })
+            .collect();
+        let units: Vec<String> = (0..n).map(|i| format!("unit-{i}")).collect();
+        big.plus.units = units.clone();
+        big.minus.units = units;
+        let ctx = ExecutionContext::for_tests(7);
+        let bytes = TemporalCounterfactualArtifact::seal(&big, &ctx)
+            .and_then(|artifact| artifact.to_bytes("large"))
+            .expect("the artifact is sealed and exported without a fixed ceiling");
+        let read = TemporalCounterfactualArtifact::from_bytes_in(&bytes, None, &ctx)
+            .expect("the default context reads it back");
+        assert_eq!(read.result().units.len(), n);
+        let small = ExecutionContext::for_tests(7)
+            .with_memory_limit(Some(u64::try_from(bytes.len() / 2).unwrap_or(u64::MAX)));
+        assert!(TemporalCounterfactualArtifact::from_bytes_in(&bytes, None, &small).is_err());
+        assert!(
+            TemporalCounterfactualArtifact::seal(&big, &ctx.with_composition_work_limit(1000))
+                .is_err()
+        );
     }
 
     fn sealed(

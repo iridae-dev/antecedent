@@ -68,7 +68,7 @@ def truth(a1, a2, p1):
 
 
 def test_temporal_accepts_one_hundred_thousand_history_rows_as_columns():
-    from antecedent.errors import CausalValueError
+    from antecedent.errors import CausalResourceError
 
     base = request()
     cells = [unit.histories[0] for unit in base.units]
@@ -86,7 +86,7 @@ def test_temporal_accepts_one_hundred_thousand_history_rows_as_columns():
     assert sum(len(unit.histories) for unit in units) == 102_400
     result = require_success(TemporalSession().execute(big, execution=Execution(seed=41)))
     assert result.means == pytest.approx((truth(1, 1, 0.8), truth(0, 0, 0.8)), abs=1e-9)
-    with pytest.raises(CausalValueError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED):
+    with pytest.raises(CausalResourceError, match=reason_details.recalc.MEMORY_BUDGET_EXCEEDED):
         require_success(
             TemporalSession().execute(
                 big,
@@ -221,7 +221,7 @@ def test_temporal_exact_scope_refusals_preserve_native_state():
 
 
 def test_temporal_native_capabilities_and_bounded_histories():
-    from antecedent.errors import CausalValueError
+    from antecedent.errors import CausalResourceError
 
     session = TemporalSession()
     assert retained_kind(session) == RetainedKind.READABLE
@@ -230,14 +230,14 @@ def test_temporal_native_capabilities_and_bounded_histories():
     assert require_adapter(Family.TEMPORAL, Operation.TARGET, session).state_type is TemporalSession
     unit = request().units[0]
     many = replace(request(), units=(unit,) * 4097)
-    with pytest.raises(CausalValueError) as error:
+    with pytest.raises(CausalResourceError) as error:
         require_success(
             session.execute(
                 many,
                 execution=Execution(seed=41, limits=ResourceLimits(memory_bytes=4096)),
             )
         )
-    assert error.value.reason_code == "invalid_argument"
+    assert error.value.reason_code == "execution_resource_limit"
     assert reason_details.recalc.MEMORY_BUDGET_EXCEEDED in str(error.value)
 
 

@@ -327,10 +327,10 @@ fn a_studentized_request_beyond_the_work_limit_is_refused_not_rerouted() {
         dependent_unit_interval(&panel, &estimator, &config, &ctx().with_fit_work_limit(10_000))
             .expect_err("a request for the bootstrap-t must not return another construction");
     let (code, message) = refusal_message(error);
-    assert_eq!(code, "route_not_supported");
+    assert_eq!(code, "execution_resource_limit");
     assert!(
         message.contains(
-            antecedent_core::reason_details::temporal_interval::STUDENTIZED_BOUNDS_EXCEEDED
+            antecedent_core::reason_details::temporal_interval::EXECUTION_BUDGET_EXCEEDED
         ),
         "{message}"
     );

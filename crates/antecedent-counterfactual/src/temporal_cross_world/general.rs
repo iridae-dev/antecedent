@@ -1,14 +1,17 @@
 //! Shared-abduction temporal counterfactual for any horizon and any number of worlds.
 //!
 //! The fixed two-slice route of the parent module is the special case `horizon = 2` with the
-//! two named histories `plus` and `minus`. This executor drops both limits: the graph is the
+//! two named histories `plus` and `minus`. This executor has neither limit: the graph is the
 //! fixed, fully observed, Markovian chain of slices
 //! `L0 -> A0 -> L1 -> A1 -> ... -> L(k-1) -> A(k-1) -> Y` (a covariate and an action per
 //! slice, then the final outcome), every non-action node has an additive-noise linear
 //! mechanism `V = intercept + sum_p coef_p * parent_p + U_V` over any earlier nodes, each unit's
 //! exogenous history `(U_L0, ..., U_L(k-1), U_Y)` is recovered exactly from its factual
 //! trajectory once, and every requested action history (world) is replayed against that same
-//! history. Cost is linear in `units x worlds x nodes`, bounded by [`MAX_WORK`].
+//! history. Cost is linear in `units x (worlds + 1) x nodes`; that work is admitted against the
+//! composition work limit of the execution context, and the bytes of the retained draws and result
+//! rows against its memory limit, before any per-unit state is allocated. No unit, horizon or
+//! world count is fixed.
 //!
 //! Node `i` of a slice-`t` layout is `2t` (covariate) or `2t + 1` (action); the outcome is
 //! `2k`. For `k = 2` these are exactly the indices of [`super::TemporalNode`].
@@ -24,14 +27,18 @@ use super::{
     UnitDrawDigest, UnitId, digest, invalid, poll, unsupported,
 };
 
-/// Most `units x (worlds + 1) x nodes` evaluations one call may perform. A work budget, not a
-/// structural count: any horizon, world count or unit count within it is accepted.
+/// Historical ceiling on the `units x (worlds + 1) x nodes` evaluations of one call.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the work is admitted against the composition work limit of the execution context"
+)]
 pub const MAX_WORK: u64 = 1 << 32;
 
 /// Number of nodes for `horizon` slices: a covariate and an action per slice, then the outcome.
+/// Saturates at `usize::MAX` rather than wrapping.
 #[must_use]
 pub const fn node_count(horizon: usize) -> usize {
-    2 * horizon + 1
+    horizon.saturating_mul(2).saturating_add(1)
 }
 
 /// Index of the covariate of `slice`.
@@ -238,7 +245,7 @@ pub(super) fn check_fit(
         invalid(antecedent_core::reason_details::temporal_counterfactual::FIT_MISMATCH, Some(what))
     };
     let nodes = node_count(horizon);
-    if fit.fit_id.trim().is_empty() || fit.mechanisms.len() != horizon + 1 {
+    if fit.fit_id.trim().is_empty() || fit.mechanisms.len() != horizon.saturating_add(1) {
         return Err(mismatch("mechanisms".to_owned()));
     }
     // Generating nodes in order: every covariate, then the outcome.
@@ -377,15 +384,6 @@ pub(super) fn check_inputs(
             None,
         ));
     }
-    let work = (factual.len() as u64)
-        .saturating_mul(spec.worlds.len() as u64 + 1)
-        .saturating_mul(nodes as u64);
-    if work > MAX_WORK {
-        return Err(invalid(
-            antecedent_core::reason_details::temporal_counterfactual::TOO_MANY_UNITS,
-            Some(format!("work {work} exceeds {MAX_WORK}")),
-        ));
-    }
     let mut names = BTreeSet::new();
     for world in &spec.worlds {
         if world.name.trim().is_empty() || !names.insert(world.name.as_str()) {
@@ -502,13 +500,18 @@ pub(super) fn replay(
 /// Abduce each unit's exogenous history once, then replay every named action history
 /// against that same history.
 ///
-/// Cancellation is polled before validation and every 1024 units.
+/// Cancellation is polled before validation, before admission and every 1024 units. The run is
+/// admitted against the execution context before per-unit state is allocated: `units x
+/// (worlds + 1) x nodes` logical operations against the composition work limit and the retained
+/// draws and result rows against the memory limit.
 ///
 /// # Errors
 ///
 /// The refusals of [`super::evaluate_temporal_counterfactual`] (unpaired or misaligned
-/// histories, a refuting factual history, a mismatched fit, non-finite values) for the
-/// general layout, `temporal_counterfactual.invalid_graph` for a zero horizon, and
+/// histories, a refuting factual history, a mismatched fit, non-finite values, and
+/// `execution_resource_limit` with `temporal_counterfactual.execution_budget_exceeded` for work
+/// or memory the context does not fund) for the general layout,
+/// `temporal_counterfactual.invalid_graph` for a zero horizon, and
 /// [`TemporalCounterfactualError::Cancelled`].
 pub fn evaluate_general_temporal_counterfactual(
     spec: &GeneralTemporalSpec,
@@ -529,6 +532,16 @@ pub fn evaluate_general_temporal_counterfactual(
         ));
     }
     let mechs = check_fit(spec.horizon, &spec.fit)?;
+    let _lease = super::admit_run(
+        spec.factual.len(),
+        spec.worlds.len(),
+        node_count(spec.horizon),
+        spec.factual
+            .iter()
+            .map(|f| (f.unit.as_str().len() + f.history.as_str().len()) as u128)
+            .sum(),
+        ctx,
+    )?;
     let mut factual: Vec<&GeneralFactualHistory> = spec.factual.iter().collect();
     factual.sort_by(|a, b| a.unit.cmp(&b.unit));
     check_inputs(spec, &factual)?;
@@ -686,6 +699,47 @@ mod tests {
         assert!((unit.outcomes[0] - unit.factual_outcome).abs() < 1e-12);
         assert!(result.mean_contrast(0, 1).is_some());
         assert!(result.mean_contrast(0, 7).is_none());
+    }
+
+    #[test]
+    fn work_and_memory_come_from_the_execution_context() {
+        // 4 units x (2 worlds + 1) x 7 nodes = 84 logical operations.
+        let spec = general_spec(3, 4, &[vec![0.0, 1.0, 0.0], vec![1.0, 1.0, 1.0]]);
+        let base = ExecutionContext::for_tests(1);
+        let refused =
+            evaluate_general_temporal_counterfactual(&spec, &base.with_composition_work_limit(83))
+                .unwrap_err();
+        let refusal = refused.refusal().expect("a typed refusal");
+        assert_eq!(refusal.code, "execution_resource_limit");
+        assert!(
+            evaluate_general_temporal_counterfactual(&spec, &base.with_composition_work_limit(84))
+                .is_ok()
+        );
+        let starved = base.with_memory_limit(Some(64));
+        let refused = evaluate_general_temporal_counterfactual(&spec, &starved).unwrap_err();
+        assert_eq!(refused.refusal().expect("a typed refusal").code, "execution_resource_limit");
+        // Cancellation is observed before the budgets are consulted.
+        let cancelled = base.with_composition_work_limit(1);
+        cancelled.cancellation.cancel();
+        assert_eq!(
+            evaluate_general_temporal_counterfactual(&spec, &cancelled).unwrap_err(),
+            TemporalCounterfactualError::Cancelled
+        );
+    }
+
+    #[test]
+    fn units_above_the_former_ceiling_and_any_horizon_run() {
+        let spec = general_spec(1, 100_001, &[vec![0.0], vec![1.0]]);
+        let result =
+            evaluate_general_temporal_counterfactual(&spec, &ExecutionContext::for_tests(1))
+                .unwrap();
+        assert_eq!(result.units.len(), 100_001);
+        assert!(result.receipt.is_self_consistent());
+        let deep = general_spec(40, 3, &[vec![0.0; 40], vec![1.0; 40]]);
+        assert!(
+            evaluate_general_temporal_counterfactual(&deep, &ExecutionContext::for_tests(1))
+                .is_ok()
+        );
     }
 
     #[test]

@@ -53,7 +53,8 @@ fn same(a: f64, b: f64) -> bool {
     a.to_bits() == b.to_bits()
 }
 
-/// Consumer bounds. Nothing the artifact stores raises them.
+/// Bounds a consumer imposes. Nothing the artifact stores raises them. The default sets no count
+/// of its own: the bytes the reading context admits bound every stored count.
 #[derive(Clone, Copy, Debug)]
 pub struct TemporalInitialStateConsumeLimits {
     /// Most summary rows (initial state, step-2 covariate level) a panel summary may carry.
@@ -64,7 +65,7 @@ pub struct TemporalInitialStateConsumeLimits {
 
 impl Default for TemporalInitialStateConsumeLimits {
     fn default() -> Self {
-        Self { max_summary_rows: 1_000_000, max_units: 100_000 }
+        Self { max_summary_rows: usize::MAX, max_units: usize::MAX }
     }
 }
 
@@ -330,7 +331,12 @@ impl PanelSummaryWire {
     /// # Errors
     /// `initial_state.support_gap` when the state has no support.
     pub fn response(&self, s0: u32) -> Result<f64, IoError> {
-        let rows = self.rows.iter().filter(|r| r.s0 == s0).collect::<Vec<_>>();
+        // The rows are strictly increasing in `(s0, l2)` (checked by [`Self::check`]), so those of
+        // one state are a contiguous run found by bisection: reading every state of a law costs
+        // one pass over the rows in all, however many states the law holds.
+        let start = self.rows.partition_point(|r| r.s0 < s0);
+        let rows = &self.rows[start..];
+        let rows = &rows[..rows.partition_point(|r| r.s0 == s0)];
         let n_state: u64 = rows.iter().map(|r| r.n_covariate).sum();
         if n_state == 0 {
             return Err(Self::support_gap(s0, "no history starts in it under the first action"));
@@ -640,11 +646,24 @@ impl TemporalInitialStateArtifactWire {
     /// Decode, verify and replay.
     ///
     /// # Errors
-    /// As [`Self::decode`] and [`Self::verify`].
+    /// As [`Self::decode`] and [`Self::verify`], and `execution_resource_limit` when the bytes
+    /// exceed the byte ceiling of the ambient execution context.
     pub fn consume(
         bytes: &[u8],
         limits: &TemporalInitialStateConsumeLimits,
     ) -> Result<(Self, InitialStateReplay), IoError> {
+        let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient();
+        if bytes.len() > ceiling {
+            return Err(IoError::Refused {
+                code: reason_code!("execution_resource_limit"),
+                message: format!(
+                    "{}: limits_exceeded: {} bytes exceed the byte ceiling {ceiling} of the \
+                     execution context",
+                    antecedent_core::reason_details::initial_state::EXECUTION_BUDGET_EXCEEDED,
+                    bytes.len()
+                ),
+            });
+        }
         let wire = Self::decode(bytes)?;
         let replay = wire.verify(limits)?;
         Ok((wire, replay))

@@ -16,14 +16,15 @@ use crate::{InitialLaw, Intervention, TargetPopulation, Value, VariableId};
 use super::QueryError;
 use super::functional::OutcomeFunctional;
 
-/// Default dose-by-horizon cell count an executor materializes when the caller
-/// supplies no [`crate::ExecutionContext::memory_limit_bytes`].
+/// Historical default dose-by-horizon cell ceiling.
 ///
-/// The query contract does not enforce this value: a temporal response query
-/// is valid for any grid and horizon list whose cell count fits in `usize`,
-/// and the resource bound is the execution memory budget. Executors that
-/// materialize the five cell-scaled `f64` values (mean, lower, upper, dose,
-/// horizon) use this as their fallback ceiling only when no budget is declared.
+/// Nothing reads this value: a temporal response query is valid for any grid and horizon
+/// list whose cell count fits in `usize`, and an executor charges the cells to the
+/// composition work limit and the memory limit of the execution context.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced: the cells are bounded by the composition work limit and the memory limit of the execution context"
+)]
 pub const MAX_TEMPORAL_RESPONSE_CELLS: usize = 1_000_000;
 
 /// Supported temporal-response query policy, for language facades.

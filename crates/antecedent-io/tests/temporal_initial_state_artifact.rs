@@ -119,6 +119,23 @@ fn refused(error: IoError) -> (&'static str, String) {
     }
 }
 
+// The consumer's counts are bounded by the context's byte ceiling alone: the artifact is read
+// under the default context, and a context whose ceiling is below its size refuses it as an
+// execution resource limit before anything is decoded.
+#[test]
+fn initial_state_artifact_is_bounded_by_the_context_byte_ceiling() {
+    let bytes = artifact().export().unwrap();
+    TemporalInitialStateArtifactWire::consume(&bytes, &limits()).unwrap();
+    let small = antecedent_core::ExecutionContext::for_tests(1)
+        .with_memory_limit(Some(u64::try_from(bytes.len() / 2).unwrap()));
+    let error = antecedent_core::numerical_admission::with_context(&small, || {
+        TemporalInitialStateArtifactWire::consume(&bytes, &limits()).unwrap_err()
+    });
+    let (code, message) = refused(error);
+    assert_eq!(code, "execution_resource_limit");
+    assert!(message.starts_with("initial_state.execution_budget_exceeded"), "{message}");
+}
+
 #[test]
 fn initial_state_artifact_replays_the_integrated_value_and_the_fixed_mode() {
     let bytes = artifact().export().unwrap();
