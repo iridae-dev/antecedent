@@ -37,8 +37,10 @@
 //!   declared exchangeability, consistency and positivity premises
 //!   ([`SequentialAssumptions`]). It returns history and decision receipts.
 //! * [`evaluate_off_policy`] is sequential importance weighting from logged
-//!   finite trajectories with their logged assignment probabilities. It is a
-//!   point estimate; its standard error is an uncalibrated diagnostic.
+//!   finite trajectories with their logged assignment probabilities. It reports the
+//!   point estimate, its standard error and a Wald interval from that standard error
+//!   ([`OffPolicyEstimate::interval`]); the interval is reported with the calibration
+//!   status `not_measured`.
 //! * [`rollout_policy`] is a Monte Carlo cross-check bound to common random
 //!   streams keyed by the semantic stream identity `(rollout, time, role)`, so
 //!   two policies are compared on the same randomness. Its error is reported as
@@ -115,7 +117,9 @@ pub use rollout::{
 /// Version word written into every sequential-evaluation identity. Bump only
 /// when a canonical encoding in this module tree changes.
 pub const SEQUENTIAL_EVALUATION_IDENTITY_VERSION: u64 = 1;
-/// The only inferential claim any route of this module carries.
+/// The value of the `inference` field of every result of this module. For an off-policy
+/// estimate it labels the estimate, not the Wald interval it also carries
+/// ([`OffPolicyEstimate::interval`], calibration `not_measured`).
 pub const SEQUENTIAL_EVALUATION_INFERENCE: &str = "point_only";
 /// Former fixed ceiling on the latent states of a model.
 #[deprecated(
