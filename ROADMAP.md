@@ -28,7 +28,7 @@ Support, refusal codes and calibration status keep their 3.0 meaning. Verificati
 | Release | Focus | What to expect |
 | --- | --- | --- |
 | 3.1 | Formal foundations and one compiled path | Proof and verification toolchains in CI. Identity, standing and acceptance properties machine-checked across every place they apply, against production Rust where the tools reach. An adversarial campaign that fails when a known defect is introduced. Every capability that produces a scientific result runs through the compiler under one support model. Decisions across trade-offs learned from recorded choices. |
-| 3.2 | Scientific state and contracts | Proved rules for evidence withdrawal, supersession, reuse and artifact acceptance. Model-checked operation sequences replayed against the Rust implementation. Composition that keeps unresolved assumptions. External models admitted as relational learners, conditional laws and discovery proposals. |
+| 3.2 | Scientific state and contracts | Proved rules for evidence withdrawal, supersession, reuse and artifact acceptance. Model-checked operation sequences replayed against the Rust implementation. Composition that keeps unresolved assumptions. External models admitted as relational learners, conditional laws and discovery proposals. Predictive laws that can be assessed, given intervals, reconciled, stacked, conditioned and replayed through the compiler. |
 | 3.3 | Causal derivations | Proved identification rules tied to their Rust counterparts. Generated valid and invalid causal compositions checked against those rules. |
 | 3.4 | Statistical computation | Verified estimation building blocks and numerical kernels. Generated tests for invalid variance, dependence and positivity constructions. |
 | 3.5 | Proof-carrying results | Two end-to-end workflows whose results carry independently checkable assurance evidence. A dedicated adversarial release gate. |
@@ -259,14 +259,12 @@ The lineage and the revision outcome replay from one artifact.
 
 What remains:
 
-- Value of information over stacked structures: rank the evidence that could
-  distinguish the structures or change the preferred action, using the existing
-  decision and ranking contracts, and verify it by enumerating a small case. A
-  decision over the structures already weights them by their stacking weights.
-- Uncertainty from choosing a structure on observed evidence. The stacked variance
-  and intervals describe the spread of the candidates' answers and carry no
-  coverage claim; a measurement of their coverage, including the effect of
-  selecting among structures on the evidence, is not made.
+- Uncertainty from choosing which structures to stack on observed evidence. Value
+  of information over stacked structures runs through the compiled design ranking
+  and is checked against an exact enumeration, and the stacked intervals have
+  coverage assays for the case where one candidate is the generating structure.
+  The effect of selecting among structures on the evidence is not in the interval;
+  that is 3.2 (see [Predictive laws](#predictive-laws)).
 - Admit external conditional laws and structural proposals as revision inputs
   through the provider and proposal contracts of [External models](#external-models),
   carrying their declared provenance and trust. Stacking and pooling cover
@@ -325,6 +323,8 @@ other operations after the pilot establishes a supported boundary.
 
 3.2 also admits external models whose inputs or outputs are not a numeric matrix. The tabular factory, `learners.regressor` and `learners.classifier`, is 3.1: a scikit-learn-compatible model or an in-context model is a nuisance learner, each fold gets a fresh instance, and a live object is not a portable prediction map. What remains is a relational learner, a conditional law used as a mechanism, and a structural proposal. See [External models](#external-models).
 
+The third part of 3.2 is forecasting. Composed and external predictive laws get calibration evidence, intervals, reconciliation, stacking, observation queries and temporal counterfactuals as compiled capabilities. See [Predictive laws](#predictive-laws).
+
 What it delivers:
 
 - Transition rules for creating, withdrawing and superseding evidence and for which evidence is current, with selected invariants verified against the Rust ledger.
@@ -350,7 +350,7 @@ A relational learner, a conditional law and a discovery proposal are one 3.2 del
 What it delivers:
 
 - A relational learner declares the tables, relationships and entity identities it may read, and a per-entity time cutoff. Each fold receives only that view. Held-out labels and post-treatment columns stay outside it. The snapshot and the information scope are part of the fit receipt. A counterfactual request names the inputs it changes.
-- A conditional law can be an executable mechanism inside a composed model. It supplies batched conditional means and samples, and a CDF, quantile or density when the provider declares that operation. The declaration names the parents, the support, what stays invariant across regimes, and how disturbances couple across worlds. Provider identity, uncertainty semantics and external trust stay on the result. This extends mechanism composition.
+- A conditional law can be an executable mechanism inside a composed model. It supplies batched conditional means and samples, and a CDF, quantile or density when the provider declares that operation. The declaration names the parents, the support, what stays invariant across regimes, and how disturbances couple across worlds. Provider identity, uncertainty semantics and external trust stay on the result. A law the host fitted elsewhere and an external forecaster enter the same way. This extends mechanism composition.
 - A learned model may propose an initial graph or rank candidate changes. Proposals are checked against the declared constraints and scored by the existing search. Where a sampler needs it, the proposal probability is the correction. A proposal is search guidance. Prior evidence and a discovered structure remain separate claims, and the receipt names the model that proposed the graph. An initialization-only proposal can land before transition proposals.
 
 Tutorials for a relational model, a probabilistic mechanism and a learned discovery model land with these contracts, including fold isolation, leakage, portability and scientific standing for those inputs. The tabular and in-context tutorials are the 3.1 half of that documentation.
@@ -360,6 +360,36 @@ This part is done when:
 1. A relational fit cannot read a held-out label or a column past its cutoff, and that scope is in the receipt.
 2. A mechanism provider runs under an intervention only for operations it declared, and a missing operation is a typed refusal.
 3. A structural proposal can change which graphs are searched and cannot raise the standing of the graph it proposes.
+
+### Predictive laws
+
+A predictive law is a joint distribution over future or unobserved quantities. It comes from a fitted mechanism, a composed model or an external provider. 3.1 carries one through a decision contract and stacks alternative structures. 3.2 makes the predictive law an object the compiler works on: it can be assessed, given intervals, reconciled, stacked, conditioned and replayed. Each of these is reached through the compiled study path, composes with the others, and is available from Python in the same release.
+
+What it delivers:
+
+- **Scoped assessment as evidence.** A calibration assessment of a composed or external predictive law is an attesting record. It names the population, horizon, quantities and scoring rule it covers and is bound to the identity of the law it assessed. A use outside that scope carries no calibration statement from it.
+- **Conformal intervals for any predictive law.** Split and rolling calibration, an adaptive variant for dependent sequences, and conformalized quantiles. The interval states the exchangeability or dependence assumption it rests on.
+- **Probabilistic hierarchical reconciliation.** Sample-based minimum-trace reconciliation of a joint law over a declared aggregation structure. The reconciled draws are checked for coherence with that structure, and the reconciliation is part of the result's lineage.
+- **Uncertainty budget.** A composed result reports how much of its variance each layer contributes, such as measurement, mechanism, transport, structure choice and forecast, with the interaction remainder stated. The parts add up to the total within a stated tolerance.
+- **Intervals where a route returns a point today.** Transport, horizon composition, inverse queries, and policy and regime values that feed a forecast return an interval, with the dependence between the composed parts carried into it.
+- **General temporal counterfactuals.** Multi-step and nonlinear counterfactuals, counterfactuals on state-space models, and replay of an event path under a changed intervention with the inferred disturbances held fixed.
+- **Nowcasting observation models.** Series observed at different frequencies, window-aggregate operators (a sum, mean or end-of-window value over a declared window), and a ragged edge where series stop at different dates.
+- **Observation queries on continuous joint laws.** Condition a continuous joint law on an observed value, an interval or an aggregate, and get the conditional law back with its own identity.
+- **Continuous and multi-surrogate indices.** A surrogate index over a continuous surrogate or over several surrogates. Its standing comes from validation evidence that shares no observation with the fit.
+- **Stacking of predictive laws with selection-aware uncertainty.** Predictive laws from different families are stacked on retained validation evidence. The interval accounts for the weights having been chosen on evidence. This adds the effect of selecting among structures to the stacked intervals of 3.1, and value of information over a stack then uses that uncertainty (see [Evidence-driven mechanism specialization and revision](#evidence-driven-mechanism-specialization-and-revision)).
+- **Wider measured scope for joint Bayesian transport.** The measured scope grows to many sources and many covariates.
+- **Regime-aware predictive laws.** A forecast runs through discovered regimes or change points. Uncertainty about regime membership and change location is carried into the forecast. The discovered regimes are a proposal and gain no standing from being forecast through.
+
+A law the host fitted elsewhere and an external forecaster enter all of this as conditional laws under [External models](#external-models).
+
+This part is done when:
+
+1. A predictive law assembled from at least two of these operations, for example a nowcast that is reconciled, stacked and given a conformal interval, runs as one compiled study and replays from one artifact.
+2. Every interval added here has its own coverage measurement. A scoped assessment, a coherence check or an uncertainty budget never stands in for one.
+3. An assessment record is rejected for a law, population or horizon other than the one it names.
+4. Reconciled draws satisfy the aggregation structure exactly, and the uncertainty budget's parts reproduce the total.
+5. A temporal counterfactual with no change to the intervention reproduces the observed path.
+6. A forecast through discovered regimes reports the regime uncertainty it carried, and a stacked interval is wider than one that ignores selection in a case where selection matters.
 
 ## 3.3: Causal derivations
 
