@@ -107,6 +107,35 @@ opaque (`--opaque`) and modelled by hand in `Extracted/<Kernel>/FunsExternal.lea
 `extract.sh` keeps across retranslation; the model is a trusted item of the record.
 `EXTRACT_ONLY=<Kernel>` retranslates one kernel.
 
+## Stateful parts as transition systems
+
+`Antecedent/LedgerMachine.lean` specifies the evidence ledger as a transition system: a state,
+the seven operations named after `LedgerOperation`, the refusals named after the production
+refusal details, and a step function. Its header says what it abstracts away. The theorems
+hold for operation sequences of every length (induction over the accepted steps) and are about
+the specification only.
+
+`LedgerTraces.lean` is a separate executable that enumerates operation sequences over small
+alphabets, shortest first, and writes them with the specification's expected outcome after
+every step to `traces/ledger_machine_traces.json`. The file's scopes state each alphabet and
+length. Regenerating reproduces the stored file.
+
+```bash
+cd assurance/proofs
+lake build                       # the specification and its theorems
+lake exe ledger_traces           # rewrites traces/ledger_machine_traces.json
+```
+
+`assurance/adversarial/tests/ledger_machine_replay.rs` replays each listed sequence
+through `EvidenceLedger::apply` and compares statuses and refusal details at every step. The
+replay's scope is these finite sequences on this implementation; it proves nothing about other
+sequences, and the proofs claim nothing about the Rust. It lives in the assurance workspace, not
+in the engineering lane:
+
+```bash
+cargo test --manifest-path assurance/adversarial/Cargo.toml --test ledger_machine_replay
+```
+
 ## Retained artifact admission
 
 Rust callers can use `antecedent::io::load_retained_artifact` with a facade decoder and
