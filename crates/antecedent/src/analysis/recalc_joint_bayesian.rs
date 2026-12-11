@@ -362,10 +362,8 @@ fn recalculation_question(ids: &antecedent_core::recalc::StageIdentities) -> [u8
     struct Stages<'a>(&'a antecedent_core::recalc::StageIdentities);
     impl Canonical for Stages<'_> {
         fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-            for stage in antecedent_core::recalc::Stage::all() {
-                if self.0.contains(stage) {
-                    out.text(&stage.label()).bytes(self.0.own(stage).as_bytes());
-                }
+            for stage in self.0.stages() {
+                out.text(&stage.label()).bytes(self.0.own(stage).as_bytes());
             }
         }
     }

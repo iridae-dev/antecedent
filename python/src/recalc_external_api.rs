@@ -67,7 +67,7 @@ struct RequestWire {
     descriptor: DescriptorWire,
     model_parameters: Vec<(String, f64)>,
     seed: u64,
-    branch: u8,
+    branch: u32,
     idempotency_key: Option<String>,
 }
 pub(crate) fn request(
@@ -97,12 +97,7 @@ pub(crate) fn request(
             format!("{error:?}"),
         )
     })?;
-    let branch = Branch::new(wire.branch).ok_or_else(|| {
-        invalid(
-            antecedent::reason::reason_details::external_recalc::INVALID_REQUEST,
-            "branch exceeds bound",
-        )
-    })?;
+    let branch = Branch::at(wire.branch);
     Ok(ExternalCallbackRequest {
         columns: crate::named_f64_columns(names, columns)?.into(),
         program,
@@ -116,7 +111,7 @@ pub(crate) fn request(
     })
 }
 pub(crate) fn error(error: &ExternalCallbackError, branch: Branch) -> PyResult<String> {
-    let stage = format!("provider_request.{}", branch.index());
+    let stage = format!("provider_request.{}", branch.ordinal());
     let mut body = match error {
         ExternalCallbackError::Binding(refusal)
         | ExternalCallbackError::BindingAttempt { refusal, .. } => {
@@ -170,7 +165,7 @@ impl ExternalMeanProvider for PythonProvider {
             payload.set_item("model_parameters", params)?;
             payload.set_item("doses", &request.program.dose_grid)?;
             payload.set_item("seed", request.seed)?;
-            payload.set_item("branch", request.branch.index())?;
+            payload.set_item("branch", request.branch.ordinal())?;
             payload.set_item("idempotency_key", &request.idempotency_key)?;
             payload.set_item("graph_id", &request.contract.graph_id)?;
             let quantities = serde_json::to_string(

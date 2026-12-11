@@ -14052,6 +14052,12 @@ codes = ["invalid_argument"]
 meaning = "The retained AIPW score-table request asks for bootstrap replicates, which this recalculation route cannot execute."
 
 [[detail]]
+id = "recalc.branch_resource_limit"
+family = "recalc"
+codes = ["execution_resource_limit"]
+meaning = "The external-study branches a recalculation session retains, with their stages and plan rows, exceed the memory limit of the execution context."
+
+[[detail]]
 id = "recalc.cancelled"
 family = "recalc"
 codes = ["cancelled_no_claim"]

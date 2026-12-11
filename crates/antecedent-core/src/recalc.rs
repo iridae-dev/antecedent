@@ -50,8 +50,17 @@ pub use standing::{
     STANDING_INPUT_VERSION,
 };
 
-/// Number of external-study branches a workflow may carry.
+/// Number of branches covered by the decision's fixed dependency prelude. It is no longer a
+/// limit: a workflow may declare any number of branches, bounded only by the execution
+/// context; the decision's edges to branches beyond this count follow the prelude.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer a limit; the number of external branches is bounded by the execution context"
+)]
 pub const MAX_EXTERNAL_BRANCHES: u8 = 8;
+
+/// Branches in the decision's fixed dependency prelude (see [`MAX_EXTERNAL_BRANCHES`]).
+const PRELUDE_BRANCHES: u32 = 8;
 
 const STAGE_IDENTITY_KEY: &str = "antecedent.recalc.stage_identity.v1";
 
@@ -143,24 +152,46 @@ impl fmt::Display for StageIdentity {
     }
 }
 
-/// Index of one external-study branch, below [`MAX_EXTERNAL_BRANCHES`].
+/// Ordinal of one external-study branch.
+///
+/// Branches order by ordinal, so within a stage family the canonical order is ascending
+/// ordinal.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
-pub struct Branch(u8);
+pub struct Branch(u32);
 
 impl Branch {
     /// The first branch, which every layout admits.
     pub const ZERO: Self = Self(0);
 
-    /// Branch `index`, or `None` when it is not below [`MAX_EXTERNAL_BRANCHES`].
+    /// Branch `index`; every `u8` ordinal is admitted (see [`Self::at`] for larger ones).
     #[must_use]
+    #[allow(
+        clippy::unnecessary_wraps,
+        clippy::cast_lossless,
+        reason = "the signature predates branches beyond the first eight; the widening is lossless"
+    )]
     pub const fn new(index: u8) -> Option<Self> {
-        if index < MAX_EXTERNAL_BRANCHES { Some(Self(index)) } else { None }
+        Some(Self(index as u32))
     }
 
-    /// The branch index.
+    /// The branch with ordinal `index`.
     #[must_use]
-    pub const fn index(self) -> u8 {
+    pub const fn at(index: u32) -> Self {
+        Self(index)
+    }
+
+    /// The branch ordinal.
+    #[must_use]
+    pub const fn ordinal(self) -> u32 {
         self.0
+    }
+
+    /// The branch ordinal, saturating at 255.
+    #[must_use]
+    #[deprecated(since = "3.2.0", note = "saturates at 255; use `ordinal`")]
+    #[allow(clippy::cast_possible_truncation, reason = "guarded by the comparison")]
+    pub const fn index(self) -> u8 {
+        if self.0 < 256 { self.0 as u8 } else { u8::MAX }
     }
 }
 
@@ -214,32 +245,79 @@ pub enum Stage {
 }
 
 impl Stage {
-    /// Every possible stage in topological order (all [`MAX_EXTERNAL_BRANCHES`] branches).
+    /// The stages that precede the branch families, in canonical order.
+    const HEAD: [Self; 14] = [
+        Self::Graph,
+        Self::Query,
+        Self::Regime,
+        Self::Evidence,
+        Self::SourcePopulation,
+        Self::TargetPopulation,
+        Self::DataSnapshot,
+        Self::RowDesign,
+        Self::TreatmentGrid,
+        Self::LearnerFoldsRng,
+        Self::Utility,
+        Self::Calibration,
+        Self::Representation,
+        Self::Coupling,
+    ];
+
+    /// The stages that follow the branch families, in canonical order.
+    const TAIL: [Self; 4] = [Self::Identification, Self::ScoreArtifact, Self::Law, Self::Decision];
+
+    /// Every possible stage in topological order for the first eight branches.
     #[must_use]
+    #[deprecated(since = "3.2.0", note = "covers only eight branches; use `Stage::universe`")]
     pub fn all() -> Vec<Self> {
-        let mut stages = vec![
-            Self::Graph,
-            Self::Query,
-            Self::Regime,
-            Self::Evidence,
-            Self::SourcePopulation,
-            Self::TargetPopulation,
-            Self::DataSnapshot,
-            Self::RowDesign,
-            Self::TreatmentGrid,
-            Self::LearnerFoldsRng,
-            Self::Utility,
-            Self::Calibration,
-            Self::Representation,
-            Self::Coupling,
-        ];
-        let branches = || (0..MAX_EXTERNAL_BRANCHES).map(Branch);
-        stages.extend(branches().map(Self::ExternalStudy));
-        stages.extend(branches().map(Self::ProviderStanding));
-        stages.extend(branches().map(Self::ProviderRequest));
-        stages.extend(branches().map(Self::Prior));
-        stages.extend([Self::Identification, Self::ScoreArtifact, Self::Law, Self::Decision]);
+        Self::universe(PRELUDE_BRANCHES)
+    }
+
+    /// The stages of a workflow with `branches` external branches (ordinals `0..branches`),
+    /// in topological order: the fixed input stages, the external-study, provider-standing,
+    /// provider-request and prior families in that order, each by ascending ordinal, then the
+    /// derived stages.
+    #[must_use]
+    pub fn universe(branches: u32) -> Vec<Self> {
+        let count = usize::try_from(branches).unwrap_or(usize::MAX);
+        let mut stages = Vec::with_capacity(
+            Self::HEAD
+                .len()
+                .saturating_add(count.saturating_mul(4))
+                .saturating_add(Self::TAIL.len()),
+        );
+        stages.extend(Self::HEAD);
+        let ordinals = || (0..branches).map(Branch);
+        stages.extend(ordinals().map(Self::ExternalStudy));
+        stages.extend(ordinals().map(Self::ProviderStanding));
+        stages.extend(ordinals().map(Self::ProviderRequest));
+        stages.extend(ordinals().map(Self::Prior));
+        stages.extend(Self::TAIL);
         stages
+    }
+
+    /// The stage a label names, or `None`. A branch stage is `family.N` with `N` a decimal
+    /// ordinal without sign or leading zeros that fits in 32 bits.
+    #[must_use]
+    pub fn from_label(label: &str) -> Option<Self> {
+        if let Some((family, ordinal)) = label.split_once('.') {
+            let bytes = ordinal.as_bytes();
+            if bytes.is_empty()
+                || !bytes.iter().all(u8::is_ascii_digit)
+                || (bytes.len() > 1 && bytes[0] == b'0')
+            {
+                return None;
+            }
+            let branch = Branch(ordinal.parse().ok()?);
+            return match family {
+                "external_study" => Some(Self::ExternalStudy(branch)),
+                "provider_standing" => Some(Self::ProviderStanding(branch)),
+                "provider_request" => Some(Self::ProviderRequest(branch)),
+                "prior" => Some(Self::Prior(branch)),
+                _ => None,
+            };
+        }
+        Self::HEAD.into_iter().chain(Self::TAIL).find(|stage| stage.label() == label)
     }
 
     /// Stable label, for example `external_study.1`.
@@ -300,7 +378,14 @@ impl Stage {
     /// The score artifact depends on the target population only when the estimator's
     /// retarget route is not declared supported: with a supported retarget the frozen scores
     /// are target-independent and only the law reads the target.
+    ///
+    /// The decision's edges cover only the branches below [`MAX_EXTERNAL_BRANCHES`]; a
+    /// workflow may declare more.
     #[must_use]
+    #[deprecated(
+        since = "3.2.0",
+        note = "omits the decision's edges to branches beyond the first eight; use `dependencies_in`"
+    )]
     pub fn dependencies(self, retarget: RetargetSupport) -> Vec<Self> {
         match self {
             Self::Identification => vec![Self::Graph, Self::Query, Self::Regime, Self::Evidence],
@@ -350,7 +435,7 @@ impl Stage {
             }
             Self::Decision => {
                 let mut deps = vec![Self::Law, Self::Utility, Self::Calibration, Self::Coupling];
-                for i in 0..MAX_EXTERNAL_BRANCHES {
+                for i in 0..PRELUDE_BRANCHES {
                     deps.push(Self::Prior(Branch(i)));
                     deps.push(Self::ProviderRequest(Branch(i)));
                 }
@@ -358,6 +443,43 @@ impl Stage {
             }
             _ => Vec::new(),
         }
+    }
+
+    /// Declared dependency edges of this stage in the workflows `declared`.
+    ///
+    /// Every stage but the decision has the edges of the legacy form. The decision has
+    /// that form's edges first (the law, the utility, the calibration and coupling standing
+    /// inputs, then the prior and provider request of each branch below
+    /// [`MAX_EXTERNAL_BRANCHES`], declared or not), followed by the prior and provider
+    /// request of every branch of a higher ordinal for which either stage is declared in any
+    /// of `declared`, in ascending ordinal. A workflow with no such branch therefore has
+    /// exactly the legacy edges.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn dependencies_in(
+        self,
+        retarget: RetargetSupport,
+        declared: &[&StageIdentities],
+    ) -> Vec<Self> {
+        #[allow(deprecated, reason = "the legacy form is the prefix of this one")]
+        let mut deps = self.dependencies(retarget);
+        if self == Self::Decision {
+            let mut higher = std::collections::BTreeSet::new();
+            for workflow in declared {
+                for stage in workflow.stages() {
+                    if let Self::Prior(b) | Self::ProviderRequest(b) = stage
+                        && b.0 >= PRELUDE_BRANCHES
+                    {
+                        higher.insert(b.0);
+                    }
+                }
+            }
+            for i in higher {
+                deps.push(Self::Prior(Branch(i)));
+                deps.push(Self::ProviderRequest(Branch(i)));
+            }
+        }
+        deps
     }
 }
 
@@ -417,6 +539,12 @@ impl StageIdentities {
         self.set(Stage::ProviderStanding(branch), input.identity(branch));
     }
 
+    /// The declared stages, in canonical (topological) order.
+    #[must_use]
+    pub fn stages(&self) -> impl Iterator<Item = Stage> + '_ {
+        self.own.keys().copied()
+    }
+
     /// Remove `stage` from the workflow.
     pub fn remove(&mut self, stage: Stage) {
         self.own.remove(&stage);
@@ -440,12 +568,12 @@ impl StageIdentities {
     #[must_use]
     pub fn effective(&self, retarget: RetargetSupport) -> BTreeMap<Stage, StageIdentity> {
         let mut out: BTreeMap<Stage, StageIdentity> = BTreeMap::new();
-        for stage in Stage::all() {
-            let Some(own) = self.own.get(&stage) else {
-                continue;
-            };
+        // The map iterates in canonical stage order, which is a topological order: every
+        // dependency of a stage (including a decision's branch stages of any ordinal) sorts
+        // before it, so its effective identity is already in `out`.
+        for (&stage, own) in &self.own {
             let mut parts: Vec<Vec<u8>> = vec![own.0.to_vec()];
-            for dep in stage.dependencies(retarget) {
+            for dep in stage.dependencies_in(retarget, &[self]) {
                 // An undeclared standing input contributes nothing, so a workflow that
                 // never declared one keeps the effective identities it had before.
                 if dep.is_standing() && !self.own.contains_key(&dep) {
@@ -884,10 +1012,7 @@ impl RecalcPlan {
         };
         let identities = requested.effective(capabilities.retarget);
         let mut entries = Vec::new();
-        for stage in Stage::all() {
-            if !requested.contains(stage) {
-                continue;
-            }
+        for stage in requested.stages() {
             let status = planner.decide(stage);
             planner.record(stage, status.clone());
             let identity = identities.get(&stage).copied().unwrap_or(StageIdentity::ABSENT);
@@ -905,7 +1030,13 @@ impl RecalcPlan {
     /// Status of `stage`, when it is part of the requested workflow.
     #[must_use]
     pub fn status(&self, stage: Stage) -> Option<&StageStatus> {
-        self.entries.iter().find(|e| e.stage == stage).map(|e| &e.status)
+        self.entry(stage).map(|e| &e.status)
+    }
+
+    /// The row of `stage`. Rows are kept in canonical stage order, so the lookup is a binary
+    /// search rather than a scan.
+    fn entry(&self, stage: Stage) -> Option<&StageEntry> {
+        self.entries.binary_search_by(|e| e.stage.cmp(&stage)).ok().map(|i| &self.entries[i])
     }
 
     /// Three-state class of `stage`, when it is part of the requested workflow.
@@ -917,7 +1048,7 @@ impl RecalcPlan {
     /// Effective identity of `stage` in the requested workflow.
     #[must_use]
     pub fn identity(&self, stage: Stage) -> Option<StageIdentity> {
-        self.entries.iter().find(|e| e.stage == stage).map(|e| e.identity)
+        self.entry(stage).map(|e| e.identity)
     }
 
     /// Stages with status `reused`.
@@ -1010,7 +1141,7 @@ impl Planner<'_> {
     }
 
     fn decide(&self, stage: Stage) -> StageStatus {
-        let deps = stage.dependencies(self.caps.retarget);
+        let deps = stage.dependencies_in(self.caps.retarget, &[self.previous, self.requested]);
         if let Some(reason) = self.request_refusal(stage) {
             return StageStatus::Refused { reason };
         }

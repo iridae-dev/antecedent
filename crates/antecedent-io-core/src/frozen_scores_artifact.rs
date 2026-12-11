@@ -47,11 +47,19 @@ pub const MAX_FROZEN_SCORES_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 pub const MAX_FROZEN_SCORE_ROWS: usize = 1 << 21;
 /// Most score values (rows times columns) a frozen score table may carry.
 pub const MAX_FROZEN_SCORE_VALUES: usize = 1 << 22;
-/// Most stage declarations the artifact may carry.
+/// Fixed count once bounding the stage declarations the artifact may carry.
+#[deprecated(
+    since = "3.2.0",
+    note = "no longer enforced by default; the stage count is bounded by the byte ceiling"
+)]
 pub const MAX_FROZEN_SCORE_STAGES: usize = 64;
 
+/// Fewest bytes one stage declaration occupies once encoded: its 64-character hex digest.
+const MIN_ENCODED_STAGE_BYTES: usize = 64;
+
 /// Intake bounds for a stored frozen score table. The defaults are the `MAX_FROZEN_SCORE_*`
-/// constants and the ambient memory limit; there is no separate column cap, as
+/// row and value constants and the ambient memory limit, and as many stage declarations as the
+/// byte ceiling can hold; there is no separate column cap, as
 /// rows times columns is bounded by `max_values`. A consumer with a larger budget passes its
 /// own to [`FrozenScoreTable::from_bytes_within`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,20 +76,22 @@ pub struct FrozenScoresIntakeLimits {
 
 impl FrozenScoresIntakeLimits {
     /// The bounds a read under `ctx` applies: the context's memory limit is the byte ceiling, and
-    /// the row, value and stage counts keep their defaults.
+    /// the row and value counts keep their defaults; the stage count is what that ceiling holds.
     #[must_use]
     pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
-        Self { max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx), ..Self::default() }
+        let max_bytes = crate::artifact_admission::artifact_byte_ceiling(ctx);
+        Self { max_bytes, max_stages: max_bytes / MIN_ENCODED_STAGE_BYTES, ..Self::default() }
     }
 }
 
 impl Default for FrozenScoresIntakeLimits {
     fn default() -> Self {
+        let max_bytes = crate::artifact_admission::artifact_byte_ceiling_ambient();
         Self {
-            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
+            max_bytes,
             max_rows: MAX_FROZEN_SCORE_ROWS,
             max_values: MAX_FROZEN_SCORE_VALUES,
-            max_stages: MAX_FROZEN_SCORE_STAGES,
+            max_stages: max_bytes / MIN_ENCODED_STAGE_BYTES,
         }
     }
 }
@@ -207,11 +217,9 @@ fn compute_identity(
         snapshot.as_bytes().to_vec(),
         meta.input_rows.to_le_bytes().to_vec(),
     ];
-    for stage in Stage::all() {
-        if declared.contains(stage) {
-            parts.push(stage.label().into_bytes());
-            parts.push(declared.own(stage).as_bytes().to_vec());
-        }
+    for stage in declared.stages() {
+        parts.push(stage.label().into_bytes());
+        parts.push(declared.own(stage).as_bytes().to_vec());
     }
     parts.extend([
         u32_bytes(&t.observed_arm),

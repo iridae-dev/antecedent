@@ -170,7 +170,7 @@ impl CompositeSession {
             return Err(CompositeError::Request(composite_recalc::REQUEST_UNSUPPORTED));
         }
         let expected_inputs: std::collections::BTreeSet<_> = std::iter::once("native".to_owned())
-            .chain(request.externals.iter().map(|e| format!("external.{}", e.branch.index())))
+            .chain(request.externals.iter().map(|e| format!("external.{}", e.branch.ordinal())))
             .collect();
         if request.input_order.len() != 3
             || request.input_order.iter().any(|id| id.len() > 32)
@@ -491,7 +491,7 @@ fn decision_inputs(
         });
         inputs.push(
             DecisionInput::from_mean_source(
-                &format!("external.{}", external.branch.index()),
+                &format!("external.{}", external.branch.ordinal()),
                 source,
                 issued.point_status().ok_or(CompositeError::Request(
                     antecedent_core::reason_details::external_recalc::INVALID_OUTPUT,
@@ -595,7 +595,7 @@ fn terminal_fields(request: &CompositeRequest) -> Fields {
     // requirement and attestation it enters under, and its (point-only) calibration. A
     // change in any of them is a change of the decision, never a reuse.
     let mut externals: Vec<&ExternalCallbackRequest> = request.externals.iter().collect();
-    externals.sort_by_key(|e| e.branch.index());
+    externals.sort_by_key(|e| e.branch.ordinal());
     let mut terminal = Fields::new()
         .text(&request.native_program.graph_id)
         .text(&request.native_program.contract_id)
@@ -604,7 +604,7 @@ fn terminal_fields(request: &CompositeRequest) -> Fields {
     for external in &externals {
         let identity = &external.descriptor.identity;
         terminal = terminal
-            .word(u64::from(external.branch.index()))
+            .word(u64::from(external.branch.ordinal()))
             .text(&identity.provider_id)
             .text(&identity.snapshot_id)
             .text(&external.program.contract_id)

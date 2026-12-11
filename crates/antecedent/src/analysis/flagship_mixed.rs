@@ -1643,7 +1643,9 @@ fn source_keys(
     let bytes = serde_json::to_vec(&TemporalSourceView::of(temporal))?;
     let mut posterior = CanonicalWriter::new("antecedent.flagship_cost.v1");
     let identities = cost.identities(ctx);
-    for stage in Stage::all() {
+    // The key covers every stage of the eight-branch vocabulary, declared or not; this route
+    // declares no external branch, so the key is that of the full vocabulary.
+    for stage in Stage::universe(8) {
         if !matches!(stage, Stage::Utility | Stage::Decision) {
             posterior.text(&stage.label()).bytes(identities.own(stage).as_bytes());
         }

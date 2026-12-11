@@ -90,6 +90,19 @@ def test_callback_actual_invocation_cache_branch_receipt_and_full_rerun():
     assert consumed.totals.external_invocations == 1
 
 
+def test_callback_runs_on_a_branch_beyond_the_first_eight():
+    for branch in (8, 100):
+        request, provider, calls = fixture(branch=branch)
+        session = ExternalCallbackSession()
+        first = require_success(session.execute(request, provider=provider))
+        assert first.receipt.totals.external_invocations == 1
+        np.testing.assert_allclose(first.claim.values, [3.0, 5.0], atol=1e-12)
+        same = require_success(session.execute(request))
+        assert same.receipt.totals.external_invocations == 0 and len(calls) == 1
+        consumed = require_success(RecalcReceipt.consume(bytes(first.receipt.export())))
+        assert consumed.totals.external_invocations == 1
+
+
 def test_callback_policy_descriptor_and_bound_output_failures_count_actual_attempts():
     request, provider, calls = fixture()
     session = ExternalCallbackSession()

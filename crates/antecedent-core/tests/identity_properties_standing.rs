@@ -129,6 +129,35 @@ fn provider_standing_is_branch_level_and_receipt_sensitive() {
 }
 
 #[test]
+fn provider_standing_ordinals_stay_distinct_past_a_byte_and_small_ones_keep_their_hash() {
+    let input = ProviderStandingInput::Unverified;
+    let ordinals = [0_u32, 7, 255, 256, 257, 65_536, 16_777_216, u32::MAX];
+    let identities = ordinals.map(|n| input.identity(Branch::at(n)));
+    assert!(all_distinct(&identities));
+    // An ordinal below 256 is hashed as the one byte it always was: build that digest by hand.
+    let mut tag = Vec::new();
+    tag.extend_from_slice(&1_u64.to_le_bytes());
+    tag.extend_from_slice(&10_u64.to_le_bytes());
+    tag.extend_from_slice(b"unverified");
+    for n in [0_u8, 7, 255] {
+        assert_eq!(
+            input.identity(Branch::at(u32::from(n))),
+            StageIdentity::of("recalc.provider_standing_input.v1", &[tag.as_slice(), &[n]]),
+            "ordinal {n}"
+        );
+    }
+    // A wide ordinal is its four little-endian bytes.
+    assert_eq!(
+        input.identity(Branch::at(65_536)),
+        StageIdentity::of(
+            "recalc.provider_standing_input.v1",
+            &[tag.as_slice(), &65_536_u32.to_le_bytes()]
+        )
+    );
+    assert_eq!(input.identity(Branch::new(200).unwrap()), input.identity(Branch::at(200)));
+}
+
+#[test]
 fn stage_identity_parts_are_length_prefixed_and_labelled() {
     let one = StageIdentity::of("label", &[b"ab", b"c"]);
     assert_ne!(one, StageIdentity::of("label", &[b"a", b"bc"]));

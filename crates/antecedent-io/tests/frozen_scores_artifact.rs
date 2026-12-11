@@ -128,7 +128,7 @@ fn scores_identity_is_independent_of_declaration_order() {
 
     // Declared in a different insertion order: the map holds the same set.
     let mut shuffled = StageIdentities::new();
-    for stage in Stage::all().into_iter().rev() {
+    for stage in Stage::universe(8).into_iter().rev() {
         if declared("seed-1").contains(stage) {
             shuffled.set(stage, declared("seed-1").own(stage));
         }
