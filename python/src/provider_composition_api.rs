@@ -282,19 +282,23 @@ impl PreparedProviderCompositionHandle {
         })
     }
 
-    /// The interval of a contrast: always a typed refusal for an executed law.
-    #[pyo3(signature = (contrast_json, level, *, cancel=None))]
+    /// The Monte Carlo interval of a contrast, as the interval wire.
+    #[pyo3(signature = (contrast_json, level, *, draws=None, cancel=None))]
     fn interval(
         &self,
         contrast_json: &str,
         level: f64,
+        draws: Option<usize>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Refused<String>> {
         let contrast = parse_contrast(&parse(contrast_json, "contrast")?)?;
-        let ctx = execution_context(0, None, cancel);
+        let mut ctx = execution_context(0, None, cancel);
+        if let Some(draws) = draws {
+            ctx = ctx.with_composition_interval_draws(draws);
+        }
         crate::catch_ffi(|| {
             Ok(match self.inner.interval_in(&contrast, level, &ctx) {
-                Ok(_) => (None, Some(String::new())),
+                Ok(interval) => (Some(crate::mechanism_composition_api::interval_json(&interval)), None),
                 Err(refusal) => refused(&refusal),
             })
         })

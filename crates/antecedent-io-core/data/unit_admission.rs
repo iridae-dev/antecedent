@@ -494,6 +494,8 @@ const CAPABILITIES: &[NamedUnit] = &[
     NamedUnit { id: "structural.observation_posterior_update", candidate: true, admitted: false, missing: &["flagged: structural.observation_posterior_update: current verification execution link owed"] },
     NamedUnit { id: "structural.pooled_differential_transport", candidate: true, admitted: false, missing: &["flagged: structural.pooled_differential_transport: current verification execution link owed"] },
     NamedUnit { id: "structural.provider_composition", candidate: true, admitted: false, missing: &["flagged: structural.provider_composition: current verification execution link owed"] },
+    NamedUnit { id: "structural.provider_composition_interval", candidate: true, admitted: false, missing: &["flagged: structural.provider_composition_interval: current verification execution link owed"] },
+    NamedUnit { id: "structural.provider_law_verification", candidate: true, admitted: false, missing: &["no provenance: no provenance record names this capability or its modules"] },
     NamedUnit { id: "structural.root_cause_ranking", candidate: true, admitted: false, missing: &["flagged: structural.root_cause_ranking: current verification execution link owed"] },
     NamedUnit { id: "structural.sample_split_effect", candidate: true, admitted: false, missing: &["flagged: structural.sample_split_effect: current verification execution link owed"] },
     NamedUnit { id: "structural.sample_split_parent_set_effect", candidate: true, admitted: false, missing: &["flagged: structural.sample_split_parent_set_effect: current verification execution link owed"] },

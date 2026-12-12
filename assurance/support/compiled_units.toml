@@ -916,3 +916,11 @@ unavailable = "The minimum-trace reconciliation of retained draws has no retaine
 [[method_provenance]]
 unit = "propagation_chain.declared_law_decision"
 unavailable = "The expected-utility decision over a declared law has no retained method record."
+
+[[method_provenance]]
+unit = "structural.provider_composition_interval"
+unavailable = "The normal interval of the mean of row contrasts of jointly drawn composed-model arms has no retained method record."
+
+[[method_provenance]]
+unit = "structural.provider_law_verification"
+unavailable = "The probe-based verification of a provider's conditional law against its declaration and closed form has no retained method record."

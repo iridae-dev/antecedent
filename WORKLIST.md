@@ -767,7 +767,7 @@ which graphs are searched and cannot raise the standing of the graph it proposes
 
 ```
 X-1 -> X-10      X-2 -> X-3 -> X-4, X-5, X-6, X-11
-X-8 -> X-9       X-12 <- X-2
+X-8 -> X-9       X-12 <- X-2       X-4 -> X-13, X-14, X-15
 ```
 
 ### X-1 Relational learner
@@ -780,31 +780,31 @@ Status: `[ ]` · Depends on: none · Blocks: X-10
 - Notes: independent of the rest of the release (step 6). Size: one new view type, one receipt field, per-fold enforcement.
 
 ### X-2 Provider laws: declaration and verification
-Status: `[b][p]` · Depends on: none · Blocks: X-3, X-12
-- What: a provider declares a conditional law and its operations; verification runs the provider; ordinal-to-seed derivation. Not a registered unit; the verification entries run under no unit (W-13).
+Status: `[w][p]` · Depends on: none · Blocks: X-3, X-12
+- What: a provider declares a conditional law and its operations; verification runs the provider; ordinal-to-seed derivation. `verify_provider_law`, `verify_provider_law_with_closed_form` and `VerifiedProviderLaw::reverify` publish under `structural.provider_law_verification` (one program per declaration, presented closed form and plan, so the executor is what the program probes).
 - Why: roadmap external models; done 2 (an undeclared operation is a typed refusal).
 - Extends: `antecedent-contract/src/external.rs` (`ProviderObjectIdentity` line 12, `ExternalCapability` line 37), `provider_law.rs`, `crates/antecedent/src/analysis/` provider modules, Python `provider_law.py`.
 - Where: as listed.
-- Done when: done for the code; verification routes enter a unit (W-13).
+- Done when: the unit builds, its engineering tests pass, and its verification records are earned (provenance for the unit is stated unavailable until then).
 - Notes: three provider-identity spellings exist (C-15).
 
 ### X-3 Provider composition
-Status: `[r][p]` · Depends on: X-2 · Blocks: X-4, X-5, X-6, X-10, X-11
+Status: `[w][p]` · Depends on: X-2 · Blocks: X-4, X-5, X-6, X-10, X-11
 - What: composition with sample, interventional mean, conditional and counterfactual operations; registered as `structural.provider_composition`.
 - Why: "A law the host fitted elsewhere and an external forecaster enter the same way."
 - Extends: mechanism composition (`antecedent-model/src/compose/`), `PreparedProviderComposition`, `StudyBuilder::provider_composition`.
 - Where: `crates/antecedent/tests/provider_law_composition.rs`, `provider_callbacks.rs`; Python `provider_composition.py`.
-- Done when: done for the registered unit; builds the plan and publishes nothing at `StudyBuilder::provider_composition` (W-13).
+- Done when: done for the registered unit; `StudyBuilder::provider_composition` is classified `prepared` in the compiled-path manifest (its body builds the plan and runs no program); the provenance record of the unit still says an interval is refused and is owed a refresh.
 - Notes: none.
 
 ### X-4 Provider interval
-Status: `[!]` · Depends on: X-3 · Blocks: none
-- What: `PreparedProviderComposition::interval_in` always refuses, entering the provider composition unit and finishing its refusal through it. A provider composition must return an interval where the science allows one.
+Status: `[w][p]` · Depends on: X-3 · Blocks: none
+- What: `PreparedProviderComposition::interval_in` (signature kept) returns the normal interval of the Monte Carlo error of a contrast of interventional means, formed from rows drawn jointly under every arm (`ExecutionContext::composition_interval_draws`, default 20 000), under the premise that each provider law is the law of its quantity. It runs under its own unit, `structural.provider_composition_interval`. It is refused for a law that declares none of the operations a draw needs (`provider_law_operation_undeclared`, remedy naming the assumption that would supply a distribution), for an invalid level, an unknown variable, a budget and cancellation. It represents no parameter uncertainty and its calibration slot is `not_measured`.
 - Why: never refuse where support can be earned; roadmap "Intervals where a route returns a point".
 - Extends: P-16 (intervals for point routes) and P-11 (conformal intervals on sample laws).
-- Where: `PreparedProviderComposition::interval_in`.
-- Done when: the route returns an interval with its own coverage measurement, or a documented genuine impossibility.
-- Notes: the method is open until the interval work (P-11) decides which interval.
+- Where: `PreparedProviderComposition::interval_in`; Python `PreparedProviderComposition.interval`.
+- Done when: builds, its engineering tests pass, and the unit's verification and measurement are earned.
+- Notes: the premise travels on the unit and `provider_origins()`, not on the result: `FirstOrderInterval` is released and cannot gain a field (X-13). The model-based central interval of the law itself is P-12.
 
 ### X-5 Finite-table mechanisms beside a provider law
 Status: `[ ]` · Depends on: X-3 · Blocks: X-9
@@ -825,13 +825,13 @@ Status: `[ ]` · Depends on: X-3 · Blocks: none
 - Notes: none.
 
 ### X-7 Provider plan identity set by overwriting
-Status: `[!]` · Depends on: none · Blocks: none
-- What: the plan identity is set by overwriting `artifact_id` and `evidence_id`; revisit at build.
+Status: `[w]` · Depends on: none · Blocks: none
+- What: the plan identity was set by cloning the declaration and overwriting `artifact_id` and `evidence_id`. `ProviderLawInput::plan_declaration` now builds the declaration from the plan: the output, parents, conditioning and latent causes from the input, the origin as an external binding, and the artifact and evidence ids from the law's declaration and receipt digests.
 - Why: an identity written over after construction is not derived from the plan.
 - Extends: the plan identity code in the provider composition route.
-- Where: `crates/antecedent/src/analysis/` provider composition (find the overwrite with `git grep -n 'evidence_id' crates/antecedent/src/analysis | grep -i provider` (unverified)).
-- Done when: the identity is derived from the plan with no overwrite; the identity-site row covers the encoder.
-- Notes: must not move any stored identity.
+- Where: `crates/antecedent/src/analysis/mechanism_composition/provider.rs`.
+- Done when: builds, `the_plan_identity_follows_the_declaration_and_the_receipt_and_nothing_else` passes, and the identity-site row for `enter` still holds.
+- Notes: the derived ids are byte-identical to the overwritten ones for every input, so no stored identity moves; the interval question is its own identity site.
 
 ### X-8 Discovery proposals
 Status: `[ ]` · Depends on: none · Blocks: X-9, X-10
@@ -877,6 +877,34 @@ Status: `[ ]` · Depends on: X-2 · Blocks: none
 - Where: those files; C-16 folds the shape enum into the declared law.
 - Done when: a provider sample law reaches assessment with its declared operations.
 - Notes: order with C-16.
+
+
+### X-13 The premise of a provider interval on its result
+Status: `[ ]` · Depends on: X-4 · Blocks: none
+- What: the interval of a provider contrast assumes each law is the law of its quantity. `FirstOrderInterval` cannot carry that premise as an obligation without a new public field on a released struct; today it travels on the unit statement and `provider_origins()`.
+- Why: where a premise can be assumed, name it as an obligation.
+- Extends: `FirstOrderInterval`, `PreparedProviderComposition::interval_in`, Python `FirstOrderInterval`.
+- Where: those items.
+- Done when: a result of a provider interval names the premise on the result, by a route that keeps the released struct (a wrapper result or a variant, per the 3.x policy), with Python parity.
+- Notes: needs an owner decision on the shape.
+
+### X-14 Model-based central interval of a provider law
+Status: `[ ]` · Depends on: X-4, P-12 · Blocks: none
+- What: the central interval of a provider law from a declared quantile or distribution function, with an empirical bracket for a sample-only law (ADR 0049's model-based row), beside the Monte Carlo interval of a contrast.
+- Why: a quantile-declaring law answers an interval the contrast route does not.
+- Extends: `DrawsLaw::central_interval`, `PreparedProviderComposition`.
+- Where: `crates/antecedent/src/analysis/mechanism_composition/provider.rs`.
+- Done when: the route enters its own unit with provenance and a coverage measurement owed to AL-5.
+- Notes: the unit is P-12's.
+
+### X-15 Records owed for the provider interval and verification units
+Status: `[ ]` · Depends on: X-4 · Blocks: none
+- What: `structural.provider_composition_interval` and `structural.provider_law_verification` state method provenance as unavailable; their verification and measurement records are not written, and the provenance record of `structural.provider_composition` still says an interval is refused.
+- Why: a unit earns its records; no record is written by hand.
+- Extends: `assurance/support/compiled_units.toml`, `assurance/verification/provenance/`.
+- Where: those files.
+- Done when: the records are earned by the pipeline and the gates are green.
+- Notes: the build also owes the audit-pin adoption for the edited bodies in `provider.rs` and `provider_law.rs`.
 
 ### 5.3 Part three: predictive laws (P)
 
@@ -1016,7 +1044,7 @@ Status: `[ ]` · Depends on: C-38 · Blocks: AL-5, P-16
 - Extends: `antecedent-model` forecast intervals; `events/assessment.rs` (point-estimate-free count interval for events).
 - Where: as listed.
 - Done when: specification declared; coverage measurement owed (AL-5).
-- Notes: none.
+- Notes: the model-based central interval of a provider law is X-14.
 
 ### P-13 Assess
 Status: `[b]` · Depends on: C-37 · Blocks: P-25
@@ -1052,7 +1080,7 @@ Status: `[ ]` · Depends on: P-5, P-6, P-12 · Blocks: AL-5
 - Extends: `antecedent-model/src/mechanism_transport.rs`, `crates/antecedent/src/analysis/transported_mechanism.rs`, `discovered_transport*.rs`, `horizon_composition.rs`, `antecedent-design/src/inverse_query.rs`, `crates/antecedent/src/analysis/inverse_outcome.rs`.
 - Where: as listed.
 - Done when: each named route returns an interval and each has its own coverage measurement.
-- Notes: four routes; one of four is partially named by an earlier item.
+- Notes: four routes; one of four is partially named by an earlier item. The provider composition interval is X-4 (Monte Carlo error under a stated premise).
 
 ### P-17 General temporal counterfactuals
 Status: `[ ]` · Depends on: P-6, P-10 · Blocks: P-27
@@ -1974,12 +2002,12 @@ Status: `[x]` · Depends on: none · Blocks: none
 
 ### W-13 Routes that do scientific work under no unit
 Status: `[!]` · Depends on: none · Blocks: W-15
-- What: known wrong: these run under no unit. Route or classify: conformal calibration (`PreparedConformalInterval::calibrate`, `consume_conformal_interval_artifact`, which ADR 0049 makes a unit per variant), `verify_provider_law`, `verify_provider_law_with_closed_form`, `VerifiedProviderLaw::reverify`, `ObservationClaim::from_artifact`, `consume_observation_query_artifact`, `ConditionalLaw::empirical_mean` (reads the retained draws of a published result) and `StudyBuilder::provider_composition` (builds the plan and publishes nothing). The conformal `calibrate` and `consume_conformal_interval_artifact`, `verify_provider_law`, `verify_provider_law_with_closed_form`, `reverify`, `ObservationClaim::from_artifact` and `consume_observation_query_artifact` are known to be outside any unit; `ConditionalLaw::empirical_mean` and `StudyBuilder::provider_composition` are to be classified.
+- What: known wrong: these run under no unit. Route or classify: conformal calibration (`PreparedConformalInterval::calibrate`, `consume_conformal_interval_artifact`, which ADR 0049 makes a unit per variant), `ObservationClaim::from_artifact`, `consume_observation_query_artifact`, and `ConditionalLaw::empirical_mean` (reads the retained draws of a published result). The provider part is done: `verify_provider_law`, `verify_provider_law_with_closed_form` and `VerifiedProviderLaw::reverify` publish under `structural.provider_law_verification`, and `StudyBuilder::provider_composition` is classified `prepared` (its body builds the plan and runs no program). The conformal `calibrate` and `consume_conformal_interval_artifact`, `ObservationClaim::from_artifact` and `consume_observation_query_artifact` are known to be outside any unit; `ConditionalLaw::empirical_mean` is to be classified.
 - Why: a route that does scientific work under no unit has no support decision.
 - Extends: `gate_program` and the lowering registry; `scripts/gate_compiled_path.py`.
 - Where: as listed.
 - Done when: each is routed to a unit or classified by what its body does; the compiled-path gate passes.
-- Notes: read, not rerouted.
+- Notes: read, not rerouted. The compiled-path check lists two methods of `PreparedProviderComposition` (`sample_in`, `interventional_mean_in`) as unclassified until the execution-source index is regenerated by the build, since the edit moved their line ranges.
 
 ### W-14 Report goldens
 Status: `[b]` · Depends on: none · Blocks: none
@@ -2090,13 +2118,13 @@ Status: `[ ]` · Depends on: P-1 · Blocks: none
 - Notes: none.
 
 ### W-26 File-wide lint allow in `provider_law.rs`
-Status: `[!]` · Depends on: none · Blocks: none
-- What: a file-wide lint allow at `provider_law.rs:35` is reported by `lint_allows`.
+Status: `[w]` · Depends on: none · Blocks: none
+- What: the file-wide `#![allow(` at the head of `provider_law.rs` is removed. Each cast lint is allowed on the item that needs it, with a reason: `cast_precision_loss` on the numeric helpers and the test module, and `cast_possible_truncation` and `cast_sign_loss` only on `mode_seeds` and `countable_total`.
 - Why: allows are scoped and reasoned.
 - Extends: `scripts/gate_lint_allows.py`.
-- Where: `provider_law.rs` line 35 as `lint_allows` reports it (the file-wide `#![allow(` is in `crates/antecedent/src/analysis/provider_law.rs`).
-- Done when: the allow is scoped to the items that need it, or removed, and the gate passes.
-- Notes: none.
+- Where: `crates/antecedent/src/analysis/provider_law.rs`.
+- Done when: the gate passes (it does) and clippy over the crate is clean (not run).
+- Notes: a lint the item-scoped allows miss shows at the next build.
 
 ### 5.7 Python (Y)
 

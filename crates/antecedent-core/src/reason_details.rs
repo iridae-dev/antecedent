@@ -1718,7 +1718,6 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_composition.provider_law_coupling_support_inadmissible",
     "mechanism_composition.provider_law_coupling_undeclared",
     "mechanism_composition.provider_law_input_not_honoured",
-    "mechanism_composition.provider_law_interval_needs_parameters",
     "mechanism_composition.provider_law_operation_undeclared",
     "mechanism_composition.provider_law_origin_not_preserved",
     "mechanism_composition.provider_law_region_violated",
@@ -2648,6 +2647,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "provider_transport.regime_missing",
     "provider_transport.transport_identity_incomplete",
     "provider_transport.trust_incomplete",
+    "provider_transport.unit_not_supported",
     "provider_transport.verification_required",
     "quadratic_posterior.band_not_constructed",
     "quadratic_posterior.external_power_prior",
@@ -5390,7 +5390,6 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_composition.provider_law_coupling_support_inadmissible", &["mechanism_composition_incoherent"]),
     ("mechanism_composition.provider_law_coupling_undeclared", &["route_not_supported"]),
     ("mechanism_composition.provider_law_input_not_honoured", &["route_not_supported"]),
-    ("mechanism_composition.provider_law_interval_needs_parameters", &["uncertainty_representation_insufficient"]),
     ("mechanism_composition.provider_law_operation_undeclared", &["external_capability_missing"]),
     ("mechanism_composition.provider_law_origin_not_preserved", &["mechanism_composition_incoherent"]),
     ("mechanism_composition.provider_law_region_violated", &["callback_output_invalid", "route_not_supported"]),
@@ -6320,6 +6319,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("provider_transport.regime_missing", &["interface_contract_invalid"]),
     ("provider_transport.transport_identity_incomplete", &["interface_contract_invalid"]),
     ("provider_transport.trust_incomplete", &["interface_contract_invalid"]),
+    ("provider_transport.unit_not_supported", &["not_supported"]),
     ("provider_transport.verification_required", &["external_verification_failed"]),
     ("quadratic_posterior.band_not_constructed", &["route_not_supported"]),
     ("quadratic_posterior.external_power_prior", &["route_not_supported"]),
@@ -11459,8 +11459,6 @@ pub mod mechanism_composition {
     pub const PROVIDER_LAW_COUPLING_UNDECLARED: &str = "mechanism_composition.provider_law_coupling_undeclared";
     /// Detail `mechanism_composition.provider_law_input_not_honoured`.
     pub const PROVIDER_LAW_INPUT_NOT_HONOURED: &str = "mechanism_composition.provider_law_input_not_honoured";
-    /// Detail `mechanism_composition.provider_law_interval_needs_parameters`.
-    pub const PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS: &str = "mechanism_composition.provider_law_interval_needs_parameters";
     /// Detail `mechanism_composition.provider_law_operation_undeclared`.
     pub const PROVIDER_LAW_OPERATION_UNDECLARED: &str = "mechanism_composition.provider_law_operation_undeclared";
     /// Detail `mechanism_composition.provider_law_origin_not_preserved`.
@@ -13527,6 +13525,8 @@ pub mod provider_transport {
     pub const TRANSPORT_IDENTITY_INCOMPLETE: &str = "provider_transport.transport_identity_incomplete";
     /// Detail `provider_transport.trust_incomplete`.
     pub const TRUST_INCOMPLETE: &str = "provider_transport.trust_incomplete";
+    /// Detail `provider_transport.unit_not_supported`.
+    pub const UNIT_NOT_SUPPORTED: &str = "provider_transport.unit_not_supported";
     /// Detail `provider_transport.verification_required`.
     pub const VERIFICATION_REQUIRED: &str = "provider_transport.verification_required";
 }

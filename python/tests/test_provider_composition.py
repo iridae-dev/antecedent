@@ -297,14 +297,12 @@ def test_what_an_executed_law_cannot_honour_is_refused_not_ignored():
         "route_not_supported",
         reason_details.mechanism_composition.PROVIDER_LAW_INPUT_NOT_HONOURED,
     )
-    # An interval needs parameter uncertainty, which an executed law does not have.
+    # The interval of a contrast is its Monte Carlo error: E[Y | do(X=1)] = 0.5 + 2 = 2.5.
     contrast = mc.MeanContrast.mean_at("Y", {"X": 1.0})
-    error = refused(lambda: composition.interval(contrast, 0.95))
-    expect(
-        error,
-        "uncertainty_representation_insufficient",
-        reason_details.mechanism_composition.PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS,
-    )
+    interval = composition.interval(contrast, 0.95, draws=5_000)
+    assert abs(interval.point - 2.5) < 6.0 * interval.standard_error
+    assert interval.lower < interval.point < interval.upper
+    assert interval.calibration.status == "not_measured"
     error = refused(lambda: composition.interval(contrast, 1.5))
     assert error.details == (reason_details.mechanism_composition.INTERVAL_INVALID,)
 

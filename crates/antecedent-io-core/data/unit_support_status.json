@@ -5440,6 +5440,22 @@
       "candidate": true
     },
     {
+      "id": "structural.provider_composition_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: structural.provider_composition_interval: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "structural.provider_law_verification",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
       "id": "structural.root_cause_ranking",
       "status": "not_supported",
       "missing_evidence": [
@@ -8311,6 +8327,8 @@
     "capability:structural.observation_posterior_update": "flagged",
     "capability:structural.pooled_differential_transport": "flagged",
     "capability:structural.provider_composition": "owed",
+    "capability:structural.provider_composition_interval": "owed",
+    "capability:structural.provider_law_verification": "owed",
     "capability:structural.root_cause_ranking": "flagged",
     "capability:structural.sample_split_effect": "flagged",
     "capability:structural.sample_split_parent_set_effect": "flagged",

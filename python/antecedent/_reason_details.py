@@ -2328,9 +2328,6 @@ class mechanism_composition:  # noqa: N801
         "mechanism_composition.provider_law_coupling_undeclared"
     )
     PROVIDER_LAW_INPUT_NOT_HONOURED: Final = "mechanism_composition.provider_law_input_not_honoured"
-    PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS: Final = (
-        "mechanism_composition.provider_law_interval_needs_parameters"
-    )
     PROVIDER_LAW_OPERATION_UNDECLARED: Final = (
         "mechanism_composition.provider_law_operation_undeclared"
     )
@@ -3504,6 +3501,7 @@ class provider_transport:  # noqa: N801
     REGIME_MISSING: Final = "provider_transport.regime_missing"
     TRANSPORT_IDENTITY_INCOMPLETE: Final = "provider_transport.transport_identity_incomplete"
     TRUST_INCOMPLETE: Final = "provider_transport.trust_incomplete"
+    UNIT_NOT_SUPPORTED: Final = "provider_transport.unit_not_supported"
     VERIFICATION_REQUIRED: Final = "provider_transport.verification_required"
 
 
@@ -6603,7 +6601,6 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_composition.provider_law_coupling_support_inadmissible",
     "mechanism_composition.provider_law_coupling_undeclared",
     "mechanism_composition.provider_law_input_not_honoured",
-    "mechanism_composition.provider_law_interval_needs_parameters",
     "mechanism_composition.provider_law_operation_undeclared",
     "mechanism_composition.provider_law_origin_not_preserved",
     "mechanism_composition.provider_law_region_violated",
@@ -7533,6 +7530,7 @@ ALL: Final[tuple[str, ...]] = (
     "provider_transport.regime_missing",
     "provider_transport.transport_identity_incomplete",
     "provider_transport.trust_incomplete",
+    "provider_transport.unit_not_supported",
     "provider_transport.verification_required",
     "quadratic_posterior.band_not_constructed",
     "quadratic_posterior.external_power_prior",
@@ -10306,9 +10304,6 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     ),
     "mechanism_composition.provider_law_coupling_undeclared": ("route_not_supported",),
     "mechanism_composition.provider_law_input_not_honoured": ("route_not_supported",),
-    "mechanism_composition.provider_law_interval_needs_parameters": (
-        "uncertainty_representation_insufficient",
-    ),
     "mechanism_composition.provider_law_operation_undeclared": ("external_capability_missing",),
     "mechanism_composition.provider_law_origin_not_preserved": (
         "mechanism_composition_incoherent",
@@ -11315,6 +11310,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "provider_transport.regime_missing": ("interface_contract_invalid",),
     "provider_transport.transport_identity_incomplete": ("interface_contract_invalid",),
     "provider_transport.trust_incomplete": ("interface_contract_invalid",),
+    "provider_transport.unit_not_supported": ("not_supported",),
     "provider_transport.verification_required": ("external_verification_failed",),
     "quadratic_posterior.band_not_constructed": ("route_not_supported",),
     "quadratic_posterior.external_power_prior": ("route_not_supported",),

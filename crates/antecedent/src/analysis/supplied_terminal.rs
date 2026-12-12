@@ -634,7 +634,9 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::DecisionDrawsRanking
         | ProgramCell::DesignRanking
         | ProgramCell::ProviderComposition
-        | ProgramCell::LawReconciliation => Reading::MonteCarlo,
+        | ProgramCell::LawReconciliation
+        | ProgramCell::ProviderCompositionInterval
+        | ProgramCell::ProviderLawVerification => Reading::MonteCarlo,
         ProgramCell::ContinuousChainTransport
         | ProgramCell::SamplingAssumptionUnion
         | ProgramCell::IidSamplingAssumptionUnion

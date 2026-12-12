@@ -32,12 +32,6 @@
 //! declared field is a different declaration with a different digest.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::cast_precision_loss,
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "counts and indices are far below 2^53 and are non-negative"
-)]
 
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -59,7 +53,15 @@ use antecedent_model::{
     DynamicMechanism, LawExecutor, MechanismWorkspace, ModelError, ParentBatch, ProviderFailure,
 };
 
+use crate::analysis::supplied_identity::Declaration;
+use crate::analysis::supplied_terminal::enter_family;
+use crate::planner::lowered::ProgramCell;
+
 const FORM_TAG: &str = "antecedent.provider_law.closed_form.v1";
+/// Tag of the question one verification of a provider law asks.
+const VERIFICATION_QUESTION_TAG: &str = "antecedent.provider_law.verification.v1";
+/// The evaluator the verification program names.
+const VERIFICATION_EVALUATOR: &str = "verify_provider_law";
 const ROLE_DRAWS: u64 = 1;
 const ROLE_REFERENCE: u64 = 2;
 const ROLE_ABDUCTION: u64 = 3;
@@ -446,6 +448,10 @@ pub fn closed_form_digest(form: &ProviderClosedForm) -> String {
     stream.finish_hex()
 }
 
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "a level index is far below 2^53 and converts exactly"
+)]
 fn level_code(domain: &SupportDomain, name: &str) -> Option<f64> {
     match domain {
         SupportDomain::Binary => match name {
@@ -773,6 +779,10 @@ fn work_refusal(what: &str, limit: u64) -> ExternalRefusal {
 /// How far `value` lies outside the declared support: zero inside, and the distance to the
 /// nearest point otherwise. A non-integer value of an integer-valued law adds its distance to
 /// the nearest integer.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "a level count is far below 2^53 and converts exactly"
+)]
 pub(crate) fn support_gap(support: &SupportDomain, integer_valued: bool, value: f64) -> f64 {
     let domain = match support {
         SupportDomain::Real => 0.0,
@@ -791,6 +801,10 @@ pub(crate) fn support_gap(support: &SupportDomain, integer_valued: bool, value: 
 }
 
 /// How far `value` lies outside the convex hull of the support, for a mean.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "a level count is far below 2^53 and converts exactly"
+)]
 pub(crate) fn hull_gap(support: &SupportDomain, value: f64) -> f64 {
     match support {
         SupportDomain::Binary => (-value).max(value - 1.0).max(0.0),
@@ -810,6 +824,10 @@ struct Moments {
 }
 
 impl Moments {
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the number of residuals is far below 2^53 and converts exactly"
+    )]
     fn of(values: &[f64]) -> Self {
         let n = values.len() as f64;
         let mean = values.iter().sum::<f64>() / n;
@@ -826,6 +844,10 @@ impl Moments {
     }
 }
 
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "a probe count is far below 2^53 and converts exactly"
+)]
 fn spaced(lower: f64, upper: f64, count: usize) -> Vec<f64> {
     if count == 1 || lower >= upper {
         return vec![if lower >= upper { lower } else { lower + (upper - lower) / 2.0 }];
@@ -833,6 +855,10 @@ fn spaced(lower: f64, upper: f64, count: usize) -> Vec<f64> {
     (0..count).map(|i| lower + (upper - lower) * (i as f64 / (count - 1) as f64)).collect()
 }
 
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "a level count is far below 2^53 and converts exactly"
+)]
 fn level_codes(levels: usize, count: usize) -> Vec<f64> {
     if count >= levels {
         return (0..levels).map(|i| i as f64).collect();
@@ -857,6 +883,10 @@ enum MassSupport {
     Unbounded { lower: f64, upper: f64 },
 }
 
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "a level count is far below 2^53 and converts exactly"
+)]
 fn mass_support(
     declaration: &ProviderLawDeclaration,
     plan: &ProbePlan,
@@ -907,6 +937,12 @@ fn needs_mass_normalization(declaration: &ProviderLawDeclaration) -> bool {
 
 /// The integers probed to locate the mode of an integer mass function that is unbounded on a
 /// side: spread over the plan's probe range inside the support.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the seed count is the non-negative whole number of integers in the range, capped at MODE_SEEDS, so the float-to-count cast neither truncates nor changes sign, and indices convert exactly"
+)]
 fn mode_seeds(plan: &ProbePlan, lower: f64, upper: f64) -> Vec<f64> {
     let low = plan.range_lower.ceil().max(lower);
     let high = plan.range_upper.floor().min(upper);
@@ -1226,6 +1262,10 @@ impl Run<'_> {
     }
 
     /// The support values at which a discrete law's probabilities are compared.
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the offset of a support value is far below 2^53 and converts exactly"
+    )]
     fn discrete_values(&self) -> Option<Vec<f64>> {
         let declaration = self.declaration;
         let count = self.plan.levels;
@@ -1270,6 +1310,10 @@ impl Run<'_> {
         Ok(Some(Moments::of(&residuals)))
     }
 
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "probe counts are far below 2^53 and convert exactly"
+    )]
     fn probe_point(
         &mut self,
         index: usize,
@@ -1372,6 +1416,10 @@ impl Run<'_> {
 
     /// The declared mean against the mean of draws (or, with no sampler, of the quantile
     /// function at evenly spaced levels).
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "a row count is far below 2^53 and converts exactly"
+    )]
     fn mean_agreement(
         &mut self,
         point: &[f64],
@@ -1671,6 +1719,12 @@ impl Run<'_> {
     /// every value is summed. Otherwise the mode is located by evaluation and the sum runs
     /// outward from it on each unbounded side. Returns the total, the truncation remainder
     /// bound and the number of terms.
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the chunk size is the whole number of remaining terms capped at MASS_CHUNK, non-negative and exact in a float, and term counts convert exactly"
+    )]
     fn countable_total(
         &mut self,
         point: &[f64],
@@ -1804,6 +1858,10 @@ impl Run<'_> {
     /// The total mass of the declared density over `[lower, upper]`: the integral between the
     /// declared atoms plus the mass reported at each atom. Returns the total and the
     /// integrator's error estimate.
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the number of integration cuts is far below 2^53 and converts exactly"
+    )]
     fn integrate(
         &mut self,
         point: &[f64],
@@ -1844,6 +1902,10 @@ impl Run<'_> {
     /// * unbounded continuous support: the mass over the plan's probe range is at most one,
     ///   and agrees with the fraction of seeded draws in that range within the plan's
     ///   standard-error multiple.
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "draw counts are far below 2^53 and convert exactly"
+    )]
     fn mass_normalization(
         &mut self,
         point: &[f64],
@@ -2107,7 +2169,7 @@ impl VerifiedProviderLaw {
             .with_expected(self.declaration_digest.clone())
             .with_supplied(presented));
         }
-        verify_with_closed_form(declaration, executor, plan, ctx, self.closed_form.as_ref())
+        verify_published(declaration, executor, plan, ctx, self.closed_form.as_ref())
     }
 
     /// The description the model's mechanism runs under, with the round-trip tolerance the
@@ -2167,7 +2229,7 @@ pub fn verify_provider_law(
     plan: &ProbePlan,
     ctx: &ExecutionContext,
 ) -> Result<VerifiedProviderLaw, ExternalRefusal> {
-    verify_with_closed_form(declaration, executor, plan, ctx, None)
+    verify_published(declaration, executor, plan, ctx, None)
 }
 
 /// As [`verify_provider_law`], presenting the closed form the declaration names. The form's
@@ -2184,7 +2246,68 @@ pub fn verify_provider_law_with_closed_form(
     plan: &ProbePlan,
     ctx: &ExecutionContext,
 ) -> Result<VerifiedProviderLaw, ExternalRefusal> {
-    verify_with_closed_form(declaration, executor, plan, ctx, Some(form))
+    verify_published(declaration, executor, plan, ctx, Some(form))
+}
+
+/// The question one verification of a provider law asks: the digest of the declaration, the
+/// digest of the presented closed form and every number of the plan, so a different
+/// declaration, form or plan is a different program. The executor is not part of the question;
+/// it is what the program probes.
+fn verification_question(
+    declaration: &ProviderLawDeclaration,
+    plan: &ProbePlan,
+    closed_form: Option<&ProviderClosedForm>,
+) -> [u8; 32] {
+    let mut question = Declaration::new(VERIFICATION_QUESTION_TAG);
+    question
+        .field("declaration", &declaration.digest())
+        .field("closed_form", &closed_form.map(closed_form_digest))
+        .field("points_per_parent", &plan.points_per_parent)
+        .field("corners", &plan.corners)
+        .field("draws", &plan.draws)
+        .field("levels", &plan.levels)
+        .field("standard_errors", &plan.standard_errors)
+        .field("tolerance", &plan.tolerance)
+        .field("range_lower", &plan.range_lower)
+        .field("range_upper", &plan.range_upper)
+        .field("seed", &plan.seed);
+    question.finish()
+}
+
+/// Verify under the unit of the verification of a provider law, whose program is sealed over
+/// [`verification_question`].
+fn verify_published(
+    declaration: &ProviderLawDeclaration,
+    executor: Arc<dyn LawExecutor>,
+    plan: &ProbePlan,
+    ctx: &ExecutionContext,
+    closed_form: Option<&ProviderClosedForm>,
+) -> Result<VerifiedProviderLaw, ExternalRefusal> {
+    let (scoped, publication) = enter_family(
+        ctx,
+        ProgramCell::ProviderLawVerification,
+        VERIFICATION_EVALUATOR,
+        verification_question(declaration, plan, closed_form),
+    )
+    .map_err(unit_not_supported)?;
+    publication.finish_without_product(verify_with_closed_form(
+        declaration,
+        executor,
+        plan,
+        &scoped,
+        closed_form,
+    ))
+}
+
+/// The refusal of a release build that does not support the verification unit.
+fn unit_not_supported(refusal: antecedent_core::NotSupported) -> ExternalRefusal {
+    ExternalRefusal::new(
+        antecedent_core::reason_code!("not_supported"),
+        "verify",
+        antecedent_core::reason_details::provider_transport::UNIT_NOT_SUPPORTED,
+    )
+    .with_offending("provider law verification")
+    .with_supplied(refusal.to_string())
 }
 
 fn verify_with_closed_form(
@@ -2301,6 +2424,10 @@ fn verify_with_closed_form(
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "test counts, indices and the top 53 bits of a seed convert exactly"
+)]
 mod tests {
     use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
@@ -3465,5 +3592,68 @@ mod tests {
             refusal.detail,
             antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_RESOURCE_REFUSED
         );
+    }
+
+    /// The identity of the program one verification lowers to.
+    fn program_identity(
+        declaration: &ProviderLawDeclaration,
+        plan: &ProbePlan,
+        form: Option<&ProviderClosedForm>,
+    ) -> antecedent_core::SemanticDigest {
+        crate::analysis::supplied_terminal::lower_family(
+            ProgramCell::ProviderLawVerification,
+            VERIFICATION_EVALUATOR,
+            verification_question(declaration, plan, form),
+        )
+        .expect("the verification program declares its operators")
+        .identity()
+    }
+
+    #[test]
+    fn the_verification_program_follows_the_declaration_the_form_and_the_plan() {
+        let declaration = normal_law(DisturbanceCoupling::RankPreserving);
+        let base = program_identity(&declaration, &plan(), None);
+        assert_eq!(base, program_identity(&declaration, &plan(), None), "stable across runs");
+
+        // Every number of the plan is a declared input.
+        for other in [
+            ProbePlan::new(5, 2048, 18).with_probe_range(-2.0, 2.0),
+            ProbePlan::new(6, 2048, 17).with_probe_range(-2.0, 2.0),
+            ProbePlan::new(5, 2049, 17).with_probe_range(-2.0, 2.0),
+            plan().with_levels(10),
+            plan().with_corners(7),
+            plan().with_standard_errors(4.0),
+            plan().with_tolerance(1e-8),
+            plan().with_probe_range(-2.0, 3.0),
+        ] {
+            assert_ne!(base, program_identity(&declaration, &other, None), "{other:?}");
+        }
+
+        // The declaration and the presented closed form are declared inputs too.
+        let mut other_declaration = declaration.clone();
+        other_declaration.contract.identity.version_id = "v2".into();
+        assert_ne!(base, program_identity(&other_declaration, &plan(), None));
+        let form = linear_form(1.0);
+        let mut with_digest = declaration.clone();
+        with_digest.closed_form_digest = Some(closed_form_digest(&form));
+        assert_ne!(base, program_identity(&with_digest, &plan(), Some(&form)));
+        let other_form = linear_form(2.0);
+        assert_ne!(
+            program_identity(&with_digest, &plan(), Some(&form)),
+            program_identity(&with_digest, &plan(), Some(&other_form))
+        );
+    }
+
+    #[test]
+    fn a_verification_through_the_compiler_returns_the_law_it_verified() {
+        // The published verification is the kernel's verification under the program's scope: the
+        // same declaration and plan give the same receipt digest.
+        let declaration = normal_law(DisturbanceCoupling::RankPreserving);
+        let first = verify(&declaration, normal()).unwrap();
+        let second = verify(&declaration, normal()).unwrap();
+        assert_eq!(first.receipt_digest(), second.receipt_digest());
+        assert_library_run(&first);
+        let again = first.reverify(&declaration, Arc::new(normal()), &plan(), &ctx()).unwrap();
+        assert_eq!(again.receipt_digest(), first.receipt_digest());
     }
 }

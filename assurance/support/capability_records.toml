@@ -35329,3 +35329,70 @@ fixtures = [
   { id = "declared_law_decision.identity.positive", role = "positive", intent = "Owed: prove that the program identity follows the contract, the laws and the draw plan, and is stable across two runs." },
 ]
 inference_outputs = []
+
+[[record]]
+id = "structural.provider_composition_interval"
+capability = "structural.provider_composition_interval"
+evidence_family = "A composition of linear-Gaussian mechanisms and verified provider-supplied conditional laws whose declarations list the operations a draw needs, a contrast of interventional means of one outcome (weighted arms, each a set of hard interventions), a level and a draw count from the execution context; draws carry the seed of the execution context."
+provider = "antecedent::analysis::mechanism_composition::provider (the composed model, the joint draws under each arm and the row contrast); antecedent_stats::result_law (the draws law and the Monte Carlo mean with its standard error); antecedent_model::provider_law (the provider mechanism)."
+inference_claim = "interval"
+owners = ["antecedent-stats", "antecedent-model", "antecedent"]
+identity_inputs = ["the composition plan identity, which includes the declaration digest and the receipt digest of every provider law, and the numbers of every linear mechanism", "the outcome, the weight of every arm and its interventions as a set of (variable, IEEE bit pattern) pairs, in arm order", "the level", "the draw count of the execution context"]
+wire_changes = []
+compatibility = "Additive. The refusal of the interval of a contrast through an executed provider law is replaced by an interval published under its own unit; no existing artifact, model or route changes."
+search = false
+prerequisite_records = ["structural.provider_composition"]
+prerequisite_reason = "Runs only on a composition the provider composition accepted. Every provider law is taken as the law of its quantity: no verification standing of a provider law is inherited, the receipt shows only coherence with the declaration, and no parameter uncertainty of an executed law is represented."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/mechanism_composition/provider.rs"]
+surface_values = []
+refusals = [
+  { detail = "mechanism_composition.identity_declaration_unknown_variable", remedy = "Name a variable of the composed model." },
+  { detail = "mechanism_composition.interval_invalid", remedy = "Ask for a level strictly between 0 and 1." },
+  { detail = "mechanism_composition.provider_law_operation_undeclared", remedy = "Declare the operation a draw needs of every provider law the contrast runs through and verify the law again, or state the distribution its moments stand on by supplying a law that samples it." },
+  { detail = "mechanism_composition.provider_law_region_violated", remedy = "Keep intervention values and produced values inside the regions the declarations state." },
+  { detail = "mechanism_composition.provider_law_resource_refused", remedy = "Ask for fewer draws or raise the context's composition work or memory limit." },
+  { detail = "mechanism_composition.request_unsupported", remedy = "Name at least one arm with finite intervention values." },
+]
+routes = [
+  { name = "antecedent.mechanism_composition.provider.PreparedProviderComposition.interval_in", stage = "uncertainty", claim = "interval" },
+]
+fixtures = [
+  { id = "provider_composition_interval.gaussian_contrast.truth", role = "truth", intent = "Owed: the contrast of interventional means of a linear mechanism feeding a Gaussian provider law equals its hand-derived value within the stated multiple of the reported standard error, and the interval is the normal interval of that standard error." },
+  { id = "provider_composition_interval.moments_only.negative", role = "negative", intent = "Owed: prove that a provider law that declares none of the operations a draw needs is refused with the operation it lacks and the remedy that supplies a distribution." },
+  { id = "provider_composition_interval.paired_arms.positive", role = "positive", intent = "Owed: prove that the standard error of a contrast whose arms share one seeded stream is that of the mean of the row contrasts, not the sum of the arms' variances." },
+]
+inference_outputs = []
+
+[[record]]
+id = "structural.provider_law_verification"
+capability = "structural.provider_law_verification"
+evidence_family = "A provider's conditional law declaration (the quantity, its parents and their domains, the output support, the operations it lists, its disturbance coupling and the digest of a closed form), an executor answering those operations, optionally the closed form the declaration names, and a probe plan (points per parent, draws, levels, standard-error multiple, tolerance, probe range and a seed)."
+provider = "antecedent::analysis::provider_law (the probe points, the checks of the executor against its declaration and against a presented closed form); antecedent_contract::provider_law and provider_verification (the declaration, its digest and the receipt); antecedent_model::provider_law (the provider mechanism the probes run through)."
+inference_claim = "none"
+owners = ["antecedent-contract", "antecedent-model", "antecedent"]
+identity_inputs = ["the digest of the declaration, which covers every declared field", "the digest of the presented closed form, when one is presented", "every number of the probe plan and its seed"]
+wire_changes = []
+compatibility = "Additive. The unpublished verification entries are replaced by published ones under their own unit; the receipt, its digest and the verified law are unchanged."
+search = false
+prerequisite_records = []
+prerequisite_reason = "Nothing is inherited. The receipt shows that the executor is coherent with its declaration at the probe points and nothing about whether the law is scientifically right."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/provider_law.rs"]
+surface_values = ["VerifiedProviderLaw", "ProbePlan", "ProviderClosedForm"]
+refusals = [
+  { detail = "mechanism_composition.provider_law_coupling_support_inadmissible", remedy = "Declare the rank-preserving coupling, or no coupling, for a law whose output is bounded, discrete or integer-valued." },
+  { detail = "provider_transport.identity_mismatch", remedy = "Present the declaration the law was verified for, and the closed form whose digest the declaration names." },
+  { detail = "provider_transport.unit_not_supported", remedy = "Run with a build in which the support unit of the provider law verification route is supported." },
+]
+routes = [
+  { name = "antecedent.provider_law.verify_provider_law", stage = "evaluate", claim = "none" },
+  { name = "antecedent.provider_law.verify_provider_law_with_closed_form", stage = "evaluate", claim = "none" },
+  { name = "antecedent.provider_law.VerifiedProviderLaw.reverify", stage = "evaluate", claim = "none" },
+]
+fixtures = [
+  { id = "provider_law_verification.normal_law.truth", role = "truth", intent = "Owed: a Gaussian provider law whose quantile, distribution function and draws are hand-derived passes every probe, and a law whose declared mean is shifted fails the mean probe naming the probe, the point and the observed and expected values." },
+  { id = "provider_law_verification.closed_form.positive", role = "positive", intent = "Owed: prove that a presented closed form whose digest is the declared one and that agrees with the executor verifies, and one that disagrees is refused." },
+  { id = "provider_law_verification.program_identity.positive", role = "positive", intent = "Owed: prove that the program identity follows the declaration, the closed form and the probe plan, and is stable across two runs." },
+]
+inference_outputs = []

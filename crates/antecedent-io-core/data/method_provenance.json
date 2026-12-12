@@ -21025,6 +21025,8 @@
    "propagation_chain.law_reconciliation",
    "structural.admg_conditional_transport",
    "structural.joint_z_transport_mechanism_sensitivity",
+   "structural.provider_composition_interval",
+   "structural.provider_law_verification",
    "structural.scenario_envelope_estimate",
    "structural.transport_scenario_set",
    "structural.two_step_temporal_estimate",

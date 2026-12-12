@@ -2454,6 +2454,13 @@ const PINNED: &[(C, R, &str, F)] = &[
     (C::Nowcast, R::Nowcast, "Nowcast", F::Temporal),
     (C::LawReconciliation, R::LawReconciliation, "LawReconciliation", F::PropagationChain),
     (C::DeclaredLawDecision, R::DeclaredLawDecision, "DeclaredLawDecision", F::PropagationChain),
+    (
+        C::ProviderCompositionInterval,
+        R::ProviderCompositionInterval,
+        "ProviderCompositionInterval",
+        F::Structural,
+    ),
+    (C::ProviderLawVerification, R::ProviderLawVerification, "ProviderLawVerification", F::Structural),
 ];
 
 #[test]

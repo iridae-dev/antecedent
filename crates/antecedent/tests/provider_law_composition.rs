@@ -489,17 +489,14 @@ fn what_an_executed_law_cannot_honour_is_refused_not_ignored() {
     let refusal = StudyBuilder::provider_composition(&parameter_law, &ctx()).unwrap_err();
     refused(&refusal, "route_not_supported", detail::PROVIDER_LAW_INPUT_NOT_HONOURED);
 
-    // An interval that needs parameter uncertainty needs a parameter law the executor lacks.
+    // The interval of a contrast is its Monte Carlo error under the assumption that the law is
+    // the law of its quantity: E[Y | do(X=1)] = 0.5 + 2 = 2.5, with standard deviation 0.5.
     let contrast = MeanContrast {
         outcome: "Y".into(),
         arms: vec![ContrastArm { weight: 1.0, interventions: vec![("X".into(), 1.0)] }],
     };
-    let refusal = composition.interval_in(&contrast, 0.95, &ctx()).unwrap_err();
-    refused(
-        &refusal,
-        "uncertainty_representation_insufficient",
-        detail::PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS,
-    );
+    let interval = composition.interval_in(&contrast, 0.95, &ctx()).unwrap();
+    assert!((interval.point - 2.5).abs() < 6.0 * interval.standard_error, "{interval:?}");
     let refusal = composition.interval_in(&contrast, 1.5, &ctx()).unwrap_err();
     assert_eq!(refusal.details(), [detail::INTERVAL_INVALID]);
 }

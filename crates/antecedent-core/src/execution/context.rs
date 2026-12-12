@@ -79,6 +79,8 @@ pub struct ExecutionContext {
     pub(super) hmc_work_limit: Option<u64>,
     /// Explicit logical-operation ceiling for a composition route.
     pub(super) composition_work_limit: Option<u64>,
+    /// Explicit rows a composed model's Monte Carlo interval draws under each arm.
+    pub(super) composition_interval_draws: Option<usize>,
     pub(super) fit_work_limit: Option<u64>,
     /// Explicit ceiling on the logical operations of an exact cubic-cost solve that has an
     /// approximate counterpart.
@@ -260,6 +262,27 @@ impl ExecutionContext {
         self.composition_work_limit.unwrap_or(Self::DEFAULT_COMPOSITION_WORK_LIMIT)
     }
 
+    /// Default number of rows a Monte Carlo interval of a composed model draws under each arm of
+    /// its contrast.
+    pub const DEFAULT_COMPOSITION_INTERVAL_DRAWS: usize = 20_000;
+
+    /// This context with `draws` rows drawn under each arm of a composed model's Monte Carlo
+    /// interval. The interval reports the standard error of its estimate, which falls with the
+    /// square root of the draws. At least two draws are used; the work the draws cost is still
+    /// admitted against [`Self::composition_work_limit`].
+    #[must_use]
+    pub fn with_composition_interval_draws(&self, draws: usize) -> Self {
+        let mut scoped = self.clone();
+        scoped.composition_interval_draws = Some(draws.max(2));
+        scoped
+    }
+
+    /// Rows a composed model's Monte Carlo interval draws under each arm in this execution.
+    #[must_use]
+    pub fn composition_interval_draws(&self) -> usize {
+        self.composition_interval_draws.unwrap_or(Self::DEFAULT_COMPOSITION_INTERVAL_DRAWS)
+    }
+
     /// Default ceiling on the logical operations of one model fit or design solve over
     /// caller-supplied rows, observations and parameters (measurement-error corrections,
     /// trajectory likelihood fits). Sized to cover the largest designs the former fixed
@@ -439,6 +462,7 @@ impl ExecutionContext {
             exposure_probability_work_limit: None,
             hmc_work_limit: None,
             composition_work_limit: None,
+            composition_interval_draws: None,
             fit_work_limit: None,
             exact_fit_work_limit: None,
             id_work_limit: None,
@@ -507,6 +531,7 @@ impl ExecutionContext {
             exposure_probability_work_limit: None,
             hmc_work_limit: None,
             composition_work_limit: None,
+            composition_interval_draws: None,
             fit_work_limit: None,
             exact_fit_work_limit: None,
             id_work_limit: None,
@@ -722,6 +747,7 @@ impl core::fmt::Debug for ExecutionContext {
             .field("exposure_probability_work_limit", &self.exposure_probability_work_limit)
             .field("hmc_work_limit", &self.hmc_work_limit)
             .field("composition_work_limit", &self.composition_work_limit)
+            .field("composition_interval_draws", &self.composition_interval_draws)
             .field("fit_work_limit", &self.fit_work_limit)
             .field("exact_fit_work_limit", &self.exact_fit_work_limit)
             .field("id_work_limit", &self.id_work_limit)

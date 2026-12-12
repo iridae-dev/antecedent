@@ -1693,9 +1693,9 @@ crate::support::statement! {
         point, checked against the declared parent domains and output support. NOT inherited: \
         any statement about the parameters of an executed law, a parameter-uncertainty interval, \
         a joint or cross-parameter dependence or a calibration claim; a request for an \
-        operation the declaration omits, a value outside a declared region and an interval of a \
-        contrast each refuse and no operation is built from another one. Publishes a point or \
-        draws only; nothing beyond the estimand and scope is claimed.",
+        operation the declaration omits and a value outside a declared region each refuse and no \
+        operation is built from another one; the interval of a contrast is a unit of its own. \
+        Publishes a point or draws only; nothing beyond the estimand and scope is claimed.",
     refuses: [
         antecedent_core::reason_details::mechanism_composition::IDENTITY_DECLARATION_UNKNOWN_VARIABLE,
         antecedent_core::reason_details::mechanism_composition::PARENTS_DECLARED_GRAPH_MISMATCH,
@@ -1704,6 +1704,71 @@ crate::support::statement! {
         antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_REGION_VIOLATED,
         antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_RESOURCE_REFUSED,
         antecedent_core::reason_details::mechanism_composition::REQUEST_UNSUPPORTED,
+    ],
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ProviderCompositionInterval,
+    states: "Given a composed model whose mechanisms are linear-Gaussian and conditional laws a \
+        provider supplied and the library verified by running them, and a contrast of \
+        interventional means of an outcome, what is the contrast and what interval does the \
+        Monte Carlo error of its estimate leave around it at a stated level? Estimand: The \
+        contrast of the interventional means of the outcome under the composed model, its \
+        Monte Carlo point estimate, the standard error of that estimate and the equal-tailed \
+        normal interval at the level. Graph: Static acyclic directed graph over continuous \
+        variables; every provider law is one mechanism whose parents are read in the order its \
+        declaration states. Scope: One target population and regime of the composed model, for \
+        the provider object, version, snapshot and request each law was verified for. Every \
+        provider law is taken as the law of its quantity: that premise is the provider's, and \
+        the receipt shows only that the executor is coherent with its declaration. Rows are \
+        drawn jointly through the composed model under each arm of the contrast from one seeded \
+        stream, the contrast of each row is formed, and the interval is the normal interval of \
+        the mean of those row contrasts with its standard error (Robert and Casella, Monte \
+        Carlo Statistical Methods, ch. 3), correct whether or not the arms' draws are \
+        dependent. NOT inherited: any parameter uncertainty of a provider law, which an \
+        executed law does not expose, any statement that the law is the right one for the \
+        population, any coverage of the interval beyond the Monte Carlo error it reports, any \
+        calibration claim, and any assessment or interval of the provider; an interval is \
+        refused for a law that declares none of the operations a draw needs (the sample, or \
+        the quantile under a rank-preserving coupling), since a mean and a variance declare no \
+        distribution, and for a level outside (0, 1), an unknown variable, a run the \
+        context's work or memory limit refuses and cancellation. Publishes a point and an \
+        interval labelled not measured; nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::mechanism_composition::IDENTITY_DECLARATION_UNKNOWN_VARIABLE,
+        antecedent_core::reason_details::mechanism_composition::INTERVAL_INVALID,
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_OPERATION_UNDECLARED,
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_REGION_VIOLATED,
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_RESOURCE_REFUSED,
+        antecedent_core::reason_details::mechanism_composition::REQUEST_UNSUPPORTED,
+    ],
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ProviderLawVerification,
+    states: "Given a conditional law a provider declared, with the quantity it produces, its \
+        parents and their domains, its output support, the operations it lists and, where \
+        declared, its disturbance coupling and the digest of a closed form, and an executor \
+        that answers those operations, does the executor agree with its own declaration at \
+        probe points placed over the declared parent domains? Estimand: A verified law: the \
+        executor paired with a receipt, produced by the library, of the probes it ran and the \
+        values it observed, bound to the digest of the declaration. Graph: Not applicable: one \
+        conditional law. Scope: The declaration it was run for, the probe plan and its seed. \
+        Only the operations the declaration lists are called. The quantile is checked to invert \
+        the distribution function, the mean of seeded draws to agree with the declared mean \
+        within a stated multiple of its standard error, seeded calls to repeat bit for bit, \
+        draws and quantiles to stay inside the declared support, the declared coupling to \
+        round trip, a presented closed form to agree with the executor, and a declared log \
+        probability to have total mass one. NOT inherited: any statement that the law is \
+        scientifically right, any claim about parameters, any interval or calibration, and any \
+        agreement away from the probe points; an invalid plan or declaration, a failed probe, \
+        an executor failure or an output that is not usable, a closed form that is not the \
+        declared one, cancellation and a memory limit each refuse. Publishes a receipt; nothing \
+        beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_COUPLING_SUPPORT_INADMISSIBLE,
+        antecedent_core::reason_details::provider_transport::IDENTITY_MISMATCH,
+        antecedent_core::reason_details::provider_transport::UNIT_NOT_SUPPORTED,
     ],
 }
 
