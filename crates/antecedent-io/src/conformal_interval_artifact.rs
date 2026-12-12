@@ -60,7 +60,11 @@ fn refuse_with(code: &'static str, detail: &'static str, message: impl Into<Stri
 }
 
 fn invalid(message: impl Into<String>) -> IoError {
-    refuse_with(antecedent_core::reason_code!("invalid_argument"), detail::INVALID_ARTIFACT, message)
+    refuse_with(
+        antecedent_core::reason_code!("invalid_argument"),
+        detail::INVALID_ARTIFACT,
+        message,
+    )
 }
 
 // -- the plain record -----------------------------------------------------------------------
@@ -263,17 +267,18 @@ impl FitWire {
             FitDeclaration::Undeclared { reason } => {
                 Self { reason: Some(reason.clone()), ..blank("undeclared") }
             }
-            FitDeclaration::PerCase(cases) => {
-                Self { cases: Some(cases.iter().map(Self::from_fit).collect()), ..blank("per_case") }
-            }
+            FitDeclaration::PerCase(cases) => Self {
+                cases: Some(cases.iter().map(Self::from_fit).collect()),
+                ..blank("per_case")
+            },
         }
     }
 
     fn to_fit(&self) -> Result<FitDeclaration, IoError> {
         Ok(match self.kind.as_str() {
-            "fitted_on" => {
-                FitDeclaration::FittedOn(self.keys.iter().copied().map(ObservationKey::from_bytes).collect())
-            }
+            "fitted_on" => FitDeclaration::FittedOn(
+                self.keys.iter().copied().map(ObservationKey::from_bytes).collect(),
+            ),
             "not_fitted" => FitDeclaration::NotFitted,
             "undeclared" => FitDeclaration::Undeclared {
                 reason: self.reason.clone().unwrap_or_else(|| "not declared".to_owned()),
@@ -652,11 +657,8 @@ impl ConformalIntervalArtifact {
         if artifact_id.trim().is_empty() {
             return Err(invalid("an artifact needs a non-empty identifier"));
         }
-        let wire = ConformalIntervalArtifactWire::from_record(
-            artifact_id,
-            &self.record,
-            &self.outcome,
-        )?;
+        let wire =
+            ConformalIntervalArtifactWire::from_record(artifact_id, &self.record, &self.outcome)?;
         crate::to_cbor(&wire)
     }
 
@@ -723,13 +725,14 @@ impl ConformalIntervalArtifact {
     }
 
     fn decode(bytes: &[u8]) -> Result<ConformalIntervalArtifactWire, IoError> {
-        let wire: ConformalIntervalArtifactWire = crate::decode_with_version(bytes, |version: u16| {
-            if version == CONFORMAL_INTERVAL_ARTIFACT_VERSION {
-                Ok(())
-            } else {
-                Err(IoError::UnsupportedVersion { version: u32::from(version) })
-            }
-        })?;
+        let wire: ConformalIntervalArtifactWire =
+            crate::decode_with_version(bytes, |version: u16| {
+                if version == CONFORMAL_INTERVAL_ARTIFACT_VERSION {
+                    Ok(())
+                } else {
+                    Err(IoError::UnsupportedVersion { version: u32::from(version) })
+                }
+            })?;
         if wire.required_features != [CONFORMAL_INTERVAL_ARTIFACT_FEATURE]
             || wire.kind != CONFORMAL_INTERVAL_ARTIFACT_KIND
         {

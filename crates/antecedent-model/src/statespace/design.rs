@@ -477,11 +477,13 @@ impl ObservationDesign {
         let spread = term_count.saturating_mul(densest);
         let chain_bytes = lag_states
             .saturating_mul((size_of::<usize>() + size_of::<(usize, usize, f64)>()) as u128)
-            .saturating_add(
-                (n_series as u128)
-                    .saturating_mul(densest)
-                    .saturating_mul(size_of::<(usize, usize, f64)>() as u128),
-            );
+            .saturating_add((n_series as u128).saturating_mul(densest).saturating_mul(size_of::<(
+                usize,
+                usize,
+                f64,
+            )>(
+            )
+                as u128));
         let accumulator_bytes = accumulator_states
             .saturating_mul(horizon as u128)
             .saturating_mul((size_of::<f64>() + size_of::<Vec<(usize, f64)>>()) as u128)

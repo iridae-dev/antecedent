@@ -55,8 +55,8 @@ mod interval;
 mod law;
 mod overlap;
 mod refusal;
-mod score;
 mod scope;
+mod score;
 
 #[cfg(test)]
 mod budget_tests;
@@ -93,11 +93,11 @@ pub use law::{
 };
 pub use overlap::{FitDeclaration, OverlapPolicy, OverlapStatus};
 pub use refusal::{PredictiveAssessmentError, detail};
-pub use score::{
-    EnsembleCrpsForm, ScoreKind, brier_binary, brier_categorical, crps_ensemble_energy_sorted,
-    crps_gaussian, crps_weighted_atoms, energy_score_weighted, log_score_gaussian, score_case,
-};
 pub use scope::{
     AssessmentUse, PredictorScope, ScopedAssessment, forecast_law_to_result_law,
     predictor_law_declaration, predictor_law_identity,
+};
+pub use score::{
+    EnsembleCrpsForm, ScoreKind, brier_binary, brier_categorical, crps_ensemble_energy_sorted,
+    crps_gaussian, crps_weighted_atoms, energy_score_weighted, log_score_gaussian, score_case,
 };

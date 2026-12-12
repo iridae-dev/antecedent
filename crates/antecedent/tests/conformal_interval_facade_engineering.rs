@@ -9,7 +9,9 @@ use antecedent::analysis::conformal_interval::{
     IntervalShape, IntervalStanding, LawDeclaration, PreparedConformalInterval, ResultLaw,
     consume_conformal_interval_artifact, coverage_construction, coverage_coordinate,
 };
-use antecedent::analysis::evidence_ledger::{Lineage, ObservationId, SourceDeclaration, SourceKind};
+use antecedent::analysis::evidence_ledger::{
+    Lineage, ObservationId, SourceDeclaration, SourceKind,
+};
 use antecedent::analysis::predictive_assessment::{
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, Outcome,
     PredictiveAssessmentConsumeLimits, PredictiveTarget, PredictorLaws,
@@ -25,7 +27,9 @@ use antecedent_stats::result_law::{
     NormalityBasis, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
 };
 use antecedent_validate::conformal_interval::detail;
-use antecedent_validate::predictive_assessment::{PredictiveAssessmentSpec, detail as scope_detail};
+use antecedent_validate::predictive_assessment::{
+    PredictiveAssessmentSpec, detail as scope_detail,
+};
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(5)
@@ -120,14 +124,7 @@ fn spec_with(
 
 fn split_spec(l: &Ledger) -> ConformalIntervalSpec {
     let fit = fit_declaration_from_ledger(&l.ledger, &[l.train]).unwrap();
-    spec_with(
-        l,
-        "m",
-        fit,
-        target(Horizon::Contemporaneous, "cohort"),
-        ConformalMethod::Split,
-        0.2,
-    )
+    spec_with(l, "m", fit, target(Horizon::Contemporaneous, "cohort"), ConformalMethod::Split, 0.2)
 }
 
 #[test]
@@ -172,13 +169,12 @@ fn calibration_observations_that_overlap_the_fit_are_refused() {
     // The model was fitted on the training rows and on the calibration rows: every one of the
     // nine calibration observations is in the fit set.
     let mut l = ledger();
-    let model = l
-        .ledger
-        .add_source(
-            SourceDeclaration::new("model", SourceKind::FittedModel)
-                .with_lineage(Lineage::DerivedFromUsedData { inputs: vec![l.train, l.calibration] }),
-        )
-        .unwrap();
+    let model =
+        l.ledger
+            .add_source(SourceDeclaration::new("model", SourceKind::FittedModel).with_lineage(
+                Lineage::DerivedFromUsedData { inputs: vec![l.train, l.calibration] },
+            ))
+            .unwrap();
     let fit = fit_declaration_from_ledger(&l.ledger, &[model]).unwrap();
     let spec = spec_with(
         &l,
@@ -217,7 +213,12 @@ fn calibration_observations_that_overlap_the_fit_are_refused() {
 
 fn assessed_predictor(l: &Ledger, model: &str) -> (PredictiveAssessmentSpec, PredictorLaws) {
     let t = target(Horizon::Contemporaneous, "cohort");
-    let predictor = predictor(model, vec![ForecastLaw::gaussian(0.0, 1.0); 4], FitDeclaration::NotFitted, t.clone());
+    let predictor = predictor(
+        model,
+        vec![ForecastLaw::gaussian(0.0, 1.0); 4],
+        FitDeclaration::NotFitted,
+        t.clone(),
+    );
     let keys = observation_keys_from_ledger(&l.ledger, l.assessed).unwrap();
     let outcomes = (0..4).map(|i| Outcome::Real(f64::from(i) * 0.25)).collect();
     let mut spec = PredictiveAssessmentSpec::new(
@@ -550,14 +551,18 @@ fn standing_comes_only_from_a_coverage_record_at_the_intervals_own_coordinate() 
         PreparedConformalInterval::calibrate(&spec, &annotations, &ctx())
     };
     // No record: not measured.
-    assert_eq!(calibrate(IntervalAnnotations::default()).unwrap().report().standing.label(), "not_measured");
+    assert_eq!(
+        calibrate(IntervalAnnotations::default()).unwrap().report().standing.label(),
+        "not_measured"
+    );
     // A wired but unmeasured record: still not measured.
     let wired = record(&coordinate, false, 0.8);
-    let standing = calibrate(IntervalAnnotations { coverage_record: Some(&wired), assessment: None })
-        .unwrap()
-        .report()
-        .standing
-        .clone();
+    let standing =
+        calibrate(IntervalAnnotations { coverage_record: Some(&wired), assessment: None })
+            .unwrap()
+            .report()
+            .standing
+            .clone();
     assert_eq!(standing, IntervalStanding::NotMeasured);
     // A measured record at this coordinate and level.
     let measured = record(&coordinate, true, 0.8);
@@ -621,8 +626,10 @@ fn the_artifact_round_trips_and_replays_and_binds_its_identity() {
             .unwrap();
     assert_ne!(other.identity(), prepared.identity());
     let other_bytes = other.export("other").unwrap();
-    assert!(consume_conformal_interval_artifact(&other_bytes, Some(prepared.identity()), &ctx())
-        .is_err());
+    assert!(
+        consume_conformal_interval_artifact(&other_bytes, Some(prepared.identity()), &ctx())
+            .is_err()
+    );
 
     // Altered bytes are refused.
     let mut altered = bytes.clone();

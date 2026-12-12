@@ -43,8 +43,8 @@ use crate::retained_artifact::{RetainedArtifactIdentity, bind_retained_artifact}
 pub use compile::{CompiledNowcast, compile};
 pub use declaration::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration, NowcastScope, NowcastTarget,
-    ObservedSeries, ReconciliationDeclaration, StateSpaceDeclaration, StructureRow,
-    StructureTerm, TargetTerm, WindowKind,
+    ObservedSeries, ReconciliationDeclaration, StateSpaceDeclaration, StructureRow, StructureTerm,
+    TargetTerm, WindowKind,
 };
 pub use refusal::{NowcastRefusal, details};
 pub use result::{

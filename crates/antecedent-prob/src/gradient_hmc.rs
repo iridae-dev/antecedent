@@ -1156,8 +1156,7 @@ mod tests {
             sample_nuts_dispersed_parallel(&[0.0], 1.0, nuts(2, 0, 1000, 2), &small, &untouched);
         assert!(matches!(refused, Err(MetropolisError::Resource(_))), "{refused:?}");
         let hmc = GradientHmcOptions { chains: 2, warmup: 0, draws: 1000, ..Default::default() };
-        let refused =
-            sample_gradient_hmc_dispersed_parallel(&[0.0], 1.0, hmc, &small, &untouched);
+        let refused = sample_gradient_hmc_dispersed_parallel(&[0.0], 1.0, hmc, &small, &untouched);
         assert!(matches!(refused, Err(MetropolisError::Resource(_))), "{refused:?}");
     }
 

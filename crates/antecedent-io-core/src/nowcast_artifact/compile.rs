@@ -142,8 +142,8 @@ fn quote_declaration(
     for series in &declaration.observed {
         let windows = window_count(declaration.clock, series.stride, series.offset) as u128;
         rows = rows.saturating_add(windows);
-        terms = terms
-            .saturating_add(windows.saturating_mul((series.length as u128).min(clock.max(1))));
+        terms =
+            terms.saturating_add(windows.saturating_mul((series.length as u128).min(clock.max(1))));
     }
     for target in &declaration.targets {
         let count = match target {
@@ -173,7 +173,9 @@ fn quote_declaration(
         bytes = bytes.saturating_add(cells.saturating_mul(24));
         work = work
             .saturating_add(draws.saturating_mul(targets.saturating_mul(targets)))
-            .saturating_add(draws.saturating_mul(n.saturating_mul(m.saturating_add(1)).saturating_mul(2)));
+            .saturating_add(
+                draws.saturating_mul(n.saturating_mul(m.saturating_add(1)).saturating_mul(2)),
+            );
     }
     quote(ctx, work, bytes)
 }
@@ -211,7 +213,8 @@ fn build_model(declaration: &StateSpaceDeclaration) -> Result<StateSpaceModel, N
             declaration.state_input.len()
         )));
     }
-    let rows: Vec<Vec<f64>> = declaration.state_input.chunks_exact(n).map(<[f64]>::to_vec).collect();
+    let rows: Vec<Vec<f64>> =
+        declaration.state_input.chunks_exact(n).map(<[f64]>::to_vec).collect();
     model.with_state_input(rows).map_err(|error| from_model(&error))
 }
 
@@ -234,8 +237,7 @@ fn build_loading(declaration: &NowcastDeclaration) -> Result<LatentLoading, Nowc
         }
         flat.extend_from_slice(&series.loading);
     }
-    LatentLoading::new(declaration.latent.len(), n_states, flat)
-        .map_err(|error| from_model(&error))
+    LatentLoading::new(declaration.latent.len(), n_states, flat).map_err(|error| from_model(&error))
 }
 
 /// The rows, values and observation variances of every observed series, in declared order.
@@ -364,7 +366,9 @@ fn build_target_operator(
                 }
                 let shift = s * clock;
                 let terms: Vec<(usize, f64)> = match kind {
-                    WindowKind::Sum => (*start..*start + *length).map(|p| (shift + p, 1.0)).collect(),
+                    WindowKind::Sum => {
+                        (*start..*start + *length).map(|p| (shift + p, 1.0)).collect()
+                    }
                     WindowKind::Mean => {
                         let weight = 1.0 / *length as f64;
                         (*start..*start + *length).map(|p| (shift + p, weight)).collect()
@@ -477,21 +481,25 @@ pub(super) fn compile_reconciliation(
     for row in &declaration.aggregates {
         let mut terms: Vec<(usize, f64)> = Vec::with_capacity(row.terms.len());
         for term in &row.terms {
-            let column = declaration
-                .bottom
-                .iter()
-                .position(|bottom| *bottom == term.bottom)
-                .ok_or_else(|| {
-                    reconciled(
-                        format!("aggregate {} sums {}, which is not a bottom series", row.name, term.bottom),
-                        details::RECONCILIATION_UNKNOWN_SERIES,
-                        antecedent_core::reason_code!("unknown_variable"),
-                        "declare a structure whose every row is a coordinate of the law",
-                    )
-                })?;
+            let column =
+                declaration.bottom.iter().position(|bottom| *bottom == term.bottom).ok_or_else(
+                    || {
+                        reconciled(
+                            format!(
+                                "aggregate {} sums {}, which is not a bottom series",
+                                row.name, term.bottom
+                            ),
+                            details::RECONCILIATION_UNKNOWN_SERIES,
+                            antecedent_core::reason_code!("unknown_variable"),
+                            "declare a structure whose every row is a coordinate of the law",
+                        )
+                    },
+                )?;
             terms.push((column, term.weight));
         }
-        let kind = if !terms.is_empty() && terms.iter().all(|term| term.1.to_bits() == 1.0_f64.to_bits()) {
+        let kind = if !terms.is_empty()
+            && terms.iter().all(|term| term.1.to_bits() == 1.0_f64.to_bits())
+        {
             RowKind::Flow
         } else {
             RowKind::Weighted
@@ -604,9 +612,11 @@ pub fn compile(
     quote_declaration(declaration, ctx)?;
     let model = build_model(&declaration.model)?;
     let loading = build_loading(declaration)?;
-    let n_inputs = declaration.latent.len().checked_mul(declaration.clock).ok_or_else(|| {
-        parameter("latent series times the clock overflows".to_owned())
-    })?;
+    let n_inputs = declaration
+        .latent
+        .len()
+        .checked_mul(declaration.clock)
+        .ok_or_else(|| parameter("latent series times the clock overflows".to_owned()))?;
     poll(ctx)?;
     let (observed, values, variances) = build_observation_operator(declaration, n_inputs)?;
     let design = ObservationDesign::from_aggregate_admitted(

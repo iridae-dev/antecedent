@@ -109,7 +109,9 @@ fn law_error(error: &antecedent_stats::result_law::ResultLawError) -> Predictive
 /// # Errors
 /// `invalid_argument` for a law that is not well formed, and `route_not_supported` with detail
 /// `predictive_assessment.no_result_law_form` for a family with no form.
-pub fn forecast_law_to_result_law(law: &ForecastLaw) -> Result<ResultLaw, PredictiveAssessmentError> {
+pub fn forecast_law_to_result_law(
+    law: &ForecastLaw,
+) -> Result<ResultLaw, PredictiveAssessmentError> {
     law.validate()?;
     match law {
         ForecastLaw::Gaussian { mean, sd } => {
@@ -528,11 +530,8 @@ mod tests {
         let n = predictors[0].laws.len();
         let ids = (0..n).map(|i| ObservationKey::from_key("scope", &[i as u8])).collect();
         let outcomes = (0..n).map(|i| Outcome::Real(i as f64 * 0.25)).collect();
-        let observations = RealizedObservations {
-            target: predictors[0].target.clone(),
-            ids,
-            outcomes,
-        };
+        let observations =
+            RealizedObservations { target: predictors[0].target.clone(), ids, outcomes };
         let mut spec = PredictiveAssessmentSpec::new(
             observations,
             predictors,
@@ -588,8 +587,12 @@ mod tests {
         let ok = AssessmentUse { law_identity: &own, target: &t, score: Some(ScoreKind::Crps) };
         assert!(record.attest("a", &ok).is_ok());
 
-        let other = predictor_law_identity(&predictor("a", laws.clone(), target(Horizon::Steps(3), "cohort")))
-            .unwrap();
+        let other = predictor_law_identity(&predictor(
+            "a",
+            laws.clone(),
+            target(Horizon::Steps(3), "cohort"),
+        ))
+        .unwrap();
         let law = AssessmentUse { law_identity: &other, target: &t, score: None };
         assert_eq!(record.attest("a", &law).unwrap_err().detail, detail::SCOPE_LAW_MISMATCH);
 

@@ -53,6 +53,8 @@ use antecedent_contract::ExternalRefusal;
 use antecedent_core::execution::{AdmissionError, AdmissionLease};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 
+#[doc(hidden)]
+pub use antecedent_io::nowcast_artifact::reconcile_law;
 pub use antecedent_io::nowcast_artifact::{
     ErrorCovarianceDeclaration, InconsistentScalar, LatentSeries, NOWCAST_ARTIFACT_FEATURE,
     NOWCAST_ARTIFACT_MAGIC, NOWCAST_ARTIFACT_VERSION, NowcastArtifactWire, NowcastDeclaration,
@@ -61,8 +63,6 @@ pub use antecedent_io::nowcast_artifact::{
     StructureRow, StructureTerm, TargetTerm, WindowKind, consume_expecting_in, consume_in,
     consume_with_identity_in, details,
 };
-#[doc(hidden)]
-pub use antecedent_io::nowcast_artifact::reconcile_law;
 
 use antecedent_io::nowcast_artifact::CompiledNowcast;
 
@@ -128,13 +128,14 @@ impl Study {
         let retained = (declaration.clock as u64)
             .saturating_mul(64)
             .saturating_mul(
-                (declaration.latent.len() + declaration.observed.len() + declaration.targets.len() + 1)
-                    as u64,
+                (declaration.latent.len()
+                    + declaration.observed.len()
+                    + declaration.targets.len()
+                    + 1) as u64,
             )
             .saturating_add(1024);
-        let lease = ctx
-            .acquire_admission(0, retained)
-            .map_err(|error| admission_refusal(&error))?;
+        let lease =
+            ctx.acquire_admission(0, retained).map_err(|error| admission_refusal(&error))?;
         Ok(PreparedNowcast { compiled, _lease: lease })
     }
 }

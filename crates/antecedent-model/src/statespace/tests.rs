@@ -1391,20 +1391,12 @@ fn the_clock_driven_design_quotes_its_terms_before_building() {
     let loading = LatentLoading::selection(1, &[0]).unwrap();
     let operator = AggregateOperator::from_rows(
         3,
-        (0..3)
-            .map(|t| RowSpec::new(format!("x{t}"), RowKind::Stock, vec![(t, 1.0)]))
-            .collect(),
+        (0..3).map(|t| RowSpec::new(format!("x{t}"), RowKind::Stock, vec![(t, 1.0)])).collect(),
     )
     .unwrap();
     let build = |ctx: &ExecutionContext| {
         ObservationDesign::from_aggregate_admitted(
-            &model,
-            &loading,
-            &operator,
-            &[1.0; 3],
-            None,
-            3,
-            ctx,
+            &model, &loading, &operator, &[1.0; 3], None, 3, ctx,
         )
     };
     let tight = ExecutionContext::for_tests(1).with_composition_work_limit(5);

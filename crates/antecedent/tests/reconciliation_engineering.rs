@@ -15,8 +15,8 @@
 use antecedent::Study;
 use antecedent::analysis::nowcast::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastArtifactWire, NowcastDeclaration,
-    NowcastScope, NowcastTarget, ObservedSeries, ReconciliationDeclaration,
-    StateSpaceDeclaration, StructureRow, TargetTerm, WindowKind, consume_in, details,
+    NowcastScope, NowcastTarget, ObservedSeries, ReconciliationDeclaration, StateSpaceDeclaration,
+    StructureRow, TargetTerm, WindowKind, consume_in, details,
 };
 use antecedent_core::ExecutionContext;
 
@@ -94,9 +94,7 @@ fn declaration(reconciliation: Option<ReconciliationDeclaration>) -> NowcastDecl
     }
 }
 
-fn run(
-    declared: &NowcastDeclaration,
-) -> antecedent::analysis::nowcast::NowcastResult {
+fn run(declared: &NowcastDeclaration) -> antecedent::analysis::nowcast::NowcastResult {
     Study::prepare_nowcast(declared, &ctx())
         .unwrap_or_else(|refusal| panic!("refused: {refusal}"))
         .execute_unpublished(&ctx())
@@ -207,17 +205,11 @@ fn an_incoherent_structure_refuses() {
     // A row summing nothing, and an aggregate that repeats a bottom series.
     let mut empty = plan(ErrorCovarianceDeclaration::Identity);
     empty.aggregates = vec![StructureRow::sum_of("total", &[])];
-    assert_eq!(
-        refusal_details(&declaration(Some(empty))),
-        [details::INCOHERENT_STRUCTURE]
-    );
+    assert_eq!(refusal_details(&declaration(Some(empty))), [details::INCOHERENT_STRUCTURE]);
 
     let mut none = plan(ErrorCovarianceDeclaration::Identity);
     none.aggregates = vec![];
-    assert_eq!(
-        refusal_details(&declaration(Some(none))),
-        [details::INCOHERENT_STRUCTURE]
-    );
+    assert_eq!(refusal_details(&declaration(Some(none))), [details::INCOHERENT_STRUCTURE]);
 }
 
 #[test]

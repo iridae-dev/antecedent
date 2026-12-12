@@ -6,9 +6,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ExternalRefusal;
+use antecedent_model::compose::gaussian_linear::{AdmissionRefusal, DrawLawError};
 use antecedent_model::error::ModelError;
 use antecedent_model::reconcile::ReconcileError;
-use antecedent_model::compose::gaussian_linear::{AdmissionRefusal, DrawLawError};
 use antecedent_stats::result_law::ResultLawError;
 
 use crate::IoError;

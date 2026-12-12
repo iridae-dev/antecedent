@@ -143,21 +143,17 @@ fn posterior_above_the_former_consumer_defaults_round_trips_within_the_byte_ceil
         seed: 817,
         ..Options::default()
     };
-    let artifact = Artifact::build_kernel(
-        &input(),
-        &FitOptions::default(),
-        Prior::default(),
-        options,
-        &ctx,
-    )
-    .unwrap();
+    let artifact =
+        Artifact::build_kernel(&input(), &FitOptions::default(), Prior::default(), options, &ctx)
+            .unwrap();
     let bytes = artifact.export().unwrap();
-    let replay = Artifact::consume(&bytes, &Expectation::default(), Limits::default(), &ctx).unwrap();
+    let replay =
+        Artifact::consume(&bytes, &Expectation::default(), Limits::default(), &ctx).unwrap();
     assert_eq!(replay.posterior, artifact.posterior);
     let small = ExecutionContext::for_tests(0)
         .with_memory_limit(Some(u64::try_from(bytes.len()).unwrap() / 8));
-    let refused = Artifact::consume(&bytes, &Expectation::default(), Limits::default(), &small)
-        .unwrap_err();
+    let refused =
+        Artifact::consume(&bytes, &Expectation::default(), Limits::default(), &small).unwrap_err();
     assert_eq!(refused_code(refused), "execution_resource_limit");
 }
 

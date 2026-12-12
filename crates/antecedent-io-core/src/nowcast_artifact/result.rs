@@ -12,16 +12,16 @@ use antecedent_model::reconcile::{CoherenceCheck, ErrorEstimator, ReconciledDraw
 use antecedent_model::statespace::{
     FilterOptions, PredictiveLaw, SmootherOptions, predictive_law, smooth,
 };
-use antecedent_stats::result_law::{
-    AlignmentKey, DrawsLaw, LawDeclaration, Operation, ResultLaw,
-};
+use antecedent_stats::result_law::{AlignmentKey, DrawsLaw, LawDeclaration, Operation, ResultLaw};
 use serde::{Deserialize, Serialize};
 
-use super::compile::{CompiledNowcast, CompiledReconciliation, compile_reconciliation, poll, quote, quote_run};
+use super::compile::{
+    CompiledNowcast, CompiledReconciliation, compile_reconciliation, poll, quote, quote_run,
+};
 use super::declaration::{NowcastDeclaration, ReconciliationDeclaration};
 use super::refusal::{
-    NowcastRefusal, from_law, from_model, from_reconcile, operation_undeclared, parameter,
-    reconciled as reconcile_refusal, details,
+    NowcastRefusal, details, from_law, from_model, from_reconcile, operation_undeclared, parameter,
+    reconciled as reconcile_refusal,
 };
 
 const TAG_CONTENT: &str = "antecedent.nowcast.reconciliation.content.v1";
@@ -148,9 +148,12 @@ impl Reconciliation {
         let (estimator, lambda, raw_lambda, error_rows) = match self.reconciled.estimator() {
             ErrorEstimator::Identity => ("identity", None, None, None),
             ErrorEstimator::VarianceScaling => ("variance_scaling", None, None, None),
-            ErrorEstimator::Shrinkage { lambda, raw_lambda, n_error_rows } => {
-                ("shrinkage", Some(lambda.to_bits()), Some(raw_lambda.to_bits()), Some(*n_error_rows))
-            }
+            ErrorEstimator::Shrinkage { lambda, raw_lambda, n_error_rows } => (
+                "shrinkage",
+                Some(lambda.to_bits()),
+                Some(raw_lambda.to_bits()),
+                Some(*n_error_rows),
+            ),
             _ => ("unknown", None, None, None),
         };
         let check = self.reconciled.coherence();

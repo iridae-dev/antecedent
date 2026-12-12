@@ -681,7 +681,10 @@ fn validate_and_admit_bytes(
         .and_then(|x| x.checked_mul(options.draws))
         .ok_or_else(overflow)?;
     u64::try_from(
-        count.checked_add(p.checked_mul(4).ok_or_else(overflow)?).and_then(|x| x.checked_mul(8)).ok_or_else(overflow)?,
+        count
+            .checked_add(p.checked_mul(4).ok_or_else(overflow)?)
+            .and_then(|x| x.checked_mul(8))
+            .ok_or_else(overflow)?,
     )
     .map_err(|_| overflow())
 }

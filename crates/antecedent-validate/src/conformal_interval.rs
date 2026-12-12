@@ -547,7 +547,9 @@ pub fn check_calibration_disjoint(
 
 fn check_finite(values: &[f64], what: &str) -> Result<(), ConformalIntervalError> {
     match values.iter().position(|v| !v.is_finite()) {
-        Some(index) => Err(ConformalIntervalError::invalid(format!("{what} {index} is not finite"))),
+        Some(index) => {
+            Err(ConformalIntervalError::invalid(format!("{what} {index} is not finite")))
+        }
         None => Ok(()),
     }
 }
@@ -610,8 +612,7 @@ pub fn calibrate(
             if test_lower.len() != test_upper.len() {
                 return Err(ConformalIntervalError::invalid("test quantile rows disagree"));
             }
-            let correction =
-                conformalized_quantile_correction(lower, upper, outcomes, alpha, ctx)?;
+            let correction = conformalized_quantile_correction(lower, upper, outcomes, alpha, ctx)?;
             let intervals = test_lower
                 .iter()
                 .zip(test_upper)
@@ -860,8 +861,9 @@ mod tests {
     #[test]
     fn a_law_values_request_names_the_undeclared_operation() {
         use antecedent_stats::result_law::{AlignmentKey, DrawsLaw};
-        let draws =
-            ResultLaw::Draws(DrawsLaw::new(vec![1.0, 2.0], 1, None, AlignmentKey::Unaligned).unwrap());
+        let draws = ResultLaw::Draws(
+            DrawsLaw::new(vec![1.0, 2.0], 1, None, AlignmentKey::Unaligned).unwrap(),
+        );
         let error = law_values(&[draws], &ConformalMethod::Split, &ctx()).unwrap_err();
         assert_eq!(error.detail, detail::OPERATION_NOT_DECLARED);
     }

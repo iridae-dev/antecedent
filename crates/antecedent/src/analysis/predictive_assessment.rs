@@ -61,12 +61,12 @@ pub use antecedent_validate::predictive_assessment::{
     exact_expected_score,
 };
 pub use antecedent_validate::predictive_assessment::{
-    FitDeclaration, ObservationKey, PredictiveAssessmentReport, PredictiveAssessmentSpec,
-    PredictiveTarget, PredictorLaws,
-};
-pub use antecedent_validate::predictive_assessment::{
     AssessmentUse, PredictorScope, ScopedAssessment, forecast_law_to_result_law,
     predictor_law_declaration, predictor_law_identity,
+};
+pub use antecedent_validate::predictive_assessment::{
+    FitDeclaration, ObservationKey, PredictiveAssessmentReport, PredictiveAssessmentSpec,
+    PredictiveTarget, PredictorLaws,
 };
 
 /// One refusal as plain data: registered reason code, namespaced
@@ -1045,9 +1045,10 @@ pub fn consume_predictive_assessment_artifact(
             // An artifact that carries its scope attests for exactly the law, population,
             // horizon, quantity and scores it names. One written without a scope attests
             // nothing for a use that names a law until it is bound to a retained scope digest.
-            let scope = artifact.scope().cloned().unwrap_or_else(|| {
-                ScopedAssessment::unbound(artifact.spec(), artifact.identity())
-            });
+            let scope = artifact
+                .scope()
+                .cloned()
+                .unwrap_or_else(|| ScopedAssessment::unbound(artifact.spec(), artifact.identity()));
             PreparedPredictiveAssessment { artifact, scope }
         })
         .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))

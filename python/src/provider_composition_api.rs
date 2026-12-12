@@ -299,7 +299,6 @@ impl PreparedProviderCompositionHandle {
             })
         })
     }
-
 }
 
 /// Prepare a composition of linear-Gaussian mechanisms and verified provider laws.

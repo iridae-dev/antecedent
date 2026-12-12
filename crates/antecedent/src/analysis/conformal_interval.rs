@@ -42,7 +42,9 @@
 use antecedent_contract::{CoverageRecord, ProviderObjectIdentity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::IoError;
-use antecedent_io::conformal_interval_artifact::{ConformalIntervalArtifact, ConformalIntervalRecord};
+use antecedent_io::conformal_interval_artifact::{
+    ConformalIntervalArtifact, ConformalIntervalRecord,
+};
 use antecedent_validate::conformal_interval::{
     ConformalIntervalError, calibrate, check_calibration_disjoint, detail, law_values,
 };
@@ -75,11 +77,7 @@ pub struct ConformalIntervalRefusal {
 
 impl ConformalIntervalRefusal {
     fn from_interval(error: &ConformalIntervalError) -> Self {
-        Self {
-            code: error.code,
-            detail: error.detail.to_owned(),
-            message: error.message.clone(),
-        }
+        Self { code: error.code, detail: error.detail.to_owned(), message: error.message.clone() }
     }
 
     fn from_assessment(error: &PredictiveAssessmentError) -> Self {
@@ -276,11 +274,8 @@ impl CaseLaws {
     /// or joint finite laws), a callback source and a malformed law.
     pub fn from_predictor(predictor: &PredictorLaws) -> Result<Self, ConformalIntervalRefusal> {
         let declaration = predictor_law_declaration(predictor)?;
-        let laws = predictor
-            .laws
-            .iter()
-            .map(forecast_law_to_result_law)
-            .collect::<Result<Vec<_>, _>>()?;
+        let laws =
+            predictor.laws.iter().map(forecast_law_to_result_law).collect::<Result<Vec<_>, _>>()?;
         Self::new(declaration, laws)
     }
 
@@ -458,7 +453,9 @@ fn annotate_standing(
             ),
         });
     }
-    if !(record.nominal_level.is_finite() && 0.0 < record.nominal_level && record.nominal_level < 1.0)
+    if !(record.nominal_level.is_finite()
+        && 0.0 < record.nominal_level
+        && record.nominal_level < 1.0)
     {
         return Err(ConformalIntervalRefusal::invalid(
             "the record's nominal level is a probability strictly between zero and one",
@@ -568,11 +565,8 @@ impl PreparedConformalInterval {
         let assessment = annotations
             .assessment
             .map(|offer| {
-                let claim = AssessmentUse {
-                    law_identity: &identity,
-                    target: &spec.target,
-                    score: None,
-                };
+                let claim =
+                    AssessmentUse { law_identity: &identity, target: &spec.target, score: None };
                 offer.record.attest(offer.predictor, &claim).map(|scope| AssessmentAttestation {
                     predictor: scope.predictor.clone(),
                     assessment_digest: offer.record.assessment_digest().to_owned(),
@@ -583,7 +577,8 @@ impl PreparedConformalInterval {
             .transpose()?;
         let calibration = law_values(spec.calibration.laws(), &spec.method, ctx)?;
         let test = law_values(spec.test.laws(), &spec.method, ctx)?;
-        let outcome = calibrate(&spec.method, spec.alpha, &calibration, &spec.outcomes, &test, ctx)?;
+        let outcome =
+            calibrate(&spec.method, spec.alpha, &calibration, &spec.outcomes, &test, ctx)?;
         let coordinate = coverage_coordinate(outcome.variant, outcome.premise);
         let construction = coverage_construction(outcome.variant);
         let level = 1.0 - spec.alpha;
@@ -734,10 +729,7 @@ mod tests {
     fn a_measured_record_at_the_coordinate_and_level_is_measured_and_another_level_is_outside() {
         let (c, k) = (coordinate(), coverage_construction(ConformalVariant::Split));
         let measured = record(0.8, true, &c);
-        assert_eq!(
-            annotate_standing(&c, &k, 0.8, Some(&measured)).unwrap().label(),
-            "measured"
-        );
+        assert_eq!(annotate_standing(&c, &k, 0.8, Some(&measured)).unwrap().label(), "measured");
         assert_eq!(
             annotate_standing(&c, &k, 0.9, Some(&measured)).unwrap().label(),
             "outside_measured_scope"
@@ -747,7 +739,8 @@ mod tests {
     #[test]
     fn a_record_for_another_coordinate_is_refused() {
         let (c, k) = (coordinate(), coverage_construction(ConformalVariant::Split));
-        let other = record(0.8, true, "conformal_interval|adaptive|bounded_step_long_run_frequency");
+        let other =
+            record(0.8, true, "conformal_interval|adaptive|bounded_step_long_run_frequency");
         let refusal = annotate_standing(&c, &k, 0.8, Some(&other)).unwrap_err();
         assert_eq!(refusal.code, "quantity_semantics_mismatch");
     }

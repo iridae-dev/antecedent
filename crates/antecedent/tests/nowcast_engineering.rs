@@ -182,10 +182,8 @@ fn check(
 fn the_current_quarter_sum_matches_the_hand_computed_kalman_result() {
     // Indicator at periods 0 and 1, the ragged edge at period 2, the quarterly sum not yet
     // released.
-    let result = run(&declaration(vec![
-        indicator(vec![Some(1.0), Some(2.0), None]),
-        quarterly(vec![None]),
-    ]));
+    let result =
+        run(&declaration(vec![indicator(vec![Some(1.0), Some(2.0), None]), quarterly(vec![None])]));
     check(&result, (3.6, 1.4, 4.6, 2.4, 1.6));
     assert_eq!(result.n_used(), 2);
     assert_eq!(result.n_missing(), 2);
@@ -194,39 +192,31 @@ fn the_current_quarter_sum_matches_the_hand_computed_kalman_result() {
 
 #[test]
 fn the_ragged_edge_is_a_missing_pattern_not_a_shorter_sample() {
-    let result = run(&declaration(vec![
-        indicator(vec![Some(1.0), None, None]),
-        quarterly(vec![None]),
-    ]));
+    let result =
+        run(&declaration(vec![indicator(vec![Some(1.0), None, None]), quarterly(vec![None])]));
     check(&result, (1.5, 0.5, 9.5, 4.5, 2.5));
 }
 
 #[test]
 fn a_missing_value_is_skipped_not_imputed() {
-    let result = run(&declaration(vec![
-        indicator(vec![Some(1.0), None, Some(2.0)]),
-        quarterly(vec![None]),
-    ]));
+    let result =
+        run(&declaration(vec![indicator(vec![Some(1.0), None, Some(2.0)]), quarterly(vec![None])]));
     near(result.mean()[0], 24.0 / 7.0);
     near(result.covariance()[0], 26.0 / 7.0);
 }
 
 #[test]
 fn the_quarterly_sum_enters_through_its_window_aggregate() {
-    let result = run(&declaration(vec![
-        indicator(vec![None, None, None]),
-        quarterly(vec![Some(15.0)]),
-    ]));
+    let result =
+        run(&declaration(vec![indicator(vec![None, None, None]), quarterly(vec![Some(15.0)])]));
     check(&result, (14.0, 6.0, 14.0 / 15.0, 0.4, 0.6));
     assert_eq!(result.n_used(), 1);
 }
 
 #[test]
 fn a_rerun_reproduces_the_law_identity_and_other_data_change_it() {
-    let declared = declaration(vec![
-        indicator(vec![Some(1.0), Some(2.0), None]),
-        quarterly(vec![None]),
-    ]);
+    let declared =
+        declaration(vec![indicator(vec![Some(1.0), Some(2.0), None]), quarterly(vec![None])]);
     let prepared = prepare(&declared);
     let first = prepared.execute_unpublished(&ctx()).unwrap();
     let second = prepared.execute_unpublished(&ctx()).unwrap();
@@ -236,20 +226,16 @@ fn a_rerun_reproduces_the_law_identity_and_other_data_change_it() {
     assert_eq!(first.plan_identity(), prepared.program_identity());
     assert_eq!(first.mean(), fresh.mean());
 
-    let other = run(&declaration(vec![
-        indicator(vec![Some(1.0), Some(3.0), None]),
-        quarterly(vec![None]),
-    ]));
+    let other =
+        run(&declaration(vec![indicator(vec![Some(1.0), Some(3.0), None]), quarterly(vec![None])]));
     assert_ne!(other.law_identity(), first.law_identity());
     assert_ne!(other.plan_identity(), first.plan_identity());
 }
 
 #[test]
 fn draws_share_the_law_identity_and_differ_by_stream() {
-    let result = run(&declaration(vec![
-        indicator(vec![Some(1.0), Some(2.0), None]),
-        quarterly(vec![None]),
-    ]));
+    let result =
+        run(&declaration(vec![indicator(vec![Some(1.0), Some(2.0), None]), quarterly(vec![None])]));
     let ctx = ctx();
     let a = result.draws(5, 1, &ctx).unwrap();
     let again = result.draws(5, 1, &ctx).unwrap();
@@ -266,10 +252,8 @@ fn draws_share_the_law_identity_and_differ_by_stream() {
 
 #[test]
 fn the_filter_and_smoother_summaries_are_exposed() {
-    let mut declared = declaration(vec![
-        indicator(vec![Some(1.0), Some(2.0), None]),
-        quarterly(vec![None]),
-    ]);
+    let mut declared =
+        declaration(vec![indicator(vec![Some(1.0), Some(2.0), None]), quarterly(vec![None])]);
     declared.smooth = true;
     let result = run(&declared);
     assert_eq!(result.horizon(), 3);
@@ -285,11 +269,8 @@ fn an_observation_the_model_contradicts_is_counted() {
     // No state noise and a known initial state: the model determines every period, so an
     // indicator that disagrees with the determined value contradicts it.
     let mut declared = declaration(vec![indicator(vec![Some(5.0), None, None])]);
-    declared.model = StateSpaceDeclaration {
-        initial_cov: vec![0.0],
-        state_cov: vec![0.0],
-        ..local_level(0.0)
-    };
+    declared.model =
+        StateSpaceDeclaration { initial_cov: vec![0.0], state_cov: vec![0.0], ..local_level(0.0) };
     declared.observed[0].variance = 0.0;
     let result = run(&declared);
     assert_eq!(result.n_inconsistent(), 1);
@@ -401,10 +382,8 @@ fn budgets_and_cancellation_refuse_before_allocating() {
 
 #[test]
 fn the_artifact_replays_and_binds_to_an_identity_established_separately() {
-    let declared = declaration(vec![
-        indicator(vec![Some(1.0), Some(2.0), None]),
-        quarterly(vec![None]),
-    ]);
+    let declared =
+        declaration(vec![indicator(vec![Some(1.0), Some(2.0), None]), quarterly(vec![None])]);
     let result = run(&declared);
     let bytes = result.export().unwrap();
 
@@ -430,10 +409,8 @@ fn the_artifact_replays_and_binds_to_an_identity_established_separately() {
 
 #[test]
 fn a_tampered_or_resealed_artifact_does_not_replay() {
-    let result = run(&declaration(vec![
-        indicator(vec![Some(1.0), Some(2.0), None]),
-        quarterly(vec![None]),
-    ]));
+    let result =
+        run(&declaration(vec![indicator(vec![Some(1.0), Some(2.0), None]), quarterly(vec![None])]));
     let bytes = result.export().unwrap();
 
     // One flipped byte breaks the seal or the encoding.
@@ -466,10 +443,8 @@ fn a_tampered_or_resealed_artifact_does_not_replay() {
 
 #[test]
 fn declared_draw_counts_are_bounded_by_the_byte_ceiling_before_allocation() {
-    let mut declared = declaration(vec![
-        indicator(vec![Some(1.0), Some(2.0), None]),
-        quarterly(vec![None]),
-    ]);
+    let mut declared =
+        declaration(vec![indicator(vec![Some(1.0), Some(2.0), None]), quarterly(vec![None])]);
     declared.reconciliation = Some(ReconciliationDeclaration {
         bottom: vec!["q_sum".into()],
         aggregates: vec![StructureRow::sum_of("twice", &["q_sum"])],
@@ -500,10 +475,9 @@ fn declared_draw_counts_are_bounded_by_the_byte_ceiling_before_allocation() {
 fn a_law_that_does_not_declare_sampling_is_refused_by_the_reconciliation() {
     let result = run(&declaration(vec![indicator(vec![Some(1.0), None, None])]));
     let declaration: &LawDeclaration = result.declaration();
-    let moments = ResultLaw::Moments(MomentsLaw::new(vec![0.0; 3], &[
-        1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0,
-    ])
-    .unwrap());
+    let moments = ResultLaw::Moments(
+        MomentsLaw::new(vec![0.0; 3], &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]).unwrap(),
+    );
     let names: Vec<String> = ["total", "a", "b"].iter().map(|n| (*n).to_owned()).collect();
     let plan = ReconciliationDeclaration {
         bottom: vec!["a".into(), "b".into()],
