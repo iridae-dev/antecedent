@@ -168,7 +168,7 @@ sha256 = "4233bace6b97b4d4f5657705c341b03e58b08f1888893926c672b6ffa30ededd"
 role = "implementation"
 path = "crates/antecedent-model/src/lgssm.rs"
 items = ["fn kalman_filter", "fn rts_smooth"]
-sha256 = "a5a7a134088a520938d5a1b8eb3e49691fef5419a80db6c665a4b8283702bdc4"
+sha256 = "3fbac23b9ae0572bd747a44b933decd12ec84c9873fd8ecbe0136ed749abeedc"
 
 [[method_review.artifacts]]
 role = "implementation"

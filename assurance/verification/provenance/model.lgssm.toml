@@ -42,7 +42,7 @@ record_sha256 = "034eb52d98a5a864dc10eeaa737d63afc9c0f87028ef842b5c184b051e4e8f9
 role = "implementation"
 path = "crates/antecedent-model/src/lgssm.rs"
 items = ["fn kalman_filter", "fn rts_smooth", "fn scaled_lgssm", "struct ScaledLgssm"]
-sha256 = "ccbc31474e3aa621c7de99908c990b1b3e63d0cb332737e624100d37d488baf1"
+sha256 = "ab2cffe1f7fb093a9e2f89efd91afa7e438328fe611046b440b85b4a724d2362"
 
 [[method_review.artifacts]]
 role = "assertion"

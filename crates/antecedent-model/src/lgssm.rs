@@ -3,6 +3,13 @@
 //!
 //! Model: `x_t = a x_{t-1} + σ_proc ε_t`, `y_t = x_t + σ_obs η_t` with `ε, η ~ N(0,1)`.
 //!
+//! [`kalman_filter`] is that model as one state of [`crate::statespace::filter`]: `T = a`,
+//! `R = 1`, `Q` the process variance, `a0` and `P0` the initial moments, `Z = 1` and `H` the
+//! observation variance. Period 0 is the prior, with no transition before the first
+//! observation. [`rts_smooth`] is the Rauch–Tung–Striebel step on those moments.
+//! [`crate::statespace::smooth`] runs the same step from the series; the agreement test
+//! checks the two agree, including the lag-one covariance.
+//!
 //! The structural noise of an LGSSM mechanism is the *residual path*
 //! `r_t = x_t + σ_obs η_t` itself, one lossless `f64` per row. Parents enter only
 //! through an additive mean, so `y_t = mean(pa_t) + r_t` and the residual is
@@ -22,10 +29,13 @@
     )
 )]
 
-use antecedent_core::CausalRng;
+use antecedent_core::{CausalRng, ExecutionContext, KernelPolicy};
 use antecedent_kernels::standard_normal;
 
 use crate::error::ModelError;
+use crate::statespace::{
+    FilterOptions, ObservationDesign, ObservationRowSpec, Observations, StateSpaceModel, filter,
+};
 
 /// Sample a residual path `r_t = x_t + σ_obs η_t` from the LGSSM prior into
 /// `output` (`x_0 = initial_mean + σ_proc ε_0`, `x_t = a x_{t-1} + σ_proc ε_t`).
@@ -61,6 +71,9 @@ pub(crate) fn sample_lgssm_noise(
 /// Forward Kalman (1960) filter for a scalar LGSSM.
 ///
 /// Returns filtered means/variances and one-step predictive means/variances.
+/// An empty series returns empty moments. A series the one-state kernel refuses (a
+/// non-finite value, or a negative process, initial or observation variance) is a violated
+/// invariant of this model, not a new error of the signature.
 #[must_use]
 pub fn kalman_filter(
     y: &[f64],
@@ -70,32 +83,59 @@ pub fn kalman_filter(
     x0: f64,
     p0: f64,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
-    let n = y.len();
-    let mut x_f = vec![0.0; n];
-    let mut p_f = vec![0.0; n];
-    let mut x_pred = vec![0.0; n];
-    let mut p_pred = vec![0.0; n];
-    let mut x = x0;
-    let mut p = p0;
-    for t in 0..n {
-        let xp = if t == 0 { x } else { a * x };
-        let pp = if t == 0 { p } else { a * a * p + process_var };
-        x_pred[t] = xp;
-        p_pred[t] = pp;
-        let s = pp + obs_var;
-        let k = if s > 0.0 { pp / s } else { 0.0 };
-        x = xp + k * (y[t] - xp);
-        // Equivalent to (1-k)*pp without cancellation when k rounds to one.
-        p = if s > 0.0 { (pp / s) * obs_var } else { 0.0 };
-        x_f[t] = x;
-        p_f[t] = p.max(0.0);
+    if y.is_empty() {
+        return (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     }
-    (x_f, p_f, x_pred, p_pred)
+    let (model, design, obs) = one_state(y, a, process_var, obs_var, x0, p0);
+    let out = filter(&model, &design, &obs, &FilterOptions::default(), &scalar_kernel_context())
+        .unwrap_or_else(|err| refused(err));
+    (
+        out.filtered_means().to_vec(),
+        out.filtered_covs().to_vec(),
+        out.predicted_means().to_vec(),
+        out.predicted_covs().to_vec(),
+    )
+}
+
+/// Context for the one-state call. The scalar filter never budget-refuses, and the kernel's
+/// work and memory checks must not start doing so. Scalar arithmetic keeps the one-state
+/// update off an optimized matrix kernel.
+fn scalar_kernel_context() -> ExecutionContext {
+    let mut ctx = ExecutionContext::production_default(0).serial_inner();
+    ctx.kernel_policy = KernelPolicy::scalar_only();
+    ctx.with_composition_work_limit(u64::MAX)
+}
+
+fn refused(err: ModelError) -> ! {
+    panic!("one-state kernel refused a series the scalar filter is defined on: {err}")
+}
+
+fn one_state(
+    y: &[f64],
+    a: f64,
+    process_var: f64,
+    obs_var: f64,
+    x0: f64,
+    p0: f64,
+) -> (StateSpaceModel, ObservationDesign, Observations) {
+    let model =
+        StateSpaceModel::new(1, 1, vec![a], vec![1.0], vec![process_var], vec![x0], vec![p0])
+            .unwrap_or_else(|err| refused(err));
+    let specs: Vec<_> = (0..y.len())
+        .map(|t| ObservationRowSpec::new(format!("y{t}"), t, vec![1.0], 0.0, obs_var))
+        .collect();
+    let design =
+        ObservationDesign::from_rows(&model, y.len(), specs).unwrap_or_else(|err| refused(err));
+    let values: Vec<Option<f64>> = y.iter().copied().map(Some).collect();
+    let obs = Observations::new(&design, values).unwrap_or_else(|err| refused(err));
+    (model, design, obs)
 }
 
 /// Rauch–Tung–Striebel (1965) smoother given filter outputs.
 ///
-/// Returns smoothed means, variances, and lag-1 cross-covariances `p_lag[t] = Cov(x_t, x_{t-1})`.
+/// Returns smoothed means, variances, and lag-1 cross-covariances `p_lag[t] = Cov(x_t, x_{t-1})`,
+/// with `p_lag[0] = 0`. [`crate::statespace::smooth`] takes the series and runs this same
+/// backward step; this function takes the filter moments the step consumes.
 #[must_use]
 pub fn rts_smooth(
     a: f64,
@@ -170,7 +210,7 @@ mod tests {
         FilterOptions, ObservationDesign, ObservationRowSpec, Observations, SmootherOptions,
         StateSpaceModel, filter, smooth,
     };
-    use antecedent_core::{CausalRng, ExecutionContext, KernelPolicy};
+    use antecedent_core::CausalRng;
 
     /// The residual-path prior has `Var(r_0) = q² + r²` and
     /// `Cov(r_0, r_1) = a·q²` (`x_0 = μ + qε`, `x_1 = a x_0 + qε'`, independent obs noise).
@@ -281,10 +321,10 @@ mod tests {
     /// One state, one shock, one fully observed row per period:
     /// `T = a`, `R = 1`, `Q = process_var`, `a0 = x0`, `P0 = p0`, `Z = 1`, `H = obs_var`.
     ///
-    /// The literals are the scalar recursion in this file (`t = 0` is the prior, with no
-    /// transition before the first observation; `p_lag[0] = 0` and `p_lag[t + 1]` is
-    /// `Cov(x_{t+1}, x_t | y)`). The multivariate kernel must reproduce them. A miss means
-    /// the scalar bodies cannot become callers of that kernel.
+    /// The literals are the scalar recursion from before the filter called the kernel
+    /// (`t = 0` is the prior, with no transition before the first observation; `p_lag[0] = 0`
+    /// and `p_lag[t + 1]` is `Cov(x_{t+1}, x_t | y)`). The public filter and the direct kernel
+    /// call must match them. A miss means the one-state call drifted from that recursion.
     #[test]
     fn one_state_kernel_matches_the_scalar_filter_and_smoother() {
         let y = [1.0, 0.5, -0.2, 1.2, 0.4];
@@ -341,15 +381,15 @@ mod tests {
             1.14337898304797733e-2,
             1.29174828190862095e-2,
         ];
-        all_close(&x_f, &want_xf, 0.0, "scalar filtered mean");
-        all_close(&p_f, &want_pf, 0.0, "scalar filtered variance");
-        all_close(&x_pred, &want_xp, 0.0, "scalar predicted mean");
-        all_close(&p_pred, &want_pp, 0.0, "scalar predicted variance");
-        all_close(&x_s, &want_xs, 0.0, "scalar smoothed mean");
-        all_close(&p_s, &want_ps, 0.0, "scalar smoothed variance");
-        all_close(&p_lag, &want_plag, 0.0, "scalar lag covariance");
-        assert_eq!(x_pred[0], x0);
-        assert_eq!(p_pred[0], p0);
+        all_close(&x_f, &want_xf, 1e-13, "filtered mean");
+        all_close(&p_f, &want_pf, 1e-13, "filtered variance");
+        all_close(&x_pred, &want_xp, 1e-13, "predicted mean");
+        all_close(&p_pred, &want_pp, 1e-13, "predicted variance");
+        all_close(&x_s, &want_xs, 1e-12, "smoothed mean");
+        all_close(&p_s, &want_ps, 1e-12, "smoothed variance");
+        all_close(&p_lag, &want_plag, 1e-12, "lag covariance");
+        all_close(&[x_pred[0]], &[x0], 1e-13, "period 0 predicted mean");
+        all_close(&[p_pred[0]], &[p0], 1e-13, "period 0 predicted variance");
         assert_eq!(p_lag[0], 0.0);
 
         let model =
@@ -360,7 +400,7 @@ mod tests {
             .collect();
         let design = ObservationDesign::from_rows(&model, y.len(), specs).unwrap();
         let obs = Observations::new(&design, y.iter().copied().map(Some).collect()).unwrap();
-        let ctx = scalar_kernel_context();
+        let ctx = super::scalar_kernel_context();
         let filtered = filter(&model, &design, &obs, &FilterOptions::default(), &ctx).unwrap();
         let smoothed =
             smooth(&model, &design, &obs, &SmootherOptions::default().with_lag_one(true), &ctx)
@@ -386,6 +426,10 @@ mod tests {
             ),
             (y.len(), 0, 0, 0)
         );
+        all_close(&x_f, filtered.filtered_means(), 0.0, "filter delegates to the kernel");
+        all_close(&p_f, filtered.filtered_covs(), 0.0, "filter variance delegates");
+        all_close(&x_pred, filtered.predicted_means(), 0.0, "prediction delegates");
+        all_close(&p_pred, filtered.predicted_covs(), 0.0, "prediction variance delegates");
         all_close(filtered.filtered_means(), &want_xf, 1e-13, "kernel filtered mean");
         all_close(filtered.filtered_covs(), &want_pf, 1e-13, "kernel filtered variance");
         all_close(filtered.predicted_means(), &want_xp, 1e-13, "kernel predicted mean");
@@ -394,12 +438,6 @@ mod tests {
         all_close(smoothed.state_covs(), &want_ps, 1e-12, "kernel smoothed variance");
         assert_eq!(smoothed.lag_one_covs().len(), y.len() - 1);
         all_close(smoothed.lag_one_covs(), &want_plag[1..], 1e-12, "kernel lag covariance");
-    }
-
-    fn scalar_kernel_context() -> ExecutionContext {
-        let mut ctx = ExecutionContext::production_default(0).serial_inner();
-        ctx.kernel_policy = KernelPolicy::scalar_only();
-        ctx.with_composition_work_limit(u64::MAX)
     }
 
     fn all_close(got: &[f64], want: &[f64], rel: f64, what: &str) {
