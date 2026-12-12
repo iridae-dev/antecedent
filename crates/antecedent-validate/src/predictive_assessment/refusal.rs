@@ -67,6 +67,20 @@ pub mod detail {
     /// the execution context.
     pub const RESOURCE_LIMIT_EXCEEDED: &str =
         antecedent_core::reason_details::predictive_assessment::RESOURCE_LIMIT_EXCEEDED;
+    /// An assessment record was offered for a law other than the one it is bound to.
+    pub const SCOPE_LAW_MISMATCH: &str = "predictive_assessment.scope_law_mismatch";
+    /// An assessment record was offered for a population other than the one it names.
+    pub const SCOPE_POPULATION_MISMATCH: &str = "predictive_assessment.scope_population_mismatch";
+    /// An assessment record was offered for a horizon other than the one it names.
+    pub const SCOPE_HORIZON_MISMATCH: &str = "predictive_assessment.scope_horizon_mismatch";
+    /// An assessment record was offered for a quantity or units other than the ones it names.
+    pub const SCOPE_QUANTITY_MISMATCH: &str = "predictive_assessment.scope_quantity_mismatch";
+    /// An assessment record was offered for a scoring rule it did not compute.
+    pub const SCOPE_SCORE_MISMATCH: &str = "predictive_assessment.scope_score_mismatch";
+    /// An assessment record carries no law identity, so it attests nothing for a law-bound use.
+    pub const SCOPE_UNBOUND: &str = "predictive_assessment.scope_unbound";
+    /// A law has no result-law form, so an operation that needs a result law refuses it.
+    pub const NO_RESULT_LAW_FORM: &str = "predictive_assessment.no_result_law_form";
     /// The assessment was cancelled before a result existed.
     pub const CANCELLED: &str = "predictive_assessment.cancelled";
 }

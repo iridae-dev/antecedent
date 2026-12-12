@@ -1,0 +1,774 @@
+//! Replay artifact of a conformal interval for a predictive law.
+//!
+//! One checksummed CBOR document holding everything the interval was calibrated from: the
+//! method and its declared parameters, the level, the identity of the law the interval applies
+//! to, the target it is about, the values each calibration law declared (its means, or its
+//! quantiles at two levels), the realised calibration outcomes, the identities of the
+//! calibration observations and of what the law was fitted on, the values each test law
+//! declared, the content digest of every law, an optional coverage record the interval was
+//! annotated with, and the intervals computed.
+//!
+//! A consumer trusts none of the stored results. It refuses a changed seal, rechecks that the
+//! calibration observations share none with the fitting observations (an overlap, or one that
+//! cannot be decided, is refused as it was when the interval was made), recalibrates from the
+//! stored values with the same code the producer ran and refuses unless every stored interval,
+//! rank, count and bound is reproduced bit for bit. A consumer that retained the identity of the
+//! interval independently refuses a consistently resealed interval of another law or other
+//! observations.
+//!
+//! The artifact stores the values the laws declared, not the laws: the law identity binds the
+//! interval to the law, and the content digest of each law lets a holder of the laws check that
+//! they are the ones that supplied the values.
+//!
+//! What this does **not** say: the standing of the interval's coverage. An interval is reported
+//! as not measured unless a coverage record at its own coordinate was supplied; no assessment
+//! of the law and no replay of the calibration stands in for that measurement.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use antecedent_contract::CoverageRecord;
+use antecedent_core::{ExecutionContext, SemanticDigest, blake3_hex};
+use antecedent_stats::conformal::CoverageBound;
+use antecedent_validate::conformal_interval::{
+    AdaptiveSummary, ConformalIntervalError, ConformalMethod, ConformalOutcome, IntervalBounds,
+    IntervalShape, LawValues, calibrate, check_calibration_disjoint, detail,
+};
+use antecedent_validate::predictive_assessment::{
+    FitDeclaration, Horizon, ObservationKey, PredictiveTarget,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::IoError;
+use crate::predictive_assessment_artifact::TargetWire;
+
+/// The artifact major version.
+pub const CONFORMAL_INTERVAL_ARTIFACT_VERSION: u16 = 1;
+/// The feature marker of the accepted format.
+pub const CONFORMAL_INTERVAL_ARTIFACT_FEATURE: &str = "conformal_interval_v1";
+/// The artifact kind; a different kind is a different artifact.
+pub const CONFORMAL_INTERVAL_ARTIFACT_KIND: &str = "conformal_interval_v1";
+
+const SEAL_TAG: &str = "conformal_interval_seal_v1";
+const IDENTITY_TAG: &str = "conformal_interval_identity_v1";
+
+fn refused(error: &ConformalIntervalError) -> IoError {
+    IoError::Refused { code: error.code, message: format!("{}: {}", error.detail, error.message) }
+}
+
+fn refuse_with(code: &'static str, detail: &'static str, message: impl Into<String>) -> IoError {
+    IoError::Refused { code, message: format!("{detail}: {}", message.into()) }
+}
+
+fn invalid(message: impl Into<String>) -> IoError {
+    refuse_with(antecedent_core::reason_code!("invalid_argument"), detail::INVALID_ARTIFACT, message)
+}
+
+// -- the plain record -----------------------------------------------------------------------
+
+/// Everything an interval is calibrated from, in plain types: the input of a replay.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ConformalIntervalRecord {
+    /// The method and its declared parameters.
+    pub method: ConformalMethod,
+    /// The miscoverage level, strictly inside `(0, 1)`.
+    pub alpha: f64,
+    /// The identity of the law the interval applies to.
+    pub law_identity: SemanticDigest,
+    /// The digest of the law's declaration.
+    pub declaration: SemanticDigest,
+    /// The quantity, horizon, population and units the interval is about.
+    pub target: PredictiveTarget,
+    /// What each calibration law declared.
+    pub calibration: LawValues,
+    /// The realised outcome of each calibration observation.
+    pub outcomes: Vec<f64>,
+    /// The ledger identity of each calibration observation.
+    pub calibration_keys: Vec<ObservationKey>,
+    /// What the law was fitted on.
+    pub fit: FitDeclaration,
+    /// What each test law declared.
+    pub test: LawValues,
+    /// The content digest of each calibration law, in order.
+    pub calibration_law_digests: Vec<SemanticDigest>,
+    /// The content digest of each test law, in order.
+    pub test_law_digests: Vec<SemanticDigest>,
+    /// The coverage record the interval was annotated with, when one was supplied.
+    pub coverage_record: Option<CoverageRecord>,
+}
+
+// -- wire types -----------------------------------------------------------------------------
+
+/// The method on the wire.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MethodWire {
+    /// `split`, `rolling`, `weighted`, `adaptive` or `conformalized_quantile`.
+    pub kind: String,
+    /// Window (rolling and adaptive).
+    pub window: Option<u64>,
+    /// Declared weights (weighted).
+    pub weights: Option<Vec<f64>>,
+    /// Declared distances (rolling and weighted).
+    pub distances: Option<Vec<f64>>,
+    /// Step size (adaptive).
+    pub gamma: Option<f64>,
+    /// Starting level (adaptive).
+    pub initial_alpha: Option<f64>,
+    /// Lower quantile level (conformalized quantile).
+    pub lower_level: Option<f64>,
+    /// Upper quantile level (conformalized quantile).
+    pub upper_level: Option<f64>,
+    /// Bracket tolerance (conformalized quantile).
+    pub tolerance: Option<f64>,
+}
+
+impl MethodWire {
+    fn from_method(method: &ConformalMethod) -> Self {
+        let mut wire = Self {
+            kind: method.variant().name().to_owned(),
+            window: None,
+            weights: None,
+            distances: None,
+            gamma: None,
+            initial_alpha: None,
+            lower_level: None,
+            upper_level: None,
+            tolerance: None,
+        };
+        match method {
+            ConformalMethod::Split => {}
+            ConformalMethod::Rolling { window, distances } => {
+                wire.window = Some(*window as u64);
+                wire.distances.clone_from(distances);
+            }
+            ConformalMethod::Weighted { weights, distances } => {
+                wire.weights = Some(weights.clone());
+                wire.distances.clone_from(distances);
+            }
+            ConformalMethod::Adaptive { gamma, window, initial_alpha } => {
+                wire.gamma = Some(*gamma);
+                wire.window = Some(*window as u64);
+                wire.initial_alpha = *initial_alpha;
+            }
+            ConformalMethod::ConformalizedQuantile { lower_level, upper_level, tolerance } => {
+                wire.lower_level = Some(*lower_level);
+                wire.upper_level = Some(*upper_level);
+                wire.tolerance = Some(*tolerance);
+            }
+        }
+        wire
+    }
+
+    fn to_method(&self) -> Result<ConformalMethod, IoError> {
+        let missing = |field: &str| invalid(format!("the {} method stores no {field}", self.kind));
+        let window = || -> Result<usize, IoError> {
+            let stored = self.window.ok_or_else(|| missing("window"))?;
+            usize::try_from(stored).map_err(|_| invalid("the stored window does not fit"))
+        };
+        Ok(match self.kind.as_str() {
+            "split" => ConformalMethod::Split,
+            "rolling" => {
+                ConformalMethod::Rolling { window: window()?, distances: self.distances.clone() }
+            }
+            "weighted" => ConformalMethod::Weighted {
+                weights: self.weights.clone().ok_or_else(|| missing("weights"))?,
+                distances: self.distances.clone(),
+            },
+            "adaptive" => ConformalMethod::Adaptive {
+                gamma: self.gamma.ok_or_else(|| missing("gamma"))?,
+                window: window()?,
+                initial_alpha: self.initial_alpha,
+            },
+            "conformalized_quantile" => ConformalMethod::ConformalizedQuantile {
+                lower_level: self.lower_level.ok_or_else(|| missing("lower level"))?,
+                upper_level: self.upper_level.ok_or_else(|| missing("upper level"))?,
+                tolerance: self.tolerance.ok_or_else(|| missing("tolerance"))?,
+            },
+            other => return Err(invalid(format!("the stored method `{other}` is not known"))),
+        })
+    }
+}
+
+/// The declared values of a set of laws on the wire.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ValuesWire {
+    /// `means` or `quantiles`.
+    pub kind: String,
+    /// The declared means (`means`).
+    pub means: Vec<f64>,
+    /// The lower-level quantiles (`quantiles`).
+    pub lower: Vec<f64>,
+    /// The upper-level quantiles (`quantiles`).
+    pub upper: Vec<f64>,
+}
+
+impl ValuesWire {
+    fn from_values(values: &LawValues) -> Self {
+        match values {
+            LawValues::Means(means) => Self {
+                kind: "means".to_owned(),
+                means: means.clone(),
+                lower: Vec::new(),
+                upper: Vec::new(),
+            },
+            LawValues::Quantiles { lower, upper } => Self {
+                kind: "quantiles".to_owned(),
+                means: Vec::new(),
+                lower: lower.clone(),
+                upper: upper.clone(),
+            },
+        }
+    }
+
+    fn to_values(&self) -> Result<LawValues, IoError> {
+        match self.kind.as_str() {
+            "means" => Ok(LawValues::Means(self.means.clone())),
+            "quantiles" if self.lower.len() == self.upper.len() => {
+                Ok(LawValues::Quantiles { lower: self.lower.clone(), upper: self.upper.clone() })
+            }
+            other => Err(invalid(format!("the stored values `{other}` are not well formed"))),
+        }
+    }
+}
+
+/// What the law was fitted on, on the wire.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FitWire {
+    /// `fitted_on`, `not_fitted`, `undeclared` or `per_case`.
+    pub kind: String,
+    /// The fit observation identities (`fitted_on`).
+    pub keys: Vec<[u8; 32]>,
+    /// Why undeclared (`undeclared`).
+    pub reason: Option<String>,
+    /// One declaration per calibration case (`per_case`).
+    pub cases: Option<Vec<FitWire>>,
+}
+
+impl FitWire {
+    fn from_fit(fit: &FitDeclaration) -> Self {
+        let blank = |kind: &str| Self {
+            kind: kind.to_owned(),
+            keys: Vec::new(),
+            reason: None,
+            cases: None,
+        };
+        match fit {
+            FitDeclaration::FittedOn(keys) => Self {
+                keys: keys.iter().map(|key| *key.as_bytes()).collect(),
+                ..blank("fitted_on")
+            },
+            FitDeclaration::NotFitted => blank("not_fitted"),
+            FitDeclaration::Undeclared { reason } => {
+                Self { reason: Some(reason.clone()), ..blank("undeclared") }
+            }
+            FitDeclaration::PerCase(cases) => {
+                Self { cases: Some(cases.iter().map(Self::from_fit).collect()), ..blank("per_case") }
+            }
+        }
+    }
+
+    fn to_fit(&self) -> Result<FitDeclaration, IoError> {
+        Ok(match self.kind.as_str() {
+            "fitted_on" => {
+                FitDeclaration::FittedOn(self.keys.iter().copied().map(ObservationKey::from_bytes).collect())
+            }
+            "not_fitted" => FitDeclaration::NotFitted,
+            "undeclared" => FitDeclaration::Undeclared {
+                reason: self.reason.clone().unwrap_or_else(|| "not declared".to_owned()),
+            },
+            "per_case" => FitDeclaration::PerCase(
+                self.cases
+                    .as_ref()
+                    .ok_or_else(|| invalid("a per-case fit stores no cases"))?
+                    .iter()
+                    .map(Self::to_fit)
+                    .collect::<Result<Vec<_>, _>>()?,
+            ),
+            other => return Err(invalid(format!("the stored fit `{other}` is not known"))),
+        })
+    }
+}
+
+/// A coverage record on the wire.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoverageRecordWire {
+    /// The record identity.
+    pub record_id: String,
+    /// The coordinate the record was measured at.
+    pub coordinate_id: String,
+    /// The interval construction the record was measured for.
+    pub construction: String,
+    /// The nominal level.
+    pub nominal_level: f64,
+    /// Whether the record is a completed, attested measurement.
+    pub measured: bool,
+}
+
+/// One interval on the wire.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IntervalWire {
+    /// Lower end.
+    pub lower: f64,
+    /// Upper end.
+    pub upper: f64,
+    /// `finite`, `whole_line` or `empty`.
+    pub shape: String,
+    /// Whether the quantile bounds crossed.
+    pub crossed: bool,
+}
+
+/// The adaptive recursion on the wire.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdaptiveWire {
+    /// Step size.
+    pub gamma: f64,
+    /// Window of calibration steps.
+    pub window: u64,
+    /// Starting level.
+    pub initial_alpha: f64,
+    /// Steps taken.
+    pub steps: u64,
+    /// Steps that missed.
+    pub misses: u64,
+    /// Miss frequency.
+    pub miss_frequency: f64,
+    /// Level the test intervals are built at.
+    pub final_alpha: f64,
+    /// Bound on `|miss frequency - alpha|`.
+    pub long_run_bound: f64,
+}
+
+/// The calibrated result on the wire.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OutcomeWire {
+    /// The construction.
+    pub variant: String,
+    /// The miscoverage level.
+    pub alpha: f64,
+    /// The premise label.
+    pub premise: String,
+    /// Calibration count.
+    pub calibration_count: u64,
+    /// Calibration rows that carry weight.
+    pub effective_rows: u64,
+    /// The rank used.
+    pub rank: Option<u64>,
+    /// The half-width or correction.
+    pub width: f64,
+    /// The coverage lower bound, absent when not computed.
+    pub coverage_lower_bound: Option<f64>,
+    /// The coverage gap, absent when not computed.
+    pub coverage_gap: Option<f64>,
+    /// The adaptive recursion.
+    pub adaptive: Option<AdaptiveWire>,
+    /// The intervals.
+    pub intervals: Vec<IntervalWire>,
+}
+
+fn shape_name(shape: IntervalShape) -> &'static str {
+    match shape {
+        IntervalShape::Finite => "finite",
+        IntervalShape::WholeLine => "whole_line",
+        IntervalShape::Empty => "empty",
+    }
+}
+
+fn bound_value(bound: CoverageBound) -> Option<f64> {
+    bound.value()
+}
+
+impl OutcomeWire {
+    fn from_outcome(outcome: &ConformalOutcome) -> Self {
+        Self {
+            variant: outcome.variant.name().to_owned(),
+            alpha: outcome.alpha,
+            premise: outcome.premise.label().to_owned(),
+            calibration_count: outcome.calibration_count as u64,
+            effective_rows: outcome.effective_rows as u64,
+            rank: outcome.rank.map(|rank| rank as u64),
+            width: outcome.width,
+            coverage_lower_bound: bound_value(outcome.coverage_lower_bound),
+            coverage_gap: bound_value(outcome.coverage_gap),
+            adaptive: outcome.adaptive.as_ref().map(|summary: &AdaptiveSummary| AdaptiveWire {
+                gamma: summary.gamma,
+                window: summary.window as u64,
+                initial_alpha: summary.initial_alpha,
+                steps: summary.steps,
+                misses: summary.misses,
+                miss_frequency: summary.miss_frequency,
+                final_alpha: summary.final_alpha,
+                long_run_bound: summary.long_run_bound,
+            }),
+            intervals: outcome
+                .intervals
+                .iter()
+                .map(|bounds: &IntervalBounds| IntervalWire {
+                    lower: bounds.lower,
+                    upper: bounds.upper,
+                    shape: shape_name(bounds.shape).to_owned(),
+                    crossed: bounds.crossed,
+                })
+                .collect(),
+        }
+    }
+}
+
+/// The artifact document.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConformalIntervalArtifactWire {
+    /// Major version ([`CONFORMAL_INTERVAL_ARTIFACT_VERSION`]).
+    pub version: u16,
+    /// Feature markers a reader must understand.
+    pub required_features: Vec<String>,
+    /// The artifact kind.
+    pub kind: String,
+    /// The caller's artifact identifier.
+    pub artifact_id: String,
+    /// The method.
+    pub method: MethodWire,
+    /// The miscoverage level.
+    pub alpha: f64,
+    /// The identity of the law the interval applies to.
+    pub law_identity: [u8; 32],
+    /// The digest of the law's declaration.
+    pub declaration: [u8; 32],
+    /// The target.
+    pub target: TargetWire,
+    /// The calibration laws' declared values.
+    pub calibration: ValuesWire,
+    /// The calibration outcomes.
+    pub outcomes: Vec<f64>,
+    /// The calibration observation identities.
+    pub calibration_keys: Vec<[u8; 32]>,
+    /// What the law was fitted on.
+    pub fit: FitWire,
+    /// The test laws' declared values.
+    pub test: ValuesWire,
+    /// Content digest of each calibration law.
+    pub calibration_law_digests: Vec<[u8; 32]>,
+    /// Content digest of each test law.
+    pub test_law_digests: Vec<[u8; 32]>,
+    /// The coverage record, when one annotated the interval.
+    pub coverage_record: Option<CoverageRecordWire>,
+    /// The stored result.
+    pub result: OutcomeWire,
+    /// Seal over every other field.
+    pub seal: String,
+}
+
+fn target_to_wire(target: &PredictiveTarget) -> TargetWire {
+    TargetWire {
+        quantity: target.quantity.clone(),
+        horizon_steps: match target.horizon {
+            Horizon::Contemporaneous => None,
+            Horizon::Steps(steps) => Some(steps),
+        },
+        population: target.population.clone(),
+        units: target.units.clone(),
+    }
+}
+
+fn target_from_wire(wire: &TargetWire) -> PredictiveTarget {
+    PredictiveTarget::new(
+        wire.quantity.clone(),
+        wire.horizon_steps.map_or(Horizon::Contemporaneous, Horizon::Steps),
+        wire.population.clone(),
+        wire.units.clone(),
+    )
+}
+
+fn digests(values: &[SemanticDigest]) -> Vec<[u8; 32]> {
+    values.iter().map(|digest| *digest.as_bytes()).collect()
+}
+
+impl ConformalIntervalArtifactWire {
+    fn from_record(
+        artifact_id: &str,
+        record: &ConformalIntervalRecord,
+        outcome: &ConformalOutcome,
+    ) -> Result<Self, IoError> {
+        let mut wire = Self {
+            version: CONFORMAL_INTERVAL_ARTIFACT_VERSION,
+            required_features: vec![CONFORMAL_INTERVAL_ARTIFACT_FEATURE.to_owned()],
+            kind: CONFORMAL_INTERVAL_ARTIFACT_KIND.to_owned(),
+            artifact_id: artifact_id.to_owned(),
+            method: MethodWire::from_method(&record.method),
+            alpha: record.alpha,
+            law_identity: *record.law_identity.as_bytes(),
+            declaration: *record.declaration.as_bytes(),
+            target: target_to_wire(&record.target),
+            calibration: ValuesWire::from_values(&record.calibration),
+            outcomes: record.outcomes.clone(),
+            calibration_keys: record.calibration_keys.iter().map(|key| *key.as_bytes()).collect(),
+            fit: FitWire::from_fit(&record.fit),
+            test: ValuesWire::from_values(&record.test),
+            calibration_law_digests: digests(&record.calibration_law_digests),
+            test_law_digests: digests(&record.test_law_digests),
+            coverage_record: record.coverage_record.as_ref().map(|stored| CoverageRecordWire {
+                record_id: stored.record_id.clone(),
+                coordinate_id: stored.coordinate_id.clone(),
+                construction: stored.construction.clone(),
+                nominal_level: stored.nominal_level,
+                measured: stored.measured,
+            }),
+            result: OutcomeWire::from_outcome(outcome),
+            seal: String::new(),
+        };
+        wire.seal = wire.compute_seal()?;
+        Ok(wire)
+    }
+
+    fn to_record(&self) -> Result<ConformalIntervalRecord, IoError> {
+        Ok(ConformalIntervalRecord {
+            method: self.method.to_method()?,
+            alpha: self.alpha,
+            law_identity: SemanticDigest::from_bytes(self.law_identity),
+            declaration: SemanticDigest::from_bytes(self.declaration),
+            target: target_from_wire(&self.target),
+            calibration: self.calibration.to_values()?,
+            outcomes: self.outcomes.clone(),
+            calibration_keys: self
+                .calibration_keys
+                .iter()
+                .copied()
+                .map(ObservationKey::from_bytes)
+                .collect(),
+            fit: self.fit.to_fit()?,
+            test: self.test.to_values()?,
+            calibration_law_digests: self
+                .calibration_law_digests
+                .iter()
+                .copied()
+                .map(SemanticDigest::from_bytes)
+                .collect(),
+            test_law_digests: self
+                .test_law_digests
+                .iter()
+                .copied()
+                .map(SemanticDigest::from_bytes)
+                .collect(),
+            coverage_record: self.coverage_record.as_ref().map(|stored| CoverageRecord {
+                record_id: stored.record_id.clone(),
+                coordinate_id: stored.coordinate_id.clone(),
+                construction: stored.construction.clone(),
+                nominal_level: stored.nominal_level,
+                measured: stored.measured,
+            }),
+        })
+    }
+
+    /// The seal these fields imply. A consumer never trusts the stored one.
+    ///
+    /// # Errors
+    /// Encoding failure.
+    pub fn compute_seal(&self) -> Result<String, IoError> {
+        let mut body = self.clone();
+        body.seal = String::new();
+        let bytes = crate::to_cbor(&(SEAL_TAG, body))?;
+        Ok(blake3_hex(&bytes))
+    }
+
+    /// The identity of the interval: a digest of what it was calibrated from, independent of
+    /// the artifact identifier, the stored result and the seal. A consumer that retained it
+    /// refuses a consistently resealed interval of another law or other observations.
+    ///
+    /// # Errors
+    /// Encoding failure.
+    pub fn identity(&self) -> Result<String, IoError> {
+        let bytes = crate::to_cbor(&(
+            IDENTITY_TAG,
+            &self.method,
+            self.alpha,
+            self.law_identity,
+            self.declaration,
+            &self.target,
+            &self.calibration,
+            &self.outcomes,
+            &self.calibration_keys,
+            &self.fit,
+            &self.test,
+            &self.calibration_law_digests,
+            &self.test_law_digests,
+            &self.coverage_record,
+        ))?;
+        Ok(blake3_hex(&bytes))
+    }
+}
+
+// -- the sealed artifact --------------------------------------------------------------------
+
+/// A sealed conformal interval: its record, its calibrated result and its replay artifact.
+#[derive(Clone, Debug)]
+pub struct ConformalIntervalArtifact {
+    record: ConformalIntervalRecord,
+    outcome: ConformalOutcome,
+    identity: String,
+}
+
+impl ConformalIntervalArtifact {
+    /// Seal a record with the result calibrated from it.
+    ///
+    /// # Errors
+    /// An encoding failure.
+    pub fn seal(
+        record: ConformalIntervalRecord,
+        outcome: ConformalOutcome,
+    ) -> Result<Self, IoError> {
+        let wire = ConformalIntervalArtifactWire::from_record("", &record, &outcome)?;
+        let identity = wire.identity()?;
+        Ok(Self { record, outcome, identity })
+    }
+
+    /// What the interval was calibrated from.
+    #[must_use]
+    pub fn record(&self) -> &ConformalIntervalRecord {
+        &self.record
+    }
+
+    /// The calibrated result.
+    #[must_use]
+    pub fn outcome(&self) -> &ConformalOutcome {
+        &self.outcome
+    }
+
+    /// The identity digest of the interval (see [`ConformalIntervalArtifactWire::identity`]).
+    #[must_use]
+    pub fn identity(&self) -> &str {
+        &self.identity
+    }
+
+    /// Serialize the portable artifact.
+    ///
+    /// # Errors
+    /// An empty identifier or an encoding failure.
+    pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, IoError> {
+        if artifact_id.trim().is_empty() {
+            return Err(invalid("an artifact needs a non-empty identifier"));
+        }
+        let wire = ConformalIntervalArtifactWire::from_record(
+            artifact_id,
+            &self.record,
+            &self.outcome,
+        )?;
+        crate::to_cbor(&wire)
+    }
+
+    /// Decode and replay an artifact.
+    ///
+    /// `expected` is an interval identity the caller retained independently of the bytes.
+    ///
+    /// # Errors
+    /// Corruption, another version, kind or feature, a changed seal, an overlap between the
+    /// calibration and fitting observations, a changed identity, a stored result that does not
+    /// replay, and `execution_resource_limit` when the bytes exceed the byte ceiling or the
+    /// memory limit of `ctx`.
+    pub fn from_bytes(
+        bytes: &[u8],
+        expected: Option<&str>,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, IoError> {
+        // Every stored count is bounded by the bytes that hold it: the byte ceiling is checked
+        // before anything is decoded and the memory the decode needs is admitted before it is
+        // allocated.
+        let over = |message: String| {
+            refuse_with(
+                antecedent_core::reason_code!("execution_resource_limit"),
+                detail::RESOURCE_LIMIT_EXCEEDED,
+                format!("{message}; next attempt: raise the memory limit"),
+            )
+        };
+        let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+        if bytes.len() > ceiling {
+            return Err(over(format!(
+                "the artifact of {} bytes exceeds the byte ceiling {ceiling} of the execution \
+                 context",
+                bytes.len()
+            )));
+        }
+        let _admitted = antecedent_io_core::artifact_admission::admit_artifact(ctx, bytes)
+            .map_err(|error| match error {
+                cancelled @ IoError::Admission(
+                    antecedent_core::execution::AdmissionError::Cancelled,
+                ) => cancelled,
+                other => over(format!("the execution context cannot hold the artifact ({other})")),
+            })?;
+        let wire = Self::decode(bytes)?;
+        if wire.compute_seal()? != wire.seal {
+            return Err(refuse_with(
+                antecedent_core::reason_code!("invalid_argument"),
+                detail::INVALID_ARTIFACT,
+                "the seal does not match the stored fields",
+            ));
+        }
+        let identity = wire.identity()?;
+        if let Some(expected) = expected
+            && expected != identity
+        {
+            return Err(refuse_with(
+                antecedent_core::reason_code!("invalid_argument"),
+                detail::REPLAY_MISMATCH,
+                "the interval is not the one whose identity the consumer retained",
+            ));
+        }
+        let record = wire.to_record()?;
+        let outcome = Self::replay(&record, &wire.result, ctx)?;
+        Ok(Self { record, outcome, identity })
+    }
+
+    fn decode(bytes: &[u8]) -> Result<ConformalIntervalArtifactWire, IoError> {
+        let wire: ConformalIntervalArtifactWire = crate::decode_with_version(bytes, |version: u16| {
+            if version == CONFORMAL_INTERVAL_ARTIFACT_VERSION {
+                Ok(())
+            } else {
+                Err(IoError::UnsupportedVersion { version: u32::from(version) })
+            }
+        })?;
+        if wire.required_features != [CONFORMAL_INTERVAL_ARTIFACT_FEATURE]
+            || wire.kind != CONFORMAL_INTERVAL_ARTIFACT_KIND
+        {
+            return Err(invalid("the artifact is of another kind or needs another feature"));
+        }
+        Ok(wire)
+    }
+
+    fn replay(
+        record: &ConformalIntervalRecord,
+        stored: &OutcomeWire,
+        ctx: &ExecutionContext,
+    ) -> Result<ConformalOutcome, IoError> {
+        let rows = record.calibration.len();
+        if record.outcomes.len() != rows
+            || record.calibration_keys.len() != rows
+            || record.calibration_law_digests.len() != rows
+            || record.test_law_digests.len() != record.test.len()
+        {
+            return Err(invalid("the stored rows do not align"));
+        }
+        check_calibration_disjoint(&record.fit, &record.calibration_keys)
+            .map_err(|error| refused(&error))?;
+        let replayed = calibrate(
+            &record.method,
+            record.alpha,
+            &record.calibration,
+            &record.outcomes,
+            &record.test,
+            ctx,
+        )
+        .map_err(|error| refused(&error))?;
+        if crate::to_cbor(&OutcomeWire::from_outcome(&replayed))? != crate::to_cbor(stored)? {
+            return Err(refuse_with(
+                antecedent_core::reason_code!("invalid_argument"),
+                detail::REPLAY_MISMATCH,
+                "the stored interval is not the one the stored values calibrate to",
+            ));
+        }
+        Ok(replayed)
+    }
+}

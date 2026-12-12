@@ -64,6 +64,10 @@ pub use antecedent_validate::predictive_assessment::{
     FitDeclaration, ObservationKey, PredictiveAssessmentReport, PredictiveAssessmentSpec,
     PredictiveTarget, PredictorLaws,
 };
+pub use antecedent_validate::predictive_assessment::{
+    AssessmentUse, PredictorScope, ScopedAssessment, forecast_law_to_result_law,
+    predictor_law_declaration, predictor_law_identity,
+};
 
 /// One refusal as plain data: registered reason code, namespaced
 /// `predictive_assessment.*` detail and the explanation of what was refused and
@@ -371,10 +375,19 @@ pub(crate) fn retain_predictive_replicates(
     Ok((retained, retention))
 }
 
-/// A sealed predictive assessment: the report, its identity and its artifact.
+/// A sealed predictive assessment: the report, its identity, its artifact and the scope it
+/// covers.
+///
+/// The scope ([`Self::scope`]) names, for each predictor, the identity of the laws assessed,
+/// the population, horizon and quantity they are about and the scoring rules computed. An
+/// assessment made by [`Self::assess`] is bound to those law identities. One consumed from an
+/// artifact is not: the artifact stores no law identity, so it attests nothing for a use that
+/// names a law until the consumer binds it to a scope digest it retained
+/// ([`Self::bind_scope`]).
 #[derive(Clone, Debug)]
 pub struct PreparedPredictiveAssessment {
     artifact: PredictiveAssessmentArtifact,
+    scope: ScopedAssessment,
 }
 
 impl PreparedPredictiveAssessment {
@@ -400,9 +413,61 @@ impl PreparedPredictiveAssessment {
         })?;
         publication.finish(
             PredictiveAssessmentArtifact::seal(spec, &scoped)
-                .map(|artifact| Self { artifact })
+                .map(|artifact| {
+                    let scope = ScopedAssessment::of_spec(artifact.spec(), artifact.identity());
+                    Self { artifact, scope }
+                })
                 .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error)),
         )
+    }
+
+    /// The scope this assessment covers: for each predictor the identity of its laws, the
+    /// target and the scoring rules. See [`ScopedAssessment::attest`].
+    #[must_use]
+    pub fn scope(&self) -> &ScopedAssessment {
+        &self.scope
+    }
+
+    /// The scope of predictor `predictor` when `claim` lies inside it.
+    ///
+    /// An assessment is evidence about the law it assessed, for the population, horizon,
+    /// quantity and scoring rules it names, and about nothing else; a use outside that scope
+    /// carries no calibration statement from it.
+    ///
+    /// # Errors
+    /// A use for another law identity, population, horizon, quantity or scoring rule, and an
+    /// assessment that carries no law identity (one consumed from an artifact and not bound).
+    pub fn attest(
+        &self,
+        predictor: &str,
+        claim: &AssessmentUse<'_>,
+    ) -> Result<&PredictorScope, PredictiveAssessmentRefusal> {
+        self.scope
+            .attest(predictor, claim)
+            .map_err(|error| PredictiveAssessmentRefusal::from_contract(&error))
+    }
+
+    /// Bind an assessment consumed from an artifact to the scope digest the consumer retained
+    /// ([`ScopedAssessment::digest`]).
+    ///
+    /// The scope is rebuilt from the replayed laws, targets and scores and compared with the
+    /// retained digest; only an equal one binds, so an artifact of other laws, another
+    /// population or another horizon cannot take the retained record's place.
+    ///
+    /// # Errors
+    /// A retained digest that is not the scope of this assessment.
+    pub fn bind_scope(mut self, retained_digest: &str) -> Result<Self, PredictiveAssessmentRefusal> {
+        let rebuilt = ScopedAssessment::of_spec(self.artifact.spec(), self.artifact.identity());
+        if rebuilt.digest() != retained_digest {
+            return Err(PredictiveAssessmentRefusal::new(
+                antecedent_core::reason_code!("quantity_semantics_mismatch"),
+                antecedent_validate::predictive_assessment::detail::SCOPE_LAW_MISMATCH,
+                "the replayed assessment is not the one whose scope record was retained: its \
+                 laws, population, horizon, quantity or scoring rules differ",
+            ));
+        }
+        self.scope = rebuilt;
+        Ok(self)
     }
 
     /// The scores, paired differences and diagnostics.
@@ -973,7 +1038,12 @@ pub fn consume_predictive_assessment_artifact(
     ctx: &ExecutionContext,
 ) -> Result<PreparedPredictiveAssessment, PredictiveAssessmentRefusal> {
     PredictiveAssessmentArtifact::from_bytes_with_limits(bytes, expected, limits, ctx)
-        .map(|artifact| PreparedPredictiveAssessment { artifact })
+        .map(|artifact| {
+            // The artifact stores no law identity: the assessment attests nothing for a use
+            // that names a law until it is bound to a retained scope digest.
+            let scope = ScopedAssessment::unbound(artifact.spec(), artifact.identity());
+            PreparedPredictiveAssessment { artifact, scope }
+        })
         .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))
 }
 

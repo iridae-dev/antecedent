@@ -11,6 +11,7 @@ pub mod bootstrap_refute;
 pub mod common;
 pub mod component_sensitivity;
 pub mod conflict;
+pub mod conformal_interval;
 pub mod custom;
 pub mod data_subset;
 pub mod dummy_outcome;
