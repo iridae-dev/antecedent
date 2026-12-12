@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import selective_discovery as sd
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalSerializationError, CausalTypeError, CausalValueError
 from antecedent.transport import discovered
 from antecedent.transport import trial_compatible as tc
@@ -118,7 +119,8 @@ def test_the_identified_branch_is_the_sampling_interval_of_the_refined_estimate_
     assert result.kind == "identified_sampling_interval"
     assert result.logical_reason is None
     assert (result.lower, result.upper) == (interval["low"], interval["high"])
-    assert result.calibration == "not_bound_to_this_execution"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_bound_to_this_execution"
     assert result.outcome_support == (0.0, 1.0)
     assert result.estimate is not None
     replay = tc.verify_trial_compatible_transport_confidence_set_against(

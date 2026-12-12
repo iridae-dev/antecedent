@@ -11,6 +11,7 @@ import math
 
 import pytest
 from antecedent import Execution, design
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.design import planning
 from antecedent.errors import CausalError, CausalTypeError
 
@@ -41,7 +42,9 @@ def test_two_sample_sizes_match_the_published_table() -> None:
     assert abs(plan.units - 128) <= 1
     assert plan.analytic.value >= 0.8
     assert plan.target_met
-    assert plan.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert plan.calibration == "not_measured"
+    assert plan.measurement.unit == "capability:planning.experiment_planning"
     assert plan.analytic.method == "noncentral_t"
 
 

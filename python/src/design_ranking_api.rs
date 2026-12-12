@@ -136,12 +136,27 @@ fn evaluate_design_ranking(
         match evaluate(request, &ctx) {
             Ok(done) => {
                 let bytes = done.export(&artifact_id).map_err(serialization)?;
-                let body = serde_json::to_string(done.artifact()).map_err(serialization)?;
+                let body = body_with_measurement(&done)?;
                 Ok((Some(body), Some(bytes), None))
             }
             Err(error) => Ok((None, None, Some(payload_error(&error)?))),
         }
     })
+}
+
+/// The artifact body as JSON with the unit's measurement beside it; the exported bytes are
+/// untouched.
+fn body_with_measurement(
+    done: &antecedent::analysis::design_ranking::DesignRankingEvaluation,
+) -> PyResult<String> {
+    let mut body = serde_json::to_value(done.artifact()).map_err(serialization)?;
+    if let Some(map) = body.as_object_mut() {
+        map.insert(
+            "measurement".to_owned(),
+            crate::measurement_api::measurement_value(&done.measurement()),
+        );
+    }
+    serde_json::to_string(&body).map_err(serialization)
 }
 
 fn consumed_json(done: &antecedent::analysis::design_ranking::ConsumedDesignRanking) -> String {
@@ -180,6 +195,7 @@ fn consumed_json(done: &antecedent::analysis::design_ranking::ConsumedDesignRank
         "identity": done.identity,
         "ranking_identity": ranking.identity(),
         "calibration": done.calibration,
+        "measurement": crate::measurement_api::measurement_value(&done.measurement()),
         "basis": ranking.basis.as_str(),
         "decision_contract_identity": ranking.decision_contract_identity,
         "decision_state": done.decision_state,
@@ -487,7 +503,7 @@ fn evaluate_design_ranking_for_study(
         match evaluate_for_study(&study, request, &ctx) {
             Ok(done) => {
                 let bytes = done.export(&artifact_id).map_err(serialization)?;
-                let body = serde_json::to_string(done.artifact()).map_err(serialization)?;
+                let body = body_with_measurement(&done)?;
                 let program = done.lowered_program_identity().map(|digest| digest.to_hex());
                 Ok((Some(body), Some(bytes), program, None))
             }

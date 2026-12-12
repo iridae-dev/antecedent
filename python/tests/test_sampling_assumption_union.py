@@ -137,7 +137,11 @@ def test_every_scheme_compiles_runs_and_replays_at_the_final_coordinate(scheme: 
     union = _union(scheme)
     assert union.scheme == scheme
     assert union.route == route
-    assert union.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert union.calibration == "not_measured"
+    prefix = "" if scheme == "declared" else f"{scheme}_"
+    unit = f"capability:propagation_chain.{prefix}sampling_assumption_union"
+    assert union.measurement.unit == unit
     assert union.level == 0.95
     assert len(union.chain_identities) == 101
     assert union.original_lower <= union.original_upper
@@ -153,6 +157,7 @@ def test_every_scheme_compiles_runs_and_replays_at_the_final_coordinate(scheme: 
         )
     )
     assert replayed == union
+    assert replayed.measurement.unit is None
     assert replayed.route is None
     assert replayed.acceptance is not None
     assert replayed.acceptance.replayed and replayed.acceptance.identity_bound

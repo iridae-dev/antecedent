@@ -199,6 +199,7 @@ impl CheckedRandomizedOperation {
             outcome_units: Arc::clone(&self.query.outcome_units),
             treatment_arms: self.query.treatment_arms.clone(),
             adjustment_coefficient: None,
+            adjustment_coefficients: Arc::from([]),
         };
         let estimate = EffectEstimate::new(
             payload.effect,

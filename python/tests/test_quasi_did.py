@@ -270,6 +270,26 @@ def test_repeated_cross_section_did_runs_through_public_flow_and_direct_utility(
     assert require_success(antecedent.analyze(data, query=query)).panel_did == result.panel_did
 
 
+def test_repeated_cross_section_did_needs_no_subject_column():
+    import antecedent
+    from antecedent.errors import CausalValueError
+
+    data = {
+        "y": [0.0, 2.0, 2.0, 4.0, 10.0, 12.0, 14.0, 16.0],
+        "id": [f"s{i}" for i in range(8)],
+        "group": [False] * 4 + [True] * 4,
+        "after": [False, False, True, True] * 2,
+    }
+    with_ids = PanelDifferenceInDifferences.repeated_cross_section("y", "id", "group", "after")
+    without = PanelDifferenceInDifferences.repeated_cross_section("y", None, "group", "after")
+    columns_only = {name: data[name] for name in ("y", "group", "after")}
+    expected = require_success(antecedent.analyze(data, query=with_ids)).panel_did
+    result = require_success(antecedent.analyze(columns_only, query=without)).panel_did
+    assert result == expected
+    with pytest.raises(CausalValueError, match="balanced panel needs a subject"):
+        PanelDifferenceInDifferences("y", None, "group", "after")
+
+
 def test_repeated_cross_section_did_refuses_duplicate_subject_and_sparse_cell_clusters():
     import antecedent
     from antecedent.errors import CausalError

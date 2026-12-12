@@ -73,6 +73,16 @@ class PreparedModelOperation:
             "quantity_transform": "identity",
         }
         for name, value in declarations.items():
+            if name == "refute":
+                # "none" requests no refutation, which is what a fitted-model operation runs.
+                if value is not None and value is not False and value != "none":
+                    raise CausalUnsupportedError(
+                        f"refute={value!r} does not apply to {type(query).__name__}: a "
+                        "fitted-model operation has no refuter suite to run; omit refute or "
+                        "pass refute='none'",
+                        reason_code="option_not_applicable",
+                    )
+                continue
             changed = value != defaults[name] if name in defaults else value is not None
             if changed:
                 _inapplicable(name, query)

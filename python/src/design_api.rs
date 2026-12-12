@@ -565,7 +565,10 @@ pub(crate) fn ranker_for(
         .with_constraints(DesignConstraints { max_cost, max_sample_budget })
 }
 
-pub(crate) fn ranking_view(ranking: &antecedent::design::ScoredDesignRanking) -> DesignRanking {
+pub(crate) fn ranking_view(
+    ranking: &antecedent::design::ScoredDesignRanking,
+    measurement: &antecedent::Measurement,
+) -> DesignRanking {
     let scores: Vec<f64> = ranking.ranked.iter().map(|r| r.score).collect();
     let best = ranking.ranked.first().map_or(0, |r| r.candidate_index);
     let ranked: Vec<RankedDesign> = ranking
@@ -599,6 +602,7 @@ pub(crate) fn ranking_view(ranking: &antecedent::design::ScoredDesignRanking) ->
         early_stopped: ranking.early_stopped,
         ranked,
         violations,
+        measurement: crate::measurement_api::measurement_json(measurement),
     }
 }
 
@@ -720,10 +724,17 @@ pub(crate) fn rank_designs(
 
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let ranking = over_decisions!(inputs, eval => match &study {
-            Some(study) => {
-                study.rank_designs_bound(&ranker, &inputs.objective, &inputs.candidates, &eval, &ctx, target)
-            }
+        let (ranking, measurement) = over_decisions!(inputs, eval => match &study {
+            Some(study) => study
+                .rank_designs_bound(
+                    &ranker,
+                    &inputs.objective,
+                    &inputs.candidates,
+                    &eval,
+                    &ctx,
+                    target,
+                )
+                .map(|ranking| (ranking, antecedent::design::rank_designs_bound_measurement())),
             None => antecedent::analysis::design_planning_programs::compile_design_ranking(
                 &ranker,
                 inputs.objective.clone(),
@@ -732,18 +743,22 @@ pub(crate) fn rank_designs(
                 &ctx,
             )
             .and_then(|program| {
-                program.execute(&eval, &ctx).map_err(|failure| match failure {
-                    antecedent::analysis::design_planning_programs::TerminalError::Refused(
-                        refusal,
-                    ) => refusal,
-                    antecedent::analysis::design_planning_programs::TerminalError::Kernel(
-                        kernel,
-                    ) => antecedent::CausalError::from(kernel),
-                })
+                let measurement = program.measurement();
+                program
+                    .execute(&eval, &ctx)
+                    .map(|ranking| (ranking, measurement))
+                    .map_err(|failure| match failure {
+                        antecedent::analysis::design_planning_programs::TerminalError::Refused(
+                            refusal,
+                        ) => refusal,
+                        antecedent::analysis::design_planning_programs::TerminalError::Kernel(
+                            kernel,
+                        ) => antecedent::CausalError::from(kernel),
+                    })
             }),
         })
         .map_err(py_err)?;
-        Ok(ranking_view(&ranking))
+        Ok(ranking_view(&ranking, &measurement))
     })
 }
 

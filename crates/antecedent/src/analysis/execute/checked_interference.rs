@@ -429,6 +429,7 @@ impl CheckedInterferenceOperation {
         ctx: &ExecutionContext,
     ) -> Result<InterferenceArm, CausalError> {
         let saturation = matches!(self.procedure, InterferenceProcedure::SaturationExact);
+        let mut exposed_support = None;
         let (estimated, interference_inference) = if saturation {
             antecedent_core::numerical_admission::with_context(ctx, || {
                 self.saturation_inference(network)
@@ -443,6 +444,18 @@ impl CheckedInterferenceOperation {
                 message: "the design-based interference estimate lost its exposure probabilities"
                     .into(),
             })?;
+            // The units observed at each exposure level of the contrast, published as
+            // diagnostic fields because the Bernoulli and complete-randomization estimate has
+            // no cluster inference to carry them.
+            exposed_support = Some(
+                antecedent_estimate::observed_exposure_support(
+                    &self.query,
+                    network,
+                    &self.assignment,
+                    None,
+                )
+                .map_err(interference_estimation_error)?,
+            );
             (
                 antecedent_core::numerical_admission::with_context(ctx, || {
                     antecedent_estimate::estimate_interference_with_probabilities(
@@ -489,7 +502,13 @@ impl CheckedInterferenceOperation {
                 } else {
                     "conservative Young variance bound; not the Aronow–Samii joint-exposure variance"
                 },
-            ),
+            )
+            .with_fields(exposed_support.into_iter().flat_map(|support| {
+                [
+                    ("from_exposed_units", support.from_rows.to_string()),
+                    ("to_exposed_units", support.to_rows.to_string()),
+                ]
+            })),
         ))
     }
 

@@ -335,6 +335,16 @@ impl RepeatedMeasuresProcedure {
 }
 
 impl RepeatedMeasuresPosteriorReport {
+    /// What the measurement records say about the products of
+    /// `propagation_chain.adaptive_repeated_measures`, the unit of the repeated-measures
+    /// procedure family the posterior is computed under.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_ADAPTIVE_REPEATED_MEASURES,
+        )
+    }
+
     /// Recompute every reported number from the retained units under `procedure`.
     ///
     /// # Errors

@@ -521,6 +521,9 @@ fn propagation_json(propagation: &PointPropagation) -> Json {
         "propagated_mean": propagation.propagated_mean(),
         "reading": propagation.reading(),
         "calibration": propagation.calibration(),
+        "measurement": crate::measurement_api::measurement_value(
+            &ScientificBridgeResult::propagation_measurement()
+        ),
         "mapping_uncertainty": propagation.mapping_uncertainty.as_ref().map(|u| u.id.as_str()),
         "dependence": match &propagation.dependence {
             SourceMappingDependence::Independent { evidence } => json!({
@@ -1370,6 +1373,9 @@ impl BridgedClaimHandle {
                         "coverage_record": interval.coverage_record,
                         "calibration_sha": interval.calibration_sha,
                         "calibration": serde_json::to_value(&interval.calibration).unwrap_or_default(),
+                        "measurement": crate::measurement_api::measurement_value(
+                            &interval.measurement()
+                        ),
                         "assumptions": interval.assumptions,
                     })
                     .to_string(),
@@ -1777,6 +1783,13 @@ impl BridgedDistributionHandle {
     /// The derivation, its identities, assumptions and provenance, as JSON.
     fn summary_json(&self) -> String {
         let mut summary = distribution_summary(&self.inner);
+        // A bridge consumed from an artifact (it carries its identity) was published by no unit.
+        let measurement = if self.identity.is_none() {
+            self.inner.measurement()
+        } else {
+            antecedent::Measurement::without_unit()
+        };
+        summary["measurement"] = crate::measurement_api::measurement_value(&measurement);
         if let Some(identity) = &self.identity {
             summary["identity"] = json!(identity);
         }
@@ -1840,6 +1853,9 @@ impl BridgedDistributionHandle {
                         "coverage_record": interval.coverage_record,
                         "calibration_sha": interval.calibration_sha,
                         "calibration": serde_json::to_value(&interval.calibration).unwrap_or_default(),
+                        "measurement": crate::measurement_api::measurement_value(
+                            &interval.measurement()
+                        ),
                         "assumptions": interval.assumptions,
                     })
                     .to_string(),

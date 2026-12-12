@@ -17,6 +17,7 @@ import json
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import design as dr
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalSerializationError, CausalUnsupportedError, CausalValueError
 from antecedent.joint_distribution import ScientificQuantity
 from antecedent.outcomes import require_success
@@ -137,6 +138,8 @@ def test_independent_consumer_retains_the_checked_derivation_chain() -> None:
     )
     assert consumed.lineage == ranked.lineage
     assert consumed.lineage[-1].id == dr.RESULT_LINK_ID
+    # A replayed ranking names the unit it ran under, as the calibration state it carried did.
+    assert consumed.measurement.unit == ranked.measurement.unit
     assert {item.stage for item in consumed.lineage} >= {
         "decision_contract",
         "distribution_artifact",
@@ -373,7 +376,9 @@ def test_frozen_values_and_net_value_only_with_a_cost_mapping() -> None:
     assert row.net_value is None and row.study_cost_utility is None
     assert (row.study_cost, row.cost_unit) == (0.1, "usd")
     assert separate.basis == "evsi"
-    assert separate.calibration == "not_measured"
+    assert separate.measurement.unit == "capability:planning.design_ranking_evaluation"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert separate.calibration == "not_measured"
 
     net = _rank([_guess_candidate("study", 0.75)], cost_map=UTILITY_MAP).candidates[0]
     assert net.study_cost_utility == pytest.approx(0.1, abs=1e-12)
@@ -475,7 +480,7 @@ def test_monte_carlo_value_reports_error_and_makes_no_coverage_claim() -> None:
     assert abs(value.evsi - 0.05383827316648051) <= 4.0 * value.integration.stderr
     assert value.claim == "monte_carlo_estimate"
     assert not value.natively_replayed and value.replay == "monte_carlo_not_replayed"
-    assert ranking.calibration == "not_measured"
+    assert ranking.measurement.unit == "capability:planning.design_ranking_evaluation"
 
 
 def test_ties_and_truncated_search_are_reported() -> None:

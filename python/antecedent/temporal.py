@@ -61,6 +61,7 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._columns import coerce_fields
+from ._deprecation import fields_deprecated
 from ._native import consume_effect_constancy_artifact as _consume
 from ._native import evaluate_effect_constancy as _evaluate
 from ._refusal import raise_refusal
@@ -277,6 +278,7 @@ class EffectConstancyIdentity:
         }
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class EffectConstancyResult(ScientificResult):
     """The global constancy test, its per-partition table and its portable artifact.

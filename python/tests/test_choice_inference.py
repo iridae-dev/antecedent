@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import pytest
 from antecedent import choice_inference as ci
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.adaptive_inference import StoppingRule
 from antecedent.choice_inference import ChoiceInferenceRefusal
 from antecedent.outcomes import require_success
@@ -66,7 +67,9 @@ def test_the_posterior_is_the_conjugate_closed_form_of_the_counts():
     assert result.alpha == pytest.approx(alpha)
     assert result.mean == pytest.approx([a / sum(alpha) for a in alpha])
     assert result.borrowed_observations == pytest.approx(10.0)
-    assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:propagation_chain.choice_pooled_posterior"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
 
 
 def test_a_source_sharing_rows_with_the_respondents_is_refused():
@@ -255,5 +258,7 @@ def test_hierarchical_next_study_keeps_repeated_choice_dependence():
     assert rows[0].label == "two"
     assert rows[0].evsi == pytest.approx(0.006765558737430455, abs=2e-6)
     assert rows[0].method["kind"] == "hierarchical_quadrature"
-    assert rows[0].calibration == "not_measured"
+    assert rows[0].measurement.unit == (
+        "capability:propagation_chain.choice_hierarchical_study_ranking"
+    )
     assert rows[0].rank_uncertain

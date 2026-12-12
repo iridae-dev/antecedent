@@ -2705,7 +2705,7 @@ evidence_assertion = "compiler_binds_joint_source_without_scalar_fit_and_replays
 producer = "compiled_joint_scenarios"
 consumer = "compiled_robust_replay"
 status = "REFUSED"
-detail = "Marginal-only dependence, Bayes policy, missing joint structure, incompatible owner, tampered readout, insufficient admission and cancellation refuse."
+detail = "Bayes policy, missing joint structure, incompatible owner, tampered readout, insufficient admission and cancellation refuse; a scenario of independent marginals is kept as declared and, as in the direct evaluation, is unevaluated under `joint_law_required` with the decision incomplete."
 evidence_test = "crates/antecedent/tests/compiled_robust_decisions_engineering.rs"
 evidence_assertion = "joint_policy_identity_admission_and_cancellation_refusals_preserve_the_owner"
 

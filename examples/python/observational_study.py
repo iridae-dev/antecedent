@@ -299,7 +299,7 @@ assert np.isfinite(estimates).all()
 # to explain it away.
 
 # %%
-sens = v.sensitivity_range(study, "evalue")
+sens = v.sensitivity_range(result, "evalue")
 assert sens.range is not None and sens.range.break_even > 1.0
 print(
     f"E-value {sens.range.break_even:.2f}: an unmeasured confounder would need at least "

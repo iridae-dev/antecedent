@@ -228,6 +228,10 @@ LOADERS: tuple[tuple[str, bool], ...] = (
         "antecedent.transport.trial_compatible.verify_trial_compatible_transport_confidence_set_against",
         True,
     ),
+    (
+        "antecedent.transport.trial_compatible.replay_trial_compatible_transport_confidence_set",
+        True,
+    ),
 )
 
 

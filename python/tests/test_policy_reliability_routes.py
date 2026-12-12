@@ -22,6 +22,7 @@ from antecedent import Execution, observational_policy
 from antecedent import composition_bundle as cb
 from antecedent import decision_reliability as dr
 from antecedent import sequential_evaluation as se
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalError, CausalValueError
 from antecedent.outcomes import require_success
 
@@ -136,7 +137,9 @@ def test_policy_subsampling_compiles_its_schedule_and_replays_every_refit() -> N
     assert candidate.lower <= candidate.upper
     assert candidate.level == 0.95
     assert candidate.unit_support()["unit"] == "design_based.policy_subsampling"
-    assert candidate.calibration == candidate.slot["status"]
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert candidate.calibration == candidate.slot["status"]
+    assert candidate.measurement.unit == "capability:design_based.policy_subsampling"
     assert candidate.basis["key"]["interval_method"] == "cross_fitted_policy_subsampling_basic_v2"
 
     artifact = candidate.export()
@@ -146,11 +149,8 @@ def test_policy_subsampling_compiles_its_schedule_and_replays_every_refit() -> N
         artifact, expected_identity=candidate.program_identity, execution=Execution(seed=2)
     )
     assert replayed.value.to_dict() == candidate.value.to_dict()
-    assert (replayed.lower, replayed.upper, replayed.calibration) == (
-        candidate.lower,
-        candidate.upper,
-        candidate.calibration,
-    )
+    assert (replayed.lower, replayed.upper) == (candidate.lower, candidate.upper)
+    assert replayed.measurement.unit is None
     assert replayed.program_identity == candidate.program_identity
     assert bytes(replayed.export()) == bytes(artifact)
 

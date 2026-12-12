@@ -350,6 +350,16 @@ fn compile_model(
     Ok(CompiledPreferenceChoiceModel { lowered, model, records, options, prior })
 }
 
+/// What the measurement records say about the products of the preference choice model unit: the
+/// unit every choice estimate's interval is published under, however the estimate was reached.
+#[doc(hidden)]
+#[must_use = "the measurement is assembled on each call"]
+pub fn choice_model_measurement() -> crate::support::Measurement {
+    crate::support::capability_measurement(
+        crate::support::units_generated::ASSOCIATIONAL_PREFERENCE_CHOICE_MODEL,
+    )
+}
+
 impl CompiledPreferenceChoiceModel {
     /// The declared value model.
     #[must_use]

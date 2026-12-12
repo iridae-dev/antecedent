@@ -1792,6 +1792,10 @@ impl StudyBuilder {
             self.row_provenance.take(),
             &self.data,
         )?;
+        super::declared_learners::apply_fold_assignment(
+            &mut self.declared.estimator_spec,
+            self.declared.learner_factories.as_ref(),
+        )?;
         let mut study = finish::assemble(finish::FinishInput {
             inspect_only,
             data: self.data,

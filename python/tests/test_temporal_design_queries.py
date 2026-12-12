@@ -15,6 +15,7 @@ import math
 import antecedent
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalError, CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
 from antecedent.temporal_designs import (
@@ -93,7 +94,8 @@ def test_analyze_equals_the_standalone_module(bayesian: bool) -> None:
     assert _same(design.standard_error, standalone.standard_error)
     assert _same(design.lower, standalone.lower)
     assert _same(design.upper, standalone.upper)
-    assert not design.supported and design.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert not design.supported and design.calibration == "not_measured"
     assert (design.draws is not None) is bayesian
     # Equal to the standalone module is not enough: the data are y = level + 1.2 a_{t-1} + noise,
     # so the lag-1 excursion effect is 1.2 and the arm means differ by it.

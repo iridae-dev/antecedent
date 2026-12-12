@@ -475,6 +475,36 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "TerminalSpec",
         "bounds",
     ),
+    (
+        "analysis/supplied_sensitivity_programs.rs",
+        "compile_supplied_omitted_variable_bias",
+        "TerminalSpec",
+        "bounds",
+    ),
+    (
+        "analysis/supplied_sensitivity_programs.rs",
+        "compile_supplied_mediation_sensitivity",
+        "TerminalSpec",
+        "bounds",
+    ),
+    (
+        "analysis/supplied_sensitivity_programs.rs",
+        "compile_supplied_msm_parameter_sensitivity",
+        "TerminalSpec",
+        "bounds",
+    ),
+    (
+        "analysis/supplied_sensitivity_programs.rs",
+        "compile_supplied_prior_sensitivity_target",
+        "TerminalSpec",
+        "none",
+    ),
+    (
+        "analysis/supplied_sensitivity_programs.rs",
+        "compile_supplied_posterior_predictive_target",
+        "TerminalSpec",
+        "none",
+    ),
     ("analysis/supplied_terminal.rs", "lower_over", "ClaimDemand", "forwarded"),
     ("analysis/temporal_linear_prediction.rs", "lower", "ClaimDemand", "association"),
     (

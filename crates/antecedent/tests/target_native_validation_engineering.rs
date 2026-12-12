@@ -545,3 +545,26 @@ fn retained_dag_posterior_refits_preserve_structural_contributors() {
         outcome.run.refused
     );
 }
+
+#[test]
+fn a_refutation_outcome_measures_the_unit_it_ran_under() {
+    let (data, graph) = fixture(300);
+    let ctx = ExecutionContext::for_tests(62);
+    let prepared = prepared(&data, &graph, &ctx);
+    let result = prepared.estimate(&data, &ctx).unwrap();
+    let outcome = checked_outcome(&prepared, &result, &data, &ctx);
+    assert_eq!(outcome.measurement().unit(), Some("capability:design_based.target_refutation"));
+    let retained = prepared
+        .refute_retained_target(
+            &result,
+            TargetSuite::Placebo,
+            &TargetRefutationConfig { replicates: 8, ..TargetRefutationConfig::default() },
+            &TargetRefitOptions::default(),
+            &ctx,
+        )
+        .unwrap();
+    assert_eq!(
+        retained.measurement().unit(),
+        Some("capability:design_based.target_refutation_retained")
+    );
+}

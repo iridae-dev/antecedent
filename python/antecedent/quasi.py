@@ -28,6 +28,7 @@ from . import _deprecation, _direct_evidence, _direct_status, _native
 from ._data import as_columns
 from ._native import difference_in_differences as _difference_in_differences
 from ._native import group_time_att as _group_time_att
+from ._prepared_contrasts import ContrastSetResult as _ContrastSetResult
 from .errors import CausalUnsupportedError, CausalValueError
 from .execution import Execution
 
@@ -44,8 +45,9 @@ def _binary(values: Iterable[Any], name: str) -> list[bool]:
         else:
             raise CausalValueError(
                 f"{name} values must be bool or encoded as 0/1; a column with more than two "
-                "levels is a multi-level contrast. Next attempt: estimate_categorical_did, "
-                "which contrasts each level with a declared reference level",
+                "levels is a multi-level contrast. Next attempt: "
+                "CategoricalDifferenceInDifferences, which contrasts each level with a "
+                "declared reference level",
                 reason_code="treatment_level_undeclared",
             )
     return encoded
@@ -117,7 +119,8 @@ class PanelDifferenceInDifferences:
     """A two-period panel or repeated-cross-section DiD design.
 
     Subject IDs must identify the same unit at pre and post. Treatment is
-    stable within subject. Repeated cross sections sample each subject once.
+    stable within subject. Repeated cross sections sample each subject once, so they need no
+    subject column: with ``subject=None`` every row is its own sampled subject.
     Estimation reports a pointwise cluster-robust
     standard error, using subject IDs by default or an optional higher-level
     cluster column. Clusters must belong to one treatment group; a shared
@@ -135,7 +138,7 @@ class PanelDifferenceInDifferences:
     """
 
     outcome: str
-    subject: str
+    subject: str | None
     treated: str
     post: str
     cluster: str | None = None
@@ -146,17 +149,30 @@ class PanelDifferenceInDifferences:
     def repeated_cross_section(
         cls,
         outcome: str,
-        subject: str,
+        subject: str | None,
         treated: str,
         post: str,
         *,
         cluster: str | None = None,
     ) -> PanelDifferenceInDifferences:
-        """Bind one sampled subject per row across two periods."""
+        """Bind one sampled subject per row across two periods.
+
+        ``subject`` names the column of sampled-unit IDs; ``None`` makes every row its own
+        subject, as a repeated cross-section with no repeated units has.
+        """
         return cls(outcome, subject, treated, post, cluster, "repeated_cross_section")
 
     def __post_init__(self) -> None:
-        fields = (self.outcome, self.subject, self.treated, self.post)
+        if self.subject is None and self.sampling != "repeated_cross_section":
+            raise CausalValueError(
+                "a balanced panel needs a subject column; only a repeated cross-section may "
+                "leave subject=None"
+            )
+        fields = tuple(
+            value
+            for value in (self.outcome, self.subject, self.treated, self.post)
+            if value is not None or self.sampling != "repeated_cross_section"
+        )
         if any(not isinstance(value, str) or not value.strip() for value in fields):
             raise CausalValueError(
                 "outcome, subject, treated, and post must be non-empty column names"
@@ -540,6 +556,7 @@ class DesignEffect:
     comparison: int = 0
 
 
+@_deprecation.fields_deprecated(calibration="the result's measurement")
 @dataclass(frozen=True, slots=True)
 class QuasiRolloutEstimate:
     """Heterogeneity-robust or covariate-adjusted DiD, conformal or multi-unit synthetic panel,
@@ -1033,6 +1050,7 @@ class PeriodHistoryMatch:
         object.__setattr__(self, "history", tuple(self.history))
 
 
+@_deprecation.fields_deprecated(calibration_measured="the result's measurement")
 @dataclass(frozen=True, slots=True)
 class PeriodHistoryMatchEstimate:
     """History-matched contrast with its matched pairs and its fixed-b period interval.
@@ -1136,6 +1154,7 @@ class IvBoundsPosterior:
     upper_sd: float
 
 
+@_deprecation.fields_deprecated(calibration="the result's measurement")
 @dataclass(frozen=True, slots=True)
 class IvBoundsEstimate:
     """Identified set of average effects under a binary instrument. Never a point.
@@ -1223,13 +1242,14 @@ def estimate_did(
     """Estimate a 2x2 repeated-cross-section DiD using native Rust execution.
 
     Deprecated: this direct path runs without the causal compiler. Use
-    ``analyze(data, query=PanelDifferenceInDifferences.repeated_cross_section(...))``, which
-    returns the same contrast with a cluster-robust standard error.
+    ``analyze(data, query=PanelDifferenceInDifferences.repeated_cross_section(outcome, None,
+    treated, post))``, which returns the same contrast with a cluster-robust standard error;
+    ``None`` makes every row its own subject, so the data need no subject column.
     """
     _deprecation.direct_path_deprecated(
         "antecedent.quasi.estimate_did",
         "antecedent.analyze(data, query=PanelDifferenceInDifferences.repeated_cross_section("
-        "outcome, subject, treated, post))",
+        "outcome, None, treated, post))",
     )
     return _estimate_did_direct(data, query, treated=treated, post=post)
 
@@ -1556,6 +1576,222 @@ def _level_key(value: Any) -> Any:
     return value.item() if isinstance(value, np.generic) else value
 
 
+_CATEGORICAL_DID_DESIGNS = {
+    "DifferenceInDifferences": "categorical_repeated_cross_section_2x2",
+    "PanelDifferenceInDifferences": "categorical_balanced_two_period_panel",
+    "AugmentedPanelDiD": "categorical_augmented_panel",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class CategoricalDifferenceInDifferences:
+    """The difference in differences of every level of a multi-level treated column against a reference.
+
+    ``design`` is the 2x2 (:class:`DifferenceInDifferences`), two-period panel
+    (:class:`PanelDifferenceInDifferences`) or augmented panel (:class:`AugmentedPanelDiD`)
+    query whose ``treated`` field names the multi-level column. ``reference`` is the level every
+    other level is contrasted with (the smallest observed level when omitted) and ``levels``
+    the contrasted levels (every other observed level when omitted). Each contrast is the binary
+    contrast of one level against the reference, fitted on the rows of those two levels only by
+    the compiled panel contrast, so a contrast, its standard error and its assumptions are those
+    of the binary form; the contrasts are not a joint model and no covariance between them is
+    reported. The 2x2 design runs as a repeated cross-section (one sampled subject per row).
+    The augmented panel needs ``nuisance``: a mapping from each contrasted level to the names of
+    its propensity column (probability of that level against the reference) and its
+    untreated-change prediction column, because one propensity cannot serve two contrasts.
+
+    :func:`antecedent.analyze` returns a :class:`CategoricalDidResult`; ``prepare`` prepares one
+    compiled study per level (reachable as ``study.members``) and ``rebind`` and ``reconfigure``
+    act on all of them. A rebind keeps the prepared reference and levels: a level the new rows
+    lack refuses, and a level it adds is refused rather than ignored.
+    """
+
+    design: DifferenceInDifferences | PanelDifferenceInDifferences | AugmentedPanelDiD
+    reference: Any = None
+    levels: Sequence[Any] | None = None
+    nuisance: Mapping[Any, tuple[str, str]] | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(
+            self.design, (DifferenceInDifferences, PanelDifferenceInDifferences, AugmentedPanelDiD)
+        ):
+            raise CausalValueError(
+                "design must be a DifferenceInDifferences, PanelDifferenceInDifferences or "
+                "AugmentedPanelDiD"
+            )
+        if self.levels is not None:
+            if isinstance(self.levels, (str, bytes)):
+                raise CausalValueError("levels must be a sequence of treatment levels")
+            levels = tuple(_level_key(level) for level in self.levels)
+            if not levels or len(set(levels)) != len(levels):
+                raise CausalValueError("levels must be a non-empty sequence of distinct levels")
+            object.__setattr__(self, "levels", levels)
+        if isinstance(self.design, AugmentedPanelDiD):
+            if self.nuisance is None:
+                raise CausalUnsupportedError(
+                    "the augmented panel contrast needs nuisance= mapping each non-reference "
+                    "level to its (propensity, untreated-change prediction) columns. Next "
+                    "attempt: declare it, or use the two-period panel contrast",
+                    reason_code="required_option_missing",
+                )
+        elif self.nuisance is not None:
+            raise CausalUnsupportedError(
+                "nuisance= names the augmented panel's per-level columns; this design reads none",
+                reason_code="option_not_applicable",
+            )
+
+    def _declares_contrast_set(self) -> bool:
+        return True
+
+    def _contrast_members(self, data: Any) -> Any:
+        """One compiled panel contrast per level, each on the rows of that level and the reference."""
+        from ._prepared_contrasts import ContrastMembers, results_in_order
+
+        design = self.design
+        names, columns = _raw_columns(data)
+        if design.treated not in names:
+            raise CausalValueError(
+                f"required difference-in-differences column {design.treated!r} is missing"
+            )
+        observed = sorted({_level_key(value) for value in columns[names.index(design.treated)]})
+        if len(observed) < 2:
+            raise CausalValueError(
+                "a categorical contrast needs at least two levels of the treated column",
+                reason_code="arm_not_populated",
+            )
+        reference = observed[0] if self.reference is None else _level_key(self.reference)
+        if reference not in observed:
+            raise CausalValueError(
+                f"the reference level {reference!r} is none of the observed levels {observed!r}",
+                reason_code="treatment_level_undeclared",
+            )
+        contrasted = (
+            tuple(level for level in observed if level != reference)
+            if self.levels is None
+            else self.levels
+        )
+        unknown = [level for level in contrasted if level not in observed or level == reference]
+        if unknown:
+            raise CausalValueError(
+                f"levels {unknown!r} are the reference or none of the observed levels {observed!r}",
+                reason_code="treatment_level_undeclared",
+            )
+        labels = tuple(str(level) for level in contrasted)
+        codes = {level: index for index, level in enumerate(observed)}
+        subject = "__row"
+        while subject in names:
+            subject += "_"
+        queries = []
+        for level in contrasted:
+            if isinstance(design, DifferenceInDifferences):
+                queries.append(
+                    PanelDifferenceInDifferences.repeated_cross_section(
+                        design.outcome, subject, design.treated, design.post
+                    )
+                )
+            elif isinstance(design, PanelDifferenceInDifferences):
+                queries.append(design)
+            else:
+                nuisance = self.nuisance or {}
+                if level not in nuisance:
+                    raise CausalValueError(
+                        f"nuisance= has no (propensity, prediction) columns for level {level!r}",
+                        reason_code="required_option_missing",
+                    )
+                propensity, prediction = nuisance[level]
+                queries.append(
+                    AugmentedPanelDiD(
+                        design.outcome_pre,
+                        design.outcome_post,
+                        design.subject,
+                        design.treated,
+                        propensity,
+                        prediction,
+                        design.predictions_cross_fitted,
+                        design.cluster,
+                        design.resampling,
+                        design.replicates,
+                    )
+                )
+
+        def project(table: Any, index: int) -> dict[str, Any]:
+            columns_by_name = dict(zip(*_raw_columns(table), strict=True))
+            if design.treated not in columns_by_name:
+                raise CausalValueError(
+                    f"required difference-in-differences column {design.treated!r} is missing"
+                )
+            raw = columns_by_name[design.treated]
+            try:
+                encoded = [codes[_level_key(value)] for value in raw]
+            except KeyError as error:
+                raise CausalValueError(
+                    f"level {error.args[0]!r} is none of the prepared levels {observed!r}",
+                    reason_code="treatment_level_undeclared",
+                ) from None
+            pairs = _native.categorical_did_groups(encoded, len(observed), codes[reference])
+            rows, treated = pairs.pair(codes[contrasted[index]])
+            subset = {name: column[rows] for name, column in columns_by_name.items()}
+            subset[design.treated] = np.asarray(treated, dtype=bool)
+            if isinstance(design, DifferenceInDifferences):
+                subset[subject] = np.arange(len(rows))
+            return subset
+
+        def assemble(query: Any, results: Mapping[str, Any]) -> CategoricalDidResult:
+            contrasts = []
+            for level, label in zip(contrasted, labels, strict=True):
+                fit = results[label].panel_did
+                contrasts.append(
+                    CategoricalDidContrast(
+                        level,
+                        reference,
+                        float(fit.estimate),
+                        getattr(fit, "standard_error", None),
+                        fit.treated_subjects,
+                        fit.control_subjects,
+                    )
+                )
+            return CategoricalDidResult(
+                results_in_order(labels, results),
+                query=query,
+                reference=reference,
+                contrasts=tuple(contrasts),
+                design=_CATEGORICAL_DID_DESIGNS[type(design).__name__],
+            )
+
+        return ContrastMembers(labels, tuple(queries), project, assemble)
+
+
+@dataclass(frozen=True, slots=True)
+class CategoricalDidResult(_ContrastSetResult):
+    """Pairwise multi-level difference in differences from one compiled study.
+
+    The result of a :class:`CategoricalDifferenceInDifferences` query. ``contrasts`` holds one
+    :class:`CategoricalDidContrast` per level against ``reference``; ``members`` holds the
+    compiled :class:`~antecedent.AnalysisResult` of each (keyed by the level's text), with its
+    own support, interval and measurement. The contrasts are not a joint model: no covariance
+    between them is reported.
+    """
+
+    members: Mapping[str, Any]
+    query: Any = field(repr=False, compare=False)
+    reference: Any = None
+    contrasts: tuple[CategoricalDidContrast, ...] = ()
+    design: str = ""
+    assumptions: tuple[str, ...] = (
+        "parallel_untreated_trends_between_each_level_and_the_reference",
+        "no_anticipation",
+        "stable_treatment_level_within_subject",
+        "no_interference",
+    )
+
+    def contrast(self, level: Any) -> CategoricalDidContrast:
+        """The contrast of ``level`` against the reference."""
+        for entry in self.contrasts:
+            if entry.level == level:
+                return entry
+        raise CausalValueError(f"no contrast for level {level!r}")
+
+
 @_direct_evidence.producer(
     native=("categorical_did_groups",),
 )
@@ -1575,13 +1811,14 @@ def estimate_categorical_did(
     propensity column (probability of that level against the reference) and its untreated-change
     prediction column, because one propensity cannot serve two different contrasts.
     ``execution`` is the seed, threads, cancellation and memory limit of each compiled contrast.
-    Deprecated: use a compiled panel contrast for each declared pair of levels.
+    Deprecated: ``antecedent.analyze`` with a :class:`CategoricalDifferenceInDifferences` query
+    returns the same contrasts from one prepared study.
     """
 
     _deprecation.direct_path_deprecated(
         "antecedent.quasi.estimate_categorical_did",
-        "antecedent.analyze with a PanelDifferenceInDifferences or AugmentedPanelDiD query "
-        "for each declared pair of levels",
+        "antecedent.analyze(data, query=CategoricalDifferenceInDifferences(design, "
+        "reference=, nuisance=))",
     )
     if not isinstance(
         query, (DifferenceInDifferences, PanelDifferenceInDifferences, AugmentedPanelDiD)
@@ -1685,6 +1922,8 @@ __all__ = [
     "DifferenceInDifferencesEstimate",
     "CategoricalDidContrast",
     "CategoricalDidEstimate",
+    "CategoricalDidResult",
+    "CategoricalDifferenceInDifferences",
     "estimate_categorical_did",
     "PanelDifferenceInDifferences",
     "PanelDifferenceInDifferencesEstimate",

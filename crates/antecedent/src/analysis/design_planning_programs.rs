@@ -553,6 +553,14 @@ pub fn compile_design_ranking<A, O>(
 }
 
 impl CompiledDesignRanking {
+    /// What the measurement records say about the products of the design-ranking unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PLANNING_DESIGN_RANKING,
+        )
+    }
+
     /// Rank the candidates under the evaluation context the program was compiled for.
     ///
     /// # Errors

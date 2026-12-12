@@ -54,6 +54,7 @@ def main() -> None:
         assert abs(result.effective_sample_size - 1.0) < 1e-9
         assert abs(result.matched_observed_fraction - 0.25) < 1e-9
         assert abs(result.maximum_weight - 4.0) < 1e-9
+        assert result.subject_count == len(histories)
         # The value is a point utility; the probabilities are the caller's declaration.
         assert result.uncertainty == "point_only_no_interval"
     print("Measurement:", outcome.measurement)

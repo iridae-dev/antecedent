@@ -10,7 +10,9 @@ linear score), ``dr_learner`` or ``causal_forest``. :func:`analyze_ate` keeps th
 reading, ``estimator`` and ``score`` together, as the compatibility wrapper. The direct
 entries :func:`dml_ate`, :func:`aipw_ate`, :func:`dr_learner_ate`, and :func:`causal_forest_ate`
 are deprecated wrappers around the compiled fit. :func:`cross_fit_aipw` is the
-deprecated prediction-only entry for callers supplying their own fold assignment.
+deprecated prediction-only entry for callers supplying their own fold assignment;
+:func:`analyze_ate` with ``fold_ids`` cross-fits on that assignment and returns the
+out-of-fold ``control``, ``treated`` and ``propensity`` predictions with the estimate.
 """
 
 from __future__ import annotations
@@ -27,7 +29,7 @@ from numpy.typing import NDArray
 
 from . import _deprecation
 from . import _reason_details as reason_details
-from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
+from .errors import INVALID_ARGUMENT, CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution, native_controls
 from .extensibility import (
     FoldPolicy,
@@ -277,12 +279,20 @@ class ExternalAteEstimate:
     cate_standard_errors: tuple[float, ...] | None
     receipts: tuple[tuple[int, ProviderResult, ProviderResult], ...]
     fold_policy: FoldPolicy
-    #: Out-of-fold treatment propensity of each analysed row, when the fit keeps an AIPW
-    #: score table (set by :func:`analyze_ate`; the direct entries leave it ``None``).
+    #: Out-of-fold treatment propensity of each analysed row as the learner returned it, when
+    #: the fit cross-fits one (set by :func:`analyze_ate`, weighted fits included; the direct
+    #: entries leave it ``None``).
     propensity: tuple[float, ...] | None = None
     #: The compiled identification as ``(status, method, assumption_count, derivation_steps)``,
     #: set by :func:`analyze_ate` and the direct entries from the study the estimate ran in.
     identification: tuple[str, str, int, int] | None = None
+    #: Out-of-fold control-arm outcome prediction of each analysed row, set by
+    #: :func:`analyze_ate` for the ``dml`` and ``dr_learner`` estimators and for ``aipw``
+    #: (``None`` for the direct entries and for ``causal_forest``). Each value comes from
+    #: models fitted on the other folds.
+    control: tuple[float, ...] | None = None
+    #: Out-of-fold treated-arm outcome prediction of each analysed row; see :attr:`control`.
+    treated: tuple[float, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -408,6 +418,7 @@ def analyze_ate(
     *,
     learners: Learners,
     folds: int | None = None,
+    fold_ids: Sequence[int] | NDArray[np.integer[Any]] | None = None,
     weights: Any | None = None,
     fold_policy: FoldPolicy | str = FoldPolicy.HOST_OWNED,
     estimator: Literal["dml", "aipw", "dr_learner", "causal_forest"] = "dml",
@@ -420,6 +431,16 @@ def analyze_ate(
     any score other than ``"aipw"`` is accepted only with ``estimator="dml"``. The study
     setting that replaces this call is :func:`antecedent.analyze` / :func:`antecedent.prepare`,
     where ``estimator`` is the only knob and ``dml`` means the partially linear score.
+
+    ``fold_ids`` cross-fits on the caller's own folds instead of the study's seeded plan:
+    one non-negative fold id per row of ``data`` (at most 65535), where the largest id plus
+    one is the fold count and every fold must keep at least one analysed row. It is exclusive
+    with ``folds`` and is accepted for ``estimator="dml"`` and ``"dr_learner"``; the ``aipw``
+    estimator fixes five study-assigned folds, so request the same cross-fitted AIPW nuisances
+    with ``estimator="dml"`` and ``score="aipw"``. The result's ``fold_ids`` are the ids of the
+    analysed rows and its ``control`` and ``treated`` hold the out-of-fold outcome predictions
+    of each analysed row, so a caller who needs the nuisance predictions of explicit folds reads
+    them here.
     """
     if not isinstance(learners, Learners):
         raise CausalValueError("learners must be a Learners declaration")
@@ -436,7 +457,31 @@ def analyze_ate(
         estimator=estimator,
         score=score,
         execution=execution,
+        fold_ids=fold_ids,
     )
+
+
+def _declared_fold_ids(fold_ids: Any, n: int, folds: int | None) -> list[int] | None:
+    """The caller's fold ids as a list of non-negative 16-bit integers, one per data row."""
+    if fold_ids is None:
+        return None
+    if folds is not None:
+        raise CausalValueError(
+            "folds and fold_ids both declare the cross-fit plan; give one of them",
+            reason_code=INVALID_ARGUMENT,
+        )
+    ids = np.asarray(fold_ids)
+    if (
+        ids.shape != (n,)
+        or ids.dtype.kind not in "iu"
+        or np.any(ids < 0)
+        or np.any(ids > 65535)
+    ):
+        raise CausalValueError(
+            "fold ids must be nonnegative 16-bit integers aligned with rows",
+            reason_code=INVALID_ARGUMENT,
+        )
+    return [int(v) for v in ids]
 
 
 def _fit_static_ate(
@@ -453,6 +498,7 @@ def _fit_static_ate(
     estimator: Literal["dml", "aipw", "dr_learner", "causal_forest"],
     score: Literal["aipw", "partially_linear"],
     execution: Execution | None,
+    fold_ids: Any = None,
 ) -> ExternalAteEstimate:
     from . import _native
 
@@ -467,6 +513,7 @@ def _fit_static_ate(
     )
     names, raw_columns, n = _columns(data)
     selected_weights = None if weights is None else _vector(weights, n, "weights")
+    declared_folds = _declared_fold_ids(fold_ids, n, folds)
     (
         point,
         se,
@@ -478,8 +525,7 @@ def _fit_static_ate(
         cate,
         cate_se,
         receipts,
-        propensity,
-        identification,
+        (propensity, identification, control, treated),
     ) = _native.declared_learner_ate(
         names,
         raw_columns,
@@ -490,6 +536,7 @@ def _fit_static_ate(
         treatment,
         identity=identity,
         folds=folds,
+        fold_ids=declared_folds,
         weights=selected_weights,
         method=estimator,
         score=score,
@@ -516,6 +563,8 @@ def _fit_static_ate(
         policy,
         None if propensity is None else tuple(propensity),
         identification,
+        None if control is None else tuple(control),
+        None if treated is None else tuple(treated),
     )
 
 
@@ -613,7 +662,7 @@ def _direct_ate(
         score=score,
         execution=execution,
     )
-    return replace(result, propensity=None)
+    return replace(result, propensity=None, control=None, treated=None)
 
 
 def aipw_ate(
@@ -681,11 +730,17 @@ def cross_fit_aipw(
     the rows belonging to its fit or prediction call. The caller must choose a fold
     plan suitable for the data; no temporal validation is inferred here.
 
-    Deprecated: :func:`antecedent.analyze` runs this cross-fit inside the compiled study.
+    Deprecated: :func:`analyze_ate` with ``fold_ids`` runs this cross-fit inside the compiled
+    study and returns the same ``control``, ``treated``, ``propensity`` and ``fold_ids``.
     """
     _deprecation.direct_path_deprecated(
         "antecedent.external_learners.cross_fit_aipw",
-        _ANALYZE.format(estimator="aipw") + " for a causal estimate with study-assigned folds",
+        "antecedent.external_learners.analyze_ate(data, edges, treatment_name, outcome_name, "
+        "learners=Learners(outcome, treatment), estimator='dml', score='aipw', fold_ids=fold_ids) "
+        "on a declared graph; its result's control, treated, propensity and fold_ids are these "
+        "out-of-fold nuisance predictions, or "
+        + _ANALYZE.format(estimator="aipw")
+        + " for a causal estimate with study-assigned folds",
     )
     from . import _native
 

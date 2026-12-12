@@ -29,6 +29,8 @@ use antecedent_estimate::longitudinal_regime::{
 use antecedent_estimate::marginal_structural_model::{MsmIntervals95, MsmSummary, fit_binary_msm};
 use antecedent_io_core::analysis_result_artifact::LongitudinalScheduleResultWire;
 
+use crate::support::raw_native::RawNativeProduct;
+
 pub(crate) type CheckedLongitudinalRegimeOperation = RandomizedTrialOperation<
     antecedent_core::LongitudinalRegimeQuery,
     Option<super::BayesianConfig>,
@@ -185,6 +187,9 @@ impl CheckedLongitudinalRegimeOperation {
             result.stamp_supported(unit);
         } else {
             result.note_graphless_scope_declined();
+            if let Some(product) = point_only_product(&estimation, &intervals) {
+                result.publish_point_product(ctx, product)?;
+            }
         }
         result.payload = crate::result::ResultPayload::LongitudinalRegime(self.regime_payload(
             &estimation,
@@ -864,6 +869,31 @@ struct RegimeIntervals {
     ipw: Option<[f64; 2]>,
     msm: Option<MsmIntervals95>,
     dr: Option<(f64, [f64; 2])>,
+}
+
+/// The raw native product whose kernel computed a point-only value, when the method that ran
+/// is one the direct entry points evaluate with that same kernel and it published no interval.
+fn point_only_product(
+    estimation: &RegimeEstimation,
+    intervals: &RegimeIntervals,
+) -> Option<RawNativeProduct> {
+    let published = intervals.g_formula.is_some()
+        || intervals.ipw.is_some()
+        || intervals.msm.is_some()
+        || intervals.dr.is_some()
+        || estimation.msm.is_some()
+        || estimation.fitted_q.is_some()
+        || estimation.schedule_family.is_some()
+        || estimation.schedule_interval.is_some();
+    if published {
+        return None;
+    }
+    match estimation.method {
+        "ipw" => Some(RawNativeProduct::RegimeValue),
+        "g_formula" => Some(RawNativeProduct::SequentialGFormula),
+        "sequential_dr" => Some(RawNativeProduct::SequentialDr),
+        _ => None,
+    }
 }
 
 /// Publishes the diagnostic code and description matching the interval the method actually reported.

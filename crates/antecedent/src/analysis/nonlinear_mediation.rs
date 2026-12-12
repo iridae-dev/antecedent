@@ -214,6 +214,15 @@ impl NonlinearMediation {
         self.artifact.meta()
     }
 
+    /// What the measurement records say about the products of the nonlinear-mediation estimate
+    /// unit; each interval of the estimate shares it.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_NONLINEAR_MEDIATION_ESTIMATE,
+        )
+    }
+
     /// The underlying artifact.
     #[must_use]
     pub fn artifact(&self) -> &NonlinearMediationArtifact {

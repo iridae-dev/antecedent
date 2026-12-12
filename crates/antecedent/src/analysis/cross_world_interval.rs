@@ -281,6 +281,18 @@ pub struct CrossWorldInterval {
     pub label: &'static str,
 }
 
+impl CrossWorldInterval {
+    /// What the measurement records say about the products of
+    /// `structural.cross_world_sampled_and_interval_readings`, the unit the interval is
+    /// published under.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_CROSS_WORLD_SAMPLED_AND_INTERVAL_READINGS,
+        )
+    }
+}
+
 impl CrossWorldExecution {
     /// The interval of the executed quantity under a declared unit sampling, with
     /// the calibration slot of the whole-path coverage records.
@@ -344,6 +356,19 @@ mod standing_tests {
     };
     use super::*;
     use antecedent_contract::RequestedReading;
+
+    /// The interval is measured under the unit of the program cell it publishes through.
+    #[test]
+    fn the_interval_names_the_unit_of_its_program_cell() {
+        assert_eq!(
+            crate::analysis::supplied_terminal::family_unit(
+                crate::planner::lowered::ProgramCell::CrossWorldSampledAndIntervalReadings
+            )
+            .as_str(),
+            crate::support::units_generated::STRUCTURAL_CROSS_WORLD_SAMPLED_AND_INTERVAL_READINGS
+                .as_str()
+        );
+    }
 
     fn variable(
         name: &str,

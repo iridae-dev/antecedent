@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Literal, TypeVar
 
 from . import _native, _retained
@@ -14,11 +14,13 @@ from ._artifact_protocol import (
     artifact_export,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._refusal import raise_refusal
 from ._unit_support import read_unit_support
 from .composition_bundle import ConsumedBundle
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 from .execution import Execution, native_controls, resolve_execution
+from .measurement import Measurement, measurement_of
 from .outcomes import outcome_operation, require_success
 
 __all__ = [
@@ -96,6 +98,7 @@ class ScheduleCalibrationEvidence:
     source_rows_range: tuple[int | None, int | None]
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True)
 class IntegratedScheduleDecision:
     """Optimum set across all declared states and the scope of its joint guarantee."""
@@ -109,6 +112,13 @@ class IntegratedScheduleDecision:
     minimum_coverage: float
     coverage_scope: str
     calibration: ScheduleCalibrationEvidence
+    #: The measurement of the unit the decision ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the schedule decision unit say about its products."""
+        return measurement_of(self._measurement)
 
 
 @dataclass(frozen=True)
@@ -166,6 +176,7 @@ def _read_decision(encoded: str) -> IntegratedScheduleDecision:
             observed=calibration.get("observed"),
             source_rows_range=(calibration.get("scope_n"), calibration.get("scope_n_max")),
         ),
+        _measurement=wire.get("measurement"),
     )
 
 

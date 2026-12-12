@@ -2421,6 +2421,36 @@ const PINNED: &[(C, R, &str, F)] = &[
     ),
     (C::AggregateObservation, R::AggregateObservation, "AggregateObservation", F::Structural),
     (C::ProviderComposition, R::ProviderComposition, "ProviderComposition", F::Structural),
+    (
+        C::SuppliedOmittedVariableBias,
+        R::SuppliedOmittedVariableBias,
+        "SuppliedOmittedVariableBias",
+        F::DesignBased,
+    ),
+    (
+        C::SuppliedMediationSensitivity,
+        R::SuppliedMediationSensitivity,
+        "SuppliedMediationSensitivity",
+        F::DesignBased,
+    ),
+    (
+        C::SuppliedMsmParameterSensitivity,
+        R::SuppliedMsmParameterSensitivity,
+        "SuppliedMsmParameterSensitivity",
+        F::DesignBased,
+    ),
+    (
+        C::SuppliedPriorSensitivityTarget,
+        R::SuppliedPriorSensitivityTarget,
+        "SuppliedPriorSensitivityTarget",
+        F::DesignBased,
+    ),
+    (
+        C::SuppliedPosteriorPredictiveTarget,
+        R::SuppliedPosteriorPredictiveTarget,
+        "SuppliedPosteriorPredictiveTarget",
+        F::DesignBased,
+    ),
 ];
 
 #[test]

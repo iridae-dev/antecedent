@@ -17,8 +17,8 @@ use antecedent::analysis::preference_decision::{
     SetOutcome, analysis_options,
 };
 use antecedent::analysis::preference_learning_programs::{
-    TerminalError, compile_choice_model, compile_choice_model_relearn, compile_compatible_set,
-    compile_compatible_set_relearn,
+    TerminalError, choice_model_measurement, compile_choice_model, compile_choice_model_relearn,
+    compile_compatible_set, compile_compatible_set_relearn,
 };
 use antecedent::contract::ExternalRefusal;
 use pyo3::prelude::*;
@@ -405,6 +405,7 @@ fn estimate_json(e: &ChoiceModelEstimate) -> Value {
         "coefficient_covariance": e.coefficient_covariance,
         "level": e.level,
         "interval_calibration": debug_kind(&format!("{:?}", e.interval_calibration)),
+        "measurement": crate::measurement_api::measurement_value(&choice_model_measurement()),
         "measure": measure_value(&e.measure),
         "share_outside_declared": e.share_outside_declared,
         "assumptions": e.assumptions,

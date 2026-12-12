@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError, CausalUnsupportedError
 from antecedent.transport._temporal_extensions import (
     _temporal_dependent_interval_candidate as temporal_dependent_interval,
@@ -104,7 +105,8 @@ def test_temporal_candidate_requires_original_factory():
 def test_temporal_public_candidate_is_frozen_and_a_fresh_process_consumes_it(tmp_path):
     result = produce("studentized")
     assert isinstance(result, TemporalIntervalCandidate)
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
     assert result.claim == "dependence_preserving_calibration_not_measured"
     with pytest.raises(FrozenInstanceError):
         result.calibration = "calibrated"

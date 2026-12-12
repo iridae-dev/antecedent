@@ -55,6 +55,8 @@ pub struct LearnerFactories {
     /// process state. `None` when the caller did not declare it (native
     /// factories, which export a portable predictor themselves).
     portability: Option<bool>,
+    /// The caller's own cross-fit fold of every row of the source table, when declared.
+    fold_assignment: Option<Arc<[u32]>>,
 }
 
 impl std::fmt::Debug for LearnerFactories {
@@ -99,7 +101,13 @@ impl LearnerFactories {
                 "the treatment learner factory must predict a binary probability"
             ));
         }
-        Ok(Self { outcome, treatment, identity: Arc::from(identity), portability: None })
+        Ok(Self {
+            outcome,
+            treatment,
+            identity: Arc::from(identity),
+            portability: None,
+            fold_assignment: None,
+        })
     }
 
     /// Record whether `predict` is a pure function of the artifact and the rows.
@@ -107,6 +115,25 @@ impl LearnerFactories {
     pub fn declared_portability(mut self, portable: bool) -> Self {
         self.portability = Some(portable);
         self
+    }
+
+    /// Cross-fit the study's `DmlAte` or `DrLearner` on the caller's own folds: one fold id per
+    /// row of the source table, in row order. The fold count becomes the number the ids name
+    /// (their largest plus one), so each id below it must be used by at least one analysed row.
+    /// [`crate::StudyBuilder::build`] refuses an assignment on any other estimator, and the
+    /// fit refuses an assignment of another length, an empty fold and a cluster-unit
+    /// declaration (which owns the plan itself). The fold assignment is part of the study's
+    /// estimator identity, and the fit keeps the out-of-fold arm predictions on its result.
+    #[must_use]
+    pub fn with_fold_assignment(mut self, ids: Vec<u32>) -> Self {
+        self.fold_assignment = Some(Arc::from(ids));
+        self
+    }
+
+    /// The declared fold assignment of every source row, when one was set.
+    #[must_use]
+    pub fn fold_assignment(&self) -> Option<&[u32]> {
+        self.fold_assignment.as_deref()
     }
 
     /// Refuse a non-portable declaration on a route that evaluates from the artifact.
@@ -149,6 +176,35 @@ impl LearnerFactories {
     pub fn identity(&self) -> &str {
         &self.identity
     }
+}
+
+/// Give the configured `DmlAte` or `DrLearner` the fold count the declared fold assignment
+/// names, and refuse an assignment on any other estimator.
+///
+/// # Errors
+///
+/// `option_not_applicable` when the factories declare a fold assignment and the study's
+/// estimator is not a configured `DmlAte` or `DrLearner`.
+pub(crate) fn apply_fold_assignment(
+    spec: &mut Option<EstimatorSpec>,
+    factories: Option<&LearnerFactories>,
+) -> Result<(), CausalError> {
+    let Some(ids) = factories.and_then(LearnerFactories::fold_assignment) else {
+        return Ok(());
+    };
+    let count = antecedent_estimate::declared_fold_count(ids);
+    match spec.as_mut() {
+        Some(EstimatorSpec::Dml(config)) => config.folds = count,
+        Some(EstimatorSpec::DrLearner(config)) => config.folds = count,
+        _ => {
+            return Err(crate::unsupported_reason!(
+                "option_not_applicable",
+                "explicit fold ids are accepted for a configured DmlAte or DrLearner; declare \
+                 one of them with StudyBuilder::estimator, or drop the fold assignment"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Refuse at build a study whose declared learner factories would not reach the factory fit.
@@ -230,6 +286,12 @@ pub(crate) fn spec_identity(
         config.outcome_config = Some(declared.clone());
         config.treatment = Some("caller_factory".into());
         config.treatment_config = Some(declared);
+        if let Some(ids) = factories.fold_assignment() {
+            config.score = Some(super::contract_identity::with_fold_assignment(
+                config.score.take().unwrap_or_default(),
+                Some(ids),
+            ));
+        }
     }
     wire
 }
@@ -314,7 +376,111 @@ macro_rules! factory_fit {
     };
 }
 
-factory_fit!(fit_dml, DmlAte);
+macro_rules! fold_declaring_fit {
+    ($name:ident, $estimator:ty) => {
+        fn $name(
+            estimator: &$estimator,
+            input: StaticEstimateInput<'_>,
+            factories: &LearnerFactories,
+            assumptions: AssumptionSet,
+            ctx: &ExecutionContext,
+        ) -> Result<EffectEstimate, antecedent_estimate::EstimationError> {
+            let mut problem = estimator.prepare(input.data, input.estimand, input.query)?;
+            if let Some(declared) = factories.fold_assignment() {
+                antecedent_estimate::declare_fold_assignment(
+                    &mut problem,
+                    declared,
+                    estimator.folds,
+                    antecedent_data::TableView::row_count(input.data),
+                )?;
+            }
+            estimator.fit_with_factories_kernel(
+                &problem,
+                ctx,
+                assumptions,
+                factories.outcome(),
+                factories.treatment(),
+            )
+        }
+    };
+}
+
+fold_declaring_fit!(fit_dml, DmlAte);
 factory_fit!(fit_aipw, AipwAte);
-factory_fit!(fit_dr, DrLearner);
+fold_declaring_fit!(fit_dr, DrLearner);
 factory_fit!(fit_forest, CausalForest);
+
+#[cfg(test)]
+mod fold_assignment_tests {
+    use super::*;
+    use antecedent_estimate::{LearnerSpec, LinearSpec, LogisticSpec};
+
+    fn factories() -> LearnerFactories {
+        let outcome: Arc<dyn LearnerFactory> = Arc::from(
+            antecedent_learn::resolve_for(
+                LearnerSpec::Linear(LinearSpec::default()),
+                PredictionTask::Regression,
+            )
+            .unwrap(),
+        );
+        let treatment: Arc<dyn LearnerFactory> = Arc::from(
+            antecedent_learn::resolve_for(
+                LearnerSpec::Logistic(LogisticSpec::default()),
+                PredictionTask::BinaryProbability,
+            )
+            .unwrap(),
+        );
+        LearnerFactories::new(outcome, treatment, "pair").unwrap()
+    }
+
+    fn score(wire: &EstimatorSpecWire) -> Option<String> {
+        match wire {
+            EstimatorSpecWire::Dml(config) | EstimatorSpecWire::DrLearner(config) => {
+                config.score.clone()
+            }
+            _ => panic!("a cross-fitted estimator"),
+        }
+    }
+
+    /// The fold digest extends the score only when ids are declared, and different ids give
+    /// different identities.
+    #[test]
+    fn fold_ids_extend_the_score_only_when_declared() {
+        for spec in [
+            EstimatorSpec::Dml(Box::new(DmlAte::new())),
+            EstimatorSpec::DrLearner(Box::new(DrLearner::new())),
+        ] {
+            let plain = score(&spec_identity(&spec, Some(&factories())));
+            assert!(plain.as_deref().is_none_or(|key| !key.contains("fold_ids=")));
+            let first = score(&spec_identity(
+                &spec,
+                Some(&factories().with_fold_assignment(vec![0, 1, 0, 1])),
+            ))
+            .unwrap();
+            let second = score(&spec_identity(
+                &spec,
+                Some(&factories().with_fold_assignment(vec![0, 0, 1, 1])),
+            ))
+            .unwrap();
+            assert!(first.contains("fold_ids="));
+            assert_ne!(first, second);
+        }
+    }
+
+    /// The assignment sets the fold count the ids name on a configured `DmlAte` or `DrLearner`
+    /// and is refused on any other estimator.
+    #[test]
+    fn fold_ids_set_the_fold_count_and_are_refused_elsewhere() {
+        let declared = factories().with_fold_assignment(vec![0, 1, 2, 0, 1, 2]);
+        let mut dml = Some(EstimatorSpec::Dml(Box::new(DmlAte::new())));
+        apply_fold_assignment(&mut dml, Some(&declared)).unwrap();
+        assert!(matches!(&dml, Some(EstimatorSpec::Dml(config)) if config.folds == 3));
+        let mut dr = Some(EstimatorSpec::DrLearner(Box::new(DrLearner::new())));
+        apply_fold_assignment(&mut dr, Some(&declared)).unwrap();
+        assert!(matches!(&dr, Some(EstimatorSpec::DrLearner(config)) if config.folds == 3));
+        let mut aipw = Some(EstimatorSpec::Aipw(Box::new(AipwAte::new())));
+        assert!(apply_fold_assignment(&mut aipw, Some(&declared)).is_err());
+        assert!(apply_fold_assignment(&mut None, Some(&declared)).is_err());
+        assert!(apply_fold_assignment(&mut None, None).is_ok());
+    }
+}

@@ -718,6 +718,16 @@ pub struct TargetRefutationOutcomeView {
 pub struct TargetRefutationOutcome {
     view: TargetRefutationOutcomeView,
     owner: Option<Arc<()>>,
+    unit: crate::support::UnitId,
+}
+
+impl TargetRefutationOutcome {
+    /// What the measurement records say about the products of the refutation unit this outcome
+    /// ran under: the refutation of a supplied study, or of the retained result of a prepared one.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(self.unit)
+    }
 }
 impl std::ops::Deref for TargetRefutationOutcome {
     type Target = TargetRefutationOutcomeView;
@@ -974,6 +984,7 @@ pub(super) fn evaluate_prepared_target(
     Ok(TargetRefutationOutcome {
         view: TargetRefutationOutcomeView { plan, run, certificate },
         owner: Some(owner),
+        unit: crate::support::units_generated::DESIGN_BASED_TARGET_REFUTATION,
     })
 }
 
@@ -1104,7 +1115,9 @@ impl PreparedStudy {
             DataInput::Panel(data) => PreparedTargetData::Panel(data),
             DataInput::MultiEnv(data) => PreparedTargetData::MultiEnv(data),
         };
-        let outcome = evaluate_prepared_target(self, result, data, suite, config, options, ctx)?;
+        let mut outcome =
+            evaluate_prepared_target(self, result, data, suite, config, options, ctx)?;
+        outcome.unit = crate::support::units_generated::DESIGN_BASED_TARGET_REFUTATION_RETAINED;
         if !outcome.run.reports.is_empty() {
             publication.returned();
         }

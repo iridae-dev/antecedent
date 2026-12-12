@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from antecedent import Admg, Cpdag
 from antecedent import _reason_details as reason_details
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError, CausalUnsupportedError
 from antecedent.execution import Execution
 from antecedent.inference import MeasuredInference
@@ -430,7 +431,8 @@ def test_demo_temporal_initial_state_refresh_invalidation_and_constancy() -> Non
         for p, e in (("p1", 1.0), ("p2", 2.0))
     ]
     # Calibration is not_measured and a non-rejection is not proof of constancy.
-    assert varying.calibration == "not_measured" and varying.inference_claim == "point_only"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert varying.calibration == "not_measured" and varying.inference_claim == "point_only"
     assert any("does not prove" in caveat for caveat in varying.caveats)
     assert (
         varying.identity

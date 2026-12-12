@@ -6237,6 +6237,96 @@ canonical = "one coordinate per target label in label order; draws aligned acros
 concern = ""
 
 [[sites]]
+id = "antecedent.supplied_sensitivity_programs.compile_supplied_omitted_variable_bias"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_omitted_variable_bias#0"
+feeds = "SuppliedOmittedVariableBias: QueryFunctional question (Declaration antecedent.supplied_omitted_variable_bias.v1)"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_omitted_variable_bias_is_ordered_and_tagged"]
+[[sites.collections]]
+name = "benchmark covariates"
+class = "ordered"
+canonical = "declared order, count-prefixed: results follow the benchmark order; each is its name then its two partial R-squared values; the optional outcome multiplier carries a presence word"
+concern = ""
+[[sites.collections]]
+name = "coordinate summaries"
+class = "ordered"
+canonical = "one summary per target label in label order, count-prefixed; form and component model tagged"
+concern = ""
+[[sites.collections]]
+name = "posterior draws and bias scales"
+class = "ordered"
+canonical = "one draw list per target label in label order, count-prefixed; draws aligned across coordinates and with the bias scale; form and component model tagged"
+concern = ""
+
+[[sites]]
+id = "antecedent.supplied_sensitivity_programs.compile_supplied_mediation_sensitivity"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_mediation_sensitivity#0"
+feeds = "SuppliedMediationSensitivity: QueryFunctional question (Declaration antecedent.supplied_mediation_sensitivity.v1)"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_mediation_is_ordered_and_tagged"]
+[[sites.collections]]
+name = "coordinate summaries"
+class = "ordered"
+canonical = "one set of summaries or path summaries per target label in label order, count-prefixed; form, component and path tagged"
+concern = ""
+[[sites.collections]]
+name = "posterior draws"
+class = "ordered"
+canonical = "one draw list per target label in label order for each of the five summaries; draws aligned across the summaries; form and component tagged"
+concern = ""
+
+[[sites]]
+id = "antecedent.supplied_sensitivity_programs.compile_supplied_msm_parameter_sensitivity"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_msm_parameter_sensitivity#0"
+feeds = "SuppliedMsmParameterSensitivity: QueryFunctional question (Declaration antecedent.supplied_msm_parameter_sensitivity.v1)"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_msm_parameter_sensitivity_is_ordered_and_tagged"]
+[[sites.collections]]
+name = "outcome, exposure columns and weights"
+class = "ordered"
+canonical = "the outcome, each exposure column in target label order and the weights, each count-prefixed in row order: row i of each is one subject"
+concern = ""
+
+[[sites]]
+id = "antecedent.supplied_sensitivity_programs.compile_supplied_prior_sensitivity_target"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_prior_sensitivity_target#0"
+feeds = "SuppliedPriorSensitivityTarget: QueryFunctional question (Declaration antecedent.supplied_prior_sensitivity_target.v1)"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_prior_sensitivity_target_is_ordered_and_tagged"]
+[[sites.collections]]
+name = "baseline draws"
+class = "ordered"
+canonical = "row-major draws of the target's coordinates in the supplied order"
+concern = ""
+[[sites.collections]]
+name = "alternative priors"
+class = "ordered"
+canonical = "declared order, count-prefixed: a tie in the shift is resolved by the first; each is its label then its row-major draws"
+concern = ""
+
+[[sites]]
+id = "antecedent.supplied_sensitivity_programs.compile_supplied_posterior_predictive_target"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_posterior_predictive_target#0"
+feeds = "SuppliedPosteriorPredictiveTarget: QueryFunctional question (Declaration antecedent.supplied_posterior_predictive_target.v1)"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_posterior_predictive_target_is_ordered_and_tagged"]
+[[sites.collections]]
+name = "draws and replicated targets"
+class = "ordered"
+canonical = "row-major draws and replicated targets in the supplied order, the replicate of draw d paired with draw d; the observed target in coordinate order"
+concern = ""
+
+[[sites]]
 id = "antecedent.z_transport_sensitivity_program.compile_z_transport_mechanism_sensitivity"
 file = "crates/antecedent/src/analysis/z_transport_sensitivity_program.rs"
 item = "fn:compile_z_transport_mechanism_sensitivity#0"

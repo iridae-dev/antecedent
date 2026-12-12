@@ -1,0 +1,31 @@
+feature_id = "design_based.supplied_posterior_predictive_target"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# The posterior-predictive check of a target vector whose observed value, posterior draws and
+# replicates a caller supplies, compiled as the SuppliedPosteriorPredictiveTarget program
+# (crates/antecedent/src/analysis/supplied_sensitivity_programs.rs) over
+# posterior_predictive_target_check of crates/antecedent-validate/src/target_native/bayesian.rs.
+# At each posterior draw the realized discrepancy is the Mahalanobis distance of the target from
+# the draw, in the covariance of the replicate-minus-draw residuals; the tail fraction is the share
+# of draws whose replicate is at least as far from the draw as the observed target is.
+papers = [
+ { title = "Bayesianly Justifiable and Relevant Frequency Calculations for the Applied Statistician", citation_note = "Previously recorded title and bibliographic detail: Bayesianly Justifiable and Relevant Frequency Calculations for the Applied Statistician (Rubin, Ann. Statist. 12(4), 1984)", doi = "10.1214/aos/1176346785", sections = ["the posterior predictive distribution of replicated data and the posterior predictive tail probability of a test quantity"] },
+ { title = "Posterior Predictive Assessment of Model Fitness via Realized Discrepancies", citation_note = "Previously recorded title and bibliographic detail: Posterior Predictive Assessment of Model Fitness via Realized Discrepancies (Gelman, Meng and Stern, Statistica Sinica 6(4), 1996); no DOI recorded", sections = ["discrepancies that depend on the parameters, compared at each posterior draw between the observed and the replicated data"] },
+]
+
+implementation_deviations = [
+ "The discrepancy is the Mahalanobis distance of the target (observed or replicated) from the posterior draw, in the sample covariance of the replicate-minus-draw residuals over all draws (a small relative ridge only when that covariance is numerically singular); it is repository-defined, not a discrepancy of the cited works.",
+ "The tail fraction counts ties as exceedances (a replicate as far as the observed target counts) and is a finite-draw estimate; the pass threshold alpha is a diagnostic convention, not a calibrated significance level, and no uniformity or calibration of the fraction is claimed.",
+ "The program reads only the supplied observed target, draws and replicates: whether the replicates were generated from the draws by the model, and whether the target was recomputed by the same procedure on observed and replicated data, is the caller's and is not checked.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs (the tail fraction of replicates against a hand-computed residual variance and observed discrepancy, with inclusive ties, the verdict at alpha on both sides of the fraction, and the draw mean and observed target reported)",
+ "crates/antecedent-validate/src/target_native/bayesian.rs unit tests",
+]

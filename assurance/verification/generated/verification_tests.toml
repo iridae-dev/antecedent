@@ -1870,8 +1870,32 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "a_supplied_predictive_tail_is_the_empirical_fraction_with_inclusive_ties"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "a_supplied_prior_shift_is_the_hand_computed_standardised_mean_shift"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "a_weighted_simple_regression_has_the_closed_form_slope_robust_error_and_robustness_value"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "matched_sets_follow_the_randomization_moments_and_the_worst_hidden_covariate"
 basis = ["declares", "returns"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "orthogonal_exposure_columns_decouple_and_the_range_is_read_at_the_weakest_parameter"
+basis = ["declares"]
 fixtures = []
 
 [[test]]
@@ -1884,6 +1908,36 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "ratio_evalues_are_the_closed_form_of_vanderweele_and_ding"
 basis = ["declares", "returns"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "supplied_mediation_components_follow_the_imai_keele_yamamoto_closed_form"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "supplied_mediation_paths_break_even_at_the_closed_form_robustness_values"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "supplied_mediation_posteriors_of_constant_draws_are_the_closed_form"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "supplied_summaries_reproduce_the_published_robustness_values_and_the_benchmark_closed_form"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
+evidence_assertion = "supplied_vectors_are_read_at_the_weakest_coordinate_by_the_closed_form_robustness_value"
+basis = ["declares"]
 fixtures = []
 
 [[test]]

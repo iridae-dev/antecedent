@@ -63,6 +63,7 @@ from ._artifact_protocol import (
 )
 from ._columns import coerce_fields
 from ._defaults import METHOD
+from ._deprecation import fields_deprecated
 from ._native import consume_nonlinear_mediation_artifact as _consume
 from ._native import evaluate_nonlinear_mediation as _evaluate
 from ._refusal import raise_refusal
@@ -70,6 +71,7 @@ from ._scientific import ScientificResult
 from ._validate import count, non_finite_refusal, real
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 from .execution import Execution, resolve_execution
+from .measurement import Measurement, measurement_of
 
 if TYPE_CHECKING:
     from ._artifact_protocol import ExportedArtifact
@@ -200,6 +202,7 @@ class MediationOverlap:
     mediator_support_violation: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class MediationInterval:
     """A percentile bootstrap interval of one effect with its calibration slot."""
@@ -212,6 +215,13 @@ class MediationInterval:
     calibration: Mapping[str, Any]
     #: Calibration sealed at export, when reading a retained artifact.
     historical_calibration: Mapping[str, Any] | None = field(default=None, compare=False)
+    #: The measurement of the unit the estimate ran under, which each interval shares.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the nonlinear-mediation unit say about its products."""
+        return measurement_of(self._measurement)
 
     @property
     def status(self) -> str:
@@ -255,6 +265,7 @@ class MediationIdentity:
         }
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class MediationEffects(ScientificResult):
     """Natural effects, their diagnostics and the portable artifact.
@@ -299,6 +310,8 @@ class MediationEffects(ScientificResult):
     #: ``None`` when the artifact would exceed its export byte budget; the estimate above stands.
     _artifact_bytes: bytes | None
     _export_refusal: str | None = field(default=None, repr=False)
+    #: The measurement of the unit the estimate ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @artifact_export
     def export(self) -> ExportedArtifact[MediationEffects]:
@@ -398,6 +411,7 @@ def _result(
                 historical_calibration=None
                 if current_calibration is None
                 else dict(i["calibration"]),
+                _measurement=meta.get("measurement"),
             )
             for n, i in enumerate(r["intervals"])
         ),
@@ -443,6 +457,7 @@ def _result(
         identity=MediationIdentity(**meta["identity"]),
         _artifact_bytes=artifact,
         _export_refusal=export_refusal,
+        _measurement=meta.get("measurement"),
     )
 
 

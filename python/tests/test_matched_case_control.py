@@ -15,6 +15,7 @@ import math
 import pytest
 from antecedent import Execution, ResourceLimits
 from antecedent import _reason_details as reason_details
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import (
     CausalResourceError,
     CausalSerializationError,
@@ -176,7 +177,8 @@ def test_an_interval_is_reported_with_its_calibration_status():
     lower, upper = result.interval
     assert result.interval_level == 0.95
     assert lower < result.odds_ratio < upper
-    assert result.interval_calibration["status"] == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.interval_calibration["status"] == "not_measured"
     assert fit(pairs(7, 3)).interval is None
 
 

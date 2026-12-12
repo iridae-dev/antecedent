@@ -15,6 +15,7 @@ use antecedent_estimate::vector_treatment::{
     Contrast, NamedColumn, TreatmentColumn, VectorCovariance, VectorTreatmentInput,
     VectorTreatmentOptions, fit_vector_treatment,
 };
+#[allow(deprecated, reason = "the deprecated accessor must agree with the report it names")]
 use antecedent_io::vector_treatment_artifact::{
     AdjustmentColumnRequest, ContrastWire, TreatmentRequest, VECTOR_TREATMENT_ARTIFACT_VERSION,
     VectorTreatmentArtifact, VectorTreatmentArtifactError, VectorTreatmentRequest, decode_parts,
@@ -133,6 +134,7 @@ fn vector_artifact_joint_wald_and_holm_match_closed_forms() {
 }
 
 #[test]
+#[allow(deprecated, reason = "the deprecated accessor must agree with the report it names")]
 fn vector_artifact_calibration_is_not_measured_and_says_so() {
     let report = export(&request()).0.report();
     assert_eq!(report.calibration, vector_treatment_calibration());

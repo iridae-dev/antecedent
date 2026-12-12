@@ -156,6 +156,17 @@ pub struct CyclicPosteriorDecisionResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+impl CyclicPosteriorDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `cyclic.cyclic_posterior_action_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::CYCLIC_CYCLIC_POSTERIOR_ACTION_DECISION,
+        )
+    }
+}
+
 /// Prospective population-outcome coverage input for one paired action world.
 /// The final decision's reliability remains unmeasured.
 #[derive(Clone, Debug)]

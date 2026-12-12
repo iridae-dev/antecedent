@@ -172,6 +172,8 @@
 #[doc(hidden)] pub fn antecedent_estimate::categorical_treatment_posterior::categorical_prior_predictive_calibration_basis(rows: usize, levels: usize) -> antecedent_core::calibration_basis::CalibrationBasis
 #[doc(hidden)] pub fn antecedent_estimate::categorical_treatment_posterior::categorical_prior_predictive_calibration_candidate(input: &antecedent_estimate::categorical_treatment::CategoricalTreatmentInput<'_>, declared_levels: &[alloc::string::String]) -> core::result::Result<(antecedent_estimate::categorical_treatment_posterior::ContrastIntervals, antecedent_core::calibration_basis::CalibrationBasis), antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::check_membership_overlap(membership: &[f64], options: &antecedent_estimate::LearnedContinuousOptions) -> core::result::Result<(), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn antecedent_estimate::declare_fold_assignment(problem: &mut antecedent_estimate::PreparedPropensityProblem, declared: &[u32], folds: usize, source_rows: usize) -> core::result::Result<(), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn antecedent_estimate::declared_fold_count(ids: &[u32]) -> usize
 #[doc(hidden)] pub fn antecedent_estimate::estimate_smoothed_dose_with_factories(id: &antecedent_identify::transport::TransportIdentification, query: &antecedent_core::query::smoothed_dose::SmoothedDoseTransportQuery, input: &antecedent_estimate::SmoothedDoseInput, options: &antecedent_estimate::SmoothedDoseOptions, ctx: &antecedent_core::execution::context::ExecutionContext, outcome: &dyn antecedent_learn::learner::LearnerFactory, membership: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::SmoothedDoseEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::estimate_sustained_window_gaps_if_reusing(problem: &antecedent_estimate::SequentialProblem<'_>, query: &antecedent_core::query::temporal::TemporalEffectQuery, inference: antecedent_estimate::SequentialInference<'_>, ctx: &antecedent_core::execution::context::ExecutionContext, validation: core::option::Option<&mut alloc::vec::Vec<antecedent_estimate::temporal_sequential::SequentialBayesianMechanism>>, gaps: bool, reuse: &mut antecedent_estimate::SequentialFitReuse) -> core::result::Result<(antecedent_estimate::EffectEstimate, core::option::Option<antecedent_estimate::CausalPosterior>, core::option::Option<antecedent_estimate::GapSelection>), antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::exceedance_indicator(y: &[f64], threshold: f64) -> alloc::vec::Vec<f64>
@@ -18946,6 +18948,8 @@ pub fn <antecedent_estimate::CrossfitNuisanceCache>::fn scope<R>(self: &alloc::s
 pub fn <antecedent_estimate::CrossfitNuisanceCache>::fn shared_with_another_scope(&self, used: &antecedent_estimate::NuisanceScopeUse) -> (bool, bool)
 pub fn <antecedent_estimate::CrossfitNuisanceCache>::fn stats(&self) -> antecedent_estimate::CrossfitCacheStats
 pub fn <antecedent_estimate::CrossfitNuisanceCache>::fn within_scope<R>(work: impl core::ops::function::FnOnce() -> R) -> R
+pub fn <antecedent_estimate::CrossfitRecord>::fn outcome_arm_predictions(&self) -> core::option::Option<(&[f64], &[f64])>
+pub fn <antecedent_estimate::CrossfitRecord>::fn raw_propensity_predictions(&self) -> core::option::Option<&[f64]>
 pub fn <antecedent_estimate::DeclaredTreatmentLevels>::const fn restricted_population(&self) -> core::option::Option<&'static str>
 pub fn <antecedent_estimate::DeclaredTreatmentLevels>::const fn rows_used(&self) -> u64
 pub fn <antecedent_estimate::DeclaredUnits>::fn check_source_rows(&self, source_rows: usize) -> core::result::Result<(), antecedent_estimate::EstimationError>
@@ -21013,6 +21017,7 @@ pub struct antecedent_estimate::CounterfactualTransportPoint
 pub struct antecedent_estimate::CrossfitCacheStats
 pub struct antecedent_estimate::CrossfitNuisanceCache
 pub struct antecedent_estimate::CrossfitNuisanceCache has private fields
+pub struct antecedent_estimate::CrossfitRecord has private fields
 pub struct antecedent_estimate::DeclaredInterval
 pub struct antecedent_estimate::DeclaredTreatmentLevels
 pub struct antecedent_estimate::DeclaredUnits

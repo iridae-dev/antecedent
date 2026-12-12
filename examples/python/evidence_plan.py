@@ -288,7 +288,7 @@ assert ranking.verified == (1, 2) and ranking.unlock == ("z",)
 assert [u.label for u in ranking.unverified] == ["more registry rows"]
 # Unlocking z identifies the structure that was not: identified mass 1/2 -> 1, a gain of 1/2.
 assert all(abs(r.score - 0.5) < 1e-9 for r in ranking.ranked)
-print("ranking calibration:", ranking.calibration)
+print("ranking measurement:", ranking.measurement.unit)
 
 candidates = [
     design.StructuralCandidate(

@@ -708,7 +708,18 @@ impl Outcome {
         }
     }
 
-    fn summary(&self, feature: &str) -> PyResult<Json> {
+    fn measurement(&self) -> antecedent::Measurement {
+        match self {
+            Self::ActionWorld(result) => result.measurement(),
+            Self::Posterior(result) => result.measurement(),
+            Self::TargetFeedback(result) => result.measurement(),
+            Self::Component(result) => result.measurement(),
+            Self::Bounded(result) => result.measurement(),
+        }
+    }
+
+    /// The summary; a result consumed from an artifact was published by no unit and has none.
+    fn summary(&self, feature: &str, live: bool) -> PyResult<Json> {
         let real_valued = match self {
             Self::Bounded(result) => decision_value(&result.inner.child.decision),
             _ => Json::Null,
@@ -728,6 +739,11 @@ impl Outcome {
             "real_valued_decision": real_valued,
             "posterior": self.posterior()?,
             "calibration": self.calibration(),
+            "measurement": crate::measurement_api::measurement_value(&if live {
+                self.measurement()
+            } else {
+                antecedent::Measurement::without_unit()
+            }),
             "cyclic": cyclic,
         }))
     }
@@ -825,7 +841,7 @@ pub(crate) struct PyCyclicDecisionResult {
 impl PyCyclicDecisionResult {
     /// Kind, program identity, decision, posterior diagnostics and calibration status, as JSON.
     fn summary_json(&self) -> PyResult<String> {
-        Ok(self.outcome.summary(self.feature)?.to_string())
+        Ok(self.outcome.summary(self.feature, self.compiled.is_some())?.to_string())
     }
 
     /// The paired joint outcome columns the decision read, one column per action world.

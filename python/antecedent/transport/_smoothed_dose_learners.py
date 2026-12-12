@@ -17,9 +17,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import _native
+from .._deprecation import fields_deprecated
 from ..errors import CausalTypeError, CausalUnsupportedError
 from ..execution import Execution, native_controls
 from ..external_learners import ExternalLearner, Learners, _learner_identity, _snapshot_learner
+from ..measurement import Measurement
 from ._learned_continuous import _frozen
 from ._smoothed_dose import (
     SmoothedDoseData,
@@ -35,6 +37,7 @@ from ._smoothed_dose import (
 PORTABLE_PREDICTION_MAP = "portable_prediction_map_v1"
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class SmoothedDoseLearnersEstimate:
     """The smoothed dose grid fitted with the caller's learners, from its compiled program.
@@ -60,6 +63,11 @@ class SmoothedDoseLearnersEstimate:
     calibration: str
     variable_names: tuple[str, ...]
     receipts: tuple[tuple[int, Any], ...] = field(repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the learner smoothed-dose unit say about its products."""
+        return Measurement.of_unit("capability:design_based.smoothed_dose_learner_transport")
 
     @property
     def interval(self) -> None:

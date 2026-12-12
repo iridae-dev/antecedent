@@ -60,6 +60,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import choice, count, real, text
@@ -150,6 +151,7 @@ class ArmDiagnostic:
     mean_error_bound: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True)
 class DiscretizedContrast(ScientificResult):
     """A discretized contrast with its closed-form comparison and computed bound.
@@ -169,6 +171,7 @@ class DiscretizedContrast(ScientificResult):
     calibration: str
     error_scope: str
     parameter_uncertainty_not_propagated: bool
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,6 +191,7 @@ class DiscretizedVariable:
     mean_error: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True, eq=False)
 class PreparedDiscretizedComposition(ScientificResult):
     """A composition discretized into an executable finite model.
@@ -207,6 +211,7 @@ class PreparedDiscretizedComposition(ScientificResult):
     source_plan_identity: str | None
     source_plan_identity_version: int | None = None
     _handle: Any = field(repr=False, compare=False, default=None)
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @classmethod
     def _of(cls, handle: Any) -> PreparedDiscretizedComposition:
@@ -231,6 +236,7 @@ class PreparedDiscretizedComposition(ScientificResult):
             source_plan_identity=info["source_plan_identity"],
             source_plan_identity_version=info.get("source_plan_identity_version"),
             _handle=handle,
+            _measurement=info.get("measurement"),
         )
 
     def variable(self, name: str) -> DiscretizedVariable:
@@ -278,6 +284,7 @@ class PreparedDiscretizedComposition(ScientificResult):
             calibration=str(info["calibration"]),
             error_scope=str(info["error_scope"]),
             parameter_uncertainty_not_propagated=bool(info["parameter_uncertainty_not_propagated"]),
+            _measurement=info.get("measurement"),
         )
 
     def uncertainty(self, paradigm: Literal["frequentist", "bayesian"] = "frequentist") -> None:

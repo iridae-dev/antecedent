@@ -12801,6 +12801,140 @@ fixtures = [
 ]
 
 [[record]]
+id = "design_based.supplied_omitted_variable_bias"
+capability = "design_based.supplied_omitted_variable_bias"
+evidence_family = "A linear-adjustment coefficient with its standard error and residual degrees of freedom and optional benchmark covariates' partial R2 values, one summary per coordinate of a vector target (optionally read as mediation components or marginal structural model parameters), or aligned coefficient draws with the scale of their bias per coordinate."
+provider = "antecedent::analysis::supplied_sensitivity_programs (route SuppliedOmittedVariableBias) over antecedent_validate::ovb_range, benchmark_bound, ovb_vector_range, component_ovb_range, ovb_posterior_range and component_ovb_posterior_range"
+inference_claim = "assumption_range"
+owners = ["antecedent-validate", "antecedent", "antecedent-py", "python/antecedent"]
+identity_inputs = ["the summary form (scalar, vector or posterior) and component model", "every estimate, standard error, degrees of freedom, draw and bias scale in order", "q, alpha, the extreme outcome partial R2, the credible level", "the benchmarks in order with the multipliers", "the caller's refutation target identity"]
+wire_changes = ["None: the compiled program returns the kernel results unchanged; Python answers in the keys of the direct functions with the program identity added."]
+compatibility = "Registers the compiled route of the existing omitted-variable-bias kernels for summaries computed outside the library; supplied_omitted_variable_bias, supplied_omitted_variable_bias_vector and supplied_omitted_variable_bias_posterior run it, and omitted_variable_bias, omitted_variable_bias_vector and omitted_variable_bias_posterior are deprecated toward it (or toward sensitivity_range for a study the library estimated) with the same numbers and refusals."
+search = false
+bounds = { cancellation = true, work = "closed-form arithmetic per coordinate, benchmark and probed strength; one sort per posterior coordinate" }
+refusals = [{ detail = "supplied_omitted_variable_bias.reentry" }]
+routes = [
+ { name = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_omitted_variable_bias", stage = "prepare", claim = "none" },
+ { name = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedOmittedVariableBias.execute", stage = "evaluate", claim = "assumption_range" },
+ { name = "antecedent.validation.supplied_omitted_variable_bias", stage = "evaluate", claim = "assumption_range" },
+ { name = "antecedent.validation.supplied_omitted_variable_bias_vector", stage = "evaluate", claim = "assumption_range" },
+ { name = "antecedent.validation.supplied_omitted_variable_bias_posterior", stage = "evaluate", claim = "assumption_range" },
+]
+fixtures = [
+ { id = "sensitivity.supplied_omitted_variable_bias.compiled_twin.positive", role = "positive", intent = "The compiled program returns the direct ovb_range with benchmark_bound adjustments, ovb_vector_range, component_ovb_range, ovb_posterior_range and component_ovb_posterior_range results bit for bit, ranges included, for a scalar summary with benchmarks, a two-coordinate vector under three component settings and a posterior under two." },
+ { id = "sensitivity.supplied_omitted_variable_bias.python_entries.positive", role = "positive", intent = "Python surface: supplied_omitted_variable_bias, supplied_omitted_variable_bias_vector and supplied_omitted_variable_bias_posterior return the summaries and ranges of the deprecated direct functions exactly, with the program identity; each direct function warns." },
+ { id = "sensitivity.supplied_omitted_variable_bias.kernel_refusal.negative", role = "negative", intent = "A non-positive standard error, fewer than two degrees of freedom, a benchmark partial R2 outside [0, 1) and a coordinate count other than the target's are the kernel's own refusals, with the direct message, and a compile inside another program's lowered dispatch is refused public_builder_reentry." },
+ { id = "sensitivity.supplied_omitted_variable_bias.python_refusal.negative", role = "negative", intent = "Python surface: a non-positive standard error raises the same exception with the same message on the compiled and the deprecated path." },
+ { id = "sensitivity.supplied_omitted_variable_bias.program_identity.artifact", role = "artifact", intent = "The program names its route and its identity is the declared summary: recompiling gives the same identity; another estimate, standard error, degrees of freedom, benchmark, level or component model gives another." },
+]
+
+[[record]]
+id = "design_based.supplied_mediation_sensitivity"
+capability = "design_based.supplied_mediation_sensitivity"
+evidence_family = "Posterior draws of the mediator-regression coefficient, the two residual standard deviations, their residual correlation and the total-effect coefficient per coordinate of a vector target; the same summaries of each coordinate; or the three path coefficients with their standard errors and degrees of freedom of each coordinate."
+provider = "antecedent::analysis::supplied_sensitivity_programs (route SuppliedMediationSensitivity) over antecedent_validate::mediation_posterior_range, mediation_vector_range and mediation_path_ovb_range"
+inference_claim = "assumption_range"
+owners = ["antecedent-validate", "antecedent", "antecedent-py", "python/antecedent"]
+identity_inputs = ["the summary form (posterior, components or paths), the component and the path", "every draw, coefficient, standard deviation, correlation, total effect, standard error and degrees of freedom in order", "q, alpha, the extreme outcome partial R2, the credible level", "the caller's refutation target identity"]
+wire_changes = ["None: the compiled program returns the kernel results unchanged; Python answers in the keys of the deprecated direct function with the program identity added."]
+compatibility = "Registers the compiled route of the existing mediation sensitivity kernels for summaries computed outside the library; supplied_mediation_sensitivity_posterior, supplied_mediation_sensitivity_vector and supplied_mediation_sensitivity_paths run it, and mediation_sensitivity_posterior is deprecated toward it (mediation_sensitivity_vector and mediation_path_sensitivity, which fit raw columns, toward the study routes) with the same numbers and refusals."
+search = false
+bounds = { cancellation = true, work = "closed-form arithmetic per coordinate, draw and probed correlation or strength; a bounded bisection per posterior break-even" }
+refusals = [{ detail = "supplied_mediation_sensitivity.reentry" }]
+routes = [
+ { name = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_mediation_sensitivity", stage = "prepare", claim = "none" },
+ { name = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedMediationSensitivity.execute", stage = "evaluate", claim = "assumption_range" },
+ { name = "antecedent.validation.supplied_mediation_sensitivity_posterior", stage = "evaluate", claim = "assumption_range" },
+ { name = "antecedent.validation.supplied_mediation_sensitivity_vector", stage = "evaluate", claim = "assumption_range" },
+ { name = "antecedent.validation.supplied_mediation_sensitivity_paths", stage = "evaluate", claim = "assumption_range" },
+]
+fixtures = [
+ { id = "sensitivity.supplied_mediation_sensitivity.compiled_twin.positive", role = "positive", intent = "The compiled program returns the direct mediation_posterior_range, mediation_vector_range and mediation_path_ovb_range results bit for bit, ranges included, for a two-coordinate posterior and vector under both components and for two coordinates of path summaries under every path." },
+ { id = "sensitivity.supplied_mediation_sensitivity.python_entries.positive", role = "positive", intent = "Python surface: supplied_mediation_sensitivity_posterior returns the range of the deprecated mediation_sensitivity_posterior exactly, with the program identity; supplied_mediation_sensitivity_vector and supplied_mediation_sensitivity_paths return the ranges of the study routes' kernels on the same summaries." },
+ { id = "sensitivity.supplied_mediation_sensitivity.kernel_refusal.negative", role = "negative", intent = "A non-positive residual standard deviation, a residual correlation outside (-1, 1), a coordinate count other than the target's, misaligned draws and a non-positive standard error are the kernel's own refusals, with the direct message, and a compile inside another program's lowered dispatch is refused public_builder_reentry." },
+ { id = "sensitivity.supplied_mediation_sensitivity.python_refusal.negative", role = "negative", intent = "Python surface: a residual correlation outside (-1, 1) raises the same exception with the same message on the compiled and the deprecated path." },
+ { id = "sensitivity.supplied_mediation_sensitivity.program_identity.artifact", role = "artifact", intent = "The program names its route and its identity is the declared summaries: recompiling gives the same identity; another draw, coordinate order, component, path, level or strength gives another." },
+]
+
+[[record]]
+id = "design_based.supplied_msm_parameter_sensitivity"
+capability = "design_based.supplied_msm_parameter_sensitivity"
+evidence_family = "The outcome, the exposure columns of the marginal structural model and one non-negative subject weight per row, computed outside the library from any weighting scheme."
+provider = "antecedent::analysis::supplied_sensitivity_programs (route SuppliedMsmParameterSensitivity) over antecedent_validate::msm_parameter_fit and component_ovb_range"
+inference_claim = "assumption_range"
+owners = ["antecedent-validate", "antecedent", "antecedent-py", "python/antecedent"]
+identity_inputs = ["the outcome, every exposure column and the weights, in row order", "q, alpha, the extreme outcome partial R2", "the caller's refutation target identity"]
+wire_changes = ["None: the compiled program returns the kernel results unchanged; Python answers in the keys of the deprecated direct function with the program identity added."]
+compatibility = "Registers the compiled route of the existing marginal structural model parameter kernels for outcomes, exposure columns and subject weights computed outside the library; supplied_msm_parameter_sensitivity runs it and msm_parameter_sensitivity is deprecated toward it (or toward sensitivity_range for a longitudinal regime study the library fitted) with the same numbers and refusals."
+search = false
+bounds = { cancellation = true, work = "one weighted least-squares fit over the supplied rows, then closed-form arithmetic per parameter and probed strength" }
+refusals = [{ detail = "supplied_msm_parameter_sensitivity.reentry" }]
+routes = [
+ { name = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_msm_parameter_sensitivity", stage = "prepare", claim = "none" },
+ { name = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedMsmParameterSensitivity.execute", stage = "evaluate", claim = "assumption_range" },
+ { name = "antecedent.validation.supplied_msm_parameter_sensitivity", stage = "evaluate", claim = "assumption_range" },
+]
+fixtures = [
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.compiled_twin.positive", role = "positive", intent = "The compiled program returns the direct msm_parameter_fit summaries and component_ovb_range result bit for bit, range included, for a two-column exposure design under non-uniform weights." },
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.python_entries.positive", role = "positive", intent = "Python surface: supplied_msm_parameter_sensitivity returns the summary and range of the deprecated msm_parameter_sensitivity exactly, with the program identity; the direct function warns." },
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.kernel_refusal.negative", role = "negative", intent = "A negative weight, a misaligned exposure column, a rank-deficient design, fewer than two effective degrees of freedom and a parameter count other than the target's are the kernels' own refusals, with the direct message, and a compile inside another program's lowered dispatch is refused public_builder_reentry." },
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.python_refusal.negative", role = "negative", intent = "Python surface: a negative weight raises the same exception with the same message on the compiled and the deprecated path." },
+ { id = "sensitivity.supplied_msm_parameter_sensitivity.program_identity.artifact", role = "artifact", intent = "The program names its route and its identity is the declared rows: recompiling gives the same identity; another outcome, exposure column order, weight, strength or target gives another." },
+]
+
+[[record]]
+id = "design_based.supplied_prior_sensitivity_target"
+capability = "design_based.supplied_prior_sensitivity_target"
+evidence_family = "Baseline posterior draws of a target vector and posterior draws of the same target under each alternative prior, with the tolerance in baseline posterior standard deviations the caller accepts."
+provider = "antecedent::analysis::supplied_sensitivity_programs (route SuppliedPriorSensitivityTarget) over antecedent_validate::target_native::prior_sensitivity_target_check"
+inference_claim = "none"
+owners = ["antecedent-validate", "antecedent", "antecedent-py", "python/antecedent"]
+identity_inputs = ["the baseline draws in order", "each alternative's label and draws in order", "the tolerance", "the caller's refutation target identity"]
+wire_changes = ["None: the compiled program returns the kernel report unchanged; Python answers with the report of the deprecated direct function."]
+compatibility = "Registers the compiled route of the existing prior-sensitivity target check for posterior draws a caller supplies; supplied_prior_sensitivity_target runs it and prior_sensitivity_target is deprecated toward it (or toward refute_target for a Bayesian study the library fits) with the same numbers and refusals."
+search = false
+bounds = { cancellation = true, work = "one mean and covariance of the draws per prior and one Cholesky solve of the target dimension" }
+refusals = [{ detail = "supplied_prior_sensitivity_target.reentry" }]
+routes = [
+ { name = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_prior_sensitivity_target", stage = "prepare", claim = "none" },
+ { name = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedPriorSensitivityTarget.execute", stage = "evaluate", claim = "none" },
+ { name = "antecedent.validation.supplied_prior_sensitivity_target", stage = "evaluate", claim = "none" },
+]
+fixtures = [
+ { id = "sensitivity.supplied_prior_sensitivity_target.compiled_twin.positive", role = "positive", intent = "The compiled program returns the direct prior_sensitivity_target_check report bit for bit for a two-coordinate target under two alternative priors." },
+ { id = "sensitivity.supplied_prior_sensitivity_target.python_entries.positive", role = "positive", intent = "Python surface: supplied_prior_sensitivity_target returns the check of the deprecated prior_sensitivity_target exactly, with the program identity." },
+ { id = "sensitivity.supplied_prior_sensitivity_target.kernel_refusal.negative", role = "negative", intent = "No alternative, too few baseline draws, a non-positive tolerance and mismatched dimensions are the kernel's own refusals, with the direct message, and a compile inside another program's lowered dispatch is refused public_builder_reentry." },
+ { id = "sensitivity.supplied_prior_sensitivity_target.python_refusal.negative", role = "negative", intent = "Python surface: an empty alternatives mapping raises the same exception with the same message on the compiled and the deprecated path." },
+ { id = "sensitivity.supplied_prior_sensitivity_target.program_identity.artifact", role = "artifact", intent = "The program names its route and its identity is the declared draws: recompiling gives the same identity; another draw, alternative label or order, or tolerance gives another." },
+]
+
+[[record]]
+id = "design_based.supplied_posterior_predictive_target"
+capability = "design_based.supplied_posterior_predictive_target"
+evidence_family = "The target recomputed on the observed data, posterior draws of the target and the target recomputed on data replicated from each draw, with the diagnostic threshold of the sampled tail fraction."
+provider = "antecedent::analysis::supplied_sensitivity_programs (route SuppliedPosteriorPredictiveTarget) over antecedent_validate::target_native::posterior_predictive_target_check"
+inference_claim = "none"
+owners = ["antecedent-validate", "antecedent", "antecedent-py", "python/antecedent"]
+identity_inputs = ["the observed target", "the draws and the replicated targets in order", "the diagnostic threshold", "the caller's refutation target identity"]
+wire_changes = ["None: the compiled program returns the kernel report unchanged; Python answers with the report of the deprecated direct function."]
+compatibility = "Registers the compiled route of the existing posterior-predictive target check for draws and replicates a caller supplies; supplied_posterior_predictive_target runs it and posterior_predictive_target is deprecated toward it (or toward refute_target for a Bayesian study the library fits) with the same numbers and refusals."
+search = false
+bounds = { cancellation = true, work = "one covariance of the replicated-minus-draw targets and one Cholesky solve per draw of the target dimension" }
+refusals = [{ detail = "supplied_posterior_predictive_target.reentry" }]
+routes = [
+ { name = "antecedent.analysis.supplied_sensitivity_programs.compile_supplied_posterior_predictive_target", stage = "prepare", claim = "none" },
+ { name = "antecedent.analysis.supplied_sensitivity_programs.CompiledSuppliedPosteriorPredictiveTarget.execute", stage = "evaluate", claim = "none" },
+ { name = "antecedent.validation.supplied_posterior_predictive_target", stage = "evaluate", claim = "none" },
+]
+fixtures = [
+ { id = "sensitivity.supplied_posterior_predictive_target.compiled_twin.positive", role = "positive", intent = "The compiled program returns the direct posterior_predictive_target_check report bit for bit for a two-coordinate target." },
+ { id = "sensitivity.supplied_posterior_predictive_target.python_entries.positive", role = "positive", intent = "Python surface: supplied_posterior_predictive_target returns the check of the deprecated posterior_predictive_target exactly, with the program identity." },
+ { id = "sensitivity.supplied_posterior_predictive_target.kernel_refusal.negative", role = "negative", intent = "Mismatched dimensions, too few draws and alpha outside (0, 1) are the kernel's own refusals, with the direct message, and a compile inside another program's lowered dispatch is refused public_builder_reentry." },
+ { id = "sensitivity.supplied_posterior_predictive_target.python_refusal.negative", role = "negative", intent = "Python surface: alpha outside (0, 1) raises the same exception with the same message on the compiled and the deprecated path." },
+ { id = "sensitivity.supplied_posterior_predictive_target.program_identity.artifact", role = "artifact", intent = "The program names its route and its identity is the declared draws: recompiling gives the same identity; another observed target, draw, replicate or threshold gives another." },
+]
+
+[[record]]
 id = "structural.pooled_differential_transport"
 capability = "structural.pooled_differential_transport"
 evidence_family = "A declared or validation-sample-estimated measurement model, with parameter provenance recorded as declared, validation, replicate or external provider evidence."

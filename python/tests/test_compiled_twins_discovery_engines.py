@@ -20,6 +20,7 @@ import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import selective_discovery as sd
 from antecedent._deprecation import AntecedentDeprecationWarning
+from antecedent.artifacts import artifact_identity
 from antecedent.transport import discovered
 from antecedent.transport import trial_compatible as tc
 
@@ -163,16 +164,27 @@ def test_the_confidence_set_and_its_replay_warn_and_equal_the_compiled_set(disco
     )
     assert compiled == direct
     assert (compiled.lower, compiled.upper) == (direct.lower, direct.upper)
-    assert compiled.calibration == direct.calibration == "not_bound_to_this_execution"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert compiled.calibration == direct.calibration == "not_bound_to_this_execution"
     receipt = bytes(direct.export())
     with pytest.warns(AntecedentDeprecationWarning, match="confidence_set_against"):
         direct_replay = tc.verify_trial_compatible_transport_confidence_set_against(
             receipt, TRIAL_CONTRACT, SOURCE, SOURCE, **SET, discovery=discovery
         )
+    with pytest.warns(AntecedentDeprecationWarning, match="without a retained identity"):
+        unbound_replay = tc.replay_trial_compatible_transport_confidence_set(
+            receipt, TRIAL_CONTRACT, SOURCE, SOURCE, **SET, discovery=discovery
+        )
     compiled_replay = tc.replay_trial_compatible_transport_confidence_set(
-        receipt, TRIAL_CONTRACT, SOURCE, SOURCE, **SET, discovery=discovery
+        receipt,
+        TRIAL_CONTRACT,
+        SOURCE,
+        SOURCE,
+        **SET,
+        discovery=discovery,
+        retained_identity=artifact_identity(receipt),
     )
-    assert compiled_replay == direct_replay
+    assert compiled_replay == unbound_replay == direct_replay
     if discovery is not None:
         # The trial rejects the class discovered on independent columns: the logical set.
         assert compiled.kind == "logical_support_bound"

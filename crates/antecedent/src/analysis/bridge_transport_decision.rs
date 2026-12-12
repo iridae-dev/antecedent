@@ -121,6 +121,17 @@ pub struct BridgeTransportDecisionResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+impl BridgeTransportDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `structural.bridge_transport_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_BRIDGE_TRANSPORT_DECISION,
+        )
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct BridgeTransportDecisionWire {
@@ -517,6 +528,17 @@ pub struct AssessedBridgeTransportDecisionResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+impl AssessedBridgeTransportDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `structural.assessed_bridge_transport_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_ASSESSED_BRIDGE_TRANSPORT_DECISION,
+        )
+    }
+}
+
 /// Refusal of the combined assessment, bridge, lowering or portable replay.
 #[derive(Debug, thiserror::Error)]
 pub enum AssessedBridgeTransportDecisionError {
@@ -885,6 +907,17 @@ pub struct AssessedBridgeRobustDecisionResult {
     pub lowered_program_identity: SemanticDigest,
     /// No complete-route reliability or coverage record has been earned.
     pub calibration: &'static str,
+}
+
+impl AssessedBridgeRobustDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `structural.assessed_bridge_robust_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_ASSESSED_BRIDGE_ROBUST_DECISION,
+        )
+    }
 }
 
 /// Refusal of the discrepancy envelope, robust utility or portable replay.
@@ -1351,6 +1384,17 @@ pub struct AssessedBridgePosteriorDecisionResult {
     pub lowered_program_identity: SemanticDigest,
     /// Calibration state of the route's evidence unit.
     pub calibration: &'static str,
+}
+
+impl AssessedBridgePosteriorDecisionResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `structural.assessed_bridge_posterior_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_ASSESSED_BRIDGE_POSTERIOR_DECISION,
+        )
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -2262,6 +2306,34 @@ mod reference_tests {
             // The 0.2 equivalence screen passes the 0.05 shift and fails the 0.5 shift.
             assert_eq!(result.equivalence_screen_passed, shift < 0.2);
             assert_eq!(result.calibration, "not_measured");
+        }
+    }
+
+    /// Each result names the unit of the program cell that produced it.
+    #[test]
+    fn each_result_names_the_unit_of_its_program_cell() {
+        use crate::analysis::supplied_terminal::family_unit;
+        use crate::support::units_generated as units;
+        for (cell, unit) in [
+            (ProgramCell::BridgeTransportDecision, units::STRUCTURAL_BRIDGE_TRANSPORT_DECISION),
+            (
+                ProgramCell::AssessedBridgeTransportDecision,
+                units::STRUCTURAL_ASSESSED_BRIDGE_TRANSPORT_DECISION,
+            ),
+            (
+                ProgramCell::AssessedBridgeRobustDecision,
+                units::STRUCTURAL_ASSESSED_BRIDGE_ROBUST_DECISION,
+            ),
+            (
+                ProgramCell::AssessedBridgePosteriorDecision,
+                units::STRUCTURAL_ASSESSED_BRIDGE_POSTERIOR_DECISION,
+            ),
+            (
+                ProgramCell::BridgeTransportPremiseAssessment,
+                units::STRUCTURAL_BRIDGE_TRANSPORT_PREMISE_ASSESSMENT,
+            ),
+        ] {
+            assert_eq!(family_unit(cell).as_str(), unit.as_str());
         }
     }
 

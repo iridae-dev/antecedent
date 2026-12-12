@@ -728,12 +728,10 @@ def estimate_trial_effect(
 ) -> TrialTransportEstimate:
     """Estimate a trial-to-target binary-treatment contrast by IPW and optional AIPW.
 
-    Specialized transport operation outside the central compiler, kept as a documented
-    low-level exception: it computes IPW and, from the caller's own outcome regressions
-    ``mu0`` and ``mu1``, AIPW, which the compiled path does not accept. It returns bare
-    numbers with their overlap diagnostics and carries no study, contract, export,
-    interval, calibration slot or support claim; the only thing it checks is the
-    identification certificate and the input shapes and ranges. ``execution`` supplies the
+    This computes IPW and, from the caller's own outcome regressions ``mu0`` and ``mu1``,
+    AIPW. It returns bare numbers with their overlap diagnostics and carries no study,
+    contract, export, interval, calibration slot or support claim; the only thing it checks is
+    the identification certificate and the input shapes and ranges. ``execution`` supplies the
     memory, work and cancellation policy the numerical kernels obey.
     ``antecedent.analyze(data, graph=Admg, query=TransportQuery(..., trial=,
     selection_probability=, treatment_probability=))`` is the compiled, study-retaining

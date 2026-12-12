@@ -5220,6 +5220,36 @@ status = "bound"
 python = "native:python/src/supplied_sensitivity_api.rs"
 
 [[entry]]
+rust = "antecedent::analysis::supplied_sensitivity_programs::compile_supplied_mediation_sensitivity"
+kind = "fn"
+status = "bound"
+python = "native:python/src/supplied_sensitivity_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::supplied_sensitivity_programs::compile_supplied_msm_parameter_sensitivity"
+kind = "fn"
+status = "bound"
+python = "native:python/src/supplied_sensitivity_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::supplied_sensitivity_programs::compile_supplied_omitted_variable_bias"
+kind = "fn"
+status = "bound"
+python = "native:python/src/supplied_sensitivity_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::supplied_sensitivity_programs::compile_supplied_posterior_predictive_target"
+kind = "fn"
+status = "bound"
+python = "native:python/src/supplied_sensitivity_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::supplied_sensitivity_programs::compile_supplied_prior_sensitivity_target"
+kind = "fn"
+status = "bound"
+python = "native:python/src/supplied_sensitivity_api.rs"
+
+[[entry]]
 rust = "antecedent::analysis::temporal_linear_prediction::compile_temporal_prediction"
 kind = "fn"
 status = "bound"

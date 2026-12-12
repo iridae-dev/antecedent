@@ -183,6 +183,10 @@ fn the_closed_forms_are_the_design_effect_and_the_enumerated_mixture() {
     assert_eq!(report.calibration, DERIVED_NOT_MEASURED);
     assert_eq!(report.route, "cluster_robust_unit_summaries");
     assert_eq!(
+        report.measurement().unit(),
+        Some("capability:propagation_chain.adaptive_repeated_measures")
+    );
+    assert_eq!(
         report.cell.id(),
         "fixed_randomization/repeated_measures/final_analysis_only/no_stopping"
     );

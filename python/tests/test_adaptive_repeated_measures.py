@@ -142,6 +142,7 @@ def test_the_closed_forms_are_the_design_effect_and_the_enumerated_mixture():
     assert procedure.cell["id"] == FIXED_CELL
     report = procedure.closed_form((0.0, 0.5))
     assert report.claim == ai.DERIVED_NOT_MEASURED
+    assert report.measurement.unit == "capability:propagation_chain.adaptive_repeated_measures"
     assert report.procedure_identity == procedure.identity
     assert report.route == "cluster_robust_unit_summaries"
     body = report.body
@@ -390,6 +391,7 @@ def test_the_posterior_matches_the_hand_calculation_and_is_unsupported():
     assert posterior.supported is False
     with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
         assert posterior.calibration == "not_measured"
+    assert posterior.measurement.unit == "capability:propagation_chain.adaptive_repeated_measures"
 
 
 def test_the_posterior_is_independent_of_the_assignment_probabilities_and_keeps_them():
@@ -525,7 +527,8 @@ def test_self_contained_posterior_exports_replay_in_fresh_process_and_bind_exact
     assert restored.acceptance.status == "replayed"
     assert restored.acceptance.replayable
     assert not restored.supported
-    assert restored.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert restored.calibration == "not_measured"
     assert bytes(restored.export()) == bytes(artifact)
     generic = load_scientific(artifact, expected=artifact.expectation)
     assert generic.contrast == posterior.contrast

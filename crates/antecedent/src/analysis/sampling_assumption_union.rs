@@ -3293,6 +3293,32 @@ pub fn consume_panel_block_sampling_assumption_union(
     Ok(live)
 }
 
+/// The measurement every compiled union of a resampling scheme reports.
+macro_rules! union_measurement {
+    ($($plan:ident),+ $(,)?) => {
+        $(
+            impl $plan {
+                /// What the measurement records say about the products of the unit the
+                /// compiled route runs under.
+                #[must_use = "the measurement is assembled on each call"]
+                pub fn measurement(&self) -> crate::support::Measurement {
+                    crate::support::route_measurement(self.lowered().route())
+                }
+            }
+        )+
+    };
+}
+
+union_measurement!(
+    CompiledSamplingAssumptionUnion,
+    CompiledIidSamplingAssumptionUnion,
+    CompiledClusterSamplingAssumptionUnion,
+    CompiledStratifiedClusterSamplingAssumptionUnion,
+    CompiledMovingBlockSamplingAssumptionUnion,
+    CompiledStratifiedMovingBlockSamplingAssumptionUnion,
+    CompiledPanelBlockSamplingAssumptionUnion,
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;

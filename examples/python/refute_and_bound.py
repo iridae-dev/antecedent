@@ -92,7 +92,8 @@ study = ant.prepare(
     execution=ant.Execution(seed=3),
 )
 original = ant.estimate(study)
-adjusted = require_success(original).answer.value
+result = require_success(original)
+adjusted = result.answer.value
 print(f"Adjusted estimate: {adjusted:.3f}")
 assert abs(adjusted - restricted) < 0.02  # the same OLS slope as the numpy reference
 
@@ -129,7 +130,7 @@ assert passed["target.random_common_cause"]
 r2dz = partial_r2(u, t, [x])
 r2yz = partial_r2(u, y, [t, x])
 print(f"True strength of u: R2 with treatment {r2dz:.3f}, with outcome {r2yz:.3f}")
-sens = v.sensitivity_range(study, "omitted_variable_bias", r2yz_extreme=r2yz)
+sens = v.sensitivity_range(result, "omitted_variable_bias", r2yz_extreme=r2yz)
 assert abs(sens.summary["estimate"] - restricted) < 1e-6
 assert sens.range is not None
 grid = [(p.parameter, p.target) for p in sens.range.tested]
@@ -189,13 +190,17 @@ assert null.range.break_even_significance < real.range.break_even_significance
 # %% [markdown]
 # ## A typed refusal
 #
-# A sensitivity analysis needs a significance level strictly between 0 and 1; the API refuses
-# anything else rather than returning a number.
+# A sensitivity analysis needs a positive standard error; the API refuses anything else rather
+# than returning a number. A caller who has only summary numbers (an estimate, its standard
+# error and its residual degrees of freedom) runs the same analysis with
+# ``supplied_omitted_variable_bias``.
 
 # %%
+supplied = v.supplied_omitted_variable_bias(0.5, 0.1, 100.0)
+assert supplied.range is not None and supplied.range.break_even > 0.0
 try:
-    v.sensitivity_range(study, "omitted_variable_bias", alpha=-0.5)
+    v.supplied_omitted_variable_bias(0.5, -1.0, 100.0)
 except CausalError as refusal:
     print(f"Refused ({type(refusal).__name__}): {refusal}")
 else:
-    raise AssertionError("a negative significance level must be refused")
+    raise AssertionError("a negative standard error must be refused")

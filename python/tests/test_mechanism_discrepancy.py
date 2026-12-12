@@ -22,6 +22,7 @@ import re
 
 import pytest
 from antecedent import mechanism_discrepancy as md
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
 
@@ -37,14 +38,14 @@ Y6 = [3.0, 2.0, 5.0, 1.0, 0.0, 4.0]
 Y6_TARGET = [4.5, 2.5, 6.5, 1.0, 0.0, 5.0]  # Y6 + 1 a + 0.5 b
 
 
-def _measurement(
+def _protocol(
     parents: tuple[tuple[str, str], ...] = (("x", "cm"),),
     *,
     node: str = "V",
     node_unit: str = "mg",
     protocol_id: str = "protocol-1",
-) -> md.Measurement:
-    return md.Measurement(node, node_unit, parents=parents, protocol_id=protocol_id)
+) -> md.MeasurementProtocol:
+    return md.MeasurementProtocol(node, node_unit, parents=parents, protocol_id=protocol_id)
 
 
 def _one_parent(label: str, y: list[float], **kwargs: object) -> md.Sample:
@@ -61,7 +62,7 @@ def _run(
     return md.diagnose_mechanism_discrepancy(
         source=_one_parent("source", source_y),
         target=_one_parent("target", target_y),
-        measurement=_measurement(),
+        protocol=_protocol(),
         compare_intercept=compare_intercept,
         **kwargs,  # type: ignore[arg-type]
     )
@@ -69,10 +70,10 @@ def _run(
 
 def _two_parents(
     label: str, y: list[float], order: tuple[str, ...] = ("a", "b")
-) -> tuple[md.Sample, md.Measurement]:
+) -> tuple[md.Sample, md.MeasurementProtocol]:
     columns = {"a": A, "b": B}
     sample = md.Sample(label, outcome=y, parents={name: columns[name] for name in order})
-    return sample, _measurement(tuple((name, "u") for name in order))
+    return sample, _protocol(tuple((name, "u") for name in order))
 
 
 def _refusal(call, code: str, detail: str) -> md.MechanismDiscrepancyRefusal:
@@ -103,8 +104,8 @@ def test_discrepancy_ols_fits_and_standard_errors_match_hand_algebra():
     )
     assert result.source.label == "source"
     assert result.target.label == "target"
-    assert result.measurement.node == "V"
-    assert result.measurement.parents == (("x", "cm"),)
+    assert result.protocol.node == "V"
+    assert result.protocol.parents == (("x", "cm"),)
 
 
 def test_discrepancy_identical_fits_give_statistic_zero_exactly():
@@ -117,7 +118,7 @@ def test_discrepancy_identical_fits_give_statistic_zero_exactly():
     # The same OLS fit from the rows in reverse order has identical sufficient statistics.
     reversed_rows = md.Sample("target", outcome=list(reversed(YS)), parents={"x": X[::-1]})
     result = md.diagnose_mechanism_discrepancy(
-        source=_one_parent("source", YS), target=reversed_rows, measurement=_measurement()
+        source=_one_parent("source", YS), target=reversed_rows, protocol=_protocol()
     )
     assert result.statistic == 0.0
     assert result.p_value == 1.0
@@ -163,10 +164,10 @@ def test_discrepancy_intercept_and_slope_shift_matches_df2_closed_form():
 
 
 def test_discrepancy_two_parent_statistic_matches_slope_block_algebra():
-    source, measurement = _two_parents("source", Y6)
+    source, protocol = _two_parents("source", Y6)
     target, _ = _two_parents("target", Y6_TARGET)
     result = md.diagnose_mechanism_discrepancy(
-        source=source, target=target, measurement=measurement, compare_intercept=False
+        source=source, target=target, protocol=protocol, compare_intercept=False
     )
     assert result.source.coefficients == pytest.approx((0.75, 2.75, 0.75), abs=1e-9)
     # d = (1, 0.5); summed block s [[9, -3], [-3, 9]], s = 3.25 / 18; inverse = [[9, 3], [3, 9]] / (72 s).
@@ -181,33 +182,33 @@ def test_discrepancy_two_parent_statistic_matches_slope_block_algebra():
 
 
 def test_discrepancy_parent_order_is_irrelevant():
-    source, measurement = _two_parents("source", Y6)
+    source, protocol = _two_parents("source", Y6)
     target, _ = _two_parents("target", Y6_TARGET)
-    base = md.diagnose_mechanism_discrepancy(source=source, target=target, measurement=measurement)
-    permuted_source, permuted_measurement = _two_parents("source", Y6, ("b", "a"))
+    base = md.diagnose_mechanism_discrepancy(source=source, target=target, protocol=protocol)
+    permuted_source, permuted_protocol = _two_parents("source", Y6, ("b", "a"))
     permuted_target, _ = _two_parents("target", Y6_TARGET, ("b", "a"))
     # Each population may declare its own parent order; the test puts them in name order.
     mixed = md.diagnose_mechanism_discrepancy(
-        source=md.Sample("source", outcome=Y6, parents={"a": A, "b": B}, measurement=measurement),
+        source=md.Sample("source", outcome=Y6, parents={"a": A, "b": B}, protocol=protocol),
         target=md.Sample(
             "target",
             outcome=Y6_TARGET,
             parents={"b": B, "a": A},
-            measurement=permuted_measurement,
+            protocol=permuted_protocol,
         ),
     )
     assert mixed.coefficient_names == ("(intercept)", "a", "b")
     assert mixed.statistic == base.statistic
     assert mixed.coefficients == base.coefficients
     both = md.diagnose_mechanism_discrepancy(
-        source=permuted_source, target=permuted_target, measurement=permuted_measurement
+        source=permuted_source, target=permuted_target, protocol=permuted_protocol
     )
     assert both.coefficient_names == ("(intercept)", "a", "b")
     assert both.statistic == base.statistic
     assert both.p_value == base.p_value
     assert both.coefficients == base.coefficients
     assert both.source.coefficients == base.source.coefficients
-    assert both.measurement.parents == (("a", "u"), ("b", "u"))
+    assert both.protocol.parents == (("a", "u"), ("b", "u"))
 
 
 # ----------------------------------------------------------------- power limit
@@ -242,7 +243,8 @@ def test_discrepancy_non_rejection_never_certifies_invariance():
     assert result.non_rejection_certifies_invariance is False
     assert any("does not certify" in caveat for caveat in result.caveats)
     assert any("not_measured" in caveat for caveat in result.caveats)
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
     assert result.inference_claim == "asymptotic_wald_calibration_not_measured"
     assert result.informs_selection_on == ("V",)
     assert "non-rejection leaves a selection node" in result.alignment
@@ -278,7 +280,7 @@ def test_discrepancy_summary_statistics_replay_the_raw_data_result():
     source = md.Sample.from_summary("source", n=4, xtx=[[4, 6], [6, 14]], xty=[10, 19], yty=30.0)
     target = md.Sample.from_summary("target", n=4, xtx=[4, 6, 6, 14], xty=[15, 29], yty=66.5)
     replay = md.diagnose_mechanism_discrepancy(
-        source=source, target=target, measurement=_measurement()
+        source=source, target=target, protocol=_protocol()
     )
     assert replay.statistic == pytest.approx(raw.statistic, abs=1e-12)
     assert replay.p_value == pytest.approx(raw.p_value, abs=1e-12)
@@ -289,7 +291,7 @@ def test_discrepancy_summary_statistics_replay_the_raw_data_result():
     broken = md.Sample.from_summary("target", n=4, xtx=[5, 6, 6, 14], xty=[15, 29], yty=66.5)
     _refusal(
         lambda: md.diagnose_mechanism_discrepancy(
-            source=source, target=broken, measurement=_measurement()
+            source=source, target=broken, protocol=_protocol()
         ),
         "invalid_argument",
         "inconsistent_summary",
@@ -301,7 +303,7 @@ def test_discrepancy_accepts_numpy_arrays():
     result = md.diagnose_mechanism_discrepancy(
         source=md.Sample("source", outcome=np.array(YS), parents={"x": np.array(X)}),
         target=md.Sample("target", outcome=np.array(YT_BOTH), parents={"x": np.array(X)}),
-        measurement=_measurement(),
+        protocol=_protocol(),
     )
     assert result.statistic == pytest.approx(25.0 / 6.0, abs=1e-9)
     summary = md.Sample.from_summary(
@@ -322,43 +324,43 @@ def test_discrepancy_incomparable_measurements_refuse():
             "target",
             outcome=YT_BOTH,
             parents={"x": X},
-            measurement=_measurement((("x", "m"),)),
+            protocol=_protocol((("x", "m"),)),
         ),
         "node unit": md.Sample(
-            "target", outcome=YT_BOTH, parents={"x": X}, measurement=_measurement(node_unit="g")
+            "target", outcome=YT_BOTH, parents={"x": X}, protocol=_protocol(node_unit="g")
         ),
         "protocol": md.Sample(
             "target",
             outcome=YT_BOTH,
             parents={"x": X},
-            measurement=_measurement(protocol_id="protocol-2"),
+            protocol=_protocol(protocol_id="protocol-2"),
         ),
         "parent name": md.Sample(
             "target",
             outcome=YT_BOTH,
             parents={"w": X},
-            measurement=_measurement((("w", "cm"),)),
+            protocol=_protocol((("w", "cm"),)),
         ),
         "extra parent": md.Sample(
             "target",
             outcome=YT_BOTH,
             parents={"x": X, "w": extra_column},
-            measurement=_measurement((("x", "cm"), ("w", "cm"))),
+            protocol=_protocol((("x", "cm"), ("w", "cm"))),
         ),
         "blank unit": md.Sample(
             "target",
             outcome=YT_BOTH,
             parents={"x": X},
-            measurement=_measurement((("x", ""),)),
+            protocol=_protocol((("x", ""),)),
         ),
         "other node": md.Sample(
-            "target", outcome=YT_BOTH, parents={"x": X}, measurement=_measurement(node="W")
+            "target", outcome=YT_BOTH, parents={"x": X}, protocol=_protocol(node="W")
         ),
     }
     for name, target in cases.items():
         error = _refusal(
             lambda target=target: md.diagnose_mechanism_discrepancy(
-                source=source, target=target, measurement=_measurement()
+                source=source, target=target, protocol=_protocol()
             ),
             "route_not_supported",
             "incomparable_measurements",
@@ -380,7 +382,7 @@ def test_discrepancy_dependence_must_be_declared_independent():
     shared_target = _one_parent("target", YT_BOTH, unit_ids=["u9", "u3", "u8", "u7"])
     _refusal(
         lambda: md.diagnose_mechanism_discrepancy(
-            source=shared_source, target=shared_target, measurement=_measurement()
+            source=shared_source, target=shared_target, protocol=_protocol()
         ),
         "route_not_supported",
         "dependence_unknown",
@@ -388,7 +390,7 @@ def test_discrepancy_dependence_must_be_declared_independent():
     # Disjoint ids are fine.
     disjoint = _one_parent("target", YT_BOTH, unit_ids=["t1", "t2", "t3", "t4"])
     result = md.diagnose_mechanism_discrepancy(
-        source=shared_source, target=disjoint, measurement=_measurement()
+        source=shared_source, target=disjoint, protocol=_protocol()
     )
     assert result.dependence == "independent"
 
@@ -401,7 +403,7 @@ def test_discrepancy_degenerate_inputs_refuse():
         return md.diagnose_mechanism_discrepancy(
             source=source,
             target=target,
-            measurement=_measurement(),
+            protocol=_protocol(),
             **kwargs,  # type: ignore[arg-type]
         )
 
@@ -422,7 +424,7 @@ def test_discrepancy_degenerate_inputs_refuse():
         lambda: md.diagnose_mechanism_discrepancy(
             source=_one_parent("source", [0.0, 1.0, 2.0, 3.0]),
             target=_one_parent("target", [1.0, 3.0, 5.0, 7.0]),
-            measurement=_measurement(),
+            protocol=_protocol(),
         ),
         invalid,
         "degenerate_covariance",
@@ -431,12 +433,12 @@ def test_discrepancy_degenerate_inputs_refuse():
     _refusal(lambda: against(source, alpha=1.0), invalid, "invalid_alpha")
     _refusal(lambda: against(source, power=0.3), invalid, "invalid_power")
     # A parent-free node with the intercept excluded compares nothing.
-    bare = md.Measurement("V", "mg", parents=[], protocol_id="protocol-1")
+    bare = md.MeasurementProtocol("V", "mg", parents=[], protocol_id="protocol-1")
     _refusal(
         lambda: md.diagnose_mechanism_discrepancy(
             source=md.Sample("source", outcome=YS, parents={}),
             target=md.Sample("target", outcome=YS, parents={}),
-            measurement=bare,
+            protocol=bare,
             compare_intercept=False,
         ),
         invalid,
@@ -445,28 +447,28 @@ def test_discrepancy_degenerate_inputs_refuse():
 
 
 def test_discrepancy_validates_its_arguments_as_typed_errors():
-    measurement = _measurement()
+    protocol = _protocol()
     source = _one_parent("source", YS)
     with pytest.raises(CausalTypeError):
-        md.diagnose_mechanism_discrepancy(source="s", target=source, measurement=measurement)  # type: ignore[arg-type]
+        md.diagnose_mechanism_discrepancy(source="s", target=source, protocol=protocol)  # type: ignore[arg-type]
     with pytest.raises(CausalTypeError):
-        md.diagnose_mechanism_discrepancy(source=source, target=source, measurement="m")  # type: ignore[arg-type]
+        md.diagnose_mechanism_discrepancy(source=source, target=source, protocol="m")  # type: ignore[arg-type]
     with pytest.raises(CausalTypeError):
         md.diagnose_mechanism_discrepancy(
             source=source,
             target=source,
-            measurement=measurement,
+            protocol=protocol,
             compare_intercept=1,  # type: ignore[arg-type]
         )
     with pytest.raises(CausalTypeError):
         md.diagnose_mechanism_discrepancy(
-            source=source, target=source, measurement=measurement, alpha="a"
+            source=source, target=source, protocol=protocol, alpha="a"
         )  # type: ignore[arg-type]
     with pytest.raises(CausalValueError):
-        md.diagnose_mechanism_discrepancy(source=source, target=source)  # no measurement contract
+        md.diagnose_mechanism_discrepancy(source=source, target=source)  # no measurement protocol
     with pytest.raises(CausalValueError):
         md.diagnose_mechanism_discrepancy(
-            source=source, target=source, measurement=measurement, alpha=math.nan
+            source=source, target=source, protocol=protocol, alpha=math.nan
         )
     with pytest.raises(CausalValueError):
         md.Sample("   ", outcome=YS, parents={"x": X})
@@ -484,13 +486,13 @@ def test_discrepancy_validates_its_arguments_as_typed_errors():
     with pytest.raises(CausalTypeError):
         md.Sample("s", outcome=YS, parents={"x": X}, unit_ids=[1, 2, 3, 4])  # type: ignore[list-item]
     with pytest.raises(CausalTypeError):
-        md.Measurement("V", "mg", parents="x", protocol_id="p")  # type: ignore[arg-type]
+        md.MeasurementProtocol("V", "mg", parents="x", protocol_id="p")  # type: ignore[arg-type]
     with pytest.raises(CausalTypeError):
         md.SufficientStatistics(4.0, [4], [1], 1.0)  # type: ignore[arg-type]
     # Parent columns must match the declared parents.
     mismatch = md.Sample("target", outcome=YT_BOTH, parents={"z": X})
     with pytest.raises(CausalValueError):
-        md.diagnose_mechanism_discrepancy(source=source, target=mismatch, measurement=measurement)
+        md.diagnose_mechanism_discrepancy(source=source, target=mismatch, protocol=protocol)
 
 
 # ---------------------------------------------------------------------- artifact
@@ -539,7 +541,7 @@ def test_discrepancy_artifact_refuses_a_resealed_mutation_and_corruption():
         "wrong_contract",
     )
     assert "changed" in error.message
-    # Changing one retained field (a changed level, null or measurement contract) refuses too.
+    # Changing one retained field (a changed level, null or measurement protocol) refuses too.
     forged = dict(result.identity)
     forged["design_id"] = "0" * len(forged["design_id"])
     _refusal(
@@ -558,3 +560,74 @@ def test_discrepancy_artifact_refuses_a_resealed_mutation_and_corruption():
         assert caught.value.detail.startswith("mechanism_discrepancy.")
     with pytest.raises(CausalTypeError):
         require_success(md.MechanismDiscrepancyResult.consume("bytes"))  # type: ignore[arg-type]
+
+
+# ------------------------------------------------- protocol and evidence measurement
+
+
+def test_discrepancy_result_protocol_is_the_declared_protocol():
+    result = _run(YS, YT_BOTH)
+    assert result.protocol == _protocol()
+    assert isinstance(result.protocol, md.MeasurementProtocol)
+
+
+def test_discrepancy_result_measurement_is_the_evidence_of_the_diagnostic_unit():
+    from antecedent.measurement import Measurement
+
+    result = _run(YS, YT_BOTH)
+    assert isinstance(result.measurement, Measurement)
+    assert result.measurement.unit == "capability:propagation_chain.mechanism_discrepancy_diagnostic"
+    consumed = require_success(md.MechanismDiscrepancyResult.consume(bytes(result.export())))
+    assert consumed.measurement.unit == result.measurement.unit
+    assert consumed.protocol == result.protocol
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+
+
+def test_discrepancy_measurement_keyword_still_declares_the_protocol_and_warns():
+    declared = _protocol()
+    with pytest.warns(AntecedentDeprecationWarning, match="protocol="):
+        old_sample = md.Sample("source", outcome=YS, parents={"x": X}, measurement=declared)
+    assert old_sample == md.Sample("source", outcome=YS, parents={"x": X}, protocol=declared)
+    with pytest.warns(AntecedentDeprecationWarning, match="protocol="):
+        old_rows = md.Sample.from_rows(
+            "source", [(y, {"x": x}) for y, x in zip(YS, X, strict=True)], measurement=declared
+        )
+    assert old_rows.protocol == declared
+    summary = md.SufficientStatistics(4, [4, 6, 6, 14], [10, 19], 30.0)
+    with pytest.warns(AntecedentDeprecationWarning, match="protocol="):
+        old_summary = md.Sample.from_summary(
+            "source", n=4, xtx=[4, 6, 6, 14], xty=[10, 19], yty=30.0, measurement=declared
+        )
+    assert old_summary.statistics == summary
+    assert old_summary.protocol == declared
+    with pytest.warns(AntecedentDeprecationWarning, match="protocol="):
+        old = md.diagnose_mechanism_discrepancy(
+            source=_one_parent("source", YS),
+            target=_one_parent("target", YT_BOTH),
+            measurement=declared,
+        )
+    new = _run(YS, YT_BOTH)
+    assert old.statistic == new.statistic
+    assert old.protocol == new.protocol
+
+
+def test_discrepancy_refuses_both_protocol_and_the_deprecated_keyword():
+    declared = _protocol()
+    with pytest.raises(CausalValueError, match="protocol="):
+        md.Sample("source", outcome=YS, parents={"x": X}, protocol=declared, measurement=declared)
+    with pytest.raises(CausalValueError, match="protocol="):
+        md.diagnose_mechanism_discrepancy(
+            source=_one_parent("source", YS),
+            target=_one_parent("target", YT_BOTH),
+            protocol=declared,
+            measurement=declared,
+        )
+
+
+def test_discrepancy_measurement_class_alias_warns_and_resolves_to_the_protocol():
+    with pytest.warns(AntecedentDeprecationWarning, match="MeasurementProtocol"):
+        alias = md.Measurement
+    assert alias is md.MeasurementProtocol
+    with pytest.raises(AttributeError):
+        md.NotAName  # noqa: B018

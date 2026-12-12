@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 from antecedent import policy
 from antecedent._deprecation import AntecedentDeprecationWarning
+from antecedent.errors import CausalValueError
 from antecedent.outcomes import require_success
 
 N = 40
@@ -105,6 +106,59 @@ def test_uplift_direct_path_warns_and_the_compiled_bins_match_bit_for_bit():
         assert got.evaluation_rows == want.evaluation_rows
         assert got.effect == want.effect
         assert got.standard_error == want.standard_error
+
+
+def test_cross_fitted_uplift_scores_match_the_direct_bins_and_refuse_bad_declarations():
+    scores = [float((i * 7) % 11) + 0.01 * i for i in range(N)]
+    folds = [i % 4 for i in range(N)]
+    with pytest.warns(AntecedentDeprecationWarning, match="uplift_by_score"):
+        direct = policy.uplift_by_score(
+            DATA,
+            outcome="y",
+            assignment=ASSIGNMENT,
+            propensity=0.5,
+            scores=scores,
+            bins=4,
+        )
+    compiled = _compiled(
+        uplift_scores=scores,
+        uplift_bin_count=4,
+        fold_ids=folds,
+        prediction_excluded_fold_ids=folds,
+    ).uplift_bins
+    assert len(compiled) == len(direct) == 4
+    for got, want in zip(compiled, direct, strict=True):
+        assert got.rank == want.rank
+        assert got.evaluation_rows == want.evaluation_rows
+        assert got.effect == want.effect
+        assert got.standard_error == want.standard_error
+
+    with pytest.raises(CausalValueError, match="uplift_training_subject_ids"):
+        _compiled(uplift_scores=scores, uplift_bin_count=4)
+    with pytest.raises(CausalValueError, match="cross-fit ownership failure"):
+        _compiled(
+            uplift_scores=scores,
+            uplift_bin_count=4,
+            fold_ids=folds,
+            prediction_excluded_fold_ids=[(f + 1) % 4 for f in folds],
+        )
+    with pytest.raises(CausalValueError, match="at least two"):
+        _compiled(
+            uplift_scores=scores,
+            uplift_bin_count=4,
+            fold_ids=[0] * N,
+            prediction_excluded_fold_ids=[0] * N,
+        )
+    with pytest.raises(CausalValueError, match="disjoint"):
+        _compiled(
+            uplift_scores=scores,
+            uplift_bin_count=4,
+            fold_ids=folds,
+            prediction_excluded_fold_ids=folds,
+            uplift_training_subject_ids=SUBJECTS[:3],
+        )
+    with pytest.raises(CausalValueError, match="requires mu0 and mu1"):
+        _compiled(fold_ids=folds, prediction_excluded_fold_ids=folds)
 
 
 def test_multi_action_direct_path_warns_and_the_compiled_query_agrees_to_rounding():

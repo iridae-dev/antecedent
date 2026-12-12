@@ -141,6 +141,31 @@ pub struct ChoiceInferenceOutcome {
     pub contract_identity: String,
 }
 
+impl ChoiceInferenceOutcome {
+    /// What the measurement records say about the products of the unit that published this
+    /// result: the pooled or hierarchical posterior or stopping unit its request names.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        request_measurement(&self.request)
+    }
+}
+
+/// The measurement of the unit that publishes the result `request` names; a request with no
+/// registered publication owner has none.
+fn request_measurement(request: &ChoiceRequest) -> crate::support::Measurement {
+    use crate::support::units_generated as unit;
+    let owner = match request {
+        ChoiceRequest::Posterior { .. } => unit::PROPAGATION_CHAIN_CHOICE_POOLED_POSTERIOR,
+        ChoiceRequest::Stopping { .. } => unit::PROPAGATION_CHAIN_CHOICE_POOLED_STOPPING,
+        ChoiceRequest::Hierarchical { .. } => unit::PROPAGATION_CHAIN_CHOICE_HIERARCHICAL_POSTERIOR,
+        ChoiceRequest::HierarchicalStopping { .. } => {
+            unit::PROPAGATION_CHAIN_CHOICE_HIERARCHICAL_STOPPING
+        }
+        _ => return crate::support::Measurement::without_unit(),
+    };
+    crate::support::capability_measurement(owner)
+}
+
 /// A prepared choice-study analysis with current source standing.
 #[derive(Debug)]
 pub struct ChoiceInferenceSession {
@@ -307,6 +332,32 @@ impl ChoiceInferenceSession {
                 contract_identity: self.contract_identity(),
             })
         })
+    }
+
+    /// What the measurement records say about the products of the pooled study-ranking unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn study_ranking_measurement() -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_CHOICE_POOLED_STUDY_RANKING,
+        )
+    }
+
+    /// What the measurement records say about the products of the hierarchical study-ranking
+    /// unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn hierarchical_study_ranking_measurement() -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_CHOICE_HIERARCHICAL_STUDY_RANKING,
+        )
+    }
+
+    /// What the measurement records say about the products of the operating-characteristics
+    /// unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn operating_characteristics_measurement() -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_CHOICE_OPERATING_CHARACTERISTICS,
+        )
     }
 
     /// Run the entry as the compiled program of its family `cell` over the contract and the
@@ -727,6 +778,13 @@ impl ConsumedChoiceResult {
     #[must_use]
     pub fn identity(&self) -> &str {
         self.artifact.identity()
+    }
+
+    /// What the measurement records say about the products of the unit that publishes the
+    /// replayed request.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        request_measurement(self.artifact.spec())
     }
 }
 

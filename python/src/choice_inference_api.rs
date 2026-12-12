@@ -78,6 +78,7 @@ fn consumed_handle(
         "identity": consumed.identity(), "procedure": consumed.procedure().identifier(),
         "paradigm": result.paradigm.as_str(), "method": result.method, "values": result.values,
         "unsupported_claim": result.unsupported_claim, "contract_identity": consumed.contract().identity().to_hex(),
+        "measurement": crate::measurement_api::measurement_value(&consumed.measurement()),
     });
     ConsumedChoiceResultHandle { summary: summary.to_string() }
 }
@@ -141,6 +142,9 @@ impl ChoiceInferenceHandle {
                         "unsupported_claim": outcome.result.unsupported_claim,
                         "contract_identity": outcome.contract_identity,
                         "look": outcome.request.look(),
+                        "measurement": crate::measurement_api::measurement_value(
+                            &outcome.measurement()
+                        ),
                     })
                     .to_string(),
                 ),
@@ -173,6 +177,9 @@ impl ChoiceInferenceHandle {
                         "horizon_probability": oc.horizon_probability,
                         "work_units": oc.work_units,
                         "statement": oc.statement,
+                        "measurement": crate::measurement_api::measurement_value(
+                            &ChoiceInferenceSession::operating_characteristics_measurement()
+                        ),
                     })
                     .to_string(),
                 ),
@@ -209,6 +216,9 @@ impl ChoiceInferenceHandle {
                         rows.iter()
                             .map(|r| {
                                 json!({
+                                    "measurement": crate::measurement_api::measurement_value(
+                                        &ChoiceInferenceSession::study_ranking_measurement()
+                                    ),
                                     "label": r.candidate.label,
                                     "observations": r.candidate.observations,
                                     "cost": r.candidate.cost,
@@ -255,6 +265,7 @@ impl ChoiceInferenceHandle {
         })?;
         Ok(match result {
             Ok(rows) => (Some(Json::Array(rows.iter().map(|r| json!({
+                "measurement":crate::measurement_api::measurement_value(&ChoiceInferenceSession::hierarchical_study_ranking_measurement()),
                 "label":r.candidate.label,"observations":r.candidate.observations,"cost":r.candidate.cost,
                 "evsi":r.evsi,"standard_error":r.standard_error,"net_value":r.net_value,"rank_uncertain":r.rank_uncertain,
                 "method":match r.method { antecedent::analysis::choice_inference::EvsiMethod::Exact {compositions} => json!({"kind":"exact","compositions":compositions}), antecedent::analysis::choice_inference::EvsiMethod::HierarchicalQuadrature {compositions,max_reported_change,predictive_mass_error} => json!({"kind":"hierarchical_quadrature","compositions":compositions,"max_reported_change":max_reported_change,"predictive_mass_error":predictive_mass_error}), antecedent::analysis::choice_inference::EvsiMethod::MonteCarlo {draws} => json!({"kind":"monte_carlo","draws":draws}) }

@@ -332,6 +332,8 @@ pub(super) struct TrialFit {
     pub(super) small_arm_df: Option<f64>,
     /// Slope fit on cluster totals. `None` unless the method estimated one.
     pub(super) cuped_slope: Option<f64>,
+    /// ANCOVA coefficient on each declared covariate, in declaration order. Empty otherwise.
+    pub(super) covariate_coefficients: Arc<[(Arc<str>, f64)]>,
 }
 
 impl TrialFit {
@@ -354,6 +356,7 @@ impl TrialFit {
             sampling: None,
             small_arm_df: None,
             cuped_slope: None,
+            covariate_coefficients: Arc::from([]),
         }
     }
 
@@ -622,7 +625,17 @@ fn fit_ancova(
         &fit,
         query.assignment_probabilities[0],
     );
-    let out = TrialFit::point(fit.effect, fit.hc0_variance, fit.control, fit.treated);
+    let mut out = TrialFit::point(fit.effect, fit.hc0_variance, fit.control, fit.treated);
+    out.covariate_coefficients = query
+        .ancova_covariates
+        .iter()
+        .zip(&fit.covariate_coefficients)
+        .map(|(&id, &coefficient)| {
+            let name = data.schema().get(id).map_err(CausalError::rejected)?.name.clone();
+            Ok((name, coefficient))
+        })
+        .collect::<Result<Vec<_>, CausalError>>()?
+        .into();
     // Arms below the normal interval's support get the small-arm construction.
     let small = interval.is_none().then(|| small_arm_interval(query, outcomes, &refs)).flatten();
     if let Some(small) = small {

@@ -62,6 +62,17 @@ pub struct ScoreDifference {
     pub interval: &'static str,
 }
 
+impl ScoreDifference {
+    /// What the measurement records say about the products of the score-differences unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            "design_based.predictive_score_differences",
+        )
+    }
+}
+
 /// Mean of `values`.
 fn mean(values: &[f64]) -> f64 {
     values.iter().sum::<f64>() / values.len() as f64

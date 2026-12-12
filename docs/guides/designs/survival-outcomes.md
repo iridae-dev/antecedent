@@ -63,24 +63,37 @@ If censoring depends on baseline covariates, supply the probability that each su
 
 The grid must be strictly increasing from zero through `tau`. It must include every recorded event and censoring time. Each matrix entry is a subject's probability of remaining uncensored immediately before that time. The estimator uses inverse-`G` weighted event and risk counts at each event time. It integrates the right-continuous curve for RMST. It refuses probabilities outside (0, 1]. It refuses a probability below the declared floor. It refuses a row that is not monotone. It refuses weighted event counts above the risk set. The minimum `G` and event-time risk-set sizes are diagnostics. They are not inference.
 
-Put the probabilities in data columns, one per time point, and name the conditioning variables in the observation assumption:
+Pass the probabilities as a matrix with one row per subject of the table, in table order, and one column per grid time. Name the conditioning variables in the observation assumption:
 
 ```python
 query = antecedent.survival.SurvivalOutcome(
     "follow_up_days", "event", "treated", tau=180, randomized=True,
     observation_assumption=IndependentGiven(("baseline_risk",)),
-    known_censoring=antecedent.survival.KnownCensoringSurvival(
+    known_censoring=antecedent.survival.KnownCensoringSurvival.from_matrix(
         times=(0, 30, 60, 180),
-        columns=("g_0", "g_30", "g_60", "g_180"),
+        matrix=censoring_survival,  # shape (n_subjects, 4)
         minimum_probability=0.01,
     ),
 )
 result = antecedent.analyze(data, query=query)
 result.value.survival.rmst_difference
+result.value.survival.minimum_censoring_survival
 result.value.survival.censoring_survival_provenance
 ```
 
-The artifact freezes the grid, the column identities, the floor, and the conditioning variables. A rebound study reads the columns from the new table in the same row order. With `Frequentist(bootstrap=399)` the pointwise intervals keep each subject's probabilities with that subject in every resample. The probabilities are held fixed and never refit. The result labels that `caller_supplied_fixed_not_fitted_or_verified`. The intervals leave out uncertainty from fitting `G`. Assumptions include correct supplied probabilities, censoring positivity, and independent censoring given the supplied history. They include random assignment, consistency, and no interference. This call has no simultaneous band.
+The study attaches the matrix to the table in reserved columns, so you build no data columns. The result reports `minimum_censoring_survival` and, per arm, `minimum_event_risk_set_control` and `minimum_event_risk_set_treated`. A matrix with a probability below the floor refuses as `positivity_violated`. A row that does not start at one, increases, or holds a value above one or not finite refuses as `invalid_argument`. A matrix whose row count differs from the table refuses as `invalid_argument`.
+
+The matrix is a declaration on the query, like every row-aligned declaration. `rebind` and `estimate(..., data=...)` reuse it for a table with the same number of rows, and refuse a table with another row count as `invalid_argument`. Replace the matrix on the same rows with `reconfigure(study, query=dataclasses.replace(query, known_censoring=KnownCensoringSurvival.from_matrix(times, new_matrix)))`; for a different number of rows prepare a new study. To read the probabilities from the refreshed table instead, put them in data columns, one per time point, and name those columns:
+
+```python
+known_censoring=antecedent.survival.KnownCensoringSurvival(
+    times=(0, 30, 60, 180),
+    columns=("g_0", "g_30", "g_60", "g_180"),
+    minimum_probability=0.01,
+)
+```
+
+The artifact freezes the grid, the column identities, the floor, and the conditioning variables. A rebound study with named columns reads them from the new table in the same row order. With `Frequentist(bootstrap=399)` the pointwise intervals keep each subject's probabilities with that subject in every resample. The probabilities are held fixed and never refit. The result labels that `caller_supplied_fixed_not_fitted_or_verified`. The intervals leave out uncertainty from fitting `G`. Assumptions include correct supplied probabilities, censoring positivity, and independent censoring given the supplied history. They include random assignment, consistency, and no interference. This call has no simultaneous band.
 
 ## Delayed entry
 

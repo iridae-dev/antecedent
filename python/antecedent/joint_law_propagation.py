@@ -55,6 +55,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._mean_binding import bind_mean_reading
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
@@ -275,6 +276,7 @@ class MixtureDraws:
         }
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True)
 class ComposedInterval(ScientificResult):
     """A composed interval annotated with the calibration of its composed coordinate.

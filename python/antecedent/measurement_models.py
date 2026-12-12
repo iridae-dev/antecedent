@@ -114,6 +114,7 @@ from ._validate import listed_choice as _choice
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
+from .measurement import Measurement, measurement_of
 from .outcomes import Answer, outcome_operation
 
 __all__ = [
@@ -1976,6 +1977,7 @@ class PopulationValidationCounts:
         return (self.true_positive, self.false_negative, self.true_negative, self.false_positive)
 
 
+@_deprecation.fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class PooledDifferentialCorrection:
     """The target's corrected prevalence with differential error pooled across populations.
@@ -1994,6 +1996,13 @@ class PooledDifferentialCorrection:
     truncated_draws: int
     draws: tuple[float, ...]
     calibration: str
+    #: The measurement of the unit that publishes the correction, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the pooled differential transport unit say about it."""
+        return measurement_of(self._measurement)
 
 
 def transport_pooled_differential(
@@ -2043,6 +2052,7 @@ def transport_pooled_differential(
         truncated_draws=section.truncated_draws,
         draws=tuple(section.draws),
         calibration=section.calibration,
+        _measurement=section.measurement,
     )
 
 
@@ -2088,6 +2098,7 @@ class CompiledPooledDifferentialTransport:
             truncated_draws=section.truncated_draws,
             draws=tuple(section.draws),
             calibration=section.calibration,
+            _measurement=section.measurement,
         )
 
 

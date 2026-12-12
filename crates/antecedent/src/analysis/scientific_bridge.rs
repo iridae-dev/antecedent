@@ -584,6 +584,15 @@ pub struct ScientificBridgeExport {
 }
 
 impl ScientificBridgeResult {
+    /// What the measurement records say about the products of the unit that publishes a
+    /// derived claim and the uncertainty propagated through its mapping.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn propagation_measurement() -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_SCIENTIFIC_BRIDGE_CLAIM,
+        )
+    }
+
     /// The bridged claim.
     #[must_use]
     pub const fn bridged(&self) -> &BridgedClaim {
@@ -1089,6 +1098,16 @@ impl From<BridgedDistribution> for ScientificBridgeDistributionResult {
 }
 
 impl ScientificBridgeDistributionResult {
+    /// What the measurement records say about the products of
+    /// `propagation_chain.sampling_distribution_bridge`, the unit the bridge of a sampling
+    /// distribution is published under.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_SAMPLING_DISTRIBUTION_BRIDGE,
+        )
+    }
+
     /// The bridged distribution: claim, source table and bridged table.
     #[must_use]
     pub const fn bridged(&self) -> &BridgedDistribution {

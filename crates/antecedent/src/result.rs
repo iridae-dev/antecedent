@@ -158,6 +158,9 @@ pub struct RandomizedEffectEstimate {
     pub treatment_arms: (Arc<str>, Arc<str>),
     /// Pooled slope from an estimated CUPED or cluster-CUPAC fit. Absent for every other design.
     pub adjustment_coefficient: Option<f64>,
+    /// ANCOVA coefficient on each declared covariate, labelled by column name, in declaration
+    /// order. Empty for every design without `ancova_covariates`.
+    pub adjustment_coefficients: Arc<[(Arc<str>, f64)]>,
 }
 
 /// Two-period panel `DiD` point estimate with cluster-aware uncertainty.
@@ -1574,6 +1577,31 @@ impl StudyResult {
         ));
         crate::support::unit::require_decided(ctx, &decision, entry)?;
         self.stamp_support(Some(decision.status), Some(decision.unit));
+        Ok(())
+    }
+
+    /// Publish this point-only result under the capability unit of the raw native `product`
+    /// whose kernel computed its value, unless another unit already decided it. The status the
+    /// result carries is left as it is: the unit names the measured product, it does not widen
+    /// the support the route decided.
+    ///
+    /// Release: the unit's gate applies exactly as it does to the direct entry point that runs
+    /// the same kernel, so an unsupported unit refuses. Development: the would-refuse entry is
+    /// recorded and the result carries the unit.
+    pub(crate) fn publish_point_product(
+        &mut self,
+        ctx: &antecedent_core::ExecutionContext,
+        product: crate::support::raw_native::RawNativeProduct,
+    ) -> Result<(), crate::CausalError> {
+        if self.extras.unit.is_some() {
+            return Ok(());
+        }
+        let id = product.record_id();
+        let decision = crate::support::unit::decide(&crate::support::unit::SupportKey::Unit(
+            crate::support::UnitId::new(id),
+        ));
+        crate::support::unit::require_decided(ctx, &decision, id)?;
+        self.set_unit(Some(decision.unit));
         Ok(())
     }
 

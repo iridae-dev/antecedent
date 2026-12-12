@@ -444,7 +444,7 @@ impl CheckedPanelDidOperation {
             return self.execute_staggered_group_time(data, y);
         }
         if self.query.design == antecedent_core::DidSamplingDesign::RepeatedCrossSection {
-            return self.execute_repeated_cross_section(data, y);
+            return self.execute_repeated_cross_section(data, y, ctx);
         }
         if let Some(weights) = data.storage().weights() {
             return self.execute_weighted_balanced(data, y, weights);
@@ -1170,6 +1170,7 @@ impl CheckedPanelDidOperation {
         &self,
         data: &TabularData,
         y: &[f64],
+        ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
         let (contrast, cell_clusters) = self.repeated_cross_section_cells(y)?;
         let antecedent_estimate::four_cell_did::FourCellContrast { means, counts, effect } =
@@ -1268,6 +1269,12 @@ impl CheckedPanelDidOperation {
             })
         {
             result.stamp_supported(unit);
+        } else if interval_95.is_none() {
+            // A point-only contrast is the four-cell kernel's value, published under its unit.
+            result.publish_point_product(
+                ctx,
+                crate::support::raw_native::RawNativeProduct::DifferenceInDifferences,
+            )?;
         }
         result.treatment = None;
         result.rebind_interval(false);

@@ -9,12 +9,20 @@
   :func:`omitted_variable_bias_from_data`, :func:`rosenbaum_bounds`,
   :func:`matched_sets_sensitivity`, :func:`amplify` and :func:`mediation_sensitivity`. Supplied
   evidence compiles through its own programs: :func:`matched_design_sensitivity` (matched pairs
-  and sets) and :func:`supplied_evalue`, :func:`supplied_evalue_vector` and
-  :func:`supplied_evalue_posterior` (estimates computed outside the library).
+  and sets), :func:`supplied_evalue`, :func:`supplied_evalue_vector` and
+  :func:`supplied_evalue_posterior` (estimates computed outside the library) and
+  :func:`supplied_omitted_variable_bias`, :func:`supplied_omitted_variable_bias_vector` and
+  :func:`supplied_omitted_variable_bias_posterior` (regression summaries computed outside it),
+  :func:`supplied_mediation_sensitivity_posterior`, :func:`supplied_mediation_sensitivity_vector`
+  and :func:`supplied_mediation_sensitivity_paths` (mediation summaries computed outside it),
+  and :func:`supplied_msm_parameter_sensitivity` (the outcome, exposure columns and subject
+  weights of a marginal structural model computed outside it).
 * Target-native refutation: :func:`target_refutation_plan` (the refuter catalogue of a target
   family and quadrant), :func:`derivative_consistency`, :func:`local_linearity`,
-  :func:`prior_sensitivity_target` and :func:`posterior_predictive_target`. A prepared study
-  refutes its own target with ``PreparedAnalysis.refute_target``.
+  :func:`prior_sensitivity_target` and :func:`posterior_predictive_target`; draws computed
+  outside the library compile through :func:`supplied_prior_sensitivity_target` and
+  :func:`supplied_posterior_predictive_target`. A prepared study refutes its own target with
+  ``PreparedAnalysis.refute_target``.
 
 Every number is computed in Rust; calibration of these diagnostics is not_measured.
 """
@@ -37,7 +45,9 @@ from .execution import Execution, native_controls
 from .outcomes import Answer, Outcome, outcome_operation, require_success
 
 if TYPE_CHECKING:
+    from .measurement import Measurement
     from .prepared import PreparedAnalysis
+    from .results._execution import ResultAPI
 
 from ._native import (
     sensitivity_amplify as _sensitivity_amplify,
@@ -109,6 +119,27 @@ from ._native import (
     sensitivity_supplied_evalue_vector_compiled as _sensitivity_supplied_evalue_vector_compiled,
 )
 from ._native import (
+    sensitivity_supplied_mediation_paths_compiled as _sensitivity_supplied_mediation_paths_compiled,
+)
+from ._native import (
+    sensitivity_supplied_mediation_posterior_compiled as _sensitivity_supplied_mediation_posterior_compiled,
+)
+from ._native import (
+    sensitivity_supplied_mediation_vector_compiled as _sensitivity_supplied_mediation_vector_compiled,
+)
+from ._native import (
+    sensitivity_supplied_msm_parameters_compiled as _sensitivity_supplied_msm_parameters_compiled,
+)
+from ._native import (
+    sensitivity_supplied_omitted_variable_bias_compiled as _sensitivity_supplied_ovb_compiled,
+)
+from ._native import (
+    sensitivity_supplied_omitted_variable_bias_posterior_compiled as _sensitivity_supplied_ovb_posterior_compiled,
+)
+from ._native import (
+    sensitivity_supplied_omitted_variable_bias_vector_compiled as _sensitivity_supplied_ovb_vector_compiled,
+)
+from ._native import (
     target_derivative_consistency as _target_derivative_consistency,
 )
 from ._native import (
@@ -116,6 +147,12 @@ from ._native import (
 )
 from ._native import (
     target_posterior_predictive as _target_posterior_predictive,
+)
+from ._native import (
+    target_supplied_posterior_predictive_compiled as _target_supplied_posterior_predictive_compiled,
+)
+from ._native import (
+    target_supplied_prior_sensitivity_compiled as _target_supplied_prior_sensitivity_compiled,
 )
 from ._native import (
     target_prior_sensitivity as _target_prior_sensitivity,
@@ -514,6 +551,7 @@ class RangePoint:
     test: float | None
 
 
+@_deprecation.fields_deprecated(calibration="measurement")
 @dataclass(frozen=True)
 class AssumptionRange:
     """A sensitivity analysis as an assumption range tied to its target.
@@ -535,6 +573,21 @@ class AssumptionRange:
     break_even_significance: float | None
     identity: str
     calibration: str
+    #: The measurement of the unit the range was computed under, as the native result carries
+    #: it; absent for a range of a deprecated direct function, which ran under no unit.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records say about this range's published products.
+
+        A :class:`~antecedent.measurement.Measurement` from the records of the unit the range
+        was computed under, or one stating that it was computed under no unit (a range of a
+        deprecated direct function).
+        """
+        from .measurement import measurement_of
+
+        return measurement_of(self)
 
     @classmethod
     def _from_wire(cls, wire: Mapping[str, Any]) -> AssumptionRange:
@@ -552,6 +605,7 @@ class AssumptionRange:
             break_even_significance=wire["break_even_significance"],
             identity=str(wire["identity"]),
             calibration=str(wire["calibration"]),
+            _measurement=wire.get("measurement"),
         )
 
 
@@ -562,6 +616,21 @@ class SensitivityResult:
     method: str
     summary: Mapping[str, Any]
     range: AssumptionRange | None
+    #: The measurement of the unit the analysis ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records say about this analysis' published products.
+
+        The measurement of its range when it has one, else of the unit it ran under; one stating
+        that it ran under no unit for a deprecated direct function.
+        """
+        from .measurement import measurement_of
+
+        if self.range is not None and self.range._measurement is not None:
+            return self.range.measurement
+        return measurement_of(self)
 
 
 def _sensitivity(method: str, raw: str) -> SensitivityResult:
@@ -571,6 +640,7 @@ def _sensitivity(method: str, raw: str) -> SensitivityResult:
         method=method,
         summary=wire,
         range=None if range_wire is None else AssumptionRange._from_wire(range_wire),
+        _measurement=wire.pop("measurement", None),
     )
 
 
@@ -590,6 +660,27 @@ class TargetCheck:
     informative: bool
     replicates: int
     failure: str | None
+    #: The identity of the compiled program that ran the check; absent for a deprecated direct
+    #: function.
+    _program: str | None = field(default=None, repr=False, compare=False)
+    #: The measurement of the unit the check ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def program(self) -> str | None:
+        """Identity of the compiled program that ran the check, when it ran through one."""
+        return self._program
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records say about this check's published products.
+
+        A :class:`~antecedent.measurement.Measurement` from the records of the unit the check
+        ran under, or one stating that it ran under no unit (a deprecated direct function).
+        """
+        from .measurement import measurement_of
+
+        return measurement_of(self)
 
     @classmethod
     def _from_wire(cls, wire: Mapping[str, Any]) -> TargetCheck:
@@ -705,6 +796,7 @@ class TargetRefutationSpec:
         object.__setattr__(self, "prior_scale_factors", factors)
 
 
+@_deprecation.fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, repr=False)
 class TargetRefutation(ScientificResult):
     """The target-native suite of one prepared result: plan, reports, refusals, certificate."""
@@ -720,6 +812,8 @@ class TargetRefutation(ScientificResult):
     original_executions: int | None = None
     program: str | None = None
     declaration: TargetRefutationSpec | None = None
+    #: The measurement of the unit the refutation ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     def _summary_fields(self) -> dict[str, Any]:
         return {
@@ -817,23 +911,28 @@ class TargetRefutation(ScientificResult):
             reused_original_result=bool(wire.get("reused_original_result", False)),
             original_executions=wire.get("original_executions"),
             program=wire.get("program"),
+            _measurement=wire.get("measurement"),
         )
 
 
 def _native_preparation(
-    source: PreparedAnalysis[Any] | Outcome[Any],
+    source: PreparedAnalysis[Any] | Outcome[Any] | ResultAPI,
     execution: Execution | None,
     name: str,
     operation: str,
 ) -> tuple[Any, Execution, bool]:
     """The native preparation, execution controls and completed flag of a follow-up operation
-    on a canonical prepared study or on its retained outcome."""
+    on a canonical prepared study, on its retained outcome or on the result the outcome holds."""
     from .estimation import _PreparedEngine as Engine
     from .prepared import PreparedAnalysis
+    from .results._execution import ResultAPI
 
-    completed = isinstance(source, Outcome)
+    # A retained outcome or an unwrapped result knows its study and carries the native result.
+    completed = isinstance(source, (Outcome, ResultAPI))
     if isinstance(source, Outcome):
         require_success(source)
+        study = source.study
+    elif isinstance(source, ResultAPI):
         study = source.study
     else:
         study = source
@@ -846,7 +945,9 @@ def _native_preparation(
                     "message": f"{operation} requires the retained native result, study and observations",
                 }
             )
-        raise CausalTypeError(f"{name} requires a canonical prepared study or retained Outcome")
+        raise CausalTypeError(
+            f"{name} requires a canonical prepared study, a retained Outcome or its result"
+        )
     if study._refused is not None:
         require_success(study._refused)
     controls = study.execution if execution is None else execution
@@ -861,34 +962,34 @@ def _native_preparation(
                 "message": "this scientific preparation has no target-native refit implementation",
             }
         )
-    if (
-        isinstance(source, Outcome)
-        and getattr(source.value, "_execution", None) is not engine._native
-    ):
+    if completed:
         # Canonical estimation binds this exact immutable execution header to
         # both the published native-backed view and its retained study. A
         # program identity alone cannot distinguish another dataset or run.
-        raise StructuredRefusal(
-            {
-                "code": "route_not_supported",
-                "detail": "target_refutation.producer_mismatch",
-                "message": "the supplied outcome is not the retained native result of this study",
-                "next_actions": ({"action": "use the outcome's original retained study"},),
-            }
-        )
+        result = source.value if isinstance(source, Outcome) else source
+        if getattr(result, "_execution", None) is not engine._native:
+            raise StructuredRefusal(
+                {
+                    "code": "route_not_supported",
+                    "detail": "target_refutation.producer_mismatch",
+                    "message": "the supplied outcome is not the retained native result of this study",
+                    "next_actions": ({"action": "use the outcome's original retained study"},),
+                }
+            )
     return engine._native, controls, completed
 
 
 @outcome_operation
 def refute_target(
-    source: PreparedAnalysis[Any] | Outcome[Any],
+    source: PreparedAnalysis[Any] | Outcome[Any] | ResultAPI,
     *,
     checks: TargetRefutationSpec | None = None,
     execution: Execution | None = None,
 ) -> TargetRefutation:
     """Explicitly refit a study's complete target under declared perturbations.
 
-    A retained outcome reuses its exact original native result. A preparation
+    ``source`` is a prepared study, its retained outcome or the result that outcome holds. A
+    retained outcome or result reuses its exact original native result. A preparation
     executes its original target once before the suite. Neither operation changes
     the source. For different observations, first use :func:`antecedent.rebind`.
     """
@@ -959,7 +1060,7 @@ _SensitivityVectorAnalysis = Literal[
 
 
 def sensitivity_range(
-    source: PreparedAnalysis[Any] | Outcome[Any],
+    source: PreparedAnalysis[Any] | Outcome[Any] | ResultAPI,
     analysis: _SensitivityAnalysis,
     *,
     q: float = 1.0,
@@ -984,11 +1085,15 @@ def sensitivity_range(
 ) -> SensitivityResult:
     """One sensitivity analysis of a prepared study's own compiled result.
 
+    ``source`` is a prepared study, its retained outcome or the result that outcome holds; a
+    result knows its study.
+
     The analysis reads the treatment, outcome, mediator and adjustment set the compiled study
     identified, on the observations that produced the result, and the range is bound to the
     result's target (the identity of the compiled program). No estimate, standard error or
-    column is supplied. A retained outcome reuses its exact native result; a preparation
-    executes its target once first.
+    column is supplied. A retained outcome or result reuses its exact native result; a
+    preparation executes its target once first. For a summary computed outside the library,
+    :func:`supplied_omitted_variable_bias` and :func:`supplied_evalue` run the same analyses.
 
     ``analysis`` is
 
@@ -1059,7 +1164,7 @@ def sensitivity_range(
 
 
 def sensitivity_vector_range(
-    sources: Sequence[PreparedAnalysis[Any] | Outcome[Any]],
+    sources: Sequence[PreparedAnalysis[Any] | Outcome[Any] | ResultAPI],
     analysis: _SensitivityVectorAnalysis,
     *,
     q: float = 1.0,
@@ -1076,7 +1181,8 @@ def sensitivity_vector_range(
     The compiled results of ``sources`` are read as the coordinates of one vector target at the
     weakest coordinate.
 
-    Each source is a canonical prepared study or its retained outcome; each coordinate's summary
+    Each source is a canonical prepared study, its retained outcome or the result that outcome
+    holds; each coordinate's summary
     is the one :func:`sensitivity_range` computes for that study, and the target is labelled by
     the coordinates' outcomes and defined by their compiled programs in order. ``analysis`` is
     ``"evalue"`` or ``"omitted_variable_bias"`` (average-effect studies, one per outcome), or
@@ -1164,7 +1270,9 @@ def omitted_variable_bias(
     _deprecation.direct_path_deprecated(
         "antecedent.validation.omitted_variable_bias",
         "antecedent.validation.sensitivity_range(study, 'omitted_variable_bias') on the "
-        "study's own average effect, which fits its linear adjustment and benchmarks",
+        "study's own average effect, which fits its linear adjustment and benchmarks; for a "
+        "coefficient, standard error and degrees of freedom computed outside the library, "
+        "antecedent.validation.supplied_omitted_variable_bias",
     )
     return _sensitivity(
         "omitted_variable_bias",
@@ -1373,7 +1481,9 @@ def omitted_variable_bias_vector(
         "antecedent.validation.omitted_variable_bias_vector",
         "antecedent.validation.sensitivity_vector_range(studies, 'omitted_variable_bias') or "
         "'mediation_component_ovb' over one study per coordinate, or "
-        "sensitivity_range(study, 'msm_parameters') for a marginal structural model",
+        "sensitivity_range(study, 'msm_parameters') for a marginal structural model; for "
+        "summaries computed outside the library, "
+        "antecedent.validation.supplied_omitted_variable_bias_vector",
     )
     return _sensitivity(
         "omitted_variable_bias_vector",
@@ -1418,7 +1528,9 @@ def omitted_variable_bias_posterior(
         "antecedent.validation.omitted_variable_bias_posterior",
         "antecedent.validation.sensitivity_range(study, 'omitted_variable_bias_posterior') "
         "on a Bayesian average effect, 'mediation_component_ovb_posterior' on a mediation "
-        "study or 'msm_parameters_ovb_posterior' on a marginal structural model",
+        "study or 'msm_parameters_ovb_posterior' on a marginal structural model; for draws "
+        "computed outside the library, "
+        "antecedent.validation.supplied_omitted_variable_bias_posterior",
     )
     return _sensitivity(
         "omitted_variable_bias_posterior",
@@ -1459,7 +1571,9 @@ def mediation_sensitivity_vector(
     _deprecation.direct_path_deprecated(
         "antecedent.validation.mediation_sensitivity_vector",
         "antecedent.validation.sensitivity_vector_range(studies, 'mediation_component', "
-        "component=...) over one ant.MediationEffect study per outcome",
+        "component=...) over one ant.MediationEffect study per outcome; for the regression "
+        "summaries of each outcome computed outside the library, "
+        "antecedent.validation.supplied_mediation_sensitivity_vector",
     )
     return _sensitivity(
         "mediation_vector",
@@ -1504,7 +1618,9 @@ def mediation_path_sensitivity(
     _deprecation.direct_path_deprecated(
         "antecedent.validation.mediation_path_sensitivity",
         "antecedent.validation.sensitivity_vector_range(studies, 'mediation_path', path=...) "
-        "over one ant.MediationEffect study per outcome",
+        "over one ant.MediationEffect study per outcome; for the path coefficients of each "
+        "outcome computed outside the library, "
+        "antecedent.validation.supplied_mediation_sensitivity_paths",
     )
     return _sensitivity(
         "mediation_paths",
@@ -1549,7 +1665,8 @@ def mediation_sensitivity_posterior(
     _deprecation.direct_path_deprecated(
         "antecedent.validation.mediation_sensitivity_posterior",
         "antecedent.validation.sensitivity_range(study, 'mediation_posterior') on an "
-        "ant.MediationEffect study",
+        "ant.MediationEffect study; for draws of the regression summaries computed outside the "
+        "library, antecedent.validation.supplied_mediation_sensitivity_posterior",
     )
     return _sensitivity(
         "mediation_posterior",
@@ -1590,7 +1707,8 @@ def msm_parameter_sensitivity(
     _deprecation.direct_path_deprecated(
         "antecedent.validation.msm_parameter_sensitivity",
         "antecedent.validation.sensitivity_range(study, 'msm_parameters') on a longitudinal "
-        "regime study fitted with the marginal structural model method",
+        "regime study fitted with the marginal structural model method; for weights computed "
+        "outside the library, antecedent.validation.supplied_msm_parameter_sensitivity",
     )
     return _sensitivity(
         "msm_parameters",
@@ -1902,6 +2020,289 @@ def supplied_evalue_posterior(
     )
 
 
+def supplied_omitted_variable_bias(
+    estimate: float,
+    standard_error: float,
+    dof: float,
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    benchmarks: Sequence[tuple[str, float, float]] | None = None,
+    kd: float = 1.0,
+    ky: float | None = None,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> SensitivityResult:
+    """Partial-R2 sensitivity of a coefficient computed outside the library.
+
+    The analysis runs through a compiled program.
+
+    The arguments and the summary are those of :func:`omitted_variable_bias` (Cinelli and
+    Hazlett 2020), with the same numbers, and ``program``, the identity of the compiled program.
+    A non-positive ``standard_error`` or fewer than two ``dof`` is refused. For a study the
+    library estimated, :func:`sensitivity_range` fits the adjustment and benchmarks from the
+    study instead.
+    """
+    return _sensitivity(
+        "omitted_variable_bias",
+        _sensitivity_supplied_ovb_compiled(
+            float(estimate),
+            float(standard_error),
+            float(dof),
+            q=float(q),
+            alpha=float(alpha),
+            r2yz_extreme=float(r2yz_extreme),
+            benchmarks=None
+            if benchmarks is None
+            else [(str(n), float(d), float(y)) for n, d, y in benchmarks],
+            kd=float(kd),
+            ky=None if ky is None else float(ky),
+            target_source=target_source,
+            **native_controls(execution, seed="seed", threads="threads"),
+        ),
+    )
+
+
+def supplied_omitted_variable_bias_vector(
+    estimates: Sequence[float],
+    standard_errors: Sequence[float],
+    dofs: Sequence[float],
+    labels: Sequence[str],
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    execution: Execution | None = None,
+) -> SensitivityResult:
+    """Partial-R2 sensitivity of a vector of coefficients computed outside the library.
+
+    The vector is read at the weakest coordinate, through a compiled program.
+
+    The arguments and the summary are those of :func:`omitted_variable_bias_vector`, with the
+    same numbers, and ``program``, the identity of the compiled program.
+    """
+    return _sensitivity(
+        "omitted_variable_bias_vector",
+        _sensitivity_supplied_ovb_vector_compiled(
+            [float(e) for e in estimates],
+            [float(s) for s in standard_errors],
+            [float(d) for d in dofs],
+            [str(label) for label in labels],
+            q=float(q),
+            alpha=float(alpha),
+            r2yz_extreme=float(r2yz_extreme),
+            family=family,
+            temporal=temporal,
+            target_source=target_source,
+            model=model,
+            **native_controls(execution, seed="seed", threads="threads"),
+        ),
+    )
+
+
+def supplied_omitted_variable_bias_posterior(
+    coefficients: Sequence[Sequence[float]],
+    bias_scale: Sequence[Sequence[float]],
+    labels: Sequence[str],
+    *,
+    level: float = 0.95,
+    r2yz_extreme: float = 1.0,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    execution: Execution | None = None,
+) -> SensitivityResult:
+    """Partial-R2 sensitivity of coefficient draws computed outside the library.
+
+    The draws are read through a compiled program.
+
+    The arguments and the summary are those of :func:`omitted_variable_bias_posterior`, with the
+    same numbers, and ``program``, the identity of the compiled program.
+    """
+    return _sensitivity(
+        "omitted_variable_bias_posterior",
+        _sensitivity_supplied_ovb_posterior_compiled(
+            [[float(v) for v in column] for column in coefficients],
+            [[float(v) for v in column] for column in bias_scale],
+            [str(label) for label in labels],
+            level=float(level),
+            r2yz_extreme=float(r2yz_extreme),
+            family=family,
+            temporal=temporal,
+            target_source=target_source,
+            model=model,
+            **native_controls(execution, seed="seed", threads="threads"),
+        ),
+    )
+
+
+def supplied_msm_parameter_sensitivity(
+    outcome: Sequence[float],
+    exposures: Sequence[Sequence[float]],
+    weights: Sequence[float],
+    labels: Sequence[str],
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> SensitivityResult:
+    """Partial-R2 sensitivity of the exposure parameters of a marginal structural model.
+
+    The model is fitted to the outcome, exposure columns and subject weights computed outside
+    the library, through a compiled program.
+
+    The arguments and the summary are those of :func:`msm_parameter_sensitivity`, with the same
+    numbers, and ``program``, the identity of the compiled program. The weights are held fixed,
+    so the standard error does not carry the cost of estimating them. For a longitudinal regime
+    study the library fitted, :func:`sensitivity_range` reads the study's own design and weights.
+    """
+    return _sensitivity(
+        "msm_parameters",
+        _sensitivity_supplied_msm_parameters_compiled(
+            [float(v) for v in outcome],
+            [[float(v) for v in column] for column in exposures],
+            [float(v) for v in weights],
+            [str(label) for label in labels],
+            q=float(q),
+            alpha=float(alpha),
+            r2yz_extreme=float(r2yz_extreme),
+            temporal=temporal,
+            target_source=target_source,
+            **native_controls(execution, seed="seed", threads="threads"),
+        ),
+    )
+
+
+def supplied_mediation_sensitivity_posterior(
+    beta_mediator: Sequence[Sequence[float]],
+    sigma_total: Sequence[Sequence[float]],
+    sigma_mediator: Sequence[Sequence[float]],
+    rho_tilde: Sequence[Sequence[float]],
+    total_effect: Sequence[Sequence[float]],
+    labels: Sequence[str],
+    *,
+    component: str = "indirect",
+    level: float = 0.95,
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> SensitivityResult:
+    """Mediation sensitivity of regression-summary draws computed outside the library.
+
+    The draws are read through a compiled program.
+
+    The arguments and the summary are those of :func:`mediation_sensitivity_posterior`, with the
+    same numbers, and ``program``, the identity of the compiled program. For a mediation study
+    the library estimated, :func:`sensitivity_range` draws the summaries from the study instead.
+    """
+    return _sensitivity(
+        "mediation_posterior",
+        _sensitivity_supplied_mediation_posterior_compiled(
+            [[float(v) for v in column] for column in beta_mediator],
+            [[float(v) for v in column] for column in sigma_total],
+            [[float(v) for v in column] for column in sigma_mediator],
+            [[float(v) for v in column] for column in rho_tilde],
+            [[float(v) for v in column] for column in total_effect],
+            [str(label) for label in labels],
+            component=component,
+            level=float(level),
+            temporal=temporal,
+            target_source=target_source,
+            **native_controls(execution, seed="seed", threads="threads"),
+        ),
+    )
+
+
+def supplied_mediation_sensitivity_vector(
+    beta_mediator: Sequence[float],
+    sigma_total: Sequence[float],
+    sigma_mediator: Sequence[float],
+    rho_tilde: Sequence[float],
+    total_effect: Sequence[float],
+    labels: Sequence[str],
+    *,
+    component: str = "indirect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> SensitivityResult:
+    """Mediation sensitivity of regression summaries computed outside the library.
+
+    One entry per outcome (or horizon) of ``labels``: the treatment coefficient of the mediator
+    regression, the residual standard deviations of the total-effect and mediator regressions,
+    their residual correlation and the total-effect coefficient. The range is read at the
+    weakest outcome through a compiled program, as :func:`mediation_sensitivity_vector` reads
+    summaries it fitted from columns (Imai, Keele and Yamamoto 2010), and the summary carries
+    ``coordinates`` and ``program``, the identity of the compiled program.
+    """
+    return _sensitivity(
+        "mediation_vector",
+        _sensitivity_supplied_mediation_vector_compiled(
+            [float(v) for v in beta_mediator],
+            [float(v) for v in sigma_total],
+            [float(v) for v in sigma_mediator],
+            [float(v) for v in rho_tilde],
+            [float(v) for v in total_effect],
+            [str(label) for label in labels],
+            component=component,
+            temporal=temporal,
+            target_source=target_source,
+            **native_controls(execution, seed="seed", threads="threads"),
+        ),
+    )
+
+
+def supplied_mediation_sensitivity_paths(
+    treatment_mediator: Sequence[tuple[float, float, float]],
+    mediator_outcome: Sequence[tuple[float, float, float]],
+    treatment_outcome: Sequence[tuple[float, float, float]],
+    labels: Sequence[str],
+    *,
+    path: str = "indirect",
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> SensitivityResult:
+    """Partial-R2 sensitivity of a mediation path computed outside the library.
+
+    Each argument has one ``(estimate, standard_error, dof)`` per outcome (or horizon) of
+    ``labels``: the treatment coefficient of the mediator regression, the mediator coefficient
+    of the outcome regression and the treatment coefficient of the outcome regression. The
+    range is read at the weakest outcome through a compiled program, as
+    :func:`mediation_path_sensitivity` reads coefficients it fitted from columns (Cinelli and
+    Hazlett 2020), and the summary carries ``coordinates`` and ``program``, the identity of the
+    compiled program. A non-positive standard error or fewer than two ``dof`` is refused.
+    """
+    return _sensitivity(
+        "mediation_paths",
+        _sensitivity_supplied_mediation_paths_compiled(
+            [(float(e), float(s), float(d)) for e, s, d in treatment_mediator],
+            [(float(e), float(s), float(d)) for e, s, d in mediator_outcome],
+            [(float(e), float(s), float(d)) for e, s, d in treatment_outcome],
+            [str(label) for label in labels],
+            path=path,
+            q=float(q),
+            alpha=float(alpha),
+            r2yz_extreme=float(r2yz_extreme),
+            temporal=temporal,
+            target_source=target_source,
+            **native_controls(execution, seed="seed", threads="threads"),
+        ),
+    )
+
+
 def amplify(gamma: float, lam: float) -> float | None:
     """Return the outcome effect an unobserved covariate needs to produce bias ``gamma``.
 
@@ -1923,15 +2324,13 @@ def mediation_sensitivity(
     (Imai, Keele and Yamamoto 2010); the break-even ``rho`` explains it away.
 
     Deprecated: this direct path runs without the causal compiler. Prepare the study with an
-    ``ant.MediationEffect`` query and call :func:`refute_target` with a
-    ``TargetRefutationSpec(suite="cheap", mediator=...)``; its ``target.sequential_ignorability``
-    check reports the break-even ``rho`` (``value``) and the indirect effect at ``rho = 0``
-    (``refuted[-1]``) from the same working model.
+    ``ant.MediationEffect`` query and call :func:`sensitivity_range` with ``"mediation"``; the
+    range reports the break-even ``rho`` and the indirect effect as a function of ``rho`` from the
+    same working model.
     """
     _deprecation.direct_path_deprecated(
         "antecedent.validation.mediation_sensitivity",
-        "antecedent.validation.refute_target(study, checks=TargetRefutationSpec("
-        "suite='cheap', mediator=...)) on an ant.MediationEffect study",
+        'antecedent.validation.sensitivity_range(study, "mediation") on an ant.MediationEffect study',
     )
     return _sensitivity(
         "mediation",
@@ -2033,7 +2432,9 @@ def prior_sensitivity_target(
     _deprecation.direct_path_deprecated(
         "antecedent.validation.prior_sensitivity_target",
         "antecedent.validation.refute_target(study, checks=TargetRefutationSpec(suite='cheap', "
-        "prior_scale_factors=...)) on a Bayesian study, which refits it under each prior",
+        "prior_scale_factors=...)) on a Bayesian study, which refits it under each prior; for "
+        "draws computed outside the library, "
+        "antecedent.validation.supplied_prior_sensitivity_target",
     )
     wire = json.loads(
         _target_prior_sensitivity(
@@ -2066,7 +2467,9 @@ def posterior_predictive_target(
     """
     _deprecation.direct_path_deprecated(
         "antecedent.validation.posterior_predictive_target",
-        "antecedent.PreparedAnalysis.refute_target(checks=TargetRefutationSpec(...))",
+        "antecedent.PreparedAnalysis.refute_target(checks=TargetRefutationSpec(...)) on a "
+        "Bayesian study; for draws and replicated targets computed outside the library, "
+        "antecedent.validation.supplied_posterior_predictive_target",
     )
     wire = json.loads(
         _target_posterior_predictive(
@@ -2080,6 +2483,83 @@ def posterior_predictive_target(
         )
     )
     return TargetCheck._from_wire(wire["report"])
+
+
+def supplied_prior_sensitivity_target(
+    labels: Sequence[str],
+    baseline: Any,
+    alternatives: Mapping[str, Any],
+    *,
+    tolerance: float = 0.5,
+    family: str = "world_valued",
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> TargetCheck:
+    """Shift of a posterior computed outside the library under alternative priors.
+
+    The arguments and the check are those of :func:`prior_sensitivity_target` (draws are
+    ``draws x coordinates``), with the same numbers; ``program`` is the identity of the compiled
+    program and ``measurement`` what the measurement records say about its unit. For a Bayesian
+    study the library fits, :func:`refute_target` refits it under each prior instead.
+    """
+    wire = json.loads(
+        _target_supplied_prior_sensitivity_compiled(
+            [str(label) for label in labels],
+            _rows(baseline),
+            [(str(name), _rows(draws)) for name, draws in alternatives.items()],
+            tolerance=float(tolerance),
+            family=family,
+            temporal=temporal,
+            target_source=target_source,
+            **native_controls(execution, seed="seed", threads="threads"),
+        )
+    )
+    return replace(
+        TargetCheck._from_wire(wire["report"]),
+        _program=str(wire["program"]),
+        _measurement=wire.get("measurement"),
+    )
+
+
+def supplied_posterior_predictive_target(
+    labels: Sequence[str],
+    observed: Sequence[float],
+    draws: Any,
+    replicated: Any,
+    *,
+    alpha: float = 0.05,
+    family: str = "world_valued",
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> TargetCheck:
+    """Compare an observed target with targets replicated from supplied posterior draws.
+
+    The check runs through a compiled program. The arguments and the check are those of
+    :func:`posterior_predictive_target`, with the same numbers, the same diagnostic reading of
+    the tail fraction and the same absence of calibration; ``program`` is the identity of the
+    compiled program and ``measurement`` what the measurement records say about its unit. For a
+    Bayesian study the library fits, :func:`refute_target` recomputes the replicates instead.
+    """
+    wire = json.loads(
+        _target_supplied_posterior_predictive_compiled(
+            [str(label) for label in labels],
+            [float(v) for v in observed],
+            _rows(draws),
+            _rows(replicated),
+            alpha=float(alpha),
+            family=family,
+            temporal=temporal,
+            target_source=target_source,
+            **native_controls(execution, seed="seed", threads="threads"),
+        )
+    )
+    return replace(
+        TargetCheck._from_wire(wire["report"]),
+        _program=str(wire["program"]),
+        _measurement=wire.get("measurement"),
+    )
 
 
 __all__ = [
@@ -2119,6 +2599,15 @@ __all__ = [
     "supplied_evalue",
     "supplied_evalue_posterior",
     "supplied_evalue_vector",
+    "supplied_mediation_sensitivity_paths",
+    "supplied_mediation_sensitivity_posterior",
+    "supplied_mediation_sensitivity_vector",
+    "supplied_msm_parameter_sensitivity",
+    "supplied_omitted_variable_bias",
+    "supplied_omitted_variable_bias_posterior",
+    "supplied_omitted_variable_bias_vector",
+    "supplied_posterior_predictive_target",
+    "supplied_prior_sensitivity_target",
     "target_refutation_plan",
     "validate_environment_holdout",
     "validate_pcmci_alpha_sensitivity",

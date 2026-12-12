@@ -10,6 +10,7 @@ import antecedent as ant
 import numpy as np
 import pytest
 from antecedent import validation as v
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalError
 from antecedent.outcomes import require_success
 
@@ -22,7 +23,8 @@ def test_evalue_reproduces_vanderweele_and_ding():
     assert result.range is not None
     assert result.range.assumption == "unmeasured_confounding_risk_ratio"
     assert result.range.break_even == pytest.approx(result.summary["evalue"])
-    assert result.range.calibration == "not_measured"
+    assert result.range.measurement.unit is None
+    assert result.measurement.unit is None
 
 
 def test_evalue_scales():
@@ -173,7 +175,10 @@ def test_a_prepared_study_refutes_its_own_target():
     placebo = next(r for r in outcome.reports if r.refuter == "target.placebo_treatment")
     assert placebo.passed
     assert all(report.target == outcome.target.identity for report in outcome.reports)
-    assert outcome.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert outcome.calibration == "not_measured"
+    assert outcome.measurement.unit is not None
+    assert outcome.measurement.unit.startswith("capability:design_based.target_refutation")
 
 
 def test_constructed_refuters_pass_on_a_sound_design_and_flag_a_planted_confounder():

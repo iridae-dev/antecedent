@@ -59,6 +59,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._digest import canonical_digest
 from ._native import attribute_gap_to_columns as _attribute_gap_to_columns
 from ._native import raw_contrast_from_arms as _raw_contrast_from_arms
@@ -761,6 +762,7 @@ class AssociationPosterior:
     level: float
 
 
+@fields_deprecated(calibration="the result's measurement")
 @dataclass(frozen=True, slots=True)
 class AssociationPrediction:
     """Held-out proper scores of a predictive model beside the training-mean baseline."""
@@ -775,6 +777,7 @@ class AssociationPrediction:
     mean_crps: float | None = None
 
 
+@fields_deprecated(calibration="the result's measurement")
 @dataclass(frozen=True, slots=True)
 class AssociationEstimate:
     """A noncausal association and the evidence behind it.

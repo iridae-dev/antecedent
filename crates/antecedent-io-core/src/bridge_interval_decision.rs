@@ -62,9 +62,27 @@ pub enum BridgeIntervalReading {
 
 impl BridgeIntervalDecision {
     /// This terminal has no separate repeated-experiment measurement of its own choices.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub const fn decision_calibration(&self) -> &'static str {
+        self.calibration_label()
+    }
+
+    /// The label the decision's calibration members state, for readers that keep it.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn calibration_label(&self) -> &'static str {
         "not_measured"
+    }
+
+    /// What the measurement records say about the products of the bridge-interval threshold
+    /// unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::unit_measurement::Measurement {
+        crate::unit_measurement::Measurement::of_unit(
+            "capability",
+            "propagation_chain.bridge_interval_threshold",
+        )
     }
 
     pub(crate) fn evaluate(

@@ -19,8 +19,14 @@ def _data(n: int = 2000, seed: int = 11) -> dict[str, np.ndarray]:
     return {"x": x, "m": m, "y": y}
 
 
+ROUTE_CANDIDATES = ["linear", "interactions", "additive_spline"]
+
+
 def _fit(data: dict[str, np.ndarray]):
-    return ant.model.fit_gcm(list(data), list(data.values()), EDGES)
+    """The model the compiled counterfactual route refits: its own candidate set."""
+    return ant.model.fit_gcm(
+        list(data), list(data.values()), EDGES, candidates=ROUTE_CANDIDATES
+    )
 
 
 def _counterfactual_contrasts_case() -> None:
@@ -43,8 +49,6 @@ def _counterfactual_contrasts_case() -> None:
         )
     ).counterfactual_contrasts
     assert [c.outcome for c in compiled] == [c.outcome for c in direct.contrasts] == ["m", "y"]
-    # The route selects mechanisms from the heterogeneity-capable candidate set, the direct fit
-    # from the standard one; on additive linear mechanisms both select the same families.
     for route, kernel in zip(compiled, direct.contrasts, strict=True):
         np.testing.assert_allclose(route.unit_effects, kernel.unit_effects, rtol=1e-9)
         assert route.mean_effect == pytest.approx(kernel.mean_ite, rel=1e-9)
@@ -83,3 +87,32 @@ def _joint_baseline_case() -> None:
 )
 def test_direct_counterfactual_contrasts_warn_and_match_the_compiled_route(case) -> None:
     case()
+
+
+def test_model_from_the_standard_candidates_keeps_the_direct_contrasts_undeprecated() -> None:
+    """A standard-candidate model can select other mechanisms than the route, so no warning."""
+    import warnings
+
+    data = _data()
+    gcm = ant.model.fit_gcm(list(data), list(data.values()), EDGES)
+    assert not gcm._native.counterfactual_route_refits_this_model
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", AntecedentDeprecationWarning)
+        gcm.counterfactual_contrasts(["y"], {"x": 1.0}, {"x": 0.0}, execution=ant.Execution(seed=5))
+
+
+def test_model_with_its_own_splits_keeps_the_direct_contrasts_undeprecated() -> None:
+    import warnings
+
+    data = _data()
+    gcm = ant.model.fit_gcm(
+        list(data),
+        list(data.values()),
+        EDGES,
+        candidates=ROUTE_CANDIDATES,
+        splits="time_ordered",
+    )
+    assert not gcm._native.counterfactual_route_refits_this_model
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", AntecedentDeprecationWarning)
+        gcm.counterfactual_contrasts(["y"], {"x": 1.0}, {"x": 0.0}, execution=ant.Execution(seed=5))

@@ -97,7 +97,7 @@ pub(crate) fn target_of(
 
 /// The family of a marginal structural model's exposure parameters: one parameter is a scalar
 /// average effect, several are a joint contrast.
-fn msm_family(labels: &[String]) -> &'static str {
+pub(crate) fn msm_family(labels: &[String]) -> &'static str {
     if labels.len() == 1 { "scalar_average_effect" } else { "joint_contrast" }
 }
 
@@ -113,7 +113,7 @@ fn parse_source(text: &str) -> PyResult<[u8; 32]> {
     Ok(out)
 }
 
-fn target_json(target: &RefutationTarget) -> Value {
+pub(crate) fn target_json(target: &RefutationTarget) -> Value {
     json!({
         "family": target.family().as_str(),
         "quadrant": target.quadrant().as_str(),
@@ -142,7 +142,7 @@ pub(crate) fn range_json(range: &AssumptionRange) -> Value {
     })
 }
 
-fn report_json(report: &TargetRefutationReport) -> Value {
+pub(crate) fn report_json(report: &TargetRefutationReport) -> Value {
     json!({
         "refuter": report.refuter(),
         "target": report.target.identity_hex(),
@@ -1078,7 +1078,7 @@ fn target_local_linearity(
     .to_string())
 }
 
-fn rows_of(draws: &[Vec<f64>], k: usize, what: &str) -> PyResult<Vec<f64>> {
+pub(crate) fn rows_of(draws: &[Vec<f64>], k: usize, what: &str) -> PyResult<Vec<f64>> {
     if draws.iter().any(|row| row.len() != k) {
         return Err(value_err(format!("every {what} row has one value per target coordinate")));
     }
@@ -1268,6 +1268,7 @@ impl PyPreparedAnalysis {
                 })).collect::<Vec<_>>(),
                 "certificate": hex(&outcome.certificate.identity),
                 "calibration": "not_measured",
+                "measurement": crate::measurement_api::measurement_value(&outcome.measurement()),
                 "reused_original_result": reused_original,
                 "original_executions": original_executions,
                 "program": result.lowered_program_identity().map(|id| hex(id.as_bytes())),
@@ -1353,6 +1354,7 @@ impl PyPreparedAnalysis {
                 })).collect::<Vec<_>>(),
                 "certificate": hex(&outcome.certificate.identity),
                 "calibration": "not_measured",
+                "measurement": crate::measurement_api::measurement_value(&outcome.measurement()),
             })
             .to_string())
         })

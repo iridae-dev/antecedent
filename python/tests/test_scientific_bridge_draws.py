@@ -28,6 +28,7 @@ from antecedent import _reason_details as reason_details
 from antecedent import measurement_models as mm
 from antecedent import propagation_chain as pc
 from antecedent import scientific_bridge as sb
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError
 from antecedent.joint_distribution import (
     DistributionIdentity,
@@ -149,7 +150,9 @@ def test_a_bridge_of_draws_keeps_the_alignment_and_the_declared_uncertainty():
     assert identity.quantities[0] == TARGET
     assert identity.quantities[1] == COST
     assert exact.reading == "uncalibrated_spread"
-    assert exact.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert exact.calibration == "not_measured"
+    assert exact.measurement.unit == "capability:propagation_chain.sampling_distribution_bridge"
     assert exact.value_kind == "posterior"
     np.testing.assert_array_equal(np.asarray(exact.source_distribution()), np.asarray(draws))
 
@@ -631,7 +634,8 @@ def test_trial_bootstrap_replays_source_and_map_on_the_same_trials(tmp_path):
     np.testing.assert_allclose(np.asarray(mapped)[:, 0], expected, rtol=1e-12, atol=1e-12)
     assert mapped.identity == replace(source.identity, quantities=(TARGET,))
     assert bridged.value_kind == "bootstrap"
-    assert bridged.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert bridged.calibration == "not_measured"
     assert bridged.units == TARGET.units
     parts = bridged.chain_stage("fit")
     squared = require_success(
@@ -948,7 +952,7 @@ def test_joint_posterior_bridge_reports_attained_mass_and_replays_the_threshold(
             0.75,
         )
         assert decision.interval_identity == interval.identity
-        assert decision.decision_calibration == "not_measured"
+        assert decision.measurement.unit == "capability:propagation_chain.bridge_interval_threshold"
         assert decision.interval_coverage_record is None
     decision_plan = plan.compile_threshold(TARGET, 0.0)
     result = require_success(decision_plan.execute())
@@ -1041,7 +1045,12 @@ def test_measured_trial_bridge_keeps_interval_and_decision_calibration_separate(
     assert interval.quantity == TARGET
     # Calibration annotates and never withholds the interval: a current record of this design
     # names itself, otherwise the interval is still returned with no record.
-    measured = interval.calibration_status == "calibrated"
+    measured = interval.reading == "sampling_confidence"
+    assert interval.measurement.unit == (
+        "capability:propagation_chain.trial_bridge_percentile_interval"
+    )
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert (interval.calibration_status == "calibrated") == measured
     assert bool(interval.coverage_record) == measured
     assert bool(interval.calibration_sha) == measured
     terminal = plan.compile_threshold(TARGET, interval.upper)
@@ -1053,7 +1062,8 @@ def test_measured_trial_bridge_keeps_interval_and_decision_calibration_separate(
     )
     assert decision.interval_coverage_record == interval.coverage_record
     assert decision.interval_calibration_sha == interval.calibration_sha
-    assert decision.decision_calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert decision.decision_calibration == "not_measured"
     bundle = (
         cb.Bundle.builder()
         .add_artifact(plan, node_id="interval")
@@ -1068,5 +1078,5 @@ def test_measured_trial_bridge_keeps_interval_and_decision_calibration_separate(
         declaration, study, replicates=399, level=0.8, seed=167
     )
     unmeasured = require_success(off_design.execute())
-    assert unmeasured.calibration_status != "calibrated"
+    assert unmeasured.reading == "sampling_nominal"
     assert not unmeasured.coverage_record and not unmeasured.calibration_sha

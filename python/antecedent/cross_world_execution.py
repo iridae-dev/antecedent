@@ -56,6 +56,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from .errors import CausalTypeError, CausalValueError
@@ -723,9 +724,11 @@ class CrossWorldExecution(ScientificResult):
             record_id=None if info["record_id"] is None else str(info["record_id"]),
             calibration=dict(info["calibration"]),
             label=str(info["label"]),
+            _measurement=info.get("measurement"),
         )
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True, eq=False)
 class MeasuredCrossWorldInterval(ScientificResult):
     """A whole-path interval bound to its coverage record, conditional on the declared model."""
@@ -739,6 +742,7 @@ class MeasuredCrossWorldInterval(ScientificResult):
     record_id: str | None
     calibration: Mapping[str, Any]
     label: str
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 @outcome_operation

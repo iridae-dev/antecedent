@@ -292,8 +292,24 @@ pub struct IntegratedScheduleDecision {
 
 impl IntegratedScheduleDecision {
     /// Current measurement standing, resolved separately from artifact identity and the theorem.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn calibration(&self) -> CalibrationSlotWire {
+        self.calibration_slot()
+    }
+
+    /// What the measurement records say about the products of the integrated schedule decision
+    /// unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            "propagation_chain.integrated_schedule_decision",
+        )
+    }
+
+    /// The standing the artifact records, resolved from the current coverage records.
+    pub(crate) fn calibration_slot(&self) -> CalibrationSlotWire {
         self.calibration_basis.as_ref().map_or_else(
             || {
                 CalibrationSlotWire::not_measured(

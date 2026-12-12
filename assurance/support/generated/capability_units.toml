@@ -183,6 +183,11 @@ units = [
   "design_based.smoothed_dose_weighted",
   "design_based.soft_exposure_draws",
   "design_based.split_effect_estimate",
+  "design_based.supplied_mediation_sensitivity",
+  "design_based.supplied_msm_parameter_sensitivity",
+  "design_based.supplied_omitted_variable_bias",
+  "design_based.supplied_posterior_predictive_target",
+  "design_based.supplied_prior_sensitivity_target",
   "design_based.switchback_evidence",
   "design_based.target_refutation",
   "design_based.target_refutation_retained",
@@ -1043,6 +1048,11 @@ StructureStabilityFrequencies = "discovery.structure_stability_frequencies"
 StudyAdditionPlanning = "planning.study_addition_planning"
 SuppliedClaimDecision = "propagation_chain.supplied_claim_decision"
 SuppliedEstimateEValue = "propagation_chain.supplied_estimate_e_value"
+SuppliedMediationSensitivity = "design_based.supplied_mediation_sensitivity"
+SuppliedMsmParameterSensitivity = "design_based.supplied_msm_parameter_sensitivity"
+SuppliedOmittedVariableBias = "design_based.supplied_omitted_variable_bias"
+SuppliedPosteriorPredictiveTarget = "design_based.supplied_posterior_predictive_target"
+SuppliedPriorSensitivityTarget = "design_based.supplied_prior_sensitivity_target"
 SupportedInputDecision = "propagation_chain.supported_input_decision"
 SurrogateBridge = "structural.surrogate_bridge"
 SwitchbackEvidence = "design_based.switchback_evidence"

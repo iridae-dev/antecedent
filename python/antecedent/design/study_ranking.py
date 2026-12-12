@@ -322,6 +322,7 @@ def evaluate_for_study(
         ),
         search=_search(wire["search"]),
         calibration=wire["calibration"],
+        _measurement=wire.get("measurement"),
         _value=_ValueBody(
             decision_contract_identity=wire["decision"]["contract_identity"],
             utility_unit=wire["decision"]["utility_unit"],

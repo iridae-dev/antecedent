@@ -146,6 +146,18 @@ pub struct OffPolicyEstimate {
     pub inference: &'static str,
 }
 
+impl OffPolicyEstimate {
+    /// What the measurement records say about the products of the sequential policy evaluation
+    /// unit, which the estimate and its interval share.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            "structural.sequential_policy_evaluation",
+        )
+    }
+}
+
 fn inconsistent(id: &str, text: &str) -> super::SequentialEvaluationError {
     refusal!(
         "invalid_argument",

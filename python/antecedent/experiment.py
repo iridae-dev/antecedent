@@ -933,6 +933,8 @@ class RandomizedExperimentEstimate:
     estimate for switchback designs. Read ``uncertainty`` for its semantics.
     ``adjustment_coefficient`` is the pooled slope of an estimated CUPED or
     cluster-CUPAC fit, and is absent for every other design.
+    ``adjustment_coefficients`` holds the ANCOVA coefficient on each ``ancova_covariates`` column
+    as ``(name, coefficient)`` pairs in declaration order, and is empty without covariates.
     """
 
     effect: float
@@ -976,6 +978,7 @@ class RandomizedExperimentEstimate:
     factorial_interaction_interval_95: tuple[float, float] | None = None
     multi_arm_intervals_95: tuple[tuple[float, float] | None, ...] = ()
     adjustment_coefficient: float | None = None
+    adjustment_coefficients: tuple[tuple[str, float], ...] = ()
 
     @property
     def multi_arm_contrasts(self) -> tuple[MultiArmContrast, ...]:

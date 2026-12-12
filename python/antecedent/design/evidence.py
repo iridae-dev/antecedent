@@ -32,14 +32,14 @@ is recorded; an assumption range from a sensitivity analysis is never a probabil
 A plan is hypothetical identification, not an estimate: ``inference_claim`` is ``none``, no
 proposed study establishes an assumption (an instrument's validity stays an assumption), a
 search that a budget stopped is ``budget_exhausted`` and never an impossibility claim, the
-ordering is ``point_only`` and its calibration ``not_measured``.
+ordering is ``point_only`` and its ``measurement`` is read from the measurement records.
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
 from .. import _native, _retained
@@ -50,7 +50,7 @@ from .._artifact_protocol import (
     container_bytes,
 )
 from .._columns import coerce_fields
-from .._deprecation import accessor_deprecated
+from .._deprecation import accessor_deprecated, fields_deprecated
 from .._refusal import raise_refusal
 from ..errors import CausalTypeError, CausalValueError
 from ..execution import Execution, native_controls
@@ -741,6 +741,7 @@ class UnverifiedStudy:
     reasons: tuple[str, ...]
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class StudyRanking:
     """Declared studies ranked through a prepared study's contract.
@@ -759,6 +760,13 @@ class StudyRanking:
     mc_samples: int
     early_stopped: bool
     calibration: Literal["not_measured"] = "not_measured"
+    #: The measurement of the unit the ranking ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the repair-bound ranking unit say about its products."""
+        return measurement_of(self._measurement)
 
     @property
     def best(self) -> RankedStudy | None:
@@ -794,7 +802,7 @@ def rank_studies(
     names the failure route that decides sufficiency (``backdoor``, ``frontdoor``,
     ``instrument``, ``hedge``) and may be omitted when the failure has exactly one.
     ``prior`` is the :class:`~antecedent.design.StructurePrior` ranked against; ordering is
-    ``point_only`` and its calibration ``not_measured``.
+    ``point_only`` and its ``measurement`` is read from the measurement records.
     """
     if not isinstance(contract, FailureContract):
         raise CausalTypeError("rank_studies requires a repair.FailureContract")
@@ -883,6 +891,7 @@ def rank_studies(
         ),
         mc_samples=int(native_ranking.mc_samples),
         early_stopped=bool(native_ranking.early_stopped),
+        _measurement=facts.get("measurement"),
     )
 
 

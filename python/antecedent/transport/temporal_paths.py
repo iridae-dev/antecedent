@@ -60,6 +60,7 @@ from typing import Any, Literal, get_args
 from .. import _retained
 from .._artifact_protocol import artifact_consumer, container_bytes
 from .._columns import coerce_fields
+from .._deprecation import fields_deprecated
 from .._native import CompiledTemporalPathHandle
 from .._native import continuous_chain_compile as _continuous_compile
 from .._native import temporal_path_compile as _path_compile
@@ -327,6 +328,7 @@ class ContinuousChainSample:
 # ---------------------------------------------------------------------------
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class TemporalPathResult(ScientificResult):
     """Both path worlds of the target population and their contrast.
@@ -358,6 +360,7 @@ class TemporalPathResult(ScientificResult):
     independently_verified: bool = False
     _native: Any = field(default=None, repr=False, compare=False)
     _handle: Any = field(default=None, repr=False, compare=False)
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     def export(self, *, execution: Execution | None = None) -> bytes:
         """The contrast sealed as portable bytes.
@@ -397,6 +400,7 @@ def _path_result(
         independently_verified=verified,
         _native=native,
         _handle=handle,
+        _measurement=body.get("measurement"),
     )
 
 

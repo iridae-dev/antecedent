@@ -52,7 +52,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from . import _native, _retained
@@ -63,6 +63,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._freeze import thaw
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
@@ -70,6 +71,7 @@ from ._validate import count as _count
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution, native_controls, resolve_execution
+from .measurement import Measurement, measurement_of
 
 __all__ = [
     "AssessmentScope",
@@ -827,6 +829,7 @@ class Coverage:
     mean_width: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class DistributionDrift:
     """Drift of the PIT between two windows; a separately labelled diagnostic route."""
@@ -839,11 +842,19 @@ class DistributionDrift:
     label: str
     calibration: str
     route: str
+    #: The measurement of the unit the drift ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the distribution-drift unit say about its products."""
+        return measurement_of(self._measurement)
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True)
 class Diagnostics(ScientificResult):
-    """Calibration and sharpness diagnostics: labelled ``diagnostic``, calibration ``not_measured``."""
+    """Calibration and sharpness diagnostics, labelled ``diagnostic``; read :attr:`measurement`."""
 
     label: str
     calibration: str
@@ -853,6 +864,8 @@ class Diagnostics(ScientificResult):
     coverage: tuple[Coverage, ...] | None
     mean_predictive_sd: float | None
     drift: DistributionDrift | None
+    #: The measurement of the unit the diagnostics ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 @dataclass(repr=False, frozen=True, slots=True)
@@ -873,6 +886,7 @@ class PredictorAssessment(ScientificResult):
         raise CausalValueError(f"score `{kind}` was not requested")
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True)
 class ScoreDifference(ScientificResult):
     """The paired difference of one score between a candidate and a reference predictor.
@@ -895,8 +909,11 @@ class ScoreDifference(ScientificResult):
     label: str
     calibration: str
     interval: str
+    #: The measurement of the unit the difference ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
+@fields_deprecated(calibration="measurement", calibration_sha="measurement")
 @dataclass(repr=False, frozen=True, slots=True)
 class ScoreInterval(ScientificResult):
     """The interval of an expected score (or of an expected score difference).
@@ -926,6 +943,8 @@ class ScoreInterval(ScientificResult):
     calibration: str
     calibration_sha: str
     assumptions: str
+    #: The measurement of the unit the interval ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 @dataclass(repr=False, frozen=True, slots=True)
@@ -970,6 +989,7 @@ def _drift(wire: Mapping[str, Any]) -> DistributionDrift:
         label=str(wire["label"]),
         calibration=str(wire["calibration"]),
         route=str(wire["route"]),
+        _measurement=wire.get("measurement"),
     )
 
 
@@ -980,6 +1000,7 @@ def _diagnostics(wire: Mapping[str, Any]) -> Diagnostics:
     return Diagnostics(
         label=str(wire["label"]),
         calibration=str(wire["calibration"]),
+        _measurement=wire.get("measurement"),
         pit=None
         if pit is None
         else Pit(
@@ -1072,6 +1093,7 @@ def _report(wire: Mapping[str, Any]) -> PredictiveReport:
                 label=str(d["label"]),
                 calibration=str(d["calibration"]),
                 interval=str(d["interval"]),
+                _measurement=d.get("measurement"),
             )
             for d in wire["differences"]
         ),
@@ -1286,7 +1308,9 @@ class PredictiveAssessment(ScientificResult):
                 cancel=controls.cancel,
             )
         )
-        return ScoreInterval(**json.loads(payload))
+        fields = json.loads(payload)
+        measurement = fields.pop("measurement", None)
+        return ScoreInterval(**fields, _measurement=measurement)
 
     def causal_validity(self) -> None:
         """Always raises ``route_not_supported``: a predictive score is not causal validity."""

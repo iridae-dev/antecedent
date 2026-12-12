@@ -554,6 +554,16 @@ impl PyFittedGcm {
     fn analyze_refits_this_model(&self) -> bool {
         self.accepted.is_none() && self.program.label() == MechanismProgram::standard().label()
     }
+
+    /// Whether the compiled `Counterfactual` query refits exactly these mechanisms: the model
+    /// was fitted on a supplied graph with the candidate set that route selects from (the
+    /// standard families plus the heterogeneity-capable ones) and the default selection rule.
+    /// A model fitted from the standard candidates alone can select different mechanisms, and
+    /// so different unit effects, than that route.
+    #[getter]
+    fn counterfactual_route_refits_this_model(&self) -> bool {
+        self.accepted.is_none() && self.program.matches_counterfactual_route()
+    }
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {

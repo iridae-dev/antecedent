@@ -27,8 +27,8 @@ named) unless an exposure model or a pre-specified rule makes their operating
 characteristics definable. Criteria: :class:`Power`, :class:`Assurance`,
 :class:`PosteriorPrecision` and :class:`CorrectDecision`.
 
-Every planned characteristic is a point statement under the declared assumptions; its
-``calibration`` is ``"not_measured"``. A plan feeds design ranking through
+Every planned characteristic is a point statement under the declared assumptions; what the
+measurement records say about the planning unit is :attr:`PlanningResult.measurement`. A plan feeds design ranking through
 :meth:`PlanningResult.sampling_plan` and :meth:`PlanningResult.experiment_plan`, whose
 sample budget is the planned sample size.
 """
@@ -43,8 +43,10 @@ from statistics import NormalDist
 from typing import Any, Literal
 
 from .. import _native
+from .._deprecation import fields_deprecated
 from ..errors import CausalTypeError, CausalValueError
 from ..execution import Execution, native_controls
+from ..measurement import Measurement, measurement_of
 from .plans import Experiment, Sampling
 
 __all__ = [
@@ -672,6 +674,7 @@ class SimulatedCharacteristics:
     agreement_z: float | None
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True)
 class PlanningResult:
     """A plan: the size, the effect, and the operating characteristics with their identities."""
@@ -695,6 +698,13 @@ class PlanningResult:
     simulation: SimulatedCharacteristics | None
     assumptions: tuple[str, ...]
     calibration: str
+    #: The measurement of the unit the plan ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the experiment-planning unit say about its products."""
+        return measurement_of(self._measurement)
 
     def sampling_plan(self, cost_per_individual: float = 0.0, tag: int | None = None) -> Sampling:
         """A :class:`~antecedent.design.Sampling` plan adding this plan's sample size."""
@@ -804,6 +814,7 @@ def _result(wire: Mapping[str, Any]) -> PlanningResult:
         simulation=_simulation(wire["simulation"]),
         assumptions=_tuple(wire["assumptions"]),
         calibration=wire["calibration"],
+        _measurement=wire.get("measurement"),
     )
 
 

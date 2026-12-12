@@ -36,8 +36,8 @@ pub use antecedent_validate::{
 };
 /// Confounding sensitivity of the components of a mediation analysis and of the parameters of.
 pub use antecedent_validate::{
-    ComponentModel, MediationComponent, MediationComponents, MediationPath, MediationPosterior,
-    MsmWeightPeriod,
+    ComponentModel, MediationComponent, MediationComponents, MediationPath, MediationPaths,
+    MediationPosterior, MediationSensitivitySummary, MsmWeightPeriod,
 };
 /// Conflict policy: shrink external prior α from prior-PPC / KL signals.
 pub use antecedent_validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose_kernel};
@@ -135,7 +135,7 @@ pub fn rosenbaum_range(
 /// `(0, 1)` or `r2yz_extreme` outside `(0, 1]`.
 #[deprecated(
     since = "3.1.0",
-    note = "use sensitivity_vector_range with SensitivityVectorRequest::OmittedVariableBias over one average-effect study per outcome: it calls ovb_vector_range on each study's linear_adjustment_fit summary"
+    note = "use sensitivity_vector_range with SensitivityVectorRequest::OmittedVariableBias over one average-effect study per outcome: it calls ovb_vector_range on each study's linear_adjustment_fit summary; for a summary computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_omitted_variable_bias (SuppliedOvb::Vector) and execute"
 )]
 pub fn ovb_vector_range(
     target: antecedent_validate::RefutationTarget,
@@ -166,7 +166,7 @@ pub fn ovb_vector_range(
 /// `r2yz_extreme` outside `(0, 1]`.
 #[deprecated(
     since = "3.1.0",
-    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::OmittedVariableBiasPosterior on a Bayesian average effect under a Gaussian outcome model: it calls ovb_posterior_range on the retained effect draws with bias scale |active - control| sigma_d / sd(T | X)"
+    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::OmittedVariableBiasPosterior on a Bayesian average effect under a Gaussian outcome model: it calls ovb_posterior_range on the retained effect draws with bias scale |active - control| sigma_d / sd(T | X); for a summary computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_omitted_variable_bias (SuppliedOvb::Posterior) and execute"
 )]
 pub fn ovb_posterior_range(
     target: antecedent_validate::RefutationTarget,
@@ -193,7 +193,7 @@ pub fn ovb_posterior_range(
 /// `q` not positive, `alpha` outside `(0, 1)` or `r2yz_extreme` outside `(0, 1]`.
 #[deprecated(
     since = "3.1.0",
-    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::OmittedVariableBias on the study's own result: it fits linear_adjustment_fit on the study's treatment, outcome and adjustment set and calls ovb_range on that fit, bound to the result's target"
+    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::OmittedVariableBias on the study's own result: it fits linear_adjustment_fit on the study's treatment, outcome and adjustment set and calls ovb_range on that fit, bound to the result's target; for a summary computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_omitted_variable_bias (SuppliedOvb::Scalar) and execute"
 )]
 pub fn ovb_range(
     target: antecedent_validate::RefutationTarget,
@@ -366,7 +366,7 @@ pub fn linear_adjustment_fit(
 /// A coordinate count other than the target's dimension, or any error of `evalue_bounds`.
 #[deprecated(
     since = "3.1.0",
-    note = "use sensitivity_vector_range with SensitivityVectorRequest::EValue over one average-effect study per outcome: it calls evalue_vector_range on each study's standardized effect and standard error. Ratio scales of estimates computed outside the library have no compiled replacement"
+    note = "use sensitivity_vector_range with SensitivityVectorRequest::EValue over one average-effect study per outcome: it calls evalue_vector_range on each study's standardized effect and standard error. for estimates computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_estimate_evalue (SuppliedEstimate::Vector)"
 )]
 pub fn evalue_vector_range(
     target: antecedent_validate::RefutationTarget,
@@ -395,7 +395,7 @@ pub fn evalue_vector_range(
 /// As `evalue_bounds`.
 #[deprecated(
     since = "3.1.0",
-    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::EValue on the study's own result: it calls evalue_range on the result's effect and standard error as a standardized mean difference (the effect over the residual standard deviation of the outcome regressed on the treatment and the adjustment set), bound to the result's target. Ratio scales of estimates computed outside the library have no compiled replacement"
+    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::EValue on the study's own result: it calls evalue_range on the result's effect and standard error as a standardized mean difference (the effect over the residual standard deviation of the outcome regressed on the treatment and the adjustment set), bound to the result's target. for an estimate computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_estimate_evalue (SuppliedEstimate::Scalar)"
 )]
 pub fn evalue_range(
     target: antecedent_validate::RefutationTarget,
@@ -429,7 +429,7 @@ pub fn evalue_range(
 /// non-positive ratio draw.
 #[deprecated(
     since = "3.1.0",
-    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::EValuePosterior on a Bayesian average effect under a Gaussian outcome model: it calls evalue_posterior_range on each retained effect draw over the residual standard deviation of the same draw"
+    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::EValuePosterior on a Bayesian average effect under a Gaussian outcome model: it calls evalue_posterior_range on each retained effect draw over the residual standard deviation of the same draw; for draws computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_estimate_evalue (SuppliedEstimate::Posterior)"
 )]
 pub fn evalue_posterior_range(
     target: antecedent_validate::RefutationTarget,
@@ -497,7 +497,7 @@ pub fn msm_parameter_fit_refitting_weights(
 /// or fewer than two effective residual degrees of freedom.
 #[deprecated(
     since = "3.1.0",
-    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::MsmParameters on a longitudinal regime study fitted with the marginal structural model method: it calls msm_parameter_fit on the route's own design and stabilized weights"
+    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::MsmParameters on a longitudinal regime study fitted with the marginal structural model method: it calls msm_parameter_fit on the route's own design and stabilized weights; for an outcome, exposure columns and weights computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_msm_parameter_sensitivity"
 )]
 pub fn msm_parameter_fit(
     outcome: &[f64],
@@ -525,7 +525,7 @@ pub fn msm_parameter_fit(
 /// zero at `ρ = 0` (nothing to explain away).
 #[deprecated(
     since = "3.1.0",
-    note = "use sensitivity_vector_range with SensitivityVectorRequest::MediationComponent over one mediation study per outcome, or PreparedStudy::sensitivity_range with SensitivityRangeRequest::MediationComponent for one"
+    note = "use sensitivity_vector_range with SensitivityVectorRequest::MediationComponent over one mediation study per outcome, or PreparedStudy::sensitivity_range with SensitivityRangeRequest::MediationComponent for one; for summaries computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_mediation_sensitivity (SuppliedMediation::Components)"
 )]
 pub fn mediation_vector_range(
     target: antecedent_validate::RefutationTarget,
@@ -555,7 +555,7 @@ pub fn mediation_vector_range(
 /// coordinate whose posterior median is zero at `ρ = 0`.
 #[deprecated(
     since = "3.1.0",
-    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::MediationPosterior on a single-mediator mediation study: it calls mediation_posterior_range on the reference posterior of the linear working model drawn from the retained table under the context seed"
+    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::MediationPosterior on a single-mediator mediation study: it calls mediation_posterior_range on the reference posterior of the linear working model drawn from the retained table under the context seed; for draws computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_mediation_sensitivity (SuppliedMediation::Posterior)"
 )]
 pub fn mediation_posterior_range(
     target: antecedent_validate::RefutationTarget,
@@ -609,7 +609,7 @@ pub fn mediation_paths_fit(
 /// `alpha` outside `(0, 1)` or `r2yz_extreme` outside `(0, 1]`.
 #[deprecated(
     since = "3.1.0",
-    note = "use sensitivity_vector_range with SensitivityVectorRequest::MediationPath over one mediation study per outcome, or PreparedStudy::sensitivity_range with SensitivityRangeRequest::MediationPath for one"
+    note = "use sensitivity_vector_range with SensitivityVectorRequest::MediationPath over one mediation study per outcome, or PreparedStudy::sensitivity_range with SensitivityRangeRequest::MediationPath for one; for path summaries computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_mediation_sensitivity (SuppliedMediation::Paths)"
 )]
 pub fn mediation_path_ovb_range(
     target: antecedent_validate::RefutationTarget,
@@ -657,7 +657,7 @@ pub fn mediation_components_fit(
 /// As `ovb_vector_range`.
 #[deprecated(
     since = "3.1.0",
-    note = "use sensitivity_vector_range with SensitivityVectorRequest::MediationComponentOvb over one mediation study per outcome (the mediator-outcome path summaries), or PreparedStudy::sensitivity_range with SensitivityRangeRequest::MsmParameters or MsmParametersRefittingWeights on a longitudinal regime study (route LongitudinalRegime)"
+    note = "use sensitivity_vector_range with SensitivityVectorRequest::MediationComponentOvb over one mediation study per outcome (the mediator-outcome path summaries), or PreparedStudy::sensitivity_range with SensitivityRangeRequest::MsmParameters or MsmParametersRefittingWeights on a longitudinal regime study (route LongitudinalRegime); for a summary computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_omitted_variable_bias (SuppliedOvb::Vector with a ComponentModel) and execute"
 )]
 pub fn component_ovb_range(
     target: antecedent_validate::RefutationTarget,
@@ -680,7 +680,7 @@ pub fn component_ovb_range(
 /// As `ovb_posterior_range`.
 #[deprecated(
     since = "3.1.0",
-    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::MediationComponentOvbPosterior on a mediation study. The marginal-structural-model setting has no compiled posterior (the longitudinal regime route's MSM is point-only)"
+    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::MediationComponentOvbPosterior on a mediation study. The marginal-structural-model setting has no compiled posterior (the longitudinal regime route's MSM is point-only); for a summary computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_omitted_variable_bias (SuppliedOvb::Posterior with a ComponentModel; the marginal-structural-model setting is read there from the supplied draws) and execute"
 )]
 pub fn component_ovb_posterior_range(
     target: antecedent_validate::RefutationTarget,
@@ -758,7 +758,7 @@ pub fn component_evalue_posterior_range(
 /// the implied treatment partial R² reaches one.
 #[deprecated(
     since = "3.1.0",
-    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::OmittedVariableBias: its outcome carries benchmark_bound against every adjustment covariate of the study with the declared kd and ky"
+    note = "use PreparedStudy::sensitivity_range with SensitivityRangeRequest::OmittedVariableBias: its outcome carries benchmark_bound against every adjustment covariate of the study with the declared kd and ky; for a summary computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_omitted_variable_bias (SuppliedOvb::Scalar with OvbBenchmark entries) and execute"
 )]
 pub fn benchmark_bound(
     r2dxj: f64,
@@ -803,7 +803,7 @@ pub mod target_native {
     /// non-positive tolerance, or non-finite draws.
     #[deprecated(
         since = "3.1.0",
-        note = "use PreparedStudy::refute_retained_target on a Bayesian study: its target.prior_sensitivity refuter refits the study under each alternative prior scale (TargetRefitOptions::prior_scale_factors) and calls prior_sensitivity_target_check on the refits' draws of the whole target. The direct check reads draws the caller supplies"
+        note = "use PreparedStudy::refute_retained_target on a Bayesian study: its target.prior_sensitivity refuter refits the study under each alternative prior scale (TargetRefitOptions::prior_scale_factors) and calls prior_sensitivity_target_check on the refits' draws of the whole target. For draws computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_prior_sensitivity_target"
     )]
     pub fn prior_sensitivity_target_check(
         input: &antecedent_validate::target_native::PriorSensitivityTarget<'_>,
@@ -827,7 +827,7 @@ pub mod target_native {
     /// outside `(0, 1)`.
     #[deprecated(
         since = "3.1.0",
-        note = "use the compiled StaticResponseDag route, which calls this kernel function with the same inputs"
+        note = "use PreparedStudy::refute_retained_target on a Bayesian study, whose target.posterior_predictive refuter calls posterior_predictive_target_check on the refits' draws and replicated targets; for draws and replicated targets computed outside the library use antecedent::analysis::supplied_sensitivity_programs::compile_supplied_posterior_predictive_target"
     )]
     pub fn posterior_predictive_target_check(
         input: &antecedent_validate::target_native::PosteriorPredictiveTarget<'_>,

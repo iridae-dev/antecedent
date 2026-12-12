@@ -13,7 +13,7 @@ use antecedent::analysis::composition::BundleStage;
 use antecedent::design::{
     PreparedIntegratedScheduleDecision, ScheduleBundleError, ScheduleDecisionDeclaration,
     ScheduleDecisionError, ScheduleSourceFit, ScheduleSourceSubject, ScheduleStructure,
-    ScheduleTargetCohort, compile_schedule_decision_bundle,
+    ScheduleTargetCohort, compile_integrated_schedule_decision, compile_schedule_decision_bundle,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_core::execution::AdmissionPool;
@@ -107,4 +107,19 @@ fn schedule_evidence_and_terminal_readers_enforce_the_inner_artifact_limit() {
         assert_ne!(at_limit.reason, oversized.reason);
         assert_eq!(oversized.reason, antecedent_io::IoError::TooLarge.to_string());
     }
+}
+
+#[test]
+fn an_integrated_decision_measures_the_integrated_schedule_decision_unit() {
+    let ctx = ExecutionContext::for_tests(0);
+    let target: Vec<bool> = (0..1024).map(|i| i % 4 != 0).collect();
+    let built =
+        compile_integrated_schedule_decision(exact_source(), target, declaration(true), &ctx)
+            .unwrap()
+            .execute(&ctx)
+            .unwrap();
+    assert_eq!(
+        built.decision.measurement().unit(),
+        Some("capability:propagation_chain.integrated_schedule_decision")
+    );
 }

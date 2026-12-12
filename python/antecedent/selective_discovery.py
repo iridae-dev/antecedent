@@ -85,6 +85,7 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._columns import encode_identifier
+from ._deprecation import fields_deprecated
 from ._freeze import freeze
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
@@ -733,11 +734,7 @@ class SelectiveDiscovery(ScientificResult):
         )
         _raise(refusal)
         assert handle is not None and report is not None
-        adapter = cls.__new__(cls)
-        adapter._kind = kind
-        adapter._handle = handle
-        adapter._names = tuple(contract.variables)
-        return adapter, _report(report)
+        return _adopt(handle, kind, contract), _report(report)
 
     def add_claims(
         self,
@@ -1179,6 +1176,7 @@ class PerPopulationDiscovery(ScientificResult):
 # --------------------------------------------------------------------------- sample split
 
 
+@fields_deprecated(whole_method_calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class SplitReceipt:
     """The record of one row split: enough to re-derive the partition and check a table.
@@ -1220,6 +1218,7 @@ class SplitReceipt:
         return measurement_of(self._measurement)
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class SplitEffectInterval:
     """The Student interval a routed analysis effect publishes at its declared level.
@@ -1232,6 +1231,13 @@ class SplitEffectInterval:
     upper: float
     degrees_of_freedom: float
     calibration: str
+    #: The measurement of the unit the effect ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the unit the effect ran under say about its interval."""
+        return measurement_of(self._measurement)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1253,8 +1259,16 @@ class SplitAnalysisEffect:
     sampling_weights: Mapping[str, Any] | None
     binding: AnalysisBinding
     interval: SplitEffectInterval
+    #: The measurement of the unit the effect ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the unit the effect ran under say about its products."""
+        return measurement_of(self._measurement)
 
 
+@fields_deprecated(whole_method_calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class AnalysisBinding:
     """What an analysis table passed the split's check under.
@@ -1585,7 +1599,9 @@ class SampleSplit(ScientificResult):
                 upper=float(interval["upper"]),
                 degrees_of_freedom=float(interval["degrees_of_freedom"]),
                 calibration=str(interval["calibration"]),
+                _measurement=interval.get("measurement"),
             ),
+            _measurement=wire.get("measurement"),
         )
 
     def request_unsplit_interval(self) -> None:
@@ -2190,6 +2206,17 @@ def revalidate_after_discovery(
     )
 
 
+def _adopt(
+    handle: Any, kind: str, contract: StaticContract | TemporalContract
+) -> SelectiveDiscovery:
+    """A live :class:`SelectiveDiscovery` over a native session a resume returned."""
+    adapter = SelectiveDiscovery.__new__(SelectiveDiscovery)
+    adapter._kind = kind
+    adapter._handle = handle
+    adapter._names = tuple(contract.variables)
+    return adapter
+
+
 @dataclass(frozen=True)
 class CompiledResume:
     """A selective search resumed through the compiled structure-discovery route."""
@@ -2200,6 +2227,9 @@ class CompiledResume:
     """What the resumed request reused and computed."""
     program: str | None
     """Identity of the lowered program that ran the search."""
+    session: SelectiveDiscovery
+    """The live search holding the resumed state: run it on new data, plan, export its state
+    again, add composition claims and make requests, as after :meth:`SelectiveDiscovery.resume`."""
 
 
 def resume_compiled(
@@ -2215,6 +2245,8 @@ def resume_compiled(
     The study searches with ``contract``'s selective search resumed from the artifact's state and
     runs as the DiscoverStatic or DiscoverTemporal program of its algorithm, with the adapter the
     direct :meth:`SelectiveDiscovery.resume` runs: the outcome and the run report are the same.
+    The result's :attr:`CompiledResume.session` is the live :class:`SelectiveDiscovery` the direct
+    resume returns, holding the same retained statistics, so the search continues from it.
     An unusable artifact is refused as :class:`SelectiveDiscoveryRefusal`; a refusal of the search
     itself is raised as the compiler's error.
     """
@@ -2223,7 +2255,7 @@ def resume_compiled(
         raise CausalTypeError("artifact must be bytes")
     kind = _kind_of(contract)
     policy = _policy(execution)
-    outcome, report, program, refusal = policy._call(
+    outcome, report, program, refusal, handle = policy._call(
         _native.selective_discovery_compiled_resume,
         kind,
         json.dumps(contract.to_wire(), sort_keys=True),
@@ -2234,8 +2266,13 @@ def resume_compiled(
         **_controls(policy),
     )
     _raise(refusal)
-    assert outcome is not None and report is not None
-    return CompiledResume(_outcome(outcome, tuple(contract.variables)), _report(report), program)
+    assert outcome is not None and report is not None and handle is not None
+    return CompiledResume(
+        _outcome(outcome, tuple(contract.variables)),
+        _report(report),
+        program,
+        _adopt(handle, kind, contract),
+    )
 
 
 # --------------------------------------------------------------------------- scoped search

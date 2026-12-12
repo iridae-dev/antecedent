@@ -138,6 +138,17 @@ pub struct CyclicTargetFeedbackResult {
     pub calibration: &'static str,
 }
 
+impl CyclicTargetFeedbackResult {
+    /// What the measurement records say about the products of the unit the route runs under,
+    /// `cyclic.cyclic_target_feedback_decision`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::CYCLIC_CYCLIC_TARGET_FEEDBACK_DECISION,
+        )
+    }
+}
+
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Wire {

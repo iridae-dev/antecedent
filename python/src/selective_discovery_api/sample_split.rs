@@ -445,7 +445,9 @@ fn effect_json(estimate: &SplitEffect) -> String {
 
 fn analysis_effect_json(effect: &SplitAnalysisEffect) -> String {
     let interval = effect.interval();
+    let measurement = crate::measurement_api::measurement_value(&effect.measurement());
     json!({
+        "measurement": &measurement,
         "effect": effect.effect,
         "standard_error": effect.standard_error,
         "se_kind": effect.se_kind.as_str(),
@@ -465,6 +467,7 @@ fn analysis_effect_json(effect: &SplitAnalysisEffect) -> String {
             "upper": interval.upper,
             "degrees_of_freedom": interval.degrees_of_freedom,
             "calibration": interval.calibration,
+            "measurement": &measurement,
         },
     })
     .to_string()

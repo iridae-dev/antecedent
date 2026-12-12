@@ -508,6 +508,7 @@ impl DmlAte {
             },
         )?;
         effect.crossfit.fold_assignment = Some(recorded_folds);
+        effect.crossfit.retain_oof_nuisances(&nuisance.0, &nuisance.1, &nuisance.2);
         if let Some(table) = effect.scores.table.as_mut() {
             let unit_suffix =
                 match (problem.fold_assignment.as_deref(), problem.fold_units.as_deref()) {

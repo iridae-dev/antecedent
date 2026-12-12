@@ -59,7 +59,7 @@ record_sha256 = "5930436f5cb13fdf84510c262e4935048b2f64ee805c0d204448aa8193c713a
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact.rs"
 items = ["const BODY_SECTION", "const DESIGN_RANKING_ARTIFACT_KIND", "const DESIGN_RANKING_ARTIFACT_VERSION", "const DESIGN_RANKING_CLAIM_LINK_ID", "const MASS_TOLERANCE", "const MAX_DESIGN_RANKING_ARTIFACT_BYTES", "const MAX_RANKING_CANDIDATES", "const MAX_RANKING_CELLS", "const MAX_RANKING_STATES", "const REPLAY_TOLERANCE", "enum DesignRankingArtifactError", "enum LawWire", "enum PriorWire", "enum ReplayKind", "enum UtilityWire", "fn as_str", "fn canonical", "fn close", "fn compute_digest", "fn default", "fn design_ranking_calibration", "fn from", "fn from_bytes_with_limits", "fn from_scored", "fn parse_method", "fn parse_mode", "fn parse_trust", "fn provenance_chain", "fn rank_basis", "fn reseal", "fn stacked_structures_identity", "fn to_bytes", "fn try_from", "impl DesignRankingReadLimits", "impl PriorWire", "struct ConsumeExpectation", "struct ConsumedCandidate", "struct ConsumedDesignRanking", "struct CostMapWire", "struct DecisionWire", "struct DesignRankingArtifactWire", "struct DesignRankingReadLimits", "struct EvsiCandidateWire", "struct ProviderWire", "struct RankConfigWire", "struct SearchWire", "struct SignalRequestWire", "type Error", "type Result"]
-sha256 = "29b5556d81b02fe6feacfb888c1d77415f3c8e7f4ce672b0fe093e87dc1b2f5d"
+sha256 = "c6f966961972715d0786b9a831695ec085e837a2c128b152c1ae84a0498461f8"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -77,7 +77,7 @@ sha256 = "8f55d928847b679a43b8adca191eed091b7e6544790121baa2a67b12c62184d6"
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/consuming.rs"
 items = ["fn check_bounds", "fn check_costs", "fn check_decision", "fn check_signal", "fn check_stacked_binding", "fn consume", "fn consume_wire_with_limits", "fn consume_wire_with_work_limit", "fn consume_with_limits", "fn consume_with_work_limit", "fn rank_key", "fn rebuild_ranking", "fn signal_request_of", "fn trust_limit", "fn trust_limit_unreceipted", "fn verify_candidate", "fn verify_order", "fn verify_search"]
-sha256 = "342fa9878f8973eee0634a2194723b547d51a827411093399ca1bd486e3505fd"
+sha256 = "93dd609321c2127e65fc0ef950b55ea95f77fa678cc6f4d2e88c12c8a558eef5"
 
 [[method_review.artifacts]]
 role = "assertion"

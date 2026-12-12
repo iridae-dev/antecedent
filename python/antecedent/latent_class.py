@@ -59,12 +59,14 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._defaults import METHOD
+from ._deprecation import fields_deprecated
 from ._native import consume_latent_class_artifact as _consume
 from ._native import evaluate_latent_class_effects as _evaluate
 from ._refusal import raise_refusal
 from ._validate import count, non_finite_refusal, real
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 from .execution import Execution, resolve_execution
+from .measurement import Measurement, measurement_of
 
 __all__ = [
     "LatentClass",
@@ -175,6 +177,7 @@ class LatentClassIdentity:
         }
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class LatentClassEffects:
     """A fitted mixture of class-specific effects and its portable artifact.
@@ -213,6 +216,13 @@ class LatentClassEffects:
     #: ``None`` when the artifact would exceed its export byte budget; the fit above stands.
     artifact: bytes | None
     _export_refusal: str | None = field(default=None, repr=False, compare=False)
+    #: The measurement of the unit the fit ran under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the latent-class effects unit say about its products."""
+        return measurement_of(self._measurement)
 
     @artifact_export
     def export(self) -> ExportedArtifact:
@@ -349,6 +359,7 @@ def _result(
         identity=LatentClassIdentity(**meta["identity"]),
         artifact=artifact,
         _export_refusal=export_refusal,
+        _measurement=report.get("measurement"),
     )
 
 

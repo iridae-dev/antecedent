@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import multi_level_treatment
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalError
 
 ALPHA = np.array([0.0, 1.0, 3.0])
@@ -62,7 +63,9 @@ def test_both_targets_recover_their_own_truth_and_differ() -> None:
     assert abs(full.effect - 3.0) < 4 * full.se_analytic
     assert abs(pair.effect - _pairwise_truth()) < 4 * pair.se_analytic
     assert full.effect - pair.effect > 0.1
-    assert full.calibration == "not_measured"
+    assert full.measurement.unit == "capability:design_based.generalized_propensity_aipw"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert full.calibration == "not_measured"
     for mean, alpha in zip(full.level_means, ALPHA, strict=True):
         assert abs(mean.mean - alpha) < 4 * mean.se
 

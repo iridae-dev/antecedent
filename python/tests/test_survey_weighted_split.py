@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import selective_discovery as sd
+from antecedent._deprecation import AntecedentDeprecationWarning
 
 N = 3000
 MASKED = 300
@@ -261,7 +262,10 @@ def test_the_analysis_effect_carries_its_routed_interval_at_the_declared_level()
     assert wide.interval.level == 0.99 and narrow.interval.level == 0.90
     assert wide.interval.lower < narrow.interval.lower < wide.effect < narrow.interval.upper
     assert narrow.interval.upper < wide.interval.upper
-    assert wide.interval.calibration == "not_measured"
+    assert wide.interval.measurement.unit == "capability:design_based.sample_split_effect_hc3"
+    assert wide.measurement.unit == "capability:design_based.sample_split_effect_hc3"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert wide.interval.calibration == "not_measured"
     assert wide.sampling_weights is not None
     ess = wide.sampling_weights["effective_sample_size"]
     assert wide.interval.degrees_of_freedom == pytest.approx(ess - wide.coefficients, rel=1e-9)

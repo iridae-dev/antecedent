@@ -18,6 +18,7 @@ import numpy as np
 import pytest
 from antecedent import host, repair
 from antecedent import predictive_assessment as pa
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.descriptive import AssociationEstimate
 from antecedent.errors import (
     CausalCancelled,
@@ -154,7 +155,8 @@ def test_an_unmeasured_confounder_returns_the_refusal_the_description_and_the_ev
     section = _association(outcome)
     assert section.refused_after == "effect_not_identified"
     assert section.ranks_actions is False and section.is_intervention_effect is False
-    assert section.supported is False and section.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert section.supported is False and section.calibration == "not_measured"
     # The report lists the intercept and the treatment; the held-fixed parent is a nuisance
     # column adjusted arithmetically and not reported. The treatment coefficient (about 2.0,
     # against about 2.8 unadjusted) shows the parent was held fixed.

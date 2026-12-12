@@ -104,6 +104,7 @@ def declared_learner_ate(
     *,
     identity: str,
     folds: int | None = None,
+    fold_ids: list[int] | None = None,
     weights: NDArray[np.float64] | None = None,
     seed: int = 1,
     cancel: Any | None = None,
@@ -121,8 +122,12 @@ def declared_learner_ate(
     list[float] | None,
     list[float] | None,
     list[tuple[int, Any, Any]],
-    list[float] | None,
-    tuple[str, str, int, int],
+    tuple[
+        list[float] | None,
+        tuple[str, str, int, int],
+        list[float] | None,
+        list[float] | None,
+    ],
 ]: ...
 def forward_origin_windows(times: list[int]) -> list[tuple[int, list[int], list[int]]]: ...
 def origin_windows_after(
@@ -424,6 +429,7 @@ class AteAnalysisResult:
         ]
         | None
     )
+    noise_inference: str | None
     assumptions: list[str]
     support_diagnostics: list[str]
     ate: float | None
@@ -741,6 +747,7 @@ class RandomizedEffectSection:
     control_arm: str
     treatment_arm: str
     adjustment_coefficient: float | None
+    adjustment_coefficients: list[tuple[str, float]]
 
 class PanelDidSection:
     effect: float
@@ -3228,6 +3235,7 @@ class DesignRanking:
     early_stopped: bool
     ranked: list[RankedDesign]
     violations: list[DesignConstraintViolation]
+    measurement: str
 
 class DecisionEvaluation:
     """Expected utility, expected regret against perfect information and the Bayes action of a decision."""
@@ -3431,6 +3439,8 @@ class FittedGcm:
     def last_route(self) -> CompiledRoute | None: ...
     @property
     def analyze_refits_this_model(self) -> bool: ...
+    @property
+    def counterfactual_route_refits_this_model(self) -> bool: ...
     def structure_provenance(self) -> dict[str, str] | None: ...
     def mechanism_kinds(self) -> list[tuple[str, str]]: ...
     def mechanism_selection(self) -> list[dict[str, Any]]: ...
@@ -5760,6 +5770,7 @@ class NativeResponseClaim:
     support_status: str
     trust: str
     calibration: str
+    measurement_json: str
     program_identity: str
     provenance_id: str
     has_joint_law: bool
@@ -6692,6 +6703,134 @@ def sensitivity_supplied_evalue_posterior_compiled(
     seed: int = 1,
     threads: int | None = None,
 ) -> str: ...
+def sensitivity_supplied_omitted_variable_bias_compiled(
+    estimate: float,
+    standard_error: float,
+    dof: float,
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    benchmarks: list[tuple[str, float, float]] | None = None,
+    kd: float = 1.0,
+    ky: float | None = None,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_msm_parameters_compiled(
+    outcome: list[float],
+    exposures: list[list[float]],
+    weights: list[float],
+    labels: list[str],
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_omitted_variable_bias_vector_compiled(
+    estimates: list[float],
+    standard_errors: list[float],
+    dofs: list[float],
+    labels: list[str],
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_omitted_variable_bias_posterior_compiled(
+    coefficients: list[list[float]],
+    bias_scale: list[list[float]],
+    labels: list[str],
+    *,
+    level: float = 0.95,
+    r2yz_extreme: float = 1.0,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_mediation_posterior_compiled(
+    beta_mediator: list[list[float]],
+    sigma_total: list[list[float]],
+    sigma_mediator: list[list[float]],
+    rho_tilde: list[list[float]],
+    total_effect: list[list[float]],
+    labels: list[str],
+    *,
+    component: str = "indirect",
+    level: float = 0.95,
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_mediation_vector_compiled(
+    beta_mediator: list[float],
+    sigma_total: list[float],
+    sigma_mediator: list[float],
+    rho_tilde: list[float],
+    total_effect: list[float],
+    labels: list[str],
+    *,
+    component: str = "indirect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def sensitivity_supplied_mediation_paths_compiled(
+    treatment_mediator: list[tuple[float, float, float]],
+    mediator_outcome: list[tuple[float, float, float]],
+    treatment_outcome: list[tuple[float, float, float]],
+    labels: list[str],
+    *,
+    path: str = "indirect",
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def target_supplied_prior_sensitivity_compiled(
+    labels: list[str],
+    baseline: list[list[float]],
+    alternatives: list[tuple[str, list[list[float]]]],
+    *,
+    tolerance: float = 0.5,
+    family: str = "world_valued",
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
+def target_supplied_posterior_predictive_compiled(
+    labels: list[str],
+    observed: list[float],
+    draws: list[list[float]],
+    replicated: list[list[float]],
+    *,
+    alpha: float = 0.05,
+    family: str = "world_valued",
+    temporal: bool = False,
+    target_source: str | None = None,
+    seed: int = 1,
+    threads: int | None = None,
+) -> str: ...
 def sensitivity_amplify(gamma: float, lam: float) -> float | None: ...
 def sensitivity_mediation(
     treatment: list[float],
@@ -7255,7 +7394,9 @@ def matched_case_control_odds_ratio(
     estimand: str,
     level: float | None = None,
     cancel: CancellationToken | None = None,
-) -> tuple[float, float, int, int, int, int, int, tuple[float, float, str] | None]: ...
+) -> tuple[
+    float, float, int, int, int, int, int, tuple[float, float, str] | None, str
+]: ...
 def derived_treatment_check_json(
     names: list[str],
     columns: list[Any],
@@ -10232,6 +10373,7 @@ class PooledDifferentialSection:
     truncated_draws: int
     draws: list[float]
     calibration: str
+    measurement: str
 
 def measurement_pooled_differential_transport(
     sources: list[tuple[str, int, int, int, int]],
@@ -12360,7 +12502,7 @@ def selective_discovery_compiled_resume(
     *,
     threads: int | None = None,
     cancel: Any = None,
-) -> tuple[str | None, str | None, str | None, str | None]: ...
+) -> tuple[str | None, str | None, str | None, str | None, SelectiveDiscoveryHandle | None]: ...
 def selective_discovery_inspect(artifact: bytes) -> tuple[str | None, str | None]: ...
 def selective_discovery_consume(
     artifact: bytes, expected_identity: str | None = None
@@ -14521,6 +14663,8 @@ class JointScenarioCarrier:
     @property
     def identity(self) -> str: ...
     @property
+    def receipts_json(self) -> str: ...
+    @property
     def causal_target(self) -> str: ...
     @property
     def causal_identification(self) -> str: ...
@@ -14568,6 +14712,7 @@ def joint_scenario_carrier_for_study(
     exhaustive: bool,
     *,
     search_stop: str | None = None,
+    receipts_json: str | None = None,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[JointScenarioCarrier | None, str | None]: ...

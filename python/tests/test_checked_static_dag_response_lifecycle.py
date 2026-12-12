@@ -8,6 +8,7 @@ import antecedent as ant
 import numpy as np
 import pytest
 from antecedent import joint_panel
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalValueError
 from antecedent.outcomes import require_success
 
@@ -157,7 +158,8 @@ def test_joint_response_worlds_share_one_fit_and_carry_their_joint_covariance() 
     for got, level in zip(law.means, levels, strict=True):
         assert got == pytest.approx(truth(level), abs=1e-8)
     assert compiled.inspect()["fitted"] is True
-    assert law.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert law.calibration == "not_measured"
     assert law.uncertainty == "sampling_covariance"
     # One coefficient covariance gives every cross-world term: symmetric and positive.
     cov = np.asarray(law.covariance)

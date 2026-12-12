@@ -761,6 +761,7 @@ fn cross_world_measured_interval(
                     "unit_sampling": interval.unit_sampling,
                     "record_id": interval.record_id,
                     "calibration": interval.calibration,
+                    "measurement": crate::measurement_api::measurement_value(&interval.measurement()),
                     "label": interval.label,
                 })
                 .to_string(),

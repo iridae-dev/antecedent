@@ -19,6 +19,7 @@ from __future__ import annotations
 import antecedent as ant
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.descriptive import Association
 from antecedent.errors import CausalError, CausalValueError
 from antecedent.estimators import DML, Aipw
@@ -368,7 +369,8 @@ def test_the_exceedance_of_each_cell_is_the_beta_binomial_posterior() -> None:
     section = result.association
     assert section is not None and section.posterior is not None
     assert section.posterior.method == "conjugate_beta_binomial" and section.posterior.draws == 0
-    assert isinstance(section.supported, bool) and section.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert isinstance(section.supported, bool) and section.calibration == "not_measured"
     for term, level in zip(section.terms, (0.0, 1.0), strict=True):
         outcomes = data["y"][data["x"] == level]
         closed = exceedance_posterior(outcomes, 0.5, prior=prior, level=0.95, predictive_trials=1)

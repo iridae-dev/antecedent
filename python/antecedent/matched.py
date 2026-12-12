@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from . import _retained
@@ -45,6 +45,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._digest import canonical_digest
 from ._native import matched_case_control_odds_ratio as _matched_case_control_odds_ratio
 from ._scientific import ScientificResult
@@ -82,6 +83,7 @@ class MatchedSetCounts:
     singleton: int
 
 
+@fields_deprecated(interval_calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class MatchedCaseControlResult(ScientificResult):
     """The conditional odds ratio, with an optional Wald ``interval`` and its calibration slot.
@@ -106,6 +108,7 @@ class MatchedCaseControlResult(ScientificResult):
     interval: tuple[float, float] | None = None
     interval_level: float | None = None
     interval_calibration: Mapping[str, Any] | None = None
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @property
     def identity(self) -> str:
@@ -203,7 +206,9 @@ def matched_case_control_odds_ratio(
         level=level,
         cancel=execution.cancel,
     )
-    log_or, odds_ratio, total, informative, concordant, degenerate, singleton, bounds = estimate
+    log_or, odds_ratio, total, informative, concordant, degenerate, singleton, bounds, measured = (
+        estimate
+    )
     return MatchedCaseControlResult(
         set_types=_set_types(labels, case_values, exposed_values),
         odds_ratio=odds_ratio,
@@ -218,6 +223,7 @@ def matched_case_control_odds_ratio(
         interval=None if bounds is None else (bounds[0], bounds[1]),
         interval_level=None if bounds is None else level,
         interval_calibration=None if bounds is None else json.loads(bounds[2]),
+        _measurement=json.loads(measured),
     )
 
 

@@ -3,9 +3,13 @@
 
 import argparse
 import re
+import os
 import runpy
 import sys
 import time
+
+# Examples call plt.show(); a checker must never open figure windows.
+os.environ["MPLBACKEND"] = "Agg"
 
 from docs_hooks import EXAMPLE, ROOT, publication_exclusions
 

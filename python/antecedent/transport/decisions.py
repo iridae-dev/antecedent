@@ -71,6 +71,7 @@ import numpy as np
 from .. import _retained
 from .._artifact_protocol import artifact_consumer, container_bytes
 from .._columns import coerce_fields
+from .._deprecation import fields_deprecated
 from .._native import CompiledTransportDecisionHandle, CompiledTransportNodeBundleHandle
 from .._native import joint_transport_decision_compile as _joint_compile
 from .._native import transport_bundle_add_fit as _add_fit
@@ -414,6 +415,7 @@ def _verdict(wire: Any) -> Verdict:
     return Verdict("indistinguishable", tuple(value))
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class TransportDecisionResult(ScientificResult):
     """A fitted transported decision: the draws it read and the decision on them.
@@ -447,6 +449,7 @@ class TransportDecisionResult(ScientificResult):
     independently_verified: bool = False
     _native: Any = field(default=None, repr=False, compare=False)
     _handle: Any = field(default=None, repr=False, compare=False)
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @property
     def selected(self) -> tuple[str, ...]:
@@ -515,6 +518,7 @@ def _decision_result(
         independently_verified=verified,
         _native=native,
         _handle=handle,
+        _measurement=body.get("measurement"),
     )
 
 

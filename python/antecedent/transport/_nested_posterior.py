@@ -21,8 +21,10 @@ from .._artifact_protocol import (
     container_bytes,
 )
 from .._columns import coerce_fields
+from .._deprecation import fields_deprecated
 from .._scientific import ScientificResult
 from ..errors import CausalTypeError, CausalUnsupportedError, CausalValueError
+from ..measurement import Measurement
 
 BetaKernel = tuple[float, float]
 
@@ -105,6 +107,7 @@ class _PosteriorDiagnostics:
     tail_ess: float
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True, eq=False, init=False)
 class NestedMarkovPosteriorCandidate(ScientificResult):
     """Full continuous raw-parameter/effect posterior, available in internal builds.
@@ -131,6 +134,11 @@ class NestedMarkovPosteriorCandidate(ScientificResult):
     identification: Literal["nonparametrically_identified"]
     identity: str
     _native: Any
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the nested posterior unit say about its products."""
+        return Measurement.of_route("nested_bayesian")
 
     def __new__(cls, *args: Any, **kwargs: Any) -> NestedMarkovPosteriorCandidate:
         raise CausalTypeError(

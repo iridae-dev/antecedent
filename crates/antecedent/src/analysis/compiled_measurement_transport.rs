@@ -530,6 +530,25 @@ pub struct PooledDifferentialRun {
     pub lowered_program_identity: SemanticDigest,
 }
 
+/// What the measurement records say about the products of the pooled differential transport
+/// unit: the one the corrected prevalence is published under, whichever entry computed it.
+#[doc(hidden)]
+#[must_use = "the measurement is assembled on each call"]
+pub fn pooled_differential_measurement() -> crate::support::Measurement {
+    crate::support::capability_measurement(
+        crate::support::units_generated::STRUCTURAL_POOLED_DIFFERENTIAL_TRANSPORT,
+    )
+}
+
+impl PooledDifferentialRun {
+    /// What the measurement records say about the products of the pooled differential transport
+    /// unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        pooled_differential_measurement()
+    }
+}
+
 fn write_counts(writer: &mut CanonicalWriter, validation: &PopulationValidation) {
     writer.text(&validation.population).words(&[
         validation.true_positive,

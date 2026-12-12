@@ -71,6 +71,8 @@ mod decision_facade_truth_engineering;
 mod decision_reliability_derived_facade_engineering;
 #[path = "decision_reliability_facade.rs"]
 mod decision_reliability_facade;
+#[path = "declared_interval_construction.rs"]
+mod declared_interval_construction;
 #[path = "dense_prior_hydration.rs"]
 mod dense_prior_hydration;
 #[path = "dependence_aware_estimators.rs"]

@@ -509,7 +509,10 @@ impl InterferenceSection {
         let fields = diagnostics
             .iter()
             .find(|diagnostic| {
-                diagnostic.code.as_ref() == "estimate.interference.observational_ipw"
+                matches!(
+                    diagnostic.code.as_ref(),
+                    "estimate.interference.observational_ipw" | "estimate.interference.young_bound"
+                )
             })
             .map(|diagnostic| diagnostic.fields.as_ref());
         let field = |key: &str| {

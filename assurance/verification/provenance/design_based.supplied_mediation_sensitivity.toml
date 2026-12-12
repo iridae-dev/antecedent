@@ -1,0 +1,34 @@
+feature_id = "design_based.supplied_mediation_sensitivity"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# Sensitivity ranges of mediation summaries a caller supplies (computed outside the library),
+# compiled as the SuppliedMediationSensitivity program
+# (crates/antecedent/src/analysis/supplied_sensitivity_programs.rs) over mediation_vector_range,
+# mediation_posterior_range and mediation_path_ovb_range of
+# crates/antecedent-validate/src/component_sensitivity.rs. With rho the correlation of the mediator
+# and outcome errors, the indirect effect is beta sigma1 / sigma2 (rho_tilde - rho
+# sqrt((1 - rho_tilde^2) / (1 - rho^2))) (Imai, Keele and Yamamoto 2010, Theorem 2), it vanishes at
+# rho = rho_tilde, and the direct effect is the total effect minus it. A path coefficient read
+# through the partial R2 of a confounder follows the robustness value and worst-case bias of
+# Cinelli and Hazlett, and the indirect effect is the product of its two paths.
+papers = [
+ { title = "Identification, inference and sensitivity analysis for causal mediation effects", citation_note = "Named in crates/antecedent-validate/src/mediation_sensitivity.rs as Imai, Keele and Yamamoto 2010, Statistical Science 25(1); no DOI recorded", sections = ["Theorem 2: the average causal mediation effect as a function of the correlation of the mediator and outcome errors"] },
+ { title = "Making Sense of Sensitivity: Extending Omitted Variable Bias", doi = "10.1111/rssb.12348", sections = ["Partial R^2 parameterization of confounding strength", "robustness value"] },
+]
+
+implementation_deviations = [
+ "A vector of coordinates (outcomes or horizons) is read at its weakest: the smallest share of the effect at zero correlation left at each probed correlation, and the break-even correlation of smallest magnitude at which some coordinate's component reaches zero (rho_tilde for the indirect effect, a closed form for the direct effect). The correlation grid and this aggregation are repository-defined.",
+ "Posterior draws of the regression summaries move through the same formula draw by draw; each coordinate's reported side is the side of its posterior median at zero correlation, the break-evens are the nearest correlations at which the weakest posterior median and the weakest credible limit reach zero (a repository-defined scan and bisection), and the test value is the joint posterior probability that every coordinate's draw keeps its side. This posterior reading is not from the cited works.",
+ "The indirect effect of the path analysis treats both paths as confounded at the same partial R2 (equal strengths), floors each path's share left at zero and takes the product; the break-even is the smallest equal partial R2 at which the product falls to one minus the share to be explained away. This reading is repository-defined.",
+ "The program reads only the supplied summaries: how they were estimated, and whether the linear structural model holds, is the caller's and is not checked. Every number is an assumption range of the supplied summaries; no calibration is measured.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs (the indirect and direct effects at every probed correlation and their break-even correlations from the closed form written in the test; posterior draws held constant so each quantile is that closed form; the break-even of every path as the closed-form robustness value at the weakest coordinate, and of the indirect effect as the smaller of its two paths)",
+]

@@ -12,9 +12,10 @@ The truth for each regime is computed by Monte Carlo: the same process is simula
 times with the regime imposed. The script then fits its own nuisance models from one observed
 sample of 4,000 subjects, hands the predictions and treatment probabilities to
 `ant.analyze` as `regimes.LongitudinalRegime` queries (`method="g_formula"` and
-`method="sequential_dr"`), and asserts each value against that truth within a stated tolerance, plus the ordering of the
-regimes. Each value is also checked against a short numpy recomputation of what the function
-documents. Two inputs are refused with their reasons.
+`method="sequential_dr"`), and asserts each value against that truth within a stated tolerance,
+plus the ordering of the regimes. The two fixed regimes are action lists; the score rule is a
+Python callback frozen by `LongitudinalRegime.from_dynamic_rule`. Each value is also checked against a short numpy recomputation of what the function
+documents. Three inputs are refused with their reasons.
 
 Both values are point values: the query reports no interval for them, and the models you supply
 are checked only for the fold ownership you declare. Their validity rests on sequential exchangeability
@@ -60,12 +61,17 @@ def simulate(n, rng, policy=None):
     return scores, treated.astype(bool), rewards
 
 
-# Each regime as a rule of (period, current score), used both for the simulation and to write
-# down the action each subject's own history calls for in every period.
+def treat_when_low(t, past_treatments, covariates):
+    """The rule as a callback: it reads the current score (last covariate row)."""
+    return bool(covariates[-1][0] < 0.0)
+
+
+# Each regime: the query spelling (a list of actions, or a callback over each subject's
+# history), and the same rule vectorised for the simulation and the nuisance models.
 REGIMES = {
-    "always treat": lambda t, score: np.ones(score.shape, bool),
-    "never treat": lambda t, score: np.zeros(score.shape, bool),
-    "treat if score < 0": lambda t, score: score < 0.0,
+    "always treat": ([True] * T, lambda t, score: np.ones(score.shape, bool)),
+    "never treat": ([False] * T, lambda t, score: np.zeros(score.shape, bool)),
+    "treat if score < 0": (treat_when_low, lambda t, score: score < 0.0),
 }
 
 # %% [markdown]
@@ -76,7 +82,7 @@ REGIMES = {
 
 # %%
 truth = {}
-for name, policy in REGIMES.items():
+for name, (_, policy) in REGIMES.items():
     _, _, rewards = simulate(N_TRUTH, np.random.default_rng(SEED + 1), policy)
     truth[name] = float(rewards.sum(axis=1).mean())
     print(f"{name:20s} true value {truth[name]:.3f}")
@@ -100,18 +106,27 @@ subject_ids = [f"s{i}" for i in range(N)]
 DATA = {"total": total}
 
 
-def regime_query(policy, **fields):
-    """The regime as a longitudinal query: the action the rule calls for at each subject's scores."""
-    actions = np.column_stack([policy(t, scores[:, t]) for t in range(T)])
-    return LongitudinalRegime(
+def regime_query(name, **fields):
+    """The regime as a longitudinal query: a fixed action list, or a rule over each history."""
+    spec, _ = REGIMES[name]
+    shared = dict(
         outcome="total",
         treatment_history=treated.tolist(),
-        actions=actions.tolist(),
         treatment_probabilities=propensity.tolist(),
         subject_ids=subject_ids,
         fold_ids=folds.tolist(),
         **fields,
     )
+    if callable(spec):
+        return LongitudinalRegime.from_dynamic_rule(
+            rule=spec,
+            predecision_covariates=scores[:, :, None].tolist(),
+            rule_id="treat_when_low",
+            rule_version="1",
+            rule_provenance="examples/python/sequential_regimes.py",
+            **shared,
+        )
+    return LongitudinalRegime(actions=spec, **shared)
 
 
 def analyze_regime(query):
@@ -200,16 +215,18 @@ def gformula_predictions(policy, draws=40):
 
 
 gformula = {}
-for name, policy in REGIMES.items():
+for name, (_, policy) in REGIMES.items():
     predictions = gformula_predictions(policy)
     outcome, result = analyze_regime(
-        regime_query(policy, method="g_formula", period_outcome_predictions=predictions.tolist())
+        regime_query(name, method="g_formula", period_outcome_predictions=predictions.tolist())
     )
     gformula[name] = result.value
     print(f"{name:20s} g-formula {result.value:.3f}  (true {truth[name]:.3f})")
     assert abs(result.value - truth[name]) < TOL_GFORMULA, (name, result.value)
     # The documented estimate is the mean over subjects of the summed period predictions.
     assert abs(result.value - predictions.sum(axis=1).mean()) < 1e-9, (result.value, predictions.sum(axis=1).mean())
+    assert result.subject_count == N
+    assert result.fold_ownership == tuple(zip(subject_ids, folds.tolist(), strict=True))
 print("uncertainty:", result.uncertainty, "| support:", result.support_status)
 print("Measurement:", outcome.measurement)
 
@@ -223,11 +240,11 @@ print("Measurement:", outcome.measurement)
 
 # %%
 doubly_robust = {}
-for name, policy in REGIMES.items():
+for name, (_, policy) in REGIMES.items():
     q = q_predictions(policy)
     outcome, result = analyze_regime(
         regime_query(
-            policy,
+            name,
             method="sequential_dr",
             q_predictions=q.tolist(),
             observation_history=np.ones((N, T), bool).tolist(),
@@ -241,6 +258,7 @@ for name, policy in REGIMES.items():
         f"min regime-action probability {result.minimum_action_probability:.3f}"
     )
     assert abs(result.value - truth[name]) < TOL_DR, (name, result.value)
+    assert result.subject_count == N
 
     # Independent recomputation of the documented backward recursion.
     actions = np.column_stack([policy(t, scores[:, t]) for t in range(T)])
@@ -250,6 +268,7 @@ for name, policy in REGIMES.items():
         value = q[:, t] + (treated[:, t] == actions[:, t]) * (value - q[:, t]) / p_action
     assert abs(result.value - value.mean()) < 1e-8, (name, result.value, value.mean())
 print("uncertainty:", result.uncertainty, "| interval:", result.value_interval_95)
+print("fold declaration:", result.crossfit_status)
 print("Measurement:", outcome.measurement)
 
 # %% [markdown]
@@ -275,7 +294,10 @@ print("regimes from worst to best:", " < ".join(order))
 # ## Where the estimators refuse
 #
 # A treatment probability under the positivity floor makes the corrections meaningless, and
-# Q predictions must carry the same fold ownership as the subjects. Both are refused.
+# Q predictions must carry the same fold ownership as the subjects. Both are refused. So is a
+# doubly robust query that does not attest `excluded_fold_predictions=True`: the declaration
+# says each Q prediction came from a model trained without that subject's fold, which the
+# package cannot check from the predictions, so you must make the claim.
 
 
 # %%
@@ -287,7 +309,7 @@ def refusal_of(call):
     raise AssertionError("the call should have been refused")
 
 
-policy = REGIMES["always treat"]
+policy = REGIMES["always treat"][1]
 q = q_predictions(policy)
 sequential = dict(
     method="sequential_dr",
@@ -325,8 +347,27 @@ misaligned = refusal_of(
         )
     )
 )
-for label, error in (("probability below the floor", positivity), ("misaligned folds", misaligned)):
+undeclared = refusal_of(
+    lambda: analyze_regime(
+        LongitudinalRegime(
+            outcome="total",
+            treatment_history=treated.tolist(),
+            actions=[True] * T,
+            treatment_probabilities=propensity.tolist(),
+            subject_ids=subject_ids,
+            fold_ids=folds.tolist(),
+            prediction_fold_ids=folds.tolist(),
+            **{**sequential, "excluded_fold_predictions": False},
+        )
+    )
+)
+for label, error in (
+    ("probability below the floor", positivity),
+    ("misaligned folds", misaligned),
+    ("undeclared excluded-fold predictions", undeclared),
+):
     code = getattr(error, "reason_code", None)
     first = (str(error).strip().splitlines() or [""])[0][:160]
     print(f"{label}: {type(error).__name__} " + (f"reason_code={code}" if code else f"- {first}"))
 assert "positivity" in str(positivity) and "fold ownership" in str(misaligned)
+assert "excluded_fold_predictions=True" in str(undeclared)

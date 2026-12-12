@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import cross_world_execution as cw
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError, CausalValueError
 from antecedent.outcomes import require_success
 
@@ -293,13 +294,17 @@ def test_a_measured_interval_needs_a_declared_sampling_and_reports_its_calibrati
         assert interval.unit_sampling == sampling
         assert interval.lower <= interval.point <= interval.upper
         assert interval.level == 0.95
-        assert interval.calibration["status"] in (
+        with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+            status = interval.calibration["status"]
+        assert status in (
             "calibrated",
             "outside_measured_scope",
             "measured_below_nominal",
             "not_measured",
         )
-        if interval.calibration["status"] == "calibrated":
+        unit = "capability:structural.cross_world_sampled_and_interval_readings"
+        assert interval.measurement.unit == unit
+        if status == "calibrated":
             assert interval.record_id.startswith("cov.counterfactual.dag.")
         assert interval.label == "measured_interval_under_the_declared_model"
     # Fewer units than the measured range still report the interval, annotated by scope.
@@ -315,7 +320,8 @@ def test_a_measured_interval_needs_a_declared_sampling_and_reports_its_calibrati
     )
     interval = require_success(small.measured_interval("independent_sample"))
     assert interval.lower <= interval.point <= interval.upper
-    assert interval.calibration["status"] != "calibrated"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert interval.calibration["status"] != "calibrated"
 
 
 def test_a_whole_path_interval_is_annotated_outside_the_measured_cells() -> None:
@@ -347,7 +353,8 @@ def test_a_whole_path_interval_is_annotated_outside_the_measured_cells() -> None
         )
     )
     interval = require_success(small.measured_interval("independent_sample"))
-    assert interval.calibration["status"] != "calibrated"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert interval.calibration["status"] != "calibrated"
     # The unqualified interval and posterior readings are closed, never a not_measured number.
     with pytest.raises(R) as error:
         small.interval()

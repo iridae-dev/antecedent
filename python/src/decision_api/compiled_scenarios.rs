@@ -126,6 +126,11 @@ impl PyJointScenarioCarrier {
     fn n_scenarios(&self) -> usize {
         self.inner.len()
     }
+    /// The external callback receipts retained behind scenarios, as a JSON array.
+    #[getter]
+    fn receipts_json(&self) -> String {
+        self.inner.receipts_json()
+    }
     #[pyo3(signature=(*,memory_bytes=None,cancel=None))]
     fn export<'py>(
         &self,
@@ -246,7 +251,7 @@ impl PyCompiledRobustDecision {
 }
 
 #[pyfunction]
-#[pyo3(signature=(study,declaration_json,claims_json,sources,joint_structure,exhaustive,*,search_stop=None,memory_bytes=None,cancel=None))]
+#[pyo3(signature=(study,declaration_json,claims_json,sources,joint_structure,exhaustive,*,search_stop=None,receipts_json=None,memory_bytes=None,cancel=None))]
 #[allow(clippy::too_many_arguments, reason = "one explicit bounded joint source request")]
 fn joint_scenario_carrier_for_study(
     py: Python<'_>,
@@ -257,12 +262,23 @@ fn joint_scenario_carrier_for_study(
     joint_structure: &str,
     exhaustive: bool,
     search_stop: Option<&str>,
+    receipts_json: Option<&str>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<PyJointScenarioCarrier>, Option<String>)> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(declaration_json)?;
     check_size(claims_json)?;
+    let receipts = match receipts_json {
+        Some(json) => {
+            check_size(json)?;
+            match super::receipts_from(json) {
+                Ok(receipts) => receipts,
+                Err(refusal) => return Ok((None, Some(refusal))),
+            }
+        }
+        None => Vec::new(),
+    };
     let ctx = context(memory_bytes, cancel);
     let source_bytes = input_bytes(&sources)?;
     let json_bytes = (declaration_json.len() as u64)
@@ -295,6 +311,7 @@ fn joint_scenario_carrier_for_study(
             adapted,
             &ctx,
         )
+        .and_then(|carrier| carrier.with_receipts(receipts, &ctx))
         .map_err(io_error)
     })?;
     Ok((Some(PyJointScenarioCarrier { inner }), None))

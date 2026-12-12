@@ -171,6 +171,45 @@ fn ancova_matches_the_direct_kernel() {
     assert_eq!(fit.control_units, direct.control);
 }
 
+/// The ANCOVA result carries the kernel's coefficient on each covariate, named in declaration
+/// order; a fit without covariates carries none.
+#[test]
+fn ancova_publishes_named_covariate_coefficients() {
+    let n = 400;
+    let x1 = (0..n).map(|i| (0.17 * i as f64).sin()).collect::<Vec<_>>();
+    let x2 = (0..n).map(|i| (0.11 * i as f64).cos()).collect::<Vec<_>>();
+    let assigned = (0..n).map(|i| i % 2 == 0).collect::<Vec<_>>();
+    let y = (0..n)
+        .map(|i| {
+            2.0 + 1.2 * x1[i] - 0.7 * x2[i]
+                + 0.5 * (0.29 * i as f64).sin()
+                + 1.4 * f64::from(assigned[i])
+        })
+        .collect::<Vec<_>>();
+    let data = TabularData::from_f64_columns([
+        ("outcome", y.as_slice()),
+        ("baseline_a", x1.as_slice()),
+        ("baseline_b", x2.as_slice()),
+    ])
+    .unwrap();
+    let direct = antecedent::estimate::ancova::fit_ancova(&y, &assigned, &[&x2, &x1]).unwrap();
+    let fit = run(
+        &data,
+        bernoulli(n, assigned.clone(), vec![0.5; n])
+            .with_ancova(vec![VariableId::from_raw(2), VariableId::from_raw(1)]),
+    );
+    let names =
+        fit.adjustment_coefficients.iter().map(|(name, _)| name.as_ref()).collect::<Vec<_>>();
+    assert_eq!(names, ["baseline_b", "baseline_a"]);
+    for ((_, published), expected) in
+        fit.adjustment_coefficients.iter().zip(&direct.covariate_coefficients)
+    {
+        assert_eq!(published.to_bits(), expected.to_bits());
+    }
+    let plain = run(&data, bernoulli(n, assigned, vec![0.5; n]));
+    assert!(plain.adjustment_coefficients.is_empty());
+}
+
 /// Stratified randomization: blocked difference in means with blockwise Neyman variances.
 #[test]
 fn stratified_matches_the_direct_kernel() {

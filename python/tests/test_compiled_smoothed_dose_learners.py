@@ -23,6 +23,7 @@ import re
 import antecedent as ac
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalError, CausalUnsupportedError
 from antecedent.extensibility import (
     CausalProviderSpec,
@@ -145,7 +146,8 @@ def test_caller_learners_fit_the_known_truth_through_the_compiled_program(result
     assert result.route == "SmoothedDoseLearnerTransport"
     assert re.fullmatch(r"[0-9a-f]{64}", result.program_identity)
     assert result.claim == "point_only"
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
     assert result.interval is None
     assert result.uncertainty["status"] == "point_only"
     assert result.external_nuisances_unverified is True

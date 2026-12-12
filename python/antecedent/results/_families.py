@@ -50,6 +50,7 @@ def _normalize(value: Any) -> Any:
 
 _LONGITUDINAL_REGIME_LIVE_ONLY = frozenset(
     {
+        "fold_ownership",
         "observed_subjects",
         "period_effects",
         "period_intervals_95",
@@ -58,6 +59,7 @@ _LONGITUDINAL_REGIME_LIVE_ONLY = frozenset(
         "rule_version",
         "stabilizing_numerator_probabilities",
         "standard_errors",
+        "subject_count",
         "support_status",
     }
 )
@@ -286,6 +288,9 @@ STRUCTURED_FAMILIES: dict[str, _FamilySpec] = {
                 "assumptions",
                 "censoring_survival_provenance",
                 "difference_band",
+                "minimum_censoring_survival",
+                "minimum_event_risk_set_control",
+                "minimum_event_risk_set_treated",
                 "rmst_difference",
                 "support_status",
                 # wire-only diagnostics

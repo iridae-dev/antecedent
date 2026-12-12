@@ -115,6 +115,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import fields_deprecated
 from ._freeze import thaw
 from ._mean_binding import bind_mean_reading
 from ._refusal import StructuredRefusal, raise_refusal
@@ -1530,6 +1531,7 @@ class Freshness(ScientificResult):
     currently_applicable: bool | None
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True)
 class BridgedClaimInterval(ScientificResult):
     """The interval of a bridged value.
@@ -1559,8 +1561,11 @@ class BridgedClaimInterval(ScientificResult):
     calibration_sha: str
     assumptions: str
     calibration: Mapping[str, Any]
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True)
 class PropagatedUncertainty(ScientificResult):
     """The first-order propagated uncertainty of a bridged value.
@@ -1585,6 +1590,8 @@ class PropagatedUncertainty(ScientificResult):
     mapping_uncertainty: str | None
     dependence: Mapping[str, Any]
     nonlinear: Mapping[str, Any] | None
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @property
     def standard_deviation(self) -> float:
@@ -1608,6 +1615,7 @@ def _propagation(wire: Mapping[str, Any] | None) -> PropagatedUncertainty | None
         mapping_uncertainty=wire["mapping_uncertainty"],
         dependence=dict(wire["dependence"]),
         nonlinear=None if wire["nonlinear"] is None else dict(wire["nonlinear"]),
+        _measurement=wire.get("measurement"),
     )
 
 
@@ -1781,7 +1789,9 @@ class BridgedClaim(ScientificResult):
                 scoped, _number(level, "level"), seed=controls.seed, cancel=controls.cancel
             )
         )
-        return BridgedClaimInterval(**json.loads(payload))
+        interval_fields = json.loads(payload)
+        measurement = interval_fields.pop("measurement", None)
+        return BridgedClaimInterval(**interval_fields, _measurement=measurement)
 
     @outcome_operation
     def freshness(
@@ -2134,6 +2144,7 @@ class ChainStageParts:
     output_quantity: Any
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True, slots=True, eq=False)
 class BridgedDistribution(ScientificResult):
     """A claim derived across a bridge from the aligned draws of a posterior or a predictive law.
@@ -2177,6 +2188,7 @@ class BridgedDistribution(ScientificResult):
     mapping_uncertainty: MappingUncertainty | None = None
     source_dependence: SourceDependence | None = None
     estimand_bridge: EstimandBridge | None = None
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @property
     def answer(self) -> Answer:
@@ -2267,7 +2279,9 @@ class BridgedDistribution(ScientificResult):
                 cancel=controls.cancel,
             )
         )
-        return BridgedClaimInterval(**json.loads(payload))
+        interval_fields = json.loads(payload)
+        measurement = interval_fields.pop("measurement", None)
+        return BridgedClaimInterval(**interval_fields, _measurement=measurement)
 
     def chain_stage(self, stage_id: str = "bridge") -> ChainStageParts:
         """The bridge as a measurement-mapping stage of a propagation chain.
@@ -2391,6 +2405,7 @@ def _distribution(summary: Mapping[str, Any], handle: Any) -> BridgedDistributio
         identity=summary.get("identity"),
         _handle=handle,
         quantity=ScientificQuantity.from_wire(contract["target"]["quantity"]),
+        _measurement=summary.get("measurement"),
         **_extension(contract),
     )
 
@@ -2682,6 +2697,7 @@ class IndependentTrialStudy:
     surrogate_effects: tuple[float, ...]
 
 
+@fields_deprecated(calibration_status="measurement")
 @dataclass(frozen=True, slots=True)
 class TrialBridgeConfidenceInterval(ScientificResult):
     """Trial-refit percentile interval with its current coverage reading.
@@ -2702,8 +2718,11 @@ class TrialBridgeConfidenceInterval(ScientificResult):
     identity: str
     reading: Literal["sampling_confidence", "sampling_nominal"]
     calibration_status: str
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
+@fields_deprecated(decision_calibration="measurement")
 @dataclass(frozen=True, slots=True)
 class BridgeIntervalDecision(ScientificResult):
     """Direction relative to a threshold, conditional on the source interval's interpretation."""
@@ -2720,6 +2739,8 @@ class BridgeIntervalDecision(ScientificResult):
     interval_identity: str
     identity: str
     decision_calibration: str
+    #: The measurement of the unit the result was published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
 
 BridgeImage = (
@@ -2741,11 +2762,15 @@ def _bridge_image(
         fields = json.loads(decision)
         fields["quantity"] = ScientificQuantity.from_wire(fields["quantity"])
         fields["endpoints"] = tuple(fields["endpoints"])
-        return BridgeIntervalDecision(**fields)
+        measurement = fields.pop("measurement", None)
+        return BridgeIntervalDecision(**fields, _measurement=measurement)
     confidence = handle.confidence_interval_json()
     if confidence is not None:
+        interval_fields = json.loads(confidence)
+        measurement = interval_fields.pop("measurement", None)
         return TrialBridgeConfidenceInterval(
-            **json.loads(confidence),
+            **interval_fields,
+            _measurement=measurement,
             quantity=ScientificQuantity.from_wire(json.loads(handle.interval_quantity_json())),
             bootstrap=JointDistributionArtifact._from_native(handle.distribution()),
             identity=handle.identity(),

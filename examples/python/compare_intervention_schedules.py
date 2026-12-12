@@ -22,7 +22,7 @@ def read(raw: bytes, identity: str) -> None:
     assert replay.optimum_set == (0, 2, 3)
     print("Compatible schedules:", [format(code, "02b") for code in replay.optimum_set])
     print("Coverage scope:", replay.coverage_scope)
-    print("Calibration:", replay.calibration.status)
+    print("Measurement:", replay.measurement.unit)
 
 
 def main() -> None:

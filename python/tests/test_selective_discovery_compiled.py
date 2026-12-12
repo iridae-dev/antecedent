@@ -48,6 +48,27 @@ def test_resume_warns_and_the_compiled_resume_matches_it():
     assert compiled.program is not None and len(compiled.program) == 64
 
 
+def test_the_compiled_resume_returns_the_live_search_the_direct_resume_returns():
+    data = _data(800, 3)
+    contract = sd.StaticContract(NAMES, algorithm="pc", alpha=0.01, seed=0)
+    adapter = sd.SelectiveDiscovery("static")
+    adapter.run(contract, data)
+    exported = adapter.export_state("run-live")
+
+    compiled = sd.resume_compiled(contract, data, exported.artifact, exported.identity)
+    live = compiled.session
+    assert isinstance(live, sd.SelectiveDiscovery)
+    assert live.outcome is not None
+    assert live.outcome.result_identity == compiled.outcome.result_identity
+    assert live.retained_statistics == adapter.retained_statistics
+    assert live.plan(contract, data)
+    assert live.run(contract, data).work.is_pure_reuse
+    again = live.export_state("run-live")
+    assert again.identity == exported.identity
+    claims = live.add_claims()
+    assert claims.keys is not None
+
+
 def test_the_compiled_resume_refuses_an_unusable_artifact():
     data = _data(200, 5)
     contract = sd.StaticContract(NAMES, algorithm="pc", alpha=0.01, seed=0)

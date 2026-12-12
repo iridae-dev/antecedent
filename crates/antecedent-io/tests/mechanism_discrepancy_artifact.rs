@@ -10,10 +10,12 @@
 //! that, the difference is `(0.5, 0.5)` and the Wald statistic is `25/6` with df 2, so
 //! `p = exp(-25/12)`.
 
+#[allow(deprecated)]
+use antecedent_io::mechanism_discrepancy_artifact::mechanism_discrepancy_calibration;
 use antecedent_io::mechanism_discrepancy_artifact::{
     MECHANISM_DISCREPANCY_ARTIFACT_VERSION, MeasurementWire, MechanismDiscrepancyArtifact,
     MechanismDiscrepancyArtifactError, MechanismDiscrepancyMeta, MechanismDiscrepancyRequestWire,
-    ParentWire, PopulationWire, decode_parts, encode_parts, mechanism_discrepancy_calibration,
+    ParentWire, PopulationWire, decode_parts, encode_parts,
 };
 
 fn measurement(protocol: &str, parent_unit: &str) -> MeasurementWire {
@@ -77,7 +79,9 @@ fn discrepancy_artifact_acceptance_numbers_replay_through_the_container() {
     // The six-decimal normal quantiles agree with the bisection values to well under 1e-6.
     let mdd = report.result.coefficients[1].minimal_detectable_difference;
     assert!((mdd - (1.959_964 + 0.841_621) * 0.6).abs() < 1e-6, "mdd {mdd}");
-    assert_eq!(report.calibration, mechanism_discrepancy_calibration());
+    #[allow(deprecated)]
+    let calibration = mechanism_discrepancy_calibration();
+    assert_eq!(report.calibration, calibration);
     assert_eq!(report.calibration, "not_measured");
     assert_eq!(report.version, MECHANISM_DISCREPANCY_ARTIFACT_VERSION);
     assert!(!report.result.non_rejection_certifies_invariance);
@@ -328,4 +332,18 @@ fn discrepancy_artifact_unknown_version_and_corruption_refuse() {
         MechanismDiscrepancyArtifact::from_bytes(&[], None).unwrap_err().to_string(),
         "mechanism discrepancy artifact does not decode: io error: failed to fill whole buffer"
     );
+}
+
+#[test]
+fn discrepancy_artifact_reports_its_protocol_and_the_unit_measurement() {
+    let (artifact, bytes) = export(&request());
+    let consumed =
+        MechanismDiscrepancyArtifact::from_bytes(&bytes, Some(artifact.identity())).unwrap();
+    let report = consumed.report();
+    assert_eq!(report.protocol, measurement("protocol-1", "cm"));
+    assert_eq!(
+        consumed.measurement().unit(),
+        Some("capability:propagation_chain.mechanism_discrepancy_diagnostic")
+    );
+    assert_eq!(consumed.measurement(), artifact.measurement());
 }

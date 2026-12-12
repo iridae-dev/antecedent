@@ -260,6 +260,87 @@ fn compiled_uplift_bins_reproduce_the_direct_bin_contrasts() {
 }
 
 #[test]
+fn compiled_uplift_bins_on_cross_fitted_scores_reproduce_the_direct_bin_contrasts() {
+    let n = 600;
+    let fixture = binary(n);
+    let bins = 4;
+    let score_bin: Vec<usize> = (0..n).map(|i| (i * bins) / n).collect();
+    let direct =
+        uplift_by_score_bin(&fixture.outcome, &fixture.assignment, &score_bin, &[0.5], bins)
+            .unwrap();
+    let cross_fitted = |query: &mut PolicyValueQuery| {
+        query.assignment = fixture.assignment.clone().into();
+        query.actions = fixture.actions.clone().into();
+        query.reference = fixture.reference.clone().into();
+        query.uplift_bins = score_bin.clone().into();
+        query.uplift_bin_count = bins;
+        query.crossfit_fold_ownership_valid = true;
+    };
+    let mut query = base_query(n);
+    cross_fitted(&mut query);
+    query.validate().unwrap();
+    let compiled = run(&fixture.outcome, query);
+    assert_eq!(compiled.uplift_bins.len(), direct.len());
+    for (bin, expected) in compiled.uplift_bins.iter().zip(&direct) {
+        assert_eq!(bin.rank, expected.index);
+        assert_eq!(bin.evaluation_rows, expected.rows);
+        assert_eq!(bin.effect.to_bits(), expected.effect.to_bits());
+        assert_eq!(bin.standard_error.to_bits(), expected.standard_error.to_bits());
+    }
+
+    // The same bins with disjoint training subjects stay accepted and give the same numbers.
+    let mut disjoint = base_query(n);
+    cross_fitted(&mut disjoint);
+    disjoint.crossfit_fold_ownership_valid = false;
+    disjoint.uplift_training_subject_ids = Arc::from([Arc::<str>::from("rank-train")]);
+    let held_out = run(&fixture.outcome, disjoint);
+    for (bin, other) in compiled.uplift_bins.iter().zip(&held_out.uplift_bins) {
+        assert_eq!(bin.effect.to_bits(), other.effect.to_bits());
+        assert_eq!(bin.standard_error.to_bits(), other.standard_error.to_bits());
+    }
+}
+
+#[test]
+fn uplift_scores_neither_disjoint_nor_fold_excluded_are_refused() {
+    let n = 8;
+    let mut valid = base_query(n);
+    valid.assignment = (0..n).map(|i| i % 2 == 1).collect::<Vec<_>>().into();
+    valid.actions = (0..n).map(|i| i % 3 == 0).collect::<Vec<_>>().into();
+    valid.reference = (0..n).map(|i| i % 4 == 0).collect::<Vec<_>>().into();
+    valid.uplift_bins = (0..n).map(|i| i / 4).collect::<Vec<_>>().into();
+    valid.uplift_bin_count = 2;
+    valid.crossfit_fold_ownership_valid = true;
+    valid.validate().unwrap();
+
+    let mut undeclared = valid.clone();
+    undeclared.crossfit_fold_ownership_valid = false;
+    assert!(undeclared.validate().is_err(), "no ownership declaration must refuse");
+
+    let mut overlapping = undeclared.clone();
+    overlapping.uplift_training_subject_ids = Arc::from([Arc::<str>::from("eval-3")]);
+    assert!(overlapping.validate().is_err(), "training subjects overlapping evaluation refuse");
+
+    let mut overlapping_with_folds = valid.clone();
+    overlapping_with_folds.uplift_training_subject_ids = Arc::from([Arc::<str>::from("eval-3")]);
+    assert!(
+        overlapping_with_folds.validate().is_err(),
+        "named training subjects must still be disjoint under a fold declaration"
+    );
+
+    let mut no_uplift = valid.clone();
+    no_uplift.uplift_bins = Arc::from([]);
+    no_uplift.uplift_bin_count = 0;
+    assert!(
+        no_uplift.validate().is_err(),
+        "a fold declaration without outcome predictions or uplift bins stays refused"
+    );
+
+    let mut disjoint_flag = valid;
+    disjoint_flag.disjoint_training_subjects = true;
+    assert!(disjoint_flag.validate().is_err(), "disjoint ownership under IPW stays refused");
+}
+
+#[test]
 fn compiled_multi_action_value_reproduces_the_direct_point_value() {
     // Dyadic outcomes and propensities (one half, one quarter, one quarter) keep every sum
     // exact.

@@ -193,6 +193,14 @@ impl LatentClassEffects {
         self.artifact.report()
     }
 
+    /// What the measurement records say about the products of the latent-class effects unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::DESIGN_BASED_LATENT_CLASS_EFFECTS,
+        )
+    }
+
     /// The underlying artifact.
     #[must_use]
     pub fn artifact(&self) -> &LatentClassArtifact {

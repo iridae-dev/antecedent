@@ -27,6 +27,7 @@ from antecedent import bridge_transport_decision as btd
 from antecedent import composition_bundle as cb
 from antecedent import decision
 from antecedent import scientific_bridge as sb
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import (
     CausalSerializationError,
     CausalTypeError,
@@ -199,7 +200,9 @@ def test_a_conditional_bridge_decision_scores_the_transported_law_and_replays() 
     result = compiled.execute()
     assert result.variant == "conditional"
     assert result.program_identity == compiled.program_identity
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:structural.bridge_transport_decision"
     assert result.bridge.transported
     assert result.bridge.stream == 9
     assert result.assessment is None and result.robust is None
@@ -272,7 +275,9 @@ def test_the_premise_assessment_fits_both_trial_lines_and_replays() -> None:
     assert view["identity"] == compiled.program_identity
     result = compiled.execute(execution=execution)
     assert result.program_identity == compiled.program_identity
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:structural.bridge_transport_premise_assessment"
     assert result.equivalence_screen_passed
     for fit, mapping in ((result.source_fit, trials(0.0)), (result.target_fit, trials(0.05))):
         xs = np.array([x for x, _ in mapping.trials])
@@ -332,7 +337,9 @@ def test_an_assessed_decision_binds_the_matched_premise_assessment_and_replays()
     assert compiled.plan_view()["route"] == "AssessedBridgeTransportDecision"
     result = compiled.execute()
     assert result.variant == "assessed"
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:structural.assessed_bridge_transport_decision"
     assert result.assessment is not None
     assert result.assessment.program_identity == assessment.program_identity
     assert result.assessment.equivalence_screen_passed
@@ -376,7 +383,9 @@ def test_a_robust_decision_shifts_every_row_across_the_assessed_envelope() -> No
     assert compiled.variant == "robust"
     result = compiled.execute()
     assert result.variant == "robust"
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:structural.assessed_bridge_robust_decision"
     assert result.robust is not None and result.assessment is not None
     assert {bound.id for bound in result.robust.actions} == {"use-bridge", "risk-sensitive"}
     for bound in result.robust.actions:
@@ -421,7 +430,9 @@ def test_a_target_posterior_decision_is_bound_to_its_premises_and_seed() -> None
     assert compiled.variant == "target_posterior"
     result = compiled.execute()
     assert result.variant == "target_posterior"
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:structural.assessed_bridge_posterior_decision"
     posterior = result.target_posterior_decision
     assert posterior is not None
     assert result.decision == posterior

@@ -42,12 +42,14 @@ from .._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from .._deprecation import fields_deprecated
 from .._native import consume_design_ranking as _consume_native
 from .._native import evaluate_design_ranking as _evaluate
 from .._refusal import raise_refusal
 from ..errors import CausalTypeError, CausalValueError
 from ..execution import Execution, native_controls
 from ..external import LineageLink
+from ..measurement import Measurement, measurement_of
 from ._declarations import (
     RESULT_LINK_ID,
     Candidate,
@@ -216,6 +218,7 @@ def _plain(value: Any) -> Any:
     return value
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, slots=True, repr=False)
 class DesignRankingResult:
     """Candidates ranked on an explicit ``basis``, best first.
@@ -246,6 +249,13 @@ class DesignRankingResult:
     _ident: _PlanBody | None = field(default=None, repr=False)
     _bytes: bytes | None = field(default=None, repr=False)
     _structural: StructuralRanking | None = field(default=None, repr=False)
+    #: The measurement of the unit the ranking ran under; a structural ordering ran under none.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the unit that produced this ranking say about it."""
+        return measurement_of(self._measurement)
 
     # -- views ---------------------------------------------------------------------
 
@@ -1057,6 +1067,7 @@ def _rank_plans(
             unevaluated_ids=tuple(ids[i] for i in excluded),
         ),
         calibration="not_measured",
+        _measurement=native.measurement,
         _ident=_PlanBody(
             query_id=query_id,
             mc_samples=int(native.mc_samples),
@@ -1206,6 +1217,7 @@ def _rank_value(
         ),
         search=_search(wire["search"]),
         calibration=wire["calibration"],
+        _measurement=wire.get("measurement"),
         gate=gate,
         _value=_ValueBody(
             decision_contract_identity=wire["decision"]["contract_identity"],

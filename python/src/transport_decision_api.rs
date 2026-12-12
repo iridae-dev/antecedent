@@ -472,6 +472,8 @@ struct CompiledTransportDecisionNative {
 #[pyclass(name = "TransportDecisionResultHandle", unsendable)]
 struct TransportDecisionResultNative {
     inner: DecisionOutcome,
+    /// Whether a program of this process produced the result; a consumed one has no unit.
+    live: bool,
 }
 
 /// The support decision of the unit a compiled route is bound to, as JSON: `null` while the
@@ -624,7 +626,17 @@ impl DecisionOutcome {
         }
     }
 
-    fn summary(&self) -> Json {
+    fn measurement(&self) -> antecedent::Measurement {
+        match self {
+            Self::TrialEffect(result) => result.measurement(),
+            Self::TrialPredictive(result) => result.measurement(),
+            Self::JointEffect(result) => result.measurement(),
+            Self::JointPredictive(result) => result.measurement(),
+        }
+    }
+
+    /// The summary; a result consumed from an artifact was published by no unit and has none.
+    fn summary(&self, live: bool) -> Json {
         let chain_columns = |chain: &antecedent::analysis::propagation_chain::PropagationChain| {
             chain
                 .record()
@@ -686,6 +698,11 @@ impl DecisionOutcome {
             "decision_program_identity": decision.lowered_program_identity.to_hex(),
             "chain_identity": decision.chain.identity(),
             "calibration": calibration,
+            "measurement": crate::measurement_api::measurement_value(&if live {
+                self.measurement()
+            } else {
+                antecedent::Measurement::without_unit()
+            }),
             "decision": decision_json(&decision.decision),
             "effect_draws": effect,
             "predictive_draws": predictive,
@@ -731,7 +748,7 @@ impl CompiledTransportDecisionNative {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let ctx = context(seed, threads, memory_bytes, cancel);
-            Ok(TransportDecisionResultNative { inner: self.inner.execute(&ctx)? })
+            Ok(TransportDecisionResultNative { inner: self.inner.execute(&ctx)?, live: true })
         })
     }
 
@@ -768,7 +785,7 @@ impl TransportDecisionResultNative {
 
     /// Draws, decision, identities and calibration label, as JSON.
     fn summary_json(&self) -> String {
-        self.inner.summary().to_string()
+        self.inner.summary(self.live).to_string()
     }
 
     /// The propagation chain the decision read: `(parts, refusal)`.
@@ -1109,7 +1126,7 @@ fn transport_decision_consume(
                 ));
             }
         };
-        Ok(TransportDecisionResultNative { inner })
+        Ok(TransportDecisionResultNative { inner, live: false })
     })
 }
 
@@ -1453,6 +1470,8 @@ struct CompiledTemporalPathNative {
 #[pyclass(name = "TemporalPathResultHandle", unsendable)]
 struct TemporalPathResultNative {
     inner: PathOutcome,
+    /// Whether a program of this process produced the result; a consumed one has no unit.
+    live: bool,
 }
 
 fn world_json(world: &antecedent::CounterfactualTransportResult) -> PyResult<Json> {
@@ -1476,10 +1495,25 @@ impl PathOutcome {
         }
     }
 
-    fn summary(&self) -> PyResult<Json> {
+    fn measurement(&self) -> antecedent::Measurement {
+        match self {
+            Self::Exact(result) => result.measurement(),
+            Self::Sampled(result) => result.measurement(),
+            Self::Continuous(result) => result.measurement(),
+        }
+    }
+
+    /// The summary; a result consumed from an artifact was published by no unit and has none.
+    fn summary(&self, live: bool) -> PyResult<Json> {
+        let measurement = crate::measurement_api::measurement_value(&if live {
+            self.measurement()
+        } else {
+            antecedent::Measurement::without_unit()
+        });
         Ok(match self {
             Self::Exact(result) => json!({
                 "kind": PATH_EXACT,
+                "measurement": measurement,
                 "program_identity": result.lowered_program_identity.to_hex(),
                 "active": result.active.probability(),
                 "baseline": result.baseline.probability(),
@@ -1493,6 +1527,7 @@ impl PathOutcome {
                 let estimate = &result.estimate;
                 json!({
                     "kind": PATH_SAMPLED,
+                    "measurement": measurement,
                     "program_identity": result.lowered_program_identity.to_hex(),
                     "active": estimate.active,
                     "baseline": estimate.baseline,
@@ -1513,6 +1548,7 @@ impl PathOutcome {
             }
             Self::Continuous(result) => json!({
                 "kind": PATH_CONTINUOUS,
+                "measurement": measurement,
                 "program_identity": result.lowered_program_identity.to_hex(),
                 "active": result.active,
                 "baseline": result.baseline,
@@ -1606,7 +1642,7 @@ impl CompiledTemporalPathNative {
                     plan.execute(&ctx).map_err(|error| raise(error.into(), Stage::Run, run))?,
                 )),
             };
-            Ok(TemporalPathResultNative { inner })
+            Ok(TemporalPathResultNative { inner, live: true })
         })
     }
 
@@ -1660,7 +1696,7 @@ impl TemporalPathResultNative {
 
     /// Both worlds, the contrast, its uncertainty and identities, as JSON.
     fn summary_json(&self) -> PyResult<String> {
-        Ok(self.inner.summary()?.to_string())
+        Ok(self.inner.summary(self.live)?.to_string())
     }
 }
 
@@ -1911,7 +1947,7 @@ fn temporal_path_consume(
                 return Err(unknown_route(other, &[PATH_EXACT, PATH_SAMPLED, PATH_CONTINUOUS]));
             }
         };
-        Ok(TemporalPathResultNative { inner })
+        Ok(TemporalPathResultNative { inner, live: false })
     })
 }
 

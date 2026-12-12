@@ -300,6 +300,14 @@ impl CrossFittedPolicyValueCandidate {
     pub const fn publication_unit(&self) -> Option<UnitId> {
         self.publication_unit
     }
+
+    /// What the measurement records say about the products of the unit that published this
+    /// candidate, `design_based.policy_subsampling`; a candidate replayed from an artifact was
+    /// published by no unit and has none.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::publication_measurement(self.publication_unit)
+    }
 }
 
 /// Observational policy value.

@@ -57,11 +57,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
 
-from . import _retained
+from . import _deprecation, _retained
 from ._artifact_protocol import (
     ArtifactAcceptance,
     ExportedArtifact,
@@ -85,6 +85,7 @@ from ._validate import real, text
 from .decision import PreferenceRefusal
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
+from .measurement import Measurement, measurement_of
 from .joint_distribution import JointDistributionArtifact
 from .outcomes import outcome_operation
 
@@ -665,6 +666,7 @@ class ParameterEstimate:
     interval_method: Literal["wald", "profile_likelihood"] = "wald"
 
 
+@_deprecation.fields_deprecated(interval_calibration="measurement")
 @dataclass(frozen=True, slots=True, eq=False)
 class ChoiceEstimate:
     """Trade-offs estimated from choices read as noisy (logit in the declared value).
@@ -692,6 +694,13 @@ class ChoiceEstimate:
     share_outside_declared: float
     assumptions: tuple[str, ...]
     shape_parameters: tuple[str, ...] = ()
+    #: The measurement of the unit the intervals are published under, as the native result carries it.
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the choice model unit say about the estimate."""
+        return measurement_of(self._measurement)
 
 
 def _estimate(wire: Mapping[str, Any], parameter_ids: Sequence[str]) -> ChoiceEstimate:
@@ -724,6 +733,7 @@ def _estimate(wire: Mapping[str, Any], parameter_ids: Sequence[str]) -> ChoiceEs
         share_outside_declared=float(wire["share_outside_declared"]),
         assumptions=tuple(wire["assumptions"]),
         shape_parameters=tuple(wire.get("shape_parameters", ())),
+        _measurement=wire.get("measurement"),
     )
 
 

@@ -14,6 +14,7 @@ import math
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import temporal
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import (
     CausalSerializationError,
     CausalUnsupportedError,
@@ -80,7 +81,8 @@ def test_the_result_reads_the_measurement_of_the_unit_it_ran_under() -> None:
 
 def test_calibration_is_not_measured_and_non_rejection_is_not_proof() -> None:
     result = run([("p1", 1.0, 0.5), ("p2", 1.0, 0.5)])
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
     assert result.inference_claim == "point_only"
     assert any("does not prove" in caveat for caveat in result.caveats)
     assert any("not_measured" in caveat for caveat in result.caveats)
@@ -289,7 +291,8 @@ def test_artifact_round_trip_retains_identities_covariance_and_calibration() -> 
     assert fresh.contrasts == result.contrasts
     assert fresh.partitions == result.partitions
     assert fresh.identity == result.identity
-    assert fresh.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert fresh.calibration == "not_measured"
     assert fresh.dependence == "covariance"
     assert fresh.estimand == EFFECT
     assert bytes(fresh.export()) == artifact

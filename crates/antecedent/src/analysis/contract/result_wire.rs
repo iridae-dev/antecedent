@@ -254,6 +254,11 @@ impl SupportedWire for RandomizedEffectEstimate {
             uncertainty: self.uncertainty.to_string(),
             graphless_support_status: support_label(support),
             adjustment_coefficient: self.adjustment_coefficient,
+            adjustment_coefficients: self
+                .adjustment_coefficients
+                .iter()
+                .map(|(name, coefficient)| (name.to_string(), *coefficient))
+                .collect(),
         }
     }
 }

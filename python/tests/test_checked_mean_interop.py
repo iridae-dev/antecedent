@@ -8,6 +8,7 @@ from antecedent import decision
 from antecedent import evidence_ledger as el
 from antecedent import mechanism_composition as mc
 from antecedent import observation_query as oq
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.artifacts import ExportedArtifact
 from antecedent.joint_distribution import ScientificQuantity
 from antecedent.outcomes import Outcome, require_success
@@ -185,7 +186,8 @@ def _effect_constancy():
 
 def _effect_constancy_kept(original, loaded):
     assert loaded.statistic == original.statistic
-    assert loaded.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert loaded.calibration == "not_measured"
 
 
 def _temporal_counterfactual():

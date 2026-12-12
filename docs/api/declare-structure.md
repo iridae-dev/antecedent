@@ -207,7 +207,7 @@ Selective discovery: reuse conditional-independence statistics across discovery 
 | <a href="../../python/antecedent/selective_discovery.html#StaticContract"><code>StaticContract</code></a> | <code>(variables: tuple[str, ...], algorithm: str = 'pc', ci_test: str = 'parcorr', alpha: float = 0.05, ...)</code> | The frozen contract of a static (tabular) discovery run. |
 | <a href="../../python/antecedent/selective_discovery.html#TemporalContract"><code>TemporalContract</code></a> | <code>(variables: tuple[str, ...], algorithm: str = 'pcmci', ci_test: str = 'parcorr', alpha: float = 0.05, ...)</code> | The frozen contract of a temporal (lagged) discovery run. |
 | <a href="../../python/antecedent/selective_discovery.html#WorkUnits"><code>WorkUnits</code></a> | <code>(ci_tests_attempted: int, ci_tests_completed: int, ci_tests_reused: int, ci_tests_consumed: int, ...)</code> | Work observed at algorithm boundaries; a retained statistic is not work. |
-| <a href="../../python/antecedent/selective_discovery.html#CompiledResume"><code>CompiledResume</code></a> | <code>(outcome: Outcome, report: RunReport, program: str &#124; None)</code> | A selective search resumed through the compiled structure-discovery route. |
+| <a href="../../python/antecedent/selective_discovery.html#CompiledResume"><code>CompiledResume</code></a> | <code>(outcome: Outcome, report: RunReport, program: str &#124; None, session: SelectiveDiscovery)</code> | A selective search resumed through the compiled structure-discovery route. |
 | <a href="../../python/antecedent/selective_discovery.html#ALGORITHMS"><code>ALGORITHMS</code></a> | <code>= {'static': ('pc', 'fci'), 'temporal': ('pcmci', 'pcmci_plus')}</code> | The algorithms of each kind. |
 
 ### `antecedent.graph_falsification`

@@ -97,13 +97,11 @@ def censoring_survival(data: dict[str, np.ndarray], times: np.ndarray) -> np.nda
     return np.exp(-data["rate"][:, None] * times[None, :])
 
 
-def with_censoring_columns(data: dict[str, np.ndarray], times: np.ndarray, survival=None):
-    """The data table with one censoring-survival column per grid time, and the matching spec."""
+def with_known_censoring(data: dict[str, np.ndarray], times: np.ndarray, survival=None):
+    """The data table without the simulation's own rate, and the known censoring survival spec."""
     g = censoring_survival(data, times) if survival is None else survival
-    columns = tuple(f"g{j}" for j in range(len(times)))
     table = {name: values for name, values in data.items() if name != "rate"}
-    table.update({column: g[:, j] for j, column in enumerate(columns)})
-    return table, KnownCensoringSurvival(tuple(float(t) for t in times), columns)
+    return table, KnownCensoringSurvival.from_matrix(times, g)
 
 
 def grid(data: dict[str, np.ndarray]) -> np.ndarray:
@@ -143,7 +141,7 @@ def survival_query(known):
 # nearest 6.
 
 # %%
-table, known = with_censoring_columns(data, times)
+table, known = with_known_censoring(data, times)
 weighted_outcome = ant.analyze(table, query=survival_query(known), refute="none")
 weighted = require_success(weighted_outcome).survival
 k = int(np.argmin(np.abs(np.array(weighted.times) - 6.0)))
@@ -154,7 +152,7 @@ print(f"survival at t={t_star:.2f}:")
 print(f"  control {weighted.control_survival[k]:.3f} (truth {truth_c:.3f})")
 print(f"  treated {weighted.treated_survival[k]:.3f} (truth {truth_t:.3f})")
 print(f"RMST difference {weighted.rmst_difference:.3f} (truth {truth_rmst_diff:.3f})")
-print("minimum G supplied:", round(float(censoring_survival(data, times).min()), 3))
+print("minimum G supplied:", round(weighted.minimum_censoring_survival, 3))
 print("provenance:", weighted.censoring_survival_provenance)
 print("uncertainty:", weighted.uncertainty, "| support:", weighted.support_status)
 print("Measurement:", weighted_outcome.measurement)
@@ -163,6 +161,7 @@ assert abs(weighted.control_survival[k] - truth_c) < 0.07
 assert abs(weighted.treated_survival[k] - truth_t) < 0.07
 assert abs(weighted.rmst_difference - truth_rmst_diff) < 0.7
 assert weighted.uncertainty == "point_only_no_interval"
+assert weighted.minimum_censoring_survival == float(censoring_survival(data, times).min())
 
 # %% [markdown]
 # ## The independent-censoring curve is biased
@@ -172,7 +171,7 @@ assert weighted.uncertainty == "point_only_no_interval"
 # reads high.
 
 # %%
-naive_table, naive_known = with_censoring_columns(
+naive_table, naive_known = with_known_censoring(
     data, times, np.ones((len(data["duration"]), len(times)))
 )
 naive = require_success(
@@ -196,7 +195,7 @@ assert abs(weighted_error) < 0.6 * naive_error
 # %%
 cdata = simulate(3500, competing=True, rates=MILD_CENSOR_RATE)
 ctimes = grid(cdata)
-ctable, cknown = with_censoring_columns(cdata, ctimes)
+ctable, cknown = with_known_censoring(cdata, ctimes)
 cif_outcome = ant.analyze(
     ctable,
     query=CompetingRisksOutcome(
@@ -231,13 +230,11 @@ print("Measurement:", cif_outcome.measurement)
 # %%
 bad = censoring_survival(data, times)
 bad[0, len(times) // 2 :] = 0.001
-bad_table, bad_known = with_censoring_columns(data, times, bad)
+bad_table, bad_known = with_known_censoring(data, times, bad)
 try:
     require_success(ant.analyze(bad_table, query=survival_query(bad_known), refute="none"))
 except CausalUnsupportedError as refusal:
-    code = getattr(refusal, "reason_code", None)
-    label = type(refusal).__name__ + (f" [{code}]" if code else "")
-    print(f"refused: {label}: {str(refusal).splitlines()[0]}")
-    assert "positivity" in str(refusal)
+    print(f"refused: {type(refusal).__name__} [{refusal.reason_code}]: {str(refusal).splitlines()[0]}")
+    assert refusal.reason_code == "positivity_violated"
 else:
     raise AssertionError("a G below the floor should be refused")

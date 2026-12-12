@@ -597,6 +597,11 @@ pub(crate) fn ate_result_from_analysis(
             .as_ref()
             .and_then(|view| view.2)
             .map(|flags| flags.to_vec()),
+        noise_inference: match (result.counterfactual(), result.counterfactual_contrasts()) {
+            (Some(cf), _) => Some(format!("{:?}", cf.noise_inference)),
+            (None, Some(set)) => Some(format!("{:?}", set.noise_inference)),
+            (None, None) => None,
+        },
         counterfactual_contrasts: result
             .counterfactual_contrasts()
             .map(|set| {

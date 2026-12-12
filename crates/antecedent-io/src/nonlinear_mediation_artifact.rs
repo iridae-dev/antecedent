@@ -854,6 +854,7 @@ impl NonlinearMediationArtifact {
     }
 
     /// Current slots for the artifact's independently reproduced intervals, in report order.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn current_interval_calibration(
         &self,

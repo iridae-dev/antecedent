@@ -103,6 +103,16 @@ pub struct PlannedExperiment {
     pub result: PlanningResult,
 }
 
+impl PlannedExperiment {
+    /// What the measurement records say about the products of the experiment-planning unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PLANNING_EXPERIMENT_PLANNING,
+        )
+    }
+}
+
 impl PlanningPlan {
     /// The lowered program.
     #[must_use]

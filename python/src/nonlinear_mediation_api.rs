@@ -117,7 +117,10 @@ fn evaluate_nonlinear_mediation(
     let ctx = crate::execution_api::context(0);
     detach_catch(py, move || match NonlinearMediation::estimate_with(&request, &ctx) {
         Ok(done) => {
-            let report = serde_json::to_string(done.report())
+            let mut report = serde_json::to_value(done.report())
+                .map_err(|e| crate::serialization_err(e.to_string()))?;
+            report["measurement"] = crate::measurement_api::measurement_value(&done.measurement());
+            let report = serde_json::to_string(&report)
                 .map_err(|e| crate::serialization_err(e.to_string()))?;
             // An export over its byte budget refuses on its own: the fit is complete and its
             // report returns with the refusal in place of the artifact.
@@ -181,9 +184,12 @@ fn consume_nonlinear_mediation_artifact(
             Ok(done) => {
                 let mut report = serde_json::to_value(done.report())
                     .map_err(|e| crate::serialization_err(e.to_string()))?;
-                report["current_interval_calibration"] =
-                    serde_json::to_value(done.artifact().current_interval_calibration())
-                        .map_err(|e| crate::serialization_err(e.to_string()))?;
+                #[allow(deprecated, reason = "the interval slots stay readable until 4.0")]
+                let slots = done.artifact().current_interval_calibration();
+                report["current_interval_calibration"] = serde_json::to_value(slots)
+                    .map_err(|e| crate::serialization_err(e.to_string()))?;
+                report["measurement"] =
+                    crate::measurement_api::measurement_value(&done.measurement());
                 let report = serde_json::to_string(&report)
                     .map_err(|e| crate::serialization_err(e.to_string()))?;
                 Ok((Some(report), None))

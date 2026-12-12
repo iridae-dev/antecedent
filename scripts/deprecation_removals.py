@@ -34,6 +34,8 @@ PYTHON_HELPERS = frozenset(
         "unbound_artifact_deprecated",
         "accessor_deprecated",
         "limit_deprecated",
+        "fields_deprecated",
+        "keyword_renamed",
     }
 )
 DEFAULT_PYTHON_SINCE = "3.1.0"
@@ -131,20 +133,29 @@ def _visit_python_rows(
         helper = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
         if helper in PYTHON_HELPERS:
             scope = ".".join(scopes) or "<module>"
-            key = f"{name}::{scope}::{_string(node.args[0] if node.args else None)}"
-            seen[key] = seen.get(key, 0) + 1
-            rows.append(
-                {
-                    "file": name,
-                    "kind": "python",
-                    "item": _string(node.args[0] if node.args else None)
-                    + ("" if seen[key] == 1 else f"#{seen[key]}"),
-                    "scope": scope,
-                    "replacement": _string(node.args[1] if len(node.args) > 1 else None),
-                    "since": _since_keyword(node),
-                    "removed_in": "4.0",
-                }
-            )
+            first = _string(node.args[0] if node.args else None)
+            second = _string(node.args[1] if len(node.args) > 1 else None)
+            if helper == "fields_deprecated":
+                entries = [(kw.arg or "<computed>", _string(kw.value)) for kw in node.keywords]
+            elif helper == "keyword_renamed":
+                third = _string(node.args[2] if len(node.args) > 2 else None)
+                entries = [(f"{first}.{second}", third)]
+            else:
+                entries = [(first, second)]
+            for item, replacement in entries:
+                key = f"{name}::{scope}::{item}"
+                seen[key] = seen.get(key, 0) + 1
+                rows.append(
+                    {
+                        "file": name,
+                        "kind": "python",
+                        "item": item + ("" if seen[key] == 1 else f"#{seen[key]}"),
+                        "scope": scope,
+                        "replacement": replacement,
+                        "since": _since_keyword(node),
+                        "removed_in": "4.0",
+                    }
+                )
     for child in ast.iter_child_nodes(node):
         _visit_python_rows(child, name, scopes, seen, rows)
     if named:

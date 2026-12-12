@@ -113,6 +113,17 @@ pub struct ScoreInterval {
     pub assumptions: &'static str,
 }
 
+impl ScoreInterval {
+    /// What the measurement records say about the products of the score-interval unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            "design_based.predictive_score_interval",
+        )
+    }
+}
+
 /// The facts an interval's coverage record is keyed on.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IntervalFacts<'a> {

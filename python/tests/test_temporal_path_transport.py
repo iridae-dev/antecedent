@@ -27,6 +27,7 @@ from fractions import Fraction as F
 
 import pytest
 from antecedent import Admg, Execution
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalUnsupportedError, CausalValueError
 from antecedent.transport import advanced, temporal_paths
 
@@ -174,7 +175,9 @@ def test_sampled_path_contrast_is_the_plug_in_with_an_uncalibrated_error_and_rep
     assert result.contrast == pytest.approx(9 / 64, abs=1e-9)
     assert result.active - result.baseline == pytest.approx(result.contrast, abs=TOLERANCE)
     assert result.standard_error is not None and result.standard_error > 0
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:temporal.sampled_temporal_path_transport"
     assert result.sampled_units == 2 * 4096
     data = result.export()
     replay = temporal_paths.consume_temporal_path_transport(
@@ -229,7 +232,9 @@ def test_continuous_chain_contrast_and_bootstrap_schedule_replay_under_their_see
     result = compiled.run()
     assert result.contrast == pytest.approx(2.0, abs=1e-10)
     assert result.interval is not None and result.interval[0] <= result.interval[1]
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
+    assert result.measurement.unit == "capability:temporal.continuous_chain_transport"
     data = result.export()
     replay = temporal_paths.consume_temporal_path_transport(
         data, kind=compiled.kind, expected_identity=compiled.identity, execution=execution

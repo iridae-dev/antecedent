@@ -63,6 +63,7 @@ from .external import (
 from .external import response as _external_response
 from .inverse_query import MeanClaim
 from .joint_distribution import DistributionMeaning, JointDistributionArtifact, ScientificQuantity
+from .measurement import Measurement, measurement_of
 
 if TYPE_CHECKING:
     from .results.response import CausalResponseView
@@ -396,6 +397,11 @@ class NativeClaim:
     def calibration(self) -> str:
         """``not_measured`` or ``point_only``; never upgraded here."""
         return self._native.calibration
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the unit the response ran under say about its products."""
+        return measurement_of(self._native)
 
     @property
     def program_identity(self) -> str:

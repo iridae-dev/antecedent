@@ -59,7 +59,7 @@ macro_rules! evalue_bounds_json {
     }};
 }
 
-fn component_of(name: &str) -> PyResult<MediationComponent> {
+pub(crate) fn component_of(name: &str) -> PyResult<MediationComponent> {
     match name {
         "indirect" => Ok(MediationComponent::Indirect),
         "direct" => Ok(MediationComponent::Direct),
@@ -69,7 +69,7 @@ fn component_of(name: &str) -> PyResult<MediationComponent> {
     }
 }
 
-fn path_of(name: &str) -> PyResult<MediationPath> {
+pub(crate) fn path_of(name: &str) -> PyResult<MediationPath> {
     match name {
         "treatment_mediator" => Ok(MediationPath::TreatmentMediator),
         "mediator_outcome" => Ok(MediationPath::MediatorOutcome),

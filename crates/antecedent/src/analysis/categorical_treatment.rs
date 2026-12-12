@@ -25,6 +25,8 @@ pub use antecedent_estimate::categorical_treatment::{
     MONOTONICITY_NON_INCREASING_NULL, MonotonicityDirection,
 };
 pub use antecedent_estimate::effect_constancy::CalibrationStatus;
+#[allow(deprecated, reason = "re-exports the deprecated accessor at its earlier path")]
+pub use antecedent_io::categorical_treatment_artifact::categorical_treatment_calibration;
 pub use antecedent_io::categorical_treatment_artifact::{
     AdjacentStepWire, CATEGORICAL_DECLARED_ROWS_FORMAT, CATEGORICAL_HC_ROW_CAP,
     CATEGORICAL_TREATMENT_ARTIFACT_VERSION, CategoricalPosteriorDeclaration,
@@ -33,7 +35,6 @@ pub use antecedent_io::categorical_treatment_artifact::{
     CategoricalTreatmentReportWire, CategoricalTreatmentRequest, CovarianceKindWire,
     DeclaredRowsWire, LevelContrastWire, LevelCountWire, LevelScaleWire, MonotonicityDirectionWire,
     MonotonicityWire, PairContrastWire, PosteriorContrastWire, PosteriorMonotonicityWire,
-    categorical_treatment_calibration,
 };
 
 use antecedent_core::ExecutionContext;
@@ -238,6 +239,15 @@ impl CategoricalTreatment {
     #[must_use]
     pub fn report(&self) -> CategoricalTreatmentReportWire {
         self.artifact.report()
+    }
+
+    /// What the measurement records say about the products of the declared categorical-treatment
+    /// unit; the attached posterior section shares it.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::DESIGN_BASED_CATEGORICAL_TREATMENT_DECLARED,
+        )
     }
 
     /// The underlying artifact.

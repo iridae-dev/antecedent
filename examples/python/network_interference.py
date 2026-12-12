@@ -154,33 +154,34 @@ design = interference.SaturationDesign(
 partition = interference.PartialInterference(cluster.tolist())
 
 
-def saturation_query(from_level, to_level, edges=cluster_edges) -> ant.InterferenceQuery:
+def saturation_query(edges=cluster_edges) -> ant.InterferenceQuery:
+    """The direct, spillover and total effects of the saturation design as one query."""
     return ant.InterferenceQuery(
         design,
         interference.NeighborFraction(),
-        contrast(from_level, to_level),
+        interference.SaturationContrasts(
+            "y",
+            reference_neighbor_exposure=0.5,
+            low_neighbor_exposure=0.0,
+            high_neighbor_exposure=1.0,
+        ),
         network=edges,
         realized_assignment=treated.tolist(),
         partial_interference=partition,
     )
 
 
-for name, from_level, to_level, truth in (
-    ("direct", level(0.0, 0.5), level(1.0, 0.5), 4.0),
-    ("spillover", level(0.0, 0.0), level(0.0, 1.0), 3.0),
-    ("total", level(0.0, 0.0), level(1.0, 1.0), 9.0),
-):
-    result = require_success(
-        ant.analyze({"y": y2}, graph=[], query=saturation_query(from_level, to_level))
-    )
-    fit = result.interference
+effects = require_success(ant.analyze({"y": y2}, graph=[], query=saturation_query()))
+for name, truth in (("direct", 4.0), ("spillover", 3.0), ("total", 9.0)):
+    fit = effects[name].interference
     print(
         f"{name}: Hajek={fit.contrast.hajek:.3f} (truth {truth}) "
         f"conservative variance bound={fit.contrast.conservative_variance:.1f}"
     )
     assert abs(fit.contrast.hajek - truth) < 1.5, (name, fit.contrast.hajek)
+assert effects.effect("total").hajek == effects.total.interference.contrast.hajek
 print("uncertainty:", fit.uncertainty_semantics)
-print("Measurement:", result.measurement)
+print("Measurement:", effects.total.measurement)
 
 # %% [markdown]
 # ## Refusals
@@ -213,9 +214,7 @@ try:
         ant.analyze(
             {"y": y2},
             graph=[],
-            query=saturation_query(
-                level(0.0, 0.5), level(1.0, 0.5), edges=[*cluster_edges, (0, size)]
-            ),
+            query=saturation_query(edges=[*cluster_edges, (0, size)]),
         )
     )
 except (CausalError, ValueError) as refusal:

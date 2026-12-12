@@ -106,6 +106,16 @@ pub struct TrialBridgeConfidenceInterval {
 }
 
 impl TrialBridgeConfidenceInterval {
+    /// What the measurement records say about the products of the trial-bridge percentile
+    /// interval unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::unit_measurement::Measurement {
+        crate::unit_measurement::Measurement::of_unit(
+            "capability",
+            "propagation_chain.trial_bridge_percentile_interval",
+        )
+    }
+
     /// Whether the current registry corroborates the original confidence claim.
     #[must_use]
     pub fn is_calibrated(&self) -> bool {

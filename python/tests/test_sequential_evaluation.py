@@ -43,6 +43,7 @@ from antecedent import evidence_generation as eg
 from antecedent import evidence_ledger as el
 from antecedent import measurement_models as mm
 from antecedent import sequential_evaluation as se
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalTypeError, CausalValueError
 from antecedent.execution import Checkpoint, CheckpointRefusal
 from antecedent.outcomes import require_success
@@ -942,7 +943,10 @@ def test_off_policy_weighting_recovers_the_enumerated_value():
     half = 1.959963984540054 * estimate.uncalibrated_standard_error
     assert interval.lower == pytest.approx(estimate.ordinary - half, abs=1e-12)
     assert interval.upper == pytest.approx(estimate.ordinary + half, abs=1e-12)
-    assert interval.calibration["status"] == "not_measured"
+    assert interval.measurement.unit == "capability:structural.sequential_policy_evaluation"
+    assert estimate.measurement.unit == "capability:structural.sequential_policy_evaluation"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert interval.calibration["status"] == "not_measured"
     # permutation invariance: the same log in another order is the same estimate
     shuffled = se.evaluate_off_policy(problem, target, logging_policy(), list(reversed(log)))
     assert shuffled.ordinary == estimate.ordinary

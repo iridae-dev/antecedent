@@ -17,6 +17,7 @@ import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import decision
 from antecedent import decision_learning as dl
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.artifacts import artifact_identity
 from antecedent.errors import CausalError, CausalValueError
 from antecedent.joint_distribution import (
@@ -308,7 +309,9 @@ def test_the_choice_model_estimates_the_trade_off_and_carries_its_measure():
     recorded = _coverage_recorded(
         functional="trade_off_ratio.learnable_1", level=fit.pooled.level, records=400
     )
-    assert fit.pooled.interval_calibration == ("measured" if recorded else "not_measured")
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert fit.pooled.interval_calibration == ("measured" if recorded else "not_measured")
+    assert fit.pooled.measurement.unit == "capability:associational.preference_choice_model"
     assert fit.pooled.not_learnable == ()
     assert fit.pooled.measure.estimate is not None
 
@@ -452,7 +455,8 @@ def test_the_choice_model_estimates_a_risk_attitude_with_a_profile_interval():
     assert by_name["harm_weight"].estimate == pytest.approx(0.6, abs=0.25)
     low, high = by_name["risk"].interval
     assert low < by_name["risk"].estimate < high
-    assert estimate.interval_calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert estimate.interval_calibration == "not_measured"
 
     # The search controls travel with the options; too small a limit is refused by name.
     narrow = dl.ChoiceModel(draws=300, shape_search=dl.ShapeSearch(max_dimensions=0))

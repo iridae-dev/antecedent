@@ -89,6 +89,17 @@ pub struct BridgeTransportPremiseAssessmentResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+impl BridgeTransportPremiseAssessmentResult {
+    /// What the measurement records say about the products of the unit the assessment runs
+    /// under, `structural.bridge_transport_premise_assessment`.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STRUCTURAL_BRIDGE_TRANSPORT_PREMISE_ASSESSMENT,
+        )
+    }
+}
+
 /// Source-only simultaneous discrepancy-band candidate and its exact design
 /// coordinate. No coverage or equivalence error control is claimed.
 #[derive(Clone, Debug)]

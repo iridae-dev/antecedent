@@ -375,6 +375,17 @@ pub(crate) fn diagnostic_cost(
     (work, bytes)
 }
 
+impl CalibrationDiagnostics {
+    /// What the measurement records say about the products of the calibration-diagnostics unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            "design_based.predictive_calibration_diagnostics",
+        )
+    }
+}
+
 /// Validate the diagnostic configuration.
 pub(crate) fn check_configuration(
     pit_bins: usize,
@@ -454,6 +465,17 @@ pub struct DistributionDrift {
     pub population_stability_index: f64,
     /// Number of bins of the index.
     pub bins: usize,
+}
+
+impl DistributionDrift {
+    /// What the measurement records say about the products of the distribution-drift unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            "design_based.predictive_distribution_drift",
+        )
+    }
 }
 
 /// Compare the PIT values of a comparison window against a reference window.

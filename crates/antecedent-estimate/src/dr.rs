@@ -457,6 +457,7 @@ impl DrLearner {
         let (mut effect, _) = self.fit_from_nuisance(problem, &[], ctx, assumptions, &nuisance)?;
         let fold_ids: Vec<u32> = nuisance.3.fold_assignment.iter().map(|&f| u32::from(f)).collect();
         effect.crossfit.fold_assignment = Some(Arc::from(fold_ids.clone()));
+        effect.crossfit.retain_oof_nuisances(&nuisance.0, &nuisance.1, &nuisance.2);
         if let Some(table) = effect.scores.table.as_mut() {
             let unit_suffix =
                 match (problem.fold_assignment.as_deref(), problem.fold_units.as_deref()) {

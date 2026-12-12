@@ -1108,6 +1108,16 @@ macro_rules! program_families {
             AggregateObservation => Structural;
             /// A composed model that runs verified provider-supplied conditional laws beside linear mechanisms: draws, interventional means, one declared operation of a law and counterfactual values, each under the declared operations of the law.
             ProviderComposition => Structural;
+            /// Partial-R² omitted-variable-bias ranges of a regression summary, a vector of summaries or posterior draws a caller supplies.
+            SuppliedOmittedVariableBias => DesignBased;
+            /// Mediator-outcome correlation and partial-R² ranges of mediation summaries, a vector of mediation components or mediation path summaries, or posterior draws of mediation summaries a caller supplies.
+            SuppliedMediationSensitivity => DesignBased;
+            /// Partial-R² sensitivity of the exposure parameters of a marginal structural model fitted by weighted least squares to the outcome, exposure columns and subject weights a caller supplies.
+            SuppliedMsmParameterSensitivity => DesignBased;
+            /// The prior sensitivity check of the posterior of a target vector, from baseline and alternative-prior draws a caller supplies.
+            SuppliedPriorSensitivityTarget => DesignBased;
+            /// The posterior-predictive check of a target vector, from the observed target, posterior draws and replicated targets a caller supplies.
+            SuppliedPosteriorPredictiveTarget => DesignBased;
         }
     };
 }

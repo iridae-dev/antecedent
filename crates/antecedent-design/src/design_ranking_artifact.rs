@@ -89,8 +89,14 @@ pub const DESIGN_RANKING_ARTIFACT_VERSION: u32 = 1;
 /// Artifact kind.
 pub const DESIGN_RANKING_ARTIFACT_KIND: &str = "design_ranking_v1";
 /// The calibration state of the design-ranking artifact unit: Monte Carlo error coverage and rank guarantees.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn design_ranking_calibration() -> &'static str {
+    ranking_calibration()
+}
+
+/// The calibration state the consumed ranking records, without the deprecated public accessor.
+fn ranking_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("planning.design_ranking_evaluation")
 }
 /// Identity of the reported ranking within
@@ -906,6 +912,17 @@ pub struct ConsumedDesignRanking {
     pub calibration: &'static str,
     /// Checked derivation chain retained after independent artifact consumption.
     pub provenance_chain: antecedent_contract::ProvenanceChain,
+}
+
+impl ConsumedDesignRanking {
+    /// What the measurement records say about the products of the design-ranking evaluation unit.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit(
+            "capability",
+            "planning.design_ranking_evaluation",
+        )
+    }
 }
 
 /// Identities the consumer retained independently of the bytes. A `None` field is not

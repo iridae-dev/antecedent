@@ -499,6 +499,19 @@ fn cluster_dml_key(
     key
 }
 
+/// `key` extended by the digest of a declared fold assignment; `key` itself when the estimator
+/// draws its own folds, so existing identities are unchanged.
+pub(crate) fn with_fold_assignment(mut key: String, ids: Option<&[u32]>) -> String {
+    if let Some(ids) = ids {
+        if !key.is_empty() {
+            key.push(';');
+        }
+        key.push_str("fold_ids=");
+        key.push_str(&to_hex(&PayloadDigestWire::u32s("estimator.fold_assignment", ids).digest));
+    }
+    key
+}
+
 fn cluster_ids(ids: &[u32]) -> PayloadDigestWire {
     PayloadDigestWire::u32s("estimator.cluster_ids", ids)
 }

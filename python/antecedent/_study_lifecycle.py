@@ -108,6 +108,15 @@ def guard_design(study: Any, data: Any) -> None:
     present = names.intersection(bindings)
     supplied = _data_column_map(data, present)
     for name in present:
+        frozen_rows, supplied_rows = _length(bindings[name]), _length(supplied[name])
+        if frozen_rows is not None and supplied_rows is not None and frozen_rows != supplied_rows:
+            from .estimation import row_alignment_refusal
+
+            refusal = row_alignment_refusal(
+                f"frozen design column {name!r}", frozen_rows, supplied_rows
+            )
+            setattr(refusal, "offending", name)  # noqa: B010 — structured optional error field
+            raise refusal
         merged = dict(bindings)
         merged[name] = supplied[name]
         try:
@@ -135,6 +144,14 @@ def guard_design(study: Any, data: Any) -> None:
                 "prepare the new design with ant.prepare(data, ...), which resolves and checks it"
             )
             raise refusal
+
+
+def _length(column: Any) -> int | None:
+    """The number of rows of a column, or ``None`` when it has no length."""
+    try:
+        return len(column)
+    except TypeError:
+        return None
 
 
 def _same(left: Any, right: Any) -> bool:

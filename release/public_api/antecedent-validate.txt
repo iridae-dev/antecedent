@@ -3694,7 +3694,9 @@ pub fn <antecedent_validate::mnar_sensitivity::MnarSensitivityError>::const fn r
 pub fn <antecedent_validate::mnar_sensitivity::MnarSensitivitySpec>::fn new(mechanism: antecedent_validate::mnar_sensitivity::MnarMechanism, lower: f64, upper: f64) -> Self
 pub fn <antecedent_validate::predictive_assessment::AssessmentIdentity>::fn first_difference(&self, other: &Self) -> core::option::Option<&'static str>
 pub fn <antecedent_validate::predictive_assessment::AssessmentUncertainty>::const fn withheld() -> Self
+pub fn <antecedent_validate::predictive_assessment::CalibrationDiagnostics>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_validate::predictive_assessment::DependenceDeclaration>::const fn name(&self) -> &'static str
+pub fn <antecedent_validate::predictive_assessment::DistributionDrift>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_validate::predictive_assessment::EnsembleCrpsForm>::const fn name(self) -> &'static str
 pub fn <antecedent_validate::predictive_assessment::ForecastLaw>::const fn bernoulli(probability: f64) -> Self
 pub fn <antecedent_validate::predictive_assessment::ForecastLaw>::const fn gaussian(mean: f64, sd: f64) -> Self
@@ -3725,6 +3727,8 @@ pub fn <antecedent_validate::predictive_assessment::PredictiveReplicates>::fn la
 pub fn <antecedent_validate::predictive_assessment::PredictiveReplicates>::fn new(draws: usize, observations: usize, values: alloc::vec::Vec<f64>) -> core::result::Result<Self, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
 pub fn <antecedent_validate::predictive_assessment::PredictiveTarget>::fn new(quantity: impl core::convert::Into<alloc::string::String>, horizon: antecedent_validate::predictive_assessment::Horizon, population: impl core::convert::Into<alloc::string::String>, units: impl core::convert::Into<alloc::string::String>) -> Self
 pub fn <antecedent_validate::predictive_assessment::ProviderTrustLabel>::const fn name(self) -> &'static str
+pub fn <antecedent_validate::predictive_assessment::ScoreDifference>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
+pub fn <antecedent_validate::predictive_assessment::ScoreInterval>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_validate::predictive_assessment::ScoreKind>::const fn name(self) -> &'static str
 pub fn <antecedent_validate::predictive_assessment::ScoreKind>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_validate::predictive_assessment::ValidationDesign>::const fn is_dependent_by_construction(&self) -> bool

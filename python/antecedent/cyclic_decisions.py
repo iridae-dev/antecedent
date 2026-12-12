@@ -49,6 +49,7 @@ from ._artifact_protocol import (
 )
 from ._cyclic_typed import _limits, _with_execution
 from ._freeze import freeze
+from ._deprecation import fields_deprecated
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from .decision import ActionOutcome, ConstraintExclusion, Contract, Verdict
@@ -590,6 +591,7 @@ def _decision(wire: Mapping[str, Any]) -> CyclicDecision:
     )
 
 
+@fields_deprecated(calibration="measurement")
 @dataclass(frozen=True, eq=False)
 class CyclicDecisionResult(ScientificResult):
     """A fitted or specified cyclic decision, executed or independently consumed.
@@ -610,6 +612,7 @@ class CyclicDecisionResult(ScientificResult):
     real_valued_decision: CyclicDecision | None = None
     execution: Execution = field(default_factory=Execution, repr=False, compare=False)
     _native: Any = field(default=None, repr=False, compare=False)
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "posterior", freeze(self.posterior))
@@ -627,6 +630,7 @@ class CyclicDecisionResult(ScientificResult):
             real_valued_decision=None if real is None else _decision(real),
             execution=execution,
             _native=native,
+            _measurement=wire.get("measurement"),
         )
 
     def to_dict(self) -> dict[str, Any]:

@@ -93,6 +93,41 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-core/src/query/response.rs"
+kind = "member"
+item = "MAX_TEMPORAL_RESPONSE_CELLS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-core/src/recalc.rs"
+kind = "member"
+item = "MAX_EXTERNAL_BRANCHES"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-core/src/recalc.rs"
+kind = "fn"
+item = "all"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-core/src/recalc.rs"
+kind = "fn"
+item = "dependencies"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-core/src/recalc.rs"
+kind = "fn"
+item = "index"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-core/src/recalc.rs"
 kind = "fn"
 item = "set_representation"
@@ -230,6 +265,20 @@ file = "crates/antecedent-counterfactual/src/selective/finite_scm.rs"
 kind = "member"
 item = "MAX_WORLDS"
 since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-counterfactual/src/temporal_cross_world.rs"
+kind = "member"
+item = "MAX_UNITS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-counterfactual/src/temporal_cross_world/general.rs"
+kind = "member"
+item = "MAX_WORK"
+since = "3.2.0"
 removed_in = "4.0"
 
 [[deprecation]]
@@ -464,6 +513,13 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-design/src/design_ranking_artifact.rs"
+kind = "fn"
+item = "design_ranking_calibration"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-design/src/evidence_plan.rs"
 kind = "member"
 item = "PLAN_BUDGET_STATEMENT"
@@ -502,6 +558,13 @@ removed_in = "4.0"
 file = "crates/antecedent-design/src/identification_repair/sensitivity.rs"
 kind = "fn"
 item = "check_regimes"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/intervention_schedule_decision.rs"
+kind = "fn"
+item = "calibration"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -599,7 +662,49 @@ removed_in = "4.0"
 [[deprecation]]
 file = "crates/antecedent-design/src/sequential_evaluation.rs"
 kind = "member"
+item = "MAX_ACTIONS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_ACTIONS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
 item = "MAX_HORIZON"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_HORIZON"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_HORIZON"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_LOGGED_TRAJECTORIES"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_LOGGED_TRAJECTORIES"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -620,6 +725,34 @@ removed_in = "4.0"
 [[deprecation]]
 file = "crates/antecedent-design/src/sequential_evaluation.rs"
 kind = "member"
+item = "MAX_MODEL_WORK"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_MODEL_WORK"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_POLICY_ENTRIES"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_POLICY_ENTRIES"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
 item = "MAX_POLICY_ENTRIES"
 since = "3.1.0"
 removed_in = "4.0"
@@ -628,6 +761,34 @@ removed_in = "4.0"
 file = "crates/antecedent-design/src/sequential_evaluation.rs"
 kind = "member"
 item = "MAX_ROLLOUTS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_ROLLOUTS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_ROLLOUTS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_STATES"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/sequential_evaluation.rs"
+kind = "member"
+item = "MAX_STATES"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -1290,6 +1451,13 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-estimate/src/nested_markov_binary.rs"
+kind = "member"
+item = "MAX_ITERATIONS_CAP"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-estimate/src/observation.rs"
 kind = "fn"
 item = "adjust_temporal_anchors"
@@ -1476,6 +1644,13 @@ file = "crates/antecedent-estimate/src/temporal_design/mod.rs"
 kind = "member"
 item = "MAX_BAND_WORK"
 since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-estimate/src/temporal_initial_state.rs"
+kind = "member"
+item = "INITIAL_STATE_MAX_STATES"
+since = "3.2.0"
 removed_in = "4.0"
 
 [[deprecation]]
@@ -1710,6 +1885,13 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-io-core/src/bridge_interval_decision.rs"
+kind = "fn"
+item = "decision_calibration"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-io-core/src/bridge_joint_outcomes.rs"
 kind = "fn"
 item = "apply"
@@ -1843,6 +2025,13 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs"
+kind = "member"
+item = "MAX_FROZEN_SCORE_STAGES"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-io-core/src/graph_networkx.rs"
 kind = "fn"
 item = "dag_wire_from_networkx_node_link"
@@ -1934,6 +2123,13 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs"
+kind = "member"
+item = "MAX_RECALC_RECEIPT_STAGES"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-io-core/src/selective_discovery_artifact.rs"
 kind = "member"
 item = "MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES"
@@ -2014,6 +2210,13 @@ removed_in = "4.0"
 file = "crates/antecedent-io/src/categorical_treatment_artifact.rs"
 kind = "member"
 item = "MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-io/src/categorical_treatment_artifact.rs"
+kind = "fn"
+item = "categorical_treatment_calibration"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -2221,6 +2424,13 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs"
+kind = "fn"
+item = "mechanism_discrepancy_calibration"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-io/src/msm_sensitivity_adapter.rs"
 kind = "fn"
 item = "msm_sensitivity_artifact_from_bytes_expecting"
@@ -2266,6 +2476,13 @@ removed_in = "4.0"
 file = "crates/antecedent-io/src/nonlinear_mediation_artifact.rs"
 kind = "member"
 item = "MAX_NONLINEAR_MEDIATION_ARTIFACT_BYTES"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-io/src/nonlinear_mediation_artifact.rs"
+kind = "fn"
+item = "current_interval_calibration"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -2329,6 +2546,13 @@ removed_in = "4.0"
 file = "crates/antecedent-io/src/vector_treatment_artifact.rs"
 kind = "member"
 item = "VECTOR_TREATMENT_MAX_ADJUSTMENT"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-io/src/vector_treatment_artifact.rs"
+kind = "fn"
+item = "vector_treatment_calibration"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -2952,6 +3176,34 @@ removed_in = "4.0"
 file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
 kind = "member"
 item = "MAX_BINS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
+kind = "member"
+item = "MAX_BINS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
+kind = "member"
+item = "MAX_BINS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
+kind = "member"
+item = "MAX_INTERVAL_LEVELS"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
+kind = "member"
+item = "MAX_INTERVAL_LEVELS"
 since = "3.2.0"
 removed_in = "4.0"
 
@@ -5777,6 +6029,15 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/_api.py"
+kind = "python"
+item = "calibration"
+scope = "RefusalReport"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/_measured_inference.py"
 kind = "python"
 item = "MeasuredInference.calibration"
@@ -5831,6 +6092,15 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/_temporal_design.py"
+kind = "python"
+item = "calibration"
+scope = "TemporalDesignEstimate"
+replacement = "the result's measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/_workflow.py"
 kind = "python"
 item = "result.calibration"
@@ -5867,11 +6137,101 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/bridge_transport_decision.py"
+kind = "python"
+item = "calibration"
+scope = "BridgeTransportDecision"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/bridge_transport_decision.py"
+kind = "python"
+item = "calibration"
+scope = "PremiseAssessment"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/categorical_treatment.py"
+kind = "python"
+item = "calibration"
+scope = "CategoricalEffects"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/categorical_treatment.py"
+kind = "python"
+item = "calibration"
+scope = "CategoricalPosterior"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/categorical_treatment.py"
+kind = "python"
+item = "calibration"
+scope = "MonotonicityTest"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/choice_inference.py"
 kind = "python"
 item = "antecedent.choice_inference.ChoiceInferenceSession.measured_interval"
 scope = "ChoiceInferenceSession.measured_interval"
 replacement = "antecedent.choice_inference.ChoiceInferenceSession.compiled_interval(request)"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/choice_inference.py"
+kind = "python"
+item = "calibration"
+scope = "ConsumedChoiceResult"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/choice_inference.py"
+kind = "python"
+item = "calibration"
+scope = "HierarchicalPosterior"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/choice_inference.py"
+kind = "python"
+item = "calibration"
+scope = "PosteriorResult"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/choice_inference.py"
+kind = "python"
+item = "calibration"
+scope = "StoppingResult"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/choice_inference.py"
+kind = "python"
+item = "calibration"
+scope = "StudyRank"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -5957,6 +6317,15 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/cross_world_execution.py"
+kind = "python"
+item = "calibration"
+scope = "MeasuredCrossWorldInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/cyclic.py"
 kind = "python"
 item = "antecedent.cyclic.PreparedCyclicSystem.posterior"
@@ -5966,11 +6335,56 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/cyclic_decisions.py"
+kind = "python"
+item = "calibration"
+scope = "CyclicDecisionResult"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/decision_learning.py"
+kind = "python"
+item = "interval_calibration"
+scope = "ChoiceEstimate"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/decision_robust.py"
 kind = "python"
 item = "antecedent.decision_robust.robust(kind='finite_scenarios')"
 scope = "robust"
-replacement = "antecedent.decision_robust.compile_robust_decision(study, contract, joint_scenario_carrier(study, contract, claims, joint_structure=..., exhaustive=...)).evaluate()"
+replacement = "antecedent.decision_robust.compile_robust_decision(study, contract, joint_scenario_carrier(study, contract, claims, joint_structure=..., exhaustive=..., receipts=...)).evaluate()"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/descriptive.py"
+kind = "python"
+item = "calibration"
+scope = "AssociationEstimate"
+replacement = "the result's measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/descriptive.py"
+kind = "python"
+item = "calibration"
+scope = "AssociationPrediction"
+replacement = "the result's measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/design/_declarations.py"
+kind = "python"
+item = "calibration"
+scope = "ConsumedRanking"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -5979,6 +6393,51 @@ file = "python/antecedent/design/evidence.py"
 kind = "python"
 item = "EvidencePlan.calibration"
 scope = "EvidencePlan.calibration"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/design/evidence.py"
+kind = "python"
+item = "calibration"
+scope = "StudyRanking"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/design/planning.py"
+kind = "python"
+item = "calibration"
+scope = "PlanningResult"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/design/ranking.py"
+kind = "python"
+item = "calibration"
+scope = "DesignRankingResult"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/discretized_composition.py"
+kind = "python"
+item = "calibration"
+scope = "DiscretizedContrast"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/discretized_composition.py"
+kind = "python"
+item = "calibration"
+scope = "PreparedDiscretizedComposition"
 replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
@@ -6123,7 +6582,16 @@ file = "python/antecedent/interference.py"
 kind = "python"
 item = "antecedent.interference.estimate_saturation_effects"
 scope = "estimate_saturation_effects"
-replacement = "antecedent.analyze(data, graph=[], query=InterferenceQuery(SaturationDesign(...), exposure, ExposureContrast(...), network=, realized_assignment=, partial_interference=)) once per contrast"
+replacement = "antecedent.analyze(data, graph=[], query=InterferenceQuery(SaturationDesign(...), exposure, SaturationContrasts(outcome, reference_neighbor_exposure, low_neighbor_exposure, high_neighbor_exposure), network=, realized_assignment=, partial_interference=))"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/intervention_schedule_decision.py"
+kind = "python"
+item = "calibration"
+scope = "IntegratedScheduleDecision"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6132,6 +6600,33 @@ file = "python/antecedent/joint_distribution.py"
 kind = "python"
 item = "JointDistributionArtifact.calibration"
 scope = "JointDistributionArtifact.calibration"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/joint_law_propagation.py"
+kind = "python"
+item = "calibration"
+scope = "ComposedInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/joint_panel.py"
+kind = "python"
+item = "calibration"
+scope = "JointResponseLaw"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/latent_class.py"
+kind = "python"
+item = "calibration"
+scope = "LatentClassEffects"
 replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
@@ -6155,11 +6650,110 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/matched.py"
+kind = "python"
+item = "interval_calibration"
+scope = "MatchedCaseControlResult"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/measurement_models.py"
 kind = "python"
 item = "antecedent.measurement_models.transport_pooled_differential"
 scope = "transport_pooled_differential"
 replacement = "antecedent.measurement_models.compile_pooled_differential_transport(...).execute()"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/measurement_models.py"
+kind = "python"
+item = "calibration"
+scope = "PooledDifferentialCorrection"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/mechanism_discrepancy.py"
+kind = "python"
+item = "antecedent.mechanism_discrepancy.Measurement"
+scope = "__getattr__"
+replacement = "MeasurementProtocol"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/mechanism_discrepancy.py"
+kind = "python"
+item = "antecedent.mechanism_discrepancy.Sample.from_rows.measurement"
+scope = "Sample.from_rows"
+replacement = "protocol"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/mechanism_discrepancy.py"
+kind = "python"
+item = "antecedent.mechanism_discrepancy.Sample.from_summary.measurement"
+scope = "Sample.from_summary"
+replacement = "protocol"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/mechanism_discrepancy.py"
+kind = "python"
+item = "antecedent.mechanism_discrepancy.Sample.measurement"
+scope = "Sample.__init__"
+replacement = "protocol"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/mechanism_discrepancy.py"
+kind = "python"
+item = "antecedent.mechanism_discrepancy.diagnose_mechanism_discrepancy.measurement"
+scope = "diagnose_mechanism_discrepancy"
+replacement = "protocol"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/mechanism_discrepancy.py"
+kind = "python"
+item = "calibration"
+scope = "MechanismDiscrepancyResult"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/multi_level_treatment.py"
+kind = "python"
+item = "calibration"
+scope = "MultiLevelEffect"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/nonlinear_mediation.py"
+kind = "python"
+item = "calibration"
+scope = "MediationEffects"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/nonlinear_mediation.py"
+kind = "python"
+item = "calibration"
+scope = "MediationInterval"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6196,6 +6790,24 @@ kind = "python"
 item = "antecedent.observation_query.CountFittedObservation.interval"
 scope = "CountFittedObservation.interval"
 replacement = "antecedent.observation_query.CountFittedObservation.compiled_interval(level=...)"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/observational_policy.py"
+kind = "python"
+item = "calibration"
+scope = "CrossFittedPolicyValueCandidate"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/observational_survival.py"
+kind = "python"
+item = "calibration"
+scope = "ObservationalSurvivalEffect"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6245,11 +6857,146 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "Diagnostics"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "Diagnostics"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "Diagnostics"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "DistributionDrift"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "DistributionDrift"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "DistributionDrift"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "ScoreDifference"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "ScoreDifference"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "ScoreDifference"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "ScoreInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "ScoreInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration"
+scope = "ScoreInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration_sha"
+scope = "ScoreInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration_sha"
+scope = "ScoreInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/predictive_assessment.py"
+kind = "python"
+item = "calibration_sha"
+scope = "ScoreInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/quasi.py"
 kind = "python"
 item = "antecedent.quasi.estimate_categorical_did"
 scope = "estimate_categorical_did"
-replacement = "antecedent.analyze with a PanelDifferenceInDifferences or AugmentedPanelDiD query for each declared pair of levels"
+replacement = "antecedent.analyze(data, query=CategoricalDifferenceInDifferences(design, reference=, nuisance=))"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6258,7 +7005,7 @@ file = "python/antecedent/quasi.py"
 kind = "python"
 item = "antecedent.quasi.estimate_did"
 scope = "estimate_did"
-replacement = "antecedent.analyze(data, query=PanelDifferenceInDifferences.repeated_cross_section(outcome, subject, treated, post))"
+replacement = "antecedent.analyze(data, query=PanelDifferenceInDifferences.repeated_cross_section(outcome, None, treated, post))"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6269,6 +7016,60 @@ item = "antecedent.quasi.estimate_group_time_att"
 scope = "estimate_group_time_att"
 replacement = "antecedent.analyze(data, query=StaggeredAdoption(outcome, subject, period, cohort, event_study=True))"
 since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/quasi.py"
+kind = "python"
+item = "calibration"
+scope = "IvBoundsEstimate"
+replacement = "the result's measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/quasi.py"
+kind = "python"
+item = "calibration"
+scope = "QuasiRolloutEstimate"
+replacement = "the result's measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/quasi.py"
+kind = "python"
+item = "calibration_measured"
+scope = "PeriodHistoryMatchEstimate"
+replacement = "the result's measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/query.py"
+kind = "python"
+item = "TemporalResponseSpec.max_cells"
+scope = "TemporalResponseSpec.max_cells"
+replacement = "the cell count is bounded by the execution context"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/query.py"
+kind = "python"
+item = "TemporalResponseSpec.max_horizons"
+scope = "TemporalResponseSpec.max_horizons"
+replacement = "the horizon count is bounded by the execution context"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/recalc.py"
+kind = "python"
+item = "MAX_EXTERNAL_BRANCHES"
+scope = "__getattr__"
+replacement = "the number of external branches is bounded by the execution context"
+since = "3.2.0"
 removed_in = "4.0"
 
 [[deprecation]]
@@ -6285,7 +7086,7 @@ file = "python/antecedent/regimes.py"
 kind = "python"
 item = "antecedent.regimes.evaluate_regime_value"
 scope = "evaluate_regime_value"
-replacement = "antecedent.analyze(data, query=LongitudinalRegime(..., method=\"ipw\"))"
+replacement = "antecedent.analyze(data, query=LongitudinalRegime(..., method=\"ipw\")); a regime callback becomes LongitudinalRegime.from_dynamic_rule(...)"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6294,7 +7095,7 @@ file = "python/antecedent/regimes.py"
 kind = "python"
 item = "antecedent.regimes.evaluate_sequential_doubly_robust"
 scope = "evaluate_sequential_doubly_robust"
-replacement = "antecedent.analyze(data, query=LongitudinalRegime(..., method=\"sequential_dr\", q_predictions=..., observation_history=...))"
+replacement = "antecedent.analyze(data, query=LongitudinalRegime(..., method=\"sequential_dr\", q_predictions=..., observation_history=..., prediction_fold_ids=..., excluded_fold_predictions=True)); a regime callback becomes LongitudinalRegime.from_dynamic_rule(...)"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6303,7 +7104,16 @@ file = "python/antecedent/regimes.py"
 kind = "python"
 item = "antecedent.regimes.evaluate_sequential_gformula"
 scope = "evaluate_sequential_gformula"
-replacement = "antecedent.analyze(data, query=LongitudinalRegime(..., method=\"g_formula\", period_outcome_predictions=...))"
+replacement = "antecedent.analyze(data, query=LongitudinalRegime(..., method=\"g_formula\", period_outcome_predictions=...)); a regime callback becomes LongitudinalRegime.from_dynamic_rule(...)"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/regimes.py"
+kind = "python"
+item = "calibration_measured"
+scope = "SequentialContrastEstimate"
+replacement = "the result's measurement"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6353,6 +7163,60 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/sampling_assumption_union.py"
+kind = "python"
+item = "calibration"
+scope = "SamplingAssumptionUnion"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/scientific_bridge.py"
+kind = "python"
+item = "calibration"
+scope = "BridgedClaimInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/scientific_bridge.py"
+kind = "python"
+item = "calibration"
+scope = "BridgedDistribution"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/scientific_bridge.py"
+kind = "python"
+item = "calibration"
+scope = "PropagatedUncertainty"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/scientific_bridge.py"
+kind = "python"
+item = "calibration_status"
+scope = "TrialBridgeConfidenceInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/scientific_bridge.py"
+kind = "python"
+item = "decision_calibration"
+scope = "BridgeIntervalDecision"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/selective_discovery.py"
 kind = "python"
 item = "antecedent.selective_discovery.PerPopulationDiscovery.run"
@@ -6371,11 +7235,47 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/selective_discovery.py"
+kind = "python"
+item = "calibration"
+scope = "SplitEffectInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/selective_discovery.py"
+kind = "python"
+item = "whole_method_calibration"
+scope = "AnalysisBinding"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/selective_discovery.py"
+kind = "python"
+item = "whole_method_calibration"
+scope = "SplitReceipt"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/sequential_evaluation.py"
+kind = "python"
+item = "calibration"
+scope = "OffPolicyInterval"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/survival.py"
 kind = "python"
 item = "antecedent.survival.estimate_cumulative_incidence_ipcw"
 scope = "estimate_cumulative_incidence_ipcw"
-replacement = "antecedent.analyze(data, query=CompetingRisksOutcome(..., observation_assumption=IndependentGiven(...), known_censoring=KnownCensoringSurvival(times, columns)))"
+replacement = "antecedent.analyze(data, query=CompetingRisksOutcome(..., observation_assumption=IndependentGiven(...), known_censoring=KnownCensoringSurvival.from_matrix(times, censoring_survival)))"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6384,7 +7284,16 @@ file = "python/antecedent/survival.py"
 kind = "python"
 item = "antecedent.survival.estimate_survival_ipcw"
 scope = "estimate_survival_ipcw"
-replacement = "antecedent.analyze(data, query=SurvivalOutcome(..., observation_assumption=IndependentGiven(...), known_censoring=KnownCensoringSurvival(times, columns)))"
+replacement = "antecedent.analyze(data, query=SurvivalOutcome(..., observation_assumption=IndependentGiven(...), known_censoring=KnownCensoringSurvival.from_matrix(times, censoring_survival)))"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/temporal.py"
+kind = "python"
+item = "calibration"
+scope = "EffectConstancyResult"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6407,10 +7316,37 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/transport/_joint_cells_learners.py"
+kind = "python"
+item = "calibration"
+scope = "JointCellsLearnersEstimate"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/transport/_joint_posterior.py"
 kind = "python"
 item = "JointTransportPosterior.calibration"
 scope = "JointTransportPosterior.calibration"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/transport/_nested_fisher.py"
+kind = "python"
+item = "calibration"
+scope = "NestedFisherCandidate"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/transport/_nested_posterior.py"
+kind = "python"
+item = "calibration"
+scope = "NestedMarkovPosteriorCandidate"
 replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
@@ -6425,11 +7361,47 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/transport/_smoothed_dose_learners.py"
+kind = "python"
+item = "calibration"
+scope = "SmoothedDoseLearnersEstimate"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/transport/_temporal_extensions.py"
 kind = "python"
 item = "antecedent.transport.temporal_dependent_interval"
 scope = "temporal_dependent_interval"
 replacement = "antecedent.transport.TemporalUnitPanel.compiled_dependent_interval(...)"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/transport/_temporal_extensions.py"
+kind = "python"
+item = "calibration"
+scope = "TemporalIntervalCandidate"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/transport/_trial_aipw_learners.py"
+kind = "python"
+item = "calibration"
+scope = "TrialAipwLearnersEstimate"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/transport/decisions.py"
+kind = "python"
+item = "calibration"
+scope = "TransportDecisionResult"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6461,6 +7433,15 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "python/antecedent/transport/temporal_paths.py"
+kind = "python"
+item = "calibration"
+scope = "TemporalPathResult"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "python/antecedent/transport/trial_compatible.py"
 kind = "python"
 item = "antecedent.transport.trial_compatible.estimate_trial_compatible_discovered_transport"
@@ -6484,6 +7465,15 @@ kind = "python"
 item = "antecedent.transport.trial_compatible.verify_trial_compatible_transport_confidence_set_against"
 scope = "verify_trial_compatible_transport_confidence_set_against"
 replacement = "antecedent.transport.trial_compatible.replay_trial_compatible_transport_confidence_set(...)"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/transport/trial_compatible.py"
+kind = "python"
+item = "calibration"
+scope = "TrialConfidenceSet"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6546,7 +7536,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.mediation_path_sensitivity"
 scope = "mediation_path_sensitivity"
-replacement = "antecedent.validation.sensitivity_vector_range(studies, 'mediation_path', path=...) over one ant.MediationEffect study per outcome"
+replacement = "antecedent.validation.sensitivity_vector_range(studies, 'mediation_path', path=...) over one ant.MediationEffect study per outcome; for the path coefficients of each outcome computed outside the library, antecedent.validation.supplied_mediation_sensitivity_paths"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6555,7 +7545,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.mediation_sensitivity"
 scope = "mediation_sensitivity"
-replacement = "antecedent.validation.refute_target(study, checks=TargetRefutationSpec(suite='cheap', mediator=...)) on an ant.MediationEffect study"
+replacement = "antecedent.validation.sensitivity_range(study, \"mediation\") on an ant.MediationEffect study"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6564,7 +7554,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.mediation_sensitivity_posterior"
 scope = "mediation_sensitivity_posterior"
-replacement = "antecedent.validation.sensitivity_range(study, 'mediation_posterior') on an ant.MediationEffect study"
+replacement = "antecedent.validation.sensitivity_range(study, 'mediation_posterior') on an ant.MediationEffect study; for draws of the regression summaries computed outside the library, antecedent.validation.supplied_mediation_sensitivity_posterior"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6573,7 +7563,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.mediation_sensitivity_vector"
 scope = "mediation_sensitivity_vector"
-replacement = "antecedent.validation.sensitivity_vector_range(studies, 'mediation_component', component=...) over one ant.MediationEffect study per outcome"
+replacement = "antecedent.validation.sensitivity_vector_range(studies, 'mediation_component', component=...) over one ant.MediationEffect study per outcome; for the regression summaries of each outcome computed outside the library, antecedent.validation.supplied_mediation_sensitivity_vector"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6582,7 +7572,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.msm_parameter_sensitivity"
 scope = "msm_parameter_sensitivity"
-replacement = "antecedent.validation.sensitivity_range(study, 'msm_parameters') on a longitudinal regime study fitted with the marginal structural model method"
+replacement = "antecedent.validation.sensitivity_range(study, 'msm_parameters') on a longitudinal regime study fitted with the marginal structural model method; for weights computed outside the library, antecedent.validation.supplied_msm_parameter_sensitivity"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6600,7 +7590,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.omitted_variable_bias"
 scope = "omitted_variable_bias"
-replacement = "antecedent.validation.sensitivity_range(study, 'omitted_variable_bias') on the study's own average effect, which fits its linear adjustment and benchmarks"
+replacement = "antecedent.validation.sensitivity_range(study, 'omitted_variable_bias') on the study's own average effect, which fits its linear adjustment and benchmarks; for a coefficient, standard error and degrees of freedom computed outside the library, antecedent.validation.supplied_omitted_variable_bias"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6618,7 +7608,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.omitted_variable_bias_posterior"
 scope = "omitted_variable_bias_posterior"
-replacement = "antecedent.validation.sensitivity_range(study, 'omitted_variable_bias_posterior') on a Bayesian average effect, 'mediation_component_ovb_posterior' on a mediation study or 'msm_parameters_ovb_posterior' on a marginal structural model"
+replacement = "antecedent.validation.sensitivity_range(study, 'omitted_variable_bias_posterior') on a Bayesian average effect, 'mediation_component_ovb_posterior' on a mediation study or 'msm_parameters_ovb_posterior' on a marginal structural model; for draws computed outside the library, antecedent.validation.supplied_omitted_variable_bias_posterior"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6627,7 +7617,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.omitted_variable_bias_vector"
 scope = "omitted_variable_bias_vector"
-replacement = "antecedent.validation.sensitivity_vector_range(studies, 'omitted_variable_bias') or 'mediation_component_ovb' over one study per coordinate, or sensitivity_range(study, 'msm_parameters') for a marginal structural model"
+replacement = "antecedent.validation.sensitivity_vector_range(studies, 'omitted_variable_bias') or 'mediation_component_ovb' over one study per coordinate, or sensitivity_range(study, 'msm_parameters') for a marginal structural model; for summaries computed outside the library, antecedent.validation.supplied_omitted_variable_bias_vector"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6636,7 +7626,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.posterior_predictive_target"
 scope = "posterior_predictive_target"
-replacement = "antecedent.PreparedAnalysis.refute_target(checks=TargetRefutationSpec(...))"
+replacement = "antecedent.PreparedAnalysis.refute_target(checks=TargetRefutationSpec(...)) on a Bayesian study; for draws and replicated targets computed outside the library, antecedent.validation.supplied_posterior_predictive_target"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6645,7 +7635,7 @@ file = "python/antecedent/validation.py"
 kind = "python"
 item = "antecedent.validation.prior_sensitivity_target"
 scope = "prior_sensitivity_target"
-replacement = "antecedent.validation.refute_target(study, checks=TargetRefutationSpec(suite='cheap', prior_scale_factors=...)) on a Bayesian study, which refits it under each prior"
+replacement = "antecedent.validation.refute_target(study, checks=TargetRefutationSpec(suite='cheap', prior_scale_factors=...)) on a Bayesian study, which refits it under each prior; for draws computed outside the library, antecedent.validation.supplied_prior_sensitivity_target"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -6745,5 +7735,32 @@ kind = "python"
 item = "antecedent.validation.validate_synthetic_null_calibration"
 scope = "validate_synthetic_null_calibration"
 replacement = "antecedent.discovery_validation.validate_discovery(series, \"synthetic_null\", ...)"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/validation.py"
+kind = "python"
+item = "calibration"
+scope = "AssumptionRange"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/validation.py"
+kind = "python"
+item = "calibration"
+scope = "TargetRefutation"
+replacement = "measurement"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "python/antecedent/vector_treatment.py"
+kind = "python"
+item = "calibration"
+scope = "JointEffects"
+replacement = "measurement"
 since = "3.1.0"
 removed_in = "4.0"

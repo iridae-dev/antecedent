@@ -900,6 +900,7 @@ fn repeated_measures_report_json(report: &RepeatedMeasuresReport) -> Json {
         },
         "route": report.route,
         "calibration": report.calibration,
+        "measurement": crate::measurement_api::measurement_value(&report.measurement()),
         "body": body,
     })
 }

@@ -82,6 +82,7 @@ impl ImageResult {
                     "calibration_status":v.calibration.status.as_str(),
                     "coverage_record":v.calibration.record_id.as_ref().filter(|_| current),
                     "calibration_sha":v.calibration.calibration_sha.as_ref().filter(|_| current),
+                    "measurement":crate::measurement_api::measurement_value(&v.measurement()),
                 }).to_string())
             }
             _ => None,
@@ -102,7 +103,8 @@ impl ImageResult {
             fields["interval_identity"] =
                 json!(SemanticDigest::from_bytes(v.interval_identity).to_hex());
             fields["identity"] = json!(self.identity());
-            fields["decision_calibration"] = json!(v.decision_calibration());
+            fields["decision_calibration"] = json!(v.calibration_label());
+            fields["measurement"] = crate::measurement_api::measurement_value(&v.measurement());
             return Some(fields.to_string());
         }
         None

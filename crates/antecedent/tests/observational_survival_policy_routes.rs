@@ -240,6 +240,7 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
         candidate.publication_unit().map(antecedent::support::UnitId::as_str),
         Some(unit.unit())
     );
+    assert_eq!(candidate.measurement().unit(), Some("capability:design_based.policy_subsampling"));
     assert_eq!(candidate.report.evaluation_rows, rows as u64);
     assert!(candidate.interval.lower <= candidate.interval.upper);
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
@@ -253,6 +254,7 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
     assert_eq!(replay.interval.level.to_bits(), candidate.interval.level.to_bits());
     assert_eq!(replay.interval.calibration, "not_measured");
     assert_eq!(replay.publication_unit(), None);
+    assert_eq!(replay.measurement().unit(), None);
     // The artifact is bound to its split seed and to the compiled schedule.
     let other_seed = antecedent::prelude::ExecutionContext::production_default(3);
     assert!(consume_policy_subsampling(&bytes, plan.lowered().identity(), &other_seed).is_err());

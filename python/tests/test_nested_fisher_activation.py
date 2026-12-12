@@ -13,6 +13,7 @@ from statistics import NormalDist
 
 import numpy as np
 import pytest
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalValueError
 from antecedent.graph import Admg
 from antecedent.transport._advanced_producers import (
@@ -76,7 +77,8 @@ def original_law(p):
 def test_nested_fisher_actual_public_candidate_has_independent_full_covariance(level):
     result = produce(level)
     assert isinstance(result, NestedFisherCandidate)
-    assert result.calibration == "not_measured"
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert result.calibration == "not_measured"
     assert result.inference == "interval_candidates_calibration_annotated"
     assert result.identification == "nonparametrically_identified"
     assert result.values == pytest.approx((0.3, 0.5, 0.2), abs=1e-12)

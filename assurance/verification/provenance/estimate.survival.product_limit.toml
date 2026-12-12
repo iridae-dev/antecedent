@@ -43,7 +43,7 @@ record_sha256 = "cf147c161b36efab079b4dc9a3af04fcec1dfe937582901e043671e5b1e9602
 role = "implementation"
 path = "crates/antecedent-stats/src/survival.rs"
 items = ["enum SurvivalEndpoint", "fn arm_curve", "fn randomized_survival_ipcw_summary", "fn randomized_survival_summary", "struct KnownCensoring", "struct RandomizedSurvivalSummary", "struct SurvivalRows", "type ArmCurve"]
-sha256 = "852fc4575c3de5eb13a9d483e8edc21a6cc22b7c1490aaeb12a19ed7bd59e55b"
+sha256 = "b3fadfbeb5c16a6c46400145537373d5a55202ee83ab525b0e5d93607c5ab355"
 
 [[method_review.artifacts]]
 role = "assertion"
