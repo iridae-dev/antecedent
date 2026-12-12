@@ -14253,3 +14253,143 @@ refusals = [
 routes = [
   { route = "antecedent.claim_decision_programs.CompiledDeclaredLawDecision.execute", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
+
+[[record]]
+id = "propagation_chain.conformal_split_interval"
+lowered = true
+refusals = [
+  { code = "bridge_assumption_missing", detail = "conformal_interval.assumption_required" },
+  { code = "external_capability_missing", detail = "conformal_interval.operation_not_declared" },
+  { code = "invalid_argument", detail = "conformal_interval.law_not_scalar" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_request" },
+  { code = "evidence_double_counted", detail = "conformal_interval.calibration_overlaps_fit" },
+  { code = "evidence_overlap_unknown", detail = "conformal_interval.overlap_undecided" },
+  { code = "quantity_semantics_mismatch", detail = "conformal_interval.law_identity_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.replay_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_artifact" },
+  { code = "execution_resource_limit", detail = "conformal_interval.resource_limit_exceeded" },
+  { code = "cancelled_no_claim", detail = "conformal_interval.cancelled" },
+  { code = "not_supported", detail = "conformal_interval.unit_not_supported" },
+]
+routes = [
+  { route = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", status = "supported", claim = "interval" },
+  { route = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", status = "supported", claim = "interval" },
+]
+
+[[record]]
+id = "propagation_chain.conformal_rolling_interval"
+lowered = true
+refusals = [
+  { code = "bridge_assumption_missing", detail = "conformal_interval.assumption_required" },
+  { code = "external_capability_missing", detail = "conformal_interval.operation_not_declared" },
+  { code = "invalid_argument", detail = "conformal_interval.law_not_scalar" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_request" },
+  { code = "evidence_double_counted", detail = "conformal_interval.calibration_overlaps_fit" },
+  { code = "evidence_overlap_unknown", detail = "conformal_interval.overlap_undecided" },
+  { code = "quantity_semantics_mismatch", detail = "conformal_interval.law_identity_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.replay_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_artifact" },
+  { code = "execution_resource_limit", detail = "conformal_interval.resource_limit_exceeded" },
+  { code = "cancelled_no_claim", detail = "conformal_interval.cancelled" },
+  { code = "not_supported", detail = "conformal_interval.unit_not_supported" },
+]
+routes = [
+  { route = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", status = "supported", claim = "interval" },
+  { route = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", status = "supported", claim = "interval" },
+]
+
+[[record]]
+id = "propagation_chain.conformal_weighted_interval"
+lowered = true
+refusals = [
+  { code = "bridge_assumption_missing", detail = "conformal_interval.assumption_required" },
+  { code = "external_capability_missing", detail = "conformal_interval.operation_not_declared" },
+  { code = "invalid_argument", detail = "conformal_interval.law_not_scalar" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_request" },
+  { code = "evidence_double_counted", detail = "conformal_interval.calibration_overlaps_fit" },
+  { code = "evidence_overlap_unknown", detail = "conformal_interval.overlap_undecided" },
+  { code = "quantity_semantics_mismatch", detail = "conformal_interval.law_identity_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.replay_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_artifact" },
+  { code = "execution_resource_limit", detail = "conformal_interval.resource_limit_exceeded" },
+  { code = "cancelled_no_claim", detail = "conformal_interval.cancelled" },
+  { code = "not_supported", detail = "conformal_interval.unit_not_supported" },
+]
+routes = [
+  { route = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", status = "supported", claim = "interval" },
+  { route = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", status = "supported", claim = "interval" },
+]
+
+[[record]]
+id = "propagation_chain.conformal_adaptive_interval"
+lowered = true
+refusals = [
+  { code = "bridge_assumption_missing", detail = "conformal_interval.assumption_required" },
+  { code = "external_capability_missing", detail = "conformal_interval.operation_not_declared" },
+  { code = "invalid_argument", detail = "conformal_interval.law_not_scalar" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_request" },
+  { code = "evidence_double_counted", detail = "conformal_interval.calibration_overlaps_fit" },
+  { code = "evidence_overlap_unknown", detail = "conformal_interval.overlap_undecided" },
+  { code = "quantity_semantics_mismatch", detail = "conformal_interval.law_identity_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.replay_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_artifact" },
+  { code = "execution_resource_limit", detail = "conformal_interval.resource_limit_exceeded" },
+  { code = "cancelled_no_claim", detail = "conformal_interval.cancelled" },
+  { code = "not_supported", detail = "conformal_interval.unit_not_supported" },
+]
+routes = [
+  { route = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", status = "supported", claim = "interval" },
+  { route = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", status = "supported", claim = "interval" },
+]
+
+[[record]]
+id = "propagation_chain.conformalized_quantile_interval"
+lowered = true
+refusals = [
+  { code = "bridge_assumption_missing", detail = "conformal_interval.assumption_required" },
+  { code = "external_capability_missing", detail = "conformal_interval.operation_not_declared" },
+  { code = "invalid_argument", detail = "conformal_interval.law_not_scalar" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_request" },
+  { code = "evidence_double_counted", detail = "conformal_interval.calibration_overlaps_fit" },
+  { code = "evidence_overlap_unknown", detail = "conformal_interval.overlap_undecided" },
+  { code = "quantity_semantics_mismatch", detail = "conformal_interval.law_identity_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.replay_mismatch" },
+  { code = "invalid_argument", detail = "conformal_interval.invalid_artifact" },
+  { code = "execution_resource_limit", detail = "conformal_interval.resource_limit_exceeded" },
+  { code = "cancelled_no_claim", detail = "conformal_interval.cancelled" },
+  { code = "not_supported", detail = "conformal_interval.unit_not_supported" },
+]
+routes = [
+  { route = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", status = "supported", claim = "interval" },
+  { route = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", status = "supported", claim = "interval" },
+]
+
+[[record]]
+id = "structural.provider_composition_interval"
+lowered = true
+refusals = [
+  { code = "quantity_semantics_mismatch", detail = "mechanism_composition.identity_declaration_unknown_variable" },
+  { code = "invalid_argument", detail = "mechanism_composition.interval_invalid" },
+  { code = "external_capability_missing", detail = "mechanism_composition.provider_law_operation_undeclared" },
+  { code = "callback_output_invalid", detail = "mechanism_composition.provider_law_region_violated" },
+  { code = "route_not_supported", detail = "mechanism_composition.provider_law_region_violated" },
+  { code = "execution_resource_limit", detail = "mechanism_composition.provider_law_resource_refused" },
+  { code = "route_not_supported", detail = "mechanism_composition.request_unsupported" },
+]
+routes = [
+  { route = "antecedent.mechanism_composition.provider.PreparedProviderComposition.interval_in", stage = "uncertainty", status = "supported", claim = "interval" },
+]
+
+[[record]]
+id = "structural.provider_law_verification"
+lowered = true
+refusals = [
+  { code = "mechanism_composition_incoherent", detail = "mechanism_composition.provider_law_coupling_support_inadmissible" },
+  { code = "route_not_supported", detail = "provider_transport.identity_mismatch" },
+  { code = "not_supported", detail = "provider_transport.unit_not_supported" },
+]
+routes = [
+  { route = "antecedent.provider_law.verify_provider_law", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent.provider_law.verify_provider_law_with_closed_form", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent.provider_law.VerifiedProviderLaw.reverify", stage = "evaluate", status = "supported", claim = "none" },
+]

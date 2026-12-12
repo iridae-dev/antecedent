@@ -318,7 +318,7 @@ Conformal intervals for a predictive law, with the premise each one rests on.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
-| <a href="../../python/antecedent/conformal_interval.html#conformal_interval"><code>conformal_interval</code></a> | <code>(calibration, observations, test, *, method, alpha, fit=None, target=None, assessment=None, ...)</code> | Calibrate <code>method</code> on the calibration cases and build an interval for every test case. |
+| <a href="../../python/antecedent/conformal_interval.html#conformal_interval"><code>conformal_interval</code></a> | <code>(calibration, observations, test, *, method, alpha, fit=None, target=None, assumptions=(), assessment=None, ...)</code> | Calibrate <code>method</code> on the calibration cases and build an interval for every test case. |
 | <a href="../../python/antecedent/conformal_interval.html#consume_conformal_interval_artifact"><code>consume_conformal_interval_artifact</code></a> | <code>(artifact, expected_identity=None, *, execution=None, retained_identity=None) -&gt; ConformalInterval</code> | Consume a <code>conformal_interval_v1</code> artifact by recalibrating from its stored values. |
 | <a href="../../python/antecedent/conformal_interval.html#Adaptive"><code>Adaptive</code></a> | <code>(gamma: float, window: int, initial_alpha: float &#124; None = None)</code> | Adaptive conformal inference for a dependent sequence. |
 | <a href="../../python/antecedent/conformal_interval.html#AdaptiveSummary"><code>AdaptiveSummary</code></a> | <code>(gamma: float, window: int, initial_alpha: float, steps: int, misses: int, miss_frequency: float, ...)</code> | The adaptive recursion over the calibration sequence. |

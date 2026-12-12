@@ -19,6 +19,9 @@
 #[doc(hidden)] pub fn <antecedent_stats::PartialCorrelation>::fn test_one(&self, columns: &[&[f64]], z_flat: &[usize], significance: antecedent_stats::SignificanceMethod, workspace: &mut antecedent_stats::CiWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::CiResult, antecedent_stats::StatsError>
 #[doc(hidden)] pub fn <antecedent_stats::faer_backend::SharedDesignLeastSquares<'_>>::fn coefficients(&mut self, y: &[f64]) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::StatsError>
 #[doc(hidden)] pub fn <antecedent_stats::result_law::Independence>::const fn from_evidence(evidence: antecedent_core::identity::SemanticDigest) -> Self
+#[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn independent_sum(&self, other: &Self, independence: &antecedent_stats::result_law::Independence, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_stats::result_law::ResultLawError>
+#[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn linear_map(&self, a: &[f64], m: usize, shift: core::option::Option<&[f64]>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_stats::result_law::ResultLawError>
+#[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn marginalise(&self, indices: &[usize], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_stats::result_law::ResultLawError>
 #[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn quantile(&self, functional: &antecedent_stats::result_law::LinearFunctional, p: f64, tolerance: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::CertifiedQuantile, antecedent_stats::result_law::ResultLawError>
 #[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn sample(&self, n: usize, rng: &mut antecedent_core::execution::rng::CausalRng, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::DrawsLaw, antecedent_stats::result_law::ResultLawError>
 #[doc(hidden)] pub fn antecedent_stats::survival::bootstrap_support_count(draws: usize, requested: u32, minimum: u32, overflow_error: &'static str, support_error: &'static str) -> core::result::Result<u32, &'static str>
@@ -8809,6 +8812,7 @@ pub variant antecedent_stats::result_law::Premise::Basis { found: antecedent_sta
 pub variant antecedent_stats::result_law::Premise::Columns { required: usize, found: usize }
 pub variant antecedent_stats::result_law::Premise::Coordinate { column: usize, component: antecedent_stats::result_law::Component }
 pub variant antecedent_stats::result_law::Premise::Coupling
+pub variant antecedent_stats::result_law::Premise::FixedPredictor
 pub variant antecedent_stats::result_law::Premise::OperationDeclared(antecedent_stats::result_law::Operation)
 pub variant antecedent_stats::result_law::Premise::Reading { required: antecedent_stats::result_law::ReadingKind, found: antecedent_stats::result_law::ReadingKind }
 pub variant antecedent_stats::result_law::Premise::Regime

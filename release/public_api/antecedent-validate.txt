@@ -64,6 +64,8 @@
 #[doc(hidden)] pub struct antecedent_validate::JointSensitivityInterval
 #[non_exhaustive] pub enum antecedent_validate::StalenessError
 #[non_exhaustive] pub enum antecedent_validate::ValidationError
+#[non_exhaustive] pub enum antecedent_validate::conformal_admission::AdmissionRefusal
+#[non_exhaustive] pub enum antecedent_validate::conformal_admission::ConformalAssumption
 #[non_exhaustive] pub struct antecedent_validate::RefutationReport
 impl !core::marker::Freeze for antecedent_validate::target_native::RetainedTargetReports [auto]
 impl !core::marker::Send for antecedent_validate::common::AlignedRefit [auto]
@@ -221,6 +223,11 @@ impl core::clone::Clone for antecedent_validate::ZTransportMechanismSensitivityR
 impl core::clone::Clone for antecedent_validate::ZTransportSensitivityError
 impl core::clone::Clone for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::clone::Clone for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::clone::Clone for antecedent_validate::conformal_admission::Admission
+impl core::clone::Clone for antecedent_validate::conformal_admission::AdmissionRefusal
+impl core::clone::Clone for antecedent_validate::conformal_admission::ConformalAssumption
+impl core::clone::Clone for antecedent_validate::conformal_admission::LawRole
+impl core::clone::Clone for antecedent_validate::conformal_admission::PredictorSource
 impl core::clone::Clone for antecedent_validate::conformal_interval::AdaptiveSummary
 impl core::clone::Clone for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::clone::Clone for antecedent_validate::conformal_interval::ConformalMethod
@@ -342,6 +349,11 @@ impl core::cmp::Eq for antecedent_validate::ValidationError
 impl core::cmp::Eq for antecedent_validate::ValidatorId
 impl core::cmp::Eq for antecedent_validate::ZTransportSensitivityError
 impl core::cmp::Eq for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::cmp::Eq for antecedent_validate::conformal_admission::Admission
+impl core::cmp::Eq for antecedent_validate::conformal_admission::AdmissionRefusal
+impl core::cmp::Eq for antecedent_validate::conformal_admission::ConformalAssumption
+impl core::cmp::Eq for antecedent_validate::conformal_admission::LawRole
+impl core::cmp::Eq for antecedent_validate::conformal_admission::PredictorSource
 impl core::cmp::Eq for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::cmp::Eq for antecedent_validate::conformal_interval::ConformalVariant
 impl core::cmp::Eq for antecedent_validate::conformal_interval::IntervalShape
@@ -466,6 +478,11 @@ impl core::cmp::PartialEq for antecedent_validate::ZTransportMechanismSensitivit
 impl core::cmp::PartialEq for antecedent_validate::ZTransportSensitivityError
 impl core::cmp::PartialEq for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::cmp::PartialEq for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::cmp::PartialEq for antecedent_validate::conformal_admission::Admission
+impl core::cmp::PartialEq for antecedent_validate::conformal_admission::AdmissionRefusal
+impl core::cmp::PartialEq for antecedent_validate::conformal_admission::ConformalAssumption
+impl core::cmp::PartialEq for antecedent_validate::conformal_admission::LawRole
+impl core::cmp::PartialEq for antecedent_validate::conformal_admission::PredictorSource
 impl core::cmp::PartialEq for antecedent_validate::conformal_interval::AdaptiveSummary
 impl core::cmp::PartialEq for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::cmp::PartialEq for antecedent_validate::conformal_interval::ConformalMethod
@@ -567,6 +584,7 @@ impl core::convert::From<antecedent_prob::error::ProbError> for antecedent_valid
 impl core::convert::From<antecedent_stats::conformal::ConformalError> for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::convert::From<antecedent_stats::error::StatsError> for antecedent_validate::ValidationError
 impl core::convert::From<antecedent_validate::ValidationError> for antecedent_validate::target_native::TargetRefitError
+impl core::convert::From<antecedent_validate::conformal_admission::AdmissionRefusal> for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::default::Default for antecedent_validate::BlockBootstrapStability
 impl core::default::Default for antecedent_validate::BootstrapRefute
 impl core::default::Default for antecedent_validate::ConflictPolicy
@@ -746,6 +764,11 @@ impl core::fmt::Debug for antecedent_validate::ZTransportSensitivityError
 impl core::fmt::Debug for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::fmt::Debug for antecedent_validate::bayesian_checks::ResidualStatistic
 impl core::fmt::Debug for antecedent_validate::common::AlignedRefit
+impl core::fmt::Debug for antecedent_validate::conformal_admission::Admission
+impl core::fmt::Debug for antecedent_validate::conformal_admission::AdmissionRefusal
+impl core::fmt::Debug for antecedent_validate::conformal_admission::ConformalAssumption
+impl core::fmt::Debug for antecedent_validate::conformal_admission::LawRole
+impl core::fmt::Debug for antecedent_validate::conformal_admission::PredictorSource
 impl core::fmt::Debug for antecedent_validate::conformal_interval::AdaptiveSummary
 impl core::fmt::Debug for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::fmt::Debug for antecedent_validate::conformal_interval::ConformalMethod
@@ -867,6 +890,8 @@ impl core::hash::Hash for antecedent_validate::TargetSuite
 impl core::hash::Hash for antecedent_validate::TippingStatus
 impl core::hash::Hash for antecedent_validate::ValidatorId
 impl core::hash::Hash for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::hash::Hash for antecedent_validate::conformal_admission::ConformalAssumption
+impl core::hash::Hash for antecedent_validate::conformal_admission::PredictorSource
 impl core::hash::Hash for antecedent_validate::conformal_interval::ConformalVariant
 impl core::hash::Hash for antecedent_validate::mnar_sensitivity::MnarConclusionKind
 impl core::hash::Hash for antecedent_validate::mnar_sensitivity::MnarEstimator
@@ -930,6 +955,9 @@ impl core::marker::Copy for antecedent_validate::UndirectedLinkStability
 impl core::marker::Copy for antecedent_validate::ValidatorId
 impl core::marker::Copy for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::marker::Copy for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::marker::Copy for antecedent_validate::conformal_admission::ConformalAssumption
+impl core::marker::Copy for antecedent_validate::conformal_admission::LawRole
+impl core::marker::Copy for antecedent_validate::conformal_admission::PredictorSource
 impl core::marker::Copy for antecedent_validate::conformal_interval::AdaptiveSummary
 impl core::marker::Copy for antecedent_validate::conformal_interval::ConformalVariant
 impl core::marker::Copy for antecedent_validate::conformal_interval::IntervalBounds
@@ -1090,6 +1118,11 @@ impl core::marker::Freeze for antecedent_validate::ZTransportSensitivityError [a
 impl core::marker::Freeze for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Freeze for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::marker::Freeze for antecedent_validate::common::AlignedRefit [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_admission::Admission [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_admission::AdmissionRefusal [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_admission::ConformalAssumption [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_admission::LawRole [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_admission::PredictorSource [auto]
 impl core::marker::Freeze for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
 impl core::marker::Freeze for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
 impl core::marker::Freeze for antecedent_validate::conformal_interval::ConformalMethod [auto]
@@ -1308,6 +1341,11 @@ impl core::marker::Send for antecedent_validate::ZTransportMechanismSensitivityR
 impl core::marker::Send for antecedent_validate::ZTransportSensitivityError [auto]
 impl core::marker::Send for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Send for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
+impl core::marker::Send for antecedent_validate::conformal_admission::Admission [auto]
+impl core::marker::Send for antecedent_validate::conformal_admission::AdmissionRefusal [auto]
+impl core::marker::Send for antecedent_validate::conformal_admission::ConformalAssumption [auto]
+impl core::marker::Send for antecedent_validate::conformal_admission::LawRole [auto]
+impl core::marker::Send for antecedent_validate::conformal_admission::PredictorSource [auto]
 impl core::marker::Send for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
 impl core::marker::Send for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
 impl core::marker::Send for antecedent_validate::conformal_interval::ConformalMethod [auto]
@@ -1482,6 +1520,11 @@ impl core::marker::StructuralPartialEq for antecedent_validate::ZTransportMechan
 impl core::marker::StructuralPartialEq for antecedent_validate::ZTransportSensitivityError
 impl core::marker::StructuralPartialEq for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::marker::StructuralPartialEq for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_admission::Admission
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_admission::AdmissionRefusal
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_admission::ConformalAssumption
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_admission::LawRole
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_admission::PredictorSource
 impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::AdaptiveSummary
 impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::ConformalMethod
@@ -1698,6 +1741,11 @@ impl core::marker::Sync for antecedent_validate::ZTransportMechanismSensitivityR
 impl core::marker::Sync for antecedent_validate::ZTransportSensitivityError [auto]
 impl core::marker::Sync for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Sync for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
+impl core::marker::Sync for antecedent_validate::conformal_admission::Admission [auto]
+impl core::marker::Sync for antecedent_validate::conformal_admission::AdmissionRefusal [auto]
+impl core::marker::Sync for antecedent_validate::conformal_admission::ConformalAssumption [auto]
+impl core::marker::Sync for antecedent_validate::conformal_admission::LawRole [auto]
+impl core::marker::Sync for antecedent_validate::conformal_admission::PredictorSource [auto]
 impl core::marker::Sync for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
 impl core::marker::Sync for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
 impl core::marker::Sync for antecedent_validate::conformal_interval::ConformalMethod [auto]
@@ -1918,6 +1966,11 @@ impl core::marker::Unpin for antecedent_validate::ZTransportSensitivityError [au
 impl core::marker::Unpin for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Unpin for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::marker::Unpin for antecedent_validate::common::AlignedRefit [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_admission::Admission [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_admission::AdmissionRefusal [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_admission::ConformalAssumption [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_admission::LawRole [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_admission::PredictorSource [auto]
 impl core::marker::Unpin for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
 impl core::marker::Unpin for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
 impl core::marker::Unpin for antecedent_validate::conformal_interval::ConformalMethod [auto]
@@ -2127,6 +2180,11 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::ZTransport
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::ZTransportSensitivityError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_admission::Admission [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_admission::AdmissionRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_admission::ConformalAssumption [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_admission::LawRole [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_admission::PredictorSource [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::ConformalMethod [auto]
@@ -2336,6 +2394,11 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::ZTransportMec
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::ZTransportSensitivityError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_admission::Admission [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_admission::AdmissionRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_admission::ConformalAssumption [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_admission::LawRole [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_admission::PredictorSource [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::ConformalMethod [auto]
@@ -2594,11 +2657,18 @@ pub const <antecedent_validate::TargetQuadrant>::TEMPORAL_BAYESIAN: Self
 pub const <antecedent_validate::TargetQuadrant>::TEMPORAL_FREQUENTIST: Self
 pub const <antecedent_validate::TargetRefuterKind>::ALL: [Self; 14]
 pub const <antecedent_validate::bayesian_checks::ResidualStatistic>::ALL: [Self; 4]
+pub const <antecedent_validate::conformal_admission::ConformalAssumption>::ALL: [Self; 3]
 pub const <antecedent_validate::mnar_sensitivity::MnarEstimator>::ALL: [Self; 4]
 pub const <antecedent_validate::mnar_sensitivity::MnarModel>::ALL: [Self; 2]
 pub const <antecedent_validate::predictive_assessment::ScoreKind>::ALL: [Self; 4]
 pub const antecedent_validate::DEFAULT_EVALUE_THRESHOLD: f64
 pub const antecedent_validate::MIN_MSM_REPLICATES: usize
+pub const antecedent_validate::conformal_admission::BOUNDED_STEP_PREMISE_KIND: &str
+pub const antecedent_validate::conformal_admission::COMMON_PREDICTOR_KIND: &str
+pub const antecedent_validate::conformal_admission::DECLARED_WEIGHTS_PREMISE_KIND: &str
+pub const antecedent_validate::conformal_admission::EXCHANGEABILITY_PREMISE_KIND: &str
+pub const antecedent_validate::conformal_admission::RESIDUAL_INVARIANCE_KIND: &str
+pub const antecedent_validate::conformal_admission::SCORE_EXCHANGEABILITY_KIND: &str
 pub const antecedent_validate::data_diagnostics::DATA_DIAGNOSTICS_VERSION: u32
 pub const antecedent_validate::data_diagnostics::DATA_DIAGNOSTIC_CHECKS: &[antecedent_validate::data_diagnostics::DataDiagnosticSpec]
 pub const antecedent_validate::functional_mediation::COMPONENT_NAMES: [&str; 3]
@@ -2694,6 +2764,7 @@ pub const antecedent_validate::rosenbaum::EXACT_WORK_LIMIT: u64
 pub const antecedent_validate::staleness::implications::MAX_CLASS_MEMBERS: usize
 pub const antecedent_validate::staleness::implications::MAX_IMPLICATION_NODES: usize
 pub const antecedent_validate::target_native::TARGET_NATIVE_NEXT_ATTEMPT: &str
+pub const fn antecedent_validate::conformal_admission::premise_kind(premise: antecedent_stats::conformal::ConformalPremise) -> &'static str
 pub const fn antecedent_validate::predictive_assessment::dependence_label(dependence: core::option::Option<&antecedent_validate::predictive_assessment::DependenceDeclaration>) -> &'static str
 pub enum antecedent_validate::ComponentModel
 pub enum antecedent_validate::ConfiguredValidator
@@ -2726,6 +2797,8 @@ pub enum antecedent_validate::ValidationOutcome
 pub enum antecedent_validate::ValidatorId
 pub enum antecedent_validate::ZTransportSensitivityError
 pub enum antecedent_validate::bayesian_checks::ResidualStatistic
+pub enum antecedent_validate::conformal_admission::LawRole
+pub enum antecedent_validate::conformal_admission::PredictorSource
 pub enum antecedent_validate::conformal_interval::ConformalMethod
 pub enum antecedent_validate::conformal_interval::ConformalVariant
 pub enum antecedent_validate::conformal_interval::IntervalShape
@@ -3278,6 +3351,10 @@ pub field antecedent_validate::common::AlignedRefit::block_length: usize
 pub field antecedent_validate::common::AlignedRefit::estimate: alloc::boxed::Box<dyn core::ops::function::FnMut(&[usize]) -> core::option::Option<f64>>
 pub field antecedent_validate::common::AlignedRefit::rows: usize
 pub field antecedent_validate::common::AlignedRefit::stand_in: core::option::Option<alloc::sync::Arc<str>>
+pub field antecedent_validate::conformal_admission::Admission::assumed: alloc::vec::Vec<antecedent_stats::result_law::obligation::ObligationRef>
+pub field antecedent_validate::conformal_admission::Admission::calibration_identity: antecedent_core::identity::SemanticDigest
+pub field antecedent_validate::conformal_admission::Admission::predictor: antecedent_validate::conformal_admission::PredictorSource
+pub field antecedent_validate::conformal_admission::Admission::test_identity: antecedent_core::identity::SemanticDigest
 pub field antecedent_validate::conformal_interval::AdaptiveSummary::final_alpha: f64
 pub field antecedent_validate::conformal_interval::AdaptiveSummary::gamma: f64
 pub field antecedent_validate::conformal_interval::AdaptiveSummary::initial_alpha: f64
@@ -3840,6 +3917,13 @@ pub fn <antecedent_validate::ValidationSuite>::fn with_configured(self, validato
 pub fn <antecedent_validate::ValidationSuite>::fn with_custom(self, validator: alloc::sync::Arc<dyn antecedent_validate::CustomEffectValidator>) -> Self
 pub fn <antecedent_validate::ValidatorId>::fn as_str(self) -> &'static str
 pub fn <antecedent_validate::bayesian_checks::ResidualStatistic>::const fn name(self) -> &'static str
+pub fn <antecedent_validate::conformal_admission::AdmissionRefusal>::fn to_error(&self) -> antecedent_validate::conformal_interval::ConformalIntervalError
+pub fn <antecedent_validate::conformal_admission::ConformalAssumption>::const fn kind(self) -> &'static str
+pub fn <antecedent_validate::conformal_admission::ConformalAssumption>::const fn premise(self) -> antecedent_stats::result_law::premise::Premise
+pub fn <antecedent_validate::conformal_admission::ConformalAssumption>::const fn statement(self) -> &'static str
+pub fn <antecedent_validate::conformal_admission::ConformalAssumption>::fn from_kind(kind: &str) -> core::option::Option<Self>
+pub fn <antecedent_validate::conformal_admission::PredictorSource>::const fn name(self) -> &'static str
+pub fn <antecedent_validate::conformal_admission::PredictorSource>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_validate::conformal_interval::ConformalIntervalError>::fn invalid(message: impl core::convert::Into<alloc::string::String>) -> Self
 pub fn <antecedent_validate::conformal_interval::ConformalIntervalError>::fn new(code: &'static str, detail: &'static str, message: impl core::convert::Into<alloc::string::String>) -> Self
 pub fn <antecedent_validate::conformal_interval::ConformalMethod>::const fn variant(&self) -> antecedent_validate::conformal_interval::ConformalVariant
@@ -3953,9 +4037,14 @@ pub fn antecedent_validate::component_sensitivity::msm_parameter_fit(outcome: &[
 pub fn antecedent_validate::component_sensitivity::msm_parameter_fit_refitting_weights(outcome: &[f64], exposures: &[alloc::vec::Vec<f64>], periods: &[antecedent_validate::MsmWeightPeriod], replicates: usize, seed: u64) -> core::result::Result<antecedent_validate::MsmRefitFit, antecedent_validate::ValidationError>
 pub fn antecedent_validate::compose_with_conflict_policy(sources: &[antecedent_prob::external_prior::ExternalPriorSource], baseline: &antecedent_prob::prior::PriorSet, policy: &antecedent_validate::ConflictPolicy, problem: &antecedent_estimate::bayesian::gcomp::PreparedBayesianProblem, ctx: &antecedent_core::execution::context::ExecutionContext, ppc: &antecedent_validate::PriorPredictiveCheck) -> core::result::Result<(antecedent_prob::external_prior::ComposedPrior, antecedent_prob::diagnostics::ConflictSummary), antecedent_validate::ValidationError>
 pub fn antecedent_validate::conflict::with_conflict_summary(posterior: antecedent_estimate::bayesian::CausalPosterior, summary: antecedent_prob::diagnostics::ConflictSummary) -> antecedent_estimate::bayesian::CausalPosterior
+pub fn antecedent_validate::conformal_admission::admit(variant: antecedent_validate::conformal_interval::ConformalVariant, calibration: &[antecedent_stats::result_law::declared::DeclaredLaw], test: &[antecedent_stats::result_law::declared::DeclaredLaw]) -> core::result::Result<antecedent_validate::conformal_admission::Admission, antecedent_validate::conformal_admission::AdmissionRefusal>
+pub fn antecedent_validate::conformal_admission::declare_assumption(assumption: antecedent_validate::conformal_admission::ConformalAssumption, calibration: &[antecedent_stats::result_law::declared::DeclaredLaw], test: &[antecedent_stats::result_law::declared::DeclaredLaw]) -> core::result::Result<alloc::vec::Vec<antecedent_stats::result_law::declared::DeclaredLaw>, antecedent_stats::result_law::error::DeclarationError>
+pub fn antecedent_validate::conformal_admission::predictor_source(variant: antecedent_validate::conformal_interval::ConformalVariant, law: &antecedent_stats::result_law::declared::DeclaredLaw) -> core::option::Option<antecedent_validate::conformal_admission::PredictorSource>
+pub fn antecedent_validate::conformal_admission::premise_obligation(premise: antecedent_stats::conformal::ConformalPremise, calibration: &antecedent_core::identity::SemanticDigest) -> antecedent_stats::result_law::obligation::ObligationRef
+pub fn antecedent_validate::conformal_admission::set_identity(laws: &[antecedent_stats::result_law::declared::DeclaredLaw]) -> antecedent_core::identity::SemanticDigest
 pub fn antecedent_validate::conformal_interval::calibrate(method: &antecedent_validate::conformal_interval::ConformalMethod, alpha: f64, calibration: &antecedent_validate::conformal_interval::LawValues, outcomes: &[f64], test: &antecedent_validate::conformal_interval::LawValues, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::conformal_interval::ConformalOutcome, antecedent_validate::conformal_interval::ConformalIntervalError>
 pub fn antecedent_validate::conformal_interval::check_calibration_disjoint(fit: &antecedent_validate::predictive_assessment::FitDeclaration, calibration: &[antecedent_validate::predictive_assessment::ObservationKey]) -> core::result::Result<(), antecedent_validate::conformal_interval::ConformalIntervalError>
-pub fn antecedent_validate::conformal_interval::law_values(laws: &[antecedent_stats::result_law::ResultLaw], method: &antecedent_validate::conformal_interval::ConformalMethod, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::conformal_interval::LawValues, antecedent_validate::conformal_interval::ConformalIntervalError>
+pub fn antecedent_validate::conformal_interval::law_values(laws: &[antecedent_stats::result_law::declared::DeclaredLaw], method: &antecedent_validate::conformal_interval::ConformalMethod, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::conformal_interval::LawValues, antecedent_validate::conformal_interval::ConformalIntervalError>
 pub fn antecedent_validate::cross_world_noise_range(target: antecedent_validate::RefutationTarget, effect: f64, residual_correlation: f64) -> core::result::Result<antecedent_validate::AssumptionRange, antecedent_validate::ValidationError>
 pub fn antecedent_validate::data_diagnostics::bind_context(data: &antecedent_data::dataset::TabularData, report: &mut antecedent_validate::data_diagnostics::DataDiagnosticsReport, context: &antecedent_validate::data_diagnostics::DataDiagnosticContext, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent_validate::data_diagnostics::DataDiagnosticsError>
 pub fn antecedent_validate::data_diagnostics::diagnose_data(data: &antecedent_data::dataset::TabularData, policy: &antecedent_validate::data_diagnostics::DataDiagnostics, context: &antecedent_validate::data_diagnostics::DataDiagnosticContext, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::data_diagnostics::DataDiagnosticsReport, antecedent_validate::data_diagnostics::DataDiagnosticsError>
@@ -4043,6 +4132,7 @@ pub mod antecedent_validate::bootstrap_refute
 pub mod antecedent_validate::common
 pub mod antecedent_validate::component_sensitivity
 pub mod antecedent_validate::conflict
+pub mod antecedent_validate::conformal_admission
 pub mod antecedent_validate::conformal_interval
 pub mod antecedent_validate::conformal_interval::detail
 pub mod antecedent_validate::custom
@@ -4191,6 +4281,7 @@ pub struct antecedent_validate::ValidationSuite has private fields
 pub struct antecedent_validate::ZTransportMechanismSensitivityResult
 pub struct antecedent_validate::bayesian_checks::ResidualDiscrepancy
 pub struct antecedent_validate::common::AlignedRefit
+pub struct antecedent_validate::conformal_admission::Admission
 pub struct antecedent_validate::conformal_interval::AdaptiveSummary
 pub struct antecedent_validate::conformal_interval::ConformalIntervalError
 pub struct antecedent_validate::conformal_interval::ConformalOutcome
@@ -4320,6 +4411,7 @@ pub use antecedent_validate::conflict::ConflictPolicy = antecedent_validate::Con
 pub use antecedent_validate::conflict::ConflictSignals = antecedent_validate::ConflictSignals
 pub use antecedent_validate::conflict::apply_conflict_and_compose_kernel = antecedent_validate::apply_conflict_and_compose_kernel
 pub use antecedent_validate::conflict::compose_with_conflict_policy = antecedent_validate::compose_with_conflict_policy
+pub use antecedent_validate::conformal_interval::detail::ASSUMPTION_REQUIRED = antecedent_core::reason_details::conformal_interval::ASSUMPTION_REQUIRED
 pub use antecedent_validate::conformal_interval::detail::CALIBRATION_OVERLAPS_FIT = antecedent_core::reason_details::conformal_interval::CALIBRATION_OVERLAPS_FIT
 pub use antecedent_validate::conformal_interval::detail::CANCELLED = antecedent_core::reason_details::conformal_interval::CANCELLED
 pub use antecedent_validate::conformal_interval::detail::INVALID_ARTIFACT = antecedent_core::reason_details::conformal_interval::INVALID_ARTIFACT
@@ -4330,6 +4422,7 @@ pub use antecedent_validate::conformal_interval::detail::OPERATION_NOT_DECLARED 
 pub use antecedent_validate::conformal_interval::detail::OVERLAP_UNDECIDED = antecedent_core::reason_details::conformal_interval::OVERLAP_UNDECIDED
 pub use antecedent_validate::conformal_interval::detail::REPLAY_MISMATCH = antecedent_core::reason_details::conformal_interval::REPLAY_MISMATCH
 pub use antecedent_validate::conformal_interval::detail::RESOURCE_LIMIT_EXCEEDED = antecedent_core::reason_details::conformal_interval::RESOURCE_LIMIT_EXCEEDED
+pub use antecedent_validate::conformal_interval::detail::UNIT_NOT_SUPPORTED = antecedent_core::reason_details::conformal_interval::UNIT_NOT_SUPPORTED
 pub use antecedent_validate::custom::CustomEffectValidator = antecedent_validate::CustomEffectValidator
 pub use antecedent_validate::data_subset::DataSubsetRefuter = antecedent_validate::DataSubsetRefuter
 pub use antecedent_validate::dummy_outcome::DummyOutcome = antecedent_validate::DummyOutcome
@@ -4672,6 +4765,18 @@ pub variant antecedent_validate::bayesian_checks::ResidualStatistic::Curvature
 pub variant antecedent_validate::bayesian_checks::ResidualStatistic::ExcessKurtosis
 pub variant antecedent_validate::bayesian_checks::ResidualStatistic::Skewness
 pub variant antecedent_validate::bayesian_checks::ResidualStatistic::VarianceTrend
+pub variant antecedent_validate::conformal_admission::AdmissionRefusal::AssumptionRequired { assumptions: alloc::vec::Vec<(antecedent_validate::conformal_admission::ConformalAssumption, antecedent_stats::result_law::premise::Unmet)> }
+pub variant antecedent_validate::conformal_admission::AdmissionRefusal::NoLaws { role: antecedent_validate::conformal_admission::LawRole }
+pub variant antecedent_validate::conformal_admission::AdmissionRefusal::NotScalar { role: antecedent_validate::conformal_admission::LawRole, index: usize, columns: usize }
+pub variant antecedent_validate::conformal_admission::AdmissionRefusal::OperationUndeclared { role: antecedent_validate::conformal_admission::LawRole, index: usize, variant: antecedent_validate::conformal_interval::ConformalVariant, operation: antecedent_stats::result_law::error::Operation, form: alloc::string::String }
+pub variant antecedent_validate::conformal_admission::AdmissionRefusal::Unmet { role: antecedent_validate::conformal_admission::LawRole, index: usize, unmet: antecedent_stats::result_law::premise::Unmet }
+pub variant antecedent_validate::conformal_admission::ConformalAssumption::CommonPredictor
+pub variant antecedent_validate::conformal_admission::ConformalAssumption::ResidualInvariance
+pub variant antecedent_validate::conformal_admission::ConformalAssumption::ScoreExchangeability
+pub variant antecedent_validate::conformal_admission::LawRole::Calibration
+pub variant antecedent_validate::conformal_admission::LawRole::Test
+pub variant antecedent_validate::conformal_admission::PredictorSource::Declared
+pub variant antecedent_validate::conformal_admission::PredictorSource::EmpiricalDraws
 pub variant antecedent_validate::conformal_interval::ConformalMethod::Adaptive { gamma: f64, window: usize, initial_alpha: core::option::Option<f64> }
 pub variant antecedent_validate::conformal_interval::ConformalMethod::ConformalizedQuantile { lower_level: f64, upper_level: f64, tolerance: f64 }
 pub variant antecedent_validate::conformal_interval::ConformalMethod::Rolling { window: usize, distances: core::option::Option<alloc::vec::Vec<f64>> }

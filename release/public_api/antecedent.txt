@@ -409,7 +409,6 @@
 #[doc(hidden)] pub fn <antecedent::StackedMechanismComposition>::fn structural_atoms(&self, evidence: alloc::vec::Vec<antecedent_design::decision_structural::AtomEvidence>) -> core::result::Result<alloc::vec::Vec<antecedent_design::decision_structural::StructuralAtom>, antecedent::MechanismCompositionRefusal>
 #[doc(hidden)] pub fn <antecedent::StudyResult>::fn estimate_mut(&mut self) -> &mut antecedent::PrimaryEstimate
 #[doc(hidden)] pub fn <antecedent::StudyResult>::fn method_records(&self) -> antecedent_io_core::method_provenance::MethodProvenanceWire
-#[doc(hidden)] pub fn <antecedent::analysis::PreparedProviderComposition>::fn interval_in(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::FirstOrderInterval, antecedent::MechanismCompositionRefusal>
 #[doc(hidden)] pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn observation_ids(&self) -> core::option::Option<&[alloc::string::String]>
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::CompiledContractDecision>::fn execute_with_evidence(&self, ctx: &antecedent_core::execution::context::ExecutionContext, evidence: core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::decision_eval::DecisionEvalError>>
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::SuppliedClaimSet>::fn adapt(self, policy: antecedent_design::decision_contract::StructuralPolicy) -> core::result::Result<antecedent_design::decision_adapters::AdaptedClaims, antecedent_design::decision_adapters::AdapterError>
@@ -873,7 +872,6 @@ impl antecedent::IntoGraphInput for antecedent_graph::pag::Pag
 impl antecedent::IntoGraphInput for antecedent_graph::temporal::TemporalDag
 impl antecedent::IntoGraphInput for antecedent_graph::temporal_admg::TemporalAdmg
 impl antecedent::IntoGraphInput for antecedent_graph::temporal_pag::TemporalPag
-impl antecedent::analysis::conformal_interval::ComposedLaw for antecedent::analysis::conformal_interval::DeclaredLaw
 impl antecedent_core::refusal::Refused for antecedent::analysis::DecisionCarrierError
 impl antecedent_design::adaptive_policy_search::PolicyRolloutSource for antecedent::gcm::ModelPolicySource
 impl antecedent_design::decision_standing::DecisionOutcome for antecedent::analysis::preference_decision::SampledStructuralEvaluation
@@ -1455,11 +1453,9 @@ impl core::clone::Clone for antecedent::analysis::conditional_study_ranking::Con
 impl core::clone::Clone for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits
 impl core::clone::Clone for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy
 impl core::clone::Clone for antecedent::analysis::conformal_interval::AssessmentAttestation
-impl core::clone::Clone for antecedent::analysis::conformal_interval::CaseLaws
 impl core::clone::Clone for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::clone::Clone for antecedent::analysis::conformal_interval::ConformalIntervalReport
 impl core::clone::Clone for antecedent::analysis::conformal_interval::ConformalIntervalSpec
-impl core::clone::Clone for antecedent::analysis::conformal_interval::DeclaredLaw
 impl core::clone::Clone for antecedent::analysis::conformal_interval::IntervalStanding
 impl core::clone::Clone for antecedent::analysis::conformal_interval::PreparedConformalInterval
 impl core::clone::Clone for antecedent::analysis::count_fitted_observation::CountFittedObservation
@@ -1913,6 +1909,7 @@ impl core::clone::Clone for antecedent::analysis::measured_exposure::MeasuredCol
 impl core::clone::Clone for antecedent::analysis::measured_exposure::MeasuredExposureEstimate
 impl core::clone::Clone for antecedent::analysis::measured_exposure::MeasuredExposureRequest
 impl core::clone::Clone for antecedent::analysis::measured_exposure::PreparedMeasuredExposure
+impl core::clone::Clone for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation
 impl core::clone::Clone for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal
 impl core::clone::Clone for antecedent::analysis::mechanism_revision::StackedDecisionPrior
 impl core::clone::Clone for antecedent::analysis::mechanism_revision::StackedDecisionState
@@ -3017,7 +3014,6 @@ impl core::cmp::PartialEq for antecedent::analysis::conditional_study_ranking::C
 impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::AssessmentAttestation
 impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::ConformalIntervalReport
-impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::DeclaredLaw
 impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::IntervalStanding
 impl core::cmp::PartialEq for antecedent::analysis::count_fitted_observation::CountFittedObservation
 impl core::cmp::PartialEq for antecedent::analysis::cross_world_execution::WholePathAccount
@@ -3177,6 +3173,7 @@ impl core::cmp::PartialEq for antecedent::analysis::matching_posterior_refusal::
 impl core::cmp::PartialEq for antecedent::analysis::measured_exposure::ChainProvenance
 impl core::cmp::PartialEq for antecedent::analysis::measured_exposure::MeasuredColumns
 impl core::cmp::PartialEq for antecedent::analysis::measured_exposure::MeasuredExposureEstimate
+impl core::cmp::PartialEq for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation
 impl core::cmp::PartialEq for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal
 impl core::cmp::PartialEq for antecedent::analysis::mechanism_revision::StackedDecisionPrior
 impl core::cmp::PartialEq for antecedent::analysis::mechanism_revision::StackedPriorConfig
@@ -3742,6 +3739,7 @@ impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::ana
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition::BridgeBundleRecomputeError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition::ChainBundleRecomputeError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError
+impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::cyclic_action_world_decision::CyclicActionDecisionError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::cyclic_component_composition::JointComponentPosteriorError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::cyclic_posterior_action_decision::CyclicPosteriorDecisionError
@@ -4546,11 +4544,9 @@ impl core::fmt::Debug for antecedent::analysis::conditional_study_ranking::Condi
 impl core::fmt::Debug for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits
 impl core::fmt::Debug for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy
 impl core::fmt::Debug for antecedent::analysis::conformal_interval::AssessmentAttestation
-impl core::fmt::Debug for antecedent::analysis::conformal_interval::CaseLaws
 impl core::fmt::Debug for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::fmt::Debug for antecedent::analysis::conformal_interval::ConformalIntervalReport
 impl core::fmt::Debug for antecedent::analysis::conformal_interval::ConformalIntervalSpec
-impl core::fmt::Debug for antecedent::analysis::conformal_interval::DeclaredLaw
 impl core::fmt::Debug for antecedent::analysis::conformal_interval::IntervalStanding
 impl core::fmt::Debug for antecedent::analysis::conformal_interval::PreparedConformalInterval
 impl core::fmt::Debug for antecedent::analysis::count_fitted_observation::CountFittedObservation
@@ -5031,6 +5027,7 @@ impl core::fmt::Debug for antecedent::analysis::measured_exposure::MeasuredExpos
 impl core::fmt::Debug for antecedent::analysis::measured_exposure::MeasuredExposureEstimate
 impl core::fmt::Debug for antecedent::analysis::measured_exposure::MeasuredExposureRequest
 impl core::fmt::Debug for antecedent::analysis::measured_exposure::PreparedMeasuredExposure
+impl core::fmt::Debug for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation
 impl core::fmt::Debug for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal
 impl core::fmt::Debug for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism
 impl core::fmt::Debug for antecedent::analysis::mechanism_revision::StackedDecisionPrior
@@ -6568,11 +6565,9 @@ impl core::marker::Freeze for antecedent::analysis::conditional_study_ranking::C
 impl core::marker::Freeze for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::marker::Freeze for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
 impl core::marker::Freeze for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
-impl core::marker::Freeze for antecedent::analysis::conformal_interval::CaseLaws [auto]
 impl core::marker::Freeze for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
 impl core::marker::Freeze for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
 impl core::marker::Freeze for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
-impl core::marker::Freeze for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
 impl core::marker::Freeze for antecedent::analysis::conformal_interval::IntervalStanding [auto]
 impl core::marker::Freeze for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::marker::Freeze for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
@@ -7055,6 +7050,7 @@ impl core::marker::Freeze for antecedent::analysis::measured_exposure::MeasuredE
 impl core::marker::Freeze for antecedent::analysis::measured_exposure::MeasuredExposureEstimate [auto]
 impl core::marker::Freeze for antecedent::analysis::measured_exposure::MeasuredExposureRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::measured_exposure::PreparedMeasuredExposure [auto]
+impl core::marker::Freeze for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::marker::Freeze for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
 impl core::marker::Freeze for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl core::marker::Freeze for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
@@ -8203,11 +8199,9 @@ impl core::marker::Send for antecedent::analysis::conditional_study_ranking::Con
 impl core::marker::Send for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::marker::Send for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
 impl core::marker::Send for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
-impl core::marker::Send for antecedent::analysis::conformal_interval::CaseLaws [auto]
 impl core::marker::Send for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
 impl core::marker::Send for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
 impl core::marker::Send for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
-impl core::marker::Send for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
 impl core::marker::Send for antecedent::analysis::conformal_interval::IntervalStanding [auto]
 impl core::marker::Send for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::marker::Send for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
@@ -8732,6 +8726,7 @@ impl core::marker::Send for antecedent::analysis::measured_exposure::MeasuredExp
 impl core::marker::Send for antecedent::analysis::measured_exposure::MeasuredExposureEstimate [auto]
 impl core::marker::Send for antecedent::analysis::measured_exposure::MeasuredExposureRequest [auto]
 impl core::marker::Send for antecedent::analysis::measured_exposure::PreparedMeasuredExposure [auto]
+impl core::marker::Send for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::marker::Send for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
 impl core::marker::Send for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl core::marker::Send for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
@@ -9583,7 +9578,6 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::conditional_stu
 impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::AssessmentAttestation
 impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::ConformalIntervalReport
-impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::DeclaredLaw
 impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::IntervalStanding
 impl core::marker::StructuralPartialEq for antecedent::analysis::count_fitted_observation::CountFittedObservation
 impl core::marker::StructuralPartialEq for antecedent::analysis::cross_world_execution::WholePathAccount
@@ -9743,6 +9737,7 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::matching_poster
 impl core::marker::StructuralPartialEq for antecedent::analysis::measured_exposure::ChainProvenance
 impl core::marker::StructuralPartialEq for antecedent::analysis::measured_exposure::MeasuredColumns
 impl core::marker::StructuralPartialEq for antecedent::analysis::measured_exposure::MeasuredExposureEstimate
+impl core::marker::StructuralPartialEq for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation
 impl core::marker::StructuralPartialEq for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal
 impl core::marker::StructuralPartialEq for antecedent::analysis::mechanism_revision::StackedDecisionPrior
 impl core::marker::StructuralPartialEq for antecedent::analysis::mechanism_revision::StackedPriorConfig
@@ -10673,11 +10668,9 @@ impl core::marker::Sync for antecedent::analysis::conditional_study_ranking::Con
 impl core::marker::Sync for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::marker::Sync for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
 impl core::marker::Sync for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
-impl core::marker::Sync for antecedent::analysis::conformal_interval::CaseLaws [auto]
 impl core::marker::Sync for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
 impl core::marker::Sync for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
 impl core::marker::Sync for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
-impl core::marker::Sync for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
 impl core::marker::Sync for antecedent::analysis::conformal_interval::IntervalStanding [auto]
 impl core::marker::Sync for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::marker::Sync for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
@@ -11202,6 +11195,7 @@ impl core::marker::Sync for antecedent::analysis::measured_exposure::MeasuredExp
 impl core::marker::Sync for antecedent::analysis::measured_exposure::MeasuredExposureEstimate [auto]
 impl core::marker::Sync for antecedent::analysis::measured_exposure::MeasuredExposureRequest [auto]
 impl core::marker::Sync for antecedent::analysis::measured_exposure::PreparedMeasuredExposure [auto]
+impl core::marker::Sync for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::marker::Sync for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
 impl core::marker::Sync for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl core::marker::Sync for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
@@ -12358,11 +12352,9 @@ impl core::marker::Unpin for antecedent::analysis::conditional_study_ranking::Co
 impl core::marker::Unpin for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::marker::Unpin for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
 impl core::marker::Unpin for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
-impl core::marker::Unpin for antecedent::analysis::conformal_interval::CaseLaws [auto]
 impl core::marker::Unpin for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
 impl core::marker::Unpin for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
 impl core::marker::Unpin for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
-impl core::marker::Unpin for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
 impl core::marker::Unpin for antecedent::analysis::conformal_interval::IntervalStanding [auto]
 impl core::marker::Unpin for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::marker::Unpin for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
@@ -12887,6 +12879,7 @@ impl core::marker::Unpin for antecedent::analysis::measured_exposure::MeasuredEx
 impl core::marker::Unpin for antecedent::analysis::measured_exposure::MeasuredExposureEstimate [auto]
 impl core::marker::Unpin for antecedent::analysis::measured_exposure::MeasuredExposureRequest [auto]
 impl core::marker::Unpin for antecedent::analysis::measured_exposure::PreparedMeasuredExposure [auto]
+impl core::marker::Unpin for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::marker::Unpin for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
 impl core::marker::Unpin for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl core::marker::Unpin for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
@@ -14016,11 +14009,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::condition
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::CaseLaws [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::IntervalStanding [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
@@ -14510,6 +14501,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureRequest [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_revision::StackedDecisionState [auto]
@@ -15605,11 +15597,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conditional_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::CaseLaws [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::IntervalStanding [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
@@ -16099,6 +16089,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exp
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureRequest [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_revision::StackedDecisionState [auto]
@@ -19674,21 +19665,26 @@ pub field antecedent::analysis::conformal_interval::ConformalIntervalRefusal::co
 pub field antecedent::analysis::conformal_interval::ConformalIntervalRefusal::detail: alloc::string::String
 pub field antecedent::analysis::conformal_interval::ConformalIntervalRefusal::message: alloc::string::String
 pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::assessment: core::option::Option<antecedent::analysis::conformal_interval::AssessmentAttestation>
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::calibration_identity: antecedent_core::identity::SemanticDigest
 pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::construction: alloc::string::String
 pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::coordinate: alloc::string::String
 pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::law_identity: antecedent_core::identity::SemanticDigest
 pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::level: f64
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::obligations: alloc::vec::Vec<(alloc::string::String, antecedent_core::identity::SemanticDigest)>
 pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::outcome: antecedent_validate::conformal_interval::ConformalOutcome
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::predictor: antecedent_validate::conformal_admission::PredictorSource
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::reading: alloc::string::String
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::regime: antecedent_core::identity::SemanticDigest
 pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::standing: antecedent::analysis::conformal_interval::IntervalStanding
 pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::target: antecedent_validate::predictive_assessment::law::PredictiveTarget
 pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::alpha: f64
-pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::calibration: antecedent::analysis::conformal_interval::CaseLaws
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::calibration: alloc::vec::Vec<antecedent_stats::result_law::declared::DeclaredLaw>
 pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::calibration_keys: alloc::vec::Vec<antecedent_validate::predictive_assessment::law::ObservationKey>
 pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::fit: antecedent_validate::predictive_assessment::overlap::FitDeclaration
 pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::method: antecedent_validate::conformal_interval::ConformalMethod
 pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::outcomes: alloc::vec::Vec<f64>
 pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::target: antecedent_validate::predictive_assessment::law::PredictiveTarget
-pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::test: antecedent::analysis::conformal_interval::CaseLaws
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::test: alloc::vec::Vec<antecedent_stats::result_law::declared::DeclaredLaw>
 pub field antecedent::analysis::conformal_interval::IntervalAnnotations::assessment: core::option::Option<antecedent::analysis::conformal_interval::AssessmentOffer<'a>>
 pub field antecedent::analysis::conformal_interval::IntervalAnnotations::coverage_record: core::option::Option<&'a antecedent_contract::joint_law_rule::composed_interval::CoverageRecord>
 pub field antecedent::analysis::cross_world_execution::WholePathInspection::identity: alloc::string::String
@@ -24134,6 +24130,8 @@ pub fn <antecedent::analysis::PreparedProviderComposition>::fn closed_form(&self
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn conditional_in(&self, variable: &str, operation: antecedent::analysis::ProviderLawOperation, parents: &[(&str, f64)], arguments: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn counterfactual_in(&self, factual: &[(&str, f64)], interventions: &[(&str, f64)], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, f64)>, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn identity_hex(&self) -> &str
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn interval_in(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::FirstOrderInterval, antecedent::MechanismCompositionRefusal>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn interval_with_simulation_error_in(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent::analysis::FirstOrderInterval, antecedent::analysis::mechanism_composition::ProviderIntervalSimulation), antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn interventional_mean_in(&self, outcome: &str, interventions: &[(&str, f64)], n_rows: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ProviderMonteCarloMean, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn into_closed_form_composition(&self) -> core::result::Result<antecedent::PreparedMechanismComposition, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn plan_identity_hex(&self) -> alloc::string::String
@@ -24607,23 +24605,16 @@ pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn selected_action(&self) -> &str
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn to_bytes_in(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn to_bytes_with_limits(&self, limits: antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
-pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn declaration(&self) -> &antecedent_stats::result_law::declaration::LawDeclaration
-pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn from_composed<L: antecedent::analysis::conformal_interval::ComposedLaw>(cases: &[L]) -> core::result::Result<Self, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
-pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn from_predictor(predictor: &antecedent_validate::predictive_assessment::law::PredictorLaws) -> core::result::Result<Self, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
-pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn identity(&self) -> &antecedent_core::identity::SemanticDigest
-pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn is_empty(&self) -> bool
-pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn laws(&self) -> &[antecedent_stats::result_law::ResultLaw]
-pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn len(&self) -> usize
-pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn new(declaration: antecedent_stats::result_law::declaration::LawDeclaration, laws: alloc::vec::Vec<antecedent_stats::result_law::ResultLaw>) -> core::result::Result<Self, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
 pub fn <antecedent::analysis::conformal_interval::ConformalIntervalReport>::fn assumption(&self) -> alloc::string::String
 pub fn <antecedent::analysis::conformal_interval::ConformalIntervalReport>::fn intervals(&self) -> &[antecedent_validate::conformal_interval::IntervalBounds]
-pub fn <antecedent::analysis::conformal_interval::DeclaredLaw>::fn new(law: antecedent_stats::result_law::ResultLaw, declaration: antecedent_stats::result_law::declaration::LawDeclaration) -> Self
 pub fn <antecedent::analysis::conformal_interval::IntervalStanding>::const fn label(&self) -> &'static str
 pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn calibrate(spec: &antecedent::analysis::conformal_interval::ConformalIntervalSpec, annotations: &antecedent::analysis::conformal_interval::IntervalAnnotations<'_>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
 pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn export(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
 pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn identity(&self) -> &str
+pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn record(&self) -> &antecedent_io::conformal_interval_artifact::ConformalIntervalRecord
 pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn report(&self) -> &antecedent::analysis::conformal_interval::ConformalIntervalReport
+pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn unit(&self) -> &'static str
 pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::const fn source(&self) -> &antecedent_io::measured_inference::count_fitted_interval::CountFittedIntervalArtifactWire
 pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::fn from_source(wire: antecedent_io::measured_inference::count_fitted_interval::CountFittedIntervalArtifactWire) -> core::result::Result<Self, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::fn new(nodes: alloc::vec::Vec<antecedent_io::measured_inference::count_fitted_interval::CountFittedNodeWire>, rows: u64, target: &str, target_level: &str, evidence: &[(alloc::string::String, alloc::string::String)], seed: core::option::Option<u64>) -> core::result::Result<Self, antecedent::analysis::observation_query::ObservationQueryRefusal>
@@ -25661,6 +25652,12 @@ pub fn <antecedent::analysis::measured_exposure::PreparedMeasuredExposure>::fn e
 pub fn <antecedent::analysis::measured_exposure::PreparedMeasuredExposure>::fn estimate_over_structures(&self, spec: &antecedent::DiscoverySpec, variables: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext, analyse: impl core::ops::function::FnMut(&antecedent_data::dataset::TabularData, &antecedent::AcceptedPosterior) -> core::result::Result<antecedent::StudyResult, antecedent::CausalError>) -> core::result::Result<antecedent::analysis::measured_exposure::MeasuredExposureEstimate, antecedent::analysis::measured_exposure::MeasuredExposureError>
 pub fn <antecedent::analysis::measured_exposure::PreparedMeasuredExposure>::fn export_draws(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::measured_exposure::MeasuredExposureError>
 pub fn <antecedent::analysis::measured_exposure::PreparedMeasuredExposure>::fn structure_posterior(&self, spec: &antecedent::DiscoverySpec, variables: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::AcceptedPosterior, antecedent::analysis::measured_exposure::MeasuredExposureError>
+pub fn <antecedent::analysis::mechanism_composition::ProviderIntervalSimulation>::const fn confidence(&self) -> f64
+pub fn <antecedent::analysis::mechanism_composition::ProviderIntervalSimulation>::const fn draws(&self) -> usize
+pub fn <antecedent::analysis::mechanism_composition::ProviderIntervalSimulation>::const fn is_exact(&self) -> bool
+pub fn <antecedent::analysis::mechanism_composition::ProviderIntervalSimulation>::const fn lower_bracket(&self) -> core::option::Option<(f64, f64)>
+pub fn <antecedent::analysis::mechanism_composition::ProviderIntervalSimulation>::const fn point_bracket(&self) -> core::option::Option<(f64, f64)>
+pub fn <antecedent::analysis::mechanism_composition::ProviderIntervalSimulation>::const fn upper_bracket(&self) -> core::option::Option<(f64, f64)>
 pub fn <antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal>::fn from_artifact_error(error: &antecedent_io::mechanism_discrepancy_artifact::MechanismDiscrepancyArtifactError) -> Self
 pub fn <antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal>::fn from_estimation(error: &antecedent_estimate::error::EstimationError) -> Self
 pub fn <antecedent::analysis::mechanism_reuse::RetainedFittedMechanism>::const fn data_snapshot(&self) -> antecedent_core::identity::SemanticDigest
@@ -25738,6 +25735,7 @@ pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn distribut
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn evidence_probability(&self) -> core::option::Option<f64>
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn from_artifact(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::observation_query::ObservationQueryRefusal>
+pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn from_artifact_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn gaussian_conditional(&self) -> core::option::Option<(f64, f64, core::option::Option<f64>)>
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn identity(&self) -> &str
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn inference_basis(&self) -> &str
@@ -27205,8 +27203,12 @@ pub fn antecedent::analysis::composition_verification::stage_node_with_standing(
 pub fn antecedent::analysis::composition_verification::support_label_premise(support_label: &str) -> core::option::Option<alloc::string::String>
 pub fn antecedent::analysis::composition_verification::unresolved_registry_calibrations(graph: &antecedent_contract::composition_verification::graph::CompositionGraph) -> alloc::vec::Vec<alloc::string::String>
 pub fn antecedent::analysis::conformal_interval::consume_conformal_interval_artifact(bytes: &[u8], expected: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::conformal_interval::PreparedConformalInterval, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
+pub fn antecedent::analysis::conformal_interval::consume_conformal_interval_artifact_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::conformal_interval::PreparedConformalInterval, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
+pub fn antecedent::analysis::conformal_interval::consume_conformal_interval_artifact_with_identity_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::conformal_interval::PreparedConformalInterval, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
 pub fn antecedent::analysis::conformal_interval::coverage_construction(variant: antecedent_validate::conformal_interval::ConformalVariant) -> alloc::string::String
 pub fn antecedent::analysis::conformal_interval::coverage_coordinate(variant: antecedent_validate::conformal_interval::ConformalVariant, premise: antecedent_stats::conformal::ConformalPremise) -> alloc::string::String
+pub fn antecedent::analysis::conformal_interval::declare_conformal_assumption(assumption: antecedent_validate::conformal_admission::ConformalAssumption, calibration: &[antecedent_stats::result_law::declared::DeclaredLaw], test: &[antecedent_stats::result_law::declared::DeclaredLaw]) -> core::result::Result<alloc::vec::Vec<antecedent_stats::result_law::declared::DeclaredLaw>, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
+pub fn antecedent::analysis::conformal_interval::declared_laws_of_predictor(predictor: &antecedent_validate::predictive_assessment::law::PredictorLaws) -> core::result::Result<alloc::vec::Vec<antecedent_stats::result_law::declared::DeclaredLaw>, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
 pub fn antecedent::analysis::conformal_interval::provider_digest_from_contract(identity: &antecedent_contract::external::ProviderObjectIdentity) -> antecedent_core::identity::SemanticDigest
 pub fn antecedent::analysis::conformal_interval::provider_identity_from_contract(identity: &antecedent_contract::external::ProviderObjectIdentity) -> antecedent_validate::predictive_assessment::law::ProviderIdentity
 pub fn antecedent::analysis::consume_callback_result(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<antecedent_io_core::callback_result_artifact::CallbackResultArtifact, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
@@ -27463,6 +27465,7 @@ pub fn antecedent::analysis::observation_evidence::required_observations_conjuga
 pub fn antecedent::analysis::observation_posterior::conjugate_posterior(alpha: f64, beta: f64, successes: u64, failures: u64, basis: antecedent_contract::observation_query::InferenceBasis, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn antecedent::analysis::observation_posterior::finite_posterior(model: &antecedent::analysis::observation_posterior::FiniteBayesInput, observations: &[alloc::string::String], basis: antecedent_contract::observation_query::InferenceBasis, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn antecedent::analysis::observation_query::consume_observation_query_artifact(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ConsumedObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
+pub fn antecedent::analysis::observation_query::consume_observation_query_artifact_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ConsumedObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn antecedent::analysis::observation_query::retain_counts(variable: &str, rows: alloc::vec::Vec<(alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, alloc::vec::Vec<(alloc::string::String, u64)>)>) -> antecedent_io_core::observation_query_artifact::wire::RetainedMechanismWire
 pub fn antecedent::analysis::observation_query::retain_regression(variable: &str, parents: &[(&str, &[f64])], y: &[f64]) -> core::result::Result<antecedent_io_core::observation_query_artifact::wire::RetainedMechanismWire, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn antecedent::analysis::observational_policy::compile_observational_policy(request: antecedent::analysis::observational_policy::ObservationalPolicyRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_policy::CompiledObservationalPolicy, antecedent::CausalError>
@@ -29030,13 +29033,9 @@ pub struct antecedent::analysis::conditional_study_ranking::ConditionalStudyRank
 pub struct antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking has private fields
 pub struct antecedent::analysis::conformal_interval::AssessmentAttestation
 pub struct antecedent::analysis::conformal_interval::AssessmentOffer<'a>
-pub struct antecedent::analysis::conformal_interval::CaseLaws
-pub struct antecedent::analysis::conformal_interval::CaseLaws has private fields
 pub struct antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 pub struct antecedent::analysis::conformal_interval::ConformalIntervalReport
 pub struct antecedent::analysis::conformal_interval::ConformalIntervalSpec
-pub struct antecedent::analysis::conformal_interval::DeclaredLaw
-pub struct antecedent::analysis::conformal_interval::DeclaredLaw has private fields
 pub struct antecedent::analysis::conformal_interval::IntervalAnnotations<'a>
 pub struct antecedent::analysis::conformal_interval::PreparedConformalInterval
 pub struct antecedent::analysis::conformal_interval::PreparedConformalInterval has private fields
@@ -29664,6 +29663,8 @@ pub struct antecedent::analysis::measured_exposure::MeasuredExposureEstimate
 pub struct antecedent::analysis::measured_exposure::MeasuredExposureRequest
 pub struct antecedent::analysis::measured_exposure::PreparedMeasuredExposure
 pub struct antecedent::analysis::measured_exposure::PreparedMeasuredExposure has private fields
+pub struct antecedent::analysis::mechanism_composition::ProviderIntervalSimulation
+pub struct antecedent::analysis::mechanism_composition::ProviderIntervalSimulation has private fields
 pub struct antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal
 pub struct antecedent::analysis::mechanism_reuse::RetainedFittedMechanism
 pub struct antecedent::analysis::mechanism_reuse::RetainedFittedMechanism has private fields
@@ -30248,7 +30249,6 @@ pub trait antecedent::IntoAccepted: antecedent::accepted::sealed::Sealed
 pub trait antecedent::IntoGraphInput
 pub trait antecedent::StageResultSink: core::marker::Send + core::marker::Sync
 pub trait antecedent::analysis::ProviderCallback
-pub trait antecedent::analysis::conformal_interval::ComposedLaw
 pub trait antecedent::analysis::recalc_external::ExternalMeanProvider
 pub trait fn fn antecedent::IntoAccepted::into_accepted(self) -> core::result::Result<antecedent::AcceptedGraph, antecedent::CausalError>
 pub trait fn fn antecedent::IntoGraphInput::into_graph_input(self) -> (antecedent::AcceptedGraph, antecedent::StructureSource)
@@ -30256,8 +30256,6 @@ pub trait fn fn antecedent::StageResultSink::on_stage(&self, event: &antecedent:
 pub trait fn fn antecedent::analysis::ProviderCallback::identity(&self) -> &antecedent_contract::external::ProviderObjectIdentity
 pub trait fn fn antecedent::analysis::ProviderCallback::invoke(&mut self, query: &antecedent_contract::callback_protocol::query::CallbackQuery, ctx: &mut antecedent::analysis::provider_callbacks::CallbackContext<'_>) -> core::result::Result<antecedent_contract::callback_protocol::query::CallbackOutput, antecedent::analysis::provider_callbacks::CallbackFailure>
 pub trait fn fn antecedent::analysis::ProviderCallback::state_identity(&self) -> core::option::Option<alloc::string::String> {default}
-pub trait fn fn antecedent::analysis::conformal_interval::ComposedLaw::declaration(&self) -> &antecedent_stats::result_law::declaration::LawDeclaration
-pub trait fn fn antecedent::analysis::conformal_interval::ComposedLaw::law(&self) -> &antecedent_stats::result_law::ResultLaw
 pub trait fn fn antecedent::analysis::recalc_external::ExternalMeanProvider::descriptor(&self) -> &antecedent::analysis::recalc_external::ProviderDescriptor
 pub trait fn fn antecedent::analysis::recalc_external::ExternalMeanProvider::invoke(&mut self, request: &antecedent::analysis::recalc_external::ExternalCallbackRequest, ctx: &antecedent::analysis::recalc_external::CallbackContext) -> core::result::Result<antecedent_contract::external_binding::ExternalResponse, antecedent::analysis::recalc_external::CallbackFailure>
 pub type antecedent::DecisionFacadeRefusal = antecedent_contract::external_refusal::ExternalRefusal
@@ -31438,11 +31436,14 @@ pub use antecedent::analysis::composition_verification::Withdrawal = antecedent_
 pub use antecedent::analysis::composition_verification::WithdrawalKind = antecedent_contract::composition_verification::WithdrawalKind
 pub use antecedent::analysis::composition_verification::shared_data_relations = antecedent_contract::composition_verification::shared_data_relations
 pub use antecedent::analysis::conformal_interval::AdaptiveSummary = antecedent_validate::conformal_interval::AdaptiveSummary
+pub use antecedent::analysis::conformal_interval::ConformalIntervalAssumption = antecedent_validate::conformal_admission::ConformalAssumption
 pub use antecedent::analysis::conformal_interval::ConformalMethod = antecedent_validate::conformal_interval::ConformalMethod
 pub use antecedent::analysis::conformal_interval::ConformalOutcome = antecedent_validate::conformal_interval::ConformalOutcome
+pub use antecedent::analysis::conformal_interval::ConformalPredictor = antecedent_validate::conformal_admission::PredictorSource
 pub use antecedent::analysis::conformal_interval::ConformalPremise = antecedent_stats::conformal::ConformalPremise
 pub use antecedent::analysis::conformal_interval::ConformalVariant = antecedent_validate::conformal_interval::ConformalVariant
 pub use antecedent::analysis::conformal_interval::CoverageBound = antecedent_stats::conformal::CoverageBound
+pub use antecedent::analysis::conformal_interval::DeclaredLaw = antecedent_stats::result_law::DeclaredLaw
 pub use antecedent::analysis::conformal_interval::FitDeclaration = antecedent_validate::predictive_assessment::FitDeclaration
 pub use antecedent::analysis::conformal_interval::IntervalBounds = antecedent_validate::conformal_interval::IntervalBounds
 pub use antecedent::analysis::conformal_interval::IntervalShape = antecedent_validate::conformal_interval::IntervalShape
@@ -34715,6 +34716,7 @@ pub use antecedent::io::admg_with_names_from_networkx_node_link = antecedent_io:
 pub use antecedent::io::admitted_json::AdmittedJson = antecedent_io_core::admitted_json::AdmittedJson
 pub use antecedent::io::array_fit_artifact::inspect_array_fit_header = antecedent_io::array_fit_artifact::inspect_array_fit_header
 pub use antecedent::io::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES = antecedent_io_core::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES
+pub use antecedent::io::artifact_admission::admit_artifact = antecedent_io_core::artifact_admission::admit_artifact
 pub use antecedent::io::artifact_admission::artifact_byte_ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling
 pub use antecedent::io::artifact_admission::artifact_byte_ceiling_ambient = antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient
 pub use antecedent::io::artifact_identity = antecedent_io::artifact_identity
@@ -37182,6 +37184,11 @@ pub variant antecedent::planner::PlanRoute::ConditionalDag
 pub variant antecedent::planner::PlanRoute::ConditionalMixed
 pub variant antecedent::planner::PlanRoute::ConditionalPag
 pub variant antecedent::planner::PlanRoute::ConditionalStudyRanking
+pub variant antecedent::planner::PlanRoute::ConformalAdaptiveInterval
+pub variant antecedent::planner::PlanRoute::ConformalRollingInterval
+pub variant antecedent::planner::PlanRoute::ConformalSplitInterval
+pub variant antecedent::planner::PlanRoute::ConformalWeightedInterval
+pub variant antecedent::planner::PlanRoute::ConformalizedQuantileInterval
 pub variant antecedent::planner::PlanRoute::ContinuousChainTransport
 pub variant antecedent::planner::PlanRoute::ContinuousDoseResponse
 pub variant antecedent::planner::PlanRoute::ContinuousOutcomeError
@@ -37505,6 +37512,8 @@ pub variant antecedent::planner::PlanRoute::ProviderCallbackLawPosteriorProtocol
 pub variant antecedent::planner::PlanRoute::ProviderCallbackPortableResult
 pub variant antecedent::planner::PlanRoute::ProviderCallbackReplayPolicy
 pub variant antecedent::planner::PlanRoute::ProviderComposition
+pub variant antecedent::planner::PlanRoute::ProviderCompositionInterval
+pub variant antecedent::planner::PlanRoute::ProviderLawVerification
 pub variant antecedent::planner::PlanRoute::QuadraticDoseBayesian
 pub variant antecedent::planner::PlanRoute::QuadraticDoseEstimate
 pub variant antecedent::planner::PlanRoute::RandomizedEffect
