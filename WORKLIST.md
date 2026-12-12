@@ -43,14 +43,17 @@ evidence carry happens then.
 
 ## 1. State of the branch
 
-- The workspace type-checks (`cargo check --workspace --exclude antecedent-py --all-targets`).
-  The Rust engineering lane (`scripts/test.sh rust`, whole workspace) ran 18,580 tests: 15 failed
-  at first run; 14 are fixed (code or test, below) and the report golden test still fails (section 7).
-  The workspace doctests pass. The script tests and the Python tests of the engineering lane have
-  not run on this branch. Registered verification and measurement tests are not part of the lane.
-- **Build hold.** No heavy builds (cargo, nextest, maturin, Lean, Kani, Aeneas) until the release
-  branch's session or the owner releases the machine. When released: dedicated target
-  directory, one job at a time, `-j 6`, target directories deleted afterwards.
+- The workspace type-checks (`cargo check --workspace --exclude antecedent-py --all-targets`),
+  and `cargo check -p antecedent-py --tests` passes with the shared-libpython interpreter of
+  `python/.venv` as `PYO3_PYTHON`.
+- The Rust engineering lane (`scripts/test.sh rust`, whole workspace) ran 18,580 tests; all
+  failures from its first run are fixed, the report goldens included (section 7).
+- The Python lane (`scripts/test.sh python`) ran 10,637 tests: 10,482 passed, 154 skipped. Its
+  one stub-signature failure was fixed after that run and is not re-run.
+- The script tests (`scripts/test.sh scripts`) have failures left, listed in section 7.
+- Registered verification and measurement tests are not part of the lane.
+- **Builds.** Dedicated target directory `../antecedent-3.2.0-target`, one heavy job at a time,
+  `-j 4`; the directory is kept until the last build step (section 8).
 - **Evidence.** The version change owes every verification record. Records stay owed until the
   prior release is fully earned and locked; then the release branch is merged in and one carry
   is made from its final earn commits. Owed records are not a blocker before then.
@@ -290,12 +293,17 @@ Status is against the composition rule, not against the standalone kernel.
 ## 6. Python surface
 
 - [w] Aggregate observation, assessment scope, obligation coordinates, provider composition.
-- [!] Nowcast and conformal modules written against routes that will change.
+- [b] Nowcast, conformal, provider composition and provider law agree with the compiler as it
+      is; the aggregate observation query, assessment scope and obligation coordinates pass
+      their tests. The Python tests, stubs and the facade surface check agree.
+- [!] Nowcast and conformal are written against routes that will change; they are right for the
+      Rust as it stands.
 - [!] Assessment-scope tests live in the conformal test file.
-- [!] Predictive-assessment test accepts two exception classes.
 - [!] Guessed module path in `python/src/nested_fisher_api.rs`.
 - [ ] `CoverageRecord` not re-exported, so Python cannot supply one.
 - [ ] Provider-law page says Python has no composition route; now false.
+- [ ] The obligation scope text writes `horizon:N` where the prior release wrote `horizon`; no
+      producer builds a horizon-scoped obligation, so no identity moves today.
 
 ## 7. Assurance wiring
 
@@ -307,19 +315,29 @@ Status is against the composition rule, not against the standalone kernel.
       `result_law.part`, `compose.linear_functionals`, `compose.gaussian_linear_conditioned`,
       `reconcile.structure`, `reconcile.reconciled`); tags for the assessment scope, conformal
       and nowcast identities.
-- [ ] 33 facade signatures unclassified for the compiled-path check; new signatures not yet in
-      the public-API snapshots.
+- [ ] Facade signatures unclassified for the compiled-path check (see above). The public-API
+      snapshots, source index, surface tables and Python facade rows are regenerated.
 - [ ] Five provenance records re-pointed and owed a rebind at the carry.
 - [ ] Nowcast refusals use 16 string literals instead of generated constants.
 - [ ] Campaign cases `compose_discharges_without_evidence` and
       `compose_conflict_treated_as_append` detect nothing until the extraction is regenerated.
 - [ ] Capability records and provenance for the two new units carry no method review.
-- [!] `report::every_scenario_matches_its_golden_markdown_and_html` fails: the claim id and the
-      execution identity in the three golden reports (`crates/antecedent/tests/golden/report/`)
-      differ from the stored ones. The execution identity carries the library version, which is
-      3.2.0 on this branch; the claim id changed with it. Decision needed: regenerate the goldens
-      (`ANTECEDENT_REGENERATE_REPORTS=1`) as a version-bound re-pin, or confirm the claim id does
-      not depend on the version and find what else moved.
+- [b] `report::every_scenario_matches_its_golden_markdown_and_html` passes. The execution
+      identity carries the library version, and the claim id binds the execution digest, so both
+      move with the version and with nothing else: the 3.2.0 code with the version set to 3.1.0
+      reproduces the claim id of a build of the prior release. The Rust and Python goldens
+      carry the new Claim id and Execution lines only.
+- [!] Script tests still failing, each a decision:
+      - `test_gate_compiled_path` and the `test_rust_execution_*` suites (bridge children,
+        diagnostic families, recalc exact, recalculation, shared readers) and
+        `test_surfaces::test_every_audited_entry_point_reaches_a_unit` (entry
+        `antecedent::analysis::recalc_receipt::execute_with_receipt` reaches no unit): the
+        facade signatures added or changed on this branch are not classified in
+        `assurance/support/compiled_path.toml`, and the audit digests behind them are re-accepted
+        only for the routes the gate reaches. Decision: which owner or forwarder each unclassified
+        route takes, then `rust_execution_digests.py --write`.
+      - `test_docs_publication` (three tests): `docs/reference/release-claims-v3.2.0.md` and the
+        rendered notebook record do not exist; written when the release is cut.
 - [!] `two_external_composite_identities_are_unchanged_by_the_any_number_change`
       (`crates/antecedent/tests/recalc_composite.rs`) is ignored with an empty `EXPECTED`; the
       listing must be printed at `b39a0e21b0` and pinned.
@@ -333,8 +351,8 @@ Status is against the composition rule, not against the standalone kernel.
 5. [x] Regenerate with the Python generators: compiled units, unit identity, method provenance,
    unit index, support matrix and admission data, claim inventory, supported bounds,
    verification test table, Python API pages. The other generated-file checks pass unchanged.
-6. [b] Rust engineering tests and doctests; the script tests and the Python build and tests of
-   the engineering lane are not run (section 1).
+6. [b] Rust engineering tests and doctests; the Python build and tests of the engineering lane;
+   the script tests run with the failures in section 7.
 7. [ ] Lean build, trace regeneration, Aeneas extraction; then Kani.
 8. [ ] Delete target directories.
 
