@@ -189,7 +189,9 @@ impl ExternalCallbackError {
                 antecedent_core::reason_details::recalc::CANCELLED => {
                     antecedent_core::reason_code!("cancelled_no_claim")
                 }
-                antecedent_core::reason_details::recalc::MEMORY_BUDGET_EXCEEDED => {
+                antecedent_core::reason_details::recalc::MEMORY_BUDGET_EXCEEDED
+                | antecedent_core::reason_details::recalc::BRANCH_RESOURCE_LIMIT
+                | METADATA_RESOURCE_DETAIL => {
                     antecedent_core::reason_code!("execution_resource_limit")
                 }
                 antecedent_core::reason_details::recalc::UNAVAILABLE_PROVIDER => {
@@ -246,12 +248,20 @@ pub struct ExternalCallbackSession {
     attempt_limit: usize,
     metadata_limits: ExternalMetadataLimits,
 }
-/// Distinct side-effecting attempts a session admits unless its owner declares another limit.
+/// Distinct side-effecting attempts a session admits unless its owner declares another limit
+/// with [`ExternalCallbackSession::with_attempt_limit`]. It is a retry policy on how many
+/// external effects one session may cause, not a bound on the size of a problem.
 pub const DEFAULT_ATTEMPT_LIMIT: usize = 256;
 
-/// Bounds on the identifier and metadata text an attested program, contract and provider response
-/// carry. They exist because an untrusted provider supplies that text; table sizes, doses and
-/// quantities are not limited here (the dose grid fixes the response shape).
+/// Detail of an external recalculation whose request or response metadata text exceeds the
+/// artifact byte ceiling of the execution context.
+const METADATA_RESOURCE_DETAIL: &str = "external_recalc.metadata_resource_limit";
+
+/// Declared tightenings of the identifier and metadata text an attested program, contract and
+/// provider response carry. The default declares none: the total text of a request or of a
+/// provider response is bounded by the artifact byte ceiling of the execution context, and a
+/// session owner that distrusts a provider may declare smaller counts and lengths. Table sizes,
+/// doses and quantities are not limited here (the dose grid fixes the response shape).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ExternalMetadataLimits {
     /// Longest identifier, name or conditioning text, in bytes.
@@ -268,11 +278,11 @@ pub struct ExternalMetadataLimits {
 impl Default for ExternalMetadataLimits {
     fn default() -> Self {
         Self {
-            max_text_bytes: 256,
-            max_ids: 128,
-            max_meanings: 32,
-            max_capabilities: 32,
-            max_conditioning: 64,
+            max_text_bytes: usize::MAX,
+            max_ids: usize::MAX,
+            max_meanings: usize::MAX,
+            max_capabilities: usize::MAX,
+            max_conditioning: usize::MAX,
         }
     }
 }
@@ -307,6 +317,50 @@ pub(crate) fn quantity_bounded(
                 && condition.value_id.len() <= limits.max_text_bytes
         })
 }
+/// Bytes of identifier and conditioning text one quantity carries.
+pub(crate) fn quantity_text_bytes(quantity: &ScientificQuantity) -> usize {
+    [
+        &quantity.variable_id,
+        &quantity.variable_name,
+        &quantity.units,
+        &quantity.population_id,
+        &quantity.regime_id,
+        &quantity.functional_id,
+        &quantity.transform_id,
+    ]
+    .into_iter()
+    .map(String::len)
+    .chain(
+        quantity
+            .conditioning
+            .iter()
+            .map(|condition| condition.variable_id.len() + condition.value_id.len()),
+    )
+    .fold(0_usize, usize::saturating_add)
+}
+
+/// Bytes of identifier and metadata text a provider response carries.
+fn response_metadata_bytes(response: &ExternalResponse) -> usize {
+    let law_quantities = match &response.header.object {
+        antecedent_contract::ExternalScientificObject::Law(law) => law.quantities.as_slice(),
+        _ => &[],
+    };
+    response
+        .header
+        .evidence_ids
+        .iter()
+        .chain(&response.header.assumption_ids)
+        .map(String::len)
+        .chain(response.header.quantities.iter().chain(law_quantities).map(quantity_text_bytes))
+        .fold(response.header.graph_id.len(), usize::saturating_add)
+}
+
+/// The refusal of metadata text above the artifact byte ceiling of `ctx`, or `None`.
+fn metadata_ceiling_refusal(bytes: usize, ctx: &ExecutionContext) -> Option<&'static str> {
+    (bytes > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx))
+        .then_some(METADATA_RESOURCE_DETAIL)
+}
+
 /// Invokes the provider once under the request seed and validates the response shape, identity and uncertainty.
 fn invoke_attested_provider(
     request: &ExternalCallbackRequest,
@@ -334,6 +388,15 @@ fn invoke_attested_provider(
             detail: antecedent_core::reason_details::recalc::CANCELLED,
             report,
             message: "cooperative cancellation after callback".into(),
+        });
+    }
+    if let Some(detail) = metadata_ceiling_refusal(response_metadata_bytes(&response), ctx) {
+        return Err(ExternalCallbackError::Attempt {
+            detail,
+            report,
+            message: "the response metadata exceeds the artifact byte ceiling of the execution \
+                      context"
+                .into(),
         });
     }
     if !response_bounded(&response, request.program.dose_grid.len(), limits)
@@ -536,6 +599,53 @@ impl ExternalCallbackRequest {
             ));
         }
         Ok(())
+    }
+    /// Bytes of identifier, name and conditioning text the request carries; the data columns
+    /// are admitted separately against the memory limit.
+    fn metadata_bytes(&self) -> usize {
+        let p = &self.program;
+        let c = &self.claim;
+        let d = &self.descriptor;
+        [
+            &p.graph_id,
+            &p.contract_id,
+            &p.treatment_id,
+            &p.outcome_id,
+            &p.population_id,
+            &p.intervention_kind,
+            &p.dose_units,
+            &p.outcome_units,
+            &p.functional_id,
+            &p.transform_id,
+            &c.contract_id,
+            &c.graph_id,
+            &c.declared_identity,
+            &c.treatment_id,
+            &c.outcome_id,
+            &c.population_id,
+            &c.dose_units,
+            &d.identity.provider_id,
+            &d.identity.object_id,
+            &d.identity.version_id,
+            &d.identity.snapshot_id,
+            &d.identity.request_id,
+            &d.environment_id,
+            &self.contract.graph_id,
+        ]
+        .into_iter()
+        .map(String::len)
+        .chain(
+            self.contract
+                .required_evidence_ids
+                .iter()
+                .chain(&self.contract.required_assumption_ids)
+                .map(String::len),
+        )
+        .chain(self.claim.quantities.iter().chain(&self.contract.estimand).map(quantity_text_bytes))
+        .chain(self.columns.iter().map(|(name, _)| name.len()))
+        .chain(self.model_parameters.iter().map(|(name, _)| name.len()))
+        .chain(self.idempotency_key.iter().map(String::len))
+        .fold(0_usize, usize::saturating_add)
     }
     fn metadata_guard(&self, limits: &ExternalMetadataLimits) -> Result<(), ExternalCallbackError> {
         let bounded = |text: &String| !text.is_empty() && text.len() <= limits.max_text_bytes;
@@ -806,6 +916,9 @@ impl ExternalCallbackSession {
         ctx: &ExecutionContext,
     ) -> Result<ExternalCallbackOutcome, ExternalCallbackError> {
         request.validate(&self.metadata_limits)?;
+        if let Some(detail) = metadata_ceiling_refusal(request.metadata_bytes(), ctx) {
+            return Err(ExternalCallbackError::Request(detail));
+        }
         if ctx.cancellation.is_cancelled() {
             return Err(ExternalCallbackError::Request(
                 antecedent_core::reason_details::recalc::CANCELLED,

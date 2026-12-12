@@ -223,9 +223,6 @@ impl CyclicEvidence {
         others: &[&Self],
         dependence: Option<&str>,
     ) -> Result<DistributionArtifact, CyclicArtifactError> {
-        if others.len() > 256 {
-            return Err(invalid("at most 256 additional evidence products"));
-        }
         if others.is_empty() && dependence.is_none() {
             return self.joint_law();
         }

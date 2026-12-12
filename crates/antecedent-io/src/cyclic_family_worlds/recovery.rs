@@ -7,13 +7,12 @@ use super::{
     CyclicVariables, CyclicWorldRequest, CyclicWorldWire, DEFAULT_FIT_BYTES, DependencePremise,
     Deserialize, DirectCoefficient, DisturbanceDivisor, DisturbancePrior, DrawStatus,
     ExecutionContext, ExperimentRegime, ExperimentRows, ExperimentalFitError,
-    ExperimentalFitOptions, JointRecoveryDraw, MAX_DRAWS, MAX_EXPERIMENT_VALUES,
-    MAX_RECOVERED_NODES, PopulationId, PosteriorSpec, RecoveredCoefficientUncertainty,
-    RecoveredDirectionWire, RecoveredDrawOrigin, RecoveredEstimate, RecoveredSupportWire,
-    RecoveredUnresolvedWire, RecoveredWorldAnswer, RecoveryDrawInput, RecoveryPlanParts,
-    RecoveryPrior, RegimeContract, RegimeIntervention, RegimeSample, RetainedRecoveryPlan,
-    Serialize, SourceIdentity, SystemStability, UnitColumn, UnitMask, UnresolvedDirection,
-    UnresolvedReason, Value, VariableId, asymptotic_normal_recovery,
+    ExperimentalFitOptions, JointRecoveryDraw, PopulationId, PosteriorSpec,
+    RecoveredCoefficientUncertainty, RecoveredDirectionWire, RecoveredDrawOrigin,
+    RecoveredEstimate, RecoveredSupportWire, RecoveredUnresolvedWire, RecoveredWorldAnswer,
+    RecoveryDrawInput, RecoveryPlanParts, RecoveryPrior, RegimeContract, RegimeIntervention,
+    RegimeSample, RetainedRecoveryPlan, Serialize, SourceIdentity, SystemStability, UnitColumn,
+    UnitMask, UnresolvedDirection, UnresolvedReason, Value, VariableId, asymptotic_normal_recovery,
     bootstrap_experimental_recovery, consume_retained_recovery_plan, fit_experimental_recovery,
     invalid, posterior_recovery, refused, resolve_cyclic_world, variables_of, world_requests,
 };
@@ -481,8 +480,8 @@ impl RecoveredLawProduct {
     }
 
     fn law(&self) -> Result<RecoveredCoefficientUncertainty, CyclicArtifactError> {
-        if self.draws.is_empty() || self.nodes.len() > MAX_RECOVERED_NODES {
-            return Err(invalid("a recovered law needs a draw and at most 64 nodes"));
+        if self.draws.is_empty() {
+            return Err(invalid("a recovered law needs a draw"));
         }
         let ids: Vec<VariableId> = self.nodes.iter().copied().map(VariableId::from_raw).collect();
         RecoveredCoefficientUncertainty::retain(&ids, self.draws.iter().map(draw_input).collect())
@@ -769,14 +768,13 @@ fn check_experiment(
     if regimes.is_empty() || samples.len() != regimes.len() {
         return Err(invalid("experimental recovery needs one sample per declared regime"));
     }
-    let values = samples
+    // The observed values are already held by the request, whose size the byte ceiling of the
+    // reading context bounds; no count of them has a ceiling of its own.
+    samples
         .iter()
         .flat_map(|sample| sample.columns.iter())
         .try_fold(0usize, |sum, column| sum.checked_add(column.values.len()))
         .ok_or_else(|| invalid("experiment value count overflow"))?;
-    if values > MAX_EXPERIMENT_VALUES {
-        return Err(invalid("experimental recovery value limit"));
-    }
     if source_id.is_empty()
         || certifying_evidence.is_empty()
         || certifying_evidence.iter().any(|item| item.is_empty() || item == source_id)
@@ -806,14 +804,9 @@ pub(in crate::cyclic_family_artifact) fn experimental_recovery_plans(
     // origin under the declared row design. It does not fit.
     check_experiment(regimes, samples, source_id, certifying_evidence)?;
     check_recovery_design(options, inference)?;
+    // The design's unresolved directions are quadratic in the retained units; the units are
+    // charged to the context when the law is estimated.
     let units = retained_units(regimes, dropped);
-    if units.len() > MAX_RECOVERED_NODES {
-        // The design's unresolved directions are quadratic in the retained units; the
-        // recovered law admits no more, so refuse before any pass is sized by them.
-        return Err(invalid(
-            "experimental recovery retains more units than a recovered law admits",
-        ));
-    }
     let variables = variables_of(&units)?;
     if variables.position(VariableId::from_raw(outcome)).is_none() {
         return Err(invalid(
@@ -867,6 +860,38 @@ pub(in crate::cyclic_family_artifact) fn recovery_fit_count() -> usize {
     RECOVERY_FITS.with(std::cell::Cell::get)
 }
 
+/// Detail of a recovered-law estimate refused for work or memory by the execution context.
+const RECOVERY_RESOURCE_DETAIL: &str = "cyclic_family.recovery_resource_limit";
+
+/// Admit the draws of one recovered-law estimate over `units` retained units: `steps` sampler
+/// or replicate passes, each about cubic in the units, against the fit work limit, and the
+/// `draws` retained draws against the memory limit of `ctx`. No draw, replicate or burn-in
+/// count has a ceiling of its own.
+fn admit_recovery_draws(
+    ctx: &ExecutionContext,
+    units: usize,
+    draws: usize,
+    steps: usize,
+) -> Result<antecedent_core::execution::AdmissionLease, CyclicArtifactError> {
+    let units = units as u128;
+    let width = units.saturating_mul(units);
+    let work = (steps as u128).saturating_mul(width.saturating_mul(units).max(1));
+    let limit = ctx.fit_work_limit();
+    if work > u128::from(limit) {
+        return Err(invalid(format!(
+            "{}{}: {RECOVERY_RESOURCE_DETAIL}: {steps} passes over {units} units need {work} \
+             operations, above the fit work limit {limit}. Next attempt: request fewer draws, \
+             replicates or units, or raise the fit work limit",
+            antecedent_core::reason_code::PREFIX,
+            antecedent_core::reason_code!("execution_resource_limit"),
+        )));
+    }
+    let per_draw =
+        width.saturating_mul(8).saturating_add(units.saturating_mul(16)).saturating_add(256);
+    let bytes = u64::try_from((draws as u128).saturating_mul(per_draw)).unwrap_or(u64::MAX);
+    Ok(ctx.acquire_admission(0, bytes)?)
+}
+
 fn estimate_law(
     regimes: &[ExperimentRegimeWire],
     dropped: &[u32],
@@ -878,6 +903,15 @@ fn estimate_law(
     #[cfg(test)]
     RECOVERY_FITS.with(|count| count.set(count.get() + 1));
     check_recovery_design(options, inference)?;
+    let (draws, steps) = match inference {
+        RecoveryInferenceWire::AsymptoticNormal { draws, .. } => (*draws, *draws),
+        RecoveryInferenceWire::Bootstrap { replicates, .. } => (*replicates, *replicates),
+        RecoveryInferenceWire::Posterior { draws, burn_in, .. } => {
+            (*draws, draws.saturating_add(*burn_in))
+        }
+    };
+    let _draws_lease =
+        admit_recovery_draws(ctx, retained_units(regimes, dropped).len(), draws, steps)?;
     let contract = regime_contract(regimes, dropped);
     let columns: Vec<Vec<UnitColumn<'_>>> = samples
         .iter()
@@ -904,16 +938,10 @@ fn estimate_law(
     let options = options.engine(ctx);
     let estimate = match inference {
         RecoveryInferenceWire::AsymptoticNormal { draws, seed } => {
-            if *draws > MAX_DRAWS {
-                return Err(invalid("asymptotic draw limit"));
-            }
             let fit = fit_experimental_recovery(&rows, &options).map_err(|e| fit_error(&e))?;
             asymptotic_normal_recovery(&fit, *draws, *seed)
         }
         RecoveryInferenceWire::Bootstrap { replicates, seed, design, rule, block_length } => {
-            if *replicates > MAX_DRAWS {
-                return Err(invalid("bootstrap replicate limit"));
-            }
             let labelled = samples.iter().filter(|sample| sample.sampling_units.is_some()).count();
             if labelled != 0 && labelled != samples.len() {
                 return Err(invalid(
@@ -934,9 +962,6 @@ fn estimate_law(
             bootstrap_experimental_recovery(&rows, &options, &spec, ctx)
         }
         RecoveryInferenceWire::Posterior { prior, draws, burn_in, seed } => {
-            if *draws > MAX_DRAWS || *burn_in > MAX_DRAWS {
-                return Err(invalid("posterior draw limit"));
-            }
             let fit = fit_experimental_recovery(&rows, &options).map_err(|e| fit_error(&e))?;
             posterior_recovery(
                 &fit,

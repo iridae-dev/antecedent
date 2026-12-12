@@ -199,11 +199,18 @@ pub fn fit_ode_likelihood(
         || !policy.score_tolerance.is_finite()
         || policy.score_tolerance <= 0.0
         || policy.max_iterations == 0
-        || policy.max_iterations > 100_000
     {
         return Err(invalid("ODE fit policy/data"));
     }
     let _lease = admit_parameters(ctx, parameters.len())?;
+    // One iteration integrates the states and their sensitivities along every trajectory, for
+    // the accepted point and for each backtracking trial.
+    let states = template.equations.len().max(1) as u128;
+    let observations: u128 = data.iter().map(|d| d.times.len().max(1) as u128).sum();
+    let iteration_work = observations
+        .saturating_mul(states)
+        .saturating_mul(states.saturating_add(parameters.len() as u128));
+    let mut meter = crate::cyclic_likelihood::FitMeter::new(ctx, "the ODE fit");
     // Validate coordinates before indexing into template arrays.
     let n = template.equations.len();
     for (j, &parameter) in parameters.iter().enumerate() {
@@ -253,13 +260,12 @@ pub fn fit_ode_likelihood(
     let (mut likelihood, mut score) = likelihood_score(&model, parameters, data, integration, ctx)?;
     let mut iterations = 0;
     while iterations < policy.max_iterations {
-        if ctx.cancellation.is_cancelled() {
-            return Err(EquilibriumError::Resource("cancelled".into()));
-        }
+        meter.charge(0)?;
         let norm = score.iter().map(|v| v.abs()).fold(0.0, f64::max);
         if norm <= policy.score_tolerance {
             break;
         }
+        meter.charge(iteration_work)?;
         iterations += 1;
         let mut rate = policy.learning_rate;
         let squared = score.iter().map(|v| v * v).sum::<f64>();
@@ -475,7 +481,6 @@ pub fn fit_ou_likelihood(
         || options.tolerance <= 0.0
         || options.tolerance >= options.initial_step
         || options.max_sweeps == 0
-        || options.max_sweeps > 100_000
         || options.l1_penalty != 0.0
     {
         return Err(invalid("OU fit policy/data"));
@@ -509,7 +514,9 @@ pub fn fit_ou_likelihood(
         Err(e @ EquilibriumError::Resource(_)) => Err(e),
         Err(_) => Ok(f64::NEG_INFINITY),
     };
-    let (values, _, sweeps, _, converged) = optimize_coordinates(initial, options, ctx, target)?;
+    let evaluation_work = crate::cyclic_likelihood::evaluation_work(n, rows.len());
+    let (values, _, sweeps, _, converged) =
+        optimize_coordinates(initial, options, ctx, evaluation_work, target)?;
     let model = bind(&values);
     let log_likelihood = model.stationary_log_likelihood(rows, ctx)?;
     Ok(OuFit { model, log_likelihood, sweeps, converged })

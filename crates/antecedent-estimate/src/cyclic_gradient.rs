@@ -74,7 +74,6 @@ pub fn fit_cyclic_gradient(
         || !policy.l1_penalty.is_finite()
         || policy.l1_penalty < 0.0
         || policy.max_iterations == 0
-        || policy.max_iterations > 100_000
     {
         return Err(invalid("gradient fit policy/data"));
     }
@@ -140,6 +139,16 @@ pub fn fit_cyclic_gradient(
     let mut model = template.clone();
     let (mut likelihood, mut score) = evaluate(&model)?;
     let mut value = objective(likelihood, &values);
+    // One evaluation is a likelihood and its score over every parameter: a regime-moment
+    // evaluation when the family is linear, one equilibrium solve per row otherwise.
+    let order = template.order();
+    let base_work = if linear.is_some() {
+        (order.max(1) as u128).saturating_pow(3)
+    } else {
+        crate::cyclic_likelihood::evaluation_work(order, rows.len())
+    };
+    let evaluation_cost = base_work.saturating_mul((parameters.len() as u128).saturating_add(1));
+    let mut meter = crate::cyclic_likelihood::FitMeter::new(ctx, "the gradient fit");
     let mut evaluations = 1;
     let mut iterations = 0;
     let mut exhausted = false;
@@ -190,6 +199,7 @@ pub fn fit_cyclic_gradient(
                         .filter_map(|((next, old), p)| p.then_some(next.abs() - old.abs()))
                         .sum::<f64>();
             let candidate = with_parameters(template, parameters, &proposed)?;
+            meter.charge(evaluation_cost)?;
             evaluations += 1;
             match evaluate(&candidate) {
                 Ok((next, next_score))

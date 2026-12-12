@@ -134,13 +134,19 @@ crate::sectioned_artifact_enum! {
 impl RecalcReceiptArtifactError {
     /// The registered refusal this error carries: `(code, detail, explanation)`.
     ///
-    /// Present for a changed table, counts or identity and for a fresh-process reuse claim;
+    /// Present for a changed table, counts or identity, for a fresh-process reuse claim and for
+    /// a receipt over the byte ceiling it was read or written under (`execution_resource_limit`);
     /// absent for corruption, unsupported versions, malformed declarations and encoding
     /// failures.
     #[must_use]
     pub fn refusal(&self) -> Option<(&'static str, &'static str, String)> {
         let explanation = antecedent_core::refusal::explanation_of(&self.to_string());
         match self {
+            Self::LimitsExceeded(_) => Some((
+                antecedent_core::reason_code!("execution_resource_limit"),
+                "recalc_receipt.limits_exceeded",
+                explanation,
+            )),
             Self::FreshProcessReuse { .. } => Some((
                 antecedent_core::reason_code!("score_table_unavailable"),
                 antecedent_core::reason_details::recalc_receipt::FRESH_PROCESS_REUSE,

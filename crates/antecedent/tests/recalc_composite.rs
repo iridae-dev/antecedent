@@ -184,6 +184,38 @@ fn native_two_provider_shared_receipt_and_selective_mutation() {
     assert_eq!(native_receipt, session.native().producing_receipt().unwrap().identity());
 }
 #[test]
+fn three_external_branches_run_and_reuse_under_one_shared_receipt() {
+    let (mut session, mut request, mut p1, mut p2) = fixture();
+    let mut third = request.externals[1].clone();
+    third.branch = reference::request(2, CallbackPolicy::Deterministic).branch;
+    third.descriptor.identity.provider_id = "provider-2".into();
+    let mut p3 = reference::Provider::new(&third);
+    request.externals.push(third);
+    request.input_order.push("external.2".into());
+    assert!(session.plan(&request).unwrap().is_executable());
+    let run = |session: &mut CompositeSession,
+               request: &CompositeRequest,
+               p1: &mut reference::Provider,
+               p2: &mut reference::Provider,
+               p3: &mut reference::Provider| {
+        let mut providers: BTreeMap<Branch, &mut dyn ExternalMeanProvider> = BTreeMap::new();
+        providers.insert(request.externals[0].branch, p1);
+        providers.insert(request.externals[1].branch, p2);
+        providers.insert(request.externals[2].branch, p3);
+        session.execute(request, &mut providers, &ExecutionContext::for_tests(7)).unwrap()
+    };
+    let first = run(&mut session, &request, &mut p1, &mut p2, &mut p3);
+    assert_eq!(first.receipt.totals().external_invocations, 3);
+    assert_eq!(first.receipt.totals().decisions, 1);
+    assert_eq!((p1.calls, p2.calls, p3.calls), (1, 1, 1));
+    let second = run(&mut session, &request, &mut p1, &mut p2, &mut p3);
+    assert_eq!(second.receipt.totals().total(), 0);
+    // A duplicated branch is still refused: every branch is distinct.
+    let mut duplicate = request.clone();
+    duplicate.externals[2] = duplicate.externals[1].clone();
+    assert!(session.plan(&duplicate).is_err());
+}
+#[test]
 fn callback_failure_preserves_combined_native_and_foreign_success() {
     let (mut session, mut request, mut p1, mut p2) = fixture();
     execute(&mut session, &request, &mut p1, &mut p2);

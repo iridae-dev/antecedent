@@ -181,11 +181,11 @@ impl CyclicExecutionRequest {
     fn check_limits(&self) -> Result<(), CyclicArtifactError> {
         self.model.validate()?;
         let n = self.model.order();
+        // The worlds, the draws and the fitted rows are charged to the context by the execution
+        // (`execute_bound` leases the retained outcomes, the fit leases its own state); no count
+        // of them has a ceiling of its own.
         if self.worlds.is_empty()
-            || self.worlds.len() > 256
             || self.noise.is_empty()
-            || self.noise.len() > 10_000
-            || self.worlds.len().saturating_mul(self.noise.len()).saturating_mul(n) > 100_000
             || self.initial.len() != n
             || self.initial.iter().any(|v| !v.is_finite())
             || self.noise.iter().any(|row| row.len() != n || row.iter().any(|v| !v.is_finite()))
@@ -193,9 +193,8 @@ impl CyclicExecutionRequest {
                 .factual
                 .as_ref()
                 .is_some_and(|v| v.len() != n || v.iter().any(|v| !v.is_finite()))
-            || self.fit.as_ref().is_some_and(|f| f.rows.len() > 10_000 || f.parameters.len() > 1024)
         {
-            return Err(invalid("retained request shape or size limit"));
+            return Err(invalid("retained request shape"));
         }
         Ok(())
     }

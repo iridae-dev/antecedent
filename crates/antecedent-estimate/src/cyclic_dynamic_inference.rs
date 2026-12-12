@@ -260,7 +260,8 @@ pub enum DynamicBootstrapMethod {
 pub struct DynamicBootstrapRequest {
     /// Parametric or nonparametric replicate data.
     pub method: DynamicBootstrapMethod,
-    /// Replicate count, at most 10,000.
+    /// Replicate count, at least one; the work and the memory it needs are admitted against the
+    /// execution context.
     pub replicates: usize,
     /// Declared sampling design of the units.
     pub design: DeclaredSamplingDesign,
@@ -555,9 +556,13 @@ fn admit(
     if ctx.cancellation.is_cancelled() {
         return Err(cancelled());
     }
-    let bytes = bytes
-        .and_then(|bytes| u64::try_from(bytes).ok())
-        .ok_or_else(|| invalid("allocation size overflows the address space"))?;
+    let bytes = bytes.and_then(|bytes| u64::try_from(bytes).ok()).ok_or_else(|| {
+        DynamicInferenceError::Resource(
+            "the request's allocation overflows the address space; next attempt: request \
+                 fewer replicates or units"
+                .into(),
+        )
+    })?;
     ctx.acquire_admission(0, bytes).map_err(|e| match e {
         antecedent_core::execution::AdmissionError::Cancelled => DynamicInferenceError::Cancelled,
         other => DynamicInferenceError::Resource(other.to_string()),
@@ -928,7 +933,7 @@ fn replicate<F: Family>(
 }
 
 fn validate_bootstrap_replicates(replicates: usize) -> Result<(), DynamicInferenceError> {
-    if !(1..=10_000).contains(&replicates) {
+    if replicates == 0 {
         return Err(invalid("bootstrap replicate count"));
     }
     Ok(())
@@ -989,6 +994,15 @@ fn bootstrap<F: Family>(
         })
         .and_then(|bytes| bytes.checked_add(family.units().checked_mul(16)?));
     let _lease = admit(ctx, bytes)?;
+    // Every replicate fits or simulates every unit at least once per estimated coordinate and
+    // evaluates every quantity; the replicate count has no ceiling of its own.
+    let per_replicate = (p as u128)
+        .saturating_add(q as u128)
+        .saturating_add(1)
+        .saturating_mul(family.units().max(1) as u128);
+    crate::cyclic_likelihood::FitMeter::new(ctx, "the dynamic bootstrap")
+        .charge((request.replicates as u128).saturating_mul(per_replicate))
+        .map_err(DynamicInferenceError::from)?;
     check_reported(family, ctx)?;
     let quantity_estimates = evaluate_quantities(family, family.estimate(), quantities, ctx)?;
     let strata = stratification.map(|design| family.strata(design));
@@ -1146,12 +1160,12 @@ fn posterior<F: Family>(
                 (Some(message), _) => DynamicInferenceError::Resource(message),
                 // Work or memory the execution context does not fund leads its text with the
                 // `execution_resource_limit` reason code and the sampler's detail.
-                (None, MetropolisError::Resource(message)) => DynamicInferenceError::Resource(
-                    MetropolisError::coded_resource_text(
+                (None, MetropolisError::Resource(message)) => {
+                    DynamicInferenceError::Resource(MetropolisError::coded_resource_text(
                         crate::cyclic_likelihood::SAMPLER_RESOURCE_DETAIL,
                         &message,
-                    ),
-                ),
+                    ))
+                }
                 (None, MetropolisError::Invalid(reason)) => invalid(reason),
                 (None, MetropolisError::Cancelled) => DynamicInferenceError::Cancelled,
             });
@@ -1303,11 +1317,12 @@ pub fn sample_dynamic_posterior(
 
 #[cfg(test)]
 #[test]
-fn dynamic_replicate_limit_preflight_checks_documented_boundaries() {
+fn dynamic_replicate_count_has_no_ceiling_of_its_own() {
     assert!(validate_bootstrap_replicates(1).is_ok());
     assert!(validate_bootstrap_replicates(10_000).is_ok());
+    assert!(validate_bootstrap_replicates(10_001).is_ok());
+    assert!(validate_bootstrap_replicates(usize::MAX).is_ok());
     assert!(validate_bootstrap_replicates(0).is_err());
-    assert!(validate_bootstrap_replicates(10_001).is_err());
 }
 
 #[cfg(test)]

@@ -166,7 +166,6 @@ fn validate_frame(
         || frame.baseline_indices.is_empty()
         || frame.rows.len() < 2
         || frame.rows.len() != frame.unit_ids.len()
-        || frame.rows.len() > 1_000_000
     {
         return Err(CyclicTargetFeedbackError::Invalid("target frame or population is invalid"));
     }

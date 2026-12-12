@@ -7,6 +7,33 @@ use super::{
 use crate::cyclic_system_artifact::CyclicArtifactError;
 use antecedent_core::ExecutionContext;
 
+/// Bytes charged to the memory limit for each retained value of a response: the value, its
+/// slot and the bookkeeping of the outcome that carries it.
+const RESPONSE_BYTES_PER_VALUE: u128 = 64;
+
+/// Admit the retained response of a request that produces `values` values (draws, worlds,
+/// noise rows and variables multiplied out) against the memory limit and admission pool of
+/// `ctx`. No count of a response has a ceiling of its own; the refusal carries the
+/// `execution_resource_limit` reason code and the registered response detail.
+fn admit_response(
+    ctx: &ExecutionContext,
+    values: usize,
+) -> Result<antecedent_core::execution::AdmissionLease, CyclicArtifactError> {
+    let bytes = u64::try_from((values as u128).saturating_mul(RESPONSE_BYTES_PER_VALUE))
+        .unwrap_or(u64::MAX);
+    ctx.acquire_admission(0, bytes).map_err(|error| match error {
+        antecedent_core::execution::AdmissionError::Cancelled => CyclicArtifactError::Cancelled,
+        other => invalid(format!(
+            "{}{}: {}: the retained response of {values} values cannot be admitted: {other}. \
+             Next attempt: request fewer draws, worlds, replicates or noise rows, or raise the \
+             memory limit",
+            antecedent_core::reason_code::PREFIX,
+            antecedent_core::reason_code!("execution_resource_limit"),
+            antecedent_core::reason_details::cyclic_family::RESPONSE_RESOURCE_LIMIT,
+        )),
+    })
+}
+
 impl CyclicFamilyRequest {
     #[allow(
         clippy::too_many_lines,
@@ -56,12 +83,10 @@ impl CyclicFamilyRequest {
             }
 
             Self::OuMechanisms { model, regimes, parameters, policy, worlds } => {
-                if worlds.is_empty()
-                    || worlds.len() > 128
-                    || (parameters.is_empty() != regimes.is_empty())
-                {
+                if worlds.is_empty() || (parameters.is_empty() != regimes.is_empty()) {
                     return Err(invalid("OU mechanism world/fit design"));
                 }
+                let _response = admit_response(ctx, worlds.len())?;
                 let fit = if parameters.is_empty() {
                     None
                 } else if let Some(FrozenFamilyFitValue::Ou(retained)) = frozen {
@@ -118,15 +143,10 @@ impl CyclicFamilyRequest {
                     .saturating_mul(worlds.len())
                     .saturating_mul(noise.len())
                     .saturating_mul(model.order());
-                if *replicates == 0
-                    || *replicates > 1000
-                    || worlds.is_empty()
-                    || noise.is_empty()
-                    || count > 100_000
-                    || rows.len() > 10_000
-                {
+                if *replicates == 0 || worlds.is_empty() || noise.is_empty() {
                     return Err(invalid("frequentist bootstrap response/data limits"));
                 }
+                let _response = admit_response(ctx, count)?;
                 let mut context = ctx.clone();
                 context.rng = antecedent_core::RngFactory::from_seed(*seed);
                 let draws = if let Some(FrozenFamilyFitValue::Bootstrap(retained)) = frozen {
@@ -176,13 +196,10 @@ impl CyclicFamilyRequest {
                     .len()
                     .saturating_mul(noise.len() + usize::from(factual.is_some()))
                     .saturating_mul(model.order());
-                if worlds.is_empty()
-                    || worlds.len() > 256
-                    || count > 100_000
-                    || (noise.is_empty() && factual.is_none())
-                {
+                if worlds.is_empty() || (noise.is_empty() && factual.is_none()) {
                     return Err(invalid("action world/response limits"));
                 }
+                let _response = admit_response(ctx, count)?;
                 let mut ids = std::collections::BTreeSet::new();
                 let mut plans = Vec::with_capacity(worlds.len());
                 for world in worlds {
@@ -244,9 +261,10 @@ impl CyclicFamilyRequest {
                     .and_then(|n| n.checked_mul(worlds.len()))
                     .and_then(|n| n.checked_mul(noise.len()))
                     .ok_or_else(|| invalid("posterior response size overflow"))?;
-                if count > 100_000 || worlds.is_empty() || noise.is_empty() || rows.len() > 10_000 {
+                if worlds.is_empty() || noise.is_empty() {
                     return Err(invalid("posterior response/data limits"));
                 }
+                let _response = admit_response(ctx, count)?;
                 let context = sampling.context(ctx);
                 let posterior = if let Some(FrozenFamilyFitValue::Parameter(retained)) = frozen {
                     retained.clone()
@@ -297,9 +315,10 @@ impl CyclicFamilyRequest {
                     .checked_mul(sampling.draws)
                     .and_then(|draws| draws.checked_mul(worlds.len()))
                     .ok_or_else(|| invalid("joint counterfactual size overflow"))?;
-                if count > 100_000 || worlds.is_empty() || rows.len() > 10_000 {
+                if worlds.is_empty() {
                     return Err(invalid("joint counterfactual retention/data limits"));
                 }
+                let _response = admit_response(ctx, count)?;
                 let posterior = if let Some(FrozenFamilyFitValue::Joint(retained)) = frozen {
                     retained.clone()
                 } else {
@@ -353,9 +372,10 @@ impl CyclicFamilyRequest {
                     .checked_mul(sampling.draws)
                     .and_then(|n| n.checked_mul(worlds.len()))
                     .ok_or_else(|| invalid("counterfactual size overflow"))?;
-                if count > 100_000 || worlds.is_empty() {
+                if worlds.is_empty() {
                     return Err(invalid("counterfactual retention limit"));
                 }
+                let _response = admit_response(ctx, count)?;
                 let context = sampling.context(ctx);
                 let abduction = if let Some(FrozenFamilyFitValue::Partial(retained)) = frozen {
                     retained.clone()
@@ -469,9 +489,8 @@ impl CyclicFamilyRequest {
                 predictions,
                 stationary_worlds,
             } => {
-                if predictions.len() > 128 || stationary_worlds.len() > 128 {
-                    return Err(invalid("OU trajectory prediction design count"));
-                }
+                let _response =
+                    admit_response(ctx, predictions.len().saturating_add(stationary_worlds.len()))?;
                 let fit = if let Some(FrozenFamilyFitValue::OuTrajectory(retained)) = frozen {
                     retained.clone()
                 } else {

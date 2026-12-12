@@ -61,6 +61,8 @@ pub struct CyclicFunctionalInputs<'a> {
     /// Retained executable expression; this component grants no identification claim.
     pub program: &'a antecedent_expr::FunctionalProgram,
 }
+/// Detail of a finite functional evaluation refused for work by the execution context.
+pub(crate) const FUNCTIONAL_RESOURCE_DETAIL: &str = "cyclic_family.functional_resource_limit";
 pub(crate) fn invalid(s: impl std::fmt::Display) -> EstimationError {
     EstimationError::data_msg(s.to_string())
 }
@@ -76,7 +78,7 @@ impl Provider<'_> {
         if self.ctx.cancellation.is_cancelled() {
             return Err(EvalError::ProviderKind("cancelled"));
         }
-        if self.steps.get() > 50_000_000 {
+        if self.steps.get() > self.ctx.fit_work_limit() {
             return Err(EvalError::ProviderKind("finite functional operation budget exhausted"));
         }
         Ok(())
@@ -238,8 +240,20 @@ pub fn evaluate_finite_cyclic_functional(
                 Ok(_) => (None, Some("nonfinite functional".into())),
                 Err(error) => (None, Some(error.to_string())),
             };
-        if ctx.cancellation.is_cancelled() || provider.steps.get() > 50_000_000 {
-            return Err(invalid("functional cancellation/operation budget"));
+        if ctx.cancellation.is_cancelled() {
+            return Err(invalid("functional cancellation"));
+        }
+        if provider.steps.get() > ctx.fit_work_limit() {
+            return Err(EstimationError::refused_detail(
+                antecedent_core::reason_code!("execution_resource_limit"),
+                FUNCTIONAL_RESOURCE_DETAIL,
+                format!(
+                    "the finite functional needs more than {} provider operations, above the fit \
+                     work limit; next attempt: request fewer assignments or a smaller support, or \
+                     raise the fit work limit",
+                    ctx.fit_work_limit()
+                ),
+            ));
         }
         values.push(CyclicFunctionalValue { assignment: pairs.clone(), value, failure });
     }

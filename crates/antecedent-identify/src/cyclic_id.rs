@@ -220,8 +220,8 @@ fn query_sets(
     premises: CyclicIdPremises,
 ) -> Result<(Set, Set, Set), CyclicIdError> {
     let n = graph.node_count();
-    if n == 0 || n > 32 || !premises.io_scm {
-        return Err(invalid("1..32 nodes and the ioSCM premise required"));
+    if n == 0 || !premises.io_scm {
+        return Err(invalid("at least one node and the ioSCM premise required"));
     }
     let y: Set = outcomes.iter().copied().collect();
     let x: Set = treatments.iter().copied().collect();
@@ -252,15 +252,18 @@ pub fn identify_cyclic(
     if !premises.scc_product_density {
         return Err(invalid("generalized ID requires the SCC-product-density premise"));
     }
-    if max_steps > 10_000 {
-        return Err(invalid("identification step cap"));
-    }
-    let _lease = ctx
-        .acquire_admission(
-            1,
-            (graph.node_count() * graph.node_count() * 128 + max_steps * 4096) as u64,
-        )
-        .map_err(|e| CyclicIdError::Resource(e.to_string()))?;
+    // `max_steps` is the caller's own budget; the state it may retain is leased from the
+    // context's memory limit, so no step count has a ceiling of its own.
+    let order = graph.node_count() as u128;
+    let bytes = u64::try_from(
+        order
+            .saturating_mul(order)
+            .saturating_mul(128)
+            .saturating_add((max_steps as u128).saturating_mul(4096)),
+    )
+    .unwrap_or(u64::MAX);
+    let _lease =
+        ctx.acquire_admission(1, bytes).map_err(|e| CyclicIdError::Resource(e.to_string()))?;
     let mut arena = CausalExprArena::new();
     let variables = arena.intern_var_set(all.iter().copied().map(var));
     let empty = arena.empty_var_set();

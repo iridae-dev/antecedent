@@ -360,7 +360,6 @@ impl SolvePolicy {
         if !self.tolerance.is_finite()
             || self.tolerance <= 0.0
             || self.max_iterations == 0
-            || self.max_iterations > 1_000_000
             || self.max_nnz == 0
             || self.max_block_size == 0
             || self.max_bytes == 0
@@ -369,7 +368,6 @@ impl SolvePolicy {
             || !self.condition_warning.is_finite()
             || self.condition_warning <= 1.0
             || self.spectral_iterations == 0
-            || self.spectral_iterations > 100_000
         {
             return Err(invalid("solve policy"));
         }

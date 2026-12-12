@@ -57,31 +57,53 @@ pub struct CyclicPagConclusion {
 /// The caller must supply a sound DPAG under the stated assumptions. This does
 /// not test faithfulness or convert a finite-sample discovery into a certificate.
 /// # Errors
-/// Cancellation, resource refusal, conflicting marks or more than 128 nodes.
+/// Cancellation, conflicting marks, or an interpretation whose reachability work or tables the
+/// execution context does not fund (`execution_resource_limit`).
 pub fn cyclic_pag_conclusions(
     pag: &antecedent_graph::Pag,
     ctx: &ExecutionContext,
 ) -> Result<Vec<CyclicPagConclusion>, DiscoveryError> {
     use antecedent_graph::Endpoint;
     let n = pag.node_count();
-    if n > 128
-        || (0..n).any(|i| {
-            pag.neighbors(DenseNodeId::from_raw(u32::try_from(i).expect("bounded node"))).any(
-                |(_, a, b)| {
-                    a == Endpoint::Conflict
-                        || b == Endpoint::Conflict
-                        || (a == Endpoint::Tail && b == Endpoint::Tail)
-                },
-            )
-        })
-    {
+    if (0..n).any(|i| {
+        pag.neighbors(DenseNodeId::from_raw(u32::try_from(i).expect("bounded node"))).any(
+            |(_, a, b)| {
+                a == Endpoint::Conflict
+                    || b == Endpoint::Conflict
+                    || (a == Endpoint::Tail && b == Endpoint::Tail)
+            },
+        )
+    }) {
         return Err(DiscoveryError::unsupported(
             "cyclic PAG interpretation requires bounded nonconflicting marks",
         ));
     }
-    let _lease = ctx
-        .acquire_admission(1, (n * n * 1024 + 4096) as u64)
-        .map_err(|_| DiscoveryError::unsupported("cyclic PAG interpretation resources"))?;
+    // Every conclusion searches reachability over the edges of the graph for each pair, so the
+    // work grows with the fourth power of the node count; it is compared with the fit work limit
+    // and the tables are leased from the memory limit.
+    let work = (n as u128).saturating_pow(4);
+    if work > u128::from(ctx.fit_work_limit()) {
+        return Err(DiscoveryError::Refused {
+            code: antecedent_core::reason_code!("execution_resource_limit"),
+            message: format!(
+                "cyclic_family.pag_resource_limit: interpreting a graph of {n} nodes needs about \
+                 {work} operations, above the fit work limit {}. Next attempt: interpret a \
+                 smaller graph, or raise the fit work limit",
+                ctx.fit_work_limit()
+            ),
+        });
+    }
+    let bytes = u64::try_from(
+        (n as u128).saturating_mul(n as u128).saturating_mul(1024).saturating_add(4096),
+    )
+    .unwrap_or(u64::MAX);
+    let _lease = ctx.acquire_admission(1, bytes).map_err(|error| DiscoveryError::Refused {
+        code: antecedent_core::reason_code!("execution_resource_limit"),
+        message: format!(
+            "cyclic_family.pag_resource_limit: the tables of a {n}-node interpretation cannot be \
+             admitted: {error}. Next attempt: interpret a smaller graph, or raise the memory limit"
+        ),
+    })?;
     let id = |i: usize| DenseNodeId::from_raw(u32::try_from(i).expect("bounded node"));
     let reachable = |start: usize, end: usize, directed: bool, skip: Option<(usize, usize)>| {
         let mut seen = vec![false; n];

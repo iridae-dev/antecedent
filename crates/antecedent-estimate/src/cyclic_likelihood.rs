@@ -38,6 +38,56 @@ pub(crate) fn sampling_refusal(
     }
 }
 
+/// Detail of a cyclic-family fit, bootstrap or integration refused for work by the execution
+/// context.
+pub(crate) const FIT_RESOURCE_DETAIL: &str = "cyclic_family.fit_resource_limit";
+
+/// The running work of one cyclic-family computation, compared with the fit work limit of the
+/// execution context. No iteration, sweep, step or replicate count has a fixed ceiling: the
+/// work each one adds is charged here and the computation stops with a refusal that names the
+/// quantity once the limit would be passed.
+pub(crate) struct FitMeter<'a> {
+    ctx: &'a ExecutionContext,
+    what: &'static str,
+    spent: u128,
+}
+
+impl<'a> FitMeter<'a> {
+    pub(crate) fn new(ctx: &'a ExecutionContext, what: &'static str) -> Self {
+        Self { ctx, what, spent: 0 }
+    }
+
+    /// Add `work` operations. Refuses a cancelled context, then a running total above the fit
+    /// work limit with the `execution_resource_limit` reason code and [`FIT_RESOURCE_DETAIL`].
+    pub(crate) fn charge(&mut self, work: u128) -> Result<(), EquilibriumError> {
+        if self.ctx.cancellation.is_cancelled() {
+            return Err(EquilibriumError::Resource("cancelled".into()));
+        }
+        self.spent = self.spent.saturating_add(work);
+        let limit = self.ctx.fit_work_limit();
+        if self.spent > u128::from(limit) {
+            return Err(EquilibriumError::Resource(
+                antecedent_prob::metropolis::MetropolisError::coded_resource_text(
+                    FIT_RESOURCE_DETAIL,
+                    &format!(
+                        "{} needs at least {} operations, above the fit work limit {limit}; next \
+                         attempt: request fewer iterations, replicates, steps or rows, or raise \
+                         the fit work limit",
+                        self.what, self.spent
+                    ),
+                ),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Operations of one likelihood evaluation of `rows` rows under a model of `order` equations:
+/// one order-`order` equilibrium solve per row.
+pub(crate) fn evaluation_work(order: usize, rows: usize) -> u128 {
+    (rows.max(1) as u128).saturating_mul((order.max(1) as u128).saturating_pow(3))
+}
+
 /// Coordinates eligible for likelihood estimation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -224,7 +274,6 @@ fn fit_cyclic_likelihood_unobserved(
         || options.tolerance <= 0.0
         || options.tolerance >= options.initial_step
         || options.max_sweeps == 0
-        || options.max_sweeps > 100_000
         || !options.l1_penalty.is_finite()
         || options.l1_penalty < 0.0
     {
@@ -240,8 +289,13 @@ fn fit_cyclic_likelihood_unobserved(
             .sum();
         Ok(m.log_likelihood(rows, ctx)? - options.l1_penalty * penalty)
     };
-    let (values, objective, sweeps, evaluations, converged) =
-        optimize_coordinates(values, options, ctx, evaluate)?;
+    let (values, objective, sweeps, evaluations, converged) = optimize_coordinates(
+        values,
+        options,
+        ctx,
+        evaluation_work(template.order(), rows.len()),
+        evaluate,
+    )?;
     let model = with_parameters(template, parameters, &values)?;
     let log_likelihood = model.log_likelihood(rows, ctx)?;
     Ok(CyclicFit { model, log_likelihood, objective, sweeps, converged, evaluations })
@@ -251,19 +305,21 @@ pub(crate) fn optimize_coordinates<F>(
     mut values: Vec<f64>,
     options: CyclicFitOptions,
     ctx: &ExecutionContext,
+    evaluation_work: u128,
     evaluate: F,
 ) -> Result<(Vec<f64>, f64, usize, usize, bool), EquilibriumError>
 where
     F: Fn(&[f64]) -> Result<f64, EquilibriumError>,
 {
+    let mut meter = FitMeter::new(ctx, "the coordinate search");
+    let sweep_work =
+        (values.len().max(1) as u128).saturating_mul(2).saturating_mul(evaluation_work.max(1));
     let mut objective = evaluate(&values)?;
     let mut evaluations = 1;
     let mut step = options.initial_step;
     let mut sweeps = 0;
     while step > options.tolerance && sweeps < options.max_sweeps {
-        if ctx.cancellation.is_cancelled() {
-            return Err(EquilibriumError::Resource("cancelled".into()));
-        }
+        meter.charge(sweep_work)?;
         sweeps += 1;
         let mut changed = false;
         for coordinate in 0..values.len() {
@@ -462,15 +518,22 @@ pub fn bootstrap_cyclic_fit_with_design(
     design: CyclicBootstrapDesign,
     ctx: &ExecutionContext,
 ) -> Result<Vec<Option<Vec<f64>>>, EquilibriumError> {
-    if replicates == 0 || replicates > 10_000 {
+    if replicates == 0 {
         return Err(invalid("bootstrap replicate count"));
     }
     template.log_likelihood(rows, ctx)?;
+    // Every replicate costs at least one likelihood evaluation of its resample per coordinate
+    // direction; the replicate count has no ceiling of its own.
+    FitMeter::new(ctx, "the bootstrap").charge(
+        (replicates as u128)
+            .saturating_mul((parameters.len().max(1) as u128).saturating_mul(2).saturating_add(1))
+            .saturating_mul(evaluation_work(template.order(), rows.len())),
+    )?;
     let groups = bootstrap_groups(rows, design);
     let bytes = rows
         .len()
         .checked_mul(template.order() * 16 + 128)
-        .and_then(|v| v.checked_add(replicates * parameters.len() * 16))
+        .and_then(|v| v.checked_add(replicates.checked_mul(parameters.len().checked_mul(16)?)?))
         .ok_or_else(|| invalid("bootstrap allocation overflow"))?;
     let _lease = ctx
         .acquire_admission(0, u64::try_from(bytes).map_err(|_| invalid("bootstrap allocation"))?)
@@ -583,6 +646,35 @@ mod tests {
         )
         .unwrap();
         assert!(!failed.converged);
+    }
+    #[test]
+    fn bootstrap_replicates_are_bounded_by_the_fit_work_limit_not_a_fixed_count() {
+        let (truth, mut rows) = independent_panel();
+        rows.truncate(8);
+        let parameters = [CyclicParameter::Weight { equation: 1, parent: 0 }];
+        let small = ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
+        let over_former_ceiling = bootstrap_cyclic_fit(
+            &truth,
+            &parameters,
+            &rows,
+            CyclicFitOptions::default(),
+            10_001,
+            &small,
+        )
+        .unwrap_err();
+        let text = format!("{over_former_ceiling:?}");
+        assert!(text.contains("execution_resource_limit"), "{text}");
+        assert!(text.contains("cyclic_family.fit_resource_limit"), "{text}");
+        let none = bootstrap_cyclic_fit(
+            &truth,
+            &parameters,
+            &rows,
+            CyclicFitOptions::default(),
+            0,
+            &small,
+        )
+        .unwrap_err();
+        assert!(!format!("{none:?}").contains("execution_resource_limit"));
     }
     #[test]
     fn cyclic_likelihood_posterior_and_bootstrap_keep_status_and_replay() {

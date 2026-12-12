@@ -1112,3 +1112,18 @@ fn stage_labels_of_any_ordinal_resolve_and_malformed_ones_do_not() {
         assert_eq!(stage_from_label(label), None, "{label}");
     }
 }
+
+#[test]
+fn a_byte_ceiling_refusal_is_a_resource_limit_and_malformed_content_is_not() {
+    let artifact = branched_receipt(100);
+    let bytes = artifact.to_bytes(ID).unwrap();
+    for error in [
+        RecalcReceiptArtifact::from_bytes_within(&bytes, None, 4096).unwrap_err(),
+        artifact.to_bytes_within(ID, 4096).unwrap_err(),
+    ] {
+        let (code, detail, _) = error.refusal().expect("a byte-ceiling refusal is registered");
+        assert_eq!((code, detail), ("execution_resource_limit", "recalc_receipt.limits_exceeded"));
+    }
+    let truncated = RecalcReceiptArtifact::from_bytes(&bytes[..bytes.len() / 2], None);
+    assert!(truncated.unwrap_err().refusal().is_none());
+}

@@ -318,9 +318,11 @@ fn execute_domain_invariance(
     changed_equations: &[usize],
     outcomes: &[usize],
     conditioning: &[usize],
+    ctx: &ExecutionContext,
 ) -> Result<CyclicGraphReport, CyclicArtifactError> {
     // The selector input is one more variable than the request names.
-    admit_bipartite_size(variables.saturating_add(1), equations, "domain invariance")?;
+    let _lease =
+        admit_bipartite_size(ctx, variables.saturating_add(1), equations, "domain invariance")?;
     if outcomes.is_empty()
         || outcomes.iter().chain(conditioning).any(|&v| v >= variables)
         || changed_equations.iter().any(|&e| e >= equations.len())
@@ -541,7 +543,7 @@ impl CyclicGraphRequest {
                 y,
                 conditioning,
             } => {
-                admit_bipartite_size(*variables, equations, "bipartite")?;
+                let _lease = admit_bipartite_size(ctx, *variables, equations, "bipartite")?;
                 let mut graph = antecedent_graph::bipartite::BipartiteCausalGraph::new(
                     *variables,
                     exogenous,
@@ -574,6 +576,7 @@ impl CyclicGraphRequest {
                 changed_equations,
                 outcomes,
                 conditioning,
+                ctx,
             ),
             Self::Identify {
                 graph,
@@ -637,27 +640,49 @@ impl CyclicGraphRequest {
     }
 }
 
-/// Admitted variables of an equation-variable (bipartite) graph, selector included.
-const BIPARTITE_MAX_VARIABLES: usize = 16_384;
-/// Admitted equation-variable incidences of an equation-variable (bipartite) graph.
-const BIPARTITE_MAX_INCIDENCES: usize = 4_000_000;
+/// Bytes charged to the memory limit per variable and equation of a bipartite graph: the
+/// matching tables, the cluster labels and the node itself.
+const BIPARTITE_BYTES_PER_NODE: u128 = 128;
+/// Bytes charged to the memory limit per equation-variable incidence.
+const BIPARTITE_BYTES_PER_INCIDENCE: u128 = 32;
 
-/// Admission by size, not a fixed variable count: the causal-ordering matching allocates per
-/// variable and the acyclification is polynomial in the incidence, quadratic only inside one
-/// cluster. `variables` counts every node of the graph that will be built.
+/// Admission by size against the execution context, not a fixed variable count: the
+/// causal-ordering matching allocates per variable and the acyclification is polynomial in the
+/// incidence, quadratic only inside one cluster. `variables` counts every node of the graph
+/// that will be built. The tables and incidences are leased from the memory limit and the
+/// admission pool, and the incidence work is compared with the fit work limit.
 fn admit_bipartite_size(
+    ctx: &ExecutionContext,
     variables: usize,
     equations: &[Vec<usize>],
     what: &str,
-) -> Result<(), CyclicArtifactError> {
-    let incidences = equations.iter().try_fold(0_usize, |sum, e| sum.checked_add(e.len()));
-    if variables > BIPARTITE_MAX_VARIABLES
-        || equations.len() > BIPARTITE_MAX_VARIABLES
-        || incidences.is_none_or(|n| n > BIPARTITE_MAX_INCIDENCES)
-    {
-        return Err(invalid(format!("{what} size exceeds the admitted variables or incidences")));
+) -> Result<antecedent_core::execution::AdmissionLease, CyclicArtifactError> {
+    let incidences = equations.iter().fold(0_u128, |sum, e| sum.saturating_add(e.len() as u128));
+    let nodes = (variables as u128).saturating_add(equations.len() as u128);
+    let work = nodes.saturating_add(incidences);
+    let bytes = nodes
+        .saturating_mul(BIPARTITE_BYTES_PER_NODE)
+        .saturating_add(incidences.saturating_mul(BIPARTITE_BYTES_PER_INCIDENCE));
+    let limit = ctx.fit_work_limit();
+    let refusal = |message: String| {
+        invalid(format!(
+            "{}{}: {}: {what} size exceeds the admitted variables or incidences: {message}. \
+             Next attempt: request fewer variables, equations or incidences, or raise the \
+             memory limit",
+            antecedent_core::reason_code::PREFIX,
+            antecedent_core::reason_code!("execution_resource_limit"),
+            antecedent_core::reason_details::cyclic_family::RESPONSE_RESOURCE_LIMIT,
+        ))
+    };
+    if work > u128::from(limit) {
+        return Err(refusal(format!("{work} operations exceed the fit work limit {limit}")));
     }
-    Ok(())
+    ctx.acquire_admission(0, u64::try_from(bytes).unwrap_or(u64::MAX)).map_err(
+        |error| match error {
+            antecedent_core::execution::AdmissionError::Cancelled => CyclicArtifactError::Cancelled,
+            other => refusal(other.to_string()),
+        },
+    )
 }
 
 #[cfg(test)]
@@ -677,16 +702,23 @@ mod tests {
     }
 
     #[test]
-    fn bipartite_request_is_admitted_by_size_before_any_allocation() {
-        let ctx = ExecutionContext::for_tests(1);
+    fn bipartite_request_is_admitted_by_the_context_before_any_allocation() {
         // `variables` sizes the matching tables; a few bytes of request must not ask for them.
-        for variables in [BIPARTITE_MAX_VARIABLES + 1, u32::MAX as usize] {
+        let ctx = ExecutionContext::for_tests(1).with_fit_work_limit(10_000);
+        for variables in [10_001_usize, u32::MAX as usize] {
             let error = bipartite(variables, Vec::new()).execute(&ctx).unwrap_err();
-            assert!(error.to_string().contains("bipartite size exceeds"), "{error}");
+            let text = error.to_string();
+            assert!(text.contains("bipartite size exceeds"), "{text}");
+            assert!(text.contains("execution_resource_limit"), "{text}");
+            assert!(text.contains("cyclic_family.response_resource_limit"), "{text}");
         }
-        let wide = vec![(0..BIPARTITE_MAX_VARIABLES).collect::<Vec<_>>(); 256];
-        let error = bipartite(BIPARTITE_MAX_VARIABLES, wide).execute(&ctx).unwrap_err();
+        let wide = vec![(0..100).collect::<Vec<_>>(); 100];
+        let error = bipartite(100, wide).execute(&ctx).unwrap_err();
         assert!(error.to_string().contains("bipartite size exceeds"), "{error}");
+        // The former variable ceiling no longer applies under the default context.
+        let above = ExecutionContext::for_tests(1);
+        let outcome = bipartite(16_385, Vec::new()).execute(&above);
+        assert!(outcome.is_ok() || !outcome.unwrap_err().to_string().contains("size exceeds"));
     }
 
     #[test]

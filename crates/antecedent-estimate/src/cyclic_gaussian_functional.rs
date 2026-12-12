@@ -348,12 +348,24 @@ pub fn evaluate_gaussian_cyclic_functional(
                 antecedent_core::execution_attempt::run_operation(
                     antecedent_core::execution_attempt::Operation::AdjustedFit,
                     || {
-                        if !independent_observational_replicates
-                            || rows.len() <= n
-                            || rows.len() > 100_000
-                        {
+                        if !independent_observational_replicates || rows.len() <= n {
                             return Err(invalid(
-                                "Gaussian fit requires n+1..100000 IID observational replicates",
+                                "Gaussian fit requires at least n+1 IID observational replicates",
+                            ));
+                        }
+                        let scan_work = (rows.len() as u128)
+                            .saturating_mul((n as u128).saturating_mul(n as u128));
+                        if scan_work > u128::from(ctx.fit_work_limit()) {
+                            return Err(EstimationError::refused_detail(
+                                antecedent_core::reason_code!("execution_resource_limit"),
+                                crate::cyclic_functional::FUNCTIONAL_RESOURCE_DETAIL,
+                                format!(
+                                    "the Gaussian fit of {} rows over {n} variables needs \
+                                     {scan_work} operations, above the fit work limit {}; next \
+                                     attempt: supply fewer rows or raise the fit work limit",
+                                    rows.len(),
+                                    ctx.fit_work_limit()
+                                ),
                             ));
                         }
                         antecedent_core::execution_attempt::record_physical(

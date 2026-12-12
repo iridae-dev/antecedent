@@ -212,8 +212,8 @@ impl LinearRegimeMoments {
         order: usize,
         ctx: &ExecutionContext,
     ) -> Result<Self, EquilibriumError> {
-        if rows.is_empty() || rows.len() > 10_000_000 || order == 0 {
-            return Err(invalid("affine moment input limits"));
+        if rows.is_empty() || order == 0 {
+            return Err(invalid("affine moment input"));
         }
         let mut groups: BTreeMap<Vec<usize>, Group> = BTreeMap::new();
         let mut leases = Vec::new();
@@ -238,9 +238,8 @@ impl LinearRegimeMoments {
             }
             let key = clamps.iter().map(|c| c.variable).collect::<Vec<_>>();
             if !groups.contains_key(&key) {
-                if groups.len() >= 4096 {
-                    return Err(invalid("affine distinct regime limit"));
-                }
+                // The number of distinct regimes is bounded by the memory limit: each leases its
+                // own scatter state.
                 leases.push(
                     ctx.acquire_admission(
                         0,

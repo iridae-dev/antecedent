@@ -69,13 +69,9 @@ pub fn apply_cyclic_calculus(
     ctx: &ExecutionContext,
 ) -> Result<CyclicCalculusApplication, CyclicIdError> {
     let n = graph.node_count();
-    if n == 0
-        || n > 32
-        || y.is_empty()
-        || !io_scm
-        || !standard_measurable_spaces
-        || max_checks > 100_000
-    {
+    // The graph order and the check budget have no ceiling of their own: the tables are leased
+    // from the context's memory limit below, and `max_checks` is the caller's own budget.
+    if n == 0 || y.is_empty() || !io_scm || !standard_measurable_spaces {
         return Err(invalid("cyclic calculus graph/query/premises"));
     }
     let mut seen = BTreeSet::new();
@@ -117,9 +113,12 @@ pub fn apply_cyclic_calculus(
         conditioned.extend_from_slice(x);
     }
     conditioned.sort_unstable();
-    let _lease = ctx
-        .acquire_admission(1, ((n + indicators).pow(2) * 256 + 65536) as u64)
-        .map_err(|e| CyclicIdError::Resource(e.to_string()))?;
+    let order = (n + indicators) as u128;
+    let bytes =
+        u64::try_from(order.saturating_mul(order).saturating_mul(256).saturating_add(65536))
+            .unwrap_or(u64::MAX);
+    let _lease =
+        ctx.acquire_admission(1, bytes).map_err(|e| CyclicIdError::Resource(e.to_string()))?;
     let mut workspace = SigmaSeparationWorkspace::default();
     let mut checks = 0;
     let derivation=vec![format!("Forre-Mooij 2020 Theorem 7.2, rule {rule:?}; compatible ioSCM and standard measurable spaces declared"),format!("Baseline do(W={w:?}) cuts incoming directed and incident bidirected edges; fixed input coordinates conditioned explicitly"),format!("Check Y={y:?} sigma-separated from {sources:?} given {conditioned:?}; intervention indicators are added after surgery"),"Conditional-distribution equality is on common support; no non-identifiability/completeness or positivity certificate is inferred".into()];

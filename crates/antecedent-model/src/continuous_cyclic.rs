@@ -135,7 +135,6 @@ fn validate_policy(policy: OdePolicy) -> Result<(), EquilibriumError> {
         || !policy.initial_step.is_finite()
         || policy.initial_step <= 0.0
         || policy.max_steps == 0
-        || policy.max_steps > 10_000_000
     {
         return Err(invalid("ODE numerical policy"));
     }
@@ -162,10 +161,8 @@ where
     if n == 0
         || initial.iter().any(|v| !v.is_finite())
         || times.is_empty()
-        || times.len() > 100_000
         || times.iter().any(|v| !v.is_finite())
         || times.windows(2).any(|p| p[1] <= p[0])
-        || schedule.len() > 10_000
     {
         return Err(invalid("ODE initial/time dimensions"));
     }
@@ -186,10 +183,18 @@ where
             return Err(invalid("scheduled clamp"));
         }
     }
-    let bytes = n
-        .checked_mul(times.len() + 32)
+    let bytes = times
+        .len()
+        .checked_add(32)
+        .and_then(|v| v.checked_mul(n))
         .and_then(|v| v.checked_mul(16))
-        .ok_or_else(|| invalid("ODE retention overflow"))?;
+        .ok_or_else(|| {
+            EquilibriumError::Resource(
+                "the ODE retention overflows the byte count; next attempt: request fewer \
+                 observation times"
+                    .into(),
+            )
+        })?;
     let _lease = ctx
         .acquire_serial_numerical_admission(u64::try_from(bytes).map_err(|_| invalid("ODE bytes"))?)
         .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
@@ -203,6 +208,7 @@ where
     let mut event_index = 0;
     let mut accepted = 0;
     let mut rejected = 0;
+    let mut work = 0_u128;
     // First same as last: `f(state)` carried from the previous accepted step's seventh
     // stage, or from a rejected attempt at the same state, so it is evaluated once.
     let mut first_stage: Option<Vec<f64>> = None;
@@ -226,6 +232,19 @@ where
                 return Err(EquilibriumError::Resource(
                     "ODE step budget exhausted (possible stiffness)".into(),
                 ));
+            }
+            // One attempt evaluates the drift at seven stages, each touching every state pair.
+            work = work.saturating_add(7 * (n as u128) * (n as u128));
+            if work > u128::from(ctx.fit_work_limit()) {
+                return Err(EquilibriumError::Resource(format!(
+                    "{}{}: cyclic_family.fit_resource_limit: the ODE integration of {n} states \
+                     needs more than {} operations, above the fit work limit; next attempt: \
+                     request fewer observation times or a looser tolerance, or raise the fit work \
+                     limit",
+                    antecedent_core::reason_code::PREFIX,
+                    antecedent_core::reason_code!("execution_resource_limit"),
+                    ctx.fit_work_limit(),
+                )));
             }
             let boundary = if event_index < schedule.len() {
                 target.min(schedule[event_index].time)
@@ -781,8 +800,17 @@ impl OdeSystem {
         self.validate()?;
         let n = self.equations.len();
         let p = parameters.len();
-        if initial.len() != n || p == 0 || p > 64 || n * (p + 1) > 1024 {
+        if initial.len() != n || p == 0 {
             return Err(invalid("ODE sensitivity dimensions"));
+        }
+        // The augmented state holds the states and one sensitivity per state and parameter; its
+        // retention is leased from the context by the integration.
+        if n.checked_mul(p.saturating_add(1)).is_none() {
+            return Err(EquilibriumError::Resource(
+                "the ODE sensitivity state overflows the address space; next attempt: fit fewer \
+                 parameters"
+                    .into(),
+            ));
         }
         for (j, &parameter) in parameters.iter().enumerate() {
             if parameters[..j].contains(&parameter) {

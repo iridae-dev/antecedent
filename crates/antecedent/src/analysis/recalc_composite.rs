@@ -73,6 +73,9 @@ impl CompositeError {
             Self::Request(
                 antecedent_core::reason_details::composite_recalc::NATIVE_STATE_MISMATCH,
             ) => Some(antecedent_core::reason_code!("invalid_argument")),
+            Self::Request(DECISION_RESOURCE_DETAIL) => {
+                Some(antecedent_core::reason_code!("execution_resource_limit"))
+            }
             Self::Request(detail) => Some(ExternalCallbackError::Request(detail).refusal_code()),
             _ => None,
         }
@@ -164,16 +167,18 @@ impl CompositeSession {
             return Err(CompositeError::Request(composite_recalc::REQUEST_UNSUPPORTED));
         }
         request.native_program.validate().map_err(|e| CompositeError::Binding(Box::new(e)))?;
-        if request.externals.len() != 2
-            || request.externals[0].branch == request.externals[1].branch
-        {
+        // Any number of callback branches, at least one, each on its own branch: the number is
+        // bounded by the memory limit that the sessions and the plan charge, and the decision
+        // evaluation takes any number of inputs.
+        let branches: std::collections::BTreeSet<_> =
+            request.externals.iter().map(|e| e.branch).collect();
+        if request.externals.is_empty() || branches.len() != request.externals.len() {
             return Err(CompositeError::Request(composite_recalc::REQUEST_UNSUPPORTED));
         }
         let expected_inputs: std::collections::BTreeSet<_> = std::iter::once("native".to_owned())
             .chain(request.externals.iter().map(|e| format!("external.{}", e.branch.ordinal())))
             .collect();
-        if request.input_order.len() != 3
-            || request.input_order.iter().any(|id| id.len() > 32)
+        if request.input_order.len() != expected_inputs.len()
             || request.input_order.iter().cloned().collect::<std::collections::BTreeSet<_>>()
                 != expected_inputs
         {
@@ -282,6 +287,11 @@ impl CompositeSession {
             "antecedent.recalc_composite.CompositeSession.execute",
         )
         .map_err(CompositeError::Native)?;
+        if decision_text_bytes(&request.decision_contract)
+            > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)
+        {
+            return Err(CompositeError::Request(DECISION_RESOURCE_DETAIL));
+        }
         let (ids, cap) = self.inputs(request)?;
         let previous = self.previous.clone();
         let plan = RecalcPlan::plan(&previous, &ids, &cap);
@@ -539,6 +549,28 @@ fn add_receipt(recorder: &mut ReceiptRecorder, receipt: &RecalcReceipt) {
     }
 }
 
+/// Detail of a combined request whose decision-contract text exceeds the artifact byte ceiling
+/// of the execution context.
+const DECISION_RESOURCE_DETAIL: &str = "composite_recalc.decision_resource_limit";
+
+/// Bytes of identifier and unit text the decision contract carries.
+fn decision_text_bytes(contract: &DecisionContract) -> usize {
+    contract
+        .actions
+        .iter()
+        .map(|action| {
+            action
+                .inputs
+                .iter()
+                .map(super::recalc_external::quantity_text_bytes)
+                .fold(action.id.len(), usize::saturating_add)
+        })
+        .fold(
+            contract.utility_units.len().saturating_add(contract.target_population.len()),
+            usize::saturating_add,
+        )
+}
+
 /// Deepest utility expression the evaluators, which recurse on the expression, admit.
 const MAX_UTILITY_DEPTH: usize = 64;
 
@@ -547,18 +579,15 @@ fn decision_bounded(contract: &DecisionContract) -> bool {
     // Action and input counts and the size of a utility expression are not bounded here: the
     // work is linear in them and the caller owns that budget. Expression depth is bounded
     // because the evaluators recurse on it.
-    if !contract.constraints.is_empty()
-        || contract.utility_units.len() > 256
-        || contract.target_population.len() > 256
-    {
+    // The text of the contract is bounded by the artifact byte ceiling of the execution context
+    // (`decision_text_bytes`), not by a length here.
+    if !contract.constraints.is_empty() {
         return false;
     }
     for action in &contract.actions {
-        if action.id.len() > 256
-            || action.inputs.iter().any(|q| {
-                !super::recalc_external::quantity_bounded(q, &ExternalMetadataLimits::default())
-            })
-        {
+        if action.inputs.iter().any(|q| {
+            !super::recalc_external::quantity_bounded(q, &ExternalMetadataLimits::default())
+        }) {
             return false;
         }
         let mut stack = vec![(&action.utility, 0_usize)];

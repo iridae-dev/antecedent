@@ -315,13 +315,24 @@ fn pure_invalid_planning_and_cooperative_budget_and_cancel_refusals() {
     let mut session = ExternalCallbackSession::new();
     let mut provider = Provider::new(&request);
     let mut budget = ExecutionContext::for_tests(1);
-    budget.set_memory_limit(Some(1));
+    budget.set_memory_limit(Some(1 << 20));
     assert!(matches!(
         session.execute(&request, Some(&mut provider), &budget),
         Err(ExternalCallbackError::Request(
             antecedent_core::reason_details::recalc::MEMORY_BUDGET_EXCEEDED
         ))
     ));
+    assert_eq!(provider.calls, 0);
+    // Request metadata over the artifact byte ceiling (the memory limit) is a resource refusal,
+    // while the same request runs under the default ceiling.
+    let mut tiny = ExecutionContext::for_tests(1);
+    tiny.set_memory_limit(Some(1));
+    let refused = session.execute(&request, Some(&mut provider), &tiny).unwrap_err();
+    assert!(matches!(
+        refused,
+        ExternalCallbackError::Request("external_recalc.metadata_resource_limit")
+    ));
+    assert_eq!(refused.refusal_code(), antecedent_core::reason_code!("execution_resource_limit"));
     assert_eq!(provider.calls, 0);
     provider.cancel = true;
     let ctx = ExecutionContext::for_tests(1);

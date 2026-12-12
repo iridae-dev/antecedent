@@ -179,9 +179,7 @@ pub fn fit_cyclic_adam(
         || !policy.learning_rate.is_finite()
         || policy.learning_rate <= 0.0
         || policy.batch_size == 0
-        || policy.batch_size > 16384
         || policy.max_epochs == 0
-        || policy.max_epochs > 1000
         || policy.minimum_epochs > policy.max_epochs
         || policy.patience == 0
         || !policy.relative_tolerance.is_finite()
@@ -193,7 +191,6 @@ pub fn fit_cyclic_adam(
         || !policy.contraction_margin.is_finite()
         || policy.contraction_margin <= 0.0
         || policy.contraction_margin >= 1.0
-        || training.len().div_ceil(policy.batch_size).saturating_mul(policy.max_epochs) > 100_000
     {
         return Err(invalid("Adam data/work/stopping policy"));
     }
@@ -204,7 +201,7 @@ pub fn fit_cyclic_adam(
     let reserve = training
         .len()
         .saturating_mul(16)
-        .saturating_add(policy.batch_size.saturating_mul(n * 16 + 256))
+        .saturating_add(policy.batch_size.min(training.len()).saturating_mul(n * 16 + 256))
         .saturating_add(parameters.len() * 128);
     let _lease = ctx
         .acquire_admission(0, reserve as u64)
@@ -221,16 +218,22 @@ pub fn fit_cyclic_adam(
     let mut trace = Vec::new();
     let mut stopped = false;
     let rng = antecedent_core::RngFactory::from_seed(policy.seed);
+    // A minibatch step evaluates the likelihood and every parameter score of its rows; an epoch
+    // ends with one validation evaluation. Neither the epochs nor the steps have a ceiling of
+    // their own.
+    let row_work = crate::cyclic_likelihood::evaluation_work(n, 1);
+    let step_work = row_work.saturating_mul((parameters.len() as u128).saturating_add(1));
+    let validation_work = row_work.saturating_mul(validation.len() as u128);
+    let mut meter = crate::cyclic_likelihood::FitMeter::new(ctx, "the Adam fit");
     for epoch in 1..=policy.max_epochs {
-        if ctx.cancellation.is_cancelled() {
-            return Err(EquilibriumError::Resource("cancelled".into()));
-        }
+        meter.charge(validation_work)?;
         let mut order: Vec<_> = (0..training.len()).collect();
         let mut stream =
             rng.stream(antecedent_core::derive_stream(0x4359_434c_4144_414d, epoch as u64));
         antecedent_kernels::shuffle(&mut stream, &mut order);
         let mut rejected = 0;
         for indices in order.chunks(policy.batch_size) {
+            meter.charge(step_work.saturating_mul(indices.len() as u128))?;
             let (_, scores) = model.likelihood_score_selected(training, indices, ctx)?;
             steps += 1;
             let mut proposed = values.clone();

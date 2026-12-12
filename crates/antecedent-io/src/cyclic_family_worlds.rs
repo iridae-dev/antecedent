@@ -95,13 +95,6 @@ use super::{
 };
 use crate::cyclic_system_artifact::CyclicArtifactError;
 
-/// Largest number of draws, replicates or disturbance rows one request *generates* or
-/// retains from a bare count. Counts that index request data (worlds, regimes, quantities,
-/// retained draws) are bounded by that data and carry no separate cap.
-const MAX_DRAWS: usize = 10_000;
-/// Largest number of observed values over every regime column.
-const MAX_EXPERIMENT_VALUES: usize = 20_000_000;
-
 fn refused(
     refusal: antecedent_model::cyclic_world::CyclicInterventionRefusal,
 ) -> CyclicArtifactError {
@@ -198,9 +191,6 @@ impl CyclicWorldWire {
         Ok(request)
     }
 }
-
-/// Most nodes a recovered law carries.
-pub(super) const MAX_RECOVERED_NODES: usize = 64;
 
 fn world_requests(
     worlds: &[CyclicWorldWire],

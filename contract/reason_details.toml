@@ -2970,6 +2970,12 @@ codes = ["invalid_argument"]
 meaning = "A retained empirical receipt draw of the first stage is nonpositive, so the ratio procedure refuses the unstable realization; encourage more strongly or use weak-instrument-robust inference."
 
 [[detail]]
+id = "composite_recalc.decision_resource_limit"
+family = "composite_recalc"
+codes = ["execution_resource_limit"]
+meaning = "The identifier and unit text of a combined recalculation's decision contract exceeds the artifact byte ceiling of the execution context."
+
+[[detail]]
 id = "composite_recalc.invalid_request"
 family = "composite_recalc"
 codes = ["invalid_argument"]
@@ -2991,7 +2997,7 @@ meaning = "The one shared original receipt cannot be sealed or consumed under it
 id = "composite_recalc.request_unsupported"
 family = "composite_recalc"
 codes = ["route_not_supported"]
-meaning = "The selected bounded two-provider affine scientific workflow cannot satisfy the original minimum."
+meaning = "The selected affine scientific workflow, with its native response and any number of distinct provider branches, cannot satisfy the original minimum."
 
 [[detail]]
 id = "composition_boundary.artifact_rebuild_failed"
@@ -6094,6 +6100,12 @@ id = "external_recalc.limits_exceeded"
 family = "external_recalc"
 codes = ["invalid_argument"]
 meaning = "The bounded request, actual provider policy/output, retained identity or supported replay cannot satisfy original executor and external binding checks."
+
+[[detail]]
+id = "external_recalc.metadata_resource_limit"
+family = "external_recalc"
+codes = ["execution_resource_limit"]
+meaning = "The identifier and metadata text of an external-recalculation request or of a provider response exceeds the artifact byte ceiling of the execution context."
 
 [[detail]]
 id = "external_recalc.output_unavailable"
@@ -10473,7 +10485,31 @@ meaning = "A joint-panel posterior sampler's quoted work exceeds the HMC work li
 id = "cyclic_family.response_resource_limit"
 family = "cyclic_family"
 codes = ["execution_resource_limit"]
-meaning = "The posterior response or retained joint draws a cyclic-family request asks for exceed the memory limit or admission pool of the execution context."
+meaning = "The posterior response, retained joint draws, world outcomes or graph tables a cyclic-family request asks for exceed the memory limit or admission pool, or the fit work limit, of the execution context."
+
+[[detail]]
+id = "cyclic_family.fit_resource_limit"
+family = "cyclic_family"
+codes = ["execution_resource_limit"]
+meaning = "A cyclic-family fit, bootstrap or numerical integration needs more operations than the fit work limit of the execution context admits."
+
+[[detail]]
+id = "cyclic_family.functional_resource_limit"
+family = "cyclic_family"
+codes = ["execution_resource_limit"]
+meaning = "A finite or Gaussian cyclic functional evaluation needs more provider operations than the fit work limit of the execution context admits."
+
+[[detail]]
+id = "cyclic_family.pag_resource_limit"
+family = "cyclic_family"
+codes = ["execution_resource_limit"]
+meaning = "The interpretation of a cyclic partial ancestral graph needs more reachability work than the fit work limit, or more table bytes than the memory limit or admission pool, of the execution context admits."
+
+[[detail]]
+id = "cyclic_family.recovery_resource_limit"
+family = "cyclic_family"
+codes = ["execution_resource_limit"]
+meaning = "A recovered-law estimate's draws, replicates or burn-in need more operations than the fit work limit, or more retained bytes than the memory limit or admission pool, of the execution context admits."
 
 [[detail]]
 id = "nested_markov.bayesian_sampler_scope"
@@ -14950,6 +14986,12 @@ id = "recalc_receipt.identity_mismatch"
 family = "recalc_receipt"
 codes = ["route_not_supported"]
 meaning = "A stored or retained plan or receipt identity differs from the recomputed one, even when the container is resealed."
+
+[[detail]]
+id = "recalc_receipt.limits_exceeded"
+family = "recalc_receipt"
+codes = ["execution_resource_limit"]
+meaning = "A recalculation receipt, or a table inside it, exceeds the byte ceiling it was read or written under."
 
 [[detail]]
 id = "recalc_receipt.plan_mismatch"
@@ -21647,3 +21689,9 @@ id = "temporal_admg_mediation.single_horizon_only"
 family = "temporal_admg_mediation"
 codes = ["option_not_applicable"]
 meaning = "Mediation under a temporal ADMG reads one outcome horizon; run one study per horizon."
+
+[[detail]]
+id = "checked_claim_composition.obligation_conflict"
+family = "checked_claim_composition"
+codes = ["invalid_argument"]
+meaning = "Composed claims hold one obligation id under different bindings, so the premise cannot be passed on as one; settle the premise on each claim's own coordinate or compose claims that bind it identically."

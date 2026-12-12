@@ -3,11 +3,11 @@ use super::{
     CyclicAction, CyclicArtifactError, CyclicComponentWire, CyclicFamily, CyclicVariables,
     CyclicWorldRequest, CyclicWorldResult, CyclicWorldWire, EquilibriumModel, ExecutionContext,
     GaussianDisturbance, HardClamp, LinearCyclicSpecification, LinearCyclicWire, LinearRouteSet,
-    LinearStructuralMap, MAX_DRAWS, NonlinearCyclicSpecification, OdePolicy, OdeSystem,
-    SolvePolicy, admit_worlds, budget, compile_equilibria, compile_ode,
-    evaluate_continuous_time_world, evaluate_linear_worlds, evaluate_linear_worlds_routed,
-    evaluate_nonlinear_world, gaussian_equilibrium_peak_bytes, invalid, refused,
-    request_world_work_limit, resolve_cyclic_world, variables_of, world_answer, world_requests,
+    LinearStructuralMap, NonlinearCyclicSpecification, OdePolicy, OdeSystem, SolvePolicy,
+    admit_worlds, budget, compile_equilibria, compile_ode, evaluate_continuous_time_world,
+    evaluate_linear_worlds, evaluate_linear_worlds_routed, evaluate_nonlinear_world,
+    gaussian_equilibrium_peak_bytes, invalid, refused, request_world_work_limit,
+    resolve_cyclic_world, variables_of, world_answer, world_requests,
 };
 
 /// Hard-clamp positions and levels of every world, after admission on `family`.
@@ -181,11 +181,11 @@ pub(in crate::cyclic_family_artifact) fn execute_equilibrium_worlds(
     let spec = NonlinearCyclicSpecification::try_new(variables_of(variables)?, model.clone())
         .map_err(refused)?;
     let n = model.order();
+    // The draws and the worlds are charged to the context's work limit and memory limit by the
+    // admission and the world evaluation below; no count has a ceiling of its own.
     if noise.is_empty()
-        || noise.len() > MAX_DRAWS
         || noise.iter().any(|row| row.len() != n || row.iter().any(|value| !value.is_finite()))
         || initial.len() != n
-        || noise.len().saturating_mul(worlds.len()).saturating_mul(n) > 1_000_000
     {
         return Err(invalid(
             "equilibrium worlds need finite disturbance rows of the model's order and an \

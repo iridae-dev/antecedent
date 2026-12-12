@@ -552,19 +552,19 @@ fn a_request_is_refused_before_any_work_is_sized_by_its_world_or_unit_count() {
     let worlds = (0..10_001).map(|id| world(id, vec![])).collect();
     let many = linear_request(vec![0.0, 0.4, 0.5, 0.0], worlds, CertificateDemandWire::Required);
     assert!(CompiledCyclicFamilyProgram::compile(&many, &ctx()).is_ok());
-    // Units: a design over more units than a recovered law admits is refused at compilation.
+    // Units: no fixed count applies; a design over the old sixty-four units compiles.
     let mut request =
         recovery_request(COMPLETE, RecoveryInferenceWire::AsymptoticNormal { draws: 4, seed: 1 });
     if let CyclicFamilyRequest::ExperimentalRecovery { regimes, .. } = &mut request {
         regimes[0].units = (0..65).collect();
     }
-    let message = refusal_text(CompiledCyclicFamilyProgram::compile(&request, &ctx()).unwrap_err());
-    assert!(message.contains("more units than a recovered law admits"), "{message}");
+    assert!(CompiledCyclicFamilyProgram::compile(&request, &ctx()).is_ok());
 }
 
 #[test]
-fn a_posterior_burn_in_beyond_the_sweep_limit_is_refused_at_execution() {
-    for burn_in in [usize::MAX, 10_001] {
+fn a_posterior_burn_in_beyond_the_fit_work_limit_is_refused_at_execution() {
+    let small = ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
+    for (burn_in, context) in [(usize::MAX, ctx()), (10_001, small)] {
         let request = recovery_request(
             COMPLETE,
             RecoveryInferenceWire::Posterior {
@@ -577,8 +577,9 @@ fn a_posterior_burn_in_beyond_the_sweep_limit_is_refused_at_execution() {
                 seed: 3,
             },
         );
-        let message = refusal_text(request.execute_kernel(&ctx()).unwrap_err());
-        assert!(message.contains("posterior draw limit"), "{message}");
+        let message = refusal_text(request.execute_kernel(&context).unwrap_err());
+        assert!(message.contains("execution_resource_limit"), "{message}");
+        assert!(message.contains("cyclic_family.recovery_resource_limit"), "{message}");
     }
 }
 
