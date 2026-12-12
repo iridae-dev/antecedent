@@ -295,6 +295,31 @@ In order of importance:
 The obligations of the plan are listed separately. A reason for the composed error is not a
 refusal of the study: the result stands with its trail and its label.
 
+### The trail before execution
+
+A prepared study and a plan return the trail of the operations they will run, in the same form
+a result returns it. A record is read by unit and takes nothing from a run, so the trail exists
+before any of the user's data is processed.
+
+- Known when prepared: the operations and their units, each record and what it measured,
+  whether it is current, and membership in its design for every declared observable (sample
+  size, dimension, horizon, level, input form).
+- Known only from the run: membership for realised observables (effective sample size, evidence
+  probability, weights), the factor of an amplifying step, and a composed error that depends on
+  either. The prepared trail marks each of these as determined at run, and the result's trail
+  fills them in. The two never disagree on an entry both state.
+
+### What the work consists of
+
+1. Every contributing operation carries its existing measurement record.
+2. Each entry says whether the operation ran inside its measured design.
+3. Records and their limits pass through composition unchanged.
+4. Nothing states or implies that operations calibrated one by one make a composition
+   calibrated.
+5. Further error diagnostics are computed where existing evidence supports them.
+
+The fifth is an addition where it is available. It is not a condition any operation must meet.
+
 ### What the composed error means
 
 - A statement is the probability a law gives an event (a half-line, or an interval, of one
