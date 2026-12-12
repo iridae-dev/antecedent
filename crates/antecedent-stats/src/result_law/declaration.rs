@@ -13,7 +13,8 @@ use antecedent_core::{CanonicalEncode, CanonicalWriter, SemanticDigest};
 use super::coordinates::Coordinates;
 use super::error::DeclarationError;
 use super::obligation::{LawEvidence, ObligationRef, merge_obligations};
-use super::reading::{Basis, Reading, Subject, TransportRecord};
+use super::premise::{Premise, ReadingRequirement, Supply, Unmet};
+use super::reading::{Basis, Reading, ReadingKind, Subject, TransportRecord};
 
 /// The domain tag of a derived declaration.
 const DERIVED_TAG: &str = "antecedent.result_law.declaration.derived.v1";
@@ -252,6 +253,63 @@ impl LawDeclaration {
         check_reading(&reading, &self.coordinates)?;
         self.reading = reading;
         Ok(self)
+    }
+
+    /// Check the reading, subject and basis of the declaration against what a consumer requires.
+    /// A declaration answers this without the law it describes: admission reads declarations.
+    ///
+    /// # Errors
+    /// The first unmet premise with its supply: a reading that a declared model could supply is
+    /// an assumption, a subject never substitutes, a parameter law offered where a predictive
+    /// law is required is an assumption (an observation model), and a law carried to another
+    /// population where the requirement does not admit one needs evidence from the target.
+    pub fn reading_admits(&self, requirement: &ReadingRequirement) -> Result<(), Unmet> {
+        let found = self.reading.kind();
+        let required = requirement.kind();
+        if found != required {
+            let supply = match (found, required) {
+                (
+                    ReadingKind::Observational,
+                    ReadingKind::Interventional | ReadingKind::Counterfactual,
+                )
+                | (ReadingKind::Interventional, ReadingKind::Counterfactual) => Supply::Assume,
+                _ => Supply::None,
+            };
+            return Err(Unmet { premise: Premise::Reading { required, found }, supply });
+        }
+        if let Some(regime) = requirement.regime() {
+            let columns = self.coordinates.columns();
+            let matches = if found == ReadingKind::Counterfactual {
+                columns.iter().any(|column| column.regime() == regime)
+            } else {
+                columns.iter().all(|column| column.regime() == regime)
+            };
+            if !matches {
+                return Err(Unmet { premise: Premise::Regime, supply: Supply::Assume });
+            }
+        }
+        if let (Some(coupling), Some(declared)) = (requirement.coupling(), self.reading.coupling())
+            && coupling != declared
+        {
+            return Err(Unmet { premise: Premise::Coupling, supply: Supply::Assume });
+        }
+        if let Some(subject) = requirement.subject()
+            && subject != self.subject
+        {
+            return Err(Unmet {
+                premise: Premise::Subject { required: subject, found: self.subject },
+                supply: Supply::None,
+            });
+        }
+        let basis = self.basis;
+        if !requirement.bases().is_empty() && !requirement.bases().contains(&basis) {
+            let supply = if basis.is_parameter_law() { Supply::Assume } else { Supply::None };
+            return Err(Unmet { premise: Premise::Basis { found: basis }, supply });
+        }
+        if self.transport.is_some() && !requirement.allows_transport() {
+            return Err(Unmet { premise: Premise::Transported, supply: Supply::Evidence });
+        }
+        Ok(())
     }
 
     /// The declaration of a law derived by an operation from `primary` and the `others` (each a

@@ -13,7 +13,6 @@ use super::declaration::LawDeclaration;
 use super::error::{DeclarationError, Operation};
 use super::obligation::ObligationRef;
 use super::premise::{Component, Premise, ReadingRequirement, Supply, Unmet};
-use super::reading::ReadingKind;
 
 /// The domain tag of the identity of a law whose operation set is not the form's own.
 const DECLARED_IDENTITY_TAG: &str = "antecedent.result_law.declared.identity.v1";
@@ -295,54 +294,7 @@ impl DeclaredLaw {
     /// law is required is an assumption (an observation model), and a law carried to another
     /// population where the requirement does not admit one needs evidence from the target.
     pub fn reading_admits(&self, requirement: &ReadingRequirement) -> Result<(), Unmet> {
-        let declaration = &self.declaration;
-        let found = declaration.reading().kind();
-        let required = requirement.kind();
-        if found != required {
-            let supply = match (found, required) {
-                (
-                    ReadingKind::Observational,
-                    ReadingKind::Interventional | ReadingKind::Counterfactual,
-                )
-                | (ReadingKind::Interventional, ReadingKind::Counterfactual) => Supply::Assume,
-                _ => Supply::None,
-            };
-            return Err(Unmet { premise: Premise::Reading { required, found }, supply });
-        }
-        if let Some(regime) = requirement.regime() {
-            let columns = declaration.coordinates().columns();
-            let matches = if found == ReadingKind::Counterfactual {
-                columns.iter().any(|column| column.regime() == regime)
-            } else {
-                columns.iter().all(|column| column.regime() == regime)
-            };
-            if !matches {
-                return Err(Unmet { premise: Premise::Regime, supply: Supply::Assume });
-            }
-        }
-        if let (Some(coupling), Some(declared)) =
-            (requirement.coupling(), declaration.reading().coupling())
-            && coupling != declared
-        {
-            return Err(Unmet { premise: Premise::Coupling, supply: Supply::Assume });
-        }
-        if let Some(subject) = requirement.subject()
-            && subject != declaration.subject()
-        {
-            return Err(Unmet {
-                premise: Premise::Subject { required: subject, found: declaration.subject() },
-                supply: Supply::None,
-            });
-        }
-        let basis = declaration.basis();
-        if !requirement.bases().is_empty() && !requirement.bases().contains(&basis) {
-            let supply = if basis.is_parameter_law() { Supply::Assume } else { Supply::None };
-            return Err(Unmet { premise: Premise::Basis { found: basis }, supply });
-        }
-        if declaration.transport().is_some() && !requirement.allows_transport() {
-            return Err(Unmet { premise: Premise::Transported, supply: Supply::Evidence });
-        }
-        Ok(())
+        self.declaration.reading_admits(requirement)
     }
 }
 

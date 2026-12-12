@@ -39,6 +39,8 @@ use antecedent_design::decision_eval::{
 };
 use antecedent_design::decision_robustness::AtomSupport;
 use antecedent_design::decision_structural::{AtomEvidence, AtomStatus};
+use antecedent_design::law_carriage::DrawPlan;
+use antecedent_design::law_demand::{LawDemandRefusal, NamedLaw, decide_over_laws};
 use antecedent_io::distribution_artifact::DistributionArtifact;
 use antecedent_io::method_provenance::MethodProvenanceWire;
 use std::sync::Arc;
@@ -502,6 +504,25 @@ pub fn compile_contract_decision(
         claim: Some(antecedent_contract::ClaimKind::PolicyValue),
     })?;
     Ok(CompiledContractDecision { lowered, contract, source })
+}
+
+/// Evaluate `contract` on declared laws, each named by the quantities of its columns.
+///
+/// Every outcome input is checked against its law's declaration first: an unmet premise is
+/// refused with how it could be supplied, and an assumption that would supply it is named.
+/// The obligations of the laws are listed with the result. This entry lowers no program and
+/// stamps no unit: it is the decision the compiled route will run.
+///
+/// # Errors
+/// [`LawDemandRefusal`], with [`LawDemandRefusal::to_refusal`] for its structured form.
+#[doc(hidden)]
+pub fn evaluate_declared_law_decision(
+    contract: &DecisionContract,
+    laws: Vec<NamedLaw>,
+    plan: DrawPlan,
+    ctx: &ExecutionContext,
+) -> Result<DecisionResult, LawDemandRefusal> {
+    decide_over_laws(contract, laws, plan, ctx)
 }
 
 impl CompiledContractDecision {

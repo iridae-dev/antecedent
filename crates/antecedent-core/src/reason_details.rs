@@ -1530,6 +1530,16 @@ pub const REASON_DETAILS: &[&str] = &[
     "latent_soft_intervention.artifact_context_differs",
     "latent_soft_intervention.forecast_inadequate",
     "latent_soft_intervention.invalid_request",
+    "law_demand.assumption_required",
+    "law_demand.coordinate",
+    "law_demand.declaration",
+    "law_demand.evaluation",
+    "law_demand.joint_rows_required",
+    "law_demand.no_artifact_meaning",
+    "law_demand.operation_undeclared",
+    "law_demand.outcome_input_substitution",
+    "law_demand.outcome_input_unmet",
+    "law_demand.resource",
     "learned_continuous_posterior.band_not_constructed",
     "learned_continuous_posterior.empty_scores",
     "learned_continuous_posterior.external_power_prior",
@@ -5185,6 +5195,16 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("latent_soft_intervention.artifact_context_differs", &["invalid_argument"]),
     ("latent_soft_intervention.forecast_inadequate", &["not_supported"]),
     ("latent_soft_intervention.invalid_request", &["invalid_argument"]),
+    ("law_demand.assumption_required", &["bridge_assumption_missing"]),
+    ("law_demand.coordinate", &["quantity_semantics_mismatch"]),
+    ("law_demand.declaration", &["invalid_argument"]),
+    ("law_demand.evaluation", &["decision_contract_unsatisfied"]),
+    ("law_demand.joint_rows_required", &["joint_law_required"]),
+    ("law_demand.no_artifact_meaning", &["distribution_meaning_mismatch"]),
+    ("law_demand.operation_undeclared", &["external_capability_missing"]),
+    ("law_demand.outcome_input_substitution", &["bridge_substitution_refused"]),
+    ("law_demand.outcome_input_unmet", &["distribution_meaning_mismatch"]),
+    ("law_demand.resource", &["execution_resource_limit"]),
     ("learned_continuous_posterior.band_not_constructed", &["route_not_supported"]),
     ("learned_continuous_posterior.empty_scores", &["invalid_argument"]),
     ("learned_continuous_posterior.external_power_prior", &["route_not_supported"]),
@@ -10985,6 +11005,30 @@ pub mod latent_soft_intervention {
     pub const FORECAST_INADEQUATE: &str = "latent_soft_intervention.forecast_inadequate";
     /// Detail `latent_soft_intervention.invalid_request`.
     pub const INVALID_REQUEST: &str = "latent_soft_intervention.invalid_request";
+}
+
+/// Details in the `law_demand` family.
+pub mod law_demand {
+    /// Detail `law_demand.assumption_required`.
+    pub const ASSUMPTION_REQUIRED: &str = "law_demand.assumption_required";
+    /// Detail `law_demand.coordinate`.
+    pub const COORDINATE: &str = "law_demand.coordinate";
+    /// Detail `law_demand.declaration`.
+    pub const DECLARATION: &str = "law_demand.declaration";
+    /// Detail `law_demand.evaluation`.
+    pub const EVALUATION: &str = "law_demand.evaluation";
+    /// Detail `law_demand.joint_rows_required`.
+    pub const JOINT_ROWS_REQUIRED: &str = "law_demand.joint_rows_required";
+    /// Detail `law_demand.no_artifact_meaning`.
+    pub const NO_ARTIFACT_MEANING: &str = "law_demand.no_artifact_meaning";
+    /// Detail `law_demand.operation_undeclared`.
+    pub const OPERATION_UNDECLARED: &str = "law_demand.operation_undeclared";
+    /// Detail `law_demand.outcome_input_substitution`.
+    pub const OUTCOME_INPUT_SUBSTITUTION: &str = "law_demand.outcome_input_substitution";
+    /// Detail `law_demand.outcome_input_unmet`.
+    pub const OUTCOME_INPUT_UNMET: &str = "law_demand.outcome_input_unmet";
+    /// Detail `law_demand.resource`.
+    pub const RESOURCE: &str = "law_demand.resource";
 }
 
 /// Details in the `learned_continuous_posterior` family.

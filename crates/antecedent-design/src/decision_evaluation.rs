@@ -37,7 +37,8 @@ use antecedent_io_core::distribution_artifact::{
 };
 
 use crate::decision_contract::{
-    DecisionContract, DecisionContractError, DecisionCriterion, SourceRepresentation,
+    DecisionAction, DecisionContract, DecisionContractError, DecisionCriterion,
+    SourceRepresentation,
 };
 use crate::decision_eval::{
     ConstraintExclusion, DecisionEvalError, DecisionResult, MeanEstimate, MeanSource,
@@ -319,6 +320,20 @@ pub trait DemandSource {
         false
     }
 
+    /// Whether the coordinate at `column` answers the outcome input `input` of `action`.
+    ///
+    /// The default is the whole-source answer, [`Self::answers_outcome_law`]. A source whose
+    /// columns are laws with their own declarations answers per column, in the regime the
+    /// action's input names.
+    fn admits_outcome_input(
+        &self,
+        _column: usize,
+        _action: &DecisionAction,
+        _input: usize,
+    ) -> bool {
+        self.answers_outcome_law()
+    }
+
     /// Whether state-by-state comparison needs paired rows whatever the demand reads, as a
     /// stored joint law does.
     fn requires_joint_rows(&self) -> bool {
@@ -490,6 +505,21 @@ pub fn execute_demand_admitted(
     execute_demand(contract, source, budget, Some(&ctx.cancellation))
 }
 
+/// Run the demand `contract` declares against `source` under the budget `ctx` admits for its
+/// draws: batches of up to a mebibyte of scratch (a quarter of the context's memory limit when
+/// it has one), the retained utilities of every draw leased from the admission pool.
+///
+/// # Errors
+/// As [`execute_demand_admitted`].
+pub fn execute_source_admitted(
+    contract: &DecisionContract,
+    source: &mut dyn DemandSource,
+    ctx: &ExecutionContext,
+) -> Result<ExecutedDemand, EvaluationError> {
+    let budget = admitted_budget(contract, source.draw_count(), source.coordinates().len(), ctx);
+    execute_demand_admitted(contract, source, budget, ctx)
+}
+
 /// A mean source offered as a demand source: it supplies its means and no draws.
 pub struct MeanDemand<'a> {
     source: &'a MeanSource,
@@ -574,8 +604,9 @@ impl<'a> ArtifactDemand<'a> {
             let total: f64 = raw.iter().sum();
             raw.iter().map(|weight| weight / total).collect()
         });
-        let outcome_law = antecedent_contract::DistributionMeaning::from(artifact.semantic())
-            .answers_interventional_outcome_threshold();
+        let outcome_law = crate::law_demand::meaning_answers_outcome_input(
+            antecedent_contract::DistributionMeaning::from(artifact.semantic()),
+        );
         Self { artifact, coordinates, columns, weights, outcome_law }
     }
 }
@@ -870,7 +901,9 @@ fn execute_on_draws(
                 ));
             }
             bound.push(column);
-            if wanted.functional_id == "outcome" && !source.answers_outcome_law() {
+            if wanted.functional_id == "outcome"
+                && !source.admits_outcome_input(column, action, input)
+            {
                 return Err(EvaluationError::Evaluation(DecisionEvalError::MeaningMismatch {
                     action: action.id.clone(),
                     input,

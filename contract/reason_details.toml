@@ -21911,3 +21911,63 @@ id = "conformal_interval.cancelled"
 family = "conformal_interval"
 codes = ["cancelled_no_claim"]
 meaning = "Cancelled before an interval existed; this is not a verdict on the law."
+
+[[detail]]
+id = "law_demand.assumption_required"
+family = "law_demand"
+codes = ["bridge_assumption_missing"]
+meaning = "A declared law does not answer a decision input until an assumption is declared; the refusal names the assumption and the premise it supplies."
+
+[[detail]]
+id = "law_demand.outcome_input_substitution"
+family = "law_demand"
+codes = ["bridge_substitution_refused"]
+meaning = "A declared law answers an outcome input only by a derivation that was not performed (a law of parameters is not a law of outcomes)."
+
+[[detail]]
+id = "law_demand.outcome_input_unmet"
+family = "law_demand"
+codes = ["distribution_meaning_mismatch"]
+meaning = "A declared law's subject, basis or reading is not that of the outcome law the input reads, and nothing supplies the difference."
+
+[[detail]]
+id = "law_demand.operation_undeclared"
+family = "law_demand"
+codes = ["external_capability_missing"]
+meaning = "A declared law does not declare an operation the carriage or decision needs, and the operation cannot be supplied by an assumption."
+
+[[detail]]
+id = "law_demand.no_artifact_meaning"
+family = "law_demand"
+codes = ["distribution_meaning_mismatch"]
+meaning = "No distribution meaning names the law's subject, basis and reading, so the law is not carried as an artifact."
+
+[[detail]]
+id = "law_demand.coordinate"
+family = "law_demand"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A quantity does not denote the coordinate its column declares, a column has no quantity, or an input names a quantity no offered law holds."
+
+[[detail]]
+id = "law_demand.joint_rows_required"
+family = "law_demand"
+codes = ["joint_law_required"]
+meaning = "The utility reads more than one column and the offered laws are not paired rows."
+
+[[detail]]
+id = "law_demand.resource"
+family = "law_demand"
+codes = ["execution_resource_limit"]
+meaning = "The execution context's memory limit or admission pool does not fund the draws, batch or utilities, or the work was cancelled."
+
+[[detail]]
+id = "law_demand.evaluation"
+family = "law_demand"
+codes = ["decision_contract_unsatisfied"]
+meaning = "The demand executor refused the contract or the source for a reason the contract's own refusal names."
+
+[[detail]]
+id = "law_demand.declaration"
+family = "law_demand"
+codes = ["invalid_argument"]
+meaning = "The laws offered to a decision are not a consistent declaration: no law, no draws, differing draw counts, weights over several laws, or an assumption that does not apply."

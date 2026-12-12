@@ -847,6 +847,14 @@ impl DemandSource for ChainLawDemand<'_> {
     fn requires_joint_rows(&self) -> bool {
         true
     }
+    /// Whether the chain's output draws may be read as an outcome law.
+    ///
+    /// This establishes that the chain declares a predictive reading: its draws carry the
+    /// disturbance of the outcome rather than only the uncertainty of a parameter. It does not
+    /// establish which intervention the chain's draws were produced under, nor that the
+    /// outcome is ignorable given a conditioning set: the chain's inputs and its recorded
+    /// assumptions say that, and the check of an action's regime is the one the chain's own
+    /// coordinates make when the demand binds its columns.
     fn answers_outcome_law(&self) -> bool {
         self.chain.record().reading == ChainReading::Predictive.as_str()
     }

@@ -2056,6 +2056,19 @@ class latent_soft_intervention:  # noqa: N801
     INVALID_REQUEST: Final = "latent_soft_intervention.invalid_request"
 
 
+class law_demand:  # noqa: N801
+    ASSUMPTION_REQUIRED: Final = "law_demand.assumption_required"
+    COORDINATE: Final = "law_demand.coordinate"
+    DECLARATION: Final = "law_demand.declaration"
+    EVALUATION: Final = "law_demand.evaluation"
+    JOINT_ROWS_REQUIRED: Final = "law_demand.joint_rows_required"
+    NO_ARTIFACT_MEANING: Final = "law_demand.no_artifact_meaning"
+    OPERATION_UNDECLARED: Final = "law_demand.operation_undeclared"
+    OUTCOME_INPUT_SUBSTITUTION: Final = "law_demand.outcome_input_substitution"
+    OUTCOME_INPUT_UNMET: Final = "law_demand.outcome_input_unmet"
+    RESOURCE: Final = "law_demand.resource"
+
+
 class learned_continuous_posterior:  # noqa: N801
     BAND_NOT_CONSTRUCTED: Final = "learned_continuous_posterior.band_not_constructed"
     EMPTY_SCORES: Final = "learned_continuous_posterior.empty_scores"
@@ -6380,6 +6393,16 @@ ALL: Final[tuple[str, ...]] = (
     "latent_soft_intervention.artifact_context_differs",
     "latent_soft_intervention.forecast_inadequate",
     "latent_soft_intervention.invalid_request",
+    "law_demand.assumption_required",
+    "law_demand.coordinate",
+    "law_demand.declaration",
+    "law_demand.evaluation",
+    "law_demand.joint_rows_required",
+    "law_demand.no_artifact_meaning",
+    "law_demand.operation_undeclared",
+    "law_demand.outcome_input_substitution",
+    "law_demand.outcome_input_unmet",
+    "law_demand.resource",
     "learned_continuous_posterior.band_not_constructed",
     "learned_continuous_posterior.empty_scores",
     "learned_continuous_posterior.external_power_prior",
@@ -10050,6 +10073,16 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "latent_soft_intervention.artifact_context_differs": ("invalid_argument",),
     "latent_soft_intervention.forecast_inadequate": ("not_supported",),
     "latent_soft_intervention.invalid_request": ("invalid_argument",),
+    "law_demand.assumption_required": ("bridge_assumption_missing",),
+    "law_demand.coordinate": ("quantity_semantics_mismatch",),
+    "law_demand.declaration": ("invalid_argument",),
+    "law_demand.evaluation": ("decision_contract_unsatisfied",),
+    "law_demand.joint_rows_required": ("joint_law_required",),
+    "law_demand.no_artifact_meaning": ("distribution_meaning_mismatch",),
+    "law_demand.operation_undeclared": ("external_capability_missing",),
+    "law_demand.outcome_input_substitution": ("bridge_substitution_refused",),
+    "law_demand.outcome_input_unmet": ("distribution_meaning_mismatch",),
+    "law_demand.resource": ("execution_resource_limit",),
     "learned_continuous_posterior.band_not_constructed": ("route_not_supported",),
     "learned_continuous_posterior.empty_scores": ("invalid_argument",),
     "learned_continuous_posterior.external_power_prior": ("route_not_supported",),
