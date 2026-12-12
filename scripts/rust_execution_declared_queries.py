@@ -43,6 +43,8 @@ def _observation_publisher(root) -> bool:
         return False
     syntax = lex(source.read_text(encoding="utf-8")).kept_skeleton
     body = _norm(_local_function(root, _OBSERVATION, "seal_compiled"))
+    family = _norm(_local_function(root, _OBSERVATION, "observation_family"))
+    lowering = _norm(_local_function(root, _OBSERVATION, "lowered_observation"))
     if not (
         _own_lowered(syntax, "DeclaredObservationProgram", "lowered")
         and _norm(_local_function(root, _OBSERVATION, "seal")) ==
@@ -60,14 +62,22 @@ def _observation_publisher(root) -> bool:
         body,
         "check_cancelled(ctx)?;",
         "admit_compile(ctx).map_err(|error|invalid(error.to_string()))?;",
-        "match(spec,&query){",
-        "(Some(_),Query::ParameterRedraw{..})=>(ProgramCell::DeclaredObservation,",
-        "(None,Query::FinitePosterior{..}|Query::ConjugatePosterior{..})=>(ProgramCell::ObservationPosteriorUpdate,",
-        "Query::RequiredObservationsConjugate{..})=>(ProgramCell::ObservationEvidenceRequirement,",
-        'returnErr(invalid("".into()))',
         "letquery=query.canonical();",
         "letpremises=spec.map(MechanismCompositionPremisesWire::from_spec);",
-        "letdeclaration=antecedent_io::to_cbor(&(premises,&query,basis.as_str()))",
+        "lowered_observation(premises.as_ref(),&query,basis.as_str()).map_err(invalid)?",
+        'returnErr(invalid("".into()))',
+    ) and _ordered(
+        family,
+        "match(composed,query){",
+        "(true,Query::ParameterRedraw{..})=>(ProgramCell::DeclaredObservation,",
+        "(true,Query::GaussianAggregateOutcome{sampling,..})=>(ProgramCell::AggregateObservation,",
+        "(false,Query::FinitePosterior{..}|Query::ConjugatePosterior{..})=>(ProgramCell::ObservationPosteriorUpdate,",
+        "Query::RequiredObservationsConjugate{..})=>(ProgramCell::ObservationEvidenceRequirement,",
+        "_=>returnNone}",
+    ) and _ordered(
+        lowering,
+        "observation_family(premises.is_some(),query)",
+        "letdeclaration=antecedent_io::to_cbor(&(premises,query,basis))",
         "letlowered=lower(TerminalSpec{cell,plan_id,functional,graph_class,",
         'question:CanonicalWriter::digest_bytes("",&declaration),evaluator:query.operation(),reading,',
     )

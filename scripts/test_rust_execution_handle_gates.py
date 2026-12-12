@@ -61,3 +61,27 @@ class HandleGateTests(unittest.TestCase):
             ("self.evaluate_declared(&scoped)?", "self.execute(ctx)?"),
             ("replayed.result() != produced.result()", "replayed.result() != replayed.result()"),
         )
+
+    def test_observation_artifact_consumers_replay_under_their_family(self):
+        self._prove(
+            "antecedent::analysis::observation_query::ObservationClaim::from_artifact",
+            "consumer",
+            ("replay(&wire, expected_identity, ctx)?", "wire.consume(expected_identity, ctx).map_err(artifact_refusal)?"),
+        )
+        self._prove(
+            "antecedent::analysis::observation_query::consume_observation_query_artifact",
+            "consumer",
+            ("replay(&wire, expected_identity, ctx)?", "wire.consume(expected_identity, ctx).map_err(artifact_refusal)?"),
+        )
+
+    def test_observation_artifact_expecting_forms_bind_the_retained_artifact_first(self):
+        self._prove(
+            "antecedent::analysis::observation_query::ObservationClaim::from_artifact_expecting",
+            "consumer",
+            ("bind_retained(bytes, retained)?;", ""),
+        )
+        self._prove(
+            "antecedent::analysis::observation_query::consume_observation_query_artifact_expecting",
+            "consumer",
+            ("bind_retained(bytes, retained)?;", ""),
+        )

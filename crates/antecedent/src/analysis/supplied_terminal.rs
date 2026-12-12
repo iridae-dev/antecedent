@@ -1029,20 +1029,43 @@ pub(crate) fn enter_family(
         family_reading(cell),
     );
     match lowered {
-        Ok(lowered) => {
-            let route = lowered.route();
-            let decision = crate::support::unit::route_decision(route);
-            let identity = lowered.identity();
-            let computing = ctx.enter_lowered_dispatch(identity);
-            crate::analysis::program_handle::gate_with_decision(&computing, route, decision.clone())
-                .map(|publication| {
-                    (computing, FamilyPublication(publication, decision, Some(identity)))
-                })
-        }
+        Ok(lowered) => enter_lowered(ctx, &lowered),
         // The program's operators are constants that always declare; were one to fail, the
         // entry still passes its family unit's gate.
         Err(_) => nested(ctx),
     }
+}
+
+/// Scope `ctx` to the program `lowered` and pass the support gate of its route.
+fn enter_lowered(
+    ctx: &ExecutionContext,
+    lowered: &LoweredProgram,
+) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
+    let route = lowered.route();
+    let decision = crate::support::unit::route_decision(route);
+    let identity = lowered.identity();
+    let computing = ctx.enter_lowered_dispatch(identity);
+    crate::analysis::program_handle::gate_with_decision(&computing, route, decision.clone())
+        .map(|publication| (computing, FamilyPublication(publication, decision, Some(identity))))
+}
+
+/// Run an entry as `lowered`, a program of the family `cell` that the entry's own compiler
+/// sealed: the program a producer of the same declared inputs runs, so the entry and its
+/// producer share one program identity and one unit. Inside a lowered dispatch the entry is
+/// one step of the enclosing program and passes its family unit's gate, as in
+/// [`enter_family`].
+///
+/// # Errors
+/// A release build's refusal of a family whose unit has no current verification pass.
+pub(crate) fn enter_lowered_program(
+    ctx: &ExecutionContext,
+    cell: ProgramCell,
+    lowered: &LoweredProgram,
+) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
+    if ctx.lowered_dispatch().is_some() {
+        return nested_family(Some(ctx), cell).map(|publication| (ctx.clone(), publication));
+    }
+    enter_lowered(ctx, lowered)
 }
 
 /// [`enter_family`], kept under its former name for the entries whose kernels run under the

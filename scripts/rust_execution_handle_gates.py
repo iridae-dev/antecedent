@@ -130,6 +130,21 @@ def _graph_source_consumer(root, raw: str, compact: str, definition, syntax: str
     )
 
 
+def _observation_replay(root) -> bool:
+    """The consumer enters its claim's family, replays under that program and checks identity."""
+    body = _local_function(root, _OBSERVATION, "replay")
+    return _ordered(
+        body,
+        "lowered_observation(wire.premises.as_ref(),&wire.query,basis)",
+        "Some((cell,lowered))=>enter_lowered_program(ctx,cell,&lowered)",
+        "ProgramCell::JointMeasuredObservation",
+        "ProgramCell::DependentMeasuredObservation",
+        "enter_family(ctx,cell,wire.query.operation(),question.finish())",
+        "unsupported_refusal(&refusal)",
+        "publication.finish(wire.consume(expected_identity,&scoped).map_err(artifact_refusal))",
+    ) and body.endswith("map_err(artifact_refusal))")
+
+
 def _observation(root, index, source: str, owner: str, fn, raw: str, syntax: str) -> tuple[str, str] | None:
     body = _normalize(raw)
     if source == _FITTED_MEASUREMENT:
@@ -185,7 +200,7 @@ def _observation(root, index, source: str, owner: str, fn, raw: str, syntax: str
         ) and _ordered(
             body, "let_admission=gate_observation_program(&scoped,self)?;",
             "ifexpected_program!=self.lowered.identity(){returnErr(",
-            "letreplayed=ObservationClaim::from_artifact(bytes,None,ctx)?;",
+            "letreplayed=ObservationClaim::from_artifact(bytes,None,&scoped)?;",
             "letproduced=self.evaluate_declared(&scoped)?;", "ifreplayed.query()",
             "Ok(replayed)",
         ) and body.endswith("Ok(replayed)") and ".finish(" not in body and "self.execute(" not in body:
@@ -194,7 +209,7 @@ def _observation(root, index, source: str, owner: str, fn, raw: str, syntax: str
     prefix = (
         "check_cancelled(ctx)?;letwire=ObservationQueryArtifactWire::decode(bytes).map_err(artifact_refusal)?;"
     )
-    read = "wire.consume(expected_identity,ctx).map_err(artifact_refusal)?;"
+    read = "replay(&wire,expected_identity,ctx)?;"
     if (
         owner == "ObservationClaim" and fn.name == "from_artifact" and
         body == prefix + read + "Ok(Self{wire})"
@@ -203,7 +218,20 @@ def _observation(root, index, source: str, owner: str, fn, raw: str, syntax: str
         "Ok(ConsumedObservationClaim{identity:consumed.identity,operation:consumed.operation,"
         "inference_basis:consumed.inference_basis,result:consumed.result})"
     ):
-        return "consumer", "Returns the observation verified by the artifact's expected-identity consumer"
+        if _observation_replay(root):
+            return "consumer", "Replays the artifact as the program of its claim's family and returns the verified observation"
+        return None
+    if (
+        (owner == "ObservationClaim" and fn.name == "from_artifact_expecting" and
+         body == "bind_retained(bytes,retained)?;Self::from_artifact(bytes,expected_identity,ctx)")
+        or (fn.name == "consume_observation_query_artifact_expecting" and
+            body == "bind_retained(bytes,retained)?;consume_observation_query_artifact(bytes,expected_identity,ctx)")
+    ) and _local_function(root, source, "bind_retained") == (
+        "antecedent_io::bind_retained_artifact(bytes,retained).map_err(|error|{ObservationQueryRefusal::of("
+        'antecedent_core::reason_code!(""),"",antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH,'
+        "error.to_string(),)})"
+    ).replace(",)", ")"):
+        return "consumer", "Binds the bytes to the retained artifact, then replays through the verified consumer"
     if fn.name in {"condition_on", "intervene_on", "observe_continuous"} and owner == "PreparedMechanismComposition":
         from rust_execution_audit import _closed_call
         from rust_execution_kernel_preparation import _calls

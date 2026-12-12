@@ -90,10 +90,11 @@ use antecedent_core::{
     SemanticDigest,
 };
 use antecedent_io::IoError;
+use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::measurement_model_wire::model_to_wire;
 use antecedent_io::mechanism_composition_artifact::MechanismCompositionPremisesWire;
 use antecedent_io::observation_query_artifact::{
-    ObservationQueryArtifactError, ObservationQueryArtifactWire,
+    ConsumedObservationQuery, ObservationQueryArtifactError, ObservationQueryArtifactWire,
 };
 use std::sync::Arc;
 
@@ -415,7 +416,8 @@ impl ObservationClaim {
 
     /// Re-open a sealed claim from its artifact bytes, after the independent
     /// consumer has recomputed the identity, recompiled the premises and
-    /// replayed the query to identical result bits.
+    /// replayed the query to identical result bits, as the program of the
+    /// claim's family.
     ///
     /// # Errors
     /// Any refusal of [`consume_observation_query_artifact`].
@@ -426,8 +428,24 @@ impl ObservationClaim {
     ) -> Result<Self, ObservationQueryRefusal> {
         check_cancelled(ctx)?;
         let wire = ObservationQueryArtifactWire::decode_in(bytes, ctx).map_err(artifact_refusal)?;
-        wire.consume(expected_identity, ctx).map_err(artifact_refusal)?;
+        replay(&wire, expected_identity, ctx)?;
         Ok(Self { wire })
+    }
+
+    /// [`Self::from_artifact`], admitting only the artifact the consumer retained: the bytes
+    /// bind to `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_artifact`], and `external_binding_mismatch` when the bytes are not the
+    /// retained artifact.
+    pub fn from_artifact_expecting(
+        bytes: &[u8],
+        retained: &RetainedArtifactIdentity,
+        expected_identity: Option<&str>,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, ObservationQueryRefusal> {
+        bind_retained(bytes, retained)?;
+        Self::from_artifact(bytes, expected_identity, ctx)
     }
 
     /// The stored result, as bit patterns.
@@ -1135,34 +1153,31 @@ impl PreparedMechanismComposition {
     }
 }
 
-fn seal_compiled(
-    spec: Option<&antecedent_model::compose::ComposedModelSpec>,
-    query: ObservationQueryWire,
-    basis: InferenceBasis,
-    ctx: &ExecutionContext,
-) -> Result<ObservationClaim, ObservationQueryRefusal> {
-    use super::supplied_terminal::{Reading, TerminalSpec, admit_compile, lower};
+/// What one observation query lowers to: its program cell, plan id, functional, graph class and
+/// reading.
+struct ObservationFamily {
+    cell: ProgramCell,
+    plan_id: &'static str,
+    functional: FunctionalKind,
+    graph_class: &'static str,
+    reading: super::supplied_terminal::Reading,
+}
+
+/// The program family of `query`, which runs on a composed model when `composed`; `None` for a
+/// query no sealed claim of that shape answers.
+fn observation_family(composed: bool, query: &ObservationQueryWire) -> Option<ObservationFamily> {
+    use super::supplied_terminal::Reading;
     use ObservationQueryWire as Query;
 
-    check_cancelled(ctx)?;
-    let invalid = |message| {
-        ObservationQueryRefusal::of(
-            antecedent_core::reason_code!("invalid_argument"),
-            "observe",
-            antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
-            message,
-        )
-    };
-    admit_compile(ctx).map_err(|error| invalid(error.to_string()))?;
-    let (cell, plan_id, functional, graph_class, reading) = match (spec, &query) {
-        (Some(_), Query::ParameterRedraw { .. }) => (
+    let (cell, plan_id, functional, graph_class, reading) = match (composed, query) {
+        (true, Query::ParameterRedraw { .. }) => (
             ProgramCell::DeclaredObservation,
             "observation.parameter_redraw.v1",
             FunctionalKind::ConditionalObservation,
             "composed_model",
             Reading::Posterior,
         ),
-        (Some(_), Query::GaussianAggregateOutcome { sampling, .. }) => (
+        (true, Query::GaussianAggregateOutcome { sampling, .. }) => (
             ProgramCell::AggregateObservation,
             "observation.aggregate_query.v1",
             FunctionalKind::ConditionalObservation,
@@ -1171,7 +1186,7 @@ fn seal_compiled(
             if sampling.is_some() { Reading::MonteCarlo } else { Reading::Exact },
         ),
         (
-            Some(_),
+            true,
             Query::ConditionalOutcome { .. }
             | Query::InterventionalOutcome { .. }
             | Query::ConditioningVersusIntervention { .. }
@@ -1185,7 +1200,7 @@ fn seal_compiled(
             "composed_model",
             Reading::Exact,
         ),
-        (None, Query::FinitePosterior { .. } | Query::ConjugatePosterior { .. }) => (
+        (false, Query::FinitePosterior { .. } | Query::ConjugatePosterior { .. }) => (
             ProgramCell::ObservationPosteriorUpdate,
             "observation.posterior_update.v1",
             FunctionalKind::PropagatedChain,
@@ -1193,7 +1208,7 @@ fn seal_compiled(
             Reading::Exact,
         ),
         (
-            None,
+            false,
             Query::RequiredBayesFactor { .. }
             | Query::RequiredObservationsBinarySignal { .. }
             | Query::RequiredObservationsConjugate { .. },
@@ -1204,12 +1219,29 @@ fn seal_compiled(
             "none",
             Reading::Exact,
         ),
-        _ => return Err(invalid("query differs from its declared observation family".into())),
+        _ => return None,
     };
-    let query = query.canonical();
-    let premises = spec.map(MechanismCompositionPremisesWire::from_spec);
-    let declaration = antecedent_io::to_cbor(&(premises, &query, basis.as_str()))
-        .map_err(|error| invalid(error.to_string()))?;
+    Some(ObservationFamily { cell, plan_id, functional, graph_class, reading })
+}
+
+/// Lower the canonical `query` over `premises` read under `basis` to the program of its family:
+/// the one lowering a sealed claim and the replay of its artifact share, so both run as the same
+/// program. `Ok(None)` for a query with no sealed-claim family; the error is the text of a
+/// declaration that cannot be lowered.
+fn lowered_observation(
+    premises: Option<&MechanismCompositionPremisesWire>,
+    query: &ObservationQueryWire,
+    basis: &str,
+) -> Result<Option<(ProgramCell, Arc<LoweredProgram>)>, String> {
+    use super::supplied_terminal::{Reading, TerminalSpec, lower};
+
+    let Some(ObservationFamily { cell, plan_id, functional, graph_class, reading }) =
+        observation_family(premises.is_some(), query)
+    else {
+        return Ok(None);
+    };
+    let declaration =
+        antecedent_io::to_cbor(&(premises, query, basis)).map_err(|error| error.to_string())?;
     let lowered = lower(TerminalSpec {
         cell,
         plan_id,
@@ -1230,7 +1262,35 @@ fn seal_compiled(
             ClaimKind::Point
         }),
     })
-    .map_err(|error| invalid(error.to_string()))?;
+    .map_err(|error| error.to_string())?;
+    Ok(Some((cell, lowered)))
+}
+
+fn seal_compiled(
+    spec: Option<&antecedent_model::compose::ComposedModelSpec>,
+    query: ObservationQueryWire,
+    basis: InferenceBasis,
+    ctx: &ExecutionContext,
+) -> Result<ObservationClaim, ObservationQueryRefusal> {
+    use super::supplied_terminal::admit_compile;
+
+    check_cancelled(ctx)?;
+    let invalid = |message| {
+        ObservationQueryRefusal::of(
+            antecedent_core::reason_code!("invalid_argument"),
+            "observe",
+            antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
+            message,
+        )
+    };
+    admit_compile(ctx).map_err(|error| invalid(error.to_string()))?;
+    let query = query.canonical();
+    let premises = spec.map(MechanismCompositionPremisesWire::from_spec);
+    let Some((_, lowered)) =
+        lowered_observation(premises.as_ref(), &query, basis.as_str()).map_err(invalid)?
+    else {
+        return Err(invalid("query differs from its declared observation family".into()));
+    };
     let program = DeclaredObservationProgram { spec, query, basis, lowered };
     let scoped = ctx.enter_lowered_dispatch(program.lowered.identity());
     let publication =
@@ -1402,7 +1462,7 @@ impl JointMeasuredObservationPlan {
                 "joint measurement program identity mismatch",
             ));
         }
-        let replayed = ObservationClaim::from_artifact(bytes, None, ctx)?;
+        let replayed = ObservationClaim::from_artifact(bytes, None, &scoped)?;
         let produced = self.evaluate_declared(&scoped)?;
         if replayed.query() != &self.query
             || replayed.identity() != produced.identity()
@@ -2151,13 +2211,104 @@ pub fn consume_observation_query_artifact(
 ) -> Result<ConsumedObservationClaim, ObservationQueryRefusal> {
     check_cancelled(ctx)?;
     let wire = ObservationQueryArtifactWire::decode_in(bytes, ctx).map_err(artifact_refusal)?;
-    let consumed = wire.consume(expected_identity, ctx).map_err(artifact_refusal)?;
+    let consumed = replay(&wire, expected_identity, ctx)?;
     Ok(ConsumedObservationClaim {
         identity: consumed.identity,
         operation: consumed.operation,
         inference_basis: consumed.inference_basis,
         result: consumed.result,
     })
+}
+
+/// [`consume_observation_query_artifact`], admitting only the artifact the consumer retained:
+/// the bytes bind to `retained` before they are read.
+///
+/// # Errors
+/// As [`consume_observation_query_artifact`], and `external_binding_mismatch` when the bytes
+/// are not the retained artifact.
+pub fn consume_observation_query_artifact_expecting(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    expected_identity: Option<&str>,
+    ctx: &ExecutionContext,
+) -> Result<ConsumedObservationClaim, ObservationQueryRefusal> {
+    bind_retained(bytes, retained)?;
+    consume_observation_query_artifact(bytes, expected_identity, ctx)
+}
+
+/// Bind `bytes` to the artifact the consumer retained before any of them is read.
+fn bind_retained(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+) -> Result<(), ObservationQueryRefusal> {
+    antecedent_io::bind_retained_artifact(bytes, retained).map_err(|error| {
+        ObservationQueryRefusal::of(
+            antecedent_core::reason_code!("external_binding_mismatch"),
+            "consume",
+            antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH,
+            error.to_string(),
+        )
+    })
+}
+
+/// Tag of the declared inputs of the replay of an artifact no sealed-claim family lowers.
+const REPLAY_QUESTION_TAG: &str = "antecedent.observation_query.replay.v1";
+
+/// Replay a decoded artifact as the program its claim lowers to and publish the replay under the
+/// unit of that program's family.
+///
+/// A claim that runs on a composed model, a posterior update or an evidence requirement replays
+/// as the program its producer lowered, so the claim and its replay share one program identity.
+/// A measured-indicator claim is lowered by its plan, which a stored artifact does not carry: it
+/// replays as an entry of its own family, over the artifact's identity. The identity the consumer
+/// retained is checked against the recomputed one before any result is replayed.
+fn replay(
+    wire: &ObservationQueryArtifactWire,
+    expected_identity: Option<&str>,
+    ctx: &ExecutionContext,
+) -> Result<ConsumedObservationQuery, ObservationQueryRefusal> {
+    use super::supplied_identity::Declaration;
+    use super::supplied_terminal::{enter_family, enter_lowered_program};
+
+    let invalid = |message: String| {
+        ObservationQueryRefusal::of(
+            antecedent_core::reason_code!("invalid_argument"),
+            "consume",
+            antecedent_core::reason_details::observation_query::ARTIFACT_INVALID,
+            message,
+        )
+    };
+    // A producer on a composed model declares the basis; the stored basis is the one its
+    // mechanisms derive. Without premises the stored basis is the declared one.
+    let basis = if wire.premises.is_some() {
+        InferenceBasis::DeclaredModel.as_str()
+    } else {
+        wire.inference_basis.as_str()
+    };
+    let lowered =
+        lowered_observation(wire.premises.as_ref(), &wire.query, basis).map_err(invalid)?;
+    let entered = match lowered {
+        Some((cell, lowered)) => enter_lowered_program(ctx, cell, &lowered),
+        None => {
+            let cell = match &wire.query {
+                ObservationQueryWire::JointMeasuredOutcome { .. } => {
+                    ProgramCell::JointMeasuredObservation
+                }
+                ObservationQueryWire::DependentMeasuredOutcome { .. } => {
+                    ProgramCell::DependentMeasuredObservation
+                }
+                _ => {
+                    let what = "query differs from its declared observation family";
+                    return Err(invalid(what.into()));
+                }
+            };
+            let mut question = Declaration::new(REPLAY_QUESTION_TAG);
+            question.field("artifact", wire.identity.as_str());
+            enter_family(ctx, cell, wire.query.operation(), question.finish())
+        }
+    };
+    let (scoped, publication) = entered.map_err(|refusal| unsupported_refusal(&refusal))?;
+    publication.finish(wire.consume(expected_identity, &scoped).map_err(artifact_refusal))
 }
 
 #[cfg(test)]

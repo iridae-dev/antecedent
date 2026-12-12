@@ -834,8 +834,8 @@ fn observation_query_consume(
         let query = if matches!(&consumed, Ok(value) if matches!(&value.result, ObservationResultWire::RequiredBayesFactor { .. } | ObservationResultWire::RequiredObservations { .. } | ObservationResultWire::ConditionalLaw { .. }))
         {
             Some(
-                antecedent::io::observation_query_artifact::ObservationQueryArtifactWire::decode(
-                    &bytes,
+                antecedent::io::observation_query_artifact::ObservationQueryArtifactWire::decode_in(
+                    &bytes, &ctx,
                 )
                 .map_err(|error| crate::value_err(error.to_string()))?
                 .query,

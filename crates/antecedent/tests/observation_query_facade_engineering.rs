@@ -12,7 +12,8 @@ use antecedent::analysis::observation_query::{
     ContinuousAssignments, DependentMeasuredObservationRequest, DependentMeasurementWire,
     Direction, JointMeasuredObservationRequest, ObservationQueryRefusal, ObservationQueryWire,
     ObservationRequest, ObservationResultWire, ParameterRedrawRequest, RedrawPrior,
-    consume_observation_query_artifact, retain_counts, retain_regression,
+    consume_observation_query_artifact, consume_observation_query_artifact_expecting,
+    retain_counts, retain_regression,
 };
 use antecedent::{
     DependenceInput, MechanismCompositionRequest, MechanismInput, MechanismRefit, MechanismSource,
@@ -29,6 +30,7 @@ use antecedent_core::measurement_model::{
     MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
     ParameterEvidence, RepresentationVersion,
 };
+use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::observation_query_artifact::ObservationQueryArtifactWire;
 use antecedent_model::compose::{Domain, TabularRow};
 
@@ -1073,5 +1075,80 @@ fn a_redraw_of_a_measured_signal_is_refused_with_a_next_attempt() {
     assert_eq!(
         refusal_details(&refusal),
         [antecedent_core::reason_details::observation_query::MEASURED_SIGNAL_NOT_REDRAWN]
+    );
+}
+
+#[test]
+fn a_replayed_claim_keeps_its_identity_in_every_family_that_replays() {
+    let prepared = confounded();
+    let composed = prepared.condition_versus_intervene("Y", &[pair("S", "1")], &ctx()).unwrap();
+    let posterior =
+        conjugate_posterior(1.0, 1.0, 3, 1, InferenceBasis::DeclaredModel, &ctx()).unwrap();
+    for claim in [&composed, &posterior] {
+        let bytes = claim.export().unwrap();
+        let first =
+            consume_observation_query_artifact(&bytes, Some(claim.identity()), &ctx()).unwrap();
+        let second = consume_observation_query_artifact(&bytes, None, &ctx()).unwrap();
+        assert_eq!(first.identity, claim.identity());
+        assert_eq!(second.identity, first.identity);
+        assert_eq!(&second.result, claim.result());
+    }
+}
+
+#[test]
+fn an_artifact_admitted_against_a_retained_identity_is_replayed_only_when_it_matches() {
+    let prepared = confounded();
+    let claim = prepared.condition_versus_intervene("Y", &[pair("S", "1")], &ctx()).unwrap();
+    let bytes = claim.export().unwrap();
+
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+    let consumed =
+        consume_observation_query_artifact_expecting(&bytes, &retained, None, &ctx()).unwrap();
+    assert_eq!(consumed.identity, claim.identity());
+    assert!(
+        antecedent::analysis::observation_query::ObservationClaim::from_artifact_expecting(
+            &bytes,
+            &retained,
+            Some(claim.identity()),
+            &ctx(),
+        )
+        .is_ok()
+    );
+
+    let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+    let refusal =
+        consume_observation_query_artifact_expecting(&bytes, &other, None, &ctx()).unwrap_err();
+    assert_eq!(refusal.code(), "external_binding_mismatch");
+    assert_eq!(
+        refusal_details(&refusal),
+        [antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH]
+    );
+}
+
+#[test]
+fn a_tampered_artifact_is_refused_whichever_form_reads_it() {
+    let prepared = confounded();
+    let claim = prepared.condition_versus_intervene("Y", &[pair("S", "1")], &ctx()).unwrap();
+    let bytes = claim.export().unwrap();
+    let mut wire = ObservationQueryArtifactWire::decode(&bytes).unwrap();
+    if let ObservationResultWire::Paired { max_abs_difference_bits, .. } = &mut wire.result {
+        *max_abs_difference_bits = 0.0_f64.to_bits();
+    }
+    let tampered = wire.export().unwrap();
+
+    let retained = RetainedArtifactIdentity::of_bytes(&tampered);
+    let refusal = consume_observation_query_artifact_expecting(&tampered, &retained, None, &ctx())
+        .unwrap_err();
+    assert_eq!(
+        refusal_details(&refusal),
+        [antecedent_core::reason_details::observation_query::ARTIFACT_REFUSED]
+    );
+    assert!(
+        antecedent::analysis::observation_query::ObservationClaim::from_artifact(
+            &tampered,
+            None,
+            &ctx(),
+        )
+        .is_err()
     );
 }
