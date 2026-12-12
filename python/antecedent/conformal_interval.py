@@ -146,10 +146,13 @@ class Split:
 
 @dataclass(frozen=True, slots=True)
 class Rolling:
-    """Weighted conformal over the latest ``window`` calibration rows (time order, latest last).
+    """Fixed-weight conformal over the latest ``window`` calibration rows (time order, latest last).
 
-    With declared total-variation ``distances`` (one per calibration row, in ``[0, 1]``) the
-    coverage gap is computed; without them it is not.
+    The window is fixed before the calibration outcomes are seen and the test point has weight
+    one. Declared ``distances`` are total variations in ``[0, 1]``, one per calibration row: the
+    total variation of that row's law from the test law. With them the coverage gap is
+    ``sum(w_i d_i) / (sum(w) + 1)``; without them it is not computed. This is not a
+    covariate-shift weight on the test point.
     """
 
     window: int
@@ -166,7 +169,13 @@ class Rolling:
 
 @dataclass(frozen=True, slots=True)
 class Weighted:
-    """Declared non-negative per-row weights, with optional declared distances."""
+    """Fixed non-negative per-row weights, set before the calibration outcomes are seen.
+
+    The test point has weight one. Optional ``distances`` are total variations in ``[0, 1]`` of
+    each calibration row's law from the test law; when present the coverage gap is
+    ``sum(w_i d_i) / (sum(w) + 1)``. A likelihood-ratio weight for a covariate shift is not this
+    rule: the test point's own weight is not an input.
+    """
 
     weights: Sequence[float]
     distances: Sequence[float] | None = None

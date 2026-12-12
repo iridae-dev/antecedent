@@ -34,7 +34,7 @@ record_sha256 = "b2379d9d0f9f19306e4f599410551e4a303632c87c032486b671caa93605884
 role = "implementation"
 path = "crates/antecedent-stats/src/conformal.rs"
 items = ["impl AdaptiveConformalState", "struct AdaptiveConformalState", "fn adaptive_conformal_run", "enum AdaptiveLevel", "enum AdaptiveWidth", "fn conformal_rank", "fn rank_for", "fn rank_index", "fn tolerant_ceil", "enum ConformalPremise", "impl ConformalPremise"]
-sha256 = "0e3c0b03c810a8d4d65813746ab2cb636526e6d8b5108a82466c3d37e248b227"
+sha256 = "64def03596aff0020de1a9216ff8933e6cada16d66c919b3ad46b796839f28af"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -51,7 +51,7 @@ sha256 = "0fa4939b4fd62b031944c8e790a514aacbc12fd360fe8e2ea902885c5f95949e"
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/validate/conformal_intervals/reference.py"
-sha256 = "416d9a0dcd04a542c305ac90041a103f06a39338e475572a760839570517553f"
+sha256 = "cc0818542325f8113dab5e5476be13451542565d192a33957d837b760cee2cbe"
 
 [[method_review.artifacts]]
 role = "environment"

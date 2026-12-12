@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 141 | 2 | 37 | 8 | 9 | 1 | 32 | 6 | 4 |
+| Items | 140 | 2 | 37 | 8 | 9 | 1 | 34 | 5 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -2203,7 +2203,7 @@ Status: `[x]` · Depends on: BR-6 · Blocks: AL-3
 - Extends: `assurance/verification/provenance/`, `scripts/generate_method_provenance.py`.
 - Where: as listed.
 - Done when: each unit has a provenance record and `generate_method_provenance.py --check` is current (it is); `verify_provenance_citations.py` reports 724 DOI citations and none unresolved.
-- Notes: the records are written, not independently reviewed; the verification tests they cite are W-21 and their measurement is AL-5. The provenance of the weighted conformal unit must change when W-34 changes the premise.
+- Notes: the records are written, not independently reviewed; the verification tests they cite are W-21 and their measurement is AL-5. The weighted and rolling limitations now state the published fixed-weight premise (W-34, W-35).
 
 ### W-33 Provider composition hands executors the bit pattern of a uniform as the seed word
 Status: `[x]` · Depends on: none · Blocks: W-21
@@ -2216,21 +2216,23 @@ Status: `[x]` · Depends on: none · Blocks: W-21
 - Notes: changing the words changes every composed draw of a provider law; carry and identity effects are for the fix to check. The alternative reading (the word is opaque and the executor must hash it) would need the trait doc to say so and the tests to hash; the probe path already supplies uniform words, so the two paths should agree.
 
 ### W-34 The weighted conformal variant implements the fixed-weights rule, not the covariate-shift rule
-Status: `[!]` · Depends on: none · Blocks: none
-- What: `ConformalMethod::Weighted` (and its premise `DeclaredWeights`) implements the fixed-weights rule of Barber, Candes, Ramdas and Tibshirani (2023) with test weight one. It is not the covariate-shift rule of Tibshirani, Foygel Barber, Candes and Ramdas (2019), where the test point carries its own weight in the normalisation. The published premise does not say the weights must be fixed in advance of the data.
+Status: `[x]` · Depends on: none · Blocks: none
+- What: `ConformalMethod::Weighted` (and its premise `DeclaredWeights`) implements the fixed-weights rule of Barber, Candes, Ramdas and Tibshirani (2023) with test weight one. It is not the covariate-shift rule of Tibshirani, Foygel Barber, Candes and Ramdas (2019), where the test point carries its own weight in the normalisation. The published premise states that the weights are fixed before the calibration outcomes are seen and that the test point has weight one.
 - Why: the premise states what the guarantee needs; a user who supplies likelihood-ratio weights for a covariate shift would read a guarantee the rule does not give.
-- Extends: `crates/antecedent-stats/src/conformal.rs` (`ConformalPremise`), `crates/antecedent/src/analysis/conformal_interval.rs`, the provenance record `propagation_chain.conformal_weighted_interval.toml`.
+- Extends: `crates/antecedent-stats/src/conformal.rs` (`ConformalPremise`), the provenance record `propagation_chain.conformal_weighted_interval.toml`.
 - Where: as listed; the oracle is puncc 0.9.3 `SplitCP(weight_func)` with test weight one (`conformal_interval_verification.rs`).
 - Done when: the premise states that the weights are fixed before the calibration outcomes are seen and the test weight is one, and the covariate-shift rule is either its own variant and unit (own premise, own provenance, own verification) or recorded here as out of scope.
-- Notes: the verification test of the existing rule is correct for what the code does.
+- Done: `ConformalPremise::statement` for both `DeclaredWeights` arms states the fixed-before-outcomes fact and test weight one. Covariate shift stays out of scope in the weighted record's deviations and limitations; no new variant or unit. The statement text is not part of artifact or program identity. The `conformal.rs` review digest is rebound on the five conformal provenance records that bind `impl ConformalPremise`. The reference-script digest on those records was already stale after the lint reformat of `reference.py` and is rebound to that file. Tests that read the sentence: `weighted_hand_values`, the facade rolling test, and the Python rolling test.
+- Notes: the verification test of the existing rule is correct for what the code does. The `statement!` estimand in `analysis/conformal_interval.rs` is unchanged, so this edit does not move the conformal surface fingerprint.
 
 ### W-35 Declared total-variation distances are not defined in the obligation the conformal route publishes
-Status: `[ ]` · Depends on: none · Blocks: none
-- What: the rolling and weighted variants take declared distances between the calibration and test laws and publish a coverage gap `sum(w_i d_i) / (sum(w) + 1)`. The obligation the route publishes does not say the distances are total-variation distances, over which pair of laws, or that they bound the gap in that form.
+Status: `[x]` · Depends on: none · Blocks: none
+- What: the rolling and weighted variants take declared distances between the calibration and test laws and publish a coverage gap `sum(w_i d_i) / (sum(w) + 1)`. The sentence the route publishes names each distance as the total variation, in `[0, 1]`, of that calibration row's law from the test law, and names the gap that bound feeds. Without declared distances the sentence says the gap is not computed.
 - Why: a number a user declares needs a definition in the statement that uses it.
-- Extends: `crates/antecedent/src/analysis/conformal_interval.rs` (the interval obligation and annotations), the provenance record of the weighted unit.
-- Where: as listed.
+- Extends: `ConformalPremise::statement` in `crates/antecedent-stats/src/conformal.rs`, which `report.assumption()` returns. The stored obligation remains the kind and digest of the premise label; that digest does not include the sentence.
+- Where: the sentence, the rolling and weighted provenance limitations, and the tests that read `assumption()`.
 - Done when: the published obligation names the distance (total variation of the calibration row's law from the test law), its range and the bound it feeds, and a test reads the wording.
+- Done: both `DeclaredWeights` sentences say this. `weighted_hand_values` compares the kernel sentence, and the facade and Python rolling tests compare `report.assumption()` including the conditional-coverage limit. The route still does not estimate or check the declared number. The source's swap distance on the score vector stays the caller's responsibility, recorded on the rolling provenance.
 - Notes: the gap formula itself is asserted by hand in `declared_distances_give_the_coverage_gap_and_lower_bound_by_hand`.
 
 ### W-36 `ruff format --check` fails on 52 files

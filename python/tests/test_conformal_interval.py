@@ -197,11 +197,22 @@ def test_a_rolling_window_weights_the_latest_rows_and_states_the_weighted_premis
     assert result.premise == "declared_weights"
     assert result.effective_rows == 3
     assert result.coverage_gap is None
+    assert result.assumption == (
+        "the weights are fixed before the calibration outcomes are seen and the test point has "
+        "weight one: the rows are not assumed exchangeable, and no total-variation distances "
+        "were declared, so the coverage gap is not computed; conditional coverage is not claimed"
+    )
     with_distances = standard(
         5, [1.0, -2.0, 3.0, -4.0, 5.0], ci.Rolling(window=3, distances=[0.0] * 5), 0.4
     )
     assert with_distances.premise == "declared_weights_and_distances"
     assert with_distances.coverage_gap is not None
+    assert with_distances.assumption == (
+        "the weights are fixed before the calibration outcomes are seen and the test point has "
+        "weight one: the rows are not assumed exchangeable, and coverage holds up to the gap "
+        "sum(w_i d_i) / (sum(w) + 1), where each d_i in [0, 1] is the total variation of that "
+        "calibration row's law from the test law; conditional coverage is not claimed"
+    )
 
 
 def test_declared_weights_are_a_weighted_interval():

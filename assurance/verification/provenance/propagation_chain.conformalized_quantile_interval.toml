@@ -33,7 +33,7 @@ record_sha256 = "cc28ecbc442ad90036d6ab9d4791f3a08e19568de79acef19ec7002abfab514
 role = "implementation"
 path = "crates/antecedent-stats/src/conformal.rs"
 items = ["fn conformalized_quantile_correction", "impl CqrCorrection", "struct CqrCorrection", "struct CqrBounds", "impl CqrBounds", "fn conformal_rank", "fn rank_for", "fn rank_index", "fn tolerant_ceil", "fn order_statistic", "fn exchangeable_bounds", "enum ConformalPremise", "impl ConformalPremise"]
-sha256 = "a803e84e7b06f8b30e6e05c8ca40236af120d48cc177a04e0e68eb4af2f9aaa7"
+sha256 = "3681dc77c5e97e668f078af587538362807419ef55577d96a6eab813488defbc"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -50,7 +50,7 @@ sha256 = "02097f263e03521ac8e79f9ca848c36a0a50c9cd394c1b612e5a5553313e361a"
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/validate/conformal_intervals/reference.py"
-sha256 = "416d9a0dcd04a542c305ac90041a103f06a39338e475572a760839570517553f"
+sha256 = "cc0818542325f8113dab5e5476be13451542565d192a33957d837b760cee2cbe"
 
 [[method_review.artifacts]]
 role = "environment"

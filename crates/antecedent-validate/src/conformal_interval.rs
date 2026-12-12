@@ -11,7 +11,7 @@
 //! | Method | Premise stated on the interval | Guarantee |
 //! |--------|--------------------------------|-----------|
 //! | [`ConformalMethod::Split`] | calibration and test rows are exchangeable and the law was fixed without the calibration rows | marginal coverage, finite sample |
-//! | [`ConformalMethod::Rolling`], [`ConformalMethod::Weighted`] | rows are not assumed exchangeable; weights are declared | marginal coverage up to a gap computed from the weights and the declared distances, or "not computed" |
+//! | [`ConformalMethod::Rolling`], [`ConformalMethod::Weighted`] | weights fixed before the calibration outcomes are seen; test weight one; rows not exchangeable | marginal coverage up to `sum(w_i d_i) / (sum(w) + 1)`, each `d_i` the total variation in `[0, 1]` of that calibration row's law from the test law, or the gap not computed |
 //! | [`ConformalMethod::Adaptive`] | a dependent sequence, no distributional assumption | long-run frequency of misses over the sequence |
 //! | [`ConformalMethod::ConformalizedQuantile`] | as split, from the law's declared quantiles | marginal coverage, finite sample |
 //!

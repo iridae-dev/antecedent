@@ -573,8 +573,39 @@ fn a_rolling_window_weights_the_latest_rows_and_states_the_weighted_premise() {
         report.outcome.premise,
         ConformalPremise::DeclaredWeights { distances_declared: false }
     );
+    assert_eq!(
+        report.assumption(),
+        "the weights are fixed before the calibration outcomes are seen and the test point has \
+         weight one: the rows are not assumed exchangeable, and no total-variation distances \
+         were declared, so the coverage gap is not computed; conditional coverage is not claimed"
+    );
     assert_eq!(report.outcome.effective_rows, 3);
     assert_eq!(report.outcome.coverage_gap, CoverageBound::NotComputed);
+
+    let method = ConformalMethod::Rolling { window: 3, distances: Some(vec![0.25; 5]) };
+    let spec = composed_spec(
+        &l,
+        &composed(standard_normal(), 5),
+        &standard_normal(),
+        method,
+        vec![1.0, -2.0, 3.0, -4.0, 5.0],
+        0.4,
+    );
+    let prepared =
+        PreparedConformalInterval::calibrate(&spec, &IntervalAnnotations::default(), &ctx())
+            .unwrap();
+    let report = prepared.report();
+    assert_eq!(
+        report.outcome.premise,
+        ConformalPremise::DeclaredWeights { distances_declared: true }
+    );
+    assert_eq!(
+        report.assumption(),
+        "the weights are fixed before the calibration outcomes are seen and the test point has \
+         weight one: the rows are not assumed exchangeable, and coverage holds up to the gap \
+         sum(w_i d_i) / (sum(w) + 1), where each d_i in [0, 1] is the total variation of that \
+         calibration row's law from the test law; conditional coverage is not claimed"
+    );
 }
 
 fn another_population() -> LawDeclaration {

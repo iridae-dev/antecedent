@@ -18,9 +18,11 @@
 //!   calibration rows and the test row are exchangeable and the predictor was fixed without the
 //!   calibration rows. The upper bound `1 - alpha + 1 / (n + 1)` holds only when the scores are
 //!   all distinct, and is reported only then.
-//! * The weighted interval covers at least `1 - alpha - sum(w_i d_i) / (sum(w) + 1)` for the
-//!   declared weights `w_i` and declared total-variation distances `d_i`. Without declared
-//!   distances no bound is computed.
+//! * The weighted interval is the fixed-weights rule: the weights are fixed before the
+//!   calibration outcomes are seen and the test point has weight one. It covers at least
+//!   `1 - alpha - sum(w_i d_i) / (sum(w) + 1)` when each `d_i` is the total variation, in
+//!   `[0, 1]`, of that calibration row's law from the test law. Without declared distances
+//!   no bound is computed. A covariate-shift weight on the test point is not this rule.
 //! * The adaptive recursion bounds `|mean(err) - alpha|` by
 //!   `(max(alpha_1, 1 - alpha_1) + gamma) / (gamma * T)` for any 0/1 error sequence that is
 //!   consistent with the recursion (a miss only while `alpha_t < 1`, a hit while `alpha_t <= 0`).
@@ -163,7 +165,9 @@ pub enum ConformalPremise {
     /// Calibration and test rows are exchangeable, and the predictor (or quantile model) was fixed
     /// without the calibration rows.
     ExchangeableFixedPredictor,
-    /// Rows are not exchangeable; the guarantee is up to a gap bounded by declared weights.
+    /// Rows are not exchangeable. The weights are fixed before the calibration outcomes are
+    /// seen and the test point has weight one. The guarantee is up to a gap bounded by those
+    /// weights and, when declared, total-variation distances.
     DeclaredWeights {
         /// Whether per-row total-variation distances were declared, so the gap is computed.
         distances_declared: bool,
@@ -802,8 +806,11 @@ impl WeightedConformal {
 /// (ordered by score, then row index) whose cumulative mass reaches `1 - alpha`.
 ///
 /// With every weight equal to 1 the masses are `1 / (n + 1)` and the answer equals
-/// [`split_conformal`] on the same scores. With declared `distances` (total-variation distances
-/// in [0, 1]) the coverage lower bound is reported; without them it is not computed.
+/// [`split_conformal`] on the same scores. The weights are fixed before the calibration
+/// outcomes are seen. With declared `distances`, each the total variation in `[0, 1]` of that
+/// calibration row's law from the test law, the coverage lower bound is
+/// `1 - alpha - sum(w_i d_i) / (sum(w) + 1)`; without them it is not computed. The test point's
+/// own covariate-shift weight is not an input.
 ///
 /// A cumulative mass within rounding error of `1 - alpha` counts as reaching it, as in
 /// [`conformal_rank`].
@@ -1190,12 +1197,15 @@ impl ConformalPremise {
                  fixed without the calibration rows"
             }
             Self::DeclaredWeights { distances_declared: true } => {
-                "the rows are not assumed exchangeable: coverage holds up to the gap computed \
-                 from the declared weights and total-variation distances"
+                "the weights are fixed before the calibration outcomes are seen and the test \
+                 point has weight one: the rows are not assumed exchangeable, and coverage holds \
+                 up to the gap sum(w_i d_i) / (sum(w) + 1), where each d_i in [0, 1] is the total \
+                 variation of that calibration row's law from the test law"
             }
             Self::DeclaredWeights { distances_declared: false } => {
-                "the rows are not assumed exchangeable: the weights are declared but no \
-                 distances were, so the coverage gap is not computed"
+                "the weights are fixed before the calibration outcomes are seen and the test \
+                 point has weight one: the rows are not assumed exchangeable, and no \
+                 total-variation distances were declared, so the coverage gap is not computed"
             }
             Self::BoundedStepLongRunFrequency => {
                 "no distributional assumption: the guarantee is a long-run frequency of miss \
@@ -1745,6 +1755,12 @@ mod tests {
         assert!(close(w.half_width(), 3.0) && !w.is_vacuous());
         assert_eq!(w.coverage_lower_bound(), CoverageBound::NotComputed);
         assert_eq!(w.premise(), ConformalPremise::DeclaredWeights { distances_declared: false });
+        assert_eq!(
+            w.premise().statement(),
+            "the weights are fixed before the calibration outcomes are seen and the test point \
+             has weight one: the rows are not assumed exchangeable, and no total-variation \
+             distances were declared, so the coverage gap is not computed"
+        );
         // Level 0.9 (alpha 0.1): the finite masses total 0.8 < 0.9 -> infinite.
         let w = weighted_conformal(&scores, &weights, None, 0.1, &ctx()).unwrap();
         assert!(w.is_vacuous());
@@ -1754,6 +1770,13 @@ mod tests {
         assert!(close(w.coverage_lower_bound().value().unwrap(), 0.76));
         assert!(close(w.coverage_gap().value().unwrap(), 0.04));
         assert_eq!(w.premise(), ConformalPremise::DeclaredWeights { distances_declared: true });
+        assert_eq!(
+            w.premise().statement(),
+            "the weights are fixed before the calibration outcomes are seen and the test point \
+             has weight one: the rows are not assumed exchangeable, and coverage holds up to the \
+             gap sum(w_i d_i) / (sum(w) + 1), where each d_i in [0, 1] is the total variation of \
+             that calibration row's law from the test law"
+        );
         // With every weight exactly 1 the masses are 1 / (n + 1), so the answer is split's.
         let scores = [5.0, 1.0, 4.0, 2.0, 3.0, 9.0, 7.0];
         for alpha in [0.2, 0.3, 0.5, 0.05] {
