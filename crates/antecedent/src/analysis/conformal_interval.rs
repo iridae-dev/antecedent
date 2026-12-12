@@ -158,6 +158,12 @@ impl From<PredictiveAssessmentError> for ConformalIntervalRefusal {
     }
 }
 
+impl From<IoError> for ConformalIntervalRefusal {
+    fn from(error: IoError) -> Self {
+        Self::from_io(&error)
+    }
+}
+
 impl From<ConformalIntervalRefusal> for IoError {
     fn from(refusal: ConformalIntervalRefusal) -> Self {
         Self::Refused {
@@ -601,7 +607,7 @@ impl PreparedConformalInterval {
 /// The cell of the program an interval of `variant` runs as: one unit per variant, because the
 /// guarantee, the premise and the evidence of each differ.
 #[must_use]
-pub const fn cell_of(variant: ConformalVariant) -> ProgramCell {
+pub(crate) const fn cell_of(variant: ConformalVariant) -> ProgramCell {
     match variant {
         ConformalVariant::Split => ProgramCell::ConformalSplitInterval,
         ConformalVariant::Rolling => ProgramCell::ConformalRollingInterval,

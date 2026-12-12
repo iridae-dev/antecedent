@@ -10,10 +10,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::conformal_interval::{
-    AssessmentOffer, ConformalIntervalAssumption, ConformalIntervalRefusal,
-    ConformalIntervalReport, ConformalIntervalSpec, ConformalMethod, DeclaredLaw,
-    IntervalAnnotations, IntervalShape, IntervalStanding, PreparedConformalInterval,
-    consume_conformal_interval_artifact, declare_conformal_assumption, declared_laws_of_predictor,
+    AssessmentOffer, ConformalIntervalAssumption, ConformalIntervalRefusal, ConformalIntervalSpec,
+    ConformalMethod, DeclaredLaw, IntervalAnnotations, IntervalShape, IntervalStanding,
+    PreparedConformalInterval, consume_conformal_interval_artifact, declare_conformal_assumption,
+    declared_laws_of_predictor,
 };
 use antecedent::analysis::predictive_assessment::PredictorLaws;
 use pyo3::prelude::*;
@@ -236,10 +236,7 @@ fn conformal_interval_calibrate(
         };
         Ok(match prepared.export(ARTIFACT_ID) {
             Ok(bytes) => (
-                Some((
-                    report_json(&prepared).to_string(),
-                    PyBytes::new(py, &bytes).unbind(),
-                )),
+                Some((report_json(&prepared).to_string(), PyBytes::new(py, &bytes).unbind())),
                 None,
             ),
             Err(refusal) => (None, Some(refusal_json(&refusal))),
@@ -260,9 +257,7 @@ fn conformal_interval_consume(
     let ctx = execution_context(0, memory_limit_bytes, cancel);
     crate::catch_ffi(|| {
         Ok(match consume_conformal_interval_artifact(artifact, expected_identity, &ctx) {
-            Ok(prepared) => {
-                (Some(report_json(&prepared).to_string()), None)
-            }
+            Ok(prepared) => (Some(report_json(&prepared).to_string()), None),
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         })
     })

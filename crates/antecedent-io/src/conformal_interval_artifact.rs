@@ -138,15 +138,23 @@ impl ConformalIntervalRecord {
                 .iter()
                 .map(|(kind, digest)| (kind.as_str(), *digest.as_bytes()))
                 .collect::<Vec<_>>(),
-            target_to_wire(&self.target),
-            &self.outcomes,
-            self.calibration_keys.iter().map(|key| *key.as_bytes()).collect::<Vec<_>>(),
-            FitWire::from_fit(&self.fit),
-            digests(&self.calibration_law_digests),
-            digests(&self.test_law_digests),
-            self.coverage_record.as_ref().map(|stored| {
-                (&stored.record_id, &stored.coordinate_id, &stored.construction, stored.nominal_level, stored.measured)
-            }),
+            (
+                target_to_wire(&self.target),
+                &self.outcomes,
+                self.calibration_keys.iter().map(|key| *key.as_bytes()).collect::<Vec<_>>(),
+                FitWire::from_fit(&self.fit),
+                digests(&self.calibration_law_digests),
+                digests(&self.test_law_digests),
+                self.coverage_record.as_ref().map(|stored| {
+                    (
+                        &stored.record_id,
+                        &stored.coordinate_id,
+                        &stored.construction,
+                        stored.nominal_level,
+                        stored.measured,
+                    )
+                }),
+            ),
         ))?;
         let mut writer = antecedent_core::CanonicalWriter::new(PROGRAM_TAG);
         writer.bytes(&bytes);
@@ -593,7 +601,10 @@ impl ConformalIntervalArtifactWire {
             obligations: record
                 .obligations
                 .iter()
-                .map(|(kind, digest)| ObligationWire { kind: kind.clone(), digest: *digest.as_bytes() })
+                .map(|(kind, digest)| ObligationWire {
+                    kind: kind.clone(),
+                    digest: *digest.as_bytes(),
+                })
                 .collect(),
             target: target_to_wire(&record.target),
             calibration: ValuesWire::from_values(&record.calibration),
@@ -696,15 +707,17 @@ impl ConformalIntervalArtifactWire {
             &self.reading,
             self.regime,
             &self.obligations,
-            &self.target,
-            &self.calibration,
-            &self.outcomes,
-            &self.calibration_keys,
-            &self.fit,
-            &self.test,
-            &self.calibration_law_digests,
-            &self.test_law_digests,
-            &self.coverage_record,
+            (
+                &self.target,
+                &self.calibration,
+                &self.outcomes,
+                &self.calibration_keys,
+                &self.fit,
+                &self.test,
+                &self.calibration_law_digests,
+                &self.test_law_digests,
+                &self.coverage_record,
+            ),
         ))?;
         Ok(blake3_hex(&bytes))
     }
@@ -894,7 +907,8 @@ fn stored_premise(method: &ConformalMethod) -> &'static str {
         ConformalMethod::Split | ConformalMethod::ConformalizedQuantile { .. } => {
             ConformalPremise::ExchangeableFixedPredictor
         }
-        ConformalMethod::Rolling { distances, .. } | ConformalMethod::Weighted { distances, .. } => {
+        ConformalMethod::Rolling { distances, .. }
+        | ConformalMethod::Weighted { distances, .. } => {
             ConformalPremise::DeclaredWeights { distances_declared: distances.is_some() }
         }
         ConformalMethod::Adaptive { .. } => ConformalPremise::BoundedStepLongRunFrequency,
