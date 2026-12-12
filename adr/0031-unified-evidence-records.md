@@ -243,6 +243,27 @@ permit, a bound on the error of the composed statement follows from them by arit
 record values and on diagnostics the run itself produced. Nothing is simulated on the user's
 machine, nothing is computed on demand from data, and composing creates no record.
 
+### What measurement is
+
+A measurement record is a calibration record of a method: how the machinery that produces a
+kind of statement performed on synthetic data with known truth, at a stated design. It is not
+a measurement of the user's scientific quantity, and it is not the uncertainty of the answer.
+
+- Admission and verification decide whether a computation is legitimate and independently
+  verified. They enforce, and no measurement record makes an inadmissible composition valid.
+- Execution states what the evidence establishes about the question, with its uncertainty and
+  its assumptions. A composed query composes that uncertainty whether or not any record
+  describes the composition.
+- Measurement says how the method performed under controlled conditions and whether this
+  computation lies inside those conditions. That a unit has a current record is required of
+  the unit (Missing measurement refuses, a measurement never does). What a record says never
+  refuses, widens, narrows or relabels an answer: it informs how the answer is read and which
+  admissible method is chosen.
+
+The trail below is these records, attached to the operations a plan runs. The composed error
+is a further reading of them where records of the needed kind exist. A record that shows a
+method performing below its claim inside its design is a finding against the method.
+
 ### What a result returns
 
 In order of importance:
@@ -555,15 +576,18 @@ put `0.9902` on `a` and on `c` respectively, and are at distance `0.9902`. An in
 `0.01` becomes an output error of nearly the largest possible, and a rule that carried the
 input error unchanged through conditioning would be wrong by a factor of about `99`.
 
-### Assays the rule requires
+### Records the rule reads
 
-In kind: for each operation at each input shape its specification admits, where the form has a
-total-variation record (The distance), a record of the own error `eps` at the designed
-exceedance and confidence, with the observables of its design varied: sample size, dimension,
-horizon, draw count, size of the finite set, evidence probability and weights. An operation
-that is exact by form states `eps = 0` in its specification. A stack has an assay of its weight
-error. A conformal variant has its own coverage record, as it exists, and each fixed-level
-coverage or calibration record stands as it is. The rule requires no record of a chain.
+The rule requires no record. The trail reads the calibration records units already hold, and
+the conformal reset reads a variant's coverage record as it exists. No unit owes a
+total-variation record, no gate asks for one, and its absence changes nothing but the reason a
+composed error is not returned (`no_record`). No record of a chain is required.
+
+Where a unit does hold a total-variation record, it is a record of the own error `eps` at a
+designed exceedance and confidence, with the observables of its design varied: sample size,
+dimension, horizon, draw count, size of the finite set, evidence probability and weights. An
+operation that is exact by form states `eps = 0` in its specification, and a stack's record is
+of its weight error.
 
 ### Sources
 
