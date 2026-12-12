@@ -14,7 +14,7 @@ use antecedent_contract::dependence::SharedFactorKind;
 use antecedent_contract::propagation_chain::{
     ChainReading, LawMeaning, StageKind, TableConstruction,
 };
-use antecedent_contract::{ClaimKind, DataClassification};
+use antecedent_contract::{ClaimKind, DataClassification, DistributionMeaning};
 use antecedent_core::{
     ByteEstimates, CanonicalWriter, ExecutionContext, PhysicalEffect, PhysicalOperator,
     SemanticDigest,
@@ -171,6 +171,16 @@ pub fn compile_bridge_transport_decision(
     {
         return Err(BridgeTransportDecisionError::Invalid(
             "a predictive terminal bridge, transport premise and exact decision coordinate are required",
+        ));
+    }
+    if !DistributionMeaning::from(source.semantic()).answers_interventional_outcome_threshold()
+        && decision
+            .actions
+            .iter()
+            .any(|action| action.inputs.iter().any(|input| input.functional_id == "outcome"))
+    {
+        return Err(BridgeTransportDecisionError::Invalid(
+            "outcome risk requires an interventional predictive law; a source law of another meaning is insufficient",
         ));
     }
     let bridge = PreparedScientificBridgeDistribution::prepare(contract)?;
@@ -2168,6 +2178,24 @@ mod reference_tests {
         assert!(plan.export(&altered, "foreign-decision", &ctx).is_err());
         #[cfg(feature = "evidence-trace")]
         assert_eq!(successful_publications(), after);
+    }
+
+    #[test]
+    fn an_observational_source_law_does_not_answer_an_outcome_input() {
+        let (source, _) = draws(1.0, 0.3);
+        let mut declaration =
+            bridge(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, Some(premise()));
+        declaration.target.quantity.functional_id = "outcome".into();
+        let mut contract = choice(DecisionCriterion::PosteriorExpectedUtility);
+        for action in &mut contract.actions {
+            action.inputs[0].functional_id = "outcome".into();
+        }
+        match compile_bridge_transport_decision(declaration, source, 9, contract) {
+            Err(refused) => assert!(
+                refused.to_string().contains("outcome risk requires an interventional predictive")
+            ),
+            Ok(_) => panic!("a posterior predictive source is not the outcome under the action"),
+        }
     }
 
     #[test]
