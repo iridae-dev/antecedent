@@ -561,7 +561,9 @@ impl CompiledCyclicTargetFeedbackDecision {
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
-            return Err(CyclicTargetFeedbackError::Invalid("artifact exceeds bound"));
+            return Err(CyclicTargetFeedbackError::Invalid(
+                crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
+            ));
         }
         Ok(bytes)
     }
@@ -579,7 +581,9 @@ pub fn consume_cyclic_target_feedback_decision(
     ctx: &ExecutionContext,
 ) -> Result<CyclicTargetFeedbackResult, CyclicTargetFeedbackError> {
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
-        return Err(CyclicTargetFeedbackError::Invalid("artifact exceeds bound"));
+        return Err(CyclicTargetFeedbackError::Invalid(
+            crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
+        ));
     }
     let wire: Wire = antecedent_io::from_cbor(bytes)?;
     if wire.version != 1

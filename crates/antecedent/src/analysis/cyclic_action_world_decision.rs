@@ -479,7 +479,9 @@ impl CompiledCyclicActionDecision {
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
-            return Err(CyclicActionDecisionError::Invalid("combined artifact exceeds its bound"));
+            return Err(CyclicActionDecisionError::Invalid(
+                crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
+            ));
         }
         Ok(bytes)
     }
@@ -496,7 +498,9 @@ pub fn consume_cyclic_action_world_decision(
     ctx: &ExecutionContext,
 ) -> Result<CyclicActionDecisionResult, CyclicActionDecisionError> {
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
-        return Err(CyclicActionDecisionError::Invalid("combined artifact exceeds its bound"));
+        return Err(CyclicActionDecisionError::Invalid(
+            crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
+        ));
     }
     let wire: CyclicActionDecisionWire = antecedent_io::from_cbor(bytes)?;
     if wire.version != 1
@@ -829,6 +833,30 @@ mod tests {
         let invalid = JointComponentPosteriorError::Invalid("output port is absent");
         assert_eq!(invalid.reason_code(), Some(antecedent_core::reason_code!("invalid_argument")));
         assert_eq!(invalid.detail(), Some(cyclic_component::INVALID_REQUEST));
+        // An artifact above the byte ceiling of the context is a resource limit with its own
+        // registered detail, not an invalid request.
+        let ceiling = crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE;
+        let resource = antecedent_core::reason_code!("execution_resource_limit");
+        for (code, detail) in [
+            (
+                CyclicActionDecisionError::Invalid(ceiling).reason_code(),
+                CyclicActionDecisionError::Invalid(ceiling).detail(),
+            ),
+            (
+                CyclicPosteriorDecisionError::Invalid(ceiling).reason_code(),
+                CyclicPosteriorDecisionError::Invalid(ceiling).detail(),
+            ),
+            (
+                CyclicTargetFeedbackError::Invalid(ceiling).reason_code(),
+                CyclicTargetFeedbackError::Invalid(ceiling).detail(),
+            ),
+        ] {
+            assert_eq!(code, Some(resource));
+            assert_eq!(detail, Some("cyclic_decision.artifact_resource_limit"));
+        }
+        let component = JointComponentPosteriorError::Invalid(ceiling);
+        assert_eq!(component.reason_code(), Some(resource));
+        assert_eq!(component.detail(), Some("cyclic_component.artifact_resource_limit"));
     }
 
     fn query_of(lowered: &LoweredProgram) -> [u8; 32] {

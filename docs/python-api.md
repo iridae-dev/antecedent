@@ -301,7 +301,7 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `recalc_bayesian` | Native-issued ordinary Gaussian posterior recalculation, with measured work | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `recalc_capabilities` | Operation-level inventory of prepared and attested callback recalculation families | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `recalc_cell` | Selective recalculation on the cell-AIPW route, with portable score resume | [recalculation-capabilities.md](recalculation-capabilities.md) |
-| `recalc_composite` | One shared workflow for a retained native response and two attested mean callbacks | [recalculation-capabilities.md](recalculation-capabilities.md) |
+| `recalc_composite` | One shared workflow for a retained native response and any number of attested mean callbacks | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `recalc_design` | Shared selective execution of checked IV, sharp RD and linear front-door designs | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `recalc_dr` | Selective DML AIPW and DR-Learner execution using the shared native stage planner | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `recalc_external` | Executing bounded foreign mean callbacks under exact declared dependencies | [recalculation-capabilities.md](recalculation-capabilities.md) |

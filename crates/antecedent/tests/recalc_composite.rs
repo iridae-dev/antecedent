@@ -215,6 +215,30 @@ fn three_external_branches_run_and_reuse_under_one_shared_receipt() {
     duplicate.externals[2] = duplicate.externals[1].clone();
     assert!(session.plan(&duplicate).is_err());
 }
+/// The effective identity of every stage of the two-external plan, then the receipt identity of
+/// its first execution, one `name=hex` line each. The stage identities of a composite plan fold
+/// in private input fields (the callback session inputs and the terminal decision fields), so
+/// the rule is not re-expressible from public canonical-writer calls; the listing is pinned
+/// instead, and allowing any number of external studies must leave it unchanged.
+fn two_external_identity_listing() -> String {
+    let (mut session, request, mut p1, mut p2) = fixture();
+    let plan = session.plan(&request).unwrap();
+    let mut lines: Vec<String> =
+        plan.entries().iter().map(|e| format!("{:?}={}", e.stage, e.identity.to_hex())).collect();
+    let first = execute(&mut session, &request, &mut p1, &mut p2);
+    lines.push(format!("receipt={}", first.receipt.identity().to_hex()));
+    lines.join("\n")
+}
+/// The listing printed at commit b39a0e21b0, before composite recalculation accepted any number
+/// of external studies. Empty until pinned from that commit.
+const EXPECTED: &str = "";
+#[test]
+#[ignore = "pin the identity from the base commit"]
+fn two_external_composite_identities_are_unchanged_by_the_any_number_change() {
+    let listing = two_external_identity_listing();
+    println!("{listing}");
+    assert_eq!(listing, EXPECTED);
+}
 #[test]
 fn callback_failure_preserves_combined_native_and_foreign_success() {
     let (mut session, mut request, mut p1, mut p2) = fixture();

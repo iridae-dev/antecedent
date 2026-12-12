@@ -10512,6 +10512,12 @@ codes = ["execution_resource_limit"]
 meaning = "A recovered-law estimate's draws, replicates or burn-in need more operations than the fit work limit, or more retained bytes than the memory limit or admission pool, of the execution context admits."
 
 [[detail]]
+id = "cyclic_family.discovery_resource_limit"
+family = "cyclic_family"
+codes = ["execution_resource_limit"]
+meaning = "A cyclic discovery's columns, rows and conditioning depth need more conditional-independence work than the fit work limit, or more retained bytes than the memory limit or admission pool, of the execution context admits."
+
+[[detail]]
 id = "nested_markov.bayesian_sampler_scope"
 family = "nested_markov"
 codes = ["route_not_supported"]
@@ -20022,10 +20028,22 @@ codes = ["not_supported"]
 meaning = "A release build refuses the cyclic decision because its support unit is not supported."
 
 [[detail]]
+id = "cyclic_decision.artifact_resource_limit"
+family = "cyclic_decision"
+codes = ["execution_resource_limit"]
+meaning = "A cyclic decision artifact, written or read, exceeds the artifact byte ceiling of the execution context."
+
+[[detail]]
 id = "cyclic_component.not_supported"
 family = "cyclic_component"
 codes = ["not_supported"]
 meaning = "A release build refuses the connected feedback decision because its support unit is not supported."
+
+[[detail]]
+id = "cyclic_component.artifact_resource_limit"
+family = "cyclic_component"
+codes = ["execution_resource_limit"]
+meaning = "A connected feedback decision artifact, written or read, exceeds the artifact byte ceiling of the execution context."
 
 [[detail]]
 id = "z_transport_estimate.combination_atom_limit"

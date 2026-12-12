@@ -582,6 +582,7 @@ impl CyclicFamilyRequest {
                 *outcome,
                 source_id,
                 certifying_evidence,
+                ctx,
             )?,
             Self::RetainedExperimentalRecovery { inputs, worlds, outcome, .. } => {
                 worlds::execute_retained_recovery(

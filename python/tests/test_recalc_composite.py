@@ -32,7 +32,7 @@ from antecedent.recalc_external import (
 from antecedent.recalc_static import StaticResponseRequest, StaticResponseSession
 
 
-def fixture(*, selected_providers=False):
+def fixture(*, selected_providers=False, branches=2):
     rows = [
         (t, int(row < ones), 2.0 + 4.0 * int(row < ones))
         for t, ones in enumerate((20, 50, 80))
@@ -56,8 +56,8 @@ def fixture(*, selected_providers=False):
     spec = external.response(
         response.program_identification, outcome_units="dimensionless", dose_units="dimensionless"
     )
-    requests, providers, calls = [], {}, [[], []]
-    for branch in range(2):
+    requests, providers, calls = [], {}, [[] for _ in range(branches)]
+    for branch in range(branches):
         obj = external.ProviderObject(
             f"provider-{branch}",
             "linear",
@@ -112,11 +112,35 @@ def fixture(*, selected_providers=False):
         binding,
         tuple(requests),
         contract,
-        input_order=("external.0", "external.1", "native")
+        input_order=(*(f"external.{b}" for b in range(branches)), "native")
         if selected_providers
-        else ("native", "external.0", "external.1"),
+        else ("native", *(f"external.{b}" for b in range(branches))),
     )
     return native, CompositeSession(native, native_request), request, providers, calls
+
+
+def test_three_external_branches_run_and_reuse_under_one_shared_receipt():
+    _, session, request, providers, calls = fixture(branches=3)
+    assert len(request.externals) == 3
+    session.plan(request)
+    assert calls == [[], [], []]
+    first = require_success(session.execute(request, providers=providers))
+    assert first.receipt.totals.external_invocations == 3
+    assert first.receipt.totals.decisions == 1
+    assert [len(x) for x in calls] == [1, 1, 1]
+    second = require_success(session.execute(request, providers={}))
+    assert second.receipt.totals.total == 0
+    # The default input order is the native input and then every callback, in request order.
+    assert session.plan(replace(request, input_order=None)).is_executable
+    # The genuine argument checks remain: a branch is used once, the order names exactly the
+    # declared inputs, and at least one callback is required.
+    duplicate = replace(request, externals=(*request.externals[:2], request.externals[1]))
+    with pytest.raises(ac.errors.CausalValueError, match="own branch"):
+        session.plan(duplicate)
+    with pytest.raises(ac.errors.CausalValueError, match="input_order"):
+        session.plan(replace(request, input_order=("native", "external.0", "external.1")))
+    with pytest.raises(ac.errors.CausalValueError, match="at least one"):
+        session.plan(replace(request, externals=(), input_order=("native",)))
 
 
 def test_shared_receipt_native_truth_utility_and_one_foreign_branch_full_rerun():

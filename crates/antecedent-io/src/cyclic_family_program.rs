@@ -171,7 +171,9 @@ impl CompiledCyclicFamilyProgram {
             return Err(CyclicArtifactError::Cancelled);
         }
         let (plans, linear_routes) =
-            antecedent_core::numerical_admission::with_context(ctx, || compile_plans(request))?;
+            antecedent_core::numerical_admission::with_context(ctx, || {
+                compile_plans(request, ctx)
+            })?;
         let retained_source = previous
             .filter(|previous| same_source(request, &previous.request))
             .and_then(|previous| previous.source.clone());
@@ -665,6 +667,7 @@ pub(super) fn output_bytes(request: &R) -> Result<u64, CyclicArtifactError> {
 )]
 fn compile_plans(
     request: &R,
+    ctx: &ExecutionContext,
 ) -> Result<(Vec<CompiledSystemPlan>, Option<LinearRouteSet>), CyclicArtifactError> {
     let mut linear_routes = None;
     let plans = match request {
@@ -731,6 +734,7 @@ fn compile_plans(
             *outcome,
             source_id,
             certifying_evidence,
+            ctx,
         )?,
         R::RetainedExperimentalRecovery { inputs, worlds, outcome, .. } => {
             let R::ExperimentalRecovery {
@@ -1006,9 +1010,10 @@ fn recovered_plans(
     outcome: usize,
     source_id: &str,
     certifying_evidence: &[String],
+    ctx: &ExecutionContext,
 ) -> Result<Vec<CompiledSystemPlan>, CyclicArtifactError> {
     // Retention checks the supplied law. It does not fit, sample, or estimate.
-    validate_recovered_law(
+    let _lease = validate_recovered_law(
         nodes,
         draws,
         uncertainty,
@@ -1016,6 +1021,7 @@ fn recovered_plans(
         outcome,
         source_id,
         certifying_evidence,
+        ctx,
     )?;
     let support = support_map(nodes, draws)?;
     worlds
@@ -1047,8 +1053,9 @@ pub(super) fn execute_recovered_linear(
     outcome: usize,
     source_id: &str,
     certifying_evidence: &[String],
+    ctx: &ExecutionContext,
 ) -> Result<A, CyclicArtifactError> {
-    validate_recovered_law(
+    let _lease = validate_recovered_law(
         nodes,
         draws,
         uncertainty,
@@ -1056,6 +1063,7 @@ pub(super) fn execute_recovered_linear(
         outcome,
         source_id,
         certifying_evidence,
+        ctx,
     )?;
     let law = retain_recovered(nodes, draws)?;
     let mut answers = Vec::with_capacity(worlds.len());
@@ -1088,6 +1096,53 @@ fn declared_draw_count(origin: &super::RecoveredDrawOriginWire) -> Option<usize>
     }
 }
 
+/// Detail of a recovered law whose draws, worlds or nodes the execution context does not fund.
+const RECOVERED_LAW_RESOURCE_DETAIL: &str = "cyclic_family.recovery_resource_limit";
+
+/// Admit a recovered law by its size against the execution context: no count of nodes, draws or
+/// worlds has a ceiling of its own. Retaining every draw costs a coefficient and a noise table
+/// of the square of the node count, and each world solves the intervened linear system once per
+/// draw; that work is compared with the fit work limit and the retained tables are leased from
+/// the memory limit and the admission pool.
+fn admit_recovered_law(
+    ctx: &ExecutionContext,
+    nodes: usize,
+    draws: usize,
+    worlds: usize,
+) -> Result<AdmissionLease, CyclicArtifactError> {
+    let (n, d, w) = (nodes as u128, draws as u128, worlds as u128);
+    let work = d
+        .saturating_mul(n.saturating_mul(n))
+        .saturating_add(d.saturating_mul(w).saturating_mul(n.saturating_pow(3)));
+    let bytes = d
+        .saturating_mul(n.saturating_mul(n).saturating_mul(16).saturating_add(n * 16 + 256))
+        .saturating_add(w.saturating_mul(n.saturating_mul(16).saturating_add(64)))
+        .saturating_add(4096);
+    let limit = ctx.fit_work_limit();
+    let refusal = |message: String| {
+        invalid(format!(
+            "{}{}: {RECOVERED_LAW_RESOURCE_DETAIL}: a recovered law of {nodes} nodes, {draws} \
+             draws and {worlds} worlds exceeds the execution context: {message}. Next attempt: \
+             retain fewer draws, worlds or nodes, or raise the fit work limit or the memory limit",
+            antecedent_core::reason_code::PREFIX,
+            antecedent_core::reason_code!("execution_resource_limit"),
+        ))
+    };
+    if work > u128::from(limit) {
+        return Err(refusal(format!("{work} operations exceed the fit work limit {limit}")));
+    }
+    ctx.acquire_admission(0, u64::try_from(bytes).unwrap_or(u64::MAX)).map_err(
+        |error| match error {
+            antecedent_core::execution::AdmissionError::Cancelled => CyclicArtifactError::Cancelled,
+            other => refusal(other.to_string()),
+        },
+    )
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the retained law, its origin, its worlds and the context are one validation"
+)]
 fn validate_recovered_law(
     nodes: &[u32],
     draws: &[super::RecoveredDrawWire],
@@ -1096,16 +1151,14 @@ fn validate_recovered_law(
     outcome: usize,
     source_id: &str,
     certifying_evidence: &[String],
-) -> Result<(), CyclicArtifactError> {
+    ctx: &ExecutionContext,
+) -> Result<AdmissionLease, CyclicArtifactError> {
     if declared_draw_count(uncertainty).is_some_and(|declared| declared != draws.len()) {
         return Err(invalid("recovered draw origin differs from the supplied draws"));
     }
     if nodes.is_empty()
-        || nodes.len() > 64
         || draws.is_empty()
-        || draws.len() > 10_000
         || worlds.is_empty()
-        || worlds.len() > 256
         || outcome >= nodes.len()
         || source_id.is_empty()
         || certifying_evidence.is_empty()
@@ -1113,6 +1166,7 @@ fn validate_recovered_law(
     {
         return Err(invalid("recovered linear law"));
     }
+    let lease = admit_recovered_law(ctx, nodes.len(), draws.len(), worlds.len())?;
     let law = retain_recovered(nodes, draws)?;
     let first = &worlds[0];
     let plan = antecedent_estimate::recovery::RetainedRecoveryPlan::try_new(
@@ -1127,7 +1181,7 @@ fn validate_recovered_law(
     )
     .map_err(invalid)?;
     drop(plan);
-    Ok(())
+    Ok(lease)
 }
 
 fn retain_recovered(
@@ -1372,6 +1426,19 @@ fn same_source(left: &R, right: &R) -> bool {
 #[cfg(test)]
 mod resource_tests {
     use super::*;
+    #[test]
+    fn a_recovered_law_is_admitted_by_the_context_not_by_node_draw_or_world_counts() {
+        // The former ceilings were 64 nodes, 10,000 draws and 256 worlds.
+        let roomy = ExecutionContext::for_tests(1);
+        assert!(admit_recovered_law(&roomy, 3, 10_001, 257).is_ok());
+        let tight = ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
+        let Err(refusal) = admit_recovered_law(&tight, 3, 10_001, 257) else {
+            panic!("a tight fit work limit must refuse the law");
+        };
+        let text = refusal.to_string();
+        assert!(text.contains("execution_resource_limit"), "{text}");
+        assert!(text.contains("cyclic_family.recovery_resource_limit"), "{text}");
+    }
     #[test]
     fn cyclic_family_report_keeps_output_admitted_after_program_drop() {
         let pool = antecedent_core::execution::AdmissionPool::fixed(1, 1_000_000);

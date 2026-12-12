@@ -10396,7 +10396,7 @@ identity_inputs = ["actual original native producing state, checked program and 
 wire_changes = ["No new statistical wire semantics; shared existing native/attested artifacts and zero-omitted actual work extensions."]
 compatibility = "Historical receipt resume restores no native/provider state. Fresh scientific replay requires explicit raw native requests and actual compatible providers. Mean-only workflow requires affine utility without probability constraints; separate existing joint-law/ranking routes retain their own gates."
 search = false
-bounds = { cancellation = true, max_native_variables = 12, input_bytes_per_value = 8, external_branches = 2, utility_depth_exclusive = 64 }
+bounds = { cancellation = true, input_bytes_per_value = 8, utility_depth_exclusive = 64 }
 surface_rust = ["crates/antecedent/src/analysis/recalc_composite.rs"]
 surface_values = ["CompositeRequest", "CompositeError", "CompositeOutcome", "CompositeSession", "CompositeSessionHandle"]
 surface_pyo3 = ["python/src/recalc_composite_api.rs"]

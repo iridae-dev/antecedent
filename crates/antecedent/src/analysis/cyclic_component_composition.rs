@@ -1283,7 +1283,7 @@ impl CompiledJointComponentPosteriorDecision {
         })?;
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(JointComponentPosteriorError::Invalid(
-                "portable component posterior exceeds its bound",
+                crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
         Ok(bytes)
@@ -1302,7 +1302,7 @@ pub fn consume_joint_component_posterior_decision(
 ) -> Result<JointComponentPosteriorDecisionResult, JointComponentPosteriorError> {
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointComponentPosteriorError::Invalid(
-            "portable component posterior exceeds its bound",
+            crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
         ));
     }
     let wire: JointComponentPosteriorWire = antecedent_io::from_cbor(bytes)?;
@@ -1798,7 +1798,7 @@ impl CompiledJointVectorComponentPosteriorDecision {
         })?;
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(JointComponentPosteriorError::Invalid(
-                "portable component posterior exceeds its bound",
+                crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
         Ok(bytes)
@@ -1817,7 +1817,7 @@ pub fn consume_joint_vector_component_posterior_decision(
 ) -> Result<JointComponentPosteriorDecisionResult, JointComponentPosteriorError> {
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointComponentPosteriorError::Invalid(
-            "portable component posterior exceeds its bound",
+            crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
         ));
     }
     let wire: JointVectorComponentPosteriorWire = antecedent_io::from_cbor(bytes)?;
@@ -2192,7 +2192,7 @@ impl CompiledBoundedComponentPosteriorDecision {
         })?;
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(JointComponentPosteriorError::Invalid(
-                "bounded component artifact exceeds its bound",
+                crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
         Ok(bytes)
@@ -2211,7 +2211,7 @@ pub fn consume_bounded_component_posterior_decision(
 ) -> Result<BoundedComponentPosteriorDecisionResult, JointComponentPosteriorError> {
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointComponentPosteriorError::Invalid(
-            "bounded component artifact exceeds its bound",
+            crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
         ));
     }
     let wire: BoundedComponentPosteriorWire = antecedent_io::from_cbor(bytes)?;

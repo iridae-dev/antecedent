@@ -1,7 +1,7 @@
-//! One actual held native response and two executing original attested mean callbacks.
+//! One actual held native response and any number of executing original attested mean callbacks.
 use crate::NumericColumn;
 use crate::recalc_api::{bounded_context, context, invalid, plan_refusal_json, refusal_json};
-use crate::recalc_bounds::{sequence_item, sequence_len};
+use crate::recalc_bounds::{check_values, sequence_item, sequence_len};
 use antecedent::analysis::recalc_composite::{CompositeError, CompositeRequest, CompositeSession};
 use antecedent::analysis::recalc_external::ExternalMeanProvider;
 use antecedent::design::composition_boundary::{SupportPolicy, UnsupportedActionPolicy};
@@ -25,55 +25,36 @@ fn bounded_text(dict: &Bound<'_, PyDict>, name: &str) -> PyResult<String> {
     crate::bridge::check_declared_len(value.len()?, "composite recalculation text")?;
     Ok(value.to_str()?.to_owned())
 }
-fn bounded_names(value: &Bound<'_, PyAny>, limit: usize) -> PyResult<Vec<String>> {
+/// The names a payload lists. Neither their number nor their length is capped here: the bytes
+/// the names occupy are admitted against the memory limit of the execution context, with checked
+/// arithmetic and before any is copied, so a budget refusal is a `CausalResourceError`.
+fn bounded_names(
+    value: &Bound<'_, PyAny>,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> PyResult<Vec<String>> {
     let len =
         sequence_len(value, antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST)?;
-    if len > limit {
-        return Err(invalid(
-            antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-            "too many columns",
-        ));
-    }
-    let mut names = Vec::with_capacity(len);
+    let mut bytes =
+        u64::try_from(len).unwrap_or(u64::MAX).saturating_mul(std::mem::size_of::<String>() as u64);
+    let mut items = Vec::with_capacity(len);
     for index in 0..len {
-        let name = sequence_item(value, index)?;
-        let name = name.cast::<PyString>()?;
-        if name.len()? > 256 || name.to_str()?.len() > 256 {
-            return Err(invalid(
-                antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-                "column name exceeds bound",
-            ));
-        }
-        names.push(name.to_str()?.to_owned());
+        let item = sequence_item(value, index)?;
+        let text = item.cast::<PyString>()?.to_str()?.len();
+        bytes = bytes.saturating_add(u64::try_from(text).unwrap_or(u64::MAX));
+        items.push(item);
     }
-    Ok(names)
+    check_values(Some(0), bytes, ctx)?;
+    items
+        .iter()
+        .map(|item| -> PyResult<String> { Ok(item.cast::<PyString>()?.to_str()?.to_owned()) })
+        .collect()
 }
 fn native_request(
     payload: &Bound<'_, PyDict>,
     ctx: &antecedent::prelude::ExecutionContext,
 ) -> PyResult<antecedent::analysis::recalc_static::StaticResponseRequest> {
-    let names = field(payload, "names")?;
-    if sequence_len(&names, antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST)?
-        > 12
-    {
-        return Err(invalid(
-            antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-            "too many native columns",
-        ));
-    }
-    let columns = field(payload, "columns")?;
-    if sequence_len(
-        &columns,
-        antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-    )? > 12
-    {
-        return Err(invalid(
-            antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-            "too many native columns",
-        ));
-    }
-    let names = bounded_names(&names, 12)?;
-    let columns: Vec<NumericColumn<'_>> = columns.extract()?;
+    let names = bounded_names(&field(payload, "names")?, ctx)?;
+    let columns: Vec<NumericColumn<'_>> = field(payload, "columns")?.extract()?;
     let graph = field(payload, "graph")?.extract::<PyRef<'_, crate::graphs::Admg>>()?;
     crate::recalc_static_api::response_request(
         names,
@@ -88,38 +69,24 @@ fn request(
     ctx: &antecedent::prelude::ExecutionContext,
 ) -> PyResult<CompositeRequest> {
     let callbacks = field(payload, "externals")?;
-    if sequence_len(
+    // Any number of callback branches, at least one: the number is bounded by the memory limit
+    // that the sessions and the plan charge, not by a count here.
+    let count = sequence_len(
         &callbacks,
         antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-    )? != 2
-    {
+    )?;
+    if count == 0 {
         return Err(invalid(
             antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-            "exactly two callbacks required",
+            "at least one callback request is required",
         ));
     }
-    let mut externals = Vec::new();
-    for i in 0..2 {
+    let mut externals = Vec::with_capacity(count);
+    for i in 0..count {
         let item = sequence_item(&callbacks, i)?;
         let item = item.cast::<PyDict>()?;
-        let names = field(item, "names")?;
-        let columns = field(item, "columns")?;
-        if sequence_len(
-            &names,
-            antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-        )? > 64
-            || sequence_len(
-                &columns,
-                antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-            )? > 64
-        {
-            return Err(invalid(
-                antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-                "too many callback columns",
-            ));
-        }
-        let names = bounded_names(&names, 64)?;
-        let columns: Vec<NumericColumn<'_>> = columns.extract()?;
+        let names = bounded_names(&field(item, "names")?, ctx)?;
+        let columns: Vec<NumericColumn<'_>> = field(item, "columns")?.extract()?;
         externals.push(crate::recalc_external_api::request(
             names,
             &columns,
@@ -150,7 +117,7 @@ fn request(
         native_program: crate::program_claims_api::parse_binding(&binding)?,
         externals,
         decision_contract,
-        input_order: bounded_names(&field(payload, "input_order")?, 3)?,
+        input_order: bounded_names(&field(payload, "input_order")?, ctx)?,
         support_policy: SupportPolicy {
             unsupported: policy,
             weakest_support: antecedent::query::SupportStatus::Supported,
@@ -270,12 +237,6 @@ impl PyCompositeSession {
         crate::catch_ffi(|| {
             let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
             let request = request(payload, &ctx)?;
-            if providers.len() > 2 {
-                return Err(invalid(
-                    antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-                    "too many providers",
-                ));
-            }
             let mut actual = Vec::new();
             for (branch, provider) in providers.iter() {
                 let branch = Branch::at(branch.extract::<u32>()?);

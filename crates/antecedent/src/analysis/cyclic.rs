@@ -62,10 +62,25 @@ fn is_gate_refusal(message: &str) -> bool {
         .is_some_and(|(code, _)| NotSupported::from_code(code).is_some())
 }
 
+/// The `Invalid` payload of a cyclic decision error that refuses an artifact above the byte
+/// ceiling of the execution context. The ceiling is the context's memory limit, so the refusal
+/// is an `execution_resource_limit`, not an invalid request; malformed content keeps its own
+/// messages and stays `invalid_argument`.
+pub(crate) const ARTIFACT_CEILING_MESSAGE: &str =
+    "artifact exceeds the byte ceiling of the execution context";
+
+/// Detail of a cyclic decision artifact above the byte ceiling of the execution context.
+const DECISION_ARTIFACT_RESOURCE_DETAIL: &str = "cyclic_decision.artifact_resource_limit";
+
+/// Detail of a cyclic component artifact above the byte ceiling of the execution context.
+const COMPONENT_ARTIFACT_RESOURCE_DETAIL: &str = "cyclic_component.artifact_resource_limit";
+
 /// The registered detail of the `Invalid` payload of an action-world, posterior or target
 /// feedback decision error.
 pub(crate) fn decision_detail(message: &str) -> &'static str {
-    if is_gate_refusal(message) {
+    if message == ARTIFACT_CEILING_MESSAGE {
+        DECISION_ARTIFACT_RESOURCE_DETAIL
+    } else if is_gate_refusal(message) {
         antecedent_core::reason_details::cyclic_decision::NOT_SUPPORTED
     } else {
         antecedent_core::reason_details::cyclic_decision::INVALID_REQUEST
@@ -74,7 +89,9 @@ pub(crate) fn decision_detail(message: &str) -> &'static str {
 
 /// The registered detail of the `Invalid` payload of a connected-component decision error.
 pub(crate) fn component_detail(message: &str) -> &'static str {
-    if is_gate_refusal(message) {
+    if message == ARTIFACT_CEILING_MESSAGE {
+        COMPONENT_ARTIFACT_RESOURCE_DETAIL
+    } else if is_gate_refusal(message) {
         antecedent_core::reason_details::cyclic_component::NOT_SUPPORTED
     } else {
         antecedent_core::reason_details::cyclic_component::INVALID_REQUEST
@@ -82,8 +99,12 @@ pub(crate) fn component_detail(message: &str) -> &'static str {
 }
 
 /// The registered reason code of the `Invalid` payload of a cyclic decision error:
-/// `not_supported` for a support-gate refusal, `invalid_argument` otherwise.
+/// `execution_resource_limit` for an artifact above the byte ceiling, `not_supported` for a
+/// support-gate refusal, `invalid_argument` otherwise.
 pub(crate) fn invalid_code(message: &str) -> &'static str {
+    if message == ARTIFACT_CEILING_MESSAGE {
+        return antecedent_core::reason_code!("execution_resource_limit");
+    }
     antecedent_core::reason_code::split_prefix(message)
         .and_then(|(code, _)| NotSupported::from_code(code))
         .unwrap_or(antecedent_core::reason_code!("invalid_argument"))

@@ -833,6 +833,7 @@ class RecalcReceipt:
         *,
         expected_identity: str | None = None,
         retained_identity: str | None = None,
+        execution: Execution | None = None,
     ) -> RecalcReceipt:
         """Consume an artifact by recomputing its plan from the stored declarations.
 
@@ -841,6 +842,11 @@ class RecalcReceipt:
         reused under a fresh-process boundary is refused (``recalc_receipt.fresh_process_reuse``)
         and, when ``expected_identity`` was retained independently, a consistently resealed
         receipt of another run is refused too. Corruption raises ``CausalSerializationError``.
+
+        ``execution.limits.memory_bytes`` is the byte ceiling the artifact is read under: a
+        receipt, or a table inside it, above the ceiling is refused as
+        :class:`~antecedent.errors.CausalResourceError` (``execution_resource_limit``,
+        ``recalc_receipt.limits_exceeded``).
         """
         _retained.admit(
             data,
@@ -850,7 +856,9 @@ class RecalcReceipt:
             bound=expected_identity is not None,
         )
         data = container_bytes(data)
-        report, refusal = _native.consume_recalc_receipt(bytes(data), expected_identity)
+        report, refusal = _execution(execution)._call(
+            _native.consume_recalc_receipt, bytes(data), expected_identity
+        )
         raise_refusal(refusal, _refusal_type)
         if report is None:  # pragma: no cover - the native call returns one or the other
             raise CausalSerializationError("recalc receipt artifact did not decode")
@@ -1238,7 +1246,11 @@ class RecalcSession:
 
 @outcome_operation
 def consume(
-    data: bytes, *, expected_identity: str | None = None, retained_identity: str | None = None
+    data: bytes,
+    *,
+    expected_identity: str | None = None,
+    retained_identity: str | None = None,
+    execution: Execution | None = None,
 ) -> RecalcReceipt:
     """Consume a ``recalc_receipt_v1`` artifact; see :meth:`RecalcReceipt.consume`."""
     _retained.admit(
@@ -1251,7 +1263,10 @@ def consume(
     data = container_bytes(data)
     return require_success(
         RecalcReceipt.consume(
-            data, expected_identity=expected_identity, retained_identity=_retained.ADMITTED
+            data,
+            expected_identity=expected_identity,
+            retained_identity=_retained.ADMITTED,
+            execution=execution,
         )
     )
 

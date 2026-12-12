@@ -667,14 +667,6 @@ scope_fixture = { path = "crates/antecedent/tests/proposal_arrival.rs", pattern 
 
 [[bound]]
 record = "propagation_chain.recalculation_composite"
-key = "max_native_variables"
-implementation = [{ path = "python/src/recalc_composite_api.rs", pattern = "bounded_names\\(&names, (12)\\)" }]
-guard = { path = "python/src/recalc_composite_api.rs", pattern = "bounded_names\\(\\&names,\\ 12\\)" }
-refusal = { path = "python/src/recalc_composite_api.rs", pattern = "bounded_names\\(\\&names,\\ 12\\)[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/recalc_composite.rs", pattern = "\\bnative_proof_substitution_refuses_purely_and_preserves_shared_state\\b" }
-
-[[bound]]
-record = "propagation_chain.recalculation_composite"
 key = "input_bytes_per_value"
 implementation = [{ path = "python/src/recalc_bounds.rs", constant = "BYTES_PER_VALUE" }]
 guard = { path = "python/src/recalc_bounds.rs", pattern = "if\\ let\\ Some\\(limit\\)\\ =\\ limit\\.filter\\(\\|limit\\|\\ bytes\\ >\\ \\*limit\\)\\ \\{" }

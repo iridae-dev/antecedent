@@ -1,4 +1,4 @@
-"""One shared workflow for a retained native response and two attested mean callbacks."""
+"""One shared workflow for a retained native response and any number of attested mean callbacks."""
 
 from __future__ import annotations
 
@@ -40,18 +40,24 @@ from .recalc_static import StaticResponseRequest, StaticResponseSession, _respon
 
 @dataclass(frozen=True, slots=True)
 class CompositeRequest:
-    """Request for the shared workflow of one native response and two attested mean callbacks.
+    """Request for the shared workflow of one native response and attested mean callbacks.
 
-    Holds the native response request and program binding, the two external callback
-    requests, the decision contract, the ``support_policy`` (``compare_supported`` or
-    ``require_all``) and the input order.
+    Holds the native response request and program binding, the external callback requests, the
+    decision contract, the ``support_policy`` (``compare_supported`` or ``require_all``) and the
+    input order.
+
+    ``externals`` holds any number (at least one) of callback requests, each on its own
+    ``branch``; the number is bounded by the execution context's memory limit, not by a count.
+    ``input_order`` names exactly the declared inputs, ``"native"`` and ``"external.<branch>"``
+    for each callback; ``None`` (the default) lists the native input and then the callbacks in
+    the order of ``externals``.
     """
     native: StaticResponseRequest
     native_program: ProgramBinding
-    externals: tuple[ExternalCallbackRequest, ExternalCallbackRequest]
+    externals: tuple[ExternalCallbackRequest, ...]
     decision_contract: Contract
     support_policy: Literal["compare_supported", "require_all"] = "require_all"
-    input_order: tuple[str, str, str] = ("native", "external.0", "external.1")
+    input_order: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,9 +89,25 @@ def _payload(
     memory_limit_bytes: int | None = None,
     cancel: _native.CancellationToken | None = None,
 ) -> dict[str, object]:
-    if len(request.externals) != 2:
+    if len(request.externals) == 0:
         raise CausalValueError(
-            "exactly two callback requests are required", reason_code="invalid_argument"
+            "at least one callback request is required", reason_code="invalid_argument"
+        )
+    if not all(isinstance(e, ExternalCallbackRequest) for e in request.externals):
+        raise CausalTypeError("externals must be ExternalCallbackRequest")
+    declared = [f"external.{e.branch}" for e in request.externals]
+    if len(set(declared)) != len(declared):
+        raise CausalValueError(
+            "each callback request needs its own branch", reason_code="invalid_argument"
+        )
+    input_order = (
+        ("native", *declared) if request.input_order is None else tuple(request.input_order)
+    )
+    if len(input_order) != len(declared) + 1 or set(input_order) != {"native", *declared}:
+        raise CausalValueError(
+            "input_order must name exactly the native input and one external.<branch> input per "
+            "callback request",
+            reason_code="invalid_argument",
         )
     if not isinstance(request.decision_contract, Contract):
         raise CausalTypeError("decision_contract must be decision.Contract")
@@ -101,7 +123,7 @@ def _payload(
         "externals": branches,
         "contract": json.dumps(request.decision_contract._wire()),
         "policy": request.support_policy,
-        "input_order": request.input_order,
+        "input_order": list(input_order),
     }
 
 
@@ -320,10 +342,8 @@ class CompositeSession:
         providers: Mapping[int, CallbackProvider],
         execution: Execution | None = None,
     ) -> CompositeResult:
-        if len(providers) > 2 or any(
-            not isinstance(value, CallbackProvider) for value in providers.values()
-        ):
-            raise CausalTypeError("providers must map at most two branches to CallbackProvider")
+        if any(not isinstance(value, CallbackProvider) for value in providers.values()):
+            raise CausalTypeError("providers must map branches to CallbackProvider")
         run = _execution(execution)
         ctl = _native_controls(run)
         wire, receipt, error = run._call(

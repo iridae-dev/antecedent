@@ -646,6 +646,28 @@ def test_the_receipt_is_portable_canonical_and_refuses_edits() -> None:
     assert fresh.identity == out.receipt.identity
 
 
+def test_a_receipt_over_the_execution_byte_ceiling_is_a_resource_refusal() -> None:
+    from antecedent.errors import CausalResourceError
+    from antecedent.execution import ResourceLimits
+
+    out = require_success(RecalcSession().execute(request(), execution=Execution(seed=SEED)))
+    blob = bytes(out.receipt.export())
+    assert len(blob) > 256
+    with pytest.raises(CausalResourceError) as caught:
+        require_success(
+            RecalcReceipt.consume(
+                blob, execution=Execution(seed=SEED, limits=ResourceLimits(memory_bytes=256))
+            )
+        )
+    assert caught.value.reason_code == "execution_resource_limit"
+    assert caught.value.detail == "recalc_receipt.limits_exceeded"
+    # The same receipt under the default ceiling is consumed; truncation stays a serialization
+    # error, not a resource refusal.
+    assert require_success(RecalcReceipt.consume(blob)).identity == out.receipt.identity
+    with pytest.raises(CausalSerializationError):
+        require_success(RecalcReceipt.consume(blob[: len(blob) // 2]))
+
+
 def test_the_plan_explains_each_status_with_its_determining_dependency() -> None:
     base = request()
     session = RecalcSession()

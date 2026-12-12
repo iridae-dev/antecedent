@@ -767,7 +767,7 @@ impl CompiledCyclicPosteriorDecision {
         let bytes = antecedent_io::to_cbor(&wire)?;
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(CyclicPosteriorDecisionError::Invalid(
-                "posterior action artifact exceeds its bound",
+                crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
         Ok(bytes)
@@ -804,7 +804,7 @@ fn consume_cyclic_posterior_action_decision_checked(
 ) -> Result<CyclicPosteriorDecisionResult, CyclicPosteriorDecisionError> {
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(CyclicPosteriorDecisionError::Invalid(
-            "posterior action artifact exceeds its bound",
+            crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
         ));
     }
     let wire: CyclicPosteriorDecisionWire = antecedent_io::from_cbor(bytes)?;

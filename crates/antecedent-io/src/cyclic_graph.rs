@@ -374,19 +374,21 @@ impl CyclicGraphRequest {
             unreachable!("discovery helper is called only for a discovery request");
         };
         let n = columns.len();
+        // Malformed arguments only: neither the number of columns nor the number of rows has a
+        // ceiling of its own. The size of the search is admitted against the execution context
+        // below, and a conditional-independence test name that is not registered is refused by
+        // `ci_from_name`.
         if n == 0
-            || n > 32
             || !alpha.is_finite()
             || *alpha <= 0.0
             || *alpha >= 1.0
             || *max_cond_size > n
-            || ci.len() > 64
-            || columns
-                .iter()
-                .any(|c| c.len() < 4 || c.len() > 10_000 || c.iter().any(|v| !v.is_finite()))
+            || columns.iter().any(|c| c.len() < 4 || c.iter().any(|v| !v.is_finite()))
         {
-            return Err(invalid("cyclic discovery input limits"));
+            return Err(invalid("cyclic discovery inputs"));
         }
+        let rows = columns.iter().map(Vec::len).max().unwrap_or(0);
+        let _lease = admit_discovery_size(ctx, n, rows, *max_cond_size)?;
         let data = antecedent_data::TabularData::from_f64_columns(
             columns.iter().enumerate().map(|(i, c)| (format!("v{i}"), c.as_slice())),
         )
@@ -685,6 +687,62 @@ fn admit_bipartite_size(
     )
 }
 
+/// Detail of a cyclic discovery whose search the execution context does not fund.
+const DISCOVERY_RESOURCE_DETAIL: &str = "cyclic_family.discovery_resource_limit";
+
+/// Admission of a cyclic discovery by the size of its search, not by a column or row count.
+///
+/// The skeleton tests every pair against every conditioning set of at most `max_cond_size` of
+/// the other columns, and each test reads the rows through a small regression; that quote is
+/// compared with the fit work limit, and the retained columns and tables are leased from the
+/// memory limit and the admission pool before the data are copied.
+fn admit_discovery_size(
+    ctx: &ExecutionContext,
+    n: usize,
+    rows: usize,
+    max_cond_size: usize,
+) -> Result<antecedent_core::execution::AdmissionLease, CyclicArtifactError> {
+    let others = n.saturating_sub(2);
+    let deepest = max_cond_size.min(others);
+    // Number of conditioning sets of size at most `deepest` among the other columns.
+    let mut sets = 0_u128;
+    let mut choose = 1_u128;
+    for k in 0..=deepest {
+        sets = sets.saturating_add(choose);
+        choose = choose.saturating_mul((others - k) as u128) / (k as u128 + 1);
+    }
+    let pairs = (n as u128).saturating_mul((n as u128).saturating_sub(1)) / 2;
+    let width = deepest as u128 + 2;
+    let work = pairs
+        .saturating_mul(sets)
+        .saturating_mul(rows as u128)
+        .saturating_mul(width.saturating_mul(width));
+    let bytes = (n as u128)
+        .saturating_mul(rows as u128)
+        .saturating_mul(8)
+        .saturating_add((n as u128).saturating_mul(n as u128).saturating_mul(256))
+        .saturating_add(65_536);
+    let limit = ctx.fit_work_limit();
+    let refusal = |message: String| {
+        invalid(format!(
+            "{}{}: {DISCOVERY_RESOURCE_DETAIL}: the discovery of {n} columns of {rows} rows \
+             exceeds the execution context: {message}. Next attempt: use fewer columns, rows or \
+             conditioning variables, or raise the fit work limit or the memory limit",
+            antecedent_core::reason_code::PREFIX,
+            antecedent_core::reason_code!("execution_resource_limit"),
+        ))
+    };
+    if work > u128::from(limit) {
+        return Err(refusal(format!("{work} operations exceed the fit work limit {limit}")));
+    }
+    ctx.acquire_admission(0, u64::try_from(bytes).unwrap_or(u64::MAX)).map_err(
+        |error| match error {
+            antecedent_core::execution::AdmissionError::Cancelled => CyclicArtifactError::Cancelled,
+            other => refusal(other.to_string()),
+        },
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -758,7 +816,35 @@ mod tests {
             independent_equilibrium_replicates: true,
         };
         let error = request.execute(&ExecutionContext::for_tests(1)).unwrap_err();
-        assert!(error.to_string().contains("cyclic discovery input limits"));
+        assert!(error.to_string().contains("cyclic discovery inputs"));
+    }
+
+    #[test]
+    fn cyclic_discovery_is_admitted_by_the_context_not_by_a_column_count() {
+        let wide = |nodes: usize| CyclicGraphRequest::Discover {
+            seed: 0,
+            columns: vec![vec![0.0, 1.0, 2.0, 3.5, 5.0]; nodes],
+            oracle: None,
+            ci: "fisher_z".into(),
+            alpha: 0.05,
+            max_cond_size: 2,
+            pds_max_nodes: Some(10),
+            simple_scm: true,
+            sigma_faithful: true,
+            independent_equilibrium_replicates: true,
+        };
+        // A tight fit work limit refuses a wide discovery as a resource limit.
+        let tight = ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
+        let text = wide(40).execute(&tight).unwrap_err().to_string();
+        assert!(text.contains("execution_resource_limit"), "{text}");
+        assert!(text.contains("cyclic_family.discovery_resource_limit"), "{text}");
+        // Past the former 32 columns, the default context does not refuse for size.
+        let roomy = ExecutionContext::for_tests(1);
+        let outcome = wide(33).execute(&roomy);
+        assert!(
+            outcome.is_ok()
+                || !outcome.unwrap_err().to_string().contains("discovery_resource_limit")
+        );
     }
 
     #[test]
@@ -779,7 +865,7 @@ mod tests {
             ),
             (
                 "discovery with empty columns",
-                "cyclic discovery input limits",
+                "cyclic discovery inputs",
                 CyclicGraphRequest::Discover {
                     seed: 0,
                     columns: vec![],

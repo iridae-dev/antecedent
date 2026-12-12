@@ -68,7 +68,18 @@ pub(crate) fn memory_budget_exceeded(text: impl AsRef<str>) -> PyErr {
     )
 }
 
+/// The failure of a receipt artifact or declaration the binding could not accept: a byte-ceiling
+/// refusal (`RecalcReceiptArtifactError::refusal` with `execution_resource_limit`) is a
+/// `CausalResourceError` carrying its registered detail; anything else is an invalid declaration.
 pub(crate) fn artifact_invalid(error: &RecalcReceiptArtifactError) -> PyErr {
+    if let Some((code, detail, text)) = error.refusal()
+        && code == antecedent::reason::reason_code!("execution_resource_limit")
+    {
+        return crate::resource_py_err(format!(
+            "{}{code}: {detail}: {text}",
+            antecedent::reason::reason_code::PREFIX
+        ));
+    }
     invalid(antecedent::reason::reason_details::recalc::INVALID_DECLARATION, error.to_string())
 }
 
@@ -218,6 +229,10 @@ fn consume_refusal(error: &RecalcReceiptArtifactError) -> Option<String> {
 ///
 /// `expected_identity` is a receipt identity the caller retained independently; a
 /// consistently resealed receipt of another run is refused against it.
+///
+/// The byte ceiling is the caller's execution context (`execution=`): a receipt or a table inside
+/// it above the ceiling is the registered `execution_resource_limit` refusal
+/// (`recalc_receipt.limits_exceeded`), returned as refusal JSON like every other refusal here.
 #[pyfunction]
 #[pyo3(signature = (artifact, expected_identity=None))]
 fn consume_recalc_receipt(
@@ -225,17 +240,20 @@ fn consume_recalc_receipt(
     artifact: &[u8],
     expected_identity: Option<String>,
 ) -> PyResult<ConsumePayload> {
+    // Built on the calling thread: the explicit execution policy is thread-local.
+    let ceiling = antecedent::io::artifact_admission::artifact_byte_ceiling(
+        &crate::execution_api::context(0),
+    );
     detach_catch(py, move || {
-        match RecalcReceiptArtifact::from_bytes(artifact, expected_identity.as_deref()) {
+        match RecalcReceiptArtifact::from_bytes_within(
+            artifact,
+            expected_identity.as_deref(),
+            ceiling,
+        ) {
             Ok(done) => Ok((Some(report_json(&done)?), None)),
             Err(error) => match consume_refusal(&error) {
                 Some(json) => Ok((None, Some(json))),
-                None => Err(match error {
-                    RecalcReceiptArtifactError::LimitsExceeded(what) => {
-                        invalid(antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED, what)
-                    }
-                    other => crate::serialization_err(other.to_string()),
-                }),
+                None => Err(crate::serialization_err(error.to_string())),
             },
         }
     })
