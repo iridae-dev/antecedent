@@ -86,6 +86,8 @@ mod checked_bayesian_temporal_dag_lifecycle;
 mod checked_bayesian_temporal_response_route_evidence;
 #[path = "checked_cell_aipw_response_route_evidence.rs"]
 mod checked_cell_aipw_response_route_evidence;
+#[path = "checked_claim_obligations_engineering.rs"]
+mod checked_claim_obligations_engineering;
 #[path = "checked_claim_synthesis_engineering.rs"]
 mod checked_claim_synthesis_engineering;
 #[path = "checked_class_graph_posterior_effect_route_evidence.rs"]

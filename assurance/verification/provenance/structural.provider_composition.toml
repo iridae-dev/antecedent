@@ -1,0 +1,24 @@
+feature_id = "structural.provider_composition"
+implementation_crate = "antecedent-model"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+  { title = "Monte Carlo Statistical Methods", citation_note = "Robert and Casella, Monte Carlo Statistical Methods, second edition, Springer, 2004. A book: no DOI is recorded, so the correspondence is a primary-source review item. Chapter 3 gives the sample mean of independent draws and its standard error.", sections = ["Chapter 3: Monte Carlo integration"] },
+  { title = "Causality", citation_note = "Previously recorded title and bibliographic detail: Causality: Models, Reasoning, and Inference (2nd ed.)", doi = "10.1017/CBO9780511803161", sections = ["Chapter 3: the do-operator and truncated factorization", "Chapter 7: counterfactuals by abduction, action and prediction"] },
+]
+
+implementation_deviations = [
+  "A provider law is one mechanism of a structural model whose other mechanisms are declared linear-Gaussian equations. Draws are ancestral draws in topological order under hard interventions; the interventional mean is the sample mean of the draws with its standard error. Nothing is estimated beyond that.",
+  "A law is called only for the operations its declaration lists, only for the provider object, version, snapshot and request it was verified for, and its parents are read in the declared order. An operation the declaration omits is refused, not built from another operation.",
+  "A counterfactual is abduction, action and prediction: each mechanism's noise is abduced from the factual row and replayed under the intervention. A provider law abduces only through its declared disturbance coupling and the operations that coupling needs.",
+  "An executed law exposes no parameters, so a parameter law, a joint or cross-parameter dependence, shared latent causes and an interval of a contrast are refused rather than ignored.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+  "hand-computed chain X = 1 + 2 e_X and Y | x ~ Normal(0.5 + 2 x, 0.25), whose interventional mean, marginal mean and counterfactual row are derived in the test file (verification test owed)",
+]

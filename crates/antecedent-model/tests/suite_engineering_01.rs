@@ -40,6 +40,8 @@ mod mechanism_selection_point_only;
 mod mechanism_transport_identity_fields;
 #[path = "noise_replay.rs"]
 mod noise_replay;
+#[path = "observation_query_aggregates_engineering.rs"]
+mod observation_query_aggregates_engineering;
 #[path = "observation_query_engineering.rs"]
 mod observation_query_engineering;
 #[path = "observation_query_monte_carlo.rs"]

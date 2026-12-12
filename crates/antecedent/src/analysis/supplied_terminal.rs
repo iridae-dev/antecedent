@@ -585,6 +585,7 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::SuppliedClaimDecision
         | ProgramCell::PreferenceCompatibleSet => Reading::Envelope,
         ProgramCell::DeclaredObservation
+        | ProgramCell::AggregateObservation
         | ProgramCell::FittedModelSimulation
         | ProgramCell::MarkedEventProcess
         | ProgramCell::DecisionReliabilityAssessment
@@ -601,7 +602,8 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::RepeatCodedExposureDraws
         | ProgramCell::AdaptivePolicySearch
         | ProgramCell::DecisionDrawsRanking
-        | ProgramCell::DesignRanking => Reading::MonteCarlo,
+        | ProgramCell::DesignRanking
+        | ProgramCell::ProviderComposition => Reading::MonteCarlo,
         ProgramCell::ContinuousChainTransport
         | ProgramCell::SamplingAssumptionUnion
         | ProgramCell::IidSamplingAssumptionUnion

@@ -39,28 +39,11 @@ use crate::predictive_assessment::{FitDeclaration, ObservationKey};
 
 /// Namespaced `detail` slots of the conformal interval refusals.
 pub mod detail {
-    /// A law does not declare the operation the method needs.
-    pub const OPERATION_NOT_DECLARED: &str = "conformal_interval.operation_not_declared";
-    /// A law has more than one coordinate; an interval is for a scalar outcome.
-    pub const LAW_NOT_SCALAR: &str = "conformal_interval.law_not_scalar";
-    /// The request is not well formed: a level, weights, distances, a window, a step size or
-    /// row counts that disagree.
-    pub const INVALID_REQUEST: &str = "conformal_interval.invalid_request";
-    /// Observations the law was fitted on are among the calibration observations.
-    pub const CALIBRATION_OVERLAPS_FIT: &str = "conformal_interval.calibration_overlaps_fit";
-    /// What the law was fitted on, or what the calibration observations are, cannot be decided
-    /// from the evidence ledger.
-    pub const OVERLAP_UNDECIDED: &str = "conformal_interval.overlap_undecided";
-    /// The calibration and test laws are not laws of one identity.
-    pub const LAW_IDENTITY_MISMATCH: &str = "conformal_interval.law_identity_mismatch";
-    /// A stored interval does not replay from its stored values.
-    pub const REPLAY_MISMATCH: &str = "conformal_interval.replay_mismatch";
-    /// A stored interval is not a well formed artifact.
-    pub const INVALID_ARTIFACT: &str = "conformal_interval.invalid_artifact";
-    /// The work or memory exceeds a limit of the execution context.
-    pub const RESOURCE_LIMIT_EXCEEDED: &str = "conformal_interval.resource_limit_exceeded";
-    /// The calibration was cancelled before a result existed.
-    pub const CANCELLED: &str = "conformal_interval.cancelled";
+    pub use antecedent_core::reason_details::conformal_interval::{
+        CALIBRATION_OVERLAPS_FIT, CANCELLED, INVALID_ARTIFACT, INVALID_REQUEST,
+        LAW_IDENTITY_MISMATCH, LAW_NOT_SCALAR, OPERATION_NOT_DECLARED, OVERLAP_UNDECIDED,
+        REPLAY_MISMATCH, RESOURCE_LIMIT_EXCEEDED,
+    };
 }
 
 /// Typed refusal of a conformal interval.

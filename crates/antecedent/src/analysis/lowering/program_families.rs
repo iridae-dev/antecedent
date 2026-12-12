@@ -1104,6 +1104,10 @@ macro_rules! program_families {
             PriorPredictiveCheck => DesignBased;
             /// The posterior predictive check of a Bayesian g-computation: replicated outcomes drawn at the posterior against the observed outcome.
             PosteriorPredictiveCheck => DesignBased;
+            /// The conditional joint law of a composed continuous model given aggregate values and intervals, with the law's own identity.
+            AggregateObservation => Structural;
+            /// A composed model that runs verified provider-supplied conditional laws beside linear mechanisms: draws, interventional means, one declared operation of a law and counterfactual values, each under the declared operations of the law.
+            ProviderComposition => Structural;
         }
     };
 }

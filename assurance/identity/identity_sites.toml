@@ -4071,6 +4071,11 @@ class = "set"
 canonical = "sort and dedup whole assignment pairs in v2; replay checks the legacy ordered encoding separately"
 concern = ""
 [[sites.collections]]
+name = "aggregates (GaussianAggregateOutcome) and the terms of each aggregate row"
+class = "set"
+canonical = "terms sorted within each row, then the evidence sorted by name; the evaluator refuses a repeated name, so the sort key is unique"
+concern = "the order-independence is checked by listing_order_of_terms_and_evidence_does_not_change_the_identity in the aggregate artifact engineering test; the cited unit check of this site covers the assignment lists only"
+[[sites.collections]]
 name = "measured (JointMeasuredOutcome)"
 class = "set"
 canonical = "sort_by indicator_id; check_query_bounds refuses repeated indicator ids"
@@ -7386,7 +7391,7 @@ concern = ""
 [[sites]]
 id = "antecedent.observation_query.PreparedMechanismComposition.compile_joint_measured_observation"
 file = "crates/antecedent/src/analysis/observation_query.rs"
-item = "impl:PreparedMechanismComposition#0/fn:compile_joint_measured_observation#0"
+item = "impl:PreparedMechanismComposition#1/fn:compile_joint_measured_observation#0"
 feeds = "JointMeasuredObservation query digest (premises CBOR + canonical query CBOR); source_digest and SpecifiedModelConditional identification are the premises digest"
 released = true
 status = "checked"
@@ -7410,7 +7415,7 @@ concern = ""
 [[sites]]
 id = "antecedent.observation_query.PreparedMechanismComposition.compile_dependent_measured_observation"
 file = "crates/antecedent/src/analysis/observation_query.rs"
-item = "impl:PreparedMechanismComposition#0/fn:compile_dependent_measured_observation#0"
+item = "impl:PreparedMechanismComposition#1/fn:compile_dependent_measured_observation#0"
 feeds = "DependentMeasuredObservation query digest; source_digest and SpecifiedModelConditional identification are the premises digest; also the plug-in program under FittedDependentMeasuredObservation"
 released = true
 status = "checked"
@@ -10605,4 +10610,23 @@ concern = ""
 name = "cluster labels"
 class = "ordered"
 canonical = "as declared: the i-th label is the i-th unit's cluster"
+concern = ""
+
+[[sites]]
+id = "antecedent.mechanism_composition.provider.PreparedProviderComposition.enter"
+file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+item = "impl:PreparedProviderComposition#0/fn:enter#0"
+feeds = "the question digest of one provider composition operation -> the lowered program identity the operation runs under; the plan identity inside it already follows the declaration and receipt of every law"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/tests/provider_law_composition.rs::the_plan_identity_follows_the_declaration_and_the_receipt_and_nothing_else"]
+[[sites.collections]]
+name = "interventions, factual row and parents (variable, value)"
+class = "set"
+canonical = "written as a set of per-pair sub-digests, sorted and deduplicated, so neither the listing order nor an exact repeat changes the question; a repeated variable is refused by the evaluator"
+concern = "the cited test checks the plan identity, not the order-independence of the question; no existing unit test lists the same request in two orders"
+[[sites.collections]]
+name = "arguments of an evaluation"
+class = "ordered"
+canonical = "written in the order given: the i-th result answers the i-th argument"
 concern = ""

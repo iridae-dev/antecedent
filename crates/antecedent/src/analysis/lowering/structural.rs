@@ -1632,6 +1632,82 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::AggregateObservation,
+    states: "Given a composed linear-Gaussian model, what is the joint law of its variables once \
+        recorded values, values of linear aggregates over named variables (with an optional \
+        observation noise) and intervals on variables or aggregates are known, optionally under \
+        an intervention? Estimand: The conditional joint law of the model's variables, with its \
+        own identity derived from the identity of the law that was conditioned and from the \
+        evidence, and the mean and variance of the named outcome under it. The identity does not \
+        depend on the draw count or the seed. Graph: Static acyclic directed graph over \
+        continuous variables compiled from declared or fitted linear-Gaussian mechanisms; a \
+        finite composition refuses. Scope: One target population and regime of the composed \
+        model. A sum, a mean, an end-of-window value and a weighted window are all one linear \
+        functional of declared variables, and the periods are the variables the caller names. \
+        Values of aggregates on a Gaussian law are an exact conditioning of the joint Gaussian \
+        law (the Schur complement of the observed block, with the declared noise variance added \
+        to the evidence covariance), so the result is Gaussian on the declared-model basis and \
+        exact given the declared mechanisms (Anderson, An Introduction to Multivariate \
+        Statistical Analysis, section 2.5). Interval evidence is applied to weighted draws taken \
+        from the law under the stated count and seed; the result is the weighted draw set with its Kish \
+        effective sample size, the weighted mean of every variable with its self-normalised \
+        Monte Carlo standard error and the evidence estimate, every statement from it is an \
+        empirical statement with its Monte Carlo bound, and a distribution function, quantile or \
+        density of a draw set is refused. NOT inherited: any statement about the sampling \
+        uncertainty of fitted mechanisms, an interval or a calibration claim; evidence of \
+        probability zero, an interval no draw satisfies and an aggregate over an unknown, \
+        repeated or non-finite quantity each refuse and nothing is approximated in their place. \
+        Publishes a law and its moments; nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::observation_query::BLANK_FIELD,
+        antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
+        antecedent_core::reason_details::observation_query::INVALID_INTERVAL,
+        antecedent_core::reason_details::observation_query::MIXED_CONDITIONING_AND_INTERVENTION,
+        antecedent_core::reason_details::observation_query::OUTCOME_ASSIGNED,
+        antecedent_core::reason_details::observation_query::REPEATED_SLOT,
+        antecedent_core::reason_details::observation_query::REQUEST_UNSUPPORTED,
+        antecedent_core::reason_details::observation_query::UNKNOWN_VARIABLE,
+        antecedent_core::reason_details::observation_query::VALUE_NOT_FINITE,
+        antecedent_core::reason_details::observation_query::ZERO_PROBABILITY_EVIDENCE,
+    ],
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ProviderComposition,
+    states: "Given a composed model whose mechanisms are linear-Gaussian and conditional laws a \
+        provider supplied and the library verified by running them, what are the model's draws \
+        under hard interventions, the mean of an outcome under an intervention, one declared \
+        operation of a provider law at stated parent values, and the counterfactual values of \
+        every variable from a factual row? Estimand: Draws of every variable, the Monte Carlo \
+        mean of an outcome with its standard error and draw count, the mean, distribution \
+        function, quantile or log probability of one law, and the counterfactual row. Graph: \
+        Static acyclic directed graph over continuous variables; every provider law is one \
+        mechanism whose parents are read in the order its declaration states. Scope: One target \
+        population and regime of the composed model, for the provider object, version, snapshot \
+        and request the law was verified for. The law runs only when its trust is exact-request \
+        verification by a library run of its declaration, only the operations the declaration \
+        lists are called, and a counterfactual through a law uses its declared disturbance \
+        coupling. A draw is an ancestral draw from the declared mechanisms and the mean of draws \
+        is the sample mean with its standard error (Robert and Casella, Monte Carlo Statistical \
+        Methods, ch. 3); the evaluation of one operation is the executor's answer at the stated \
+        point, checked against the declared parent domains and output support. NOT inherited: \
+        any statement about the parameters of an executed law, a parameter-uncertainty interval, \
+        a joint or cross-parameter dependence or a calibration claim; a request for an \
+        operation the declaration omits, a value outside a declared region and an interval of a \
+        contrast each refuse and no operation is built from another one. Publishes a point or \
+        draws only; nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::mechanism_composition::IDENTITY_DECLARATION_UNKNOWN_VARIABLE,
+        antecedent_core::reason_details::mechanism_composition::PARENTS_DECLARED_GRAPH_MISMATCH,
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_COUPLING_UNDECLARED,
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_OPERATION_UNDECLARED,
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_REGION_VIOLATED,
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_RESOURCE_REFUSED,
+        antecedent_core::reason_details::mechanism_composition::REQUEST_UNSUPPORTED,
+    ],
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::ObservationPosteriorUpdate,
     states: "After new evidence, what is the posterior over a declared finite hypothesis space or \
         a declared Beta-Bernoulli model, and what is the probability of the next observation? \

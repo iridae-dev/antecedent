@@ -6222,6 +6222,30 @@ disposition = "computed"
 witness = "publish("
 
 [[rust_result]]
+path = "antecedent::analysis::predictive_assessment::calibration_diagnostics"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "computed"
+witness = "publish_predictive_in("
+
+[[rust_result]]
+path = "antecedent::analysis::observation_query::JointMeasuredObservationPlan::execute"
+source = "crates/antecedent/src/analysis/observation_query.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::observation_query::JointMeasuredObservationPlan::consume"
+source = "crates/antecedent/src/analysis/observation_query.rs"
+disposition = "consumer"
+witness = "ObservationClaim::from_artifact(bytes, None, ctx)?"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic::ExecutedCyclicFamily::prepare_recovered_worlds"
+source = "crates/antecedent/src/analysis/cyclic.rs"
+disposition = "prepared"
+witness = "Study::prepare_cyclic_family(&request, ctx)"
+
+[[rust_result]]
 path = "antecedent::analysis::predictive_assessment::distribution_drift_diagnostic"
 source = "crates/antecedent/src/analysis/predictive_assessment.rs"
 disposition = "computed"
@@ -6316,6 +6340,192 @@ path = "antecedent::support::refuse_if_not_applicable_in"
 source = "crates/antecedent/src/support/matrix.rs"
 disposition = "forwarded"
 witness = "refuse_cell(cell, |detail, missing| {"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_action_world_decision::CompiledCyclicActionDecision::execute"
+source = "crates/antecedent/src/analysis/cyclic_action_world_decision.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_action_world_decision::consume_cyclic_action_world_decision"
+source = "crates/antecedent/src/analysis/cyclic_action_world_decision.rs"
+disposition = "consumer"
+witness = "antecedent_io::from_cbor(bytes)?"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_posterior_action_decision::CompiledCyclicPosteriorDecision::execute"
+source = "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_posterior_action_decision::CompiledCyclicPosteriorDecision::calibration_candidate"
+source = "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"
+disposition = "forwarded"
+witness = "let result = self.execute(ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_posterior_action_decision::CompiledCyclicPosteriorDecision::decision_reliability_candidate"
+source = "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"
+disposition = "forwarded"
+witness = "let result = self.execute(ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_posterior_action_decision::consume_cyclic_posterior_action_decision"
+source = "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"
+disposition = "consumer"
+witness = "consume_cyclic_posterior_action_decision_checked(bytes, expected_program, ctx, false)"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_target_feedback_decision::CompiledCyclicTargetFeedbackDecision::execute"
+source = "crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_target_feedback_decision::consume_cyclic_target_feedback_decision"
+source = "crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs"
+disposition = "consumer"
+witness = "antecedent_io::from_cbor(bytes)?"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::CompiledJointComponentPosteriorDecision::execute"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::CompiledJointComponentPosteriorDecision::calibration_candidate"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "forwarded"
+witness = "let result = self.execute(ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::CompiledJointVectorComponentPosteriorDecision::execute"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::CompiledBoundedComponentPosteriorDecision::execute"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::CompiledBoundedComponentPosteriorDecision::calibration_candidate"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "forwarded"
+witness = "let result = self.execute(ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::CompiledBoundedComponentPosteriorDecision::reliability_candidate"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "forwarded"
+witness = "let result = self.execute(ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::consume_joint_component_posterior_decision"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "consumer"
+witness = "antecedent_io::from_cbor(bytes)?"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::consume_joint_vector_component_posterior_decision"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "consumer"
+witness = "antecedent_io::from_cbor(bytes)?"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::consume_bounded_component_posterior_decision"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "consumer"
+witness = "antecedent_io::from_cbor(bytes)?"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::prepare_component_feedback"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "prepared"
+witness = "prepare_component_feedback_inner(request, None, IdentityEncoding::Current, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::prepare_component_feedback_with_ledger"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "prepared"
+witness = "prepare_component_feedback_inner(request, Some(ledger), IdentityEncoding::Current, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::prepare_vector_component_feedback"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "prepared"
+witness = "prepare_vector_component_feedback_inner(request, None, IdentityEncoding::Current, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::cyclic_component_composition::prepare_vector_component_feedback_with_ledger"
+source = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+disposition = "prepared"
+witness = "prepare_vector_component_feedback_inner(request, Some(ledger), IdentityEncoding::Current, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_composite::CompositeSession::execute"
+source = "crates/antecedent/src/analysis/recalc_composite.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_receipt::execute_with_receipt"
+source = "crates/antecedent/src/analysis/recalc_receipt.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_static::execute_mz_with_receipt"
+source = "crates/antecedent/src/analysis/recalc_static.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_static::execute_static_response_with_receipt"
+source = "crates/antecedent/src/analysis/recalc_static.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_temporal::execute_temporal_with_receipt"
+source = "crates/antecedent/src/analysis/recalc_temporal.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::kernel_programs::surrogate_bridge::CompiledSurrogateBridge::execute"
+source = "crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::observational_policy::CompiledObservationalPolicy::execute"
+source = "crates/antecedent/src/analysis/observational_policy.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::observational_policy::CompiledObservationalPolicy::held_out_value_candidate"
+source = "crates/antecedent/src/analysis/observational_policy.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::observational_policy::CompiledObservationalPolicy::cross_fitted_value_candidate"
+source = "crates/antecedent/src/analysis/observational_policy.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::observational_policy::CompiledPolicySubsampling::execute"
+source = "crates/antecedent/src/analysis/observational_policy.rs"
+disposition = "computed"
+witness = "publication.finish("
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::published_loaded_joint_moments_expecting"

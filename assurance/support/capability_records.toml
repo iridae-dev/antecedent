@@ -34992,3 +34992,84 @@ inference_outputs = [
   { id = "discovery.scoped_static_search.class_recovery.1", fields = ["discovery.scoped_static_search.class_recovery.1"], method = "The route publishes this product; the measurement scores it against the planted or hand-derived truth named in truth_design.", owner = "antecedent", operation_or_object = "discovery.scoped_static_search", public_producers = [], closed_producers = [], independent_consumers = [], truth_design = "A planted chain in which one variable gains a second cause: the structure over the pairs the scope searches equals the planted class restricted to the scope.", nominal_level = "not_applicable", acceptance_threshold = "Frozen measurement floor and band of the harness at the recorded level; a refusal or non-report is a miss.", boundary = "The fixture of the assay; no claim beyond the declared construction.", allocated_coverage_records = ["cov.scoped_static_search.cpdag.frequentist.none.l95.scoped_search_recovers_the_planted_class_restricted_to_the_scope.v2_validation_not_applicable"], inherited_coverage_records = [] },
   { id = "discovery.scoped_static_search.work_count.1", fields = ["discovery.scoped_static_search.work_count.1"], method = "The route publishes this product; the measurement scores it against the planted or hand-derived truth named in truth_design.", owner = "antecedent", operation_or_object = "discovery.scoped_static_search", public_producers = [], closed_producers = [], independent_consumers = [], truth_design = "The hand-counted number of depth-zero conditional-independence tests of a scope that affects a of p variables.", nominal_level = "not_applicable", acceptance_threshold = "Frozen measurement floor and band of the harness at the recorded level; a refusal or non-report is a miss.", boundary = "The fixture of the assay; no claim beyond the declared construction.", allocated_coverage_records = ["cov.scoped_static_search.cpdag.frequentist.none.l95.scoped_search_runs_the_hand_counted_work.v2_validation_not_applicable"], inherited_coverage_records = [] },
 ]
+
+[[record]]
+id = "structural.aggregate_observation"
+capability = "structural.aggregate_observation"
+evidence_family = "A composed linear-Gaussian model (declared or fitted mechanisms with their provenance), recorded values of its variables, values of declared linear aggregates over named variables with an optional observation-noise variance, and intervals on variables or aggregates; evidence applied to draws states a draw count and a seed."
+provider = "antecedent_model::observation_query (conditioning of a joint Gaussian law on aggregate values and of draws on values and intervals); antecedent_contract::observation_query (aggregate evidence semantics and refusals); antecedent_io_core::observation_query_artifact (replay of the conditional law)."
+inference_claim = "point_only"
+owners = ["antecedent-model", "antecedent-contract", "antecedent-io-core", "antecedent"]
+identity_inputs = ["canonical (listing-order independent) composed premises with numbers as IEEE bit patterns", "the interventions and recorded values, sorted, as IEEE bit patterns", "each piece of aggregate evidence by name, with its terms in variable order and its value, noise variance or bounds as IEEE bit patterns", "the draw count and the seed when the evidence is applied to draws (they are part of the query identity and are not part of the identity of the conditional law)", "the inference basis"]
+wire_changes = ["Additive: the gaussian_aggregate_outcome query and the conditional_law result of observation_query_v1 under their own version and feature; earlier artifacts decode and re-encode to the same bytes."]
+compatibility = "Additive. No existing artifact, model or route changes; the conditional law of a claim has its own identity, derived from the base law and the evidence."
+search = false
+prerequisite_records = ["structural.mechanism_composition_acyclic_joint_model", "structural.declared_observation"]
+prerequisite_reason = "Executes only on a model the composition contract accepted, and checks recorded values and interventions with the slot semantics of the declared observation unit. No interval, posterior or coverage claim is inherited: an exact value is exact given the declared mechanisms, and evidence applied to draws is an empirical statement with its Monte Carlo bound."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/observation_query.rs"]
+surface_values = ["AggregateObservationRequest", "AggregateSampling", "ConditionalLaw", "AggregateEvidence", "ContinuousAggregate"]
+refusals = [
+  { detail = "observation_query.blank_field", remedy = "Name the outcome variable and every aggregate and recorded variable." },
+  { detail = "observation_query.invalid_declaration", remedy = "Declare each aggregate over named variables with finite non-zero weights, and state a draw count above zero and a seed for evidence that is applied to draws." },
+  { detail = "observation_query.invalid_interval", remedy = "State an interval whose lower bound is below its upper bound." },
+  { detail = "observation_query.mixed_conditioning_and_intervention", remedy = "Condition on recorded variables that are not intervened on, or ask the interventional claim alone." },
+  { detail = "observation_query.outcome_assigned", remedy = "Ask about an outcome that is not itself recorded or intervened on." },
+  { detail = "observation_query.repeated_slot", remedy = "State each variable and each aggregate at most once." },
+  { detail = "observation_query.request_unsupported", remedy = "Condition a linear-Gaussian composition, and ask only for what the law form declares: a draw set declares no distribution function, quantile or density." },
+  { detail = "observation_query.unknown_variable", remedy = "Name a variable of the composed model." },
+  { detail = "observation_query.value_not_finite", remedy = "Supply a finite real value." },
+  { detail = "observation_query.zero_probability_evidence", remedy = "State evidence the model allows: a recorded value of probability zero, or an interval no draw satisfies, cannot be conditioned on." },
+]
+routes = [
+  { name = "antecedent_contract.observation_query.check_continuous_evidence", stage = "prepare", claim = "none" },
+  { name = "antecedent_model.observation_query.condition_law_on_aggregates", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent_model.observation_query.condition_joint_on_aggregates", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.observation_query.PreparedMechanismComposition.observe_aggregates", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.observation_query.ObservationClaim.conditional_law", stage = "representation", claim = "point_only" },
+]
+fixtures = [
+  { id = "observation_query.aggregate.closed_form_gaussian.truth", role = "truth", intent = "Owed: the conditional mean and covariance of a sum over four periods equal the closed-form Schur complement derived independently." },
+  { id = "observation_query.aggregate.exact_sum.positive", role = "positive", intent = "Owed: complete the exact Rust execution and return the conditional law with its own identity." },
+  { id = "observation_query.aggregate.refused_evidence.negative", role = "negative", intent = "Owed: prove that blank, repeated, unknown, non-finite and zero-probability evidence is refused with its reason." },
+  { id = "observation_query.aggregate.replay.artifact", role = "artifact", intent = "Owed: prove that an independent consumer replays the conditional law from the stored inputs and refuses unresealed and resealed edits." },
+]
+inference_outputs = []
+
+[[record]]
+id = "structural.provider_composition"
+capability = "structural.provider_composition"
+evidence_family = "A composition of linear-Gaussian mechanisms and verified provider-supplied conditional laws (each trusted only by exact-request verification of its declaration, for one provider object, version, snapshot and request), interventions and a factual row stated as values of named variables, and a draw count; draws carry the seed of the execution context."
+provider = "antecedent::analysis::mechanism_composition::provider (the composed model, the declared-operation checks and the counterfactual abduction); antecedent_model::provider_law (the provider mechanism); antecedent_contract (the composition plan and its refusals)."
+inference_claim = "point_only"
+owners = ["antecedent-model", "antecedent-contract", "antecedent"]
+identity_inputs = ["the composition plan identity, which includes the declaration digest and the receipt digest of every provider law", "the operation asked for", "the interventions, the factual row and the parents of an evaluation as sets of (variable, IEEE bit pattern) pairs", "the draw count and the arguments of an evaluation"]
+wire_changes = []
+compatibility = "Additive. The unpublished entry of the composition is replaced by a published one under its own unit; no existing artifact, model or route changes."
+search = false
+prerequisite_records = ["structural.mechanism_composition_acyclic_joint_model"]
+prerequisite_reason = "Executes only on a model the composition contract accepted. No verification standing of a provider law is inherited: a law runs only on its own exact-request verification receipt, and an executed law exposes no parameters, so no interval or posterior claim is made."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/mechanism_composition/provider.rs"]
+surface_values = ["ProviderCompositionRequest", "ProviderLawInput", "ProviderLawOperation", "ProviderLawOrigin", "ProviderComposedSample", "ProviderMonteCarloMean", "PreparedProviderComposition"]
+refusals = [
+  { detail = "mechanism_composition.identity_declaration_unknown_variable", remedy = "Name a variable of the composed model." },
+  { detail = "mechanism_composition.parents_declared_graph_mismatch", remedy = "State every declared parent of the law once." },
+  { detail = "mechanism_composition.provider_law_coupling_undeclared", remedy = "Declare the disturbance coupling of the law, or ask a counterfactual that does not pass through it." },
+  { detail = "mechanism_composition.provider_law_operation_undeclared", remedy = "Ask only for an operation the declaration of the law lists." },
+  { detail = "mechanism_composition.provider_law_region_violated", remedy = "Keep parent values, arguments and produced values inside the regions the declaration states." },
+  { detail = "mechanism_composition.provider_law_resource_refused", remedy = "Ask for fewer draws or evaluations, or raise the context's composition work or memory limit." },
+  { detail = "mechanism_composition.request_unsupported", remedy = "State finite values, at least two draws for a mean and every variable of the factual row once." },
+]
+routes = [
+  { name = "antecedent.mechanism_composition.provider.PreparedProviderComposition.sample_in", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.mechanism_composition.provider.PreparedProviderComposition.interventional_mean_in", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.mechanism_composition.provider.PreparedProviderComposition.conditional_in", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.mechanism_composition.provider.PreparedProviderComposition.counterfactual_in", stage = "evaluate", claim = "point_only" },
+]
+fixtures = [
+  { id = "provider_composition.hand_computed_chain.truth", role = "truth", intent = "Owed: the interventional mean, the marginal mean, the conditional variance and the counterfactual row of a linear mechanism feeding a provider law equal the hand-derived values." },
+  { id = "provider_composition.declared_operations.negative", role = "negative", intent = "Owed: prove that an operation the declaration omits, a parent or produced value outside a declared region and an unverified or mismatched law are refused by name." },
+  { id = "provider_composition.plan_identity.positive", role = "positive", intent = "Owed: prove that the plan identity follows the declaration and the receipt of every law and not the order they were listed in." },
+]
+inference_outputs = []

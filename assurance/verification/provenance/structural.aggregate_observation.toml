@@ -1,0 +1,23 @@
+feature_id = "structural.aggregate_observation"
+implementation_crate = "antecedent-model"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+  { title = "An Introduction to Multivariate Statistical Analysis", citation_note = "Anderson, An Introduction to Multivariate Statistical Analysis, third edition, Wiley, 2003. A book: no DOI is recorded, so the correspondence is a primary-source review item. Section 2.5 gives the conditional distribution of a block of a multivariate normal vector given another block, the Schur complement used for exact aggregate values.", sections = ["Section 2.5: conditional distributions and independence of normal variates"] },
+]
+
+implementation_deviations = [
+  "An exact value of a linear aggregate on a Gaussian law is the conditional Gaussian of the joint law given a linear functional of it: the aggregates are rows of one linear operator over the declared variables, and the observation noise, when declared, is added to the evidence covariance. Nothing is estimated and nothing is approximated.",
+  "Interval evidence is applied to draws taken from the law under a declared count and seed, as importance weights; the result is the weighted draw set with its Kish effective sample size, the self-normalised weighted means with their Monte Carlo standard errors and the evidence estimate. These are empirical statements with their Monte Carlo bounds and are not exact.",
+  "A draw set declares no distribution function, quantile or density, and the route refuses them rather than reading an empirical stand-in.",
+  "The law that is returned carries an identity derived from the identity of the law that was conditioned and from the evidence; the draw count and the seed fix the draw set and are not part of that identity, so two runs that differ only in the draw count name the same conditional law.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+  "the closed-form Schur complement of a sum over four periods of a linear-Gaussian chain, derived independently by hand (verification test owed)",
+]

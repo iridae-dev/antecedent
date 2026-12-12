@@ -38,6 +38,8 @@ mod interface_contract_artifact;
 mod joint_law_propagation_bounds;
 #[path = "mechanism_composition_artifact.rs"]
 mod mechanism_composition_artifact;
+#[path = "observation_query_aggregate_artifact_engineering.rs"]
+mod observation_query_aggregate_artifact_engineering;
 #[path = "observation_query_artifact.rs"]
 mod observation_query_artifact;
 #[path = "policy_program_execution.rs"]

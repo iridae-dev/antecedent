@@ -67,8 +67,14 @@ use super::{
 };
 use crate::analysis::StudyBuilder;
 use crate::analysis::provider_law::{VerifiedProviderLaw, hull_gap, support_gap};
+use crate::analysis::supplied_identity::{Declaration, SetOf};
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family};
+use crate::planner::lowered::ProgramCell;
 
 const IDENTITY_TAG: &str = "antecedent.provider_composition.v1";
+
+/// Tag of the question one operation of the composition asks.
+const QUESTION_TAG: &str = "antecedent.provider_composition.operation.v1";
 
 /// Stream key of the draws of a composed run.
 const DRAW_STREAM: u64 = 0x5052_4f56_4452_4157;
@@ -914,6 +920,22 @@ impl StudyBuilder {
 }
 
 impl PreparedProviderComposition {
+    /// Enter the provider composition unit for one operation: the question is the plan's
+    /// identity and the operation's declared inputs, so a different plan or request is a
+    /// different program.
+    fn enter(
+        &self,
+        operation: &'static str,
+        declared: impl FnOnce(&mut Declaration),
+        ctx: &ExecutionContext,
+    ) -> Result<(ExecutionContext, FamilyPublication), MechanismCompositionRefusal> {
+        let mut declaration = Declaration::new(QUESTION_TAG);
+        declaration.field("operation", operation).field("plan", self.identity.as_str());
+        declared(&mut declaration);
+        enter_family(ctx, ProgramCell::ProviderComposition, operation, declaration.finish())
+            .map_err(|refusal| unsupported("execute", refusal.to_string()))
+    }
+
     /// The semantically checked plan, in canonical order. Its identity includes the
     /// declaration digest and the receipt digest of every provider law.
     #[must_use]
@@ -1106,6 +1128,22 @@ impl PreparedProviderComposition {
         n_rows: usize,
         ctx: &ExecutionContext,
     ) -> Result<ProviderComposedSample, MechanismCompositionRefusal> {
+        let (scoped, publication) = self.enter(
+            "sample_in",
+            |declaration| {
+                declaration.field("interventions", &SetOf(interventions)).field("rows", &n_rows);
+            },
+            ctx,
+        )?;
+        publication.finish(self.sample_run(interventions, n_rows, &scoped))
+    }
+
+    fn sample_run(
+        &self,
+        interventions: &[(&str, f64)],
+        n_rows: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<ProviderComposedSample, MechanismCompositionRefusal> {
         let batch = self.draw(interventions, n_rows, ctx)?;
         let columns = (0..self.variables.len())
             .map(|node| batch.column(node).map(<[f64]>::to_vec))
@@ -1124,6 +1162,26 @@ impl PreparedProviderComposition {
     /// # Errors
     /// As [`Self::sample_in`], an unknown outcome, or fewer than two rows.
     pub fn interventional_mean_in(
+        &self,
+        outcome: &str,
+        interventions: &[(&str, f64)],
+        n_rows: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<ProviderMonteCarloMean, MechanismCompositionRefusal> {
+        let (scoped, publication) = self.enter(
+            "interventional_mean_in",
+            |declaration| {
+                declaration
+                    .field("outcome", outcome)
+                    .field("interventions", &SetOf(interventions))
+                    .field("rows", &n_rows);
+            },
+            ctx,
+        )?;
+        publication.finish(self.interventional_mean_run(outcome, interventions, n_rows, &scoped))
+    }
+
+    fn interventional_mean_run(
         &self,
         outcome: &str,
         interventions: &[(&str, f64)],
@@ -1165,11 +1223,33 @@ impl PreparedProviderComposition {
     /// parent set that is not the declared one; a parent or argument outside its declared
     /// region; a provider failure or an output outside the declared support; a request the
     /// context's work or memory limit refuses; or cancellation.
+    pub fn conditional_in(
+        &self,
+        variable: &str,
+        operation: ProviderLawOperation,
+        parents: &[(&str, f64)],
+        arguments: &[f64],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<f64>, MechanismCompositionRefusal> {
+        let (scoped, publication) = self.enter(
+            "conditional_in",
+            |declaration| {
+                declaration
+                    .field("variable", variable)
+                    .field("law_operation", operation.name())
+                    .field("parents", &SetOf(parents))
+                    .field("arguments", arguments);
+            },
+            ctx,
+        )?;
+        publication.finish(self.conditional_run(variable, operation, parents, arguments, &scoped))
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "one request is checked against the declaration, evaluated and checked again"
     )]
-    pub fn conditional_in(
+    fn conditional_run(
         &self,
         variable: &str,
         operation: ProviderLawOperation,
@@ -1350,6 +1430,24 @@ impl PreparedProviderComposition {
     /// operation the declaration omits; a value outside a declared region; a run the context
     /// refuses; or cancellation.
     pub fn counterfactual_in(
+        &self,
+        factual: &[(&str, f64)],
+        interventions: &[(&str, f64)],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<(String, f64)>, MechanismCompositionRefusal> {
+        let (scoped, publication) = self.enter(
+            "counterfactual_in",
+            |declaration| {
+                declaration
+                    .field("factual", &SetOf(factual))
+                    .field("interventions", &SetOf(interventions));
+            },
+            ctx,
+        )?;
+        publication.finish(self.counterfactual_run(factual, interventions, &scoped))
+    }
+
+    fn counterfactual_run(
         &self,
         factual: &[(&str, f64)],
         interventions: &[(&str, f64)],

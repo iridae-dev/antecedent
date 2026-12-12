@@ -2419,6 +2419,8 @@ const PINNED: &[(C, R, &str, F)] = &[
         "PosteriorPredictiveCheck",
         F::DesignBased,
     ),
+    (C::AggregateObservation, R::AggregateObservation, "AggregateObservation", F::Structural),
+    (C::ProviderComposition, R::ProviderComposition, "ProviderComposition", F::Structural),
 ];
 
 #[test]

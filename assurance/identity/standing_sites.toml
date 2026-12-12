@@ -3365,7 +3365,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.observation_query.compile_joint_measured_observation"
 file = "crates/antecedent/src/analysis/observation_query.rs"
-item = "impl:PreparedMechanismComposition#0/fn:compile_joint_measured_observation#0"
+item = "impl:PreparedMechanismComposition#1/fn:compile_joint_measured_observation#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -3375,7 +3375,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.observation_query.compile_dependent_measured_observation"
 file = "crates/antecedent/src/analysis/observation_query.rs"
-item = "impl:PreparedMechanismComposition#0/fn:compile_dependent_measured_observation#0"
+item = "impl:PreparedMechanismComposition#1/fn:compile_dependent_measured_observation#0"
 facets = ["kind"]
 action = "set"
 released = true

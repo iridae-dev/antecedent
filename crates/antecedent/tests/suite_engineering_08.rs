@@ -26,8 +26,8 @@ mod nested_counterfactual_route_evidence_engineering;
 mod nowcast_engineering;
 #[path = "numeric_pins_engineering.rs"]
 mod numeric_pins_engineering;
-#[path = "reconciliation_engineering.rs"]
-mod reconciliation_engineering;
+#[path = "observation_query_aggregates_engineering.rs"]
+mod observation_query_aggregates_engineering;
 #[path = "observation_query_facade_engineering.rs"]
 mod observation_query_facade_engineering;
 #[path = "observation_recovery_lifecycle.rs"]
@@ -118,3 +118,5 @@ mod preference_decision_compiled_class_marks;
 mod preference_decision_compiled_design_engineering;
 #[path = "preference_decision_compiled_evidence_basis.rs"]
 mod preference_decision_compiled_evidence_basis;
+#[path = "reconciliation_engineering.rs"]
+mod reconciliation_engineering;

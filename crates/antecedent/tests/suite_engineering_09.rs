@@ -42,6 +42,8 @@ mod propagation_chain_known_truth_engineering;
 mod proposal_arrival;
 #[path = "provider_callbacks_engineering.rs"]
 mod provider_callbacks_engineering;
+#[path = "provider_law_composition.rs"]
+mod provider_law_composition;
 #[path = "quasi_rollout_routes_engineering.rs"]
 mod quasi_rollout_routes_engineering;
 #[path = "randomized_design_boundaries.rs"]

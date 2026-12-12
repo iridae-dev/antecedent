@@ -1059,8 +1059,11 @@ impl PreparedMechanismComposition {
     /// weighted draw set, and every statement from it is an empirical statement with its Monte
     /// Carlo bound. The law carries an identity derived from the base law and the evidence.
     ///
+    /// Published as `structural.aggregate_observation`.
+    ///
     /// # Errors
-    /// A finite composition; any refusal of the evidence check (blank, duplicate, unknown or
+    /// The support refusal of the unit in a release build; a finite composition; any refusal
+    /// of the evidence check (blank, duplicate, unknown or
     /// inconsistent evidence, an empty interval); interval evidence without draws; evidence of
     /// probability zero or no draw satisfying it; inadmissible work or memory; cancellation.
     pub fn observe_aggregates(
@@ -1160,7 +1163,7 @@ fn seal_compiled(
             Reading::Posterior,
         ),
         (Some(_), Query::GaussianAggregateOutcome { sampling, .. }) => (
-            ProgramCell::DeclaredObservation,
+            ProgramCell::AggregateObservation,
             "observation.aggregate_query.v1",
             FunctionalKind::ConditionalObservation,
             "composed_model",
