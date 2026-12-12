@@ -265,8 +265,9 @@ fn compiled_uplift_bins_on_cross_fitted_scores_reproduce_the_direct_bin_contrast
     let fixture = binary(n);
     let bins = 4;
     let score_bin: Vec<usize> = (0..n).map(|i| (i * bins) / n).collect();
-    let direct = uplift_by_score_bin(&fixture.outcome, &fixture.assignment, &score_bin, &[0.5], bins)
-        .unwrap();
+    let direct =
+        uplift_by_score_bin(&fixture.outcome, &fixture.assignment, &score_bin, &[0.5], bins)
+            .unwrap();
     let cross_fitted = |query: &mut PolicyValueQuery| {
         query.assignment = fixture.assignment.clone().into();
         query.actions = fixture.actions.clone().into();
