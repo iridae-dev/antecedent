@@ -640,24 +640,6 @@ commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
 
 [[record]]
-surface = "entry:ChoiceHierarchicalPosterior+6~e6af1d5952"
-evidence = "adversarial"
-fingerprint = "ac588ee5225f1d3d6a64f3ca3f21a1ba1a6697196b9a4640d74020aeafd5b7be"
-outcome = "183631aeed4472f560b12e675b81288e87331935b6bf8edae918538115c40008"
-ran = "{\"cases\": [\"surface.s1_choice_inference_refuses_a_route_of_the_other_outcome_structure\"], \"detected_by\": {}}"
-commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d"
-recorded_at = "2026-12-10T13:31:04+00:00"
-
-[[record]]
-surface = "entry:ChoiceHierarchicalPosterior+6~e6af1d5952"
-evidence = "fuzz"
-fingerprint = "ce5a0448eacebb41e7b864679649c1771d8e737326a215b02a6c58be54855f17"
-outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
-ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
-commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
-recorded_at = "2026-12-10T16:04:31+00:00"
-
-[[record]]
 surface = "entry:ChoiceHierarchicalPosterior+9~7a506fa23a"
 evidence = "adversarial"
 fingerprint = "2fe371d0970c88ef25826cba3394005d4ac90f3925a60f08d84778b478438072"
@@ -854,24 +836,6 @@ evidence = "fuzz"
 fingerprint = "fc4a4804a8e394c31c9868c7503df32e6a49f4beaea9d1160e2907f92b49404f"
 outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
-
-[[record]]
-surface = "entry:ContractBoundDesignRanking+4~bdbc2fc588"
-evidence = "adversarial"
-fingerprint = "7c6a3cbe8220f371400db61c537082b1a86d5dcac50952c8773f54c71aaf8cac"
-outcome = "039a61ce00cd4f44c19afca963460768bf5424abe6886db7c048322c8099e87e"
-ran = "{\"cases\": [\"surface.compiled_rankers_do_not_invent_missing_designs_or_verified_studies\"], \"detected_by\": {}}"
-commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d"
-recorded_at = "2026-12-10T13:31:04+00:00"
-
-[[record]]
-surface = "entry:ContractBoundDesignRanking+4~bdbc2fc588"
-evidence = "fuzz"
-fingerprint = "793199d823e07175666a147907ed20f43e526bbc032ad9efa5332402dce281f6"
-outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
-ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
 
@@ -1513,24 +1477,6 @@ evidence = "fuzz"
 fingerprint = "89ef8030dccba1a3ddd9090325fec1c68add95342e27862d0cb47454ddd96c43"
 outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
-
-[[record]]
-surface = "entry:ExperimentPlanning"
-evidence = "adversarial"
-fingerprint = "c1dd4114d25330ff1b904f36e09928b3775eab9d722708d80d59c4609a0dc263"
-outcome = "ff436065eae95d3c00ba83af80b3adb277f9e4b3cc782726b0e7b7230a6fccc6"
-ran = "{\"cases\": [\"surface.s7_plan_experiment_refuses_an_intraclass_correlation_above_one\"], \"detected_by\": {}}"
-commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d"
-recorded_at = "2026-12-10T13:31:04+00:00"
-
-[[record]]
-surface = "entry:ExperimentPlanning"
-evidence = "fuzz"
-fingerprint = "6d7050f4767b8ce5ea57568f921d4e9043926b3185b0def24660df25097bd6ed"
-outcome = "4279efbe6b7cb98c7bbae8ddbef2b3d1764e7a5e1c6f7e87604b9ae03309ab40"
-ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"identification_kernels\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
 
@@ -3333,25 +3279,6 @@ commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
 
 [[record]]
-surface = "entry:SamplingDistributionBridge+2~2655d6f813"
-evidence = "adversarial"
-fingerprint = "6aa69e49b41726d10bb5e0fe6f89c2faad4dd25161ea9897066bf570e3ad293a"
-outcome = "5115b40cc98e55b36b4fe895d327cb60aed71ad9990a06b082ef8efe29c3d4de"
-ran = "{\"cases\": [\"surface.s9_a_bridge_refuses_a_foreign_source_quantity_and_an_unusable_standard_error\"], \"detected_by\": {}}"
-commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d"
-recorded_at = "2026-12-10T13:31:04+00:00"
-carry = { kind = "judgment", from_commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d", from_fingerprint = "6aa69e49b41726d10bb5e0fe6f89c2faad4dd25161ea9897066bf570e3ad293a", to_commit = "e71d9f728dcdd1e54b9b49a169b2f5722028720a", to_fingerprint = "2f8f2f45cd9204a2c4886c2905a8cd5f915d75726863c8cf64b492592d819937", reason = "Only other cases in the shared adversarial test files changed (new closure cases; typed-transport cases rewritten to the context budgets); this record's own cases and bound product code are unchanged and passed when earned.", author = "Charles Hinshaw", input_scope = "manifest", covers = ["assurance/adversarial/tests/surface_s9_closure.rs"] }
-
-[[record]]
-surface = "entry:SamplingDistributionBridge+2~2655d6f813"
-evidence = "fuzz"
-fingerprint = "80b8125f84c07be16ee5ba38f40fe960d0dfdf432d7511facb940c91b9fc3f18"
-outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
-ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
-commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
-recorded_at = "2026-12-10T16:04:31+00:00"
-
-[[record]]
 surface = "entry:SamplingDistributionBridge+4~c16ea691b8"
 evidence = "adversarial"
 fingerprint = "e488367879658e5d64c0022e9a0f0ec7d30d5e59ac499c4a1119ca57618be901"
@@ -4207,24 +4134,6 @@ ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handl
 commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2"
 recorded_at = "2026-12-10T16:04:31+00:00"
 carry = { kind = "judgment", from_commit = "98b209469463b8e67226d61b5ca34ad352e5bdc2", from_fingerprint = "d0ad9fcdb6a7632e7f35d584f15a7456d7c0b8e430e5020330ce63c3dd28370e", to_commit = "d3021d9b28828a6894a9cb9b1101fbada483eea1", to_fingerprint = "87573062da096997713192ab71c22526799e4157df3c657ead5c724468814d11", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-io-core/src/bridge_trial_interval.rs"] }
-
-[[record]]
-surface = "entry:TrialIpwTransportDecision"
-evidence = "adversarial"
-fingerprint = "8fca2ede27483ee4b8d5c9a41efbf76eae701dc88d8c52c7b1f9e6771641fb0d"
-outcome = "cdcf54baf5af3e8e38b8eaf5d51780c4a212dafd7c2c8a55e4c9cba3fc182855"
-ran = "{\"cases\": [\"identity_sites.facade.transport2.trial_released_verifies\"], \"detected_by\": {\"transport2_trial_released_question_not_accepted\": [\"identity_sites.facade.transport2.trial_released_verifies\"], \"transport2_trial_selection_targets_unsorted\": [\"identity_sites.facade.transport2.trial_selection_set\"]}}"
-commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d"
-recorded_at = "2026-12-10T13:31:04+00:00"
-
-[[record]]
-surface = "entry:TrialIpwTransportDecision"
-evidence = "fuzz"
-fingerprint = "f5c73d02a54d0427c442b787dd677054fa53cd00c040ce032e492e57dc10fa18"
-outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
-ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
-commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
-recorded_at = "2026-12-10T12:39:11+00:00"
 
 [[record]]
 surface = "entry:TrialIpwTransportDecision+1~fd8f74037b"

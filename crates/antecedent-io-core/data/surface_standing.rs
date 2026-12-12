@@ -2,7 +2,6 @@
 // Regenerate: python3 scripts/surfaces.py generate --write
 
 const FORMATS: &[FormatStanding] = &[
-    FormatStanding { kind: "vector_treatment_v1", surface: "format:vector_treatment_v1", missing: &["surface format:vector_treatment_v1: fuzz flagged", "surface format:vector_treatment_v1: adversarial flagged"] },
 ];
 
 const ENTRY_GROUPS: &[&str] = &[
