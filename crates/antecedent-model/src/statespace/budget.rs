@@ -28,16 +28,9 @@ pub(super) fn f64_bytes(count: u128) -> u128 {
     count.saturating_mul(8)
 }
 
-/// Quote `work` (logical operations) and `bytes` and take the byte lease.
-///
-/// Refuses before anything is allocated with [`ModelError::WorkLimit`] when the work exceeds
-/// the composition work limit, or with [`ModelError::ResourceLimit`] when the bytes exceed the
-/// memory limit or the pool's free bytes. Cancellation is observed first.
-pub(super) fn admit(
-    ctx: &ExecutionContext,
-    work: u128,
-    bytes: u128,
-) -> Result<AdmissionLease, ModelError> {
+/// Refuse `work` over the composition work limit and `bytes` over the memory limit, observing
+/// cancellation first; returns the bytes as `u64` (saturating).
+fn check_limits(ctx: &ExecutionContext, work: u128, bytes: u128) -> Result<u64, ModelError> {
     check_cancelled(ctx)?;
     let work_limit = ctx.composition_work_limit();
     if work > u128::from(work_limit) {
@@ -57,6 +50,74 @@ pub(super) fn admit(
             });
         }
     }
+    Ok(required)
+}
+
+/// Quote `work` and `bytes` against the context without holding anything: the same refusals as
+/// [`admit`], and a refusal when the pool's free bytes are fewer than `bytes`.
+pub(super) fn quote(ctx: &ExecutionContext, work: u128, bytes: u128) -> Result<(), ModelError> {
+    let required = check_limits(ctx, work, bytes)?;
+    let available = ctx.admission().available().bytes();
+    if required > available {
+        return Err(ModelError::ResourceLimit {
+            message: MEMORY_MESSAGE,
+            required_bytes: required,
+            limit_bytes: available,
+        });
+    }
+    Ok(())
+}
+
+/// [`quote`] when a context is given; no limit applies without one.
+pub(super) fn quote_in(
+    ctx: Option<&ExecutionContext>,
+    work: u128,
+    bytes: u128,
+) -> Result<(), ModelError> {
+    match ctx {
+        Some(ctx) => quote(ctx, work, bytes),
+        None => Ok(()),
+    }
+}
+
+/// Dominant work and storage of the passes of a nowcast on an augmented state of `n`
+/// coordinates (`nb` of them base states) with `r` disturbances over `horizon` periods and
+/// `rows` observed rows: three passes of the forward recursion, and the dense working sets.
+pub(super) fn run_quote(
+    n: usize,
+    nb: usize,
+    r: usize,
+    horizon: usize,
+    rows: usize,
+) -> (u128, u128) {
+    let (n, nb, r) = (n as u128, nb as u128, r as u128);
+    let (horizon, rows) = (horizon as u128, rows as u128);
+    let square = n.saturating_mul(n);
+    let cube = square.saturating_mul(n);
+    let work = horizon
+        .saturating_mul(cube.saturating_mul(2).saturating_add(square.saturating_mul(r)))
+        .saturating_add(rows.saturating_mul(square).saturating_mul(6))
+        .saturating_mul(3);
+    let bytes = square
+        .saturating_mul(64)
+        .saturating_add(
+            horizon.saturating_mul(nb.saturating_mul(nb.saturating_add(1))).saturating_mul(16),
+        )
+        .saturating_add(rows.saturating_mul(n).saturating_mul(16));
+    (work, bytes)
+}
+
+/// Quote `work` (logical operations) and `bytes` and take the byte lease.
+///
+/// Refuses before anything is allocated with [`ModelError::WorkLimit`] when the work exceeds
+/// the composition work limit, or with [`ModelError::ResourceLimit`] when the bytes exceed the
+/// memory limit or the pool's free bytes. Cancellation is observed first.
+pub(super) fn admit(
+    ctx: &ExecutionContext,
+    work: u128,
+    bytes: u128,
+) -> Result<AdmissionLease, ModelError> {
+    let required = check_limits(ctx, work, bytes)?;
     ctx.acquire_admission(0, required).map_err(|error| {
         admission_error(error, MEMORY_MESSAGE, required, || ctx.admission().available().bytes())
     })
@@ -198,5 +259,48 @@ mod tests {
         assert!(admit(&ctx, 100, 8).is_ok());
         let ctx = ExecutionContext::for_tests(1).with_memory_limit(Some(64));
         assert!(matches!(admit(&ctx, 1, 65), Err(ModelError::ResourceLimit { .. })));
+    }
+
+    #[test]
+    fn a_quote_refuses_like_an_admission_and_holds_nothing() {
+        let ctx = ExecutionContext::for_tests(1)
+            .with_composition_work_limit(100)
+            .with_memory_limit(Some(64));
+        assert_eq!(
+            quote(&ctx, 101, 8).err(),
+            Some(ModelError::WorkLimit {
+                message: WORK_MESSAGE,
+                required_work: 101,
+                limit_work: 100
+            })
+        );
+        assert_eq!(
+            quote(&ctx, 1, 65).err(),
+            Some(ModelError::ResourceLimit {
+                message: MEMORY_MESSAGE,
+                required_bytes: 65,
+                limit_bytes: 64
+            })
+        );
+        let before = ctx.admission().available().bytes();
+        assert!(quote(&ctx, 100, 64).is_ok());
+        assert_eq!(ctx.admission().available().bytes(), before);
+        assert!(quote_in(None, u128::MAX, u128::MAX).is_ok());
+        assert!(quote_in(Some(&ctx), 101, 8).is_err());
+    }
+
+    #[test]
+    fn a_quote_observes_cancellation_first() {
+        let ctx = ExecutionContext::for_tests(1);
+        ctx.cancellation.cancel();
+        assert_eq!(quote(&ctx, 1, 1).err(), Some(ModelError::Cancelled));
+    }
+
+    #[test]
+    fn the_run_quote_counts_three_forward_passes_and_the_working_sets() {
+        // n = 2, nb = 1, r = 1, horizon = 3, rows = 2.
+        // Work: 3 * (3 * (2 * 8 + 4 * 1) + 2 * 4 * 6) = 3 * (60 + 48) = 324.
+        // Bytes: 4 * 64 + 3 * (1 * 2) * 16 + 2 * 2 * 16 = 256 + 96 + 64 = 416.
+        assert_eq!(run_quote(2, 1, 1, 3, 2), (324, 416));
     }
 }

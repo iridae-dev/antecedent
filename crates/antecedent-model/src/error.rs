@@ -51,6 +51,15 @@ pub enum ModelError {
         /// Context.
         message: String,
     },
+    /// A declared covariance is not a symmetric positive semidefinite matrix: it has a
+    /// negative diagonal entry, is asymmetric, or has a negative direction.
+    #[error("model shape error: {name}: {defect}")]
+    CovarianceNotPositiveSemidefinite {
+        /// The covariance, as the declaration names it.
+        name: String,
+        /// What is wrong with it.
+        defect: String,
+    },
     /// Graph is cyclic or has no topological order.
     #[error("not a DAG: {message}")]
     NotDag {

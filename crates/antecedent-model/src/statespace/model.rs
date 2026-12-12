@@ -34,22 +34,29 @@ fn check_finite(name: &str, data: &[f64]) -> Result<(), ModelError> {
     }
 }
 
+fn not_semidefinite(name: &str, defect: String) -> ModelError {
+    ModelError::CovarianceNotPositiveSemidefinite { name: name.to_owned(), defect }
+}
+
 fn check_covariance(name: &str, data: &[f64], n: usize) -> Result<(), ModelError> {
     check_len(name, data.len(), n, n)?;
     check_finite(name, data)?;
     let scale = data.iter().fold(0.0_f64, |best, v| best.max(v.abs()));
     for i in 0..n {
         if data[i * n + i] < 0.0 {
-            return Err(shape(format!("{name}: diagonal entry {i} is negative")));
+            return Err(not_semidefinite(name, format!("diagonal entry {i} is negative")));
         }
         for j in 0..i {
             if (data[i * n + j] - data[j * n + i]).abs() > SYMMETRY_TOLERANCE * scale {
-                return Err(shape(format!("{name}: entries ({i}, {j}) and ({j}, {i}) differ")));
+                return Err(not_semidefinite(
+                    name,
+                    format!("entries ({i}, {j}) and ({j}, {i}) differ"),
+                ));
             }
         }
     }
     if psd_factor(data, n).is_none() {
-        return Err(shape(format!("{name}: not positive semidefinite")));
+        return Err(not_semidefinite(name, "not positive semidefinite".into()));
     }
     Ok(())
 }
@@ -75,8 +82,9 @@ impl StateSpaceModel {
     /// (`n`) and the initial covariance `P0` (`n x n`).
     ///
     /// # Errors
-    /// [`ModelError::Shape`] naming the object for a dimension mismatch, `n == 0`, an
-    /// asymmetric, negative-diagonal or non-semidefinite `Q` or `P0`;
+    /// [`ModelError::Shape`] naming the object for a dimension mismatch or `n == 0`;
+    /// [`ModelError::CovarianceNotPositiveSemidefinite`] naming the object for an asymmetric,
+    /// negative-diagonal or non-semidefinite `Q` or `P0`;
     /// [`ModelError::Numerical`] naming the object for a non-finite entry.
     pub fn new(
         n_states: usize,

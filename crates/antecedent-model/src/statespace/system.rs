@@ -6,6 +6,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::ExecutionContext;
+
+use super::budget::{f64_bytes, quote};
 use super::dense::{matmul, matmul_nt, shape, symmetrize};
 use super::design::ObservationDesign;
 use super::model::StateSpaceModel;
@@ -77,9 +80,20 @@ pub(super) struct ScalarOutcome {
 }
 
 impl<'a> System<'a> {
+    /// Join `model` and `design`.
+    ///
+    /// The storage of the joined system (the constant transition, `R Q R'`, the augmented
+    /// initial covariance and the disturbance products) and the work of forming it are quoted
+    /// against `ctx` before any of it is allocated.
+    ///
+    /// # Errors
+    /// [`ModelError::Shape`] when the design was built for another state dimension;
+    /// [`ModelError::WorkLimit`] or [`ModelError::ResourceLimit`] when the quote exceeds the
+    /// context; [`ModelError::Cancelled`] when cancelled.
     pub(super) fn new(
         model: &'a StateSpaceModel,
         design: &'a ObservationDesign,
+        ctx: &ExecutionContext,
     ) -> Result<Self, ModelError> {
         let nb = model.state_dim();
         if design.base_dim() != nb {
@@ -90,6 +104,20 @@ impl<'a> System<'a> {
         }
         let n = design.augmented_dim();
         let r = model.shock_dim();
+        let (n128, r128) = (n as u128, r as u128);
+        let square = n128.saturating_mul(n128);
+        // `R Q` (`n r r`) and `(R Q) R'` (`n n r`) products, two multiplications.
+        let work = n128
+            .saturating_mul(r128)
+            .saturating_mul(r128)
+            .saturating_add(square.saturating_mul(r128))
+            .saturating_add(square);
+        // `T`, `R Q R'` and `P0` (`3 n^2`), `R` and `R Q` (`2 n r`) and `a0` (`n`) doubles.
+        let doubles = square
+            .saturating_mul(3)
+            .saturating_add(n128.saturating_mul(r128).saturating_mul(2))
+            .saturating_add(n128);
+        quote(ctx, work, f64_bytes(doubles))?;
         let mut t_const = vec![0.0; n * n];
         for i in 0..nb {
             for j in 0..nb {

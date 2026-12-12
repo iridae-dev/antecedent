@@ -35,8 +35,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::ExecutionContext;
 use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
 
+use super::budget::{quote, quote_in, run_quote};
 use super::dense::{numerical, shape};
 use super::model::StateSpaceModel;
 use crate::aggregate::AggregateOperator;
@@ -279,10 +281,6 @@ impl ObservationDesign {
     /// count is not `n_series * horizon`) and for a complete row that maps to no period inside
     /// the sample, naming the row; [`ModelError::Numerical`] for a negative or non-finite
     /// variance or a non-finite offset.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "routing, state allocation and row assembly share the same per-row tables"
-    )]
     pub fn from_aggregate(
         model: &StateSpaceModel,
         loading: &LatentLoading,
@@ -290,6 +288,80 @@ impl ObservationDesign {
         row_variance: &[f64],
         row_offset: Option<&[f64]>,
         horizon: usize,
+    ) -> Result<Self, ModelError> {
+        Self::build_from_aggregate(
+            model,
+            loading,
+            aggregate,
+            row_variance,
+            row_offset,
+            horizon,
+            None,
+        )
+    }
+
+    /// [`Self::from_aggregate`] with the work and storage of the construction quoted against
+    /// `ctx` before they are allocated: the pending terms of the complete rows, then the lag
+    /// and accumulator states and the rows once the routing has fixed their number.
+    ///
+    /// # Errors
+    /// As [`Self::from_aggregate`]; [`ModelError::WorkLimit`] or [`ModelError::ResourceLimit`]
+    /// when a quote exceeds the context; [`ModelError::Cancelled`] when cancelled.
+    pub fn from_aggregate_admitted(
+        model: &StateSpaceModel,
+        loading: &LatentLoading,
+        aggregate: &AggregateOperator,
+        row_variance: &[f64],
+        row_offset: Option<&[f64]>,
+        horizon: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, ModelError> {
+        Self::build_from_aggregate(
+            model,
+            loading,
+            aggregate,
+            row_variance,
+            row_offset,
+            horizon,
+            Some(ctx),
+        )
+    }
+
+    /// Quote the work and storage of a filter, a smoother and a predictive law over this
+    /// design and `model`, with `extra_states` further accumulator states appended for the
+    /// predictive functionals, against `ctx`. Nothing is held.
+    ///
+    /// # Errors
+    /// [`ModelError::WorkLimit`] or [`ModelError::ResourceLimit`] when the quote exceeds the
+    /// context; [`ModelError::Cancelled`] when cancelled.
+    pub fn quote_run(
+        &self,
+        model: &StateSpaceModel,
+        extra_states: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<(), ModelError> {
+        let (work, bytes) = run_quote(
+            self.n_aug.saturating_add(extra_states),
+            self.n_base,
+            model.shock_dim(),
+            self.horizon,
+            self.rows.len(),
+        );
+        quote(ctx, work, bytes)
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "routing, state allocation and row assembly share the same per-row tables"
+    )]
+    fn build_from_aggregate(
+        model: &StateSpaceModel,
+        loading: &LatentLoading,
+        aggregate: &AggregateOperator,
+        row_variance: &[f64],
+        row_offset: Option<&[f64]>,
+        horizon: usize,
+        ctx: Option<&ExecutionContext>,
     ) -> Result<Self, ModelError> {
         let nb = model.state_dim();
         if loading.n_states != nb {
@@ -328,6 +400,15 @@ impl ObservationDesign {
             }
         }
 
+        // The terms of every complete row are held at once while the rows are routed.
+        let term_count = aggregate.nnz() as u128;
+        quote_in(
+            ctx,
+            term_count.saturating_add(n_rows as u128),
+            term_count
+                .saturating_mul(size_of::<(usize, usize, f64)>() as u128)
+                .saturating_add((n_rows as u128).saturating_mul(size_of::<Pending>() as u128)),
+        )?;
         let mut pending: Vec<Pending> = Vec::new();
         for i in 0..n_rows {
             let name = &aggregate.names()[i];
@@ -383,6 +464,40 @@ impl ObservationDesign {
                 }
             }
         }
+        // The routing fixes the number of lag and accumulator states, so the storage of the
+        // chains, the accumulator tables and the assembled rows is quoted before it is built.
+        let lag_states = max_lag.iter().fold(0u128, |sum, &lag| sum.saturating_add(lag as u128));
+        let accumulator_states = accumulator_series.len() as u128;
+        let augmented = (nb as u128).saturating_add(lag_states).saturating_add(accumulator_states);
+        let densest = (0..n_series)
+            .map(|s| loading.row(s).iter().filter(|w| w.abs() > 0.0).count() as u128)
+            .max()
+            .unwrap_or(0)
+            .max(1);
+        let spread = term_count.saturating_mul(densest);
+        let chain_bytes = lag_states
+            .saturating_mul((size_of::<usize>() + size_of::<(usize, usize, f64)>()) as u128)
+            .saturating_add(
+                (n_series as u128)
+                    .saturating_mul(densest)
+                    .saturating_mul(size_of::<(usize, usize, f64)>() as u128),
+            );
+        let accumulator_bytes = accumulator_states
+            .saturating_mul(horizon as u128)
+            .saturating_mul((size_of::<f64>() + size_of::<Vec<(usize, f64)>>()) as u128)
+            .saturating_add(spread.saturating_mul(size_of::<(usize, f64)>() as u128));
+        let row_bytes = (pending.len() as u128)
+            .saturating_mul(size_of::<ObservedRow>() as u128)
+            .saturating_add(spread.saturating_mul(size_of::<(usize, f64)>() as u128))
+            .saturating_add(augmented.saturating_mul(size_of::<f64>() as u128));
+        quote_in(
+            ctx,
+            spread
+                .saturating_add(lag_states)
+                .saturating_add(accumulator_states.saturating_mul(horizon as u128))
+                .saturating_add(pending.len() as u128),
+            chain_bytes.saturating_add(accumulator_bytes).saturating_add(row_bytes),
+        )?;
         let mut next = nb;
         let mut lag_state: Vec<Vec<usize>> = vec![Vec::new(); n_series];
         let mut transition_extra: Vec<(usize, usize, f64)> = Vec::new();

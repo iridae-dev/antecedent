@@ -282,8 +282,8 @@ fn a_posterior_request_with_an_invalid_scale_or_an_unconstructed_kind_is_refused
     assert_eq!(posterior.len(), entries.len());
 }
 
-/// The fit options of the nested-Markov fit are checked before any table is read: a zero or
-/// over-cap sweep bound, a non-positive or non-finite tolerance, a negative residual threshold.
+/// The fit options of the nested-Markov fit are checked before any table is read: a zero sweep
+/// bound, a sweep bound the fit work limit does not admit, a non-positive or non-finite tolerance, a negative residual threshold.
 #[test]
 fn invalid_fit_options_are_refused_before_the_fit() {
     let counts = BinaryCells::new(&[2.0; 16]).expect("a positive table");
@@ -297,10 +297,19 @@ fn invalid_fit_options_are_refused_before_the_fit() {
         refusal(FitOptions { max_iterations: 0, ..default }),
         antecedent_core::reason_details::nested_markov::ITERATION_BOUND
     ));
-    assert!(bounded(
-        refusal(FitOptions { max_iterations: 1_000_001, ..default }),
-        antecedent_core::reason_details::nested_markov::ITERATION_BOUND
-    ));
+    // A sweep bound is admitted against the context's fit work limit: a bound whose quoted
+    // work exceeds a small limit is refused as a resource limit, the same bound under a
+    // sufficient limit is not.
+    let resource = antecedent_core::reason_details::nested_markov::FIT_RESOURCE_LIMIT;
+    let large = FitOptions { max_iterations: 1_000_001, ..default };
+    let small = ExecutionContext::production_default(0).with_fit_work_limit(10_000);
+    let limited =
+        fit_nested_markov(&counts, &large, &small).err().map(|refusal| refusal.error.to_string());
+    assert!(bounded(limited, resource));
+    let roomy = ExecutionContext::production_default(0).with_fit_work_limit(u64::MAX);
+    let admitted =
+        fit_nested_markov(&counts, &large, &roomy).err().map(|refusal| refusal.error.to_string());
+    assert!(!bounded(admitted, resource));
     for tolerance in [0.0, -1e-9, f64::NAN, f64::INFINITY] {
         assert!(
             bounded(

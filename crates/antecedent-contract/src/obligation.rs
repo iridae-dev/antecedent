@@ -36,9 +36,288 @@ pub enum ObligationScope {
     /// that left it open. Two obligations with the same id and different
     /// coordinates are different obligations and cannot be merged.
     Bound {
-        /// Digest of the coordinate (see [`obligation_coordinate`]).
-        coordinate: SemanticDigest,
+        /// The coordinate: its components when it was built from a quantity, and the
+        /// digest that identifies it either way.
+        coordinate: ObligationCoordinate,
     },
+}
+
+/// The components of a bound coordinate. Each text component (population, regime, quantity,
+/// units, step) is held as the digest of its text, so a coordinate stays `Copy` and two
+/// coordinates are compared component by component.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub struct CoordinateComponents {
+    /// Digest of the population identity.
+    pub population: SemanticDigest,
+    /// Digest of the regime id.
+    pub regime: SemanticDigest,
+    /// Digest of the quantity (variable) id.
+    pub quantity: SemanticDigest,
+    /// Digest of the quantity's units.
+    pub units: SemanticDigest,
+    /// Horizon step.
+    pub horizon: u32,
+    /// Digest of the operation, node or step that left the obligation open.
+    pub step: SemanticDigest,
+}
+
+/// A part of an obligation's binding in which two bindings can disagree.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+#[non_exhaustive]
+pub enum ObligationComponent {
+    /// The population.
+    Population,
+    /// The regime.
+    Regime,
+    /// The quantity.
+    Quantity,
+    /// The units.
+    Units,
+    /// The horizon.
+    Horizon,
+    /// The operation, node or step that left the obligation open.
+    Step,
+    /// A coordinate with no components (one an operation passed on) that differs by digest.
+    Binding,
+    /// The kind of scope (program, factor, atom, horizon, bound).
+    Scope,
+}
+
+impl ObligationComponent {
+    /// Stable `snake_case` name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Population => "population",
+            Self::Regime => "regime",
+            Self::Quantity => "quantity",
+            Self::Units => "units",
+            Self::Horizon => "horizon",
+            Self::Step => "step",
+            Self::Binding => "binding",
+            Self::Scope => "scope",
+        }
+    }
+}
+
+/// A bound coordinate: an identifying digest and, when the coordinate was built from a
+/// quantity, the components it is made of. The digest of a coordinate with components is
+/// derived from them; a coordinate an operation passed on has the digest alone.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub struct ObligationCoordinate {
+    digest: SemanticDigest,
+    components: Option<CoordinateComponents>,
+}
+
+/// The text form of a coordinate, for the wire forms that carry one: the lowercase hex digest
+/// and, when the coordinate has components, each component.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CoordinateText {
+    /// Lowercase hex digest.
+    pub digest: String,
+    /// The components, when present.
+    pub components: Option<ComponentText>,
+}
+
+/// The text form of [`CoordinateComponents`].
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ComponentText {
+    /// Lowercase hex digest of the population.
+    pub population: String,
+    /// Lowercase hex digest of the regime.
+    pub regime: String,
+    /// Lowercase hex digest of the quantity.
+    pub quantity: String,
+    /// Lowercase hex digest of the units.
+    pub units: String,
+    /// Horizon step.
+    pub horizon: u32,
+    /// Lowercase hex digest of the step.
+    pub step: String,
+}
+
+fn component_digest(field: &str, value: &str) -> SemanticDigest {
+    let mut writer = CanonicalWriter::new("antecedent.contract.obligation_component.v1");
+    writer.text(field).text(value);
+    SemanticDigest::from_bytes(writer.finish())
+}
+
+impl CoordinateComponents {
+    /// The components of the coordinate of `quantity` and `step`.
+    #[must_use]
+    pub fn of(quantity: &ScientificQuantity, step: &str) -> Self {
+        Self {
+            population: component_digest("population", &quantity.population_id),
+            regime: component_digest("regime", &quantity.regime_id),
+            quantity: component_digest("quantity", &quantity.variable_id),
+            units: component_digest("units", &quantity.units),
+            horizon: quantity.horizon,
+            step: component_digest("step", step),
+        }
+    }
+
+    fn digest(&self) -> SemanticDigest {
+        let mut writer = CanonicalWriter::new(IdentityDomain::ObligationCoordinate.derive_key());
+        writer
+            .word(u64::from(IDENTITY_FORMAT))
+            .bytes(self.population.as_bytes())
+            .bytes(self.regime.as_bytes())
+            .bytes(self.quantity.as_bytes())
+            .bytes(self.units.as_bytes())
+            .word(u64::from(self.horizon))
+            .bytes(self.step.as_bytes());
+        SemanticDigest::from_bytes(writer.finish())
+    }
+}
+
+impl ObligationCoordinate {
+    /// The coordinate of `quantity` and `step`, with its components.
+    #[must_use]
+    pub fn of(quantity: &ScientificQuantity, step: &str) -> Self {
+        Self::from_components(CoordinateComponents::of(quantity, step))
+    }
+
+    /// The coordinate made of `components`; its digest is derived from them.
+    #[must_use]
+    pub fn from_components(components: CoordinateComponents) -> Self {
+        Self { digest: components.digest(), components: Some(components) }
+    }
+
+    /// A coordinate known by its digest alone, such as one an operation passed on.
+    #[must_use]
+    pub const fn derived(digest: SemanticDigest) -> Self {
+        Self { digest, components: None }
+    }
+
+    /// The coordinate a stored `digest` and optional `components` name, or `None` when the
+    /// components do not derive the digest.
+    #[must_use]
+    pub fn from_parts(
+        digest: SemanticDigest,
+        components: Option<CoordinateComponents>,
+    ) -> Option<Self> {
+        match components {
+            Some(components) => {
+                let coordinate = Self::from_components(components);
+                (coordinate.digest == digest).then_some(coordinate)
+            }
+            None => Some(Self::derived(digest)),
+        }
+    }
+
+    /// The identifying digest.
+    #[must_use]
+    pub const fn digest(&self) -> SemanticDigest {
+        self.digest
+    }
+
+    /// The components, when the coordinate was built from a quantity.
+    #[must_use]
+    pub const fn components(&self) -> Option<&CoordinateComponents> {
+        self.components.as_ref()
+    }
+
+    /// Lowercase hex of the digest.
+    #[must_use]
+    pub fn to_hex(&self) -> String {
+        self.digest.to_hex()
+    }
+
+    /// The digest bytes.
+    #[must_use]
+    pub const fn as_bytes(&self) -> &[u8; 32] {
+        self.digest.as_bytes()
+    }
+
+    /// The text form for a wire form.
+    #[must_use]
+    pub fn to_text(&self) -> CoordinateText {
+        CoordinateText {
+            digest: self.digest.to_hex(),
+            components: self.components.map(|c| ComponentText {
+                population: c.population.to_hex(),
+                regime: c.regime.to_hex(),
+                quantity: c.quantity.to_hex(),
+                units: c.units.to_hex(),
+                horizon: c.horizon,
+                step: c.step.to_hex(),
+            }),
+        }
+    }
+
+    /// The coordinate a [`CoordinateText`] names, or `None` for text that is not canonical
+    /// lowercase hex or whose components do not derive its digest.
+    #[must_use]
+    pub fn from_text(text: &CoordinateText) -> Option<Self> {
+        let digest =
+            |hex: &str| antecedent_core::digest_from_lower_hex(hex).map(SemanticDigest::from_bytes);
+        let components = match &text.components {
+            Some(c) => Some(CoordinateComponents {
+                population: digest(&c.population)?,
+                regime: digest(&c.regime)?,
+                quantity: digest(&c.quantity)?,
+                units: digest(&c.units)?,
+                horizon: c.horizon,
+                step: digest(&c.step)?,
+            }),
+            None => None,
+        };
+        Self::from_parts(digest(&text.digest)?, components)
+    }
+
+    /// The components in which this coordinate differs from `other`, in a fixed order; empty
+    /// for equal coordinates. Coordinates without components differ in
+    /// [`ObligationComponent::Binding`] when their digests differ.
+    #[must_use]
+    pub fn differing_components(&self, other: &Self) -> Vec<ObligationComponent> {
+        if self.digest == other.digest {
+            return Vec::new();
+        }
+        let (Some(a), Some(b)) = (&self.components, &other.components) else {
+            return vec![ObligationComponent::Binding];
+        };
+        let mut out = Vec::new();
+        for (differs, component) in [
+            (a.population != b.population, ObligationComponent::Population),
+            (a.regime != b.regime, ObligationComponent::Regime),
+            (a.quantity != b.quantity, ObligationComponent::Quantity),
+            (a.units != b.units, ObligationComponent::Units),
+            (a.horizon != b.horizon, ObligationComponent::Horizon),
+            (a.step != b.step, ObligationComponent::Step),
+        ] {
+            if differs {
+                out.push(component);
+            }
+        }
+        out
+    }
+}
+
+impl From<SemanticDigest> for ObligationCoordinate {
+    fn from(digest: SemanticDigest) -> Self {
+        Self::derived(digest)
+    }
+}
+
+/// The parts in which two scopes disagree, in a fixed order; empty for equal scopes. Scopes of
+/// different kinds disagree in [`ObligationComponent::Scope`], two horizon scopes in
+/// [`ObligationComponent::Horizon`], and two bound scopes in the components of their
+/// coordinates.
+#[must_use]
+pub fn obligation_scope_disagreement(
+    a: ObligationScope,
+    b: ObligationScope,
+) -> Vec<ObligationComponent> {
+    match (a, b) {
+        (ObligationScope::Bound { coordinate: x }, ObligationScope::Bound { coordinate: y }) => {
+            x.differing_components(&y)
+        }
+        (ObligationScope::Horizon { horizon: x }, ObligationScope::Horizon { horizon: y }) => {
+            if x == y { Vec::new() } else { vec![ObligationComponent::Horizon] }
+        }
+        _ if a == b => Vec::new(),
+        _ => vec![ObligationComponent::Scope],
+    }
 }
 
 impl ObligationScope {
@@ -176,25 +455,15 @@ const fn obligation_unresolved(kind: ObligationKind, status: AssumptionStatus) -
 
 /// Digest of the coordinate an obligation is bound to.
 ///
-/// The payload is one canonical stream under the obligation-coordinate identity
-/// domain: the identity format word, then the text of the population identity,
-/// the regime id, the quantity (variable) id and its units, then the horizon as
-/// one word, then `tag`, the operation, node or step that left the obligation
-/// open. Every field is length-framed, so no two coordinates share a stream and
-/// a change to any single input changes the digest.
+/// The digest derives from the components of [`ObligationCoordinate::of`]: one canonical
+/// stream under the obligation-coordinate identity domain, the identity format word, then the
+/// digests of the population identity, the regime id, the quantity (variable) id and its
+/// units, then the horizon as one word, then the digest of `tag`, the operation, node or step
+/// that left the obligation open. A change to any single input changes the digest.
 #[doc(hidden)]
 #[must_use]
 pub fn obligation_coordinate(quantity: &ScientificQuantity, tag: &str) -> SemanticDigest {
-    let mut writer = CanonicalWriter::new(IdentityDomain::ObligationCoordinate.derive_key());
-    writer
-        .word(u64::from(IDENTITY_FORMAT))
-        .text(&quantity.population_id)
-        .text(&quantity.regime_id)
-        .text(&quantity.variable_id)
-        .text(&quantity.units)
-        .word(u64::from(quantity.horizon))
-        .text(tag);
-    SemanticDigest::from_bytes(writer.finish())
+    ObligationCoordinate::of(quantity, tag).digest()
 }
 
 /// The scope a surviving obligation carries once an operation passes it on from
@@ -226,24 +495,26 @@ pub fn obligation_passed_on(
         _ => {}
     }
     writer.bytes(origin.as_bytes()).text(operation);
-    ObligationScope::Bound { coordinate: SemanticDigest::from_bytes(writer.finish()) }
+    ObligationScope::Bound {
+        coordinate: ObligationCoordinate::derived(SemanticDigest::from_bytes(writer.finish())),
+    }
 }
 
-/// Text form of a scope that keeps its payload: the stable name, with the
-/// horizon step after `horizon:` and the lowercase coordinate digest after
-/// `bound:`. A scope without a payload is its [`ObligationScope::as_str`] name.
+/// Text form of a scope: the stable name, with the horizon step after `horizon:`. A bound
+/// scope is the fixed label `bound`; its coordinate travels apart from the text (see
+/// [`obligation_scope_from_parts`]).
 #[doc(hidden)]
 #[must_use]
 pub fn obligation_scope_text(scope: ObligationScope) -> String {
     match scope {
         ObligationScope::Horizon { horizon } => format!("horizon:{horizon}"),
-        ObligationScope::Bound { coordinate } => format!("bound:{}", coordinate.to_hex()),
         other => other.as_str().to_owned(),
     }
 }
 
 /// The scope a canonical [`obligation_scope_text`] names, or `None` for any other
-/// text, so a text decodes only if it re-encodes to the same bytes.
+/// text, so a text decodes only if it re-encodes to the same bytes. The label `bound`
+/// names no scope on its own: it needs a coordinate ([`obligation_scope_from_parts`]).
 #[doc(hidden)]
 #[must_use]
 pub fn obligation_scope_from_text(text: &str) -> Option<ObligationScope> {
@@ -252,16 +523,37 @@ pub fn obligation_scope_from_text(text: &str) -> Option<ObligationScope> {
         "factor" => Some(ObligationScope::Factor),
         "atom" => Some(ObligationScope::Atom),
         _ => {
-            if let Some(step) = text.strip_prefix("horizon:") {
-                let horizon: u32 = step.parse().ok()?;
-                (horizon.to_string() == step).then_some(ObligationScope::Horizon { horizon })
-            } else {
-                let hex = text.strip_prefix("bound:")?;
-                antecedent_core::digest_from_lower_hex(hex).map(|bytes| ObligationScope::Bound {
-                    coordinate: SemanticDigest::from_bytes(bytes),
-                })
-            }
+            let step = text.strip_prefix("horizon:")?;
+            let horizon: u32 = step.parse().ok()?;
+            (horizon.to_string() == step).then_some(ObligationScope::Horizon { horizon })
         }
+    }
+}
+
+/// The scope a [`obligation_scope_text`] and the coordinate that travelled with it name: the
+/// label `bound` with a coordinate is a bound scope; any other text with no coordinate is
+/// read by [`obligation_scope_from_text`]. `None` for a coordinate beside any other text, a
+/// `bound` label without one, and text that is not canonical.
+#[doc(hidden)]
+#[must_use]
+pub fn obligation_scope_from_parts(
+    text: &str,
+    coordinate: Option<ObligationCoordinate>,
+) -> Option<ObligationScope> {
+    match (text, coordinate) {
+        ("bound", Some(coordinate)) => Some(ObligationScope::Bound { coordinate }),
+        ("bound", None) | (_, Some(_)) => None,
+        (text, None) => obligation_scope_from_text(text),
+    }
+}
+
+/// The coordinate of a scope, when it is bound.
+#[doc(hidden)]
+#[must_use]
+pub const fn obligation_scope_coordinate(scope: ObligationScope) -> Option<ObligationCoordinate> {
+    match scope {
+        ObligationScope::Bound { coordinate } => Some(coordinate),
+        _ => None,
     }
 }
 
@@ -273,21 +565,18 @@ mod tests {
 
     #[test]
     fn scope_text_round_trips_every_scope_and_refuses_other_text() {
-        let digest = SemanticDigest::from_bytes([7; 32]);
         for scope in [
             ObligationScope::Program,
             ObligationScope::Factor,
             ObligationScope::Atom,
             ObligationScope::Horizon { horizon: 0 },
             ObligationScope::Horizon { horizon: 12 },
-            ObligationScope::Bound { coordinate: digest },
         ] {
             let text = obligation_scope_text(scope);
             assert_eq!(obligation_scope_from_text(&text), Some(scope), "{text}");
+            assert_eq!(obligation_scope_from_parts(&text, None), Some(scope), "{text}");
         }
         assert_eq!(obligation_scope_text(ObligationScope::Program), "program");
-        let upper = format!("bound:{}", digest.to_hex().to_uppercase());
-        let long = format!("bound:{}x", digest.to_hex());
         for refused in [
             "",
             "bound",
@@ -297,12 +586,100 @@ mod tests {
             "horizon:03",
             "horizon:-1",
             "bound:abc",
-            upper.as_str(),
-            long.as_str(),
             "Program",
         ] {
             assert_eq!(obligation_scope_from_text(refused), None, "{refused:?}");
         }
+    }
+
+    #[test]
+    fn a_bound_scope_is_a_fixed_label_and_its_coordinate_travels_apart() {
+        let coordinate = ObligationCoordinate::of(&quantity(), "step_1");
+        let scope = ObligationScope::Bound { coordinate };
+        assert_eq!(obligation_scope_text(scope), "bound");
+        assert_eq!(obligation_scope_from_parts("bound", Some(coordinate)), Some(scope));
+        assert_eq!(obligation_scope_coordinate(scope), Some(coordinate));
+        assert_eq!(obligation_scope_coordinate(ObligationScope::Program), None);
+        // A label alone, a coordinate beside another label and the old digest text name no scope.
+        assert_eq!(obligation_scope_from_parts("bound", None), None);
+        assert_eq!(obligation_scope_from_parts("program", Some(coordinate)), None);
+        let old_text = format!("bound:{}", coordinate.to_hex());
+        assert_eq!(obligation_scope_from_parts(&old_text, None), None);
+    }
+
+    #[test]
+    fn a_coordinate_round_trips_through_its_text_with_every_component() {
+        let coordinate = ObligationCoordinate::of(&quantity(), "step_1");
+        let text = coordinate.to_text();
+        assert_eq!(ObligationCoordinate::from_text(&text), Some(coordinate));
+        let components = coordinate.components().expect("built from a quantity");
+        assert_eq!(components.horizon, 2);
+        assert_eq!(text.components.as_ref().map(|c| c.horizon), Some(2));
+        // A coordinate known by digest alone carries no components and round trips.
+        let derived = ObligationCoordinate::derived(SemanticDigest::from_bytes([7; 32]));
+        assert_eq!(derived.to_text().components, None);
+        assert_eq!(ObligationCoordinate::from_text(&derived.to_text()), Some(derived));
+        // Components that do not derive the stored digest, and non-canonical hex, are refused.
+        let mut forged = text.clone();
+        forged.components.as_mut().expect("components").horizon = 3;
+        assert_eq!(ObligationCoordinate::from_text(&forged), None);
+        let mut upper = text;
+        upper.digest = upper.digest.to_uppercase();
+        assert_eq!(ObligationCoordinate::from_text(&upper), None);
+    }
+
+    #[test]
+    fn two_coordinates_report_exactly_the_components_in_which_they_differ() {
+        let base = ObligationCoordinate::of(&quantity(), "step_1");
+        assert!(base.differing_components(&base).is_empty());
+        let mut q = quantity();
+        q.horizon = 3;
+        assert_eq!(
+            base.differing_components(&ObligationCoordinate::of(&q, "step_1")),
+            vec![ObligationComponent::Horizon]
+        );
+        let mut q = quantity();
+        q.population_id = "children".into();
+        assert_eq!(
+            base.differing_components(&ObligationCoordinate::of(&q, "step_1")),
+            vec![ObligationComponent::Population]
+        );
+        let mut q = quantity();
+        q.units = "mg_per_dl".into();
+        assert_eq!(
+            base.differing_components(&ObligationCoordinate::of(&q, "step_1")),
+            vec![ObligationComponent::Units]
+        );
+        let mut q = quantity();
+        q.variable_id = "schema.other".into();
+        q.horizon = 5;
+        assert_eq!(
+            base.differing_components(&ObligationCoordinate::of(&q, "step_1")),
+            vec![ObligationComponent::Quantity, ObligationComponent::Horizon]
+        );
+        assert_eq!(
+            base.differing_components(&ObligationCoordinate::of(&quantity(), "step_2")),
+            vec![ObligationComponent::Step]
+        );
+        let derived = ObligationCoordinate::derived(SemanticDigest::from_bytes([9; 32]));
+        assert_eq!(base.differing_components(&derived), vec![ObligationComponent::Binding]);
+        let bound = |c| ObligationScope::Bound { coordinate: c };
+        assert_eq!(
+            obligation_scope_disagreement(bound(base), bound(derived)),
+            vec![ObligationComponent::Binding]
+        );
+        assert_eq!(
+            obligation_scope_disagreement(
+                ObligationScope::Horizon { horizon: 1 },
+                ObligationScope::Horizon { horizon: 2 }
+            ),
+            vec![ObligationComponent::Horizon]
+        );
+        assert_eq!(
+            obligation_scope_disagreement(ObligationScope::Program, bound(base)),
+            vec![ObligationComponent::Scope]
+        );
+        assert!(obligation_scope_disagreement(bound(base), bound(base)).is_empty());
     }
 
     #[test]
@@ -343,15 +720,16 @@ mod tests {
 
     #[test]
     fn the_coordinate_digest_is_the_framed_payload_in_its_domain() {
+        let part = |field: &str, value: &str| component_digest(field, value);
         let mut expected = CanonicalWriter::new("antecedent.identity.obligation_coordinate.v1");
         expected
             .word(2)
-            .text("adults")
-            .text("observational")
-            .text("schema.outcome")
-            .text("mmol_per_l")
+            .bytes(part("population", "adults").as_bytes())
+            .bytes(part("regime", "observational").as_bytes())
+            .bytes(part("quantity", "schema.outcome").as_bytes())
+            .bytes(part("units", "mmol_per_l").as_bytes())
             .word(2)
-            .text("compose.node_3");
+            .bytes(part("step", "compose.node_3").as_bytes());
         assert_eq!(
             obligation_coordinate(&quantity(), "compose.node_3"),
             SemanticDigest::from_bytes(expected.finish())
@@ -405,8 +783,9 @@ mod tests {
 
     #[test]
     fn bound_scopes_are_named_and_ordered() {
-        let low = ObligationScope::Bound { coordinate: SemanticDigest::from_bytes([1; 32]) };
-        let high = ObligationScope::Bound { coordinate: SemanticDigest::from_bytes([2; 32]) };
+        let low = ObligationScope::Bound { coordinate: SemanticDigest::from_bytes([1; 32]).into() };
+        let high =
+            ObligationScope::Bound { coordinate: SemanticDigest::from_bytes([2; 32]).into() };
         assert_eq!(low.as_str(), "bound");
         assert_eq!(ObligationScope::Program.as_str(), "program");
         assert_eq!(ObligationScope::Factor.as_str(), "factor");

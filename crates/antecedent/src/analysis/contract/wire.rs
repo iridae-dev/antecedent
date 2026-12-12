@@ -356,6 +356,12 @@ pub(in crate::analysis) fn reasoning_section(view: &ReasoningView) -> ReasoningS
                 .map(|obligation| ObligationSectionWire {
                     id: obligation.id.to_string(),
                     scope: antecedent_contract::obligation::obligation_scope_text(obligation.scope),
+                    coordinate: antecedent_contract::obligation::obligation_scope_coordinate(
+                        obligation.scope,
+                    )
+                    .map(|coordinate| {
+                        antecedent_io_core::contract_wire::CoordinateWire::of(&coordinate)
+                    }),
                     kind: obligation.kind.as_str().into(),
                     status: obligation.status.as_str().into(),
                 })
@@ -771,7 +777,7 @@ pub(super) fn structural_response_wire(
 #[cfg(test)]
 mod obligation_scope_tests {
     use super::reasoning_section;
-    use antecedent_contract::obligation::obligation_scope_from_text;
+    use antecedent_contract::obligation::{ObligationCoordinate, obligation_scope_from_parts};
     use antecedent_contract::{
         AssumptionSlot, ObligationKind, ObligationRecord, ObligationScope, ReasoningView,
         SlotAvailability,
@@ -805,16 +811,27 @@ mod obligation_scope_tests {
 
     #[test]
     fn a_bound_scope_keeps_its_coordinate_on_the_section_and_decodes_back() {
-        let coordinate = SemanticDigest::from_bytes([6; 32]);
+        let coordinate = ObligationCoordinate::derived(SemanticDigest::from_bytes([6; 32]));
         let bound = ObligationScope::Bound { coordinate };
         let written = sections(&view(vec![
             record("bound_premise", bound),
             record("program_premise", ObligationScope::Program),
         ]));
-        assert_eq!(written[0].scope, format!("bound:{}", coordinate.to_hex()));
-        assert_eq!(obligation_scope_from_text(&written[0].scope), Some(bound));
-        // A scope without a payload keeps the name it always had.
+        assert_eq!(written[0].scope, "bound");
+        let stored = written[0].coordinate.as_ref().expect("a bound scope stores its coordinate");
+        assert_eq!(stored.digest, coordinate.to_hex());
+        assert_eq!(
+            obligation_scope_from_parts(&written[0].scope, stored.to_coordinate()),
+            Some(bound)
+        );
+        // A scope without a coordinate keeps the name and bytes it always had.
         assert_eq!(written[1].scope, "program");
+        assert!(written[1].coordinate.is_none());
+        assert!(
+            !String::from_utf8(serde_json::to_vec(&written[1]).unwrap())
+                .unwrap()
+                .contains("coordinate")
+        );
 
         let bytes = serde_json::to_vec(&written).unwrap();
         let read: Vec<ObligationSectionWire> = serde_json::from_slice(&bytes).unwrap();

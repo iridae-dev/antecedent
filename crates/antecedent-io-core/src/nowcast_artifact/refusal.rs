@@ -235,22 +235,12 @@ pub(super) fn from_model(error: &ModelError) -> NowcastRefusal {
     match error {
         ModelError::Cancelled => cancelled(),
         ModelError::WorkLimit { .. } | ModelError::ResourceLimit { .. } => resource(text),
-        ModelError::Shape { message } | ModelError::Numerical { message } => {
-            if message.contains("covariance")
-                && (message.contains("semidefinite")
-                    || message.contains("negative")
-                    || message.contains("differ"))
-            {
-                declared(
-                    antecedent_core::reason_code!("invalid_argument"),
-                    details::COVARIANCE_NOT_PSD,
-                    text,
-                    "declare a symmetric positive semidefinite covariance",
-                )
-            } else {
-                parameter(text)
-            }
-        }
+        ModelError::CovarianceNotPositiveSemidefinite { .. } => declared(
+            antecedent_core::reason_code!("invalid_argument"),
+            details::COVARIANCE_NOT_PSD,
+            text,
+            "declare a symmetric positive semidefinite covariance",
+        ),
         _ => parameter(text),
     }
 }

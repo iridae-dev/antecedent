@@ -24,10 +24,10 @@ use antecedent_stats::result_law::{
     QuantityCoordinates, ResultLaw,
 };
 
-use super::budget::{admit, f64_bytes, forward_work, tape_bytes};
+use super::budget::{admit, f64_bytes, forward_work, quote, tape_bytes};
 use super::dense::{numerical, psd_factor, shape};
 use super::design::{LatentLoading, ObservationDesign, Observations};
-use super::filter::{FilterOptions, Forward, run_forward};
+use super::filter::{FilterOptions, Forward, ScalarConflict, run_forward};
 use super::model::StateSpaceModel;
 use super::system::System;
 use crate::aggregate::AggregateOperator;
@@ -60,6 +60,17 @@ pub struct PredictiveScope {
     pub evidence: Vec<SemanticDigest>,
 }
 
+/// What the forward pass behind a predictive law met in the data.
+#[derive(Clone, Debug, PartialEq)]
+struct PassSummary {
+    log_likelihood: f64,
+    n_used: usize,
+    n_zero_information: usize,
+    n_missing: usize,
+    conflicts: Vec<ScalarConflict>,
+    filtered_means: Vec<f64>,
+}
+
 /// The joint Gaussian predictive law of a set of functionals given the data.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PredictiveLaw {
@@ -67,9 +78,56 @@ pub struct PredictiveLaw {
     names: Vec<String>,
     declaration: LawDeclaration,
     law_identity: SemanticDigest,
+    pass: PassSummary,
 }
 
 impl PredictiveLaw {
+    /// The log-likelihood of the data by prediction-error decomposition over the scalars
+    /// used, as [`super::filter::FilterOutput::log_likelihood`] reports it for the same
+    /// model, design and data.
+    #[must_use]
+    pub fn log_likelihood(&self) -> f64 {
+        self.pass.log_likelihood
+    }
+
+    /// Observed scalars that entered the likelihood.
+    #[must_use]
+    pub fn n_used(&self) -> usize {
+        self.pass.n_used
+    }
+
+    /// Observed scalars skipped because the model already determines them and the observed
+    /// value agrees.
+    #[must_use]
+    pub fn n_zero_information(&self) -> usize {
+        self.pass.n_zero_information
+    }
+
+    /// Design rows not observed.
+    #[must_use]
+    pub fn n_missing(&self) -> usize {
+        self.pass.n_missing
+    }
+
+    /// Observed scalars the model determines and the observed value contradicts.
+    #[must_use]
+    pub fn n_inconsistent(&self) -> usize {
+        self.pass.conflicts.len()
+    }
+
+    /// The contradicted scalars with their residuals, in processing order.
+    #[must_use]
+    pub fn inconsistent_scalars(&self) -> &[ScalarConflict] {
+        &self.pass.conflicts
+    }
+
+    /// Filtered base-state means `E[alpha_t | y_{<=t}]`, `horizon x state_dim` row-major;
+    /// empty when the options passed to [`predictive_law`] kept no moments.
+    #[must_use]
+    pub fn filtered_means(&self) -> &[f64] {
+        &self.pass.filtered_means
+    }
+
     /// Number of functionals.
     #[must_use]
     pub fn dim(&self) -> usize {
@@ -226,6 +284,17 @@ pub fn predictive_law(
         )));
     }
     let nb = design.base_dim();
+    // The per-functional drive tables (`keep` over the horizon, a `drive` list per period and
+    // the terms of the row) are quoted before any is allocated.
+    let (m128, horizon128) = (m as u128, horizon as u128);
+    let terms128 = (functionals.nnz() as u128).saturating_mul(nb as u128);
+    quote(
+        ctx,
+        terms128.saturating_add(m128.saturating_mul(horizon128)),
+        m128.saturating_mul(horizon128)
+            .saturating_mul(8 + 24)
+            .saturating_add(terms128.saturating_mul(24 + 16)),
+    )?;
     let mut extra = Vec::with_capacity(m);
     let mut last_drive: Vec<Vec<(usize, f64)>> = Vec::with_capacity(m);
     for index in 0..m {
@@ -246,14 +315,20 @@ pub fn predictive_law(
         extra.push((vec![1.0; horizon], drive));
     }
     let (extended, states) = design.with_accumulators(extra);
-    let sys = System::new(model, &extended)?;
+    let sys = System::new(model, &extended, ctx)?;
     let n = sys.n;
     let work = forward_work(n, sys.r, horizon, extended.n_rows(), extended.loading_nnz());
-    let bytes =
-        tape_bytes(n, extended.n_rows()).saturating_add(f64_bytes(8 * (n as u128) * (n as u128)));
+    let moment_cells = if options.stores_moments() {
+        horizon128.saturating_mul(2 * (nb as u128) * (nb as u128 + 1))
+    } else {
+        0
+    };
+    let bytes = tape_bytes(n, extended.n_rows())
+        .saturating_add(f64_bytes(8 * (n as u128) * (n as u128)))
+        .saturating_add(f64_bytes(moment_cells));
     let _lease = admit(ctx, work, bytes)?;
 
-    let mut forward = Forward::new(0, 0, false);
+    let mut forward = Forward::new(0, 0, options.stores_moments());
     let mut a = sys.a0.clone();
     let mut p = sys.p0.clone();
     run_forward(&sys, obs, tol, ctx, 0..horizon, &mut a, &mut p, &mut forward)?;
@@ -289,7 +364,15 @@ pub fn predictive_law(
     let law = GaussianLaw::new(mean, &cov, NormalityBasis::DeclaredModelLaw).map_err(law_error)?;
     let declaration = declare(model, design, obs, loading, functionals, horizon, scope);
     let law_identity = ResultLaw::Gaussian(law.clone()).law_identity(&declaration);
-    Ok(PredictiveLaw { law, names: functionals.names().to_vec(), declaration, law_identity })
+    let pass = PassSummary {
+        log_likelihood: forward.loglik,
+        n_used: forward.n_used,
+        n_zero_information: forward.n_skipped,
+        n_missing: forward.n_missing,
+        conflicts: std::mem::take(&mut forward.conflicts),
+        filtered_means: forward.moments.take().map(|moments| moments.filt_mean).unwrap_or_default(),
+    };
+    Ok(PredictiveLaw { law, names: functionals.names().to_vec(), declaration, law_identity, pass })
 }
 
 /// The declaration of a predictive law: the model, the design and the data fix the law, the

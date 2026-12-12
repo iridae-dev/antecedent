@@ -181,23 +181,10 @@ pub(super) fn quote_run(
     compiled: &CompiledNowcast,
     ctx: &ExecutionContext,
 ) -> Result<(), NowcastRefusal> {
-    let n = (compiled.design.augmented_dim() as u128)
-        .saturating_add(compiled.targets.n_rows() as u128);
-    let nb = compiled.design.base_dim() as u128;
-    let r = compiled.model.shock_dim() as u128;
-    let horizon = compiled.design.horizon() as u128;
-    let rows = compiled.design.n_rows() as u128;
-    let cube = n.saturating_mul(n).saturating_mul(n);
-    let square = n.saturating_mul(n);
-    let work = horizon
-        .saturating_mul(cube.saturating_mul(2).saturating_add(square.saturating_mul(r)))
-        .saturating_add(rows.saturating_mul(square).saturating_mul(6))
-        .saturating_mul(3);
-    let bytes = square
-        .saturating_mul(64)
-        .saturating_add(horizon.saturating_mul(nb.saturating_mul(nb.saturating_add(1))).saturating_mul(16))
-        .saturating_add(rows.saturating_mul(n).saturating_mul(16));
-    quote(ctx, work, bytes)
+    compiled
+        .design
+        .quote_run(&compiled.model, compiled.targets.n_rows(), ctx)
+        .map_err(|error| from_model(&error))
 }
 
 fn build_model(declaration: &StateSpaceDeclaration) -> Result<StateSpaceModel, NowcastRefusal> {
@@ -608,13 +595,14 @@ pub fn compile(
     })?;
     poll(ctx)?;
     let (observed, values, variances) = build_observation_operator(declaration, n_inputs)?;
-    let design = ObservationDesign::from_aggregate(
+    let design = ObservationDesign::from_aggregate_admitted(
         &model,
         &loading,
         &observed,
         &variances,
         None,
         declaration.clock,
+        ctx,
     )
     .map_err(|error| from_model(&error))?;
     let observations =

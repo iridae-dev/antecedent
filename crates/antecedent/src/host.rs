@@ -273,7 +273,7 @@ pub fn evidence_obligation_record(obligation: &EvidenceObligation, names: &[Stri
             .map(|v| names.get(v.as_usize()).cloned().unwrap_or_else(|| format!("v{}", v.raw())))
             .collect::<Vec<_>>()
     };
-    json!({
+    let mut record = json!({
         "id": obligation.id.as_ref(),
         "kind": obligation.kind.as_str(),
         "scope": antecedent_contract::obligation::obligation_scope_text(obligation.scope),
@@ -282,7 +282,20 @@ pub fn evidence_obligation_record(obligation: &EvidenceObligation, names: &[Stri
         "family": obligation.provenance.family.as_ref(),
         "proof_step": obligation.provenance.proof_step.as_deref(),
         "satisfiable_by_study": obligation.satisfiable_by_study(),
-    })
+    });
+    insert_scope_coordinate(&mut record, obligation.scope);
+    record
+}
+
+/// Adds the optional `coordinate` section of a bound scope to a host record. Records of every
+/// other scope are left byte-identical.
+fn insert_scope_coordinate(record: &mut Value, scope: antecedent_contract::ObligationScope) {
+    if let Some(coordinate) = antecedent_contract::obligation::obligation_scope_coordinate(scope) {
+        let wire = antecedent_io_core::contract_wire::CoordinateWire::of(&coordinate);
+        if let (Some(object), Ok(value)) = (record.as_object_mut(), serde_json::to_value(wire)) {
+            object.insert("coordinate".to_owned(), value);
+        }
+    }
 }
 
 /// Host record of a descriptive fallback, shaped as the schema's `fallback_response`.
@@ -430,14 +443,16 @@ pub fn unmet_obligation_records(obligations: &[ObligationRecord]) -> Vec<Value> 
     obligations
         .iter()
         .map(|o| {
-            json!({
+            let mut record = json!({
                 "id": o.id.as_ref(),
                 "scope": antecedent_contract::obligation::obligation_scope_text(o.scope),
                 "kind": o.kind.as_str(),
                 "status": o.status.as_str(),
                 "required_check": o.required_check.as_deref(),
                 "description": o.description.as_ref(),
-            })
+            });
+            insert_scope_coordinate(&mut record, o.scope);
+            record
         })
         .collect()
 }

@@ -60,6 +60,11 @@ impl FilterOptions {
         self.tolerance
     }
 
+    /// Whether per-period moments are kept.
+    pub(super) fn stores_moments(&self) -> bool {
+        self.store_moments
+    }
+
     pub(super) fn checked_tolerance(&self) -> Result<f64, ModelError> {
         if self.tolerance.is_finite() && self.tolerance >= 0.0 {
             Ok(self.tolerance)
@@ -396,7 +401,7 @@ pub fn filter(
 ) -> Result<FilterOutput, ModelError> {
     let tol = options.checked_tolerance()?;
     obs.check_against(design)?;
-    let sys = System::new(model, design)?;
+    let sys = System::new(model, design, ctx)?;
     let n = sys.n;
     let nb = sys.nb;
     let horizon = sys.horizon;

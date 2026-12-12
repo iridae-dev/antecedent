@@ -254,7 +254,7 @@ mod tests {
 
     #[test]
     fn a_scope_coordinate_names_the_payload_of_a_horizon_or_bound_scope() {
-        let coordinate = antecedent_core::SemanticDigest::from_bytes([5; 32]);
+        let coordinate = antecedent_core::SemanticDigest::from_bytes([5; 32]).into();
         assert_eq!(
             scope_coordinate(ObligationScope::Bound { coordinate }),
             json!({"kind":"bound","coordinate":coordinate.to_hex()})

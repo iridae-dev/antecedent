@@ -3,8 +3,10 @@ use super::PreparedStudy;
 use crate::analysis::supplied_identity::{Canonical, Declaration};
 use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
-use antecedent_contract::obligation::obligation_passed_on;
-use antecedent_contract::transform::{ObligationBindingConflict, compose_obligation_records};
+use antecedent_contract::obligation::{ObligationComponent, obligation_passed_on};
+use antecedent_contract::transform::{
+    ObligationBindingConflict, compose_obligation_records, obligation_binding_disagreements,
+};
 use antecedent_contract::{
     AssumptionSlot, CheckedWorldPointError, CheckedWorldPointLimits, ClaimDomains, ClaimEnvelope,
     ClaimKind, ClaimOperation, DomainStatus, HandoffReceipt, ObligationKind, ObligationRecord,
@@ -87,6 +89,32 @@ pub fn checked_study_claim_obligation_conflicts(
         return Vec::new();
     }
     composed_parent_obligations(&ordered, operation).err().map_or_else(Vec::new, |c| c.ids)
+}
+
+/// For each obligation id that makes composing these parents refuse, the components in which
+/// the bindings the parents hold for it disagree (population, units, horizon and the rest),
+/// in id order; empty when the obligations compose. A binding known only by its digest
+/// disagrees in the `Binding` component alone.
+#[doc(hidden)]
+#[must_use]
+pub fn checked_study_claim_obligation_disagreements(
+    parents: &[PreparedClaimParent<'_>],
+    operation: ClaimOperation,
+) -> Vec<(Arc<str>, Vec<ObligationComponent>)> {
+    let _ = operation;
+    let mut ordered: Vec<_> = parents.iter().collect();
+    ordered.sort_by_key(|p| p.claim.claim_id);
+    if ordered.is_empty() || slots_agree(&ordered) {
+        return Vec::new();
+    }
+    let held: Vec<ObligationRecord> = ordered
+        .iter()
+        .flat_map(|parent| match &parent.claim.reasoning.assumptions {
+            SlotAvailability::Available(slot) => slot.obligations.to_vec(),
+            _ => Vec::new(),
+        })
+        .collect();
+    obligation_binding_disagreements(held.iter())
 }
 
 /// The composed obligation records of parents whose slots differ, or the ids held

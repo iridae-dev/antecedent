@@ -548,7 +548,7 @@ mod site_tests {
         let at = |byte: u8| {
             let record = ObligationRecord::new(
                 "premise",
-                ObligationScope::Bound { coordinate: digest(byte) },
+                ObligationScope::Bound { coordinate: digest(byte).into() },
                 AssumptionSource::UserDeclared,
                 ObligationKind::CheckNotRun,
                 AssumptionStatus::Declared,

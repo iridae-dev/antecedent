@@ -278,14 +278,85 @@ pub struct UncertaintySlotWire {
     pub components: Vec<UncertaintyComponentWire>,
 }
 
+/// The components of a bound coordinate, each as the lowercase hex digest of its text.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct CoordinateComponentsWire {
+    /// Population.
+    pub population: String,
+    /// Regime.
+    pub regime: String,
+    /// Quantity.
+    pub quantity: String,
+    /// Units.
+    pub units: String,
+    /// Horizon step.
+    pub horizon: u32,
+    /// Operation, node or step that left the obligation open.
+    pub step: String,
+}
+
+/// The coordinate of a bound obligation scope: its digest and, when it was built from a
+/// quantity, its components. Absent for every unbound scope.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct CoordinateWire {
+    /// Lowercase hex digest.
+    pub digest: String,
+    /// The components, when present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub components: Option<CoordinateComponentsWire>,
+}
+
+impl CoordinateWire {
+    /// The wire form of a coordinate.
+    #[must_use]
+    pub fn of(coordinate: &antecedent_contract::obligation::ObligationCoordinate) -> Self {
+        let text = coordinate.to_text();
+        Self {
+            digest: text.digest,
+            components: text.components.map(|c| CoordinateComponentsWire {
+                population: c.population,
+                regime: c.regime,
+                quantity: c.quantity,
+                units: c.units,
+                horizon: c.horizon,
+                step: c.step,
+            }),
+        }
+    }
+
+    /// The coordinate this names, or `None` when a digest is not canonical lowercase hex or
+    /// the components do not derive the digest.
+    #[must_use]
+    pub fn to_coordinate(&self) -> Option<antecedent_contract::obligation::ObligationCoordinate> {
+        use antecedent_contract::obligation::{ComponentText, CoordinateText};
+        antecedent_contract::obligation::ObligationCoordinate::from_text(&CoordinateText {
+            digest: self.digest.clone(),
+            components: self.components.as_ref().map(|c| ComponentText {
+                population: c.population.clone(),
+                regime: c.regime.clone(),
+                quantity: c.quantity.clone(),
+                units: c.units.clone(),
+                horizon: c.horizon,
+                step: c.step.clone(),
+            }),
+        })
+    }
+}
+
 /// Compact obligation record (full assumption encodings stay on the body).
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct ObligationSectionWire {
     /// Stable obligation id.
     pub id: String,
-    /// Scope name.
+    /// Scope name: a plain label for every scope kind (`bound` for a bound scope).
     pub scope: String,
+    /// The coordinate of a bound scope; absent for every other scope, so a record without
+    /// one encodes to the bytes it always did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coordinate: Option<CoordinateWire>,
     /// Kind name.
     pub kind: String,
     /// Assumption status.

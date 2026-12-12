@@ -39,7 +39,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::ExecutionContext;
+use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io_core::byte_cursor::RealCursor;
 use antecedent_io_core::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
 use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
@@ -47,8 +47,9 @@ use antecedent_validate::predictive_assessment::{
     AssessmentIdentity, DependenceDeclaration, EnsembleCrpsForm, FitDeclaration, ForecastLaw,
     Horizon, LawSource, ObservationKey, Outcome, OverlapPolicy, OverlapStatus,
     PredictiveAssessmentError, PredictiveAssessmentReport, PredictiveAssessmentSpec,
-    PredictiveTarget, PredictorLaws, ProviderIdentity, ProviderTrustLabel, RealizedObservations,
-    ScoreKind, ValidationDesign, admit_comparisons, assess_predictive_laws,
+    PredictiveTarget, PredictorLaws, PredictorScope, ProviderIdentity, ProviderTrustLabel,
+    RealizedObservations, ScopedAssessment, ScoreKind, ValidationDesign, admit_comparisons,
+    assess_predictive_laws,
 };
 use serde::{Deserialize, Serialize};
 
@@ -275,6 +276,104 @@ impl IdentityWire {
     }
 }
 
+/// One predictor's scope on the wire.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PredictorScopeWire {
+    /// The predictor's name.
+    pub predictor: String,
+    /// Hex identity of the laws assessed; absent for laws with no result-law form.
+    pub law_identity: Option<String>,
+    /// The quantity, horizon, population and units the laws are about.
+    pub target: TargetWire,
+    /// Names of the scoring rules computed.
+    pub scores: Vec<String>,
+    /// The declared dependence design label.
+    pub dependence: String,
+}
+
+/// The scope record of an assessment on the wire: what the assessed laws are about.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScopeWire {
+    /// Identity digest of the assessment the record covers.
+    pub assessment: String,
+    /// The scope of each predictor, in declaration order.
+    pub predictors: Vec<PredictorScopeWire>,
+    /// Canonical digest of the record.
+    pub digest: String,
+}
+
+fn scope_wire(scope: &ScopedAssessment) -> ScopeWire {
+    ScopeWire {
+        assessment: scope.assessment_digest().to_owned(),
+        predictors: scope
+            .predictors()
+            .iter()
+            .map(|p| PredictorScopeWire {
+                predictor: p.predictor.clone(),
+                law_identity: p.law_identity.as_ref().map(SemanticDigest::to_hex),
+                target: TargetWire::from_target(&p.target),
+                scores: p.scores.iter().map(|s| s.name().to_owned()).collect(),
+                dependence: p.dependence.clone(),
+            })
+            .collect(),
+        digest: scope.digest(),
+    }
+}
+
+fn digest_of_hex(text: &str) -> Option<SemanticDigest> {
+    if text.len() != 64 || !text.is_ascii() {
+        return None;
+    }
+    let mut bytes = [0_u8; 32];
+    for (i, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&text[2 * i..2 * i + 2], 16).ok()?;
+    }
+    Some(SemanticDigest::from_bytes(bytes))
+}
+
+/// Cheap structural bounds on a stored scope, checked before anything is built from it: one
+/// scope per declared predictor and no more scores per predictor than the assessment names.
+fn check_scope_shape(meta: &PredictiveAssessmentMeta, wire: &ScopeWire) -> Result<(), Error> {
+    if meta.version == 1 {
+        return Err(malformed("a scope record in a legacy artifact"));
+    }
+    if wire.predictors.len() != meta.predictors.len()
+        || wire.predictors.iter().any(|p| p.scores.len() > meta.scores.len())
+    {
+        return Err(malformed("scope record does not match the declared predictors"));
+    }
+    Ok(())
+}
+
+fn scope_of(wire: &ScopeWire) -> Result<ScopedAssessment, Error> {
+    let mut predictors = Vec::with_capacity(wire.predictors.len());
+    for p in &wire.predictors {
+        let law_identity = match &p.law_identity {
+            Some(text) => Some(digest_of_hex(text).ok_or_else(|| malformed("scope law identity"))?),
+            None => None,
+        };
+        let scores = p
+            .scores
+            .iter()
+            .map(|name| ScoreKind::from_name(name).ok_or(Error::UnsupportedSemantics("score")))
+            .collect::<Result<Vec<_>, _>>()?;
+        predictors.push(PredictorScope {
+            predictor: p.predictor.clone(),
+            law_identity,
+            target: p.target.to_target(),
+            scores,
+            dependence: p.dependence.clone(),
+        });
+    }
+    let record = ScopedAssessment::from_parts(wire.assessment.clone(), predictors, true);
+    if record.digest() != wire.digest {
+        return Err(Error::IdentityMismatch { field: "scope" });
+    }
+    Ok(record)
+}
+
 /// The CBOR metadata section.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -325,6 +424,10 @@ pub struct PredictiveAssessmentMeta {
     pub result_texts: Vec<(String, String)>,
     /// Standing caveats.
     pub caveats: Vec<String>,
+    /// The scope record sealed with the assessment. Absent from an artifact written without
+    /// one, which decodes and re-encodes unchanged and stays unbound.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<ScopeWire>,
 }
 
 // -- flattened results --------------------------------------------------------------------
@@ -868,6 +971,7 @@ fn encode_parts(
         result_labels,
         result_texts: flat.texts,
         caveats: PREDICTIVE_ASSESSMENT_CAVEATS.iter().map(|c| (*c).to_owned()).collect(),
+        scope: None,
     };
     let numbers = writer.values.iter().flat_map(|value| value.to_le_bytes()).collect();
     Ok((meta, numbers, keys))
@@ -1176,9 +1280,19 @@ pub struct PredictiveAssessmentArtifact {
     meta: PredictiveAssessmentMeta,
     spec: PredictiveAssessmentSpec,
     report: PredictiveAssessmentReport,
+    scope: Option<ScopedAssessment>,
 }
 
 impl PredictiveAssessmentArtifact {
+    /// The scope record the artifact carries: bound to the laws, population, horizon,
+    /// quantity and scores it names. `None` for an artifact written without one; such an
+    /// assessment attests nothing for a use that names a law until it is bound by a retained
+    /// scope digest.
+    #[must_use]
+    pub fn scope(&self) -> Option<&ScopedAssessment> {
+        self.scope.as_ref()
+    }
+
     /// Assess `spec` (in its canonical case order) and seal the answer with its
     /// identity.
     ///
@@ -1188,8 +1302,10 @@ impl PredictiveAssessmentArtifact {
     pub fn seal(spec: &PredictiveAssessmentSpec, ctx: &ExecutionContext) -> Result<Self, Error> {
         let canonical = spec.canonicalized().map_err(|error| refused(&error))?;
         let report = assess_predictive_laws(&canonical, ctx).map_err(|error| refused(&error))?;
-        let (meta, _, _) = encode_parts(&canonical, &report)?;
-        Ok(Self { meta, spec: canonical, report })
+        let (mut meta, _, _) = encode_parts(&canonical, &report)?;
+        let scope = ScopedAssessment::of_spec(&canonical, &report.identity);
+        meta.scope = Some(scope_wire(&scope));
+        Ok(Self { meta, spec: canonical, report, scope: Some(scope) })
     }
 
     /// The metadata section.
@@ -1222,6 +1338,7 @@ impl PredictiveAssessmentArtifact {
     /// An empty id, an encoding failure or an oversized payload.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, Error> {
         let (mut meta, numbers, mut keys) = encode_parts(&self.spec, &self.report)?;
+        meta.scope = self.scope.as_ref().map(scope_wire);
         if self.meta.version == 1 {
             meta.version = 1;
             keys = keys
@@ -1399,7 +1516,21 @@ impl PredictiveAssessmentArtifact {
                 return Err(Error::ResultMismatch(family_of(label)));
             }
         }
-        Ok(Self { meta, spec, report })
+        // A stored scope is read back and must be exactly the scope the replayed laws,
+        // targets and scores give; a resealed edit of it is refused.
+        let scope = match &meta.scope {
+            Some(wire) => {
+                check_scope_shape(&meta, wire)?;
+                let stored = scope_of(wire)?;
+                let rebuilt = ScopedAssessment::of_spec(&spec, &report.identity);
+                if stored != rebuilt {
+                    return Err(Error::IdentityMismatch { field: "scope" });
+                }
+                Some(rebuilt)
+            }
+            None => None,
+        };
+        Ok(Self { meta, spec, report, scope })
     }
 
     /// [`Self::from_bytes_with_replay_operations`], admitting only the artifact the consumer

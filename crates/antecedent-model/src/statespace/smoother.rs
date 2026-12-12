@@ -279,7 +279,7 @@ pub fn smooth(
     }
     let tol = options.tolerance;
     obs.check_against(design)?;
-    let sys = System::new(model, design)?;
+    let sys = System::new(model, design, ctx)?;
     let (n, nb, r, horizon) = (sys.n, sys.nb, sys.r, sys.horizon);
     let rows = design.n_rows();
 

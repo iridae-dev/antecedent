@@ -1499,6 +1499,7 @@ fn tampered_audit_fields_and_slots_fail_the_seal() {
                 ObligationSectionWire {
                     id: "assumption.0".into(),
                     scope: "program".into(),
+                    coordinate: None,
                     kind: "user_assertion".into(),
                     status: "declared".into(),
                 },

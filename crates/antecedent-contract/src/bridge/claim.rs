@@ -20,9 +20,7 @@ use super::refusal::{
 use crate::claim::{
     ClaimDomains, ClaimEnvelope, ClaimFreshness, ClaimKind, DomainStatus, HandoffReceipt,
 };
-use crate::obligation::{
-    ObligationKind, ObligationRecord, ObligationScope, obligation_coordinate, obligation_scope_text,
-};
+use crate::obligation::{ObligationCoordinate, ObligationKind, ObligationRecord, ObligationScope};
 use crate::provenance::{ProvenanceGraph, ProvenanceNode};
 use crate::quantity::{QuantityMismatch, ScientificQuantity};
 use crate::reasoning::{
@@ -166,7 +164,7 @@ pub(super) fn node(id: SemanticDigest, operation: &str, parents: &[Arc<str>]) ->
 /// to the coordinate of that quantity (population, regime, variable, units and
 /// horizon) and to `step`, the part of the bridge that left it open.
 pub(super) fn bridge_scope(contract: &BridgeContract, step: &str) -> ObligationScope {
-    ObligationScope::Bound { coordinate: obligation_coordinate(&contract.target.quantity, step) }
+    ObligationScope::Bound { coordinate: ObligationCoordinate::of(&contract.target.quantity, step) }
 }
 
 /// A premise passed on from the source claim `origin`: re-bound to the target
@@ -177,7 +175,11 @@ pub(super) fn bind_passed_on(
     origin: SemanticDigest,
     mut record: ObligationRecord,
 ) -> ObligationRecord {
-    let step = format!("pass_on:{}:{}", origin.to_hex(), obligation_scope_text(record.scope));
+    let step = format!(
+        "pass_on:{}:{}",
+        origin.to_hex(),
+        crate::evidence_obligation::scope_identity_text(record.scope)
+    );
     record.scope = bridge_scope(contract, &step);
     record
 }

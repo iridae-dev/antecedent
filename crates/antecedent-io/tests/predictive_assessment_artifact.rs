@@ -530,6 +530,7 @@ fn long_common_prefix_names_consume_byte_budget_before_comparison_replay() {
 fn legacy_bytes(artifact: &PredictiveAssessmentArtifact, bytes: &[u8]) -> Vec<u8> {
     let (mut meta, numbers, keys) = decode_parts_for_test(bytes).unwrap();
     meta.version = 1;
+    meta.scope = None;
     // The legacy identity did not bind provenance.
     let legacy =
         antecedent_validate::predictive_assessment::legacy_assessment_identity(artifact.spec())
@@ -705,4 +706,89 @@ fn more_predictors_than_any_consumer_default_seal_export_and_replay_under_a_defa
     );
     let small = ctx().with_memory_limit(Some(1024));
     assert!(PredictiveAssessmentArtifact::from_bytes(&bytes, None, &small).is_err());
+}
+
+#[test]
+fn a_sealed_scope_round_trips_and_names_the_laws_and_targets_assessed() {
+    let (artifact, bytes) = sealed(&spec(20));
+    let consumed =
+        PredictiveAssessmentArtifact::from_bytes(&bytes, Some(artifact.identity()), &ctx())
+            .unwrap();
+    let scope = consumed.scope().expect("a sealed artifact carries its scope");
+    assert!(scope.is_bound());
+    assert_eq!(Some(scope), artifact.scope());
+    assert_eq!(scope.predictors().len(), 2);
+    assert!(scope.predictors().iter().all(|p| p.law_identity.is_some()));
+    assert_eq!(scope.predictors()[0].target, target());
+    assert_eq!(scope.predictors()[0].scores, vec![ScoreKind::Log, ScoreKind::Crps]);
+    // Re-encoding the consumed artifact reproduces the bytes.
+    assert_eq!(consumed.to_bytes("predictive-assessment-test").unwrap(), bytes);
+}
+
+#[test]
+fn an_artifact_without_a_scope_decodes_unbound_and_re_encodes_to_the_same_bytes() {
+    let (artifact, bytes) = sealed(&spec(20));
+    let (mut meta, numbers, keys) = decode_parts_for_test(&bytes).unwrap();
+    assert!(meta.scope.is_some());
+    meta.scope = None;
+    let old = encode_parts_for_test(&meta, &numbers, &keys, "old").unwrap();
+    assert_ne!(old, bytes);
+    let consumed =
+        PredictiveAssessmentArtifact::from_bytes(&old, Some(artifact.identity()), &ctx()).unwrap();
+    assert!(consumed.scope().is_none());
+    assert_eq!(consumed.report(), artifact.report());
+    assert_eq!(consumed.to_bytes("old").unwrap(), old);
+}
+
+#[test]
+fn a_resealed_edit_of_the_stored_scope_is_refused() {
+    let (artifact, bytes) = sealed(&spec(20));
+    let (meta, numbers, keys) = decode_parts_for_test(&bytes).unwrap();
+    let refuse =
+        |meta: &antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta| {
+            let forged = encode_parts_for_test(meta, &numbers, &keys, "forged").unwrap();
+            PredictiveAssessmentArtifact::from_bytes(&forged, Some(artifact.identity()), &ctx())
+                .unwrap_err()
+        };
+    // Another population, another score, another law identity, each under the stored digest.
+    let mut edited = meta.clone();
+    edited.scope.as_mut().unwrap().predictors[0].target.population = "other cohort".into();
+    assert_eq!(refuse(&edited), Error::IdentityMismatch { field: "scope" });
+    let mut edited = meta.clone();
+    edited.scope.as_mut().unwrap().predictors[0].scores.pop();
+    assert_eq!(refuse(&edited), Error::IdentityMismatch { field: "scope" });
+    let mut edited = meta.clone();
+    edited.scope.as_mut().unwrap().predictors[1].law_identity = Some("00".repeat(32));
+    assert_eq!(refuse(&edited), Error::IdentityMismatch { field: "scope" });
+    // A scope for another number of predictors is refused before anything is built from it.
+    let mut edited = meta.clone();
+    edited.scope.as_mut().unwrap().predictors.pop();
+    assert!(matches!(refuse(&edited), Error::Malformed(_)));
+    // A corrupted byte of the sealed bytes fails the container seal.
+    let mut corrupt = bytes.clone();
+    let middle = corrupt.len() / 2;
+    corrupt[middle] ^= 0x01;
+    assert!(PredictiveAssessmentArtifact::from_bytes(&corrupt, None, &ctx()).is_err());
+}
+
+#[test]
+fn a_scope_attests_only_for_the_law_horizon_and_population_it_names() {
+    use antecedent_validate::predictive_assessment::{AssessmentUse, predictor_law_identity};
+    let (artifact, bytes) = sealed(&spec(20));
+    let consumed = PredictiveAssessmentArtifact::from_bytes(&bytes, None, &ctx()).unwrap();
+    let scope = consumed.scope().unwrap();
+    let own = predictor_law_identity(&artifact.spec().predictors[0]).unwrap();
+    let t = target();
+    let ok = AssessmentUse { law_identity: &own, target: &t, score: Some(ScoreKind::Crps) };
+    assert!(scope.attest("a", &ok).is_ok());
+    let other = PredictiveTarget::new("outcome", Horizon::Steps(2), "cohort", "mmHg");
+    let wide = AssessmentUse { law_identity: &own, target: &other, score: None };
+    assert!(scope.attest("a", &wide).is_err());
+}
+
+#[test]
+fn a_context_too_small_for_the_bytes_refuses_before_the_scope_is_read() {
+    let (_, bytes) = sealed(&spec(20));
+    let tiny = ctx().with_memory_limit(Some(16));
+    assert!(PredictiveAssessmentArtifact::from_bytes(&bytes, None, &tiny).is_err());
 }

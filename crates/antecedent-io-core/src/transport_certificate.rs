@@ -102,6 +102,7 @@ pub fn structural_reasoning(outcome: &CertificateOutcome) -> ReasoningSectionWir
                 obligations: vec![ObligationSectionWire {
                     id: "transport.population_selection_graph".into(),
                     scope: "identification".into(),
+                    coordinate: None,
                     kind: "graph_assumption".into(),
                     status: "declared_not_empirically_verified".into(),
                 }],

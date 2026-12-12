@@ -212,7 +212,7 @@ fn a_bridged_claim_keeps_every_unresolved_obligation_of_its_source() {
 fn a_bridged_claim_binds_its_obligations_to_the_target_coordinate_and_the_claim_they_came_from() {
     use antecedent_contract::{
         AssumptionSlot, ObligationKind, ObligationRecord, ObligationScope,
-        obligation::obligation_coordinate,
+        obligation::ObligationCoordinate,
     };
     use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
     let source_quantity = surrogate_quantity("adults");
@@ -249,7 +249,10 @@ fn a_bridged_claim_binds_its_obligations_to_the_target_coordinate_and_the_claim_
         assert_eq!(
             record.scope,
             ObligationScope::Bound {
-                coordinate: obligation_coordinate(&contract.target.quantity, "bridge_assumption")
+                coordinate: ObligationCoordinate::of(
+                    &contract.target.quantity,
+                    "bridge_assumption"
+                )
             }
         );
     }
@@ -338,7 +341,7 @@ fn premises_identity_for_the_existing_scopes_keeps_its_byte_layout() {
 fn premises_identity_binds_a_bound_scope_by_its_tag_and_coordinate_bytes() {
     use antecedent_contract::ObligationScope;
     let coordinate = digest(7);
-    let bound = layout_record("third", ObligationScope::Bound { coordinate });
+    let bound = layout_record("third", ObligationScope::Bound { coordinate: coordinate.into() });
     let (actual, expected) = premises_identity_and_layout(vec![bound], |w| {
         w.text("third")
             .text("bound")
@@ -353,7 +356,7 @@ fn premises_identity_binds_a_bound_scope_by_its_tag_and_coordinate_bytes() {
     });
     assert_eq!(actual, expected);
     // A different coordinate is a different premise.
-    let other = layout_record("third", ObligationScope::Bound { coordinate: digest(8) });
+    let other = layout_record("third", ObligationScope::Bound { coordinate: digest(8).into() });
     let (other_actual, _) = premises_identity_and_layout(vec![other], |_| {});
     assert_ne!(other_actual, actual);
 }

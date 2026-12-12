@@ -1241,3 +1241,222 @@ fn a_small_work_or_memory_limit_refuses_before_allocating() {
         Err(ModelError::ResourceLimit { .. })
     ));
 }
+
+#[test]
+fn a_declared_covariance_that_is_not_semidefinite_is_a_typed_error_naming_it() {
+    let not_semidefinite =
+        |name: &str, defect: &str| ModelError::CovarianceNotPositiveSemidefinite {
+            name: name.to_owned(),
+            defect: defect.to_owned(),
+        };
+    // A negative variance.
+    assert_eq!(
+        StateSpaceModel::new(1, 1, vec![0.0], vec![1.0], vec![-1.0], vec![0.0], vec![1.0])
+            .unwrap_err(),
+        not_semidefinite("state covariance Q", "diagonal entry 0 is negative")
+    );
+    // An asymmetric initial covariance: entries (1, 0) = 0 and (0, 1) = 0.5 differ.
+    assert_eq!(
+        StateSpaceModel::new(
+            2,
+            1,
+            vec![0.0; 4],
+            vec![1.0, 0.0],
+            vec![1.0],
+            vec![0.0; 2],
+            vec![1.0, 0.5, 0.0, 1.0]
+        )
+        .unwrap_err(),
+        not_semidefinite("initial covariance P0", "entries (1, 0) and (0, 1) differ")
+    );
+    // [[1, 2], [2, 1]] has the eigenvalue -1.
+    assert_eq!(
+        StateSpaceModel::new(
+            2,
+            1,
+            vec![0.0; 4],
+            vec![1.0, 0.0],
+            vec![1.0],
+            vec![0.0; 2],
+            vec![1.0, 2.0, 2.0, 1.0]
+        )
+        .unwrap_err(),
+        not_semidefinite("initial covariance P0", "not positive semidefinite")
+    );
+    // A matrix of the wrong size stays a shape error.
+    assert!(matches!(
+        StateSpaceModel::new(1, 1, vec![0.0], vec![1.0], vec![1.0, 1.0], vec![0.0], vec![1.0]),
+        Err(ModelError::Shape { .. })
+    ));
+}
+
+/// Rows `a` and `b` observe the same latent value at the only period, both without noise, so
+/// the second is determined by the first.
+fn doubly_observed(
+    second: f64,
+) -> (StateSpaceModel, ObservationDesign, Observations, LatentLoading, AggregateOperator) {
+    let model = iid_model();
+    let loading = LatentLoading::selection(1, &[0]).unwrap();
+    let operator = AggregateOperator::from_rows(
+        1,
+        vec![
+            RowSpec::new("a", RowKind::Stock, vec![(0, 1.0)]),
+            RowSpec::new("b", RowKind::Stock, vec![(0, 1.0)]),
+        ],
+    )
+    .unwrap();
+    let design =
+        ObservationDesign::from_aggregate(&model, &loading, &operator, &[0.0, 0.0], None, 1)
+            .unwrap();
+    let obs = Observations::new(&design, vec![Some(0.7), Some(second)]).unwrap();
+    let targets =
+        AggregateOperator::from_rows(1, vec![RowSpec::new("t", RowKind::Stock, vec![(0, 1.0)])])
+            .unwrap();
+    (model, design, obs, loading, targets)
+}
+
+#[test]
+fn the_predictive_law_reports_what_its_forward_pass_met_in_the_data() {
+    // Row a observes 0.7 exactly, so row b is determined: 0.9 contradicts it by 0.2 and 0.7
+    // agrees with it. The counts are those of the filter on the same inputs.
+    for (second, expected) in [(0.9, (1, 0, 1)), (0.7, (1, 1, 0))] {
+        let (model, design, obs, loading, targets) = doubly_observed(second);
+        let options = FilterOptions::default();
+        let law =
+            predictive_law(&model, &design, &obs, &loading, &targets, &scope(1), &options, &ctx())
+                .unwrap();
+        assert_eq!((law.n_used(), law.n_zero_information(), law.n_inconsistent()), expected);
+        assert_eq!(law.n_missing(), 0);
+        let filtered = filter(&model, &design, &obs, &options, &ctx()).unwrap();
+        assert_eq!(law.inconsistent_scalars(), filtered.inconsistent_scalars());
+        assert_eq!(law.filtered_means(), filtered.filtered_means());
+        assert_eq!(law.log_likelihood(), filtered.log_likelihood());
+        assert_close("filtered mean", law.filtered_means()[0], 0.7, 1e-15);
+        // y ~ N(0, 1) for the first scalar; the second adds nothing to the likelihood.
+        let loglik = -0.5 * (std::f64::consts::TAU.ln() + 0.49);
+        assert_close("loglik", law.log_likelihood(), loglik, 1e-14);
+        if second > 0.8 {
+            let conflict = law.inconsistent_scalars()[0];
+            assert_eq!((conflict.row, conflict.period), (1, 0));
+            assert_close("residual", conflict.residual, 0.2, 1e-14);
+        }
+        // Without moments no filtered means are kept; the counts do not change.
+        let bare = predictive_law(
+            &model,
+            &design,
+            &obs,
+            &loading,
+            &targets,
+            &scope(1),
+            &options.with_moments(false),
+            &ctx(),
+        )
+        .unwrap();
+        assert!(bare.filtered_means().is_empty());
+        assert_eq!(bare.n_inconsistent(), law.n_inconsistent());
+        assert_eq!(bare.law_identity(), law.law_identity());
+    }
+}
+
+#[test]
+fn the_system_quotes_its_storage_before_allocating() {
+    // One state and one disturbance: T, R Q R' and P0 (3 doubles), R and R Q (2) and a0 (1)
+    // are 6 doubles, 48 bytes.
+    let model = iid_model();
+    let design = direct_rows(&model, 2, 1.0);
+    let obs = Observations::new(&design, vec![Some(0.1); 2]).unwrap();
+    let tight = ExecutionContext::for_tests(1).with_memory_limit(Some(8));
+    assert_eq!(
+        filter(&model, &design, &obs, &FilterOptions::default(), &tight).unwrap_err(),
+        ModelError::ResourceLimit {
+            message: "state-space storage exceeds the memory limit",
+            required_bytes: 48,
+            limit_bytes: 8
+        }
+    );
+    let replayed = replay(
+        &model,
+        &design,
+        &DisturbanceSet::new(&model, &design, vec![0.0], vec![0.0; 2], vec![0.0; 2]).unwrap(),
+        &Overlay::new(),
+        &tight,
+    );
+    assert!(matches!(replayed, Err(ModelError::ResourceLimit { required_bytes: 48, .. })));
+}
+
+#[test]
+fn the_clock_driven_design_quotes_its_terms_before_building() {
+    // Three stock rows of one term each over three periods: the quote is 3 terms + 3 rows = 6
+    // operations, and the routing quote 3 + 0 + 0 + 3 = 6.
+    let model = iid_model();
+    let loading = LatentLoading::selection(1, &[0]).unwrap();
+    let operator = AggregateOperator::from_rows(
+        3,
+        (0..3)
+            .map(|t| RowSpec::new(format!("x{t}"), RowKind::Stock, vec![(t, 1.0)]))
+            .collect(),
+    )
+    .unwrap();
+    let build = |ctx: &ExecutionContext| {
+        ObservationDesign::from_aggregate_admitted(
+            &model,
+            &loading,
+            &operator,
+            &[1.0; 3],
+            None,
+            3,
+            ctx,
+        )
+    };
+    let tight = ExecutionContext::for_tests(1).with_composition_work_limit(5);
+    assert_eq!(
+        build(&tight).unwrap_err(),
+        ModelError::WorkLimit {
+            message: "state-space work exceeds the composition work limit",
+            required_work: 6,
+            limit_work: 5
+        }
+    );
+    let enough = ExecutionContext::for_tests(1).with_composition_work_limit(6);
+    let plain =
+        ObservationDesign::from_aggregate(&model, &loading, &operator, &[1.0; 3], None, 3).unwrap();
+    assert_eq!(build(&enough).unwrap(), plain);
+    let cancelled = ExecutionContext::for_tests(1);
+    cancelled.cancellation.cancel();
+    assert_eq!(build(&cancelled).unwrap_err(), ModelError::Cancelled);
+}
+
+#[test]
+fn the_run_quote_of_a_design_is_the_kernels() {
+    // Two rows over three periods on one state with one appended accumulator: n = 2, nb = 1,
+    // r = 1, so 324 operations and 416 bytes (see the budget unit test).
+    let model = iid_model();
+    let design = ObservationDesign::from_rows(
+        &model,
+        3,
+        vec![
+            ObservationRowSpec::new("y0", 0, vec![1.0], 0.0, 1.0),
+            ObservationRowSpec::new("y1", 1, vec![1.0], 0.0, 1.0),
+        ],
+    )
+    .unwrap();
+    let work = ExecutionContext::for_tests(1).with_composition_work_limit(323);
+    assert_eq!(
+        design.quote_run(&model, 1, &work).unwrap_err(),
+        ModelError::WorkLimit {
+            message: "state-space work exceeds the composition work limit",
+            required_work: 324,
+            limit_work: 323
+        }
+    );
+    let memory = ExecutionContext::for_tests(1).with_memory_limit(Some(415));
+    assert_eq!(
+        design.quote_run(&model, 1, &memory).unwrap_err(),
+        ModelError::ResourceLimit {
+            message: "state-space storage exceeds the memory limit",
+            required_bytes: 416,
+            limit_bytes: 415
+        }
+    );
+    assert!(design.quote_run(&model, 1, &ctx()).is_ok());
+}

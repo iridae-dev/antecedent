@@ -889,14 +889,14 @@ mod tests {
         let first = antecedent_core::SemanticDigest::from_bytes(bytes);
         bytes[31] ^= 1;
         let second = antecedent_core::SemanticDigest::from_bytes(bytes);
-        let bound = |coordinate| {
+        let bound = |coordinate: antecedent_core::SemanticDigest| {
             let mut s = spec(EvidenceObligationKind::ProvideJointLaw);
-            s.scope = ObligationScope::Bound { coordinate };
+            s.scope = ObligationScope::Bound { coordinate: coordinate.into() };
             s
         };
         assert_eq!(
-            scope_label(ObligationScope::Bound { coordinate: first }),
-            scope_label(ObligationScope::Bound { coordinate: second }),
+            scope_label(ObligationScope::Bound { coordinate: first.into() }),
+            scope_label(ObligationScope::Bound { coordinate: second.into() }),
             "the human-readable label is the short form"
         );
         let a = obligation_id(bound(first)).expect("valid");

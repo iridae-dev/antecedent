@@ -121,7 +121,7 @@ pub fn simulation_smoother(
 ) -> Result<Vec<DisturbanceSet>, ModelError> {
     let tol = options.checked_tolerance()?;
     obs.check_against(design)?;
-    let sys = System::new(model, design)?;
+    let sys = System::new(model, design, ctx)?;
     let (n, nb, r, horizon) = (sys.n, sys.nb, sys.r, sys.horizon);
     let rows = design.n_rows();
     let nnz = design.loading_nnz();

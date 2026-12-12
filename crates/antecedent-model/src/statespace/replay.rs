@@ -275,7 +275,7 @@ pub fn replay(
     overlay: &Overlay,
     ctx: &ExecutionContext,
 ) -> Result<ReplayOutput, ModelError> {
-    let sys = System::new(model, design)?;
+    let sys = System::new(model, design, ctx)?;
     let (n, nb, r, horizon) = (sys.n, sys.nb, sys.r, sys.horizon);
     let rows = design.n_rows();
     if disturbances.initial_state.len() != nb

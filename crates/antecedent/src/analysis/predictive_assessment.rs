@@ -380,10 +380,10 @@ pub(crate) fn retain_predictive_replicates(
 ///
 /// The scope ([`Self::scope`]) names, for each predictor, the identity of the laws assessed,
 /// the population, horizon and quantity they are about and the scoring rules computed. An
-/// assessment made by [`Self::assess`] is bound to those law identities. One consumed from an
-/// artifact is not: the artifact stores no law identity, so it attests nothing for a use that
-/// names a law until the consumer binds it to a scope digest it retained
-/// ([`Self::bind_scope`]).
+/// assessment made by [`Self::assess`] is bound to those law identities, and so is one consumed
+/// from an artifact that carries its scope. One consumed from an artifact written without a
+/// scope is not: it attests nothing for a use that names a law until the consumer binds it to a
+/// scope digest it retained ([`Self::bind_scope`]).
 #[derive(Clone, Debug)]
 pub struct PreparedPredictiveAssessment {
     artifact: PredictiveAssessmentArtifact,
@@ -456,7 +456,10 @@ impl PreparedPredictiveAssessment {
     ///
     /// # Errors
     /// A retained digest that is not the scope of this assessment.
-    pub fn bind_scope(mut self, retained_digest: &str) -> Result<Self, PredictiveAssessmentRefusal> {
+    pub fn bind_scope(
+        mut self,
+        retained_digest: &str,
+    ) -> Result<Self, PredictiveAssessmentRefusal> {
         let rebuilt = ScopedAssessment::of_spec(self.artifact.spec(), self.artifact.identity());
         if rebuilt.digest() != retained_digest {
             return Err(PredictiveAssessmentRefusal::new(
@@ -1039,9 +1042,12 @@ pub fn consume_predictive_assessment_artifact(
 ) -> Result<PreparedPredictiveAssessment, PredictiveAssessmentRefusal> {
     PredictiveAssessmentArtifact::from_bytes_with_limits(bytes, expected, limits, ctx)
         .map(|artifact| {
-            // The artifact stores no law identity: the assessment attests nothing for a use
-            // that names a law until it is bound to a retained scope digest.
-            let scope = ScopedAssessment::unbound(artifact.spec(), artifact.identity());
+            // An artifact that carries its scope attests for exactly the law, population,
+            // horizon, quantity and scores it names. One written without a scope attests
+            // nothing for a use that names a law until it is bound to a retained scope digest.
+            let scope = artifact.scope().cloned().unwrap_or_else(|| {
+                ScopedAssessment::unbound(artifact.spec(), artifact.identity())
+            });
             PreparedPredictiveAssessment { artifact, scope }
         })
         .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))

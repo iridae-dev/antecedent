@@ -6,11 +6,11 @@
 use antecedent::analysis::PreparedStudy;
 use antecedent::analysis::checked_claim_composition::{
     CheckedStudyClaim, PreparedClaimParent, checked_study_claim_obligation_conflicts,
-    compose_checked_study_claims,
+    checked_study_claim_obligation_disagreements, compose_checked_study_claims,
 };
 use antecedent::planner::lowered::ProblemTarget;
 use antecedent::{Dag, DenseNodeId, RefuteSuite, Study};
-use antecedent_contract::obligation::obligation_scope_from_text;
+use antecedent_contract::obligation::{ObligationCoordinate, obligation_scope_from_parts};
 use antecedent_contract::{
     AssumptionSlot, CheckedWorldPointError, CheckedWorldPointLimits, ClaimEnvelope, ClaimOperation,
     ObligationKind, ObligationRecord, ObligationScope, SlotAvailability,
@@ -309,7 +309,9 @@ fn an_id_held_under_different_bindings_is_refused() {
     let bound_at = |byte: u8| {
         record(
             "premise",
-            ObligationScope::Bound { coordinate: SemanticDigest::from_bytes([byte; 32]) },
+            ObligationScope::Bound {
+                coordinate: ObligationCoordinate::derived(SemanticDigest::from_bytes([byte; 32])),
+            },
             ObligationKind::CheckNotRun,
             AssumptionStatus::Declared,
             None,
@@ -318,6 +320,16 @@ fn an_id_held_under_different_bindings_is_refused() {
     let a = with_obligations(f.c1.clone(), vec![bound_at(1)]);
     let b = with_obligations(f.c2.clone(), vec![bound_at(2)]);
     assert_eq!(compose(&f, &a, &b, false).unwrap_err(), CheckedWorldPointError::ObligationConflict);
+    {
+        // Bindings known only by digest disagree in the binding alone.
+        let pa = PreparedClaimParent { prepared: &f.first, claim: &a, coefficient: 1.0 };
+        let pb = PreparedClaimParent { prepared: &f.second, claim: &b, coefficient: -1.0 };
+        let named =
+            checked_study_claim_obligation_disagreements(&[pa, pb], ClaimOperation::Contrast);
+        assert_eq!(named.len(), 1);
+        assert_eq!(&*named[0].0, "premise");
+        assert_eq!(named[0].1, vec![antecedent_contract::obligation::ObligationComponent::Binding]);
+    }
     assert_eq!(conflicts(&f, &a, &b, false), vec![Arc::<str>::from("premise")]);
     // The same binding on both is the same obligation.
     let b = with_obligations(f.c2.clone(), vec![bound_at(1)]);
@@ -366,8 +378,13 @@ fn a_bound_obligation_reads_back_from_its_host_record_with_its_coordinate() {
     let premise = named(&kept, "overlap_in_subgroup")[0].clone();
     let hosted = antecedent::host::unmet_obligation_records(std::slice::from_ref(&premise));
     let text = hosted[0]["scope"].as_str().unwrap();
-    assert_eq!(obligation_scope_from_text(text), Some(premise.scope));
-    // A scope that never carried a payload keeps the name it always had.
+    assert_eq!(text, "bound");
+    let stored = &hosted[0]["coordinate"];
+    let wire: antecedent_io_core::contract_wire::CoordinateWire =
+        serde_json::from_value(stored.clone()).unwrap();
+    assert_eq!(obligation_scope_from_parts(text, wire.to_coordinate()), Some(premise.scope));
+    // A scope that never carried a payload keeps the name and bytes it always had.
     let program = antecedent::host::unmet_obligation_records(&[open("plain")]);
     assert_eq!(program[0]["scope"], "program");
+    assert!(program[0].get("coordinate").is_none());
 }

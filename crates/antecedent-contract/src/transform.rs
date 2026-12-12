@@ -11,7 +11,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::evidence_obligation::scope_label;
-use crate::obligation::{ObligationRecord, ObligationScope};
+use crate::obligation::{
+    ObligationComponent, ObligationRecord, ObligationScope, obligation_scope_disagreement,
+};
 use antecedent_core::identity::{IdentityRef, SemanticDigest};
 
 /// One semantic layer a transformation can affect.
@@ -459,6 +461,34 @@ pub fn compose_obligation_records<'a>(
     if ids.is_empty() { Ok(book.into_records()) } else { Err(ObligationBindingConflict { ids }) }
 }
 
+/// For every id that [`compose_obligation_records`] would refuse, the components in which the
+/// scopes it is held under disagree (population, units, horizon, quantity and the rest of
+/// [`ObligationComponent`]), in id order and in component order. Empty when nothing conflicts.
+#[doc(hidden)]
+#[must_use]
+pub fn obligation_binding_disagreements<'a>(
+    records: impl IntoIterator<Item = &'a ObligationRecord>,
+) -> Vec<(Arc<str>, Vec<ObligationComponent>)> {
+    let mut book = ObligationBook::default();
+    for record in records {
+        book.insert(record);
+    }
+    book.scopes_by_id
+        .iter()
+        .filter(|(_, scopes)| scopes.len() > 1)
+        .map(|(id, scopes)| {
+            let scopes: Vec<ObligationScope> = scopes.iter().copied().collect();
+            let mut parts = BTreeSet::new();
+            for (i, a) in scopes.iter().enumerate() {
+                for b in &scopes[i + 1..] {
+                    parts.extend(obligation_scope_disagreement(*a, *b));
+                }
+            }
+            (id.clone(), parts.into_iter().collect())
+        })
+        .collect()
+}
+
 /// What composition does with one incoming obligation record.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ObligationDecision {
@@ -902,7 +932,7 @@ mod tests {
 
     #[test]
     fn bound_scopes_with_different_coordinates_are_different_keys() {
-        let at = |byte: u8| ObligationScope::Bound { coordinate: digest(byte) };
+        let at = |byte: u8| ObligationScope::Bound { coordinate: digest(byte).into() };
         let make = |byte: u8| {
             record(
                 "shared",
@@ -974,13 +1004,68 @@ mod tests {
         assert_eq!(records, kept(&composed));
 
         let bound = |byte: u8| ObligationScope::Bound {
-            coordinate: SemanticDigest::from_bytes([byte; 32]),
+            coordinate: SemanticDigest::from_bytes([byte; 32]).into(),
         };
         let mut elsewhere = open("p", "a");
         elsewhere.scope = bound(3);
         let error = compose_obligation_records([open("p", "a"), elsewhere, open("q", "q")].iter())
             .unwrap_err();
         assert_eq!(error.ids, vec![Arc::<str>::from("p")]);
+    }
+
+    fn quantity_at(
+        population: &str,
+        units: &str,
+        horizon: u32,
+    ) -> crate::quantity::ScientificQuantity {
+        crate::quantity::ScientificQuantity {
+            variable_id: "schema.outcome".into(),
+            variable_name: "outcome".into(),
+            role: crate::quantity::QuantityRole::Outcome,
+            units: units.into(),
+            population_id: population.into(),
+            regime_id: "observational".into(),
+            horizon,
+            functional_id: "mean".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    #[test]
+    fn a_conflict_names_the_components_in_which_the_bindings_disagree() {
+        use crate::obligation::{ObligationComponent, ObligationCoordinate};
+        let bound = |q: &crate::quantity::ScientificQuantity| {
+            let mut r = open("p", "premise");
+            r.scope = ObligationScope::Bound { coordinate: ObligationCoordinate::of(q, "step") };
+            r
+        };
+        let base = quantity_at("adults", "mg", 1);
+        let cases = [
+            (quantity_at("adults", "mg", 2), vec![ObligationComponent::Horizon]),
+            (quantity_at("children", "mg", 1), vec![ObligationComponent::Population]),
+            (quantity_at("adults", "g", 1), vec![ObligationComponent::Units]),
+            (
+                quantity_at("children", "g", 3),
+                vec![
+                    ObligationComponent::Population,
+                    ObligationComponent::Units,
+                    ObligationComponent::Horizon,
+                ],
+            ),
+        ];
+        for (other, expected) in cases {
+            let records = [bound(&base), bound(&other)];
+            assert!(compose_obligation_records(records.iter()).is_err());
+            assert_eq!(
+                obligation_binding_disagreements(records.iter()),
+                vec![(Arc::<str>::from("p"), expected)]
+            );
+        }
+        // Identical coordinates do not conflict and report nothing.
+        let same = [bound(&base), bound(&base)];
+        assert!(compose_obligation_records(same.iter()).is_ok());
+        assert!(obligation_binding_disagreements(same.iter()).is_empty());
     }
 
     #[test]

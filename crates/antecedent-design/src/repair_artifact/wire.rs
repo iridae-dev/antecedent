@@ -10,6 +10,8 @@ use crate::identification_repair::SensitivityMethod;
 
 // ------------------------------------------------------------------- wires
 
+pub use antecedent_io_core::contract_wire::{CoordinateComponentsWire, CoordinateWire};
+
 /// One stored evidence obligation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -26,6 +28,10 @@ pub struct ObligationWire {
     pub scope: String,
     /// Horizon step of a horizon scope.
     pub horizon: Option<u32>,
+    /// The coordinate of a bound scope; absent for every other scope, so a record without
+    /// one encodes to the bytes it always did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coordinate: Option<CoordinateWire>,
     /// Variables of the requested law.
     pub variables: Vec<u32>,
     /// Population the evidence is owed in.
@@ -124,6 +130,9 @@ pub struct AssumptionWire {
     pub scope: String,
     /// Horizon step of a horizon scope.
     pub horizon: Option<u32>,
+    /// The coordinate of a bound scope; absent for every other scope.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coordinate: Option<CoordinateWire>,
     /// Description.
     pub description: String,
     /// Required check.

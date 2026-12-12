@@ -10,7 +10,7 @@
 use antecedent_core::{CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest};
 use antecedent_model::reconcile::{CoherenceCheck, ErrorEstimator, ReconciledDraws, reconcile};
 use antecedent_model::statespace::{
-    FilterOptions, PredictiveLaw, SmootherOptions, filter, predictive_law, smooth,
+    FilterOptions, PredictiveLaw, SmootherOptions, predictive_law, smooth,
 };
 use antecedent_stats::result_law::{
     AlignmentKey, DrawsLaw, LawDeclaration, Operation, ResultLaw,
@@ -564,8 +564,6 @@ impl CompiledNowcast {
         poll(ctx)?;
         quote_run(self, ctx)?;
         let options = FilterOptions::default();
-        let filtered = filter(&self.model, &self.design, &self.observations, &options, ctx)
-            .map_err(|error| from_model(&error))?;
         let smoothed_means = if self.declaration.smooth {
             let options = SmootherOptions::default().with_covariances(false);
             let output = smooth(&self.model, &self.design, &self.observations, &options, ctx)
@@ -604,7 +602,7 @@ impl CompiledNowcast {
             }
             None => None,
         };
-        let inconsistent = filtered
+        let inconsistent = predictive
             .inconsistent_scalars()
             .iter()
             .map(|conflict| InconsistentScalar {
@@ -613,18 +611,22 @@ impl CompiledNowcast {
                 residual: conflict.residual,
             })
             .collect();
+        let filtered_means = predictive.filtered_means().to_vec();
+        let (log_likelihood, n_used) = (predictive.log_likelihood(), predictive.n_used());
+        let (n_zero_information, n_missing) =
+            (predictive.n_zero_information(), predictive.n_missing());
         Ok(NowcastResult {
             plan_identity: self.identity,
             nowcast: self.declaration.clone(),
             predictive,
-            horizon: filtered.horizon(),
-            n_states: filtered.state_dim(),
-            filtered_means: filtered.filtered_means().to_vec(),
+            horizon: self.design.horizon(),
+            n_states: self.design.base_dim(),
+            filtered_means,
             smoothed_means,
-            log_likelihood: filtered.log_likelihood(),
-            n_used: filtered.n_used(),
-            n_zero_information: filtered.n_zero_information(),
-            n_missing: filtered.n_missing(),
+            log_likelihood,
+            n_used,
+            n_zero_information,
+            n_missing,
             inconsistent,
             reconciliation,
         })
