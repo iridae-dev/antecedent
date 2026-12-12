@@ -46,6 +46,8 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn seal(request: &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_io_core::accept_claim(bytes: &[u8], profile: &antecedent_contract::claim::ConsumerProfile) -> core::result::Result<(antecedent_io_core::AnalysisResultConsumption, antecedent_contract::claim::HandoffReceipt), antecedent_io_core::IoError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_io_core::graph_networkx::dag_wire_from_networkx_node_link(json: &str) -> core::result::Result<antecedent_io_core::DagWire, antecedent_io_core::IoError>
+#[deprecated(since = "3.2.0")] pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORE_STAGES: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_io_core::recalc_receipt_artifact::MAX_RECALC_RECEIPT_STAGES: usize
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::FITTED_Q_MIN_COMPLETED_REFITS: usize
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::FITTED_Q_REFIT_LOSS_DIVISOR: usize
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::FIXED_Q_G_FORMULA_KEY: antecedent_io_core::graphless_support::GraphlessSupportKey<'static>
@@ -184,6 +186,9 @@
 #[non_exhaustive] pub enum antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::measurement_model_wire::MeasurementReplay
+#[non_exhaustive] pub enum antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
+#[non_exhaustive] pub enum antecedent_io_core::nowcast_artifact::NowcastTarget
+#[non_exhaustive] pub enum antecedent_io_core::nowcast_artifact::WindowKind
 #[non_exhaustive] pub enum antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::score_wire::ScoreTableWireError
 #[non_exhaustive] pub enum antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError
@@ -773,6 +778,8 @@ impl core::clone::Clone for antecedent_io_core::contract_section::CyclicRecovery
 impl core::clone::Clone for antecedent_io_core::contract_section::CyclicSolutionWire
 impl core::clone::Clone for antecedent_io_core::contract_section::CyclicTargetWire
 impl core::clone::Clone for antecedent_io_core::contract_section::CyclicUnresolvedWire
+impl core::clone::Clone for antecedent_io_core::contract_wire::CoordinateComponentsWire
+impl core::clone::Clone for antecedent_io_core::contract_wire::CoordinateWire
 impl core::clone::Clone for antecedent_io_core::convert::GraphLimits
 impl core::clone::Clone for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError
 impl core::clone::Clone for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire
@@ -947,8 +954,35 @@ impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeExe
 impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeExecutionStatus
 impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeOutputRetention
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::CompiledNowcast
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::InconsistentScalar
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::InconsistentScalarWire
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::LatentSeries
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::NowcastArtifactWire
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::NowcastDeclaration
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::NowcastRefusal
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::NowcastResult
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::NowcastResultWire
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::NowcastScope
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::NowcastTarget
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::ObservedSeries
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::Reconciliation
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::ReconciliationResultWire
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::StructureRow
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::StructureTerm
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::TargetTerm
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::WindowKind
+impl core::clone::Clone for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+impl core::clone::Clone for antecedent_io_core::observation_query_artifact::AggregateRowWire
+impl core::clone::Clone for antecedent_io_core::observation_query_artifact::ConditionalLawWire
+impl core::clone::Clone for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire
 impl core::clone::Clone for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl core::clone::Clone for antecedent_io_core::observation_query_artifact::DrawEvidenceWire
 impl core::clone::Clone for antecedent_io_core::observation_query_artifact::EvidenceReading
+impl core::clone::Clone for antecedent_io_core::observation_query_artifact::ExactConditioningWire
 impl core::clone::Clone for antecedent_io_core::pag_identification::PagIdentificationArtifact
 impl core::clone::Clone for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl core::clone::Clone for antecedent_io_core::pag_identification::PagIdentificationProof
@@ -1475,6 +1509,8 @@ impl core::cmp::Eq for antecedent_io_core::contract_section::CyclicProgramWire
 impl core::cmp::Eq for antecedent_io_core::contract_section::CyclicRecoveryWire
 impl core::cmp::Eq for antecedent_io_core::contract_section::CyclicSolutionWire
 impl core::cmp::Eq for antecedent_io_core::contract_section::CyclicUnresolvedWire
+impl core::cmp::Eq for antecedent_io_core::contract_wire::CoordinateComponentsWire
+impl core::cmp::Eq for antecedent_io_core::contract_wire::CoordinateWire
 impl core::cmp::Eq for antecedent_io_core::convert::GraphLimits
 impl core::cmp::Eq for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError
 impl core::cmp::Eq for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdAxisWire
@@ -1587,7 +1623,15 @@ impl core::cmp::Eq for antecedent_io_core::native_execution_wire::NativeExecutio
 impl core::cmp::Eq for antecedent_io_core::native_execution_wire::NativeExecutionStatus
 impl core::cmp::Eq for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::cmp::Eq for antecedent_io_core::native_execution_wire::NativeOutputRetention
+impl core::cmp::Eq for antecedent_io_core::nowcast_artifact::NowcastRefusal
+impl core::cmp::Eq for antecedent_io_core::nowcast_artifact::WindowKind
+impl core::cmp::Eq for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+impl core::cmp::Eq for antecedent_io_core::observation_query_artifact::AggregateRowWire
+impl core::cmp::Eq for antecedent_io_core::observation_query_artifact::ConditionalLawWire
+impl core::cmp::Eq for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire
 impl core::cmp::Eq for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl core::cmp::Eq for antecedent_io_core::observation_query_artifact::DrawEvidenceWire
+impl core::cmp::Eq for antecedent_io_core::observation_query_artifact::ExactConditioningWire
 impl core::cmp::Eq for antecedent_io_core::pag_identification::PagResourceStop
 impl core::cmp::Eq for antecedent_io_core::patient_surrogate::ObservedSurrogatePatient
 impl core::cmp::Eq for antecedent_io_core::patient_surrogate::PatientSurrogateDesign
@@ -2204,6 +2248,8 @@ impl core::cmp::PartialEq for antecedent_io_core::contract_section::CyclicRecove
 impl core::cmp::PartialEq for antecedent_io_core::contract_section::CyclicSolutionWire
 impl core::cmp::PartialEq for antecedent_io_core::contract_section::CyclicTargetWire
 impl core::cmp::PartialEq for antecedent_io_core::contract_section::CyclicUnresolvedWire
+impl core::cmp::PartialEq for antecedent_io_core::contract_wire::CoordinateComponentsWire
+impl core::cmp::PartialEq for antecedent_io_core::contract_wire::CoordinateWire
 impl core::cmp::PartialEq for antecedent_io_core::convert::GraphLimits
 impl core::cmp::PartialEq for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError
 impl core::cmp::PartialEq for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdAxisWire
@@ -2364,8 +2410,32 @@ impl core::cmp::PartialEq for antecedent_io_core::native_execution_wire::NativeE
 impl core::cmp::PartialEq for antecedent_io_core::native_execution_wire::NativeExecutionStatus
 impl core::cmp::PartialEq for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::cmp::PartialEq for antecedent_io_core::native_execution_wire::NativeOutputRetention
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::InconsistentScalar
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::InconsistentScalarWire
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::LatentSeries
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::NowcastArtifactWire
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::NowcastDeclaration
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::NowcastRefusal
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::NowcastResultWire
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::NowcastScope
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::NowcastTarget
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::ObservedSeries
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::ReconciliationResultWire
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::StructureRow
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::StructureTerm
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::TargetTerm
+impl core::cmp::PartialEq for antecedent_io_core::nowcast_artifact::WindowKind
+impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::AggregateRowWire
+impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::ConditionalLawWire
+impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire
 impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::DrawEvidenceWire
 impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::EvidenceReading
+impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::ExactConditioningWire
 impl core::cmp::PartialEq for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl core::cmp::PartialEq for antecedent_io_core::pag_identification::PagIdentificationProof
 impl core::cmp::PartialEq for antecedent_io_core::pag_identification::PagResourceStop
@@ -2666,6 +2736,7 @@ impl core::convert::From<antecedent_io_core::bridge_artifact::ScientificBridgeAr
 impl core::convert::From<antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError> for antecedent_io_core::bridge_image_artifact::BridgeImageError
 impl core::convert::From<antecedent_io_core::capacity_account::SpillFault> for antecedent_io_core::capacity_account::CapacityError
 impl core::convert::From<antecedent_io_core::capacity_account::SpillFault> for antecedent_io_core::capacity_account::WeightedCapacityError
+impl core::convert::From<antecedent_io_core::nowcast_artifact::NowcastRefusal> for antecedent_io_core::IoError
 impl core::convert::From<antecedent_io_core::transport_errors::AdmgConditionalArtifactError> for antecedent_io_core::IoError
 impl core::convert::From<antecedent_io_core::transport_errors::LearnedContinuousArtifactError> for antecedent_io_core::IoError
 impl core::convert::From<antecedent_io_core::transport_errors::MixedSourceArtifactError> for antecedent_io_core::IoError
@@ -2764,6 +2835,7 @@ impl core::error::Error for antecedent_io_core::evidence_ledger_artifact::Eviden
 impl core::error::Error for antecedent_io_core::feature_version::FeatureRefusal
 impl core::error::Error for antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError
 impl core::error::Error for antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError
+impl core::error::Error for antecedent_io_core::nowcast_artifact::NowcastRefusal
 impl core::error::Error for antecedent_io_core::pag_identification::PagReplayError
 impl core::error::Error for antecedent_io_core::patient_surrogate::PatientSurrogateError
 impl core::error::Error for antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError
@@ -3329,6 +3401,8 @@ impl core::fmt::Debug for antecedent_io_core::contract_section::CyclicRecoveryWi
 impl core::fmt::Debug for antecedent_io_core::contract_section::CyclicSolutionWire
 impl core::fmt::Debug for antecedent_io_core::contract_section::CyclicTargetWire
 impl core::fmt::Debug for antecedent_io_core::contract_section::CyclicUnresolvedWire
+impl core::fmt::Debug for antecedent_io_core::contract_wire::CoordinateComponentsWire
+impl core::fmt::Debug for antecedent_io_core::contract_wire::CoordinateWire
 impl core::fmt::Debug for antecedent_io_core::convert::GraphLimits
 impl core::fmt::Debug for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError
 impl core::fmt::Debug for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire
@@ -3504,8 +3578,35 @@ impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeExecu
 impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeExecutionStatus
 impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeOutputRetention
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::CompiledNowcast
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::InconsistentScalar
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::InconsistentScalarWire
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::LatentSeries
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::NowcastArtifactWire
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::NowcastDeclaration
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::NowcastRefusal
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::NowcastResult
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::NowcastResultWire
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::NowcastScope
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::NowcastTarget
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::ObservedSeries
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::Reconciliation
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::ReconciliationResultWire
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::StructureRow
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::StructureTerm
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::TargetTerm
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::WindowKind
+impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::AggregateRowWire
+impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::ConditionalLawWire
+impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire
 impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::DrawEvidenceWire
 impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::EvidenceReading
+impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::ExactConditioningWire
 impl core::fmt::Debug for antecedent_io_core::pag_identification::PagIdentificationArtifact
 impl core::fmt::Debug for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl core::fmt::Debug for antecedent_io_core::pag_identification::PagIdentificationProof
@@ -3783,6 +3884,7 @@ impl core::fmt::Display for antecedent_io_core::evidence_ledger_artifact::Eviden
 impl core::fmt::Display for antecedent_io_core::feature_version::FeatureRefusal
 impl core::fmt::Display for antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError
 impl core::fmt::Display for antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError
+impl core::fmt::Display for antecedent_io_core::nowcast_artifact::NowcastRefusal
 impl core::fmt::Display for antecedent_io_core::pag_identification::PagReplayError
 impl core::fmt::Display for antecedent_io_core::patient_surrogate::PatientSurrogateError
 impl core::fmt::Display for antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError
@@ -3929,7 +4031,11 @@ impl core::marker::Copy for antecedent_io_core::mechanism_wire::BasisTermWire
 impl core::marker::Copy for antecedent_io_core::native_execution_wire::NativeExecutionFormat
 impl core::marker::Copy for antecedent_io_core::native_execution_wire::NativeExecutionStatus
 impl core::marker::Copy for antecedent_io_core::native_execution_wire::NativeOutputRetention
+impl core::marker::Copy for antecedent_io_core::nowcast_artifact::WindowKind
+impl core::marker::Copy for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire
+impl core::marker::Copy for antecedent_io_core::observation_query_artifact::DrawEvidenceWire
 impl core::marker::Copy for antecedent_io_core::observation_query_artifact::EvidenceReading
+impl core::marker::Copy for antecedent_io_core::observation_query_artifact::ExactConditioningWire
 impl core::marker::Copy for antecedent_io_core::pag_identification::PagResourceStop
 impl core::marker::Copy for antecedent_io_core::patient_surrogate::PatientSurrogateReading
 impl core::marker::Copy for antecedent_io_core::patient_surrogate::SurrogateThresholdReading
@@ -4512,6 +4618,8 @@ impl core::marker::Freeze for antecedent_io_core::contract_section::CyclicRecove
 impl core::marker::Freeze for antecedent_io_core::contract_section::CyclicSolutionWire [auto]
 impl core::marker::Freeze for antecedent_io_core::contract_section::CyclicTargetWire [auto]
 impl core::marker::Freeze for antecedent_io_core::contract_section::CyclicUnresolvedWire [auto]
+impl core::marker::Freeze for antecedent_io_core::contract_wire::CoordinateComponentsWire [auto]
+impl core::marker::Freeze for antecedent_io_core::contract_wire::CoordinateWire [auto]
 impl core::marker::Freeze for antecedent_io_core::convert::GraphLimits [auto]
 impl core::marker::Freeze for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError [auto]
 impl core::marker::Freeze for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire [auto]
@@ -4684,7 +4792,34 @@ impl core::marker::Freeze for antecedent_io_core::native_execution_wire::NativeE
 impl core::marker::Freeze for antecedent_io_core::native_execution_wire::NativeExecutionStatus [auto]
 impl core::marker::Freeze for antecedent_io_core::native_execution_wire::NativeExecutionWire [auto]
 impl core::marker::Freeze for antecedent_io_core::native_execution_wire::NativeOutputRetention [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::CompiledNowcast [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::InconsistentScalar [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::InconsistentScalarWire [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::LatentSeries [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::NowcastArtifactWire [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::NowcastDeclaration [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::NowcastRefusal [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::NowcastResult [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::NowcastResultWire [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::NowcastScope [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::NowcastTarget [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::ObservedSeries [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::Reconciliation [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::ReconciliationResultWire [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::StructureRow [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::StructureTerm [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::TargetTerm [auto]
+impl core::marker::Freeze for antecedent_io_core::nowcast_artifact::WindowKind [auto]
+impl core::marker::Freeze for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire [auto]
+impl core::marker::Freeze for antecedent_io_core::observation_query_artifact::AggregateRowWire [auto]
+impl core::marker::Freeze for antecedent_io_core::observation_query_artifact::ConditionalLawWire [auto]
+impl core::marker::Freeze for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire [auto]
 impl core::marker::Freeze for antecedent_io_core::observation_query_artifact::DependentMeasurementWire [auto]
+impl core::marker::Freeze for antecedent_io_core::observation_query_artifact::DrawEvidenceWire [auto]
+impl core::marker::Freeze for antecedent_io_core::observation_query_artifact::ExactConditioningWire [auto]
 impl core::marker::Freeze for antecedent_io_core::pag_identification::PagIdentificationArtifact [auto]
 impl core::marker::Freeze for antecedent_io_core::pag_identification::PagIdentificationProblem [auto]
 impl core::marker::Freeze for antecedent_io_core::pag_identification::PagIdentificationProof [auto]
@@ -5473,6 +5608,8 @@ impl core::marker::Send for antecedent_io_core::contract_section::CyclicRecovery
 impl core::marker::Send for antecedent_io_core::contract_section::CyclicSolutionWire [auto]
 impl core::marker::Send for antecedent_io_core::contract_section::CyclicTargetWire [auto]
 impl core::marker::Send for antecedent_io_core::contract_section::CyclicUnresolvedWire [auto]
+impl core::marker::Send for antecedent_io_core::contract_wire::CoordinateComponentsWire [auto]
+impl core::marker::Send for antecedent_io_core::contract_wire::CoordinateWire [auto]
 impl core::marker::Send for antecedent_io_core::convert::GraphLimits [auto]
 impl core::marker::Send for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError [auto]
 impl core::marker::Send for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire [auto]
@@ -5645,7 +5782,34 @@ impl core::marker::Send for antecedent_io_core::native_execution_wire::NativeExe
 impl core::marker::Send for antecedent_io_core::native_execution_wire::NativeExecutionStatus [auto]
 impl core::marker::Send for antecedent_io_core::native_execution_wire::NativeExecutionWire [auto]
 impl core::marker::Send for antecedent_io_core::native_execution_wire::NativeOutputRetention [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::CompiledNowcast [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::InconsistentScalar [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::InconsistentScalarWire [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::LatentSeries [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::NowcastArtifactWire [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::NowcastDeclaration [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::NowcastRefusal [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::NowcastResult [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::NowcastResultWire [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::NowcastScope [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::NowcastTarget [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::ObservedSeries [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::Reconciliation [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::ReconciliationResultWire [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::StructureRow [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::StructureTerm [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::TargetTerm [auto]
+impl core::marker::Send for antecedent_io_core::nowcast_artifact::WindowKind [auto]
+impl core::marker::Send for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire [auto]
+impl core::marker::Send for antecedent_io_core::observation_query_artifact::AggregateRowWire [auto]
+impl core::marker::Send for antecedent_io_core::observation_query_artifact::ConditionalLawWire [auto]
+impl core::marker::Send for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire [auto]
 impl core::marker::Send for antecedent_io_core::observation_query_artifact::DependentMeasurementWire [auto]
+impl core::marker::Send for antecedent_io_core::observation_query_artifact::DrawEvidenceWire [auto]
+impl core::marker::Send for antecedent_io_core::observation_query_artifact::ExactConditioningWire [auto]
 impl core::marker::Send for antecedent_io_core::pag_identification::PagIdentificationArtifact [auto]
 impl core::marker::Send for antecedent_io_core::pag_identification::PagIdentificationProblem [auto]
 impl core::marker::Send for antecedent_io_core::pag_identification::PagIdentificationProof [auto]
@@ -6384,6 +6548,8 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::contract_section:
 impl core::marker::StructuralPartialEq for antecedent_io_core::contract_section::CyclicSolutionWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::contract_section::CyclicTargetWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::contract_section::CyclicUnresolvedWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::contract_wire::CoordinateComponentsWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::contract_wire::CoordinateWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::convert::GraphLimits
 impl core::marker::StructuralPartialEq for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError
 impl core::marker::StructuralPartialEq for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdAxisWire
@@ -6543,8 +6709,32 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::native_execution_
 impl core::marker::StructuralPartialEq for antecedent_io_core::native_execution_wire::NativeExecutionStatus
 impl core::marker::StructuralPartialEq for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::native_execution_wire::NativeOutputRetention
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::InconsistentScalar
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::InconsistentScalarWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::LatentSeries
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::NowcastArtifactWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::NowcastDeclaration
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::NowcastRefusal
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::NowcastResultWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::NowcastScope
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::NowcastTarget
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::ObservedSeries
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::ReconciliationResultWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::StructureRow
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::StructureTerm
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::TargetTerm
+impl core::marker::StructuralPartialEq for antecedent_io_core::nowcast_artifact::WindowKind
+impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::AggregateRowWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::ConditionalLawWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::DrawEvidenceWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::EvidenceReading
+impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::ExactConditioningWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl core::marker::StructuralPartialEq for antecedent_io_core::pag_identification::PagIdentificationProof
 impl core::marker::StructuralPartialEq for antecedent_io_core::pag_identification::PagResourceStop
@@ -7318,6 +7508,8 @@ impl core::marker::Sync for antecedent_io_core::contract_section::CyclicRecovery
 impl core::marker::Sync for antecedent_io_core::contract_section::CyclicSolutionWire [auto]
 impl core::marker::Sync for antecedent_io_core::contract_section::CyclicTargetWire [auto]
 impl core::marker::Sync for antecedent_io_core::contract_section::CyclicUnresolvedWire [auto]
+impl core::marker::Sync for antecedent_io_core::contract_wire::CoordinateComponentsWire [auto]
+impl core::marker::Sync for antecedent_io_core::contract_wire::CoordinateWire [auto]
 impl core::marker::Sync for antecedent_io_core::convert::GraphLimits [auto]
 impl core::marker::Sync for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError [auto]
 impl core::marker::Sync for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire [auto]
@@ -7490,7 +7682,34 @@ impl core::marker::Sync for antecedent_io_core::native_execution_wire::NativeExe
 impl core::marker::Sync for antecedent_io_core::native_execution_wire::NativeExecutionStatus [auto]
 impl core::marker::Sync for antecedent_io_core::native_execution_wire::NativeExecutionWire [auto]
 impl core::marker::Sync for antecedent_io_core::native_execution_wire::NativeOutputRetention [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::CompiledNowcast [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::InconsistentScalar [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::InconsistentScalarWire [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::LatentSeries [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::NowcastArtifactWire [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::NowcastDeclaration [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::NowcastRefusal [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::NowcastResult [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::NowcastResultWire [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::NowcastScope [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::NowcastTarget [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::ObservedSeries [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::Reconciliation [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::ReconciliationResultWire [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::StructureRow [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::StructureTerm [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::TargetTerm [auto]
+impl core::marker::Sync for antecedent_io_core::nowcast_artifact::WindowKind [auto]
+impl core::marker::Sync for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire [auto]
+impl core::marker::Sync for antecedent_io_core::observation_query_artifact::AggregateRowWire [auto]
+impl core::marker::Sync for antecedent_io_core::observation_query_artifact::ConditionalLawWire [auto]
+impl core::marker::Sync for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire [auto]
 impl core::marker::Sync for antecedent_io_core::observation_query_artifact::DependentMeasurementWire [auto]
+impl core::marker::Sync for antecedent_io_core::observation_query_artifact::DrawEvidenceWire [auto]
+impl core::marker::Sync for antecedent_io_core::observation_query_artifact::ExactConditioningWire [auto]
 impl core::marker::Sync for antecedent_io_core::pag_identification::PagIdentificationArtifact [auto]
 impl core::marker::Sync for antecedent_io_core::pag_identification::PagIdentificationProblem [auto]
 impl core::marker::Sync for antecedent_io_core::pag_identification::PagIdentificationProof [auto]
@@ -8280,6 +8499,8 @@ impl core::marker::Unpin for antecedent_io_core::contract_section::CyclicRecover
 impl core::marker::Unpin for antecedent_io_core::contract_section::CyclicSolutionWire [auto]
 impl core::marker::Unpin for antecedent_io_core::contract_section::CyclicTargetWire [auto]
 impl core::marker::Unpin for antecedent_io_core::contract_section::CyclicUnresolvedWire [auto]
+impl core::marker::Unpin for antecedent_io_core::contract_wire::CoordinateComponentsWire [auto]
+impl core::marker::Unpin for antecedent_io_core::contract_wire::CoordinateWire [auto]
 impl core::marker::Unpin for antecedent_io_core::convert::GraphLimits [auto]
 impl core::marker::Unpin for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError [auto]
 impl core::marker::Unpin for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire [auto]
@@ -8452,7 +8673,34 @@ impl core::marker::Unpin for antecedent_io_core::native_execution_wire::NativeEx
 impl core::marker::Unpin for antecedent_io_core::native_execution_wire::NativeExecutionStatus [auto]
 impl core::marker::Unpin for antecedent_io_core::native_execution_wire::NativeExecutionWire [auto]
 impl core::marker::Unpin for antecedent_io_core::native_execution_wire::NativeOutputRetention [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::CompiledNowcast [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::InconsistentScalar [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::InconsistentScalarWire [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::LatentSeries [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::NowcastArtifactWire [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::NowcastDeclaration [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::NowcastRefusal [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::NowcastResult [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::NowcastResultWire [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::NowcastScope [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::NowcastTarget [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::ObservedSeries [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::Reconciliation [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::ReconciliationResultWire [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::StructureRow [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::StructureTerm [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::TargetTerm [auto]
+impl core::marker::Unpin for antecedent_io_core::nowcast_artifact::WindowKind [auto]
+impl core::marker::Unpin for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire [auto]
+impl core::marker::Unpin for antecedent_io_core::observation_query_artifact::AggregateRowWire [auto]
+impl core::marker::Unpin for antecedent_io_core::observation_query_artifact::ConditionalLawWire [auto]
+impl core::marker::Unpin for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire [auto]
 impl core::marker::Unpin for antecedent_io_core::observation_query_artifact::DependentMeasurementWire [auto]
+impl core::marker::Unpin for antecedent_io_core::observation_query_artifact::DrawEvidenceWire [auto]
+impl core::marker::Unpin for antecedent_io_core::observation_query_artifact::ExactConditioningWire [auto]
 impl core::marker::Unpin for antecedent_io_core::pag_identification::PagIdentificationArtifact [auto]
 impl core::marker::Unpin for antecedent_io_core::pag_identification::PagIdentificationProblem [auto]
 impl core::marker::Unpin for antecedent_io_core::pag_identification::PagIdentificationProof [auto]
@@ -9242,6 +9490,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::contract_se
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::contract_section::CyclicSolutionWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::contract_section::CyclicTargetWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::contract_section::CyclicUnresolvedWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::contract_wire::CoordinateComponentsWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::contract_wire::CoordinateWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::convert::GraphLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire [auto]
@@ -9414,7 +9664,34 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::native_exec
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::native_execution_wire::NativeExecutionStatus [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::native_execution_wire::NativeExecutionWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::native_execution_wire::NativeOutputRetention [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::CompiledNowcast [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::InconsistentScalar [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::InconsistentScalarWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::LatentSeries [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::NowcastArtifactWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::NowcastDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::NowcastRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::NowcastResult [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::NowcastResultWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::NowcastScope [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::NowcastTarget [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::ObservedSeries [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::Reconciliation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::ReconciliationResultWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::StructureRow [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::StructureTerm [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::TargetTerm [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::nowcast_artifact::WindowKind [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::observation_query_artifact::AggregateRowWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::observation_query_artifact::ConditionalLawWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::observation_query_artifact::DependentMeasurementWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::observation_query_artifact::DrawEvidenceWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::observation_query_artifact::ExactConditioningWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::pag_identification::PagIdentificationArtifact [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::pag_identification::PagIdentificationProblem [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::pag_identification::PagIdentificationProof [auto]
@@ -10203,6 +10480,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::contract_secti
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::contract_section::CyclicSolutionWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::contract_section::CyclicTargetWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::contract_section::CyclicUnresolvedWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::contract_wire::CoordinateComponentsWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::contract_wire::CoordinateWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::convert::GraphLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire [auto]
@@ -10375,7 +10654,34 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::native_executi
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::native_execution_wire::NativeExecutionStatus [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::native_execution_wire::NativeExecutionWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::native_execution_wire::NativeOutputRetention [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::CompiledNowcast [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::InconsistentScalar [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::InconsistentScalarWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::LatentSeries [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::NowcastArtifactWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::NowcastDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::NowcastRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::NowcastResult [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::NowcastResultWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::NowcastScope [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::NowcastTarget [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::ObservedSeries [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::Reconciliation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::ReconciliationResultWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::StructureRow [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::StructureTerm [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::TargetTerm [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::nowcast_artifact::WindowKind [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::observation_query_artifact::AggregateRowWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::observation_query_artifact::ConditionalLawWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::observation_query_artifact::DependentMeasurementWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::observation_query_artifact::DrawEvidenceWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::observation_query_artifact::ExactConditioningWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::pag_identification::PagIdentificationArtifact [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::pag_identification::PagIdentificationProblem [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::pag_identification::PagIdentificationProof [auto]
@@ -11023,6 +11329,8 @@ impl serde_core::ser::Serialize for antecedent_io_core::contract_section::Cyclic
 impl serde_core::ser::Serialize for antecedent_io_core::contract_section::CyclicSolutionWire
 impl serde_core::ser::Serialize for antecedent_io_core::contract_section::CyclicTargetWire
 impl serde_core::ser::Serialize for antecedent_io_core::contract_section::CyclicUnresolvedWire
+impl serde_core::ser::Serialize for antecedent_io_core::contract_wire::CoordinateComponentsWire
+impl serde_core::ser::Serialize for antecedent_io_core::contract_wire::CoordinateWire
 impl serde_core::ser::Serialize for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire
 impl serde_core::ser::Serialize for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdAxisWire
 impl serde_core::ser::Serialize for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdLawWire
@@ -11141,7 +11449,29 @@ impl serde_core::ser::Serialize for antecedent_io_core::native_execution_wire::N
 impl serde_core::ser::Serialize for antecedent_io_core::native_execution_wire::NativeExecutionStatus
 impl serde_core::ser::Serialize for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl serde_core::ser::Serialize for antecedent_io_core::native_execution_wire::NativeOutputRetention
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::InconsistentScalarWire
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::LatentSeries
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::NowcastArtifactWire
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::NowcastDeclaration
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::NowcastResultWire
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::NowcastScope
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::NowcastTarget
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::ObservedSeries
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::ReconciliationResultWire
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::StructureRow
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::StructureTerm
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::TargetTerm
+impl serde_core::ser::Serialize for antecedent_io_core::nowcast_artifact::WindowKind
+impl serde_core::ser::Serialize for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+impl serde_core::ser::Serialize for antecedent_io_core::observation_query_artifact::AggregateRowWire
+impl serde_core::ser::Serialize for antecedent_io_core::observation_query_artifact::ConditionalLawWire
+impl serde_core::ser::Serialize for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire
 impl serde_core::ser::Serialize for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl serde_core::ser::Serialize for antecedent_io_core::observation_query_artifact::DrawEvidenceWire
+impl serde_core::ser::Serialize for antecedent_io_core::observation_query_artifact::ExactConditioningWire
 impl serde_core::ser::Serialize for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl serde_core::ser::Serialize for antecedent_io_core::pag_identification::PagIdentificationProof
 impl serde_core::ser::Serialize for antecedent_io_core::pag_identification::PagResourceStop
@@ -11867,6 +12197,8 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::contract_sect
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::contract_section::CyclicSolutionWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::contract_section::CyclicTargetWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::contract_section::CyclicUnresolvedWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::contract_wire::CoordinateComponentsWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::contract_wire::CoordinateWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdAxisWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::counterfactual_id_artifact::CounterfactualIdLawWire
@@ -11991,7 +12323,29 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::native_execut
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::native_execution_wire::NativeExecutionStatus
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::native_execution_wire::NativeOutputRetention
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::InconsistentScalarWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::LatentSeries
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::NowcastArtifactWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::NowcastDeclaration
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::NowcastResultWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::NowcastScope
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::NowcastTarget
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::ObservedSeries
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::ReconciliationDeclaration
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::ReconciliationResultWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::StateSpaceDeclaration
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::StructureRow
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::StructureTerm
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::TargetTerm
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::nowcast_artifact::WindowKind
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::observation_query_artifact::AggregateRowWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::observation_query_artifact::ConditionalLawWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::observation_query_artifact::ConditioningDrawsWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::observation_query_artifact::DrawEvidenceWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::observation_query_artifact::ExactConditioningWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::pag_identification::PagIdentificationProof
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::pag_identification::PagResourceStop
@@ -12399,7 +12753,6 @@ pub const antecedent_io_core::feature_version::MIGRATION_SOURCE_MINORS: core::op
 pub const antecedent_io_core::frozen_scores_artifact::FROZEN_SCORES_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::frozen_scores_artifact::FROZEN_SCORES_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORE_ROWS: usize
-pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORE_STAGES: usize
 pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORE_VALUES: usize
 pub const antecedent_io_core::graphless_support::ASSOCIATION_SLOPE_ROW_CODE: &str
 pub const antecedent_io_core::graphless_support::AUGMENTED_DID_ROW_CODE: &str
@@ -12427,6 +12780,27 @@ pub const antecedent_io_core::joint_law_propagation_artifact::MAX_JOINT_LAW_PROP
 pub const antecedent_io_core::measurement_model_wire::MAX_MEASUREMENT_IMPUTATIONS: usize
 pub const antecedent_io_core::measurement_model_wire::MEASUREMENT_MODEL_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::mechanism_revision_artifact::JOINT_POOLING_NUMERICS: &str
+pub const antecedent_io_core::nowcast_artifact::NOWCAST_ARTIFACT_FEATURE: &str
+pub const antecedent_io_core::nowcast_artifact::NOWCAST_ARTIFACT_MAGIC: &[u8]
+pub const antecedent_io_core::nowcast_artifact::NOWCAST_ARTIFACT_VERSION: u32
+pub const antecedent_io_core::nowcast_artifact::details::ARTIFACT_INVALID: &str
+pub const antecedent_io_core::nowcast_artifact::details::ARTIFACT_REFUSED: &str
+pub const antecedent_io_core::nowcast_artifact::details::CANCELLED: &str
+pub const antecedent_io_core::nowcast_artifact::details::COVARIANCE_NOT_PSD: &str
+pub const antecedent_io_core::nowcast_artifact::details::DRAWS_UNALIGNED: &str
+pub const antecedent_io_core::nowcast_artifact::details::DUPLICATE_NAME: &str
+pub const antecedent_io_core::nowcast_artifact::details::INCOHERENT_STRUCTURE: &str
+pub const antecedent_io_core::nowcast_artifact::details::OPERATION_UNDECLARED: &str
+pub const antecedent_io_core::nowcast_artifact::details::PARAMETER_INVALID: &str
+pub const antecedent_io_core::nowcast_artifact::details::RECONCILIATION_COVARIANCE_NOT_PSD: &str
+pub const antecedent_io_core::nowcast_artifact::details::RECONCILIATION_UNKNOWN_SERIES: &str
+pub const antecedent_io_core::nowcast_artifact::details::RESOURCE_LIMIT: &str
+pub const antecedent_io_core::nowcast_artifact::details::SERIES_MISMATCH: &str
+pub const antecedent_io_core::nowcast_artifact::details::UNKNOWN_SERIES: &str
+pub const antecedent_io_core::nowcast_artifact::details::VALUES_MISALIGNED: &str
+pub const antecedent_io_core::nowcast_artifact::details::WINDOW_PAST_CLOCK: &str
+pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_AGGREGATE_FEATURE: &str
+pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_AGGREGATE_VERSION: u32
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_DEPENDENT_MEASURED_FEATURE: &str
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_DEPENDENT_MEASURED_VERSION: u32
 pub const antecedent_io_core::patient_surrogate::PATIENT_SURROGATE_ARTIFACT_KIND: &str
@@ -12465,7 +12839,6 @@ pub const antecedent_io_core::randomized_ipow_wire::CLAIM: &str
 pub const antecedent_io_core::randomized_ipow_wire::ESTIMATOR: &str
 pub const antecedent_io_core::randomized_ipow_wire::METHOD: &str
 pub const antecedent_io_core::randomized_ipow_wire::TARGET: &str
-pub const antecedent_io_core::recalc_receipt_artifact::MAX_RECALC_RECEIPT_STAGES: usize
 pub const antecedent_io_core::recalc_receipt_artifact::RECALC_RECEIPT_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::recalc_receipt_artifact::RECALC_RECEIPT_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::recalc_receipt_artifact::RECALC_RECEIPT_REMOVAL_FIRST_VERSION: u16
@@ -12678,6 +13051,9 @@ pub enum antecedent_io_core::mechanism_wire::BasisTermWire
 pub enum antecedent_io_core::native_execution_wire::NativeExecutionFormat
 pub enum antecedent_io_core::native_execution_wire::NativeExecutionStatus
 pub enum antecedent_io_core::native_execution_wire::NativeOutputRetention
+pub enum antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+pub enum antecedent_io_core::observation_query_artifact::ConditionalLawWire
+pub enum antecedent_io_core::observation_query_artifact::DrawEvidenceWire
 pub enum antecedent_io_core::pag_identification::PagIdentificationProof
 pub enum antecedent_io_core::pag_identification::PagReplayError
 pub enum antecedent_io_core::pag_identification::PagResourceStop
@@ -13710,6 +14086,7 @@ pub field antecedent_io_core::NetworkXNodeLink::nodes: alloc::vec::Vec<anteceden
 pub field antecedent_io_core::NotCertifiedCertificateWire::message: alloc::string::String
 pub field antecedent_io_core::NotCertifiedCertificateWire::reason: alloc::string::String
 pub field antecedent_io_core::NotCertifiedCertificateWire::witness: alloc::vec::Vec<u32>
+pub field antecedent_io_core::ObligationSectionWire::coordinate: core::option::Option<antecedent_io_core::contract_wire::CoordinateWire>
 pub field antecedent_io_core::ObligationSectionWire::id: alloc::string::String
 pub field antecedent_io_core::ObligationSectionWire::kind: alloc::string::String
 pub field antecedent_io_core::ObligationSectionWire::scope: alloc::string::String
@@ -15124,6 +15501,14 @@ pub field antecedent_io_core::contract_section::CyclicSolutionWire::policy: allo
 pub field antecedent_io_core::contract_section::CyclicSolutionWire::schedules: [u8; 32]
 pub field antecedent_io_core::contract_section::CyclicUnresolvedWire::missing_clamps: alloc::vec::Vec<u32>
 pub field antecedent_io_core::contract_section::CyclicUnresolvedWire::target: u32
+pub field antecedent_io_core::contract_wire::CoordinateComponentsWire::horizon: u32
+pub field antecedent_io_core::contract_wire::CoordinateComponentsWire::population: alloc::string::String
+pub field antecedent_io_core::contract_wire::CoordinateComponentsWire::quantity: alloc::string::String
+pub field antecedent_io_core::contract_wire::CoordinateComponentsWire::regime: alloc::string::String
+pub field antecedent_io_core::contract_wire::CoordinateComponentsWire::step: alloc::string::String
+pub field antecedent_io_core::contract_wire::CoordinateComponentsWire::units: alloc::string::String
+pub field antecedent_io_core::contract_wire::CoordinateWire::components: core::option::Option<antecedent_io_core::contract_wire::CoordinateComponentsWire>
+pub field antecedent_io_core::contract_wire::CoordinateWire::digest: alloc::string::String
 pub field antecedent_io_core::convert::GraphLimits::max_edges: usize
 pub field antecedent_io_core::convert::GraphLimits::max_nodes: u32
 pub field antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire::bidirected: alloc::vec::Vec<(u32, u32)>
@@ -15852,6 +16237,98 @@ pub field antecedent_io_core::native_execution_wire::NativeExecutionWire::kernel
 pub field antecedent_io_core::native_execution_wire::NativeExecutionWire::resources: [u64; 3]
 pub field antecedent_io_core::native_execution_wire::NativeExecutionWire::retention: core::option::Option<antecedent_io_core::native_execution_wire::NativeOutputRetention>
 pub field antecedent_io_core::native_execution_wire::NativeExecutionWire::status: antecedent_io_core::native_execution_wire::NativeExecutionStatus
+pub field antecedent_io_core::nowcast_artifact::InconsistentScalar::period: usize
+pub field antecedent_io_core::nowcast_artifact::InconsistentScalar::residual: f64
+pub field antecedent_io_core::nowcast_artifact::InconsistentScalar::row: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::InconsistentScalarWire::period: usize
+pub field antecedent_io_core::nowcast_artifact::InconsistentScalarWire::residual_bits: u64
+pub field antecedent_io_core::nowcast_artifact::InconsistentScalarWire::row: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::LatentSeries::loading: alloc::vec::Vec<f64>
+pub field antecedent_io_core::nowcast_artifact::LatentSeries::name: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::NowcastArtifactWire::declaration: antecedent_io_core::nowcast_artifact::NowcastDeclaration
+pub field antecedent_io_core::nowcast_artifact::NowcastArtifactWire::identity: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::NowcastArtifactWire::kind: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::NowcastArtifactWire::required_features: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::nowcast_artifact::NowcastArtifactWire::result: antecedent_io_core::nowcast_artifact::NowcastResultWire
+pub field antecedent_io_core::nowcast_artifact::NowcastArtifactWire::seal: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::NowcastArtifactWire::version: u32
+pub field antecedent_io_core::nowcast_artifact::NowcastDeclaration::clock: usize
+pub field antecedent_io_core::nowcast_artifact::NowcastDeclaration::latent: alloc::vec::Vec<antecedent_io_core::nowcast_artifact::LatentSeries>
+pub field antecedent_io_core::nowcast_artifact::NowcastDeclaration::model: antecedent_io_core::nowcast_artifact::StateSpaceDeclaration
+pub field antecedent_io_core::nowcast_artifact::NowcastDeclaration::observed: alloc::vec::Vec<antecedent_io_core::nowcast_artifact::ObservedSeries>
+pub field antecedent_io_core::nowcast_artifact::NowcastDeclaration::reconciliation: core::option::Option<antecedent_io_core::nowcast_artifact::ReconciliationDeclaration>
+pub field antecedent_io_core::nowcast_artifact::NowcastDeclaration::scope: antecedent_io_core::nowcast_artifact::NowcastScope
+pub field antecedent_io_core::nowcast_artifact::NowcastDeclaration::smooth: bool
+pub field antecedent_io_core::nowcast_artifact::NowcastDeclaration::targets: alloc::vec::Vec<antecedent_io_core::nowcast_artifact::NowcastTarget>
+pub field antecedent_io_core::nowcast_artifact::NowcastRefusal::refusals: alloc::vec::Vec<antecedent_contract::external_refusal::ExternalRefusal>
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::covariance_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::declaration_digest: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::filtered_means_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::inconsistent: alloc::vec::Vec<antecedent_io_core::nowcast_artifact::InconsistentScalarWire>
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::law_identity: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::log_likelihood_bits: u64
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::mean_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::n_missing: usize
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::n_used: usize
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::n_zero_information: usize
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::names: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::reconciliation: core::option::Option<antecedent_io_core::nowcast_artifact::ReconciliationResultWire>
+pub field antecedent_io_core::nowcast_artifact::NowcastResultWire::smoothed_means_bits: core::option::Option<alloc::vec::Vec<u64>>
+pub field antecedent_io_core::nowcast_artifact::NowcastScope::evidence: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::nowcast_artifact::NowcastScope::intervention: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::NowcastScope::population: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::NowcastScope::regime: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::NowcastScope::units: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::ObservedSeries::allow_incomplete_trailing: bool
+pub field antecedent_io_core::nowcast_artifact::ObservedSeries::kind: antecedent_io_core::nowcast_artifact::WindowKind
+pub field antecedent_io_core::nowcast_artifact::ObservedSeries::latent: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::ObservedSeries::length: usize
+pub field antecedent_io_core::nowcast_artifact::ObservedSeries::name: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::ObservedSeries::offset: usize
+pub field antecedent_io_core::nowcast_artifact::ObservedSeries::stride: usize
+pub field antecedent_io_core::nowcast_artifact::ObservedSeries::values: alloc::vec::Vec<core::option::Option<f64>>
+pub field antecedent_io_core::nowcast_artifact::ObservedSeries::variance: f64
+pub field antecedent_io_core::nowcast_artifact::ReconciliationDeclaration::aggregates: alloc::vec::Vec<antecedent_io_core::nowcast_artifact::StructureRow>
+pub field antecedent_io_core::nowcast_artifact::ReconciliationDeclaration::bottom: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::nowcast_artifact::ReconciliationDeclaration::covariance: antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
+pub field antecedent_io_core::nowcast_artifact::ReconciliationDeclaration::draws: usize
+pub field antecedent_io_core::nowcast_artifact::ReconciliationDeclaration::seed: u64
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::base_law_identity: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::bottom_names: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::content_digest: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::estimator: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::lambda_bits: core::option::Option<u64>
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::law_identity: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::max_tolerance_ratio_bits: u64
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::max_violation_bits: u64
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::n_draws: usize
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::n_error_rows: core::option::Option<usize>
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::projection_residual_bits: u64
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::projection_tolerance_bits: u64
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::raw_lambda_bits: core::option::Option<u64>
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::row_names: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::seed: u64
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::source_law_identity: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::ReconciliationResultWire::structure_identity: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::StateSpaceDeclaration::disturbance_loading: alloc::vec::Vec<f64>
+pub field antecedent_io_core::nowcast_artifact::StateSpaceDeclaration::initial_cov: alloc::vec::Vec<f64>
+pub field antecedent_io_core::nowcast_artifact::StateSpaceDeclaration::initial_mean: alloc::vec::Vec<f64>
+pub field antecedent_io_core::nowcast_artifact::StateSpaceDeclaration::n_shocks: usize
+pub field antecedent_io_core::nowcast_artifact::StateSpaceDeclaration::n_states: usize
+pub field antecedent_io_core::nowcast_artifact::StateSpaceDeclaration::state_cov: alloc::vec::Vec<f64>
+pub field antecedent_io_core::nowcast_artifact::StateSpaceDeclaration::state_input: alloc::vec::Vec<f64>
+pub field antecedent_io_core::nowcast_artifact::StateSpaceDeclaration::transition: alloc::vec::Vec<f64>
+pub field antecedent_io_core::nowcast_artifact::StructureRow::name: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::StructureRow::terms: alloc::vec::Vec<antecedent_io_core::nowcast_artifact::StructureTerm>
+pub field antecedent_io_core::nowcast_artifact::StructureTerm::bottom: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::StructureTerm::weight: f64
+pub field antecedent_io_core::nowcast_artifact::TargetTerm::latent: alloc::string::String
+pub field antecedent_io_core::nowcast_artifact::TargetTerm::period: usize
+pub field antecedent_io_core::nowcast_artifact::TargetTerm::weight: f64
+pub field antecedent_io_core::observation_query_artifact::AggregateRowWire::name: alloc::string::String
+pub field antecedent_io_core::observation_query_artifact::AggregateRowWire::terms: alloc::vec::Vec<(alloc::string::String, u64)>
+pub field antecedent_io_core::observation_query_artifact::ConditioningDrawsWire::draws: u32
+pub field antecedent_io_core::observation_query_artifact::ConditioningDrawsWire::seed: u64
 pub field antecedent_io_core::observation_query_artifact::DependentMeasurementWire::construct: alloc::string::String
 pub field antecedent_io_core::observation_query_artifact::DependentMeasurementWire::construct_levels: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_io_core::observation_query_artifact::DependentMeasurementWire::evidence_id: alloc::string::String
@@ -15862,6 +16339,8 @@ pub field antecedent_io_core::observation_query_artifact::DependentMeasurementWi
 pub field antecedent_io_core::observation_query_artifact::DependentMeasurementWire::regime_id: alloc::string::String
 pub field antecedent_io_core::observation_query_artifact::EvidenceReading::log_factor: core::option::Option<f64>
 pub field antecedent_io_core::observation_query_artifact::EvidenceReading::status: &'static str
+pub field antecedent_io_core::observation_query_artifact::ExactConditioningWire::log_evidence_density_bits: u64
+pub field antecedent_io_core::observation_query_artifact::ExactConditioningWire::rank: u32
 pub field antecedent_io_core::pag_identification::PagIdentificationProblem::actions: alloc::vec::Vec<u32>
 pub field antecedent_io_core::pag_identification::PagIdentificationProblem::given: alloc::vec::Vec<u32>
 pub field antecedent_io_core::pag_identification::PagIdentificationProblem::graph: antecedent_io_core::PagWire
@@ -17051,9 +17530,11 @@ pub fn <antecedent_io_core::ObservationIdentityWire>::fn is_canonical(&self) -> 
 pub fn <antecedent_io_core::ObservationQueryArtifactWire>::fn consume(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::ConsumedObservationQuery, antecedent_io_core::ObservationQueryArtifactError>
 pub fn <antecedent_io_core::ObservationQueryArtifactWire>::fn decode(bytes: &[u8]) -> core::result::Result<Self, antecedent_io_core::ObservationQueryArtifactError>
 pub fn <antecedent_io_core::ObservationQueryArtifactWire>::fn decode_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::ObservationQueryArtifactError>
+pub fn <antecedent_io_core::ObservationQueryArtifactWire>::fn decode_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::ObservationQueryArtifactError>
 pub fn <antecedent_io_core::ObservationQueryArtifactWire>::fn distribution(&self) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::ObservationQueryArtifactError>
 pub fn <antecedent_io_core::ObservationQueryArtifactWire>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::ObservationQueryArtifactError>
 pub fn <antecedent_io_core::ObservationQueryArtifactWire>::fn seal(spec: core::option::Option<&antecedent_model::compose::descriptor::ComposedModelSpec>, query: antecedent_io_core::ObservationQueryWire, declared_basis: antecedent_contract::observation_query::InferenceBasis, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::ObservationQueryArtifactError>
+pub fn <antecedent_io_core::ObservationQueryWire>::const fn is_aggregate(&self) -> bool
 pub fn <antecedent_io_core::ObservationQueryWire>::const fn is_dependent_measured(&self) -> bool
 pub fn <antecedent_io_core::ObservationQueryWire>::const fn is_general(&self) -> bool
 pub fn <antecedent_io_core::ObservationQueryWire>::const fn is_joint_measured(&self) -> bool
@@ -17459,6 +17940,8 @@ pub fn <antecedent_io_core::contract_section::CyclicContractWire>::fn payloads(&
 pub fn <antecedent_io_core::contract_section::CyclicIdentificationWire>::const fn kind(&self) -> &'static str
 pub fn <antecedent_io_core::contract_section::CyclicLayerDigests>::const fn contract_identities(&self) -> antecedent_core::identity::ContractIdentities
 pub fn <antecedent_io_core::contract_section::CyclicLayerDigests>::const fn expected_program(&self) -> antecedent_io_core::bound_identity::ExpectedIdentity
+pub fn <antecedent_io_core::contract_wire::CoordinateWire>::fn of(coordinate: &antecedent_contract::obligation::ObligationCoordinate) -> Self
+pub fn <antecedent_io_core::contract_wire::CoordinateWire>::fn to_coordinate(&self) -> core::option::Option<antecedent_contract::obligation::ObligationCoordinate>
 pub fn <antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError>::const fn reason(&self) -> (&'static str, &'static str)
 pub fn <antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire>::fn check_bounds(&self) -> core::result::Result<(), antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError>
 pub fn <antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire>::fn check_bounds_within(&self, limits: &antecedent_io_core::counterfactual_id_artifact::CounterfactualIdIntakeLimits) -> core::result::Result<(), antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError>
@@ -17664,6 +18147,59 @@ pub fn <antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWir
 pub fn <antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire>::fn versions(&self) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<antecedent_contract::mechanism_revision::lineage::MechanismVersionId>>, antecedent_io_core::MechanismRevisionArtifactError>
 pub fn <antecedent_io_core::native_execution_wire::NativeExecutionWire>::fn from_facts(facts: &antecedent_core::execution_facts::ExecutionFacts) -> core::option::Option<Self>
 pub fn <antecedent_io_core::native_execution_wire::NativeExecutionWire>::fn recorded_facts(&self) -> antecedent_core::execution_facts::ExecutionFacts
+pub fn <antecedent_io_core::nowcast_artifact::CompiledNowcast>::const fn declaration(&self) -> &antecedent_io_core::nowcast_artifact::NowcastDeclaration
+pub fn <antecedent_io_core::nowcast_artifact::CompiledNowcast>::const fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_io_core::nowcast_artifact::CompiledNowcast>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn <antecedent_io_core::nowcast_artifact::CompiledNowcast>::fn target_names(&self) -> &[alloc::string::String]
+pub fn <antecedent_io_core::nowcast_artifact::LatentSeries>::fn selecting(name: impl core::convert::Into<alloc::string::String>, n_states: usize, state: usize) -> Self
+pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn decode_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn encode(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn expected_seal(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn of_result(result: &antecedent_io_core::nowcast_artifact::NowcastResult) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn replay_in(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastRefusal>::fn code(&self) -> &'static str
+pub fn <antecedent_io_core::nowcast_artifact::NowcastRefusal>::fn details(&self) -> alloc::vec::Vec<&str>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn declaration(&self) -> &antecedent_stats::result_law::declaration::LawDeclaration
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn horizon(&self) -> usize
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn law_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn log_likelihood(&self) -> f64
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn n_missing(&self) -> usize
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn n_states(&self) -> usize
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn n_used(&self) -> usize
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn n_zero_information(&self) -> usize
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn nowcast_declaration(&self) -> &antecedent_io_core::nowcast_artifact::NowcastDeclaration
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn plan_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn reconciliation(&self) -> core::option::Option<&antecedent_io_core::nowcast_artifact::Reconciliation>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn covariance(&self) -> &[f64]
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn draws(&self, n_draws: usize, seed: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::draws::DrawsLaw, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn filtered_means(&self) -> &[f64]
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn inconsistent_scalars(&self) -> &[antecedent_io_core::nowcast_artifact::InconsistentScalar]
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn law(&self) -> antecedent_stats::result_law::ResultLaw
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn mean(&self) -> &[f64]
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn n_inconsistent(&self) -> usize
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn names(&self) -> &[alloc::string::String]
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn reconcile(&self, plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn smoothed_means(&self) -> core::option::Option<&[f64]>
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn to_wire(&self) -> antecedent_io_core::nowcast_artifact::NowcastResultWire
+pub fn <antecedent_io_core::nowcast_artifact::NowcastTarget>::fn name(&self) -> &str
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn base_law_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn bottom_draws(&self) -> &antecedent_stats::result_law::draws::DrawsLaw
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn coherence(&self) -> antecedent_model::reconcile::CoherenceCheck
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn declaration(&self) -> &antecedent_stats::result_law::declaration::LawDeclaration
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn draws(&self) -> &antecedent_stats::result_law::draws::DrawsLaw
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn estimator(&self) -> &antecedent_model::reconcile::ErrorEstimator
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn law_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn seed(&self) -> u64
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn source_law_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn structure_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn bottom_names(&self) -> &[alloc::string::String]
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn law(&self) -> antecedent_stats::result_law::ResultLaw
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn n_draws(&self) -> usize
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn row_names(&self) -> &[alloc::string::String]
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn to_wire(&self) -> antecedent_io_core::nowcast_artifact::ReconciliationResultWire
+pub fn <antecedent_io_core::nowcast_artifact::StructureRow>::fn sum_of(name: impl core::convert::Into<alloc::string::String>, bottom: &[&str]) -> Self
+pub fn <antecedent_io_core::observation_query_artifact::AggregateEvidenceWire>::fn name(&self) -> &str
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::const fn problem(&self) -> &antecedent_io_core::pag_identification::PagIdentificationProblem
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::const fn proof(&self) -> &antecedent_io_core::pag_identification::PagIdentificationProof
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::const fn work(&self) -> u64
@@ -17847,6 +18383,8 @@ pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalHistoryWire>::fn i
 pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalHistoryWire>::fn two_step(time_id: u64, s0: u32, a1: u32, l2: u32, a2: u32, y: f64) -> Self
 pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire>::fn decode(bytes: &[u8]) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire>::fn decode_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire>::fn decode_expecting_in(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire>::fn decode_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire>::fn expected_data_digest(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire>::fn expected_premises_digest(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
@@ -18348,6 +18886,11 @@ pub fn antecedent_io_core::method_provenance::linked_records(role: antecedent_io
 pub fn antecedent_io_core::method_provenance::route_provenance(components: &[(antecedent_io_core::ProvenanceRole, &str)]) -> antecedent_io_core::MethodProvenanceWire
 pub fn antecedent_io_core::migrate::migrate_artifact(artifact: antecedent_io_core::EncodedArtifact) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
 pub fn antecedent_io_core::migrate::read_and_migrate<R: std::io::Read>(r: R) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
+pub fn antecedent_io_core::nowcast_artifact::compile(declaration: &antecedent_io_core::nowcast_artifact::NowcastDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::CompiledNowcast, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn antecedent_io_core::nowcast_artifact::consume_expecting_in(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn antecedent_io_core::nowcast_artifact::consume_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn antecedent_io_core::nowcast_artifact::consume_with_identity_in(bytes: &[u8], expected_identity: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn antecedent_io_core::nowcast_artifact::reconcile_law(law: &antecedent_stats::result_law::ResultLaw, declaration: &antecedent_stats::result_law::declaration::LawDeclaration, names: &[alloc::string::String], plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn antecedent_io_core::observation_query_artifact::check_query_bounds(query: &antecedent_io_core::ObservationQueryWire) -> core::result::Result<(), antecedent_io_core::ObservationQueryArtifactError>
 pub fn antecedent_io_core::observation_query_artifact::observation_query_identity(premises: core::option::Option<&antecedent_io_core::MechanismCompositionPremisesWire>, query: &antecedent_io_core::ObservationQueryWire, inference_basis: &str) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::observation_query_artifact::query_error_refusals(error: &antecedent_model::observation_query::ObservationQueryError) -> alloc::vec::Vec<antecedent_contract::external_refusal::ExternalRefusal>
@@ -18519,6 +19062,8 @@ pub mod antecedent_io_core::migrate
 pub mod antecedent_io_core::mmap_file
 pub mod antecedent_io_core::model_operation_wire
 pub mod antecedent_io_core::native_execution_wire
+pub mod antecedent_io_core::nowcast_artifact
+pub mod antecedent_io_core::nowcast_artifact::details
 pub mod antecedent_io_core::observation_query_artifact
 pub mod antecedent_io_core::pag_identification
 pub mod antecedent_io_core::patient_surrogate
@@ -19023,6 +19568,8 @@ pub struct antecedent_io_core::contract_section::CyclicProgramWire
 pub struct antecedent_io_core::contract_section::CyclicRecoveryWire
 pub struct antecedent_io_core::contract_section::CyclicSolutionWire
 pub struct antecedent_io_core::contract_section::CyclicUnresolvedWire
+pub struct antecedent_io_core::contract_wire::CoordinateComponentsWire
+pub struct antecedent_io_core::contract_wire::CoordinateWire
 pub struct antecedent_io_core::convert::GraphLimits
 pub struct antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactWire
 pub struct antecedent_io_core::counterfactual_id_artifact::CounterfactualIdAxisWire
@@ -19175,7 +19722,31 @@ pub struct antecedent_io_core::mechanism_revision_artifact::RevisionContextWire
 pub struct antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
 pub struct antecedent_io_core::mechanism_wire::ParentBasisWire
 pub struct antecedent_io_core::native_execution_wire::NativeExecutionWire
+pub struct antecedent_io_core::nowcast_artifact::CompiledNowcast
+pub struct antecedent_io_core::nowcast_artifact::CompiledNowcast has private fields
+pub struct antecedent_io_core::nowcast_artifact::InconsistentScalar
+pub struct antecedent_io_core::nowcast_artifact::InconsistentScalarWire
+pub struct antecedent_io_core::nowcast_artifact::LatentSeries
+pub struct antecedent_io_core::nowcast_artifact::NowcastArtifactWire
+pub struct antecedent_io_core::nowcast_artifact::NowcastDeclaration
+pub struct antecedent_io_core::nowcast_artifact::NowcastRefusal
+pub struct antecedent_io_core::nowcast_artifact::NowcastResult
+pub struct antecedent_io_core::nowcast_artifact::NowcastResult has private fields
+pub struct antecedent_io_core::nowcast_artifact::NowcastResultWire
+pub struct antecedent_io_core::nowcast_artifact::NowcastScope
+pub struct antecedent_io_core::nowcast_artifact::ObservedSeries
+pub struct antecedent_io_core::nowcast_artifact::Reconciliation
+pub struct antecedent_io_core::nowcast_artifact::Reconciliation has private fields
+pub struct antecedent_io_core::nowcast_artifact::ReconciliationDeclaration
+pub struct antecedent_io_core::nowcast_artifact::ReconciliationResultWire
+pub struct antecedent_io_core::nowcast_artifact::StateSpaceDeclaration
+pub struct antecedent_io_core::nowcast_artifact::StructureRow
+pub struct antecedent_io_core::nowcast_artifact::StructureTerm
+pub struct antecedent_io_core::nowcast_artifact::TargetTerm
+pub struct antecedent_io_core::observation_query_artifact::AggregateRowWire
+pub struct antecedent_io_core::observation_query_artifact::ConditioningDrawsWire
 pub struct antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+pub struct antecedent_io_core::observation_query_artifact::ExactConditioningWire
 pub struct antecedent_io_core::pag_identification::PagIdentificationArtifact
 pub struct antecedent_io_core::pag_identification::PagIdentificationArtifact has private fields
 pub struct antecedent_io_core::pag_identification::PagIdentificationProblem
@@ -20722,6 +21293,7 @@ pub variant antecedent_io_core::ObservationQueryWire::ConditioningVersusInterven
 pub variant antecedent_io_core::ObservationQueryWire::ConjugatePosterior { alpha_bits: u64, beta_bits: u64, successes: u64, failures: u64 }
 pub variant antecedent_io_core::ObservationQueryWire::DependentMeasuredOutcome { outcome: alloc::string::String, interventions: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, observed: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, measured: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, error_law: antecedent_io_core::observation_query_artifact::DependentMeasurementWire }
 pub variant antecedent_io_core::ObservationQueryWire::FinitePosterior { hypotheses: alloc::vec::Vec<alloc::string::String>, prior_bits: alloc::vec::Vec<u64>, observation_levels: alloc::vec::Vec<alloc::string::String>, likelihood_bits: alloc::vec::Vec<u64>, observations: alloc::vec::Vec<alloc::string::String> }
+pub variant antecedent_io_core::ObservationQueryWire::GaussianAggregateOutcome { outcome: alloc::string::String, interventions: alloc::vec::Vec<(alloc::string::String, u64)>, observed: alloc::vec::Vec<(alloc::string::String, u64)>, aggregates: alloc::vec::Vec<antecedent_io_core::observation_query_artifact::AggregateEvidenceWire>, sampling: core::option::Option<antecedent_io_core::observation_query_artifact::ConditioningDrawsWire> }
 pub variant antecedent_io_core::ObservationQueryWire::GaussianOutcome { outcome: alloc::string::String, interventions: alloc::vec::Vec<(alloc::string::String, u64)>, observed: alloc::vec::Vec<(alloc::string::String, u64)> }
 pub variant antecedent_io_core::ObservationQueryWire::InterventionalOutcome { outcome: alloc::string::String, interventions: alloc::vec::Vec<(alloc::string::String, alloc::string::String)> }
 pub variant antecedent_io_core::ObservationQueryWire::JointMeasuredOutcome { outcome: alloc::string::String, interventions: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, observed: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, measured: alloc::vec::Vec<antecedent_io_core::MeasuredSlotWire>, dependence: alloc::string::String }
@@ -20731,6 +21303,7 @@ pub variant antecedent_io_core::ObservationQueryWire::RequiredObservationsBinary
 pub variant antecedent_io_core::ObservationQueryWire::RequiredObservationsConjugate { alpha_bits: u64, beta_bits: u64, level_bits: u64, direction: alloc::string::String, max_observations: u64 }
 pub variant antecedent_io_core::ObservationQueryWire::ThresholdCrossing { outcome: alloc::string::String, outcome_level: alloc::string::String, signal: alloc::string::String, background: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, threshold_bits: u64, direction: alloc::string::String }
 pub variant antecedent_io_core::ObservationResultWire::Conditional { operation: alloc::string::String, evidence_probability_bits: u64, levels: alloc::vec::Vec<(alloc::string::String, u64)>, construct_posterior: core::option::Option<alloc::vec::Vec<(alloc::string::String, u64)>> }
+pub variant antecedent_io_core::ObservationResultWire::ConditionalLaw { operation: alloc::string::String, variables: alloc::vec::Vec<alloc::string::String>, base_law_identity: alloc::string::String, law_identity: alloc::string::String, exact: core::option::Option<antecedent_io_core::observation_query_artifact::ExactConditioningWire>, law: antecedent_io_core::observation_query_artifact::ConditionalLawWire }
 pub variant antecedent_io_core::ObservationResultWire::ConjugatePosterior { alpha_bits: u64, beta_bits: u64, predictive_success_bits: u64 }
 pub variant antecedent_io_core::ObservationResultWire::FinitePosterior { posterior: alloc::vec::Vec<(alloc::string::String, u64)>, log_evidence_bits: u64, evidence_probability_bits: u64, predictive: alloc::vec::Vec<(alloc::string::String, u64)> }
 pub variant antecedent_io_core::ObservationResultWire::GaussianConditional { operation: alloc::string::String, mean_bits: u64, variance_bits: u64, evidence_log_density_bits: core::option::Option<u64> }
@@ -21344,6 +21917,20 @@ pub variant antecedent_io_core::native_execution_wire::NativeExecutionStatus::Fa
 pub variant antecedent_io_core::native_execution_wire::NativeOutputRetention::DiskBacked
 pub variant antecedent_io_core::native_execution_wire::NativeOutputRetention::FullReusable
 pub variant antecedent_io_core::native_execution_wire::NativeOutputRetention::SummaryOnly
+pub variant antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration::Identity
+pub variant antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration::Shrinkage { names: alloc::vec::Vec<alloc::string::String>, rows: usize, data: alloc::vec::Vec<f64> }
+pub variant antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration::VarianceScaling { variances: alloc::vec::Vec<f64> }
+pub variant antecedent_io_core::nowcast_artifact::NowcastTarget::Weighted { name: alloc::string::String, terms: alloc::vec::Vec<antecedent_io_core::nowcast_artifact::TargetTerm> }
+pub variant antecedent_io_core::nowcast_artifact::NowcastTarget::Window { name: alloc::string::String, latent: alloc::string::String, kind: antecedent_io_core::nowcast_artifact::WindowKind, start: usize, length: usize }
+pub variant antecedent_io_core::nowcast_artifact::WindowKind::EndOfWindow
+pub variant antecedent_io_core::nowcast_artifact::WindowKind::Mean
+pub variant antecedent_io_core::nowcast_artifact::WindowKind::Sum
+pub variant antecedent_io_core::observation_query_artifact::AggregateEvidenceWire::Interval { row: antecedent_io_core::observation_query_artifact::AggregateRowWire, lower_bits: u64, upper_bits: u64 }
+pub variant antecedent_io_core::observation_query_artifact::AggregateEvidenceWire::Value { row: antecedent_io_core::observation_query_artifact::AggregateRowWire, value_bits: u64, noise_variance_bits: core::option::Option<u64> }
+pub variant antecedent_io_core::observation_query_artifact::ConditionalLawWire::Draws { draws: u32, values_bits: alloc::vec::Vec<u64>, weights_bits: alloc::vec::Vec<u64>, alignment_digest: alloc::string::String, effective_sample_size_bits: u64, evidence: antecedent_io_core::observation_query_artifact::DrawEvidenceWire, means_bits: alloc::vec::Vec<u64>, standard_errors_bits: alloc::vec::Vec<u64> }
+pub variant antecedent_io_core::observation_query_artifact::ConditionalLawWire::Gaussian { mean_bits: alloc::vec::Vec<u64>, covariance_bits: alloc::vec::Vec<u64> }
+pub variant antecedent_io_core::observation_query_artifact::DrawEvidenceWire::LogMarginalLikelihood { estimate_bits: u64 }
+pub variant antecedent_io_core::observation_query_artifact::DrawEvidenceWire::Probability { estimate_bits: u64, standard_error_bits: u64 }
 pub variant antecedent_io_core::pag_identification::PagIdentificationProof::ConditionalObstruction { bucket: alloc::vec::Vec<u32>, actions: alloc::vec::Vec<u32>, path: alloc::vec::Vec<u32> }
 pub variant antecedent_io_core::pag_identification::PagIdentificationProof::Identified { arena: antecedent_io_core::ExprArenaWire, root: u32 }
 pub variant antecedent_io_core::pag_identification::PagIdentificationProof::MarginalObstruction { available: alloc::vec::Vec<u32>, required: alloc::vec::Vec<u32> }

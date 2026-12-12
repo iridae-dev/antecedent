@@ -1114,7 +1114,7 @@ refusals = [
   { code = "invalid_argument", detail = "temporal_interval.invalid_estimand" },
   { code = "route_not_supported", detail = "temporal_interval.retired_method" },
   { code = "route_not_supported", detail = "temporal_interval.retired_response_method" },
-  { code = "route_not_supported", detail = "temporal_interval.studentized_bounds_exceeded" },
+  { code = "execution_resource_limit", detail = "temporal_interval.execution_budget_exceeded" },
   { code = "route_not_supported", detail = "temporal_interval.studentized_estimator_not_certified" },
   { code = "route_not_supported", detail = "temporal_interval.studentized_score_mismatch" },
   { code = "route_not_supported", detail = "temporal_interval.studentized_unbalanced" },
@@ -1133,7 +1133,7 @@ id = "temporal.temporal_uncertain_initial_state"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "initial_state.target_law_missing" },
-  { code = "route_not_supported", detail = "initial_state.too_many_states" },
+  { code = "execution_resource_limit", detail = "initial_state.execution_budget_exceeded" },
   { code = "transport_support_failure", detail = "initial_state.support_gap" },
   { code = "invalid_argument", detail = "initial_state.invalid_premises" },
   { code = "invalid_argument", detail = "initial_state.invalid_law" },
@@ -1160,12 +1160,11 @@ refusals = [
   { code = "route_not_supported", detail = "temporal_counterfactual.unpaired_histories" },
   { code = "route_not_supported", detail = "temporal_counterfactual.time_misaligned" },
   { code = "route_not_supported", detail = "temporal_counterfactual.shared_history_missing" },
-  { code = "invalid_argument", detail = "temporal_counterfactual.too_many_units" },
+  { code = "execution_resource_limit", detail = "temporal_counterfactual.execution_budget_exceeded" },
   { code = "invalid_argument", detail = "temporal_counterfactual.history_name_invalid" },
   { code = "invalid_argument", detail = "temporal_counterfactual.non_finite_history" },
   { code = "route_not_supported", detail = "temporal_counterfactual.refuting_history" },
   { code = "route_not_supported", detail = "temporal_counterfactual.artifact_changed" },
-  { code = "invalid_argument", detail = "temporal_counterfactual.limits_exceeded" },
   { code = "invalid_argument", detail = "temporal_counterfactual.invalid_request" },
   { code = "invalid_argument", detail = "temporal_counterfactual.invalid_identity" },
 ]
@@ -1184,12 +1183,11 @@ refusals = [
   { code = "route_not_supported", detail = "temporal_counterfactual.unpaired_histories" },
   { code = "route_not_supported", detail = "temporal_counterfactual.time_misaligned" },
   { code = "route_not_supported", detail = "temporal_counterfactual.shared_history_missing" },
-  { code = "invalid_argument", detail = "temporal_counterfactual.too_many_units" },
+  { code = "execution_resource_limit", detail = "temporal_counterfactual.execution_budget_exceeded" },
   { code = "invalid_argument", detail = "temporal_counterfactual.history_name_invalid" },
   { code = "invalid_argument", detail = "temporal_counterfactual.non_finite_history" },
   { code = "route_not_supported", detail = "temporal_counterfactual.refuting_history" },
   { code = "route_not_supported", detail = "temporal_counterfactual.artifact_changed" },
-  { code = "invalid_argument", detail = "temporal_counterfactual.limits_exceeded" },
   { code = "invalid_argument", detail = "temporal_counterfactual.invalid_request" },
   { code = "invalid_argument", detail = "temporal_counterfactual.invalid_identity" },
 ]
@@ -2262,7 +2260,7 @@ refusals = [
   { code = "invalid_argument", detail = "recalc.invalid_categorical_contrast" },
   { code = "invalid_argument", detail = "recalc.invalid_contrast" },
   { code = "invalid_argument", detail = "recalc.invalid_target_weights" },
-  { code = "invalid_argument", detail = "recalc.memory_budget_exceeded" },
+  { code = "execution_resource_limit", detail = "recalc.memory_budget_exceeded" },
   { code = "invalid_argument", detail = "recalc.declared_size_mismatch" },
   { code = "score_table_unavailable", detail = "recalc.unavailable_fit" },
   { code = "score_table_unavailable", detail = "recalc.unavailable_data" },
@@ -3736,7 +3734,7 @@ refusals = [
   { code = "invalid_argument", detail = "recalc.invalid_categorical_contrast" },
   { code = "invalid_argument", detail = "recalc.invalid_contrast" },
   { code = "invalid_argument", detail = "recalc.invalid_target_weights" },
-  { code = "invalid_argument", detail = "recalc.memory_budget_exceeded" },
+  { code = "execution_resource_limit", detail = "recalc.memory_budget_exceeded" },
   { code = "invalid_argument", detail = "recalc.declared_size_mismatch" },
   { code = "invalid_argument", detail = "recalc.row_ids_mismatch" },
   { code = "invalid_argument", detail = "recalc.row_count_mismatch" },
@@ -3908,7 +3906,7 @@ refusals = [
   { code = "invalid_argument", detail = "recalc.invalid_categorical_contrast" },
   { code = "invalid_argument", detail = "recalc.invalid_contrast" },
   { code = "invalid_argument", detail = "recalc.invalid_target_weights" },
-  { code = "invalid_argument", detail = "recalc.memory_budget_exceeded" },
+  { code = "execution_resource_limit", detail = "recalc.memory_budget_exceeded" },
   { code = "invalid_argument", detail = "recalc.declared_size_mismatch" },
   { code = "route_not_supported", detail = "recalc.contrast_out_of_support" },
   { code = "effect_not_identified", detail = "recalc.adjustment_not_identified" },
@@ -4042,7 +4040,7 @@ refusals = [
   { code = "invalid_argument", detail = "recalc.invalid_categorical_contrast" },
   { code = "invalid_argument", detail = "recalc.invalid_contrast" },
   { code = "invalid_argument", detail = "recalc.invalid_target_weights" },
-  { code = "invalid_argument", detail = "recalc.memory_budget_exceeded" },
+  { code = "execution_resource_limit", detail = "recalc.memory_budget_exceeded" },
   { code = "invalid_argument", detail = "recalc.declared_size_mismatch" },
   { code = "invalid_argument", detail = "recalc.row_ids_mismatch" },
   { code = "invalid_argument", detail = "recalc.row_count_mismatch" },
@@ -4221,7 +4219,7 @@ refusals = [
   { code = "route_not_supported", detail = "recalc.static_graph_unsupported" },
   { code = "cancelled_no_claim", detail = "recalc.cancelled" },
   { code = "invalid_argument", detail = "recalc.limits_exceeded" },
-  { code = "invalid_argument", detail = "recalc.memory_budget_exceeded" },
+  { code = "execution_resource_limit", detail = "recalc.memory_budget_exceeded" },
   { code = "invalid_argument", detail = "recalc.declared_size_mismatch" },
   { code = "route_not_supported", detail = "recalc.mz_action_out_of_support" },
   { code = "invalid_argument", detail = "recalc.mz_invalid_request" },
@@ -4392,7 +4390,7 @@ refusals = [
   { code = "invalid_argument", detail = "recalc.invalid_rd_window" },
   { code = "route_not_supported", detail = "recalc.iv_decision_unavailable" },
   { code = "invalid_argument", detail = "recalc.iv_diagnostics_unavailable" },
-  { code = "invalid_argument", detail = "recalc.memory_budget_exceeded" },
+  { code = "execution_resource_limit", detail = "recalc.memory_budget_exceeded" },
   { code = "invalid_argument", detail = "recalc.declared_size_mismatch" },
   { code = "score_table_unavailable", detail = "recalc.no_live_state" },
   { code = "invalid_argument", detail = "recalc.unknown_variable" },
@@ -4648,7 +4646,7 @@ refusals = [
   { code = "route_not_supported", detail = "recalc.iv_decision_unavailable" },
   { code = "invalid_argument", detail = "recalc.iv_diagnostics_unavailable" },
   { code = "invalid_argument", detail = "recalc.limits_exceeded" },
-  { code = "invalid_argument", detail = "recalc.memory_budget_exceeded" },
+  { code = "execution_resource_limit", detail = "recalc.memory_budget_exceeded" },
   { code = "invalid_argument", detail = "recalc.declared_size_mismatch" },
   { code = "route_not_supported", detail = "recalc.mz_action_out_of_support" },
   { code = "invalid_argument", detail = "recalc.mz_invalid_request" },
@@ -4802,7 +4800,7 @@ refusals = [
   { code = "route_not_supported", detail = "recalc.iv_decision_unavailable" },
   { code = "invalid_argument", detail = "recalc.iv_diagnostics_unavailable" },
   { code = "invalid_argument", detail = "recalc.limits_exceeded" },
-  { code = "invalid_argument", detail = "recalc.memory_budget_exceeded" },
+  { code = "execution_resource_limit", detail = "recalc.memory_budget_exceeded" },
   { code = "invalid_argument", detail = "recalc.declared_size_mismatch" },
   { code = "route_not_supported", detail = "recalc.mz_action_out_of_support" },
   { code = "invalid_argument", detail = "recalc.mz_invalid_request" },
@@ -14146,4 +14144,47 @@ routes = [
   { route = "antecedent.selective_discovery.check_scope_independence", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent.DiscoverySpec.scoped_static", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent.python.selective_discovery.scoped_search", stage = "evaluate", status = "supported", claim = "none" },
+]
+
+[[record]]
+id = "structural.aggregate_observation"
+lowered = true
+refusals = [
+  { code = "invalid_argument", detail = "observation_query.blank_field" },
+  { code = "invalid_argument", detail = "observation_query.invalid_declaration" },
+  { code = "invalid_argument", detail = "observation_query.invalid_interval" },
+  { code = "route_not_supported", detail = "observation_query.mixed_conditioning_and_intervention" },
+  { code = "invalid_argument", detail = "observation_query.outcome_assigned" },
+  { code = "invalid_argument", detail = "observation_query.repeated_slot" },
+  { code = "route_not_supported", detail = "observation_query.request_unsupported" },
+  { code = "unknown_variable", detail = "observation_query.unknown_variable" },
+  { code = "invalid_argument", detail = "observation_query.value_not_finite" },
+  { code = "invalid_argument", detail = "observation_query.zero_probability_evidence" },
+]
+routes = [
+  { route = "antecedent_contract.observation_query.check_continuous_evidence", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent_model.observation_query.condition_law_on_aggregates", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent_model.observation_query.condition_joint_on_aggregates", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.observation_query.PreparedMechanismComposition.observe_aggregates", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.observation_query.ObservationClaim.conditional_law", stage = "representation", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "structural.provider_composition"
+lowered = true
+refusals = [
+  { code = "quantity_semantics_mismatch", detail = "mechanism_composition.identity_declaration_unknown_variable" },
+  { code = "graph_invalid", detail = "mechanism_composition.parents_declared_graph_mismatch" },
+  { code = "route_not_supported", detail = "mechanism_composition.provider_law_coupling_undeclared" },
+  { code = "external_capability_missing", detail = "mechanism_composition.provider_law_operation_undeclared" },
+  { code = "callback_output_invalid", detail = "mechanism_composition.provider_law_region_violated" },
+  { code = "route_not_supported", detail = "mechanism_composition.provider_law_region_violated" },
+  { code = "execution_resource_limit", detail = "mechanism_composition.provider_law_resource_refused" },
+  { code = "route_not_supported", detail = "mechanism_composition.request_unsupported" },
+]
+routes = [
+  { route = "antecedent.mechanism_composition.provider.PreparedProviderComposition.sample_in", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.mechanism_composition.provider.PreparedProviderComposition.interventional_mean_in", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.mechanism_composition.provider.PreparedProviderComposition.conditional_in", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.mechanism_composition.provider.PreparedProviderComposition.counterfactual_in", stage = "evaluate", status = "supported", claim = "point_only" },
 ]

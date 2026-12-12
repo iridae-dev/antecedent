@@ -416,8 +416,12 @@
 #[doc(hidden)] pub fn <antecedent::analysis::joint_panel::JointPanelError>::fn detail(&self) -> core::option::Option<&str>
 #[doc(hidden)] pub fn <antecedent::analysis::mechanism_revision::StackedDecisionPrior>::fn from_structures(labels: alloc::vec::Vec<alloc::string::String>, weights: alloc::vec::Vec<f64>, states: alloc::vec::Vec<alloc::vec::Vec<f64>>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::MechanismCompositionRefusal>
 #[doc(hidden)] pub fn <antecedent::analysis::mechanism_revision::StackedDecisionPrior>::fn weighted_rows(&self) -> (alloc::vec::Vec<f64>, alloc::vec::Vec<f64>)
+#[doc(hidden)] pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn execute_unpublished(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::NowcastResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 #[doc(hidden)] pub fn <antecedent::analysis::recalc_temporal::TemporalSession>::fn candidate_interval_internal(&self, config: &antecedent_estimate::temporal_dependent_interval::DependentIntervalConfig, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::temporal_dependent_interval::DependentInterval, antecedent::analysis::recalc_temporal::TemporalRunError>
 #[doc(hidden)] pub fn antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, plan: &antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePosterior, antecedent::analysis::adaptive_choice_arrival::AdaptiveChoiceReplayError>
+#[doc(hidden)] pub fn antecedent::analysis::checked_claim_composition::checked_study_claim_obligation_conflicts(parents: &[antecedent::PreparedClaimParent<'_>], operation: antecedent_contract::claim::ClaimOperation) -> alloc::vec::Vec<alloc::sync::Arc<str>>
+#[doc(hidden)] pub fn antecedent::analysis::checked_claim_composition::checked_study_claim_obligation_disagreements(parents: &[antecedent::PreparedClaimParent<'_>], operation: antecedent_contract::claim::ClaimOperation) -> alloc::vec::Vec<(alloc::sync::Arc<str>, alloc::vec::Vec<antecedent_contract::obligation::ObligationComponent>)>
+#[doc(hidden)] pub fn antecedent::analysis::claim_decision_programs::evaluate_declared_law_decision(contract: &antecedent_design::decision_contract::DecisionContract, laws: alloc::vec::Vec<antecedent_design::law_demand::NamedLaw>, plan: antecedent_design::law_carriage::DrawPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent_design::law_demand::LawDemandRefusal>
 #[doc(hidden)] pub fn antecedent::analysis::compiled_measurement_transport::pooled_differential_measurement() -> antecedent_io_core::unit_measurement::Measurement
 #[doc(hidden)] pub fn antecedent::analysis::discovered_transport_estimate::discovered_transport_io_failure(error: antecedent_io_core::error::IoError) -> antecedent_identify::discovered_transport::DiscoveredTransportError
 #[doc(hidden)] pub fn antecedent::analysis::discretized_composition::discretized_scm_measurement() -> antecedent_io_core::unit_measurement::Measurement
@@ -491,6 +495,7 @@
 #[non_exhaustive] pub enum antecedent::analysis::FamilyDependence
 #[non_exhaustive] pub enum antecedent::analysis::ProcedureReportBody
 #[non_exhaustive] pub enum antecedent::analysis::ProcedureReportRequest
+#[non_exhaustive] pub enum antecedent::analysis::ProviderLawOperation
 #[non_exhaustive] pub enum antecedent::analysis::RetainedOperation<'a>
 #[non_exhaustive] pub enum antecedent::analysis::adaptive_procedure_report::RepeatedMeasuresReportBody
 #[non_exhaustive] pub enum antecedent::analysis::adaptive_procedure_report::RepeatedMeasuresReportRequest
@@ -655,6 +660,7 @@ impl !core::marker::Freeze for antecedent::analysis::graph_imputation_transport_
 impl !core::marker::Freeze for antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportCalibrationCandidate [auto]
 impl !core::marker::Freeze for antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportDecisionResult [auto]
 impl !core::marker::Freeze for antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention [auto]
+impl !core::marker::Freeze for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl !core::marker::Freeze for antecedent::analysis::preference_decision::CompiledStructure [auto]
 impl !core::marker::Freeze for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
 impl !core::marker::Freeze for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
@@ -674,10 +680,14 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::JointResponseResul
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::PreparedBatch [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::Study [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::StudyBuilder [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::VerifiedProviderLaw [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::CompiledEvsiProgram [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::FlagshipError [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::FlagshipWorkflow [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PreparedComponentFeedback [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PreparedProviderComposition [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::ProviderCompositionRequest [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::ProviderLawInput [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest [auto]
@@ -766,10 +776,14 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::MechanismProgram [aut
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::PreparedBatch [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::Study [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::StudyBuilder [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::VerifiedProviderLaw [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::CompiledEvsiProgram [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::FlagshipError [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::FlagshipWorkflow [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PreparedComponentFeedback [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PreparedProviderComposition [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ProviderCompositionRequest [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ProviderLawInput [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest [auto]
@@ -860,6 +874,7 @@ impl antecedent::IntoGraphInput for antecedent_graph::pag::Pag
 impl antecedent::IntoGraphInput for antecedent_graph::temporal::TemporalDag
 impl antecedent::IntoGraphInput for antecedent_graph::temporal_admg::TemporalAdmg
 impl antecedent::IntoGraphInput for antecedent_graph::temporal_pag::TemporalPag
+impl antecedent::analysis::conformal_interval::ComposedLaw for antecedent::analysis::conformal_interval::DeclaredLaw
 impl antecedent_core::refusal::Refused for antecedent::analysis::DecisionCarrierError
 impl antecedent_design::adaptive_policy_search::PolicyRolloutSource for antecedent::gcm::ModelPolicySource
 impl antecedent_design::decision_standing::DecisionOutcome for antecedent::analysis::preference_decision::SampledStructuralEvaluation
@@ -1090,7 +1105,9 @@ impl core::clone::Clone for antecedent::PreparedTemporalTransport
 impl core::clone::Clone for antecedent::PreparedTransportScenarios
 impl core::clone::Clone for antecedent::PreparedZTransport
 impl core::clone::Clone for antecedent::PrimaryEstimate
+impl core::clone::Clone for antecedent::ProbePlan
 impl core::clone::Clone for antecedent::PropensityOutcome
+impl core::clone::Clone for antecedent::ProviderClosedForm
 impl core::clone::Clone for antecedent::PublishedScalarUncertainty
 impl core::clone::Clone for antecedent::QuasiRolloutEstimate
 impl core::clone::Clone for antecedent::RandomizedEffectEstimate
@@ -1180,6 +1197,7 @@ impl core::clone::Clone for antecedent::TierScenario
 impl core::clone::Clone for antecedent::Transformation
 impl core::clone::Clone for antecedent::TransportTrialSpec
 impl core::clone::Clone for antecedent::UncertaintyKind
+impl core::clone::Clone for antecedent::VerifiedProviderLaw
 impl core::clone::Clone for antecedent::WeightedTargetDeclaration
 impl core::clone::Clone for antecedent::WeightedTargetReport
 impl core::clone::Clone for antecedent::WeightedTargetSpec
@@ -1269,6 +1287,7 @@ impl core::clone::Clone for antecedent::analysis::PeriodReplay
 impl core::clone::Clone for antecedent::analysis::PooledInterval
 impl core::clone::Clone for antecedent::analysis::PreparedDecisionReliability
 impl core::clone::Clone for antecedent::analysis::PreparedInspection
+impl core::clone::Clone for antecedent::analysis::PreparedProviderComposition
 impl core::clone::Clone for antecedent::analysis::PriorReplay
 impl core::clone::Clone for antecedent::analysis::ProcedureElements
 impl core::clone::Clone for antecedent::analysis::ProcedureLawReport
@@ -1279,6 +1298,12 @@ impl core::clone::Clone for antecedent::analysis::ProcedureSimulationReport
 impl core::clone::Clone for antecedent::analysis::PropagationChain
 impl core::clone::Clone for antecedent::analysis::PropagationClaim
 impl core::clone::Clone for antecedent::analysis::PropagationDraws
+impl core::clone::Clone for antecedent::analysis::ProviderComposedSample
+impl core::clone::Clone for antecedent::analysis::ProviderCompositionRequest
+impl core::clone::Clone for antecedent::analysis::ProviderLawInput
+impl core::clone::Clone for antecedent::analysis::ProviderLawOperation
+impl core::clone::Clone for antecedent::analysis::ProviderLawOrigin
+impl core::clone::Clone for antecedent::analysis::ProviderMonteCarloMean
 impl core::clone::Clone for antecedent::analysis::PublishedCarriers
 impl core::clone::Clone for antecedent::analysis::ResolvedLatencyBudget
 impl core::clone::Clone for antecedent::analysis::Retention
@@ -1429,6 +1454,14 @@ impl core::clone::Clone for antecedent::analysis::conditional_study_ranking::Con
 impl core::clone::Clone for antecedent::analysis::conditional_study_ranking::ConditionalRankingError
 impl core::clone::Clone for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits
 impl core::clone::Clone for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy
+impl core::clone::Clone for antecedent::analysis::conformal_interval::AssessmentAttestation
+impl core::clone::Clone for antecedent::analysis::conformal_interval::CaseLaws
+impl core::clone::Clone for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
+impl core::clone::Clone for antecedent::analysis::conformal_interval::ConformalIntervalReport
+impl core::clone::Clone for antecedent::analysis::conformal_interval::ConformalIntervalSpec
+impl core::clone::Clone for antecedent::analysis::conformal_interval::DeclaredLaw
+impl core::clone::Clone for antecedent::analysis::conformal_interval::IntervalStanding
+impl core::clone::Clone for antecedent::analysis::conformal_interval::PreparedConformalInterval
 impl core::clone::Clone for antecedent::analysis::count_fitted_observation::CountFittedObservation
 impl core::clone::Clone for antecedent::analysis::cross_world_execution::WholePathAccount
 impl core::clone::Clone for antecedent::analysis::cross_world_execution::WholePathInspection
@@ -1905,6 +1938,9 @@ impl core::clone::Clone for antecedent::analysis::native_claims::NativeResponseC
 impl core::clone::Clone for antecedent::analysis::native_claims::WithheldCoordinate
 impl core::clone::Clone for antecedent::analysis::nonlinear_mediation::NonlinearMediation
 impl core::clone::Clone for antecedent::analysis::observation_posterior::FiniteBayesInput
+impl core::clone::Clone for antecedent::analysis::observation_query::AggregateObservationRequest
+impl core::clone::Clone for antecedent::analysis::observation_query::AggregateSampling
+impl core::clone::Clone for antecedent::analysis::observation_query::ConditionalLaw
 impl core::clone::Clone for antecedent::analysis::observation_query::ConsumedObservationClaim
 impl core::clone::Clone for antecedent::analysis::observation_query::ContinuousAssignments
 impl core::clone::Clone for antecedent::analysis::observation_query::DependentMeasuredObservationRequest
@@ -2444,6 +2480,7 @@ impl core::cmp::Eq for antecedent::analysis::InterfaceContractExport
 impl core::cmp::Eq for antecedent::analysis::InterfaceContractRefusal
 impl core::cmp::Eq for antecedent::analysis::JointLawPropagationRefusal
 impl core::cmp::Eq for antecedent::analysis::MissingCarrier
+impl core::cmp::Eq for antecedent::analysis::ProviderLawOperation
 impl core::cmp::Eq for antecedent::analysis::ResolvedLatencyBudget
 impl core::cmp::Eq for antecedent::analysis::adaptive_choice_arrival::ChoiceProfile
 impl core::cmp::Eq for antecedent::analysis::adaptive_choice_arrival::ChoiceSelectionKind
@@ -2466,6 +2503,8 @@ impl core::cmp::Eq for antecedent::analysis::conditional_study_ranking::Conditio
 impl core::cmp::Eq for antecedent::analysis::conditional_study_ranking::ConditionalRankingError
 impl core::cmp::Eq for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits
 impl core::cmp::Eq for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy
+impl core::cmp::Eq for antecedent::analysis::conformal_interval::AssessmentAttestation
+impl core::cmp::Eq for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::cmp::Eq for antecedent::analysis::cross_world_interval::IntervalScalar
 impl core::cmp::Eq for antecedent::analysis::cross_world_interval::RouteClosure
 impl core::cmp::Eq for antecedent::analysis::cyclic::CyclicFamilyPreparedInspection
@@ -2529,6 +2568,7 @@ impl core::cmp::Eq for antecedent::analysis::mechanism_revision::StackedWeightBa
 impl core::cmp::Eq for antecedent::analysis::mechanism_revision::StateUncertainty
 impl core::cmp::Eq for antecedent::analysis::mnar_fixed_shift::ExpectedMnarFixedShift
 impl core::cmp::Eq for antecedent::analysis::multi_level_treatment::MultiLevelTargetWire
+impl core::cmp::Eq for antecedent::analysis::observation_query::AggregateSampling
 impl core::cmp::Eq for antecedent::analysis::observation_query::ObservationQueryRefusal
 impl core::cmp::Eq for antecedent::analysis::preference_decision::ClassSampling
 impl core::cmp::Eq for antecedent::analysis::preference_decision::ClassSamplingScheme
@@ -2795,7 +2835,9 @@ impl core::cmp::PartialEq for antecedent::PosteriorDrawControls
 impl core::cmp::PartialEq for antecedent::PredictiveAssessmentRefusal
 impl core::cmp::PartialEq for antecedent::PreflightFinding
 impl core::cmp::PartialEq for antecedent::PreflightReport
+impl core::cmp::PartialEq for antecedent::ProbePlan
 impl core::cmp::PartialEq for antecedent::PropensityOutcome
+impl core::cmp::PartialEq for antecedent::ProviderClosedForm
 impl core::cmp::PartialEq for antecedent::PublishedScalarUncertainty
 impl core::cmp::PartialEq for antecedent::QuasiRolloutEstimate
 impl core::cmp::PartialEq for antecedent::RandomizedEffectEstimate
@@ -2913,6 +2955,10 @@ impl core::cmp::PartialEq for antecedent::analysis::ProcedureSimulationReport
 impl core::cmp::PartialEq for antecedent::analysis::PropagationChain
 impl core::cmp::PartialEq for antecedent::analysis::PropagationClaim
 impl core::cmp::PartialEq for antecedent::analysis::PropagationDraws
+impl core::cmp::PartialEq for antecedent::analysis::ProviderComposedSample
+impl core::cmp::PartialEq for antecedent::analysis::ProviderLawOperation
+impl core::cmp::PartialEq for antecedent::analysis::ProviderLawOrigin
+impl core::cmp::PartialEq for antecedent::analysis::ProviderMonteCarloMean
 impl core::cmp::PartialEq for antecedent::analysis::PublishedCarriers
 impl core::cmp::PartialEq for antecedent::analysis::ResolvedLatencyBudget
 impl core::cmp::PartialEq for antecedent::analysis::Retention
@@ -2968,6 +3014,11 @@ impl core::cmp::PartialEq for antecedent::analysis::conditional_study_ranking::C
 impl core::cmp::PartialEq for antecedent::analysis::conditional_study_ranking::ConditionalRankingError
 impl core::cmp::PartialEq for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits
 impl core::cmp::PartialEq for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy
+impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::AssessmentAttestation
+impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
+impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::ConformalIntervalReport
+impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::DeclaredLaw
+impl core::cmp::PartialEq for antecedent::analysis::conformal_interval::IntervalStanding
 impl core::cmp::PartialEq for antecedent::analysis::count_fitted_observation::CountFittedObservation
 impl core::cmp::PartialEq for antecedent::analysis::cross_world_execution::WholePathAccount
 impl core::cmp::PartialEq for antecedent::analysis::cross_world_execution::WholePathInspection
@@ -3147,6 +3198,9 @@ impl core::cmp::PartialEq for antecedent::analysis::native_claims::NativeRespons
 impl core::cmp::PartialEq for antecedent::analysis::native_claims::WithheldCoordinate
 impl core::cmp::PartialEq for antecedent::analysis::nonlinear_mediation::NonlinearMediation
 impl core::cmp::PartialEq for antecedent::analysis::observation_posterior::FiniteBayesInput
+impl core::cmp::PartialEq for antecedent::analysis::observation_query::AggregateObservationRequest
+impl core::cmp::PartialEq for antecedent::analysis::observation_query::AggregateSampling
+impl core::cmp::PartialEq for antecedent::analysis::observation_query::ConditionalLaw
 impl core::cmp::PartialEq for antecedent::analysis::observation_query::ConsumedObservationClaim
 impl core::cmp::PartialEq for antecedent::analysis::observation_query::ContinuousAssignments
 impl core::cmp::PartialEq for antecedent::analysis::observation_query::DependentMeasuredObservationRequest
@@ -3513,6 +3567,7 @@ impl core::convert::From<antecedent::analysis::composition::ChainBundleRecompute
 impl core::convert::From<antecedent::analysis::composition::ChainBundleRecomputeError> for antecedent::analysis::composition::PredictiveFitDecisionBundleError
 impl core::convert::From<antecedent::analysis::composition::ChainBundleRecomputeError> for antecedent::analysis::composition::SequentialReliabilityBundleError
 impl core::convert::From<antecedent::analysis::composition::ChainBundleRecomputeError> for antecedent::analysis::composition::TrialIpwBundleError
+impl core::convert::From<antecedent::analysis::conformal_interval::ConformalIntervalRefusal> for antecedent::CausalError
 impl core::convert::From<antecedent::analysis::cyclic_posterior_action_decision::CyclicPosteriorDecisionError> for antecedent::analysis::composition::CyclicPosteriorBundleError
 impl core::convert::From<antecedent::analysis::cyclic_posterior_action_decision::CyclicPosteriorDecisionError> for antecedent::analysis::cyclic_component_composition::JointComponentPosteriorError
 impl core::convert::From<antecedent::analysis::cyclic_posterior_action_decision::CyclicPosteriorDecisionError> for antecedent::analysis::cyclic_target_feedback_decision::CyclicTargetFeedbackError
@@ -3707,6 +3762,7 @@ impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::ana
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::trial_ipw_predictive_decision::TrialIpwPredictiveDecisionError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError
 impl core::convert::From<antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationArtifactError> for antecedent::analysis::JointLawPropagationRefusal
+impl core::convert::From<antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal> for antecedent::CausalError
 impl core::convert::From<antecedent_io_core::patient_surrogate::PatientSurrogateError> for antecedent::analysis::kernel_programs::patient_surrogate::PatientSurrogateProgramError
 impl core::convert::From<antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError> for antecedent::CausalError
 impl core::convert::From<antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError> for antecedent::CausalError
@@ -3725,7 +3781,9 @@ impl core::convert::From<antecedent_prob::error::ProbError> for antecedent::Comp
 impl core::convert::From<antecedent_state::error::StateError> for antecedent::CausalError
 impl core::convert::From<antecedent_stats::error::StatsError> for antecedent::CausalError
 impl core::convert::From<antecedent_stats::error::StatsError> for antecedent::CompileCause
+impl core::convert::From<antecedent_validate::conformal_interval::ConformalIntervalError> for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::convert::From<antecedent_validate::error::ValidationError> for antecedent::CausalError
+impl core::convert::From<antecedent_validate::predictive_assessment::refusal::PredictiveAssessmentError> for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::convert::From<serde_json::error::Error> for antecedent::analysis::FlagshipError
 impl core::default::Default for antecedent::BatchRetargetRequest
 impl core::default::Default for antecedent::ComputeBudget
@@ -3825,6 +3883,7 @@ impl core::error::Error for antecedent::analysis::composition::PredictiveFitDeci
 impl core::error::Error for antecedent::analysis::composition::SequentialReliabilityBundleError
 impl core::error::Error for antecedent::analysis::composition::TrialIpwBundleError
 impl core::error::Error for antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError
+impl core::error::Error for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::error::Error for antecedent::analysis::cyclic_action_world_decision::CyclicActionDecisionError
 impl core::error::Error for antecedent::analysis::cyclic_component_composition::JointComponentPosteriorError
 impl core::error::Error for antecedent::analysis::cyclic_posterior_action_decision::CyclicPosteriorDecisionError
@@ -4106,7 +4165,9 @@ impl core::fmt::Debug for antecedent::PreparedTemporalTransport
 impl core::fmt::Debug for antecedent::PreparedTransportScenarios
 impl core::fmt::Debug for antecedent::PreparedZTransport
 impl core::fmt::Debug for antecedent::PrimaryEstimate
+impl core::fmt::Debug for antecedent::ProbePlan
 impl core::fmt::Debug for antecedent::PropensityOutcome
+impl core::fmt::Debug for antecedent::ProviderClosedForm
 impl core::fmt::Debug for antecedent::PublishedScalarUncertainty
 impl core::fmt::Debug for antecedent::QuasiRolloutEstimate
 impl core::fmt::Debug for antecedent::RandomizedEffectEstimate
@@ -4197,6 +4258,7 @@ impl core::fmt::Debug for antecedent::TierScenario
 impl core::fmt::Debug for antecedent::Transformation
 impl core::fmt::Debug for antecedent::TransportTrialSpec
 impl core::fmt::Debug for antecedent::UncertaintyKind
+impl core::fmt::Debug for antecedent::VerifiedProviderLaw
 impl core::fmt::Debug for antecedent::WeightedTargetDeclaration
 impl core::fmt::Debug for antecedent::WeightedTargetReport
 impl core::fmt::Debug for antecedent::WeightedTargetSpec
@@ -4291,6 +4353,7 @@ impl core::fmt::Debug for antecedent::analysis::PeriodReplay
 impl core::fmt::Debug for antecedent::analysis::PooledInterval
 impl core::fmt::Debug for antecedent::analysis::PreparedDecisionReliability
 impl core::fmt::Debug for antecedent::analysis::PreparedInspection
+impl core::fmt::Debug for antecedent::analysis::PreparedProviderComposition
 impl core::fmt::Debug for antecedent::analysis::PriorReplay
 impl core::fmt::Debug for antecedent::analysis::ProcedureElements
 impl core::fmt::Debug for antecedent::analysis::ProcedureLawReport
@@ -4301,6 +4364,12 @@ impl core::fmt::Debug for antecedent::analysis::ProcedureSimulationReport
 impl core::fmt::Debug for antecedent::analysis::PropagationChain
 impl core::fmt::Debug for antecedent::analysis::PropagationClaim
 impl core::fmt::Debug for antecedent::analysis::PropagationDraws
+impl core::fmt::Debug for antecedent::analysis::ProviderComposedSample
+impl core::fmt::Debug for antecedent::analysis::ProviderCompositionRequest
+impl core::fmt::Debug for antecedent::analysis::ProviderLawInput
+impl core::fmt::Debug for antecedent::analysis::ProviderLawOperation
+impl core::fmt::Debug for antecedent::analysis::ProviderLawOrigin
+impl core::fmt::Debug for antecedent::analysis::ProviderMonteCarloMean
 impl core::fmt::Debug for antecedent::analysis::PublishedCarriers
 impl core::fmt::Debug for antecedent::analysis::ResolvedLatencyBudget
 impl core::fmt::Debug for antecedent::analysis::RetainedOperation<'_>
@@ -4475,6 +4544,14 @@ impl core::fmt::Debug for antecedent::analysis::conditional_study_ranking::Condi
 impl core::fmt::Debug for antecedent::analysis::conditional_study_ranking::ConditionalRankingError
 impl core::fmt::Debug for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits
 impl core::fmt::Debug for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy
+impl core::fmt::Debug for antecedent::analysis::conformal_interval::AssessmentAttestation
+impl core::fmt::Debug for antecedent::analysis::conformal_interval::CaseLaws
+impl core::fmt::Debug for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
+impl core::fmt::Debug for antecedent::analysis::conformal_interval::ConformalIntervalReport
+impl core::fmt::Debug for antecedent::analysis::conformal_interval::ConformalIntervalSpec
+impl core::fmt::Debug for antecedent::analysis::conformal_interval::DeclaredLaw
+impl core::fmt::Debug for antecedent::analysis::conformal_interval::IntervalStanding
+impl core::fmt::Debug for antecedent::analysis::conformal_interval::PreparedConformalInterval
 impl core::fmt::Debug for antecedent::analysis::count_fitted_observation::CountFittedObservation
 impl core::fmt::Debug for antecedent::analysis::cross_world_execution::CrossWorldExecution
 impl core::fmt::Debug for antecedent::analysis::cross_world_execution::WholePathAccount
@@ -4978,6 +5055,9 @@ impl core::fmt::Debug for antecedent::analysis::native_claims::NativeResponseCon
 impl core::fmt::Debug for antecedent::analysis::native_claims::WithheldCoordinate
 impl core::fmt::Debug for antecedent::analysis::nonlinear_mediation::NonlinearMediation
 impl core::fmt::Debug for antecedent::analysis::observation_posterior::FiniteBayesInput
+impl core::fmt::Debug for antecedent::analysis::observation_query::AggregateObservationRequest
+impl core::fmt::Debug for antecedent::analysis::observation_query::AggregateSampling
+impl core::fmt::Debug for antecedent::analysis::observation_query::ConditionalLaw
 impl core::fmt::Debug for antecedent::analysis::observation_query::ConsumedObservationClaim
 impl core::fmt::Debug for antecedent::analysis::observation_query::ContinuousAssignments
 impl core::fmt::Debug for antecedent::analysis::observation_query::DependentMeasuredObservationRequest
@@ -5514,6 +5594,7 @@ impl core::fmt::Display for antecedent::analysis::composition::PredictiveFitDeci
 impl core::fmt::Display for antecedent::analysis::composition::SequentialReliabilityBundleError
 impl core::fmt::Display for antecedent::analysis::composition::TrialIpwBundleError
 impl core::fmt::Display for antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError
+impl core::fmt::Display for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::fmt::Display for antecedent::analysis::cross_world_interval::IntervalScalar
 impl core::fmt::Display for antecedent::analysis::cross_world_interval::RouteClosure
 impl core::fmt::Display for antecedent::analysis::cyclic_action_world_decision::CyclicActionDecisionError
@@ -5698,6 +5779,7 @@ impl core::marker::Copy for antecedent::analysis::FiniteDiscreteContrast
 impl core::marker::Copy for antecedent::analysis::MissingCarrier
 impl core::marker::Copy for antecedent::analysis::PeriodReplay
 impl core::marker::Copy for antecedent::analysis::PriorReplay
+impl core::marker::Copy for antecedent::analysis::ProviderLawOperation
 impl core::marker::Copy for antecedent::analysis::PublishedCarriers
 impl core::marker::Copy for antecedent::analysis::ResolvedLatencyBudget
 impl core::marker::Copy for antecedent::analysis::Retention
@@ -5773,6 +5855,7 @@ impl core::marker::Copy for antecedent::analysis::mnar_fixed_shift::ExpectedMnar
 impl core::marker::Copy for antecedent::analysis::multi_level_treatment::LevelMeanWire
 impl core::marker::Copy for antecedent::analysis::multi_level_treatment::LevelRowsWire
 impl core::marker::Copy for antecedent::analysis::multi_level_treatment::MultiLevelTargetWire
+impl core::marker::Copy for antecedent::analysis::observation_query::AggregateSampling
 impl core::marker::Copy for antecedent::analysis::observational_policy::ActionValueWire
 impl core::marker::Copy for antecedent::analysis::observational_policy::ReferenceWire
 impl core::marker::Copy for antecedent::analysis::observational_survival::ArmSurvivalWire
@@ -6103,7 +6186,9 @@ impl core::marker::Freeze for antecedent::PreparedTemporalTransport [auto]
 impl core::marker::Freeze for antecedent::PreparedTransportScenarios [auto]
 impl core::marker::Freeze for antecedent::PreparedZTransport [auto]
 impl core::marker::Freeze for antecedent::PrimaryEstimate [auto]
+impl core::marker::Freeze for antecedent::ProbePlan [auto]
 impl core::marker::Freeze for antecedent::PropensityOutcome [auto]
+impl core::marker::Freeze for antecedent::ProviderClosedForm [auto]
 impl core::marker::Freeze for antecedent::PublishedScalarUncertainty [auto]
 impl core::marker::Freeze for antecedent::QuasiRolloutEstimate [auto]
 impl core::marker::Freeze for antecedent::RandomizedEffectEstimate [auto]
@@ -6194,6 +6279,7 @@ impl core::marker::Freeze for antecedent::TierScenario [auto]
 impl core::marker::Freeze for antecedent::Transformation [auto]
 impl core::marker::Freeze for antecedent::TransportTrialSpec [auto]
 impl core::marker::Freeze for antecedent::UncertaintyKind [auto]
+impl core::marker::Freeze for antecedent::VerifiedProviderLaw [auto]
 impl core::marker::Freeze for antecedent::WeightedTargetDeclaration [auto]
 impl core::marker::Freeze for antecedent::WeightedTargetReport [auto]
 impl core::marker::Freeze for antecedent::WeightedTargetSpec [auto]
@@ -6288,6 +6374,7 @@ impl core::marker::Freeze for antecedent::analysis::PooledInterval [auto]
 impl core::marker::Freeze for antecedent::analysis::PreparedComponentFeedback [auto]
 impl core::marker::Freeze for antecedent::analysis::PreparedDecisionReliability [auto]
 impl core::marker::Freeze for antecedent::analysis::PreparedInspection [auto]
+impl core::marker::Freeze for antecedent::analysis::PreparedProviderComposition [auto]
 impl core::marker::Freeze for antecedent::analysis::PriorReplay [auto]
 impl core::marker::Freeze for antecedent::analysis::ProcedureElements [auto]
 impl core::marker::Freeze for antecedent::analysis::ProcedureLawReport [auto]
@@ -6298,6 +6385,12 @@ impl core::marker::Freeze for antecedent::analysis::ProcedureSimulationReport [a
 impl core::marker::Freeze for antecedent::analysis::PropagationChain [auto]
 impl core::marker::Freeze for antecedent::analysis::PropagationClaim [auto]
 impl core::marker::Freeze for antecedent::analysis::PropagationDraws [auto]
+impl core::marker::Freeze for antecedent::analysis::ProviderComposedSample [auto]
+impl core::marker::Freeze for antecedent::analysis::ProviderCompositionRequest [auto]
+impl core::marker::Freeze for antecedent::analysis::ProviderLawInput [auto]
+impl core::marker::Freeze for antecedent::analysis::ProviderLawOperation [auto]
+impl core::marker::Freeze for antecedent::analysis::ProviderLawOrigin [auto]
+impl core::marker::Freeze for antecedent::analysis::ProviderMonteCarloMean [auto]
 impl core::marker::Freeze for antecedent::analysis::PublishedCarriers [auto]
 impl core::marker::Freeze for antecedent::analysis::ResolvedLatencyBudget [auto]
 impl core::marker::Freeze for antecedent::analysis::Retention [auto]
@@ -6472,6 +6565,14 @@ impl core::marker::Freeze for antecedent::analysis::conditional_study_ranking::C
 impl core::marker::Freeze for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits [auto]
 impl core::marker::Freeze for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::marker::Freeze for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
+impl core::marker::Freeze for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
+impl core::marker::Freeze for antecedent::analysis::conformal_interval::CaseLaws [auto]
+impl core::marker::Freeze for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
+impl core::marker::Freeze for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
+impl core::marker::Freeze for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
+impl core::marker::Freeze for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
+impl core::marker::Freeze for antecedent::analysis::conformal_interval::IntervalStanding [auto]
+impl core::marker::Freeze for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::marker::Freeze for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
 impl core::marker::Freeze for antecedent::analysis::cross_world_execution::CrossWorldExecution [auto]
 impl core::marker::Freeze for antecedent::analysis::cross_world_execution::WholePathAccount [auto]
@@ -6979,6 +7080,9 @@ impl core::marker::Freeze for antecedent::analysis::native_claims::NativeRespons
 impl core::marker::Freeze for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::marker::Freeze for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
+impl core::marker::Freeze for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
+impl core::marker::Freeze for antecedent::analysis::observation_query::AggregateSampling [auto]
+impl core::marker::Freeze for antecedent::analysis::observation_query::ConditionalLaw [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_query::ConsumedObservationClaim [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_query::ContinuousAssignments [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_query::DependentMeasuredObservationRequest [auto]
@@ -7710,7 +7814,9 @@ impl core::marker::Send for antecedent::PreparedTemporalTransport [auto]
 impl core::marker::Send for antecedent::PreparedTransportScenarios [auto]
 impl core::marker::Send for antecedent::PreparedZTransport [auto]
 impl core::marker::Send for antecedent::PrimaryEstimate [auto]
+impl core::marker::Send for antecedent::ProbePlan [auto]
 impl core::marker::Send for antecedent::PropensityOutcome [auto]
+impl core::marker::Send for antecedent::ProviderClosedForm [auto]
 impl core::marker::Send for antecedent::PublishedScalarUncertainty [auto]
 impl core::marker::Send for antecedent::QuasiRolloutEstimate [auto]
 impl core::marker::Send for antecedent::RandomizedEffectEstimate [auto]
@@ -7802,6 +7908,7 @@ impl core::marker::Send for antecedent::TierScenario [auto]
 impl core::marker::Send for antecedent::Transformation [auto]
 impl core::marker::Send for antecedent::TransportTrialSpec [auto]
 impl core::marker::Send for antecedent::UncertaintyKind [auto]
+impl core::marker::Send for antecedent::VerifiedProviderLaw [auto]
 impl core::marker::Send for antecedent::WeightedTargetDeclaration [auto]
 impl core::marker::Send for antecedent::WeightedTargetReport [auto]
 impl core::marker::Send for antecedent::WeightedTargetSpec [auto]
@@ -7898,6 +8005,7 @@ impl core::marker::Send for antecedent::analysis::PooledInterval [auto]
 impl core::marker::Send for antecedent::analysis::PreparedComponentFeedback [auto]
 impl core::marker::Send for antecedent::analysis::PreparedDecisionReliability [auto]
 impl core::marker::Send for antecedent::analysis::PreparedInspection [auto]
+impl core::marker::Send for antecedent::analysis::PreparedProviderComposition [auto]
 impl core::marker::Send for antecedent::analysis::PriorReplay [auto]
 impl core::marker::Send for antecedent::analysis::ProcedureElements [auto]
 impl core::marker::Send for antecedent::analysis::ProcedureLawReport [auto]
@@ -7908,6 +8016,12 @@ impl core::marker::Send for antecedent::analysis::ProcedureSimulationReport [aut
 impl core::marker::Send for antecedent::analysis::PropagationChain [auto]
 impl core::marker::Send for antecedent::analysis::PropagationClaim [auto]
 impl core::marker::Send for antecedent::analysis::PropagationDraws [auto]
+impl core::marker::Send for antecedent::analysis::ProviderComposedSample [auto]
+impl core::marker::Send for antecedent::analysis::ProviderCompositionRequest [auto]
+impl core::marker::Send for antecedent::analysis::ProviderLawInput [auto]
+impl core::marker::Send for antecedent::analysis::ProviderLawOperation [auto]
+impl core::marker::Send for antecedent::analysis::ProviderLawOrigin [auto]
+impl core::marker::Send for antecedent::analysis::ProviderMonteCarloMean [auto]
 impl core::marker::Send for antecedent::analysis::PublishedCarriers [auto]
 impl core::marker::Send for antecedent::analysis::ResolvedLatencyBudget [auto]
 impl core::marker::Send for antecedent::analysis::Retention [auto]
@@ -8085,6 +8199,14 @@ impl core::marker::Send for antecedent::analysis::conditional_study_ranking::Con
 impl core::marker::Send for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits [auto]
 impl core::marker::Send for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::marker::Send for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
+impl core::marker::Send for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
+impl core::marker::Send for antecedent::analysis::conformal_interval::CaseLaws [auto]
+impl core::marker::Send for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
+impl core::marker::Send for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
+impl core::marker::Send for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
+impl core::marker::Send for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
+impl core::marker::Send for antecedent::analysis::conformal_interval::IntervalStanding [auto]
+impl core::marker::Send for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::marker::Send for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
 impl core::marker::Send for antecedent::analysis::cross_world_execution::CrossWorldExecution [auto]
 impl core::marker::Send for antecedent::analysis::cross_world_execution::WholePathAccount [auto]
@@ -8633,7 +8755,11 @@ impl core::marker::Send for antecedent::analysis::native_claims::NativeResponseC
 impl core::marker::Send for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::marker::Send for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::marker::Send for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::marker::Send for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::marker::Send for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
+impl core::marker::Send for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
+impl core::marker::Send for antecedent::analysis::observation_query::AggregateSampling [auto]
+impl core::marker::Send for antecedent::analysis::observation_query::ConditionalLaw [auto]
 impl core::marker::Send for antecedent::analysis::observation_query::ConsumedObservationClaim [auto]
 impl core::marker::Send for antecedent::analysis::observation_query::ContinuousAssignments [auto]
 impl core::marker::Send for antecedent::analysis::observation_query::DependentMeasuredObservationRequest [auto]
@@ -9274,7 +9400,9 @@ impl core::marker::StructuralPartialEq for antecedent::PosteriorDrawControls
 impl core::marker::StructuralPartialEq for antecedent::PredictiveAssessmentRefusal
 impl core::marker::StructuralPartialEq for antecedent::PreflightFinding
 impl core::marker::StructuralPartialEq for antecedent::PreflightReport
+impl core::marker::StructuralPartialEq for antecedent::ProbePlan
 impl core::marker::StructuralPartialEq for antecedent::PropensityOutcome
+impl core::marker::StructuralPartialEq for antecedent::ProviderClosedForm
 impl core::marker::StructuralPartialEq for antecedent::PublishedScalarUncertainty
 impl core::marker::StructuralPartialEq for antecedent::QuasiRolloutEstimate
 impl core::marker::StructuralPartialEq for antecedent::RandomizedEffectEstimate
@@ -9392,6 +9520,10 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::ProcedureSimula
 impl core::marker::StructuralPartialEq for antecedent::analysis::PropagationChain
 impl core::marker::StructuralPartialEq for antecedent::analysis::PropagationClaim
 impl core::marker::StructuralPartialEq for antecedent::analysis::PropagationDraws
+impl core::marker::StructuralPartialEq for antecedent::analysis::ProviderComposedSample
+impl core::marker::StructuralPartialEq for antecedent::analysis::ProviderLawOperation
+impl core::marker::StructuralPartialEq for antecedent::analysis::ProviderLawOrigin
+impl core::marker::StructuralPartialEq for antecedent::analysis::ProviderMonteCarloMean
 impl core::marker::StructuralPartialEq for antecedent::analysis::PublishedCarriers
 impl core::marker::StructuralPartialEq for antecedent::analysis::ResolvedLatencyBudget
 impl core::marker::StructuralPartialEq for antecedent::analysis::Retention
@@ -9445,6 +9577,11 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::conditional_stu
 impl core::marker::StructuralPartialEq for antecedent::analysis::conditional_study_ranking::ConditionalRankingError
 impl core::marker::StructuralPartialEq for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits
 impl core::marker::StructuralPartialEq for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy
+impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::AssessmentAttestation
+impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
+impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::ConformalIntervalReport
+impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::DeclaredLaw
+impl core::marker::StructuralPartialEq for antecedent::analysis::conformal_interval::IntervalStanding
 impl core::marker::StructuralPartialEq for antecedent::analysis::count_fitted_observation::CountFittedObservation
 impl core::marker::StructuralPartialEq for antecedent::analysis::cross_world_execution::WholePathAccount
 impl core::marker::StructuralPartialEq for antecedent::analysis::cross_world_execution::WholePathInspection
@@ -9624,6 +9761,9 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::native_claims::
 impl core::marker::StructuralPartialEq for antecedent::analysis::native_claims::WithheldCoordinate
 impl core::marker::StructuralPartialEq for antecedent::analysis::nonlinear_mediation::NonlinearMediation
 impl core::marker::StructuralPartialEq for antecedent::analysis::observation_posterior::FiniteBayesInput
+impl core::marker::StructuralPartialEq for antecedent::analysis::observation_query::AggregateObservationRequest
+impl core::marker::StructuralPartialEq for antecedent::analysis::observation_query::AggregateSampling
+impl core::marker::StructuralPartialEq for antecedent::analysis::observation_query::ConditionalLaw
 impl core::marker::StructuralPartialEq for antecedent::analysis::observation_query::ConsumedObservationClaim
 impl core::marker::StructuralPartialEq for antecedent::analysis::observation_query::ContinuousAssignments
 impl core::marker::StructuralPartialEq for antecedent::analysis::observation_query::DependentMeasuredObservationRequest
@@ -10143,7 +10283,9 @@ impl core::marker::Sync for antecedent::PreparedTemporalTransport [auto]
 impl core::marker::Sync for antecedent::PreparedTransportScenarios [auto]
 impl core::marker::Sync for antecedent::PreparedZTransport [auto]
 impl core::marker::Sync for antecedent::PrimaryEstimate [auto]
+impl core::marker::Sync for antecedent::ProbePlan [auto]
 impl core::marker::Sync for antecedent::PropensityOutcome [auto]
+impl core::marker::Sync for antecedent::ProviderClosedForm [auto]
 impl core::marker::Sync for antecedent::PublishedScalarUncertainty [auto]
 impl core::marker::Sync for antecedent::QuasiRolloutEstimate [auto]
 impl core::marker::Sync for antecedent::RandomizedEffectEstimate [auto]
@@ -10235,6 +10377,7 @@ impl core::marker::Sync for antecedent::TierScenario [auto]
 impl core::marker::Sync for antecedent::Transformation [auto]
 impl core::marker::Sync for antecedent::TransportTrialSpec [auto]
 impl core::marker::Sync for antecedent::UncertaintyKind [auto]
+impl core::marker::Sync for antecedent::VerifiedProviderLaw [auto]
 impl core::marker::Sync for antecedent::WeightedTargetDeclaration [auto]
 impl core::marker::Sync for antecedent::WeightedTargetReport [auto]
 impl core::marker::Sync for antecedent::WeightedTargetSpec [auto]
@@ -10331,6 +10474,7 @@ impl core::marker::Sync for antecedent::analysis::PooledInterval [auto]
 impl core::marker::Sync for antecedent::analysis::PreparedComponentFeedback [auto]
 impl core::marker::Sync for antecedent::analysis::PreparedDecisionReliability [auto]
 impl core::marker::Sync for antecedent::analysis::PreparedInspection [auto]
+impl core::marker::Sync for antecedent::analysis::PreparedProviderComposition [auto]
 impl core::marker::Sync for antecedent::analysis::PriorReplay [auto]
 impl core::marker::Sync for antecedent::analysis::ProcedureElements [auto]
 impl core::marker::Sync for antecedent::analysis::ProcedureLawReport [auto]
@@ -10341,6 +10485,12 @@ impl core::marker::Sync for antecedent::analysis::ProcedureSimulationReport [aut
 impl core::marker::Sync for antecedent::analysis::PropagationChain [auto]
 impl core::marker::Sync for antecedent::analysis::PropagationClaim [auto]
 impl core::marker::Sync for antecedent::analysis::PropagationDraws [auto]
+impl core::marker::Sync for antecedent::analysis::ProviderComposedSample [auto]
+impl core::marker::Sync for antecedent::analysis::ProviderCompositionRequest [auto]
+impl core::marker::Sync for antecedent::analysis::ProviderLawInput [auto]
+impl core::marker::Sync for antecedent::analysis::ProviderLawOperation [auto]
+impl core::marker::Sync for antecedent::analysis::ProviderLawOrigin [auto]
+impl core::marker::Sync for antecedent::analysis::ProviderMonteCarloMean [auto]
 impl core::marker::Sync for antecedent::analysis::PublishedCarriers [auto]
 impl core::marker::Sync for antecedent::analysis::ResolvedLatencyBudget [auto]
 impl core::marker::Sync for antecedent::analysis::Retention [auto]
@@ -10518,6 +10668,14 @@ impl core::marker::Sync for antecedent::analysis::conditional_study_ranking::Con
 impl core::marker::Sync for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits [auto]
 impl core::marker::Sync for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::marker::Sync for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
+impl core::marker::Sync for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
+impl core::marker::Sync for antecedent::analysis::conformal_interval::CaseLaws [auto]
+impl core::marker::Sync for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
+impl core::marker::Sync for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
+impl core::marker::Sync for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
+impl core::marker::Sync for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
+impl core::marker::Sync for antecedent::analysis::conformal_interval::IntervalStanding [auto]
+impl core::marker::Sync for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::marker::Sync for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
 impl core::marker::Sync for antecedent::analysis::cross_world_execution::CrossWorldExecution [auto]
 impl core::marker::Sync for antecedent::analysis::cross_world_execution::WholePathAccount [auto]
@@ -11066,7 +11224,11 @@ impl core::marker::Sync for antecedent::analysis::native_claims::NativeResponseC
 impl core::marker::Sync for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::marker::Sync for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::marker::Sync for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::marker::Sync for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::marker::Sync for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
+impl core::marker::Sync for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
+impl core::marker::Sync for antecedent::analysis::observation_query::AggregateSampling [auto]
+impl core::marker::Sync for antecedent::analysis::observation_query::ConditionalLaw [auto]
 impl core::marker::Sync for antecedent::analysis::observation_query::ConsumedObservationClaim [auto]
 impl core::marker::Sync for antecedent::analysis::observation_query::ContinuousAssignments [auto]
 impl core::marker::Sync for antecedent::analysis::observation_query::DependentMeasuredObservationRequest [auto]
@@ -11805,7 +11967,9 @@ impl core::marker::Unpin for antecedent::PreparedTemporalTransport [auto]
 impl core::marker::Unpin for antecedent::PreparedTransportScenarios [auto]
 impl core::marker::Unpin for antecedent::PreparedZTransport [auto]
 impl core::marker::Unpin for antecedent::PrimaryEstimate [auto]
+impl core::marker::Unpin for antecedent::ProbePlan [auto]
 impl core::marker::Unpin for antecedent::PropensityOutcome [auto]
+impl core::marker::Unpin for antecedent::ProviderClosedForm [auto]
 impl core::marker::Unpin for antecedent::PublishedScalarUncertainty [auto]
 impl core::marker::Unpin for antecedent::QuasiRolloutEstimate [auto]
 impl core::marker::Unpin for antecedent::RandomizedEffectEstimate [auto]
@@ -11897,6 +12061,7 @@ impl core::marker::Unpin for antecedent::TierScenario [auto]
 impl core::marker::Unpin for antecedent::Transformation [auto]
 impl core::marker::Unpin for antecedent::TransportTrialSpec [auto]
 impl core::marker::Unpin for antecedent::UncertaintyKind [auto]
+impl core::marker::Unpin for antecedent::VerifiedProviderLaw [auto]
 impl core::marker::Unpin for antecedent::WeightedTargetDeclaration [auto]
 impl core::marker::Unpin for antecedent::WeightedTargetReport [auto]
 impl core::marker::Unpin for antecedent::WeightedTargetSpec [auto]
@@ -11993,6 +12158,7 @@ impl core::marker::Unpin for antecedent::analysis::PooledInterval [auto]
 impl core::marker::Unpin for antecedent::analysis::PreparedComponentFeedback [auto]
 impl core::marker::Unpin for antecedent::analysis::PreparedDecisionReliability [auto]
 impl core::marker::Unpin for antecedent::analysis::PreparedInspection [auto]
+impl core::marker::Unpin for antecedent::analysis::PreparedProviderComposition [auto]
 impl core::marker::Unpin for antecedent::analysis::PriorReplay [auto]
 impl core::marker::Unpin for antecedent::analysis::ProcedureElements [auto]
 impl core::marker::Unpin for antecedent::analysis::ProcedureLawReport [auto]
@@ -12003,6 +12169,12 @@ impl core::marker::Unpin for antecedent::analysis::ProcedureSimulationReport [au
 impl core::marker::Unpin for antecedent::analysis::PropagationChain [auto]
 impl core::marker::Unpin for antecedent::analysis::PropagationClaim [auto]
 impl core::marker::Unpin for antecedent::analysis::PropagationDraws [auto]
+impl core::marker::Unpin for antecedent::analysis::ProviderComposedSample [auto]
+impl core::marker::Unpin for antecedent::analysis::ProviderCompositionRequest [auto]
+impl core::marker::Unpin for antecedent::analysis::ProviderLawInput [auto]
+impl core::marker::Unpin for antecedent::analysis::ProviderLawOperation [auto]
+impl core::marker::Unpin for antecedent::analysis::ProviderLawOrigin [auto]
+impl core::marker::Unpin for antecedent::analysis::ProviderMonteCarloMean [auto]
 impl core::marker::Unpin for antecedent::analysis::PublishedCarriers [auto]
 impl core::marker::Unpin for antecedent::analysis::ResolvedLatencyBudget [auto]
 impl core::marker::Unpin for antecedent::analysis::Retention [auto]
@@ -12180,6 +12352,14 @@ impl core::marker::Unpin for antecedent::analysis::conditional_study_ranking::Co
 impl core::marker::Unpin for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits [auto]
 impl core::marker::Unpin for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::marker::Unpin for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
+impl core::marker::Unpin for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
+impl core::marker::Unpin for antecedent::analysis::conformal_interval::CaseLaws [auto]
+impl core::marker::Unpin for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
+impl core::marker::Unpin for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
+impl core::marker::Unpin for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
+impl core::marker::Unpin for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
+impl core::marker::Unpin for antecedent::analysis::conformal_interval::IntervalStanding [auto]
+impl core::marker::Unpin for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::marker::Unpin for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
 impl core::marker::Unpin for antecedent::analysis::cross_world_execution::CrossWorldExecution [auto]
 impl core::marker::Unpin for antecedent::analysis::cross_world_execution::WholePathAccount [auto]
@@ -12728,7 +12908,11 @@ impl core::marker::Unpin for antecedent::analysis::native_claims::NativeResponse
 impl core::marker::Unpin for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::marker::Unpin for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::marker::Unpin for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::marker::Unpin for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::marker::Unpin for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
+impl core::marker::Unpin for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
+impl core::marker::Unpin for antecedent::analysis::observation_query::AggregateSampling [auto]
+impl core::marker::Unpin for antecedent::analysis::observation_query::ConditionalLaw [auto]
 impl core::marker::Unpin for antecedent::analysis::observation_query::ConsumedObservationClaim [auto]
 impl core::marker::Unpin for antecedent::analysis::observation_query::ContinuousAssignments [auto]
 impl core::marker::Unpin for antecedent::analysis::observation_query::DependentMeasuredObservationRequest [auto]
@@ -13466,7 +13650,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::PreparedTemporalTra
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::PreparedTransportScenarios [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::PreparedZTransport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::PrimaryEstimate [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::ProbePlan [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::PropensityOutcome [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::ProviderClosedForm [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::PublishedScalarUncertainty [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::QuasiRolloutEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::RandomizedEffectEstimate [auto]
@@ -13658,6 +13844,10 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::Procedure
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PropagationChain [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PropagationClaim [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PropagationDraws [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::ProviderComposedSample [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::ProviderLawOperation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::ProviderLawOrigin [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::ProviderMonteCarloMean [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PublishedCarriers [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::ResolvedLatencyBudget [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::Retention [auto]
@@ -13819,6 +14009,14 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::condition
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::CaseLaws [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::IntervalStanding [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cross_world_execution::CrossWorldExecution [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cross_world_execution::WholePathAccount [auto]
@@ -14330,7 +14528,11 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::native_cl
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observation_query::AggregateSampling [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observation_query::ConditionalLaw [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observation_query::ConsumedObservationClaim [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observation_query::ContinuousAssignments [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observation_query::DependentMeasuredObservationRequest [auto]
@@ -15036,7 +15238,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::PreparedTemporalTransp
 impl core::panic::unwind_safe::UnwindSafe for antecedent::PreparedTransportScenarios [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::PreparedZTransport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::PrimaryEstimate [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::ProbePlan [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::PropensityOutcome [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::ProviderClosedForm [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::PublishedScalarUncertainty [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::QuasiRolloutEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::RandomizedEffectEstimate [auto]
@@ -15228,6 +15432,10 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ProcedureSim
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PropagationChain [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PropagationClaim [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PropagationDraws [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ProviderComposedSample [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ProviderLawOperation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ProviderLawOrigin [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ProviderMonteCarloMean [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PublishedCarriers [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ResolvedLatencyBudget [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::Retention [auto]
@@ -15389,6 +15597,14 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conditional_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::AssessmentAttestation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::CaseLaws [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalReport [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::ConformalIntervalSpec [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::DeclaredLaw [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::IntervalStanding [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::PreparedConformalInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::count_fitted_observation::CountFittedObservation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cross_world_execution::CrossWorldExecution [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cross_world_execution::WholePathAccount [auto]
@@ -15900,7 +16116,11 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::native_claim
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observation_query::AggregateSampling [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observation_query::ConditionalLaw [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observation_query::ConsumedObservationClaim [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observation_query::ContinuousAssignments [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observation_query::DependentMeasuredObservationRequest [auto]
@@ -16686,6 +16906,8 @@ impl<'a> core::clone::Clone for antecedent::RevisionOptions<'a>
 impl<'a> core::clone::Clone for antecedent::ScreenUnits<'a>
 impl<'a> core::clone::Clone for antecedent::SequenceEndpoints<'a>
 impl<'a> core::clone::Clone for antecedent::analysis::compiled_native_cohort_fit::CompiledNativeCohortFit<'a>
+impl<'a> core::clone::Clone for antecedent::analysis::conformal_interval::AssessmentOffer<'a>
+impl<'a> core::clone::Clone for antecedent::analysis::conformal_interval::IntervalAnnotations<'a>
 impl<'a> core::clone::Clone for antecedent::analysis::discovered_transport_estimate::TransportEvidence<'a>
 impl<'a> core::clone::Clone for antecedent::analysis::kernel_programs::gcm_mechanism_selection::CompiledGcmMechanismSelection<'a>
 impl<'a> core::clone::Clone for antecedent::analysis::kernel_programs::observation_adjusted_outcome::CompiledObservationAdjustedOutcome<'a>
@@ -16702,6 +16924,7 @@ impl<'a> core::clone::Clone for antecedent::strategy_table::StaticEstimateInput<
 impl<'a> core::cmp::Eq for antecedent::ScreenUnits<'a>
 impl<'a> core::cmp::PartialEq for antecedent::ScreenUnits<'a>
 impl<'a> core::default::Default for antecedent::RevisionOptions<'a>
+impl<'a> core::default::Default for antecedent::analysis::conformal_interval::IntervalAnnotations<'a>
 impl<'a> core::fmt::Debug for antecedent::GraphRef<'a>
 impl<'a> core::fmt::Debug for antecedent::PreflightInput<'a>
 impl<'a> core::fmt::Debug for antecedent::PreparedClaimParent<'a>
@@ -16709,6 +16932,8 @@ impl<'a> core::fmt::Debug for antecedent::RetainedDerivation<'a>
 impl<'a> core::fmt::Debug for antecedent::RevisionOptions<'a>
 impl<'a> core::fmt::Debug for antecedent::ScreenUnits<'a>
 impl<'a> core::fmt::Debug for antecedent::analysis::compiled_native_cohort_fit::CompiledNativeCohortFit<'a>
+impl<'a> core::fmt::Debug for antecedent::analysis::conformal_interval::AssessmentOffer<'a>
+impl<'a> core::fmt::Debug for antecedent::analysis::conformal_interval::IntervalAnnotations<'a>
 impl<'a> core::fmt::Debug for antecedent::analysis::discovered_transport_estimate::TransportEvidence<'a>
 impl<'a> core::fmt::Debug for antecedent::analysis::kernel_programs::gcm_mechanism_selection::CompiledGcmMechanismSelection<'a>
 impl<'a> core::fmt::Debug for antecedent::analysis::kernel_programs::observation_adjusted_outcome::CompiledObservationAdjustedOutcome<'a>
@@ -16725,6 +16950,8 @@ impl<'a> core::marker::Copy for antecedent::PreparedClaimParent<'a>
 impl<'a> core::marker::Copy for antecedent::RetainedDerivation<'a>
 impl<'a> core::marker::Copy for antecedent::ScreenUnits<'a>
 impl<'a> core::marker::Copy for antecedent::SequenceEndpoints<'a>
+impl<'a> core::marker::Copy for antecedent::analysis::conformal_interval::AssessmentOffer<'a>
+impl<'a> core::marker::Copy for antecedent::analysis::conformal_interval::IntervalAnnotations<'a>
 impl<'a> core::marker::Copy for antecedent::analysis::discovered_transport_estimate::TransportEvidence<'a>
 impl<'a> core::marker::Copy for antecedent::analysis::learned_joint_scope::LearnedJointRequest<'a>
 impl<'a> core::marker::Copy for antecedent::analysis::scope_refusals::JointBayesianRequest<'a>
@@ -16746,6 +16973,8 @@ impl<'a> core::marker::Freeze for antecedent::SequenceEndpoints<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent::analysis::PreparedIdentificationView<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent::analysis::RetainedOperation<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent::analysis::compiled_native_cohort_fit::CompiledNativeCohortFit<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent::analysis::conformal_interval::AssessmentOffer<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent::analysis::conformal_interval::IntervalAnnotations<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent::analysis::discovered_transport_estimate::TransportEvidence<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent::analysis::events::Continuation<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent::analysis::kernel_programs::gcm_mechanism_selection::CompiledGcmMechanismSelection<'a> [auto]
@@ -16771,6 +17000,8 @@ impl<'a> core::marker::Send for antecedent::SequenceEndpoints<'a> [auto]
 impl<'a> core::marker::Send for antecedent::analysis::PreparedIdentificationView<'a> [auto]
 impl<'a> core::marker::Send for antecedent::analysis::RetainedOperation<'a> [auto]
 impl<'a> core::marker::Send for antecedent::analysis::compiled_native_cohort_fit::CompiledNativeCohortFit<'a> [auto]
+impl<'a> core::marker::Send for antecedent::analysis::conformal_interval::AssessmentOffer<'a> [auto]
+impl<'a> core::marker::Send for antecedent::analysis::conformal_interval::IntervalAnnotations<'a> [auto]
 impl<'a> core::marker::Send for antecedent::analysis::discovered_transport_estimate::TransportEvidence<'a> [auto]
 impl<'a> core::marker::Send for antecedent::analysis::events::Continuation<'a> [auto]
 impl<'a> core::marker::Send for antecedent::analysis::kernel_programs::gcm_mechanism_selection::CompiledGcmMechanismSelection<'a> [auto]
@@ -16797,6 +17028,8 @@ impl<'a> core::marker::Sync for antecedent::SequenceEndpoints<'a> [auto]
 impl<'a> core::marker::Sync for antecedent::analysis::PreparedIdentificationView<'a> [auto]
 impl<'a> core::marker::Sync for antecedent::analysis::RetainedOperation<'a> [auto]
 impl<'a> core::marker::Sync for antecedent::analysis::compiled_native_cohort_fit::CompiledNativeCohortFit<'a> [auto]
+impl<'a> core::marker::Sync for antecedent::analysis::conformal_interval::AssessmentOffer<'a> [auto]
+impl<'a> core::marker::Sync for antecedent::analysis::conformal_interval::IntervalAnnotations<'a> [auto]
 impl<'a> core::marker::Sync for antecedent::analysis::discovered_transport_estimate::TransportEvidence<'a> [auto]
 impl<'a> core::marker::Sync for antecedent::analysis::events::Continuation<'a> [auto]
 impl<'a> core::marker::Sync for antecedent::analysis::kernel_programs::gcm_mechanism_selection::CompiledGcmMechanismSelection<'a> [auto]
@@ -16822,6 +17055,8 @@ impl<'a> core::marker::Unpin for antecedent::SequenceEndpoints<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent::analysis::PreparedIdentificationView<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent::analysis::RetainedOperation<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent::analysis::compiled_native_cohort_fit::CompiledNativeCohortFit<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent::analysis::conformal_interval::AssessmentOffer<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent::analysis::conformal_interval::IntervalAnnotations<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent::analysis::discovered_transport_estimate::TransportEvidence<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent::analysis::events::Continuation<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent::analysis::kernel_programs::gcm_mechanism_selection::CompiledGcmMechanismSelection<'a> [auto]
@@ -16844,6 +17079,8 @@ impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent::ScreenUnits<'a>
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent::SequenceEndpoints<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::RetainedOperation<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_native_cohort_fit::CompiledNativeCohortFit<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::AssessmentOffer<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::conformal_interval::IntervalAnnotations<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::events::Continuation<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::learned_joint_scope::LearnedJointRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::provider_callbacks::CallbackContext<'a> [auto]
@@ -16861,6 +17098,8 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent::ScreenUnits<'a> [a
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent::SequenceEndpoints<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::RetainedOperation<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_native_cohort_fit::CompiledNativeCohortFit<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::AssessmentOffer<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::conformal_interval::IntervalAnnotations<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::events::Continuation<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::learned_joint_scope::LearnedJointRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::provider_callbacks::CallbackContext<'a> [auto]
@@ -17427,6 +17666,7 @@ pub enum antecedent::analysis::composition::PredictiveFitDecisionBundleError
 pub enum antecedent::analysis::composition::SequentialReliabilityBundleError
 pub enum antecedent::analysis::composition::TrialIpwBundleError
 pub enum antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError
+pub enum antecedent::analysis::conformal_interval::IntervalStanding
 pub enum antecedent::analysis::cross_world_interval::IntervalScalar
 pub enum antecedent::analysis::cross_world_interval::RouteClosure
 pub enum antecedent::analysis::cyclic_action_world_decision::CyclicActionDecisionError
@@ -19062,6 +19302,32 @@ pub field antecedent::analysis::ProcedureReport::receipt: core::option::Option<a
 pub field antecedent::analysis::ProcedureSimulationReport::calibration: &'static str
 pub field antecedent::analysis::ProcedureSimulationReport::law: antecedent_stats::adaptive_inference::procedure_simulation::SimulatedLaw
 pub field antecedent::analysis::ProcedureSimulationReport::procedure_identity: alloc::string::String
+pub field antecedent::analysis::ProviderComposedSample::plan_identity: alloc::string::String
+pub field antecedent::analysis::ProviderComposedSample::providers: alloc::vec::Vec<antecedent::analysis::ProviderLawOrigin>
+pub field antecedent::analysis::ProviderComposedSample::table: antecedent_model::compose::gaussian::SampleTable
+pub field antecedent::analysis::ProviderCompositionRequest::admissions: alloc::vec::Vec<antecedent_contract::mechanism_composition::TransportAdmission>
+pub field antecedent::analysis::ProviderCompositionRequest::admit_declared_mechanisms: bool
+pub field antecedent::analysis::ProviderCompositionRequest::dependence: antecedent::DependenceInput
+pub field antecedent::analysis::ProviderCompositionRequest::edges: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub field antecedent::analysis::ProviderCompositionRequest::mechanisms: alloc::vec::Vec<antecedent::MechanismInput>
+pub field antecedent::analysis::ProviderCompositionRequest::provider_laws: alloc::vec::Vec<antecedent::analysis::ProviderLawInput>
+pub field antecedent::analysis::ProviderCompositionRequest::target_population_id: alloc::string::String
+pub field antecedent::analysis::ProviderCompositionRequest::target_regime_id: alloc::string::String
+pub field antecedent::analysis::ProviderLawInput::declaration: antecedent_contract::mechanism_composition::MechanismDeclaration
+pub field antecedent::analysis::ProviderLawInput::expected_identity: antecedent_contract::external::ProviderObjectIdentity
+pub field antecedent::analysis::ProviderLawInput::law: antecedent::VerifiedProviderLaw
+pub field antecedent::analysis::ProviderLawOrigin::declaration_digest: alloc::string::String
+pub field antecedent::analysis::ProviderLawOrigin::identity: antecedent_contract::external::ProviderObjectIdentity
+pub field antecedent::analysis::ProviderLawOrigin::meaning: antecedent_contract::quantity::DistributionMeaning
+pub field antecedent::analysis::ProviderLawOrigin::operations: alloc::vec::Vec<&'static str>
+pub field antecedent::analysis::ProviderLawOrigin::receipt_digest: alloc::string::String
+pub field antecedent::analysis::ProviderLawOrigin::trust: antecedent_contract::external::ExternalTrustState
+pub field antecedent::analysis::ProviderLawOrigin::variable: alloc::string::String
+pub field antecedent::analysis::ProviderMonteCarloMean::draws: usize
+pub field antecedent::analysis::ProviderMonteCarloMean::mean: f64
+pub field antecedent::analysis::ProviderMonteCarloMean::plan_identity: alloc::string::String
+pub field antecedent::analysis::ProviderMonteCarloMean::providers: alloc::vec::Vec<antecedent::analysis::ProviderLawOrigin>
+pub field antecedent::analysis::ProviderMonteCarloMean::standard_error: f64
 pub field antecedent::analysis::PublishedCarriers::mean: f64
 pub field antecedent::analysis::PublishedCarriers::posterior_mean: core::option::Option<f64>
 pub field antecedent::analysis::ResolvedLatencyBudget::bootstrap: u32
@@ -19391,6 +19657,33 @@ pub field antecedent::analysis::conditional_study_ranking::ConditionalRankingErr
 pub field antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits::max_bytes: usize
 pub field antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy::branches: alloc::vec::Vec<antecedent::analysis::conditional_study_ranking::ConditionalBranch>
 pub field antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy::policy_id: alloc::string::String
+pub field antecedent::analysis::conformal_interval::AssessmentAttestation::assessment_digest: alloc::string::String
+pub field antecedent::analysis::conformal_interval::AssessmentAttestation::predictor: alloc::string::String
+pub field antecedent::analysis::conformal_interval::AssessmentAttestation::record_digest: alloc::string::String
+pub field antecedent::analysis::conformal_interval::AssessmentAttestation::scores: alloc::vec::Vec<alloc::string::String>
+pub field antecedent::analysis::conformal_interval::AssessmentOffer::predictor: &'a str
+pub field antecedent::analysis::conformal_interval::AssessmentOffer::record: &'a antecedent_validate::predictive_assessment::scope::ScopedAssessment
+pub field antecedent::analysis::conformal_interval::ConformalIntervalRefusal::code: &'static str
+pub field antecedent::analysis::conformal_interval::ConformalIntervalRefusal::detail: alloc::string::String
+pub field antecedent::analysis::conformal_interval::ConformalIntervalRefusal::message: alloc::string::String
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::assessment: core::option::Option<antecedent::analysis::conformal_interval::AssessmentAttestation>
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::construction: alloc::string::String
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::coordinate: alloc::string::String
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::law_identity: antecedent_core::identity::SemanticDigest
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::level: f64
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::outcome: antecedent_validate::conformal_interval::ConformalOutcome
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::standing: antecedent::analysis::conformal_interval::IntervalStanding
+pub field antecedent::analysis::conformal_interval::ConformalIntervalReport::target: antecedent_validate::predictive_assessment::law::PredictiveTarget
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::alpha: f64
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::calibration: antecedent::analysis::conformal_interval::CaseLaws
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::calibration_keys: alloc::vec::Vec<antecedent_validate::predictive_assessment::law::ObservationKey>
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::fit: antecedent_validate::predictive_assessment::overlap::FitDeclaration
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::method: antecedent_validate::conformal_interval::ConformalMethod
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::outcomes: alloc::vec::Vec<f64>
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::target: antecedent_validate::predictive_assessment::law::PredictiveTarget
+pub field antecedent::analysis::conformal_interval::ConformalIntervalSpec::test: antecedent::analysis::conformal_interval::CaseLaws
+pub field antecedent::analysis::conformal_interval::IntervalAnnotations::assessment: core::option::Option<antecedent::analysis::conformal_interval::AssessmentOffer<'a>>
+pub field antecedent::analysis::conformal_interval::IntervalAnnotations::coverage_record: core::option::Option<&'a antecedent_contract::joint_law_rule::composed_interval::CoverageRecord>
 pub field antecedent::analysis::cross_world_execution::WholePathInspection::identity: alloc::string::String
 pub field antecedent::analysis::cross_world_execution::WholePathInspection::label: &'static str
 pub field antecedent::analysis::cross_world_execution::WholePathInspection::realized_mean_standard_error: f64
@@ -20795,6 +21088,13 @@ pub field antecedent::analysis::observation_posterior::FiniteBayesInput::hypothe
 pub field antecedent::analysis::observation_posterior::FiniteBayesInput::likelihood: alloc::vec::Vec<f64>
 pub field antecedent::analysis::observation_posterior::FiniteBayesInput::observation_levels: alloc::vec::Vec<alloc::string::String>
 pub field antecedent::analysis::observation_posterior::FiniteBayesInput::prior: alloc::vec::Vec<f64>
+pub field antecedent::analysis::observation_query::AggregateObservationRequest::aggregates: alloc::vec::Vec<antecedent_contract::observation_query::AggregateEvidence>
+pub field antecedent::analysis::observation_query::AggregateObservationRequest::interventions: alloc::vec::Vec<(alloc::string::String, f64)>
+pub field antecedent::analysis::observation_query::AggregateObservationRequest::observed: alloc::vec::Vec<(alloc::string::String, f64)>
+pub field antecedent::analysis::observation_query::AggregateObservationRequest::outcome: alloc::string::String
+pub field antecedent::analysis::observation_query::AggregateObservationRequest::sampling: core::option::Option<antecedent::analysis::observation_query::AggregateSampling>
+pub field antecedent::analysis::observation_query::AggregateSampling::draws: u32
+pub field antecedent::analysis::observation_query::AggregateSampling::seed: u64
 pub field antecedent::analysis::observation_query::ConsumedObservationClaim::identity: alloc::string::String
 pub field antecedent::analysis::observation_query::ConsumedObservationClaim::inference_basis: alloc::string::String
 pub field antecedent::analysis::observation_query::ConsumedObservationClaim::operation: alloc::string::String
@@ -22739,6 +23039,7 @@ pub fn <antecedent::PreparedMechanismComposition>::fn inverse_forward_source_typ
 pub fn <antecedent::PreparedMechanismComposition>::fn mean_contrast_in(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::PreparedMechanismComposition>::fn mean_contrast_uncertainty_in(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::compose::gaussian::FunctionalUncertainty, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::PreparedMechanismComposition>::fn observe(&self, request: &antecedent::analysis::observation_query::ObservationRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
+pub fn <antecedent::PreparedMechanismComposition>::fn observe_aggregates(&self, request: &antecedent::analysis::observation_query::AggregateObservationRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::PreparedMechanismComposition>::fn observe_continuous(&self, outcome: &str, interventions: &[(alloc::string::String, f64)], observed: &[(alloc::string::String, f64)], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::PreparedMechanismComposition>::fn observe_with_parameter_uncertainty(&self, request: &antecedent::analysis::observation_query::ParameterRedrawRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::PreparedMechanismComposition>::fn plan_identity_hex(&self) -> alloc::string::String
@@ -22769,6 +23070,8 @@ pub fn <antecedent::PreparedObservationRecovery>::fn from_derivation(graph: ante
 pub fn <antecedent::PreparedObservationRecovery>::fn refresh(&self, observed: antecedent_expr::exact::ExactDiscreteLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent::PreparedObservationRecovery>::fn requests(&self) -> &[antecedent_expr::provider::Assignment]
 pub fn <antecedent::PreparedPredictiveAssessment>::fn assess(spec: &antecedent_validate::predictive_assessment::assess::PredictiveAssessmentSpec, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::PredictiveAssessmentRefusal>
+pub fn <antecedent::PreparedPredictiveAssessment>::fn attest(&self, predictor: &str, claim: &antecedent_validate::predictive_assessment::scope::AssessmentUse<'_>) -> core::result::Result<&antecedent_validate::predictive_assessment::scope::PredictorScope, antecedent::PredictiveAssessmentRefusal>
+pub fn <antecedent::PreparedPredictiveAssessment>::fn bind_scope(self, retained_digest: &str) -> core::result::Result<Self, antecedent::PredictiveAssessmentRefusal>
 pub fn <antecedent::PreparedPredictiveAssessment>::fn expected_score_interval_with_context(&self, query: &antecedent_validate::predictive_assessment::interval::ScoreIntervalQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::predictive_assessment::interval::ScoreInterval, antecedent::PredictiveAssessmentRefusal>
 pub fn <antecedent::PreparedPredictiveAssessment>::fn export(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::PredictiveAssessmentRefusal>
 pub fn <antecedent::PreparedPredictiveAssessment>::fn identity(&self) -> &antecedent_validate::predictive_assessment::identity::AssessmentIdentity
@@ -22776,6 +23079,7 @@ pub fn <antecedent::PreparedPredictiveAssessment>::fn report(&self) -> &antecede
 pub fn <antecedent::PreparedPredictiveAssessment>::fn request_causal_validity(&self) -> core::result::Result<core::convert::Infallible, antecedent::PredictiveAssessmentRefusal>
 pub fn <antecedent::PreparedPredictiveAssessment>::fn request_score_as_probability(&self) -> core::result::Result<core::convert::Infallible, antecedent::PredictiveAssessmentRefusal>
 pub fn <antecedent::PreparedPredictiveAssessment>::fn request_score_interval(&self) -> core::result::Result<core::convert::Infallible, antecedent::PredictiveAssessmentRefusal>
+pub fn <antecedent::PreparedPredictiveAssessment>::fn scope(&self) -> &antecedent_validate::predictive_assessment::scope::ScopedAssessment
 pub fn <antecedent::PreparedPredictiveAssessment>::fn spec(&self) -> &antecedent_validate::predictive_assessment::assess::PredictiveAssessmentSpec
 pub fn <antecedent::PreparedScientificBridge>::const fn contract(&self) -> &antecedent_contract::bridge::contract::BridgeContract
 pub fn <antecedent::PreparedScientificBridge>::const fn contract_identity(&self) -> antecedent_core::identity::SemanticDigest
@@ -23045,6 +23349,15 @@ pub fn <antecedent::PreparedZTransport>::fn sensitivity_artifact(&self, spec: &a
 pub fn <antecedent::PreparedZTransport>::fn theorem_scope(&self) -> antecedent_core::query::transport_contract::TheoremScope
 pub fn <antecedent::PrimaryEstimate>::fn as_effect(&self) -> core::option::Option<&antecedent_estimate::effect_estimate::EffectEstimate>
 pub fn <antecedent::PrimaryEstimate>::fn as_effect_mut(&mut self) -> core::option::Option<&mut antecedent_estimate::effect_estimate::EffectEstimate>
+pub fn <antecedent::ProbePlan>::const fn new(points_per_parent: usize, draws: usize, seed: u64) -> Self
+pub fn <antecedent::ProbePlan>::const fn standard(seed: u64) -> Self
+pub fn <antecedent::ProbePlan>::const fn with_corners(self, corners: usize) -> Self
+pub fn <antecedent::ProbePlan>::const fn with_levels(self, levels: usize) -> Self
+pub fn <antecedent::ProbePlan>::const fn with_probe_range(self, lower: f64, upper: f64) -> Self
+pub fn <antecedent::ProbePlan>::const fn with_standard_errors(self, standard_errors: f64) -> Self
+pub fn <antecedent::ProbePlan>::const fn with_tolerance(self, tolerance: f64) -> Self
+pub fn <antecedent::ProviderClosedForm>::fn finite_table(levels: &[alloc::string::String], rows: &[(alloc::vec::Vec<alloc::string::String>, alloc::vec::Vec<f64>)]) -> core::result::Result<Self, antecedent_contract::external_refusal::ExternalRefusal>
+pub fn <antecedent::ProviderClosedForm>::fn linear_gaussian(intercept: f64, coefficients: &[f64], residual_variance: f64) -> core::result::Result<Self, antecedent_contract::external_refusal::ExternalRefusal>
 pub fn <antecedent::PublishedScalarUncertainty>::fn critical_value(&self, estimate: &antecedent_estimate::effect_estimate::EffectEstimate) -> f64
 pub fn <antecedent::PublishedScalarUncertainty>::fn interval(&self, estimate: &antecedent_estimate::effect_estimate::EffectEstimate) -> core::option::Option<(f64, f64)>
 pub fn <antecedent::PublishedScalarUncertainty>::fn select(estimate: &antecedent_estimate::effect_estimate::EffectEstimate) -> Self
@@ -23349,6 +23662,7 @@ pub fn <antecedent::Study>::fn prepare_marked_offspring(parameters: antecedent::
 pub fn <antecedent::Study>::fn prepare_marked_release_comparison(request: antecedent::analysis::events::MarkedReleaseComparisonRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::PreparedReleaseComparison, antecedent::analysis::events::EventError>
 pub fn <antecedent::Study>::fn prepare_member_release_study(accepted: &antecedent::analysis::events::AcceptedExcitation, history: antecedent::analysis::events::EventHistory, request: antecedent::analysis::events::EventStudyRequest, worlds: antecedent::analysis::events::EventWorldRequest, contract: antecedent_design::decision_contract::DecisionContract, study_cost: core::option::Option<(antecedent_design::evsi::StudyCostSpec, antecedent_design::evsi::CostToUtilityMap)>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::PreparedMemberReleaseStudy, antecedent::analysis::events::EventError>
 pub fn <antecedent::Study>::fn prepare_mnar_fixed_shift(source: antecedent_core::mnar_fixed_shift::FixedShiftSource, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::mnar_fixed_shift::PreparedMnarFixedShift, antecedent::CausalError>
+pub fn <antecedent::Study>::fn prepare_nowcast(declaration: &antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::nowcast::PreparedNowcast, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn <antecedent::Study>::fn prepare_posterior_row(request: antecedent_io::bayesian_posterior_row_artifact::PosteriorRowRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedStudy<antecedent::analysis::bayesian_posterior_row::PosteriorRowPreparedState>, antecedent_io::bayesian_posterior_row_artifact::PosteriorRowArtifactError>
 pub fn <antecedent::Study>::fn prepare_recovered_linear(request: &antecedent_io::cyclic_family_artifact::request::CyclicFamilyRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedStudy<antecedent::analysis::cyclic::CyclicFamilyPreparedState>, antecedent_io::cyclic_system_artifact::CyclicArtifactError>
 pub fn <antecedent::Study>::fn prepare_release_comparison(request: antecedent::analysis::events::ReleaseComparisonRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::PreparedReleaseComparison, antecedent::analysis::events::EventError>
@@ -23419,6 +23733,7 @@ pub fn <antecedent::StudyBuilder>::fn outcome_prior_selection(self, selection: a
 pub fn <antecedent::StudyBuilder>::fn overlap_policy(self, policy: antecedent_estimate::overlap::OverlapPolicy) -> Self
 pub fn <antecedent::StudyBuilder>::fn participants(self, binding: antecedent_io_core::identity::snapshot::ParticipantBindingWire) -> Self
 pub fn <antecedent::StudyBuilder>::fn population_registry(self, registry: antecedent_core::query::population::PopulationRegistry) -> Self
+pub fn <antecedent::StudyBuilder>::fn provider_composition(request: &antecedent::analysis::ProviderCompositionRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedProviderComposition, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::StudyBuilder>::fn query(self, query: impl core::convert::Into<antecedent_core::query::variants::CausalQuery>) -> Self
 pub fn <antecedent::StudyBuilder>::fn randomized_adjustment(self, adjustment: antecedent::analysis::randomized_adjustment::RandomizedAdjustment) -> Self
 pub fn <antecedent::StudyBuilder>::fn rd_config(self, running_variable: antecedent_core::ids::VariableId, cutoff: f64, bandwidth: f64) -> Self
@@ -23588,6 +23903,12 @@ pub fn <antecedent::TemporalInitialState>::fn refresh_invalidations(&self) -> co
 pub fn <antecedent::TemporalMediationProofMassBasis>::const fn as_str(self) -> &'static str
 pub fn <antecedent::TidyKind>::const fn as_str(self) -> &'static str
 pub fn <antecedent::UncertaintyKind>::const fn as_str(self) -> &'static str
+pub fn <antecedent::VerifiedProviderLaw>::const fn declaration(&self) -> &antecedent_contract::provider_law::ProviderLawDeclaration
+pub fn <antecedent::VerifiedProviderLaw>::const fn provider_identity(&self) -> &antecedent_contract::external::ProviderObjectIdentity
+pub fn <antecedent::VerifiedProviderLaw>::const fn trust(&self) -> &antecedent_contract::external::ExternalTrustState
+pub fn <antecedent::VerifiedProviderLaw>::fn declaration_digest(&self) -> &str
+pub fn <antecedent::VerifiedProviderLaw>::fn receipt_digest(&self) -> &str
+pub fn <antecedent::VerifiedProviderLaw>::fn reverify(&self, declaration: &antecedent_contract::provider_law::ProviderLawDeclaration, executor: alloc::sync::Arc<dyn antecedent_model::provider_law::LawExecutor>, plan: &antecedent::ProbePlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_contract::external_refusal::ExternalRefusal>
 pub fn <antecedent::WeightedTargetDeclaration>::const fn min_ess_fraction(&self) -> f64
 pub fn <antecedent::WeightedTargetDeclaration>::const fn spec(&self) -> &antecedent::WeightedTargetSpec
 pub fn <antecedent::WeightedTargetDeclaration>::fn covariates(&self) -> &[antecedent_core::ids::VariableId]
@@ -23801,6 +24122,19 @@ pub fn <antecedent::analysis::PreparedInspection>::fn evidence_obligations(&self
 pub fn <antecedent::analysis::PreparedInspection>::fn obligations_page(&self, offset: usize, limit: usize) -> core::result::Result<serde_json::value::Value, antecedent::CausalError>
 pub fn <antecedent::analysis::PreparedInspection>::fn summary(&self) -> serde_json::value::Value
 pub fn <antecedent::analysis::PreparedInspection>::fn uncertainty_page(&self, offset: usize, limit: usize) -> core::result::Result<serde_json::value::Value, antecedent::CausalError>
+pub fn <antecedent::analysis::PreparedProviderComposition>::const fn plan(&self) -> &antecedent_contract::mechanism_composition::MechanismCompositionPlan
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn closed_form(&self, variable: &str) -> core::result::Result<antecedent_model::compose::descriptor::MechanismForm, antecedent::MechanismCompositionRefusal>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn conditional_in(&self, variable: &str, operation: antecedent::analysis::ProviderLawOperation, parents: &[(&str, f64)], arguments: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent::MechanismCompositionRefusal>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn counterfactual_in(&self, factual: &[(&str, f64)], interventions: &[(&str, f64)], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, f64)>, antecedent::MechanismCompositionRefusal>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn identity_hex(&self) -> &str
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn interval_in(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::FirstOrderInterval, antecedent::MechanismCompositionRefusal>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn interventional_mean_in(&self, outcome: &str, interventions: &[(&str, f64)], n_rows: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ProviderMonteCarloMean, antecedent::MechanismCompositionRefusal>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn into_closed_form_composition(&self) -> core::result::Result<antecedent::PreparedMechanismComposition, antecedent::MechanismCompositionRefusal>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn plan_identity_hex(&self) -> alloc::string::String
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn provider_origins(&self) -> alloc::vec::Vec<antecedent::analysis::ProviderLawOrigin>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn provider_variables(&self) -> alloc::vec::Vec<&str>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn sample_in(&self, interventions: &[(&str, f64)], n_rows: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ProviderComposedSample, antecedent::MechanismCompositionRefusal>
+pub fn <antecedent::analysis::PreparedProviderComposition>::fn variables(&self) -> &[alloc::string::String]
 pub fn <antecedent::analysis::PropagationChain>::const fn lowered_program_identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::PropagationChain>::const fn record(&self) -> &antecedent_io_core::propagation_chain_record::wire::PropagationChainRecordWire
 pub fn <antecedent::analysis::PropagationChain>::fn answer(&self) -> core::option::Option<&antecedent_io_core::propagation_chain_record::wire::ChainStageResultWire>
@@ -23847,6 +24181,7 @@ pub fn <antecedent::analysis::PropagationDraws>::fn input(&self) -> antecedent_c
 pub fn <antecedent::analysis::PropagationDraws>::fn values(&self) -> &[f64]
 pub fn <antecedent::analysis::PropagationDraws>::fn with_evidence_source(self, source: antecedent_contract::evidence_ledger::ids::SourceId) -> Self
 pub fn <antecedent::analysis::PropagationDraws>::fn with_role(self, role: antecedent_contract::joint_law_rule::InputRole) -> Self
+pub fn <antecedent::analysis::ProviderLawInput>::fn for_law(declaration: antecedent_contract::mechanism_composition::MechanismDeclaration, law: antecedent::VerifiedProviderLaw) -> Self
 pub fn <antecedent::analysis::ResolvedLatencyBudget>::const fn from_mode(mode: antecedent::LatencyMode) -> Self
 pub fn <antecedent::analysis::ResolvedLatencyBudget>::const fn with_overrides(self, budget: antecedent::ComputeBudget) -> Self
 pub fn <antecedent::analysis::RetainedOperation<'_>>::const fn name(&self) -> &'static str
@@ -24259,6 +24594,23 @@ pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn selected_action(&self) -> &str
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn to_bytes_in(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn to_bytes_with_limits(&self, limits: antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
+pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn declaration(&self) -> &antecedent_stats::result_law::declaration::LawDeclaration
+pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn from_composed<L: antecedent::analysis::conformal_interval::ComposedLaw>(cases: &[L]) -> core::result::Result<Self, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
+pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn from_predictor(predictor: &antecedent_validate::predictive_assessment::law::PredictorLaws) -> core::result::Result<Self, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
+pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn identity(&self) -> &antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn is_empty(&self) -> bool
+pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn laws(&self) -> &[antecedent_stats::result_law::ResultLaw]
+pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn len(&self) -> usize
+pub fn <antecedent::analysis::conformal_interval::CaseLaws>::fn new(declaration: antecedent_stats::result_law::declaration::LawDeclaration, laws: alloc::vec::Vec<antecedent_stats::result_law::ResultLaw>) -> core::result::Result<Self, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
+pub fn <antecedent::analysis::conformal_interval::ConformalIntervalReport>::fn assumption(&self) -> alloc::string::String
+pub fn <antecedent::analysis::conformal_interval::ConformalIntervalReport>::fn intervals(&self) -> &[antecedent_validate::conformal_interval::IntervalBounds]
+pub fn <antecedent::analysis::conformal_interval::DeclaredLaw>::fn new(law: antecedent_stats::result_law::ResultLaw, declaration: antecedent_stats::result_law::declaration::LawDeclaration) -> Self
+pub fn <antecedent::analysis::conformal_interval::IntervalStanding>::const fn label(&self) -> &'static str
+pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn calibrate(spec: &antecedent::analysis::conformal_interval::ConformalIntervalSpec, annotations: &antecedent::analysis::conformal_interval::IntervalAnnotations<'_>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
+pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn export(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
+pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn identity(&self) -> &str
+pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn record(&self) -> &antecedent_io::conformal_interval_artifact::ConformalIntervalRecord
+pub fn <antecedent::analysis::conformal_interval::PreparedConformalInterval>::fn report(&self) -> &antecedent::analysis::conformal_interval::ConformalIntervalReport
 pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::const fn source(&self) -> &antecedent_io::measured_inference::count_fitted_interval::CountFittedIntervalArtifactWire
 pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::fn from_source(wire: antecedent_io::measured_inference::count_fitted_interval::CountFittedIntervalArtifactWire) -> core::result::Result<Self, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::analysis::count_fitted_observation::CountFittedObservation>::fn new(nodes: alloc::vec::Vec<antecedent_io::measured_inference::count_fitted_interval::CountFittedNodeWire>, rows: u64, target: &str, target_level: &str, evidence: &[(alloc::string::String, alloc::string::String)], seed: core::option::Option<u64>) -> core::result::Result<Self, antecedent::analysis::observation_query::ObservationQueryRefusal>
@@ -25345,6 +25697,15 @@ pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn ident
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn report(&self) -> &antecedent_io::nonlinear_mediation_artifact::NonlinearMediationMeta
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn result(&self) -> &antecedent_estimate::nonlinear_mediation::NonlinearMediationEstimate
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn declaration(&self) -> &antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn program_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn target_names(&self) -> &[alloc::string::String]
+pub fn <antecedent::analysis::observation_query::ConditionalLaw>::const fn law(&self) -> &antecedent_stats::result_law::ResultLaw
+pub fn <antecedent::analysis::observation_query::ConditionalLaw>::fn base_identity(&self) -> &str
+pub fn <antecedent::analysis::observation_query::ConditionalLaw>::fn cdf(&self, variable: &str, t: f64) -> core::result::Result<f64, antecedent_stats::result_law::error::ResultLawError>
+pub fn <antecedent::analysis::observation_query::ConditionalLaw>::fn empirical_mean(&self, variable: &str, confidence: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::empirical::EmpiricalMean, antecedent_stats::result_law::error::ResultLawError>
+pub fn <antecedent::analysis::observation_query::ConditionalLaw>::fn identity(&self) -> &str
+pub fn <antecedent::analysis::observation_query::ConditionalLaw>::fn variables(&self) -> &[alloc::string::String]
 pub fn <antecedent::analysis::observation_query::JointMeasuredObservationPlan>::fn consume(&self, bytes: &[u8], expected_program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::analysis::observation_query::JointMeasuredObservationPlan>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::analysis::observation_query::JointMeasuredObservationPlan>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
@@ -25352,6 +25713,7 @@ pub fn <antecedent::analysis::observation_query::JointMeasuredObservationPlan>::
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::const fn query(&self) -> &antecedent_io_core::observation_query_artifact::wire::ObservationQueryWire
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::const fn result(&self) -> &antecedent_io_core::observation_query_artifact::wire::ObservationResultWire
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn calibrated_probability(&self) -> core::result::Result<core::convert::Infallible, antecedent::analysis::observation_query::ObservationQueryRefusal>
+pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn conditional_law(&self) -> core::option::Option<antecedent::analysis::observation_query::ConditionalLaw>
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn conditional_levels(&self) -> core::option::Option<alloc::vec::Vec<(alloc::string::String, f64)>>
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn conjugate_posterior(&self) -> core::option::Option<(f64, f64, f64)>
 pub fn <antecedent::analysis::observation_query::ObservationClaim>::fn construct_posterior(&self) -> core::option::Option<alloc::vec::Vec<(alloc::string::String, f64)>>
@@ -25607,6 +25969,7 @@ pub fn <antecedent::analysis::recalc_receipt::RecalcReceipt>::fn new(entries: al
 pub fn <antecedent::analysis::recalc_receipt::RecalcReceipt>::fn status_table(&self) -> alloc::vec::Vec<(antecedent_core::recalc::Stage, antecedent_core::recalc::StageStatus)>
 pub fn <antecedent::analysis::recalc_receipt::RecalcRequest>::fn identities(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_core::recalc::StageIdentities
 pub fn <antecedent::analysis::recalc_receipt::RecalcRequestCode>::const fn as_str(self) -> &'static str
+pub fn <antecedent::analysis::recalc_receipt::RecalcRequestCode>::fn reason_code(self) -> &'static str
 pub fn <antecedent::analysis::recalc_receipt::RecalcRunError>::fn request_reason_code(&self) -> core::option::Option<&'static str>
 pub fn <antecedent::analysis::recalc_receipt::RecalcSession>::const fn identities(&self) -> &antecedent_core::recalc::StageIdentities
 pub fn <antecedent::analysis::recalc_receipt::RecalcSession>::const fn is_live(&self) -> bool
@@ -26668,6 +27031,7 @@ pub fn antecedent::analysis::adaptive_inference::consume_bound_adaptive_monitori
 pub fn antecedent::analysis::adaptive_inference::consume_bound_adaptive_monitoring_contract_artifact_expecting(bytes: &[u8], retained_identity: &str, retained_source_identity: &str, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent::ConsumedMonitoringContract, antecedent::AdaptiveInferenceRefusal>
 pub fn antecedent::analysis::alignment_identity(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<alloc::string::String, antecedent::analysis::JointLawPropagationRefusal>
 pub fn antecedent::analysis::api::check_derived_treatment(data: &antecedent_data::dataset::TabularData, declaration: &antecedent::DerivedTreatmentDeclaration, outcome: &str, adjustment: &[alloc::string::String], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::DerivedTreatmentPlan, antecedent::CausalError>
+pub fn antecedent::analysis::api::closed_form_digest(form: &antecedent::ProviderClosedForm) -> alloc::string::String
 pub fn antecedent::analysis::api::compose_checked_study_claims(target: &antecedent_core::scientific_target::identity::ScientificTarget, parents: &[antecedent::PreparedClaimParent<'_>], operation: antecedent_contract::claim::ClaimOperation, limits: &antecedent_contract::claim::world_point::CheckedWorldPointLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::CheckedStudyClaim, antecedent_contract::claim::world_point::CheckedWorldPointError>
 pub fn antecedent::analysis::api::consume_admg_conditional_obstruction_artifact(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::sid::conditional::ConditionalNonTransportabilityProof, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::api::consume_admg_conditional_transport_artifact(bytes: &[u8], limits: antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::AdmgConditionalResult, antecedent_io_core::error::IoError>
@@ -26713,6 +27077,8 @@ pub fn antecedent::analysis::api::retained_source_from_artifact(bytes: &[u8], ex
 pub fn antecedent::analysis::api::route_missing_support(cell: antecedent::MissingRouteCell) -> core::option::Option<&'static antecedent::MissingRouteSupport>
 pub fn antecedent::analysis::api::scientific_bridge_artifact_shape(bytes: &[u8]) -> core::result::Result<&'static str, antecedent::ScientificBridgeRefusal>
 pub fn antecedent::analysis::api::tier_diagnostics(result: &antecedent::StudyResult, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::TierDiagnostics, antecedent::TierDiagnosticsError>
+pub fn antecedent::analysis::api::verify_provider_law(declaration: &antecedent_contract::provider_law::ProviderLawDeclaration, executor: alloc::sync::Arc<dyn antecedent_model::provider_law::LawExecutor>, plan: &antecedent::ProbePlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::VerifiedProviderLaw, antecedent_contract::external_refusal::ExternalRefusal>
+pub fn antecedent::analysis::api::verify_provider_law_with_closed_form(declaration: &antecedent_contract::provider_law::ProviderLawDeclaration, executor: alloc::sync::Arc<dyn antecedent_model::provider_law::LawExecutor>, form: &antecedent::ProviderClosedForm, plan: &antecedent::ProbePlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::VerifiedProviderLaw, antecedent_contract::external_refusal::ExternalRefusal>
 pub fn antecedent::analysis::bridge_transport_decision::compile_assessed_bridge_posterior_decision(assessed: antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision, premises: antecedent::analysis::bridge_transport_decision::BridgeTargetPosteriorPremises, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgePosteriorDecision, antecedent::analysis::bridge_transport_decision::AssessedBridgeRobustDecisionError>
 pub fn antecedent::analysis::bridge_transport_decision::compile_assessed_bridge_robust_decision(assessed: antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision, contract: antecedent_design::decision_contract::DecisionContract) -> core::result::Result<antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeRobustDecision, antecedent::analysis::bridge_transport_decision::AssessedBridgeRobustDecisionError>
 pub fn antecedent::analysis::bridge_transport_decision::compile_assessed_bridge_transport_decision(assessment: antecedent::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment, bridge: antecedent::analysis::bridge_transport_decision::CompiledBridgeTransportDecision) -> core::result::Result<antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision, antecedent::analysis::bridge_transport_decision::AssessedBridgeTransportDecisionError>
@@ -26820,6 +27186,11 @@ pub fn antecedent::analysis::composition_verification::stage_node(key: &str, kin
 pub fn antecedent::analysis::composition_verification::stage_node_with_standing(key: &str, kind: antecedent_contract::composition_verification::graph::NodeKind, plan: &antecedent_core::recalc::RecalcPlan, stage: antecedent_core::recalc::Stage, standing: antecedent_contract::composition_verification::graph::ClaimStanding) -> core::option::Option<antecedent_contract::composition_verification::graph::CompositionNode>
 pub fn antecedent::analysis::composition_verification::support_label_premise(support_label: &str) -> core::option::Option<alloc::string::String>
 pub fn antecedent::analysis::composition_verification::unresolved_registry_calibrations(graph: &antecedent_contract::composition_verification::graph::CompositionGraph) -> alloc::vec::Vec<alloc::string::String>
+pub fn antecedent::analysis::conformal_interval::consume_conformal_interval_artifact(bytes: &[u8], expected: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::conformal_interval::PreparedConformalInterval, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
+pub fn antecedent::analysis::conformal_interval::coverage_construction(variant: antecedent_validate::conformal_interval::ConformalVariant) -> alloc::string::String
+pub fn antecedent::analysis::conformal_interval::coverage_coordinate(variant: antecedent_validate::conformal_interval::ConformalVariant, premise: antecedent_stats::conformal::ConformalPremise) -> alloc::string::String
+pub fn antecedent::analysis::conformal_interval::provider_digest_from_contract(identity: &antecedent_contract::external::ProviderObjectIdentity) -> antecedent_core::identity::SemanticDigest
+pub fn antecedent::analysis::conformal_interval::provider_identity_from_contract(identity: &antecedent_contract::external::ProviderObjectIdentity) -> antecedent_validate::predictive_assessment::law::ProviderIdentity
 pub fn antecedent::analysis::consume_callback_result(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<antecedent_io_core::callback_result_artifact::CallbackResultArtifact, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 pub fn antecedent::analysis::consume_chain_decision(bytes: &[u8], expected_program: core::option::Option<antecedent_core::identity::SemanticDigest>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ChainDecisionResult, antecedent::analysis::ChainDecisionError>
 pub fn antecedent::analysis::consume_chain_robust_decision(bytes: &[u8], expected_program: core::option::Option<antecedent_core::identity::SemanticDigest>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ChainRobustDecisionResult, antecedent::analysis::ChainDecisionError>
@@ -27513,6 +27884,7 @@ pub mod antecedent::analysis::composition_integrated_schedule
 pub mod antecedent::analysis::composition_ledger_decision
 pub mod antecedent::analysis::composition_verification
 pub mod antecedent::analysis::conditional_study_ranking
+pub mod antecedent::analysis::conformal_interval
 pub mod antecedent::analysis::continuous_measurement
 pub mod antecedent::analysis::count_fitted_observation
 pub mod antecedent::analysis::cross_world_execution
@@ -27616,6 +27988,7 @@ pub mod antecedent::analysis::msm_sensitivity
 pub mod antecedent::analysis::multi_level_treatment
 pub mod antecedent::analysis::native_claims
 pub mod antecedent::analysis::nonlinear_mediation
+pub mod antecedent::analysis::nowcast
 pub mod antecedent::analysis::observation_evidence
 pub mod antecedent::analysis::observation_posterior
 pub mod antecedent::analysis::observation_query
@@ -28215,6 +28588,10 @@ pub struct antecedent::PreparedTransportScenarios
 pub struct antecedent::PreparedTransportScenarios has private fields
 pub struct antecedent::PreparedZTransport
 pub struct antecedent::PreparedZTransport has private fields
+pub struct antecedent::ProbePlan
+pub struct antecedent::ProbePlan has private fields
+pub struct antecedent::ProviderClosedForm
+pub struct antecedent::ProviderClosedForm has private fields
 pub struct antecedent::PublishedScalarUncertainty
 pub struct antecedent::QuasiRolloutEstimate
 pub struct antecedent::RandomizedEffectEstimate
@@ -28292,6 +28669,8 @@ pub struct antecedent::TierEvalue
 pub struct antecedent::TierPointEvalue
 pub struct antecedent::TierScenario
 pub struct antecedent::TransportTrialSpec
+pub struct antecedent::VerifiedProviderLaw
+pub struct antecedent::VerifiedProviderLaw has private fields
 pub struct antecedent::WeightedTargetDeclaration
 pub struct antecedent::WeightedTargetDeclaration has private fields
 pub struct antecedent::WeightedTargetReport
@@ -28402,6 +28781,8 @@ pub struct antecedent::analysis::PreparedIdentificationView has private fields
 pub struct antecedent::analysis::PreparedIdentificationView<'a>
 pub struct antecedent::analysis::PreparedInspection
 pub struct antecedent::analysis::PreparedInspection has private fields
+pub struct antecedent::analysis::PreparedProviderComposition
+pub struct antecedent::analysis::PreparedProviderComposition has private fields
 pub struct antecedent::analysis::PriorReplay
 pub struct antecedent::analysis::ProcedureElements
 pub struct antecedent::analysis::ProcedureLawReport
@@ -28413,6 +28794,11 @@ pub struct antecedent::analysis::PropagationClaim
 pub struct antecedent::analysis::PropagationClaim has private fields
 pub struct antecedent::analysis::PropagationDraws
 pub struct antecedent::analysis::PropagationDraws has private fields
+pub struct antecedent::analysis::ProviderComposedSample
+pub struct antecedent::analysis::ProviderCompositionRequest
+pub struct antecedent::analysis::ProviderLawInput
+pub struct antecedent::analysis::ProviderLawOrigin
+pub struct antecedent::analysis::ProviderMonteCarloMean
 pub struct antecedent::analysis::PublishedCarriers
 pub struct antecedent::analysis::ResolvedLatencyBudget
 pub struct antecedent::analysis::Retention
@@ -28616,6 +29002,18 @@ pub struct antecedent::analysis::conditional_study_ranking::ConditionalRankingLi
 pub struct antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy
 pub struct antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking
 pub struct antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking has private fields
+pub struct antecedent::analysis::conformal_interval::AssessmentAttestation
+pub struct antecedent::analysis::conformal_interval::AssessmentOffer<'a>
+pub struct antecedent::analysis::conformal_interval::CaseLaws
+pub struct antecedent::analysis::conformal_interval::CaseLaws has private fields
+pub struct antecedent::analysis::conformal_interval::ConformalIntervalRefusal
+pub struct antecedent::analysis::conformal_interval::ConformalIntervalReport
+pub struct antecedent::analysis::conformal_interval::ConformalIntervalSpec
+pub struct antecedent::analysis::conformal_interval::DeclaredLaw
+pub struct antecedent::analysis::conformal_interval::DeclaredLaw has private fields
+pub struct antecedent::analysis::conformal_interval::IntervalAnnotations<'a>
+pub struct antecedent::analysis::conformal_interval::PreparedConformalInterval
+pub struct antecedent::analysis::conformal_interval::PreparedConformalInterval has private fields
 pub struct antecedent::analysis::count_fitted_observation::CountFittedObservation
 pub struct antecedent::analysis::count_fitted_observation::CountFittedObservation has private fields
 pub struct antecedent::analysis::cross_world_execution::CrossWorldExecution
@@ -29266,7 +29664,13 @@ pub struct antecedent::analysis::native_claims::NativeResponseContext
 pub struct antecedent::analysis::native_claims::WithheldCoordinate
 pub struct antecedent::analysis::nonlinear_mediation::NonlinearMediation
 pub struct antecedent::analysis::nonlinear_mediation::NonlinearMediation has private fields
+pub struct antecedent::analysis::nowcast::PreparedNowcast
+pub struct antecedent::analysis::nowcast::PreparedNowcast has private fields
 pub struct antecedent::analysis::observation_posterior::FiniteBayesInput
+pub struct antecedent::analysis::observation_query::AggregateObservationRequest
+pub struct antecedent::analysis::observation_query::AggregateSampling
+pub struct antecedent::analysis::observation_query::ConditionalLaw
+pub struct antecedent::analysis::observation_query::ConditionalLaw has private fields
 pub struct antecedent::analysis::observation_query::ConsumedObservationClaim
 pub struct antecedent::analysis::observation_query::ContinuousAssignments
 pub struct antecedent::analysis::observation_query::DependentMeasuredObservationRequest
@@ -29818,6 +30222,7 @@ pub trait antecedent::IntoAccepted: antecedent::accepted::sealed::Sealed
 pub trait antecedent::IntoGraphInput
 pub trait antecedent::StageResultSink: core::marker::Send + core::marker::Sync
 pub trait antecedent::analysis::ProviderCallback
+pub trait antecedent::analysis::conformal_interval::ComposedLaw
 pub trait antecedent::analysis::recalc_external::ExternalMeanProvider
 pub trait fn fn antecedent::IntoAccepted::into_accepted(self) -> core::result::Result<antecedent::AcceptedGraph, antecedent::CausalError>
 pub trait fn fn antecedent::IntoGraphInput::into_graph_input(self) -> (antecedent::AcceptedGraph, antecedent::StructureSource)
@@ -29825,6 +30230,8 @@ pub trait fn fn antecedent::StageResultSink::on_stage(&self, event: &antecedent:
 pub trait fn fn antecedent::analysis::ProviderCallback::identity(&self) -> &antecedent_contract::external::ProviderObjectIdentity
 pub trait fn fn antecedent::analysis::ProviderCallback::invoke(&mut self, query: &antecedent_contract::callback_protocol::query::CallbackQuery, ctx: &mut antecedent::analysis::provider_callbacks::CallbackContext<'_>) -> core::result::Result<antecedent_contract::callback_protocol::query::CallbackOutput, antecedent::analysis::provider_callbacks::CallbackFailure>
 pub trait fn fn antecedent::analysis::ProviderCallback::state_identity(&self) -> core::option::Option<alloc::string::String> {default}
+pub trait fn fn antecedent::analysis::conformal_interval::ComposedLaw::declaration(&self) -> &antecedent_stats::result_law::declaration::LawDeclaration
+pub trait fn fn antecedent::analysis::conformal_interval::ComposedLaw::law(&self) -> &antecedent_stats::result_law::ResultLaw
 pub trait fn fn antecedent::analysis::recalc_external::ExternalMeanProvider::descriptor(&self) -> &antecedent::analysis::recalc_external::ProviderDescriptor
 pub trait fn fn antecedent::analysis::recalc_external::ExternalMeanProvider::invoke(&mut self, request: &antecedent::analysis::recalc_external::ExternalCallbackRequest, ctx: &antecedent::analysis::recalc_external::CallbackContext) -> core::result::Result<antecedent_contract::external_binding::ExternalResponse, antecedent::analysis::recalc_external::CallbackFailure>
 pub type antecedent::DecisionFacadeRefusal = antecedent_contract::external_refusal::ExternalRefusal
@@ -29884,6 +30291,7 @@ pub use antecedent::DiscoveredEdge = super::DiscoveredEdge
 pub use antecedent::DiscoveredEndpoint = super::DiscoveredEndpoint
 pub use antecedent::DiscoveredMark = super::DiscoveredMark
 pub use antecedent::DiscoveredStructureView = super::DiscoveredStructureView
+pub use antecedent::DisturbanceCoupling = super::DisturbanceCoupling
 pub use antecedent::EffectEstimate = estimate::EffectEstimate
 pub use antecedent::ExposureLevel = query::ExposureLevel
 pub use antecedent::ExposureMapping = query::ExposureMapping
@@ -29904,6 +30312,7 @@ pub use antecedent::IvBoundsInterval = antecedent_estimate::IvBoundsInterval
 pub use antecedent::IvBoundsPosterior = antecedent_estimate::IvBoundsPosterior
 pub use antecedent::IvBoundsQuery = query::IvBoundsQuery
 pub use antecedent::JointScenarioCarrier = super::robust_decision::JointScenarioCarrier
+pub use antecedent::LawExecutor = super::LawExecutor
 pub use antecedent::LocalPolynomialRatioQuery = query::LocalPolynomialRatioQuery
 pub use antecedent::LongitudinalRegimeQuery = query::LongitudinalRegimeQuery
 pub use antecedent::MAX_COMPILED_ROBUST_ITEMS = super::robust_decision::MAX_COMPILED_ROBUST_ITEMS
@@ -29929,6 +30338,8 @@ pub use antecedent::ProposalKind = super::ProposalKind
 pub use antecedent::ProposalReport = super::ProposalReport
 pub use antecedent::ProposedChange = super::ProposedChange
 pub use antecedent::ProposedMechanism = super::ProposedMechanism
+pub use antecedent::ProviderFailure = super::ProviderFailure
+pub use antecedent::ProviderLawDeclaration = super::ProviderLawDeclaration
 pub use antecedent::RandomizationDesign = query::RandomizationDesign
 pub use antecedent::RandomizedEffectQuery = query::RandomizedEffectQuery
 pub use antecedent::ReplayReceipt = super::ReplayReceipt
@@ -30096,6 +30507,7 @@ pub use antecedent::analysis::DiscoveredEndpoint = mechanism_revision::Discovere
 pub use antecedent::analysis::DiscoveredMark = mechanism_revision::DiscoveredMark
 pub use antecedent::analysis::DiscoveredStructureView = mechanism_revision::DiscoveredStructureView
 pub use antecedent::analysis::DistributionBridgeInspection = antecedent::DistributionBridgeInspection
+pub use antecedent::analysis::DisturbanceCoupling = antecedent_contract::DisturbanceCoupling
 pub use antecedent::analysis::DroppedColumn = antecedent::DroppedColumn
 pub use antecedent::analysis::DuplicateGroup = antecedent::DuplicateGroup
 pub use antecedent::analysis::EmpiricalScenarioInput = antecedent::EmpiricalScenarioInput
@@ -30155,6 +30567,7 @@ pub use antecedent::analysis::JointSensitivityIntervalArtifact = antecedent::Joi
 pub use antecedent::analysis::JointTippingWire = antecedent::JointTippingWire
 pub use antecedent::analysis::JointWithinSpec = antecedent::JointWithinSpec
 pub use antecedent::analysis::LatencyMode = antecedent::LatencyMode
+pub use antecedent::analysis::LawExecutor = antecedent_model::LawExecutor
 pub use antecedent::analysis::LearnedContinuousBootstrapInterval = antecedent::LearnedContinuousBootstrapInterval
 pub use antecedent::analysis::LearnedContinuousResult = antecedent::LearnedContinuousResult
 pub use antecedent::analysis::LearnedTrialResult = antecedent::LearnedTrialResult
@@ -30220,11 +30633,15 @@ pub use antecedent::analysis::PreparedStudy = antecedent::PreparedStudy
 pub use antecedent::analysis::PreparedTemporalTransport = antecedent::PreparedTemporalTransport
 pub use antecedent::analysis::PreparedTransportScenarios = antecedent::PreparedTransportScenarios
 pub use antecedent::analysis::PreparedZTransport = antecedent::PreparedZTransport
+pub use antecedent::analysis::ProbePlan = antecedent::ProbePlan
 pub use antecedent::analysis::PropensityOutcome = antecedent::PropensityOutcome
 pub use antecedent::analysis::ProposalKind = mechanism_revision::ProposalKind
 pub use antecedent::analysis::ProposalReport = mechanism_revision::ProposalReport
 pub use antecedent::analysis::ProposedChange = mechanism_revision::ProposedChange
 pub use antecedent::analysis::ProposedMechanism = mechanism_revision::ProposedMechanism
+pub use antecedent::analysis::ProviderClosedForm = antecedent::ProviderClosedForm
+pub use antecedent::analysis::ProviderFailure = antecedent_model::ProviderFailure
+pub use antecedent::analysis::ProviderLawDeclaration = antecedent_contract::ProviderLawDeclaration
 pub use antecedent::analysis::RankDropEstimate = antecedent::RankDropEstimate
 pub use antecedent::analysis::RankDropPlan = antecedent::RankDropPlan
 pub use antecedent::analysis::RankDropPolicy = antecedent::RankDropPolicy
@@ -30316,6 +30733,7 @@ pub use antecedent::analysis::TransportedRoute = decision_contract_facade::Trans
 pub use antecedent::analysis::TransportedValue = decision_contract_facade::TransportedValue
 pub use antecedent::analysis::UncertaintyKind = antecedent::UncertaintyKind
 pub use antecedent::analysis::UncertaintyRequirement = decision_contract_facade::UncertaintyRequirement
+pub use antecedent::analysis::VerifiedProviderLaw = antecedent::VerifiedProviderLaw
 pub use antecedent::analysis::ZTransportResult = antecedent::ZTransportResult
 pub use antecedent::analysis::ZTransportSensitivityArtifactWire = antecedent::ZTransportSensitivityArtifactWire
 pub use antecedent::analysis::adapt_finite_scenarios = decision_contract_facade::adapt_finite_scenarios
@@ -30491,6 +30909,7 @@ pub use antecedent::analysis::api::DiscoveredStructureView = super::DiscoveredSt
 pub use antecedent::analysis::api::DiscoveryPayload = antecedent::DiscoveryPayload
 pub use antecedent::analysis::api::DiscoverySpec = antecedent::DiscoverySpec
 pub use antecedent::analysis::api::DistributionBridgeInspection = antecedent::DistributionBridgeInspection
+pub use antecedent::analysis::api::DisturbanceCoupling = super::DisturbanceCoupling
 pub use antecedent::analysis::api::DroppedColumn = antecedent::DroppedColumn
 pub use antecedent::analysis::api::DuplicateGroup = antecedent::DuplicateGroup
 pub use antecedent::analysis::api::EmpiricalScenarioInput = antecedent::EmpiricalScenarioInput
@@ -30557,6 +30976,7 @@ pub use antecedent::analysis::api::JointSensitivityIntervalArtifact = antecedent
 pub use antecedent::analysis::api::JointTippingWire = antecedent::JointTippingWire
 pub use antecedent::analysis::api::JointWithinSpec = antecedent::JointWithinSpec
 pub use antecedent::analysis::api::LatencyMode = antecedent::LatencyMode
+pub use antecedent::analysis::api::LawExecutor = super::LawExecutor
 pub use antecedent::analysis::api::LearnedContinuousBootstrapInterval = antecedent::LearnedContinuousBootstrapInterval
 pub use antecedent::analysis::api::LearnedContinuousResult = antecedent::LearnedContinuousResult
 pub use antecedent::analysis::api::LearnedTrialResult = antecedent::LearnedTrialResult
@@ -30627,11 +31047,15 @@ pub use antecedent::analysis::api::PreparedStudy = antecedent::PreparedStudy
 pub use antecedent::analysis::api::PreparedTemporalTransport = antecedent::PreparedTemporalTransport
 pub use antecedent::analysis::api::PreparedTransportScenarios = antecedent::PreparedTransportScenarios
 pub use antecedent::analysis::api::PreparedZTransport = antecedent::PreparedZTransport
+pub use antecedent::analysis::api::ProbePlan = antecedent::ProbePlan
 pub use antecedent::analysis::api::PropensityOutcome = antecedent::PropensityOutcome
 pub use antecedent::analysis::api::ProposalKind = super::ProposalKind
 pub use antecedent::analysis::api::ProposalReport = super::ProposalReport
 pub use antecedent::analysis::api::ProposedChange = super::ProposedChange
 pub use antecedent::analysis::api::ProposedMechanism = super::ProposedMechanism
+pub use antecedent::analysis::api::ProviderClosedForm = antecedent::ProviderClosedForm
+pub use antecedent::analysis::api::ProviderFailure = super::ProviderFailure
+pub use antecedent::analysis::api::ProviderLawDeclaration = super::ProviderLawDeclaration
 pub use antecedent::analysis::api::RankDropEstimate = antecedent::RankDropEstimate
 pub use antecedent::analysis::api::RankDropPlan = antecedent::RankDropPlan
 pub use antecedent::analysis::api::RankDropPolicy = antecedent::RankDropPolicy
@@ -30716,6 +31140,7 @@ pub use antecedent::analysis::api::Transformation = antecedent::Transformation
 pub use antecedent::analysis::api::TransportTrialSpec = antecedent::TransportTrialSpec
 pub use antecedent::analysis::api::UncertaintyKind = antecedent::UncertaintyKind
 pub use antecedent::analysis::api::UncertaintyRequirement = super::UncertaintyRequirement
+pub use antecedent::analysis::api::VerifiedProviderLaw = antecedent::VerifiedProviderLaw
 pub use antecedent::analysis::api::WeightedTargetDeclaration = antecedent::WeightedTargetDeclaration
 pub use antecedent::analysis::api::WeightedTargetReport = antecedent::WeightedTargetReport
 pub use antecedent::analysis::api::WeightedTargetSpec = antecedent::WeightedTargetSpec
@@ -30832,6 +31257,7 @@ pub use antecedent::analysis::choice_ranking::MAX_EXACT_COMPOSITIONS = anteceden
 pub use antecedent::analysis::choice_ranking::StudyCandidate = antecedent_design::choice_evsi::StudyCandidate
 pub use antecedent::analysis::choice_ranking::StudyRank = antecedent_design::choice_evsi::StudyRank
 pub use antecedent::analysis::classify_inverse_outcome = antecedent::analysis::api::classify_inverse_outcome
+pub use antecedent::analysis::closed_form_digest = antecedent::analysis::api::closed_form_digest
 pub use antecedent::analysis::cohort_decision::CATE_FUNCTIONAL_ID = antecedent_io::cohort_decision::CATE_FUNCTIONAL_ID
 pub use antecedent::analysis::cohort_decision::COHORT_DECISION_ARTIFACT_KIND = antecedent_io::cohort_decision::COHORT_DECISION_ARTIFACT_KIND
 pub use antecedent::analysis::cohort_decision::COHORT_DECISION_VERSION = antecedent_io::cohort_decision::COHORT_DECISION_VERSION
@@ -30985,6 +31411,21 @@ pub use antecedent::analysis::composition_verification::ViewError = antecedent_c
 pub use antecedent::analysis::composition_verification::Withdrawal = antecedent_contract::composition_verification::Withdrawal
 pub use antecedent::analysis::composition_verification::WithdrawalKind = antecedent_contract::composition_verification::WithdrawalKind
 pub use antecedent::analysis::composition_verification::shared_data_relations = antecedent_contract::composition_verification::shared_data_relations
+pub use antecedent::analysis::conformal_interval::AdaptiveSummary = antecedent_validate::conformal_interval::AdaptiveSummary
+pub use antecedent::analysis::conformal_interval::ConformalMethod = antecedent_validate::conformal_interval::ConformalMethod
+pub use antecedent::analysis::conformal_interval::ConformalOutcome = antecedent_validate::conformal_interval::ConformalOutcome
+pub use antecedent::analysis::conformal_interval::ConformalPremise = antecedent_stats::conformal::ConformalPremise
+pub use antecedent::analysis::conformal_interval::ConformalVariant = antecedent_validate::conformal_interval::ConformalVariant
+pub use antecedent::analysis::conformal_interval::CoverageBound = antecedent_stats::conformal::CoverageBound
+pub use antecedent::analysis::conformal_interval::FitDeclaration = antecedent_validate::predictive_assessment::FitDeclaration
+pub use antecedent::analysis::conformal_interval::IntervalBounds = antecedent_validate::conformal_interval::IntervalBounds
+pub use antecedent::analysis::conformal_interval::IntervalShape = antecedent_validate::conformal_interval::IntervalShape
+pub use antecedent::analysis::conformal_interval::LawDeclaration = antecedent_stats::result_law::LawDeclaration
+pub use antecedent::analysis::conformal_interval::LawValues = antecedent_validate::conformal_interval::LawValues
+pub use antecedent::analysis::conformal_interval::ObservationKey = antecedent_validate::predictive_assessment::ObservationKey
+pub use antecedent::analysis::conformal_interval::PredictiveTarget = antecedent_validate::predictive_assessment::PredictiveTarget
+pub use antecedent::analysis::conformal_interval::ProviderIdentity = antecedent_validate::predictive_assessment::ProviderIdentity
+pub use antecedent::analysis::conformal_interval::ResultLaw = antecedent_stats::result_law::ResultLaw
 pub use antecedent::analysis::consume_adaptive_inference_result_artifact = antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact
 pub use antecedent::analysis::consume_adaptive_monitoring_contract_artifact = antecedent::analysis::adaptive_inference::consume_adaptive_monitoring_contract_artifact
 pub use antecedent::analysis::consume_admg_conditional_obstruction_artifact = antecedent::analysis::api::consume_admg_conditional_obstruction_artifact
@@ -31594,6 +32035,13 @@ pub use antecedent::analysis::mechanism_composition::MechanismInput = antecedent
 pub use antecedent::analysis::mechanism_composition::MechanismRefit = antecedent::MechanismRefit
 pub use antecedent::analysis::mechanism_composition::MechanismSource = antecedent::MechanismSource
 pub use antecedent::analysis::mechanism_composition::PreparedMechanismComposition = antecedent::PreparedMechanismComposition
+pub use antecedent::analysis::mechanism_composition::PreparedProviderComposition = antecedent::analysis::PreparedProviderComposition
+pub use antecedent::analysis::mechanism_composition::ProviderComposedSample = antecedent::analysis::ProviderComposedSample
+pub use antecedent::analysis::mechanism_composition::ProviderCompositionRequest = antecedent::analysis::ProviderCompositionRequest
+pub use antecedent::analysis::mechanism_composition::ProviderLawInput = antecedent::analysis::ProviderLawInput
+pub use antecedent::analysis::mechanism_composition::ProviderLawOperation = antecedent::analysis::ProviderLawOperation
+pub use antecedent::analysis::mechanism_composition::ProviderLawOrigin = antecedent::analysis::ProviderLawOrigin
+pub use antecedent::analysis::mechanism_composition::ProviderMonteCarloMean = antecedent::analysis::ProviderMonteCarloMean
 pub use antecedent::analysis::mechanism_composition::consume_mechanism_composition_artifact = antecedent::analysis::api::consume_mechanism_composition_artifact
 pub use antecedent::analysis::mechanism_discrepancy::EstimationError = antecedent_estimate::EstimationError
 pub use antecedent::analysis::mechanism_discrepancy::MECHANISM_DISCREPANCY_ALIGNMENT = antecedent_estimate::mechanism_discrepancy::MECHANISM_DISCREPANCY_ALIGNMENT
@@ -31763,8 +32211,37 @@ pub use antecedent::analysis::nonlinear_mediation::NonlinearMediationIdentity = 
 pub use antecedent::analysis::nonlinear_mediation::NonlinearMediationMeta = antecedent_io::nonlinear_mediation_artifact::NonlinearMediationMeta
 pub use antecedent::analysis::nonlinear_mediation::NonlinearMediationPremises = antecedent_estimate::nonlinear_mediation::NonlinearMediationPremises
 pub use antecedent::analysis::nonlinear_mediation::NonlinearMediationRequestWire = antecedent_io::nonlinear_mediation_artifact::NonlinearMediationRequestWire
+pub use antecedent::analysis::nowcast::ErrorCovarianceDeclaration = antecedent_io::nowcast_artifact::ErrorCovarianceDeclaration
+pub use antecedent::analysis::nowcast::InconsistentScalar = antecedent_io::nowcast_artifact::InconsistentScalar
+pub use antecedent::analysis::nowcast::LatentSeries = antecedent_io::nowcast_artifact::LatentSeries
+pub use antecedent::analysis::nowcast::NOWCAST_ARTIFACT_FEATURE = antecedent_io::nowcast_artifact::NOWCAST_ARTIFACT_FEATURE
+pub use antecedent::analysis::nowcast::NOWCAST_ARTIFACT_MAGIC = antecedent_io::nowcast_artifact::NOWCAST_ARTIFACT_MAGIC
+pub use antecedent::analysis::nowcast::NOWCAST_ARTIFACT_VERSION = antecedent_io::nowcast_artifact::NOWCAST_ARTIFACT_VERSION
+pub use antecedent::analysis::nowcast::NowcastArtifactWire = antecedent_io::nowcast_artifact::NowcastArtifactWire
+pub use antecedent::analysis::nowcast::NowcastDeclaration = antecedent_io::nowcast_artifact::NowcastDeclaration
+pub use antecedent::analysis::nowcast::NowcastRefusal = antecedent_io::nowcast_artifact::NowcastRefusal
+pub use antecedent::analysis::nowcast::NowcastResult = antecedent_io::nowcast_artifact::NowcastResult
+pub use antecedent::analysis::nowcast::NowcastResultWire = antecedent_io::nowcast_artifact::NowcastResultWire
+pub use antecedent::analysis::nowcast::NowcastScope = antecedent_io::nowcast_artifact::NowcastScope
+pub use antecedent::analysis::nowcast::NowcastTarget = antecedent_io::nowcast_artifact::NowcastTarget
+pub use antecedent::analysis::nowcast::ObservedSeries = antecedent_io::nowcast_artifact::ObservedSeries
+pub use antecedent::analysis::nowcast::Reconciliation = antecedent_io::nowcast_artifact::Reconciliation
+pub use antecedent::analysis::nowcast::ReconciliationDeclaration = antecedent_io::nowcast_artifact::ReconciliationDeclaration
+pub use antecedent::analysis::nowcast::ReconciliationResultWire = antecedent_io::nowcast_artifact::ReconciliationResultWire
+pub use antecedent::analysis::nowcast::StateSpaceDeclaration = antecedent_io::nowcast_artifact::StateSpaceDeclaration
+pub use antecedent::analysis::nowcast::StructureRow = antecedent_io::nowcast_artifact::StructureRow
+pub use antecedent::analysis::nowcast::StructureTerm = antecedent_io::nowcast_artifact::StructureTerm
+pub use antecedent::analysis::nowcast::TargetTerm = antecedent_io::nowcast_artifact::TargetTerm
+pub use antecedent::analysis::nowcast::WindowKind = antecedent_io::nowcast_artifact::WindowKind
+pub use antecedent::analysis::nowcast::consume_expecting_in = antecedent_io::nowcast_artifact::consume_expecting_in
+pub use antecedent::analysis::nowcast::consume_in = antecedent_io::nowcast_artifact::consume_in
+pub use antecedent::analysis::nowcast::consume_with_identity_in = antecedent_io::nowcast_artifact::consume_with_identity_in
+pub use antecedent::analysis::nowcast::details = antecedent_io::nowcast_artifact::details
+pub use antecedent::analysis::nowcast::reconcile_law = antecedent_io::nowcast_artifact::reconcile_law
 pub use antecedent::analysis::observation_evidence::Direction = super::mechanism_exports::model_crate::observation_query::Direction
 pub use antecedent::analysis::observation_keys_from_ledger = antecedent::analysis::api::observation_keys_from_ledger
+pub use antecedent::analysis::observation_query::AggregateEvidence = antecedent_contract::observation_query::AggregateEvidence
+pub use antecedent::analysis::observation_query::ContinuousAggregate = antecedent_contract::observation_query::ContinuousAggregate
 pub use antecedent::analysis::observation_query::DependentMeasurementWire = antecedent_io::observation_query_artifact::DependentMeasurementWire
 pub use antecedent::analysis::observation_query::Direction = super::mechanism_exports::model_crate::observation_query::Direction
 pub use antecedent::analysis::observation_query::MeasuredSlotWire = antecedent_io::observation_query_artifact::MeasuredSlotWire
@@ -31820,6 +32297,7 @@ pub use antecedent::analysis::posterior_boundaries::TrajectorySurvivalContrast =
 pub use antecedent::analysis::posterior_boundaries::temporal_curve_posterior_meaning = antecedent_estimate::temporal_curve_posterior_meaning::temporal_curve_posterior_meaning
 pub use antecedent::analysis::posterior_predictive_predictor = antecedent::analysis::api::posterior_predictive_predictor
 pub use antecedent::analysis::predictive_assessment::AssessmentIdentity = antecedent_validate::predictive_assessment::AssessmentIdentity
+pub use antecedent::analysis::predictive_assessment::AssessmentUse = antecedent_validate::predictive_assessment::AssessmentUse
 pub use antecedent::analysis::predictive_assessment::DependenceDeclaration = antecedent_validate::predictive_assessment::DependenceDeclaration
 pub use antecedent::analysis::predictive_assessment::DistributionDrift = antecedent_validate::predictive_assessment::DistributionDrift
 pub use antecedent::analysis::predictive_assessment::EnsembleCrpsForm = antecedent_validate::predictive_assessment::EnsembleCrpsForm
@@ -31842,11 +32320,13 @@ pub use antecedent::analysis::predictive_assessment::PredictiveAssessmentSpec = 
 pub use antecedent::analysis::predictive_assessment::PredictiveReplicates = antecedent_validate::predictive_assessment::PredictiveReplicates
 pub use antecedent::analysis::predictive_assessment::PredictiveTarget = antecedent_validate::predictive_assessment::PredictiveTarget
 pub use antecedent::analysis::predictive_assessment::PredictorLaws = antecedent_validate::predictive_assessment::PredictorLaws
+pub use antecedent::analysis::predictive_assessment::PredictorScope = antecedent_validate::predictive_assessment::PredictorScope
 pub use antecedent::analysis::predictive_assessment::PreparedPredictiveAssessment = antecedent::PreparedPredictiveAssessment
 pub use antecedent::analysis::predictive_assessment::ProviderIdentity = antecedent_validate::predictive_assessment::ProviderIdentity
 pub use antecedent::analysis::predictive_assessment::ProviderTrustLabel = antecedent_validate::predictive_assessment::ProviderTrustLabel
 pub use antecedent::analysis::predictive_assessment::RealizedObservations = antecedent_validate::predictive_assessment::RealizedObservations
 pub use antecedent::analysis::predictive_assessment::RetainedPredictiveReplicates = antecedent::RetainedPredictiveReplicates
+pub use antecedent::analysis::predictive_assessment::ScopedAssessment = antecedent_validate::predictive_assessment::ScopedAssessment
 pub use antecedent::analysis::predictive_assessment::ScoreDifference = antecedent_validate::predictive_assessment::ScoreDifference
 pub use antecedent::analysis::predictive_assessment::ScoreInterval = antecedent_validate::predictive_assessment::ScoreInterval
 pub use antecedent::analysis::predictive_assessment::ScoreIntervalQuery = antecedent_validate::predictive_assessment::ScoreIntervalQuery
@@ -31857,8 +32337,11 @@ pub use antecedent::analysis::predictive_assessment::consume_predictive_assessme
 pub use antecedent::analysis::predictive_assessment::distribution_drift = antecedent_validate::predictive_assessment::distribution_drift
 pub use antecedent::analysis::predictive_assessment::exact_expected_score = antecedent_validate::predictive_assessment::exact_expected_score
 pub use antecedent::analysis::predictive_assessment::fit_declaration_from_ledger = antecedent::analysis::api::fit_declaration_from_ledger
+pub use antecedent::analysis::predictive_assessment::forecast_law_to_result_law = antecedent_validate::predictive_assessment::forecast_law_to_result_law
 pub use antecedent::analysis::predictive_assessment::observation_keys_from_ledger = antecedent::analysis::api::observation_keys_from_ledger
 pub use antecedent::analysis::predictive_assessment::posterior_predictive_predictor = antecedent::analysis::api::posterior_predictive_predictor
+pub use antecedent::analysis::predictive_assessment::predictor_law_declaration = antecedent_validate::predictive_assessment::predictor_law_declaration
+pub use antecedent::analysis::predictive_assessment::predictor_law_identity = antecedent_validate::predictive_assessment::predictor_law_identity
 pub use antecedent::analysis::preference_decision::ASSUMPTION_CHOICES_OPTIMAL = antecedent_design::preference_set_learning::ASSUMPTION_CHOICES_OPTIMAL
 pub use antecedent::analysis::preference_decision::ASSUMPTION_LOGIT_CHOICE = antecedent_design::preference_choice_model::ASSUMPTION_LOGIT_CHOICE
 pub use antecedent::analysis::preference_decision::AcceptedPreferences = antecedent_design::accepted_preferences::AcceptedPreferences
@@ -32662,6 +33145,8 @@ pub use antecedent::analysis::vector_treatment::VectorTreatmentRequest = anteced
 pub use antecedent::analysis::vector_treatment::WaldWire = antecedent_io::vector_treatment_artifact::WaldWire
 pub use antecedent::analysis::vector_treatment::vector_treatment_calibration = antecedent_io::vector_treatment_artifact::vector_treatment_calibration
 pub use antecedent::analysis::verification_holds = antecedent::analysis::provider_callbacks::verification_holds
+pub use antecedent::analysis::verify_provider_law = antecedent::analysis::api::verify_provider_law
+pub use antecedent::analysis::verify_provider_law_with_closed_form = antecedent::analysis::api::verify_provider_law_with_closed_form
 pub use antecedent::analysis::winning_design::StoredDesignRow = antecedent_design::winning_design::StoredDesignRow
 pub use antecedent::analysis::winning_design::WinningDesignDeclaration = antecedent_design::winning_design::WinningDesignDeclaration
 pub use antecedent::analysis::winning_design::WinningDesignError = antecedent_design::winning_design::WinningDesignError
@@ -32670,6 +33155,7 @@ pub use antecedent::assess_robustness = super::assess_robustness
 pub use antecedent::check_derived_treatment = antecedent::analysis::api::check_derived_treatment
 pub use antecedent::class_prior::ClassPrior = antecedent::ClassPrior
 pub use antecedent::classify_inverse_outcome = antecedent::analysis::api::classify_inverse_outcome
+pub use antecedent::closed_form_digest = antecedent::analysis::api::closed_form_digest
 pub use antecedent::compose_checked_study_claims = antecedent::analysis::api::compose_checked_study_claims
 pub use antecedent::consume_adaptive_inference_result_artifact = antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact
 pub use antecedent::consume_adaptive_monitoring_contract_artifact = antecedent::analysis::adaptive_inference::consume_adaptive_monitoring_contract_artifact
@@ -32730,6 +33216,7 @@ pub use antecedent::contract::ObligationKind = antecedent_contract::ObligationKi
 pub use antecedent::contract::ObligationRecord = antecedent_contract::ObligationRecord
 pub use antecedent::contract::ObligationScope = antecedent_contract::ObligationScope
 pub use antecedent::contract::ObservationOperation = antecedent_contract::ObservationOperation
+pub use antecedent::contract::ObservationOrigin = antecedent_contract::ObservationOrigin
 pub use antecedent::contract::ObservedSlot = antecedent_contract::ObservedSlot
 pub use antecedent::contract::PosteriorProviderContract = antecedent_contract::PosteriorProviderContract
 pub use antecedent::contract::ProgramBinding = antecedent_contract::ProgramBinding
@@ -34423,6 +34910,8 @@ pub use antecedent::io::nested_markov_artifact::NestedMarkovExpectation = antece
 pub use antecedent::io::nested_markov_bayesian_artifact::Artifact = antecedent_io::nested_markov_bayesian_artifact::Artifact
 pub use antecedent::io::nested_markov_bayesian_artifact::Expectation = antecedent_io::nested_markov_bayesian_artifact::Expectation
 pub use antecedent::io::nested_markov_bayesian_artifact::Limits = antecedent_io::nested_markov_bayesian_artifact::Limits
+pub use antecedent::io::observation_query_artifact::ConditionalLawWire = antecedent_io_core::observation_query_artifact::ConditionalLawWire
+pub use antecedent::io::observation_query_artifact::DrawEvidenceWire = antecedent_io_core::observation_query_artifact::DrawEvidenceWire
 pub use antecedent::io::observation_query_artifact::ObservationQueryArtifactWire = antecedent_io_core::observation_query_artifact::ObservationQueryArtifactWire
 pub use antecedent::io::pag_from_dot = antecedent_io::pag_from_dot
 pub use antecedent::io::pag_from_gml = antecedent_io::pag_from_gml
@@ -35112,6 +35601,8 @@ pub use antecedent::validate::rosenbaum::MatchedSetScore = antecedent_validate::
 pub use antecedent::validate::target_native::DerivativeCheckPoint = antecedent_validate::target_native::DerivativeCheckPoint
 pub use antecedent::validate::target_native::PosteriorPredictiveTarget = antecedent_validate::target_native::PosteriorPredictiveTarget
 pub use antecedent::validate::target_native::PriorSensitivityTarget = antecedent_validate::target_native::PriorSensitivityTarget
+pub use antecedent::verify_provider_law = antecedent::analysis::api::verify_provider_law
+pub use antecedent::verify_provider_law_with_closed_form = antecedent::analysis::api::verify_provider_law_with_closed_form
 pub variant antecedent::ActionReason::ConstraintViolated
 pub variant antecedent::ActionReason::MeetsTarget
 pub variant antecedent::ActionReason::MissesTarget
@@ -35666,6 +36157,10 @@ pub variant antecedent::analysis::ProcedureReportRequest::DecisionTheoretic { tr
 pub variant antecedent::analysis::ProcedureReportRequest::FixedSample { truth: alloc::vec::Vec<f64>, plus: usize, minus: usize, observed: core::option::Option<antecedent_stats::adaptive_inference::procedure_uncertainty::ObservedTerminal> }
 pub variant antecedent::analysis::ProcedureReportRequest::GroupSequential { truth: alloc::vec::Vec<f64>, level: f64, observed: core::option::Option<antecedent_stats::adaptive_inference::group_sequential::StagewiseLook> }
 pub variant antecedent::analysis::ProcedureReportRequest::WholeProcedureInversion { observed: antecedent_stats::adaptive_inference::procedure_uncertainty::ObservedTerminal, grid: antecedent_stats::adaptive_inference::procedure_uncertainty::InversionGrid, alpha: f64 }
+pub variant antecedent::analysis::ProviderLawOperation::Cdf
+pub variant antecedent::analysis::ProviderLawOperation::LogProbability
+pub variant antecedent::analysis::ProviderLawOperation::Mean
+pub variant antecedent::analysis::ProviderLawOperation::Quantile
 pub variant antecedent::analysis::RetainedOperation::AdmgGraphPosteriorResponse(antecedent::CheckedAdmgGraphPosteriorResponseInfo)
 pub variant antecedent::analysis::RetainedOperation::AdmgResponseCurve(&'a [antecedent::analysis::prepared::operations::CheckedFunctionalEffectResponseMember])
 pub variant antecedent::analysis::RetainedOperation::Association
@@ -35847,6 +36342,9 @@ pub variant antecedent::analysis::composition_decision_terminal::DecisionBundleR
 pub variant antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError::Invalid(&'static str)
 pub variant antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError::Io(antecedent_io_core::error::IoError)
 pub variant antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError::NotSupported(antecedent_core::support_gate::NotSupported)
+pub variant antecedent::analysis::conformal_interval::IntervalStanding::Measured { record_id: alloc::string::String, nominal_level: f64 }
+pub variant antecedent::analysis::conformal_interval::IntervalStanding::NotMeasured
+pub variant antecedent::analysis::conformal_interval::IntervalStanding::OutsideMeasuredScope { record_id: alloc::string::String, nominal_level: f64 }
 pub variant antecedent::analysis::cross_world_interval::IntervalScalar::PopulationMeanCounterfactualProbability
 pub variant antecedent::analysis::cross_world_interval::IntervalScalar::RealizedCounterfactualMean
 pub variant antecedent::analysis::cross_world_interval::RouteClosure::Exogenous
@@ -36595,6 +37093,7 @@ pub variant antecedent::planner::PlanRoute::AdaptiveWeightingSimulation
 pub variant antecedent::planner::PlanRoute::AdmgConditionalBayesian
 pub variant antecedent::planner::PlanRoute::AdmgConditionalTransport
 pub variant antecedent::planner::PlanRoute::AdmgConditionalTransportIdentification
+pub variant antecedent::planner::PlanRoute::AggregateObservation
 pub variant antecedent::planner::PlanRoute::AlignedArrivalPosterior
 pub variant antecedent::planner::PlanRoute::AlignedDrawMoments
 pub variant antecedent::planner::PlanRoute::AlignedPosteriorDecisions
@@ -36981,6 +37480,7 @@ pub variant antecedent::planner::PlanRoute::ProviderCallbackConsumers
 pub variant antecedent::planner::PlanRoute::ProviderCallbackLawPosteriorProtocol
 pub variant antecedent::planner::PlanRoute::ProviderCallbackPortableResult
 pub variant antecedent::planner::PlanRoute::ProviderCallbackReplayPolicy
+pub variant antecedent::planner::PlanRoute::ProviderComposition
 pub variant antecedent::planner::PlanRoute::QuadraticDoseBayesian
 pub variant antecedent::planner::PlanRoute::QuadraticDoseEstimate
 pub variant antecedent::planner::PlanRoute::RandomizedEffect

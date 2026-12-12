@@ -16,6 +16,12 @@
 version = 1
 
 [[entry]]
+rust = "antecedent::analysis::PreparedProviderComposition"
+kind = "type"
+status = "bound"
+python = "antecedent.provider_composition.PreparedProviderComposition"
+
+[[entry]]
 rust = "antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact"
 kind = "fn"
 status = "bound"
@@ -44,6 +50,12 @@ rust = "antecedent::analysis::api::classify_inverse_outcome"
 kind = "fn"
 status = "bound"
 python = "native:python/src/inverse_outcome_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::api::closed_form_digest"
+kind = "fn"
+status = "bound"
+python = "antecedent.provider_law.ClosedForm"
 
 [[entry]]
 rust = "antecedent::analysis::api::consume_admg_conditional_obstruction_artifact"
@@ -271,6 +283,18 @@ status = "bound"
 python = "antecedent.tier_diagnostics.tier_diagnostics"
 
 [[entry]]
+rust = "antecedent::analysis::api::verify_provider_law"
+kind = "fn"
+status = "bound"
+python = "antecedent.provider_law.verify_provider_law"
+
+[[entry]]
+rust = "antecedent::analysis::api::verify_provider_law_with_closed_form"
+kind = "fn"
+status = "bound"
+python = "antecedent.provider_law.verify_provider_law"
+
+[[entry]]
 rust = "antecedent::analysis::check_callback_connection"
 kind = "fn"
 status = "bound"
@@ -307,6 +331,42 @@ rust = "antecedent::analysis::compact_export::evaluate_export_with_refusal"
 kind = "fn"
 status = "bound"
 python = "antecedent.compact_export.CompactExport.evaluate"
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::PreparedConformalInterval"
+kind = "type"
+status = "bound"
+python = "antecedent.conformal_interval.ConformalInterval"
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::consume_conformal_interval_artifact"
+kind = "fn"
+status = "bound"
+python = "antecedent.conformal_interval.consume_conformal_interval_artifact"
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::coverage_construction"
+kind = "fn"
+status = "internal"
+reason = "Names the construction a coverage record is read at; Python reaches the standing it decides through antecedent.conformal_interval.conformal_interval, which reports it on the interval."
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::coverage_coordinate"
+kind = "fn"
+status = "internal"
+reason = "Names the coordinate a coverage record is read at; Python reaches the standing it decides through antecedent.conformal_interval.conformal_interval, which reports it on the interval."
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::provider_digest_from_contract"
+kind = "fn"
+status = "internal"
+reason = "Plumbing that turns a provider contract into the digest the interval's law identity covers; Python supplies per-case laws and reads the identity from antecedent.conformal_interval.conformal_interval."
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::provider_identity_from_contract"
+kind = "fn"
+status = "internal"
+reason = "Plumbing that turns a provider contract into the identity the interval's law identity covers; Python supplies per-case laws and reads the identity from antecedent.conformal_interval.conformal_interval."
 
 [[entry]]
 rust = "antecedent::analysis::decision_reliability_programs::sampled_decision_estimate"
@@ -440,6 +500,12 @@ rust = "antecedent::analysis::msm_sensitivity::published_msm_ate_bounds"
 kind = "fn"
 status = "missing"
 reason = "No Python entry calls it: only Rust tests do."
+
+[[entry]]
+rust = "antecedent::analysis::nowcast::PreparedNowcast"
+kind = "type"
+status = "internal"
+reason = "The compiled plan is not held between calls in Python: antecedent.nowcast.nowcast compiles the declaration and runs it, and antecedent.nowcast.consume_nowcast_artifact recompiles and replays a stored result."
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::categorical_treatment"

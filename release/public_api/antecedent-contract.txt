@@ -9,6 +9,17 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_contract::callback_protocol::ValidatedOutput>::fn into_output(self) -> antecedent_contract::callback_protocol::CallbackOutput
 #[deprecated(since = "3.1.0")] pub fn <antecedent_contract::mechanism_revision::RevisionOperation>::const fn creates_version(&self) -> bool
 #[deprecated(since = "3.1.0")] pub fn <antecedent_contract::transport_revalidation::TransportClaimRevalidation>::const fn graph_claim(&self) -> &antecedent_contract::composition_verification::ClaimRevalidation
+#[doc(hidden)] pub const fn antecedent_contract::obligation::obligation_scope_coordinate(scope: antecedent_contract::ObligationScope) -> core::option::Option<antecedent_contract::obligation::ObligationCoordinate>
+#[doc(hidden)] pub fn antecedent_contract::obligation::obligation_coordinate(quantity: &antecedent_contract::ScientificQuantity, tag: &str) -> antecedent_core::identity::SemanticDigest
+#[doc(hidden)] pub fn antecedent_contract::obligation::obligation_passed_on(previous: antecedent_contract::ObligationScope, origin: antecedent_core::identity::SemanticDigest, operation: &str) -> antecedent_contract::ObligationScope
+#[doc(hidden)] pub fn antecedent_contract::obligation::obligation_scope_from_parts(text: &str, coordinate: core::option::Option<antecedent_contract::obligation::ObligationCoordinate>) -> core::option::Option<antecedent_contract::ObligationScope>
+#[doc(hidden)] pub fn antecedent_contract::obligation::obligation_scope_from_text(text: &str) -> core::option::Option<antecedent_contract::ObligationScope>
+#[doc(hidden)] pub fn antecedent_contract::obligation::obligation_scope_text(scope: antecedent_contract::ObligationScope) -> alloc::string::String
+#[doc(hidden)] pub fn antecedent_contract::provider_verification::verify_conditional_law_run(law: &antecedent_contract::ProviderLawDeclaration, probes: &[antecedent_contract::VerificationProbe]) -> core::result::Result<antecedent_contract::ProviderVerificationReceipt, antecedent_contract::ExternalVerificationError>
+#[doc(hidden)] pub fn antecedent_contract::transform::compose_obligation_records<'a>(records: impl core::iter::traits::collect::IntoIterator<Item = &'a antecedent_contract::ObligationRecord>) -> core::result::Result<alloc::vec::Vec<antecedent_contract::ObligationRecord>, antecedent_contract::transform::ObligationBindingConflict>
+#[doc(hidden)] pub fn antecedent_contract::transform::obligation_binding_disagreements<'a>(records: impl core::iter::traits::collect::IntoIterator<Item = &'a antecedent_contract::ObligationRecord>) -> alloc::vec::Vec<(alloc::sync::Arc<str>, alloc::vec::Vec<antecedent_contract::obligation::ObligationComponent>)>
+#[doc(hidden)] pub struct antecedent_contract::transform::ObligationBindingConflict
+#[doc(hidden)] pub variant antecedent_contract::VerificationSubject::ConditionalLawRun(&'a antecedent_contract::ProviderLawDeclaration)
 #[non_exhaustive] pub enum antecedent_contract::AlignedLaw
 #[non_exhaustive] pub enum antecedent_contract::ChainReading
 #[non_exhaustive] pub enum antecedent_contract::CheckedWorldPointError
@@ -33,6 +44,7 @@
 #[non_exhaustive] pub enum antecedent_contract::OperationKind
 #[non_exhaustive] pub enum antecedent_contract::OperationReadiness
 #[non_exhaustive] pub enum antecedent_contract::ProvenanceError
+#[non_exhaustive] pub enum antecedent_contract::ProviderLawFault
 #[non_exhaustive] pub enum antecedent_contract::SemanticApplicability
 #[non_exhaustive] pub enum antecedent_contract::SemanticLayer
 #[non_exhaustive] pub enum antecedent_contract::SharedFactorKind
@@ -95,6 +107,8 @@
 #[non_exhaustive] pub enum antecedent_contract::mixed_module::CutFeedback
 #[non_exhaustive] pub enum antecedent_contract::mixed_module::MixedModulePolicy
 #[non_exhaustive] pub enum antecedent_contract::mixed_module::MixedModuleRefusal
+#[non_exhaustive] pub enum antecedent_contract::obligation::ObligationComponent
+#[non_exhaustive] pub enum antecedent_contract::observation_query::AggregateEvidence
 #[non_exhaustive] pub enum antecedent_contract::propagation_chain::LawMeaning
 #[non_exhaustive] pub enum antecedent_contract::propagation_chain::NodeRepresentation
 #[non_exhaustive] pub enum antecedent_contract::propagation_chain::OperatorClass
@@ -191,6 +205,7 @@ impl core::clone::Clone for antecedent_contract::DependenceStatus
 impl core::clone::Clone for antecedent_contract::DerivedClaim
 impl core::clone::Clone for antecedent_contract::DerivedClaimOutcome
 impl core::clone::Clone for antecedent_contract::DistributionMeaning
+impl core::clone::Clone for antecedent_contract::DisturbanceCoupling
 impl core::clone::Clone for antecedent_contract::DomainStatus
 impl core::clone::Clone for antecedent_contract::EquivalenceScope
 impl core::clone::Clone for antecedent_contract::EvidenceBinding
@@ -269,6 +284,7 @@ impl core::clone::Clone for antecedent_contract::ObligationRecord
 impl core::clone::Clone for antecedent_contract::ObligationRegime
 impl core::clone::Clone for antecedent_contract::ObligationScope
 impl core::clone::Clone for antecedent_contract::ObservationOperation
+impl core::clone::Clone for antecedent_contract::ObservationOrigin
 impl core::clone::Clone for antecedent_contract::ObservedSlot
 impl core::clone::Clone for antecedent_contract::OperationKind
 impl core::clone::Clone for antecedent_contract::OperationReadiness
@@ -294,6 +310,8 @@ impl core::clone::Clone for antecedent_contract::ProvenanceChainError
 impl core::clone::Clone for antecedent_contract::ProvenanceError
 impl core::clone::Clone for antecedent_contract::ProvenanceGraph
 impl core::clone::Clone for antecedent_contract::ProvenanceNode
+impl core::clone::Clone for antecedent_contract::ProviderLawDeclaration
+impl core::clone::Clone for antecedent_contract::ProviderLawFault
 impl core::clone::Clone for antecedent_contract::ProviderObjectIdentity
 impl core::clone::Clone for antecedent_contract::ProviderTrust
 impl core::clone::Clone for antecedent_contract::ProviderVerificationReceipt
@@ -576,6 +594,13 @@ impl core::clone::Clone for antecedent_contract::mixed_module::PoolingEnvelope
 impl core::clone::Clone for antecedent_contract::mixed_module::ReconciliationRecord
 impl core::clone::Clone for antecedent_contract::mixed_module::SharedParameterModel
 impl core::clone::Clone for antecedent_contract::mixed_module::SummaryRange
+impl core::clone::Clone for antecedent_contract::obligation::ComponentText
+impl core::clone::Clone for antecedent_contract::obligation::CoordinateComponents
+impl core::clone::Clone for antecedent_contract::obligation::CoordinateText
+impl core::clone::Clone for antecedent_contract::obligation::ObligationComponent
+impl core::clone::Clone for antecedent_contract::obligation::ObligationCoordinate
+impl core::clone::Clone for antecedent_contract::observation_query::AggregateEvidence
+impl core::clone::Clone for antecedent_contract::observation_query::ContinuousAggregate
 impl core::clone::Clone for antecedent_contract::propagation_chain::ChainSourceDecl
 impl core::clone::Clone for antecedent_contract::propagation_chain::ChainStageDecl
 impl core::clone::Clone for antecedent_contract::propagation_chain::FactorDecl
@@ -617,6 +642,7 @@ impl core::clone::Clone for antecedent_contract::summary_observation::SummaryCov
 impl core::clone::Clone for antecedent_contract::summary_observation::SummaryObservationError
 impl core::clone::Clone for antecedent_contract::summary_observation::SummaryObservationModel
 impl core::clone::Clone for antecedent_contract::summary_observation::SummaryUse
+impl core::clone::Clone for antecedent_contract::transform::ObligationBindingConflict
 impl core::clone::Clone for antecedent_contract::transport_revalidation::SceneCalibration
 impl core::clone::Clone for antecedent_contract::transport_revalidation::SceneClaim
 impl core::clone::Clone for antecedent_contract::transport_revalidation::SceneClaimKind
@@ -663,6 +689,7 @@ impl core::cmp::Eq for antecedent_contract::DependenceSource
 impl core::cmp::Eq for antecedent_contract::DependenceSourceId
 impl core::cmp::Eq for antecedent_contract::DependenceStatus
 impl core::cmp::Eq for antecedent_contract::DistributionMeaning
+impl core::cmp::Eq for antecedent_contract::DisturbanceCoupling
 impl core::cmp::Eq for antecedent_contract::DomainStatus
 impl core::cmp::Eq for antecedent_contract::EquivalenceScope
 impl core::cmp::Eq for antecedent_contract::EvidenceBinding
@@ -726,6 +753,7 @@ impl core::cmp::Eq for antecedent_contract::ObligationRecord
 impl core::cmp::Eq for antecedent_contract::ObligationRegime
 impl core::cmp::Eq for antecedent_contract::ObligationScope
 impl core::cmp::Eq for antecedent_contract::ObservationOperation
+impl core::cmp::Eq for antecedent_contract::ObservationOrigin
 impl core::cmp::Eq for antecedent_contract::OperationKind
 impl core::cmp::Eq for antecedent_contract::OperationReadiness
 impl core::cmp::Eq for antecedent_contract::ParallelTaskSpec
@@ -744,6 +772,7 @@ impl core::cmp::Eq for antecedent_contract::ProvenanceChainError
 impl core::cmp::Eq for antecedent_contract::ProvenanceError
 impl core::cmp::Eq for antecedent_contract::ProvenanceGraph
 impl core::cmp::Eq for antecedent_contract::ProvenanceNode
+impl core::cmp::Eq for antecedent_contract::ProviderLawFault
 impl core::cmp::Eq for antecedent_contract::ProviderObjectIdentity
 impl core::cmp::Eq for antecedent_contract::ProviderTrust
 impl core::cmp::Eq for antecedent_contract::QuantityCondition
@@ -941,6 +970,11 @@ impl core::cmp::Eq for antecedent_contract::mixed_module::CutFeedback
 impl core::cmp::Eq for antecedent_contract::mixed_module::MixedModulePolicy
 impl core::cmp::Eq for antecedent_contract::mixed_module::MixedModuleRefusal
 impl core::cmp::Eq for antecedent_contract::mixed_module::ReconciliationRecord
+impl core::cmp::Eq for antecedent_contract::obligation::ComponentText
+impl core::cmp::Eq for antecedent_contract::obligation::CoordinateComponents
+impl core::cmp::Eq for antecedent_contract::obligation::CoordinateText
+impl core::cmp::Eq for antecedent_contract::obligation::ObligationComponent
+impl core::cmp::Eq for antecedent_contract::obligation::ObligationCoordinate
 impl core::cmp::Eq for antecedent_contract::propagation_chain::ChainSourceDecl
 impl core::cmp::Eq for antecedent_contract::propagation_chain::ChainStageDecl
 impl core::cmp::Eq for antecedent_contract::propagation_chain::FactorDecl
@@ -979,6 +1013,7 @@ impl core::cmp::Eq for antecedent_contract::summary_observation::SummaryCovarian
 impl core::cmp::Eq for antecedent_contract::summary_observation::SummaryObservationError
 impl core::cmp::Eq for antecedent_contract::summary_observation::SummaryObservationModel
 impl core::cmp::Eq for antecedent_contract::summary_observation::SummaryUse
+impl core::cmp::Eq for antecedent_contract::transform::ObligationBindingConflict
 impl core::cmp::Eq for antecedent_contract::transport_revalidation::SceneCalibration
 impl core::cmp::Eq for antecedent_contract::transport_revalidation::SceneClaim
 impl core::cmp::Eq for antecedent_contract::transport_revalidation::SceneClaimKind
@@ -1003,6 +1038,7 @@ impl core::cmp::Ord for antecedent_contract::JointCovariance
 impl core::cmp::Ord for antecedent_contract::LawCoupling
 impl core::cmp::Ord for antecedent_contract::MassFate
 impl core::cmp::Ord for antecedent_contract::MechanismOriginKind
+impl core::cmp::Ord for antecedent_contract::ObligationScope
 impl core::cmp::Ord for antecedent_contract::ObservationOperation
 impl core::cmp::Ord for antecedent_contract::PlannedParent
 impl core::cmp::Ord for antecedent_contract::PropagationClass
@@ -1062,6 +1098,9 @@ impl core::cmp::Ord for antecedent_contract::mechanism_revision::RevisionReason
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::VersionStatus
+impl core::cmp::Ord for antecedent_contract::obligation::CoordinateComponents
+impl core::cmp::Ord for antecedent_contract::obligation::ObligationComponent
+impl core::cmp::Ord for antecedent_contract::obligation::ObligationCoordinate
 impl core::cmp::Ord for antecedent_contract::propagation_chain::LawMeaning
 impl core::cmp::Ord for antecedent_contract::propagation_chain::NodeRepresentation
 impl core::cmp::Ord for antecedent_contract::propagation_chain::OperatorClass
@@ -1119,6 +1158,7 @@ impl core::cmp::PartialEq for antecedent_contract::DependenceStatus
 impl core::cmp::PartialEq for antecedent_contract::DerivedClaim
 impl core::cmp::PartialEq for antecedent_contract::DerivedClaimOutcome
 impl core::cmp::PartialEq for antecedent_contract::DistributionMeaning
+impl core::cmp::PartialEq for antecedent_contract::DisturbanceCoupling
 impl core::cmp::PartialEq for antecedent_contract::DomainStatus
 impl core::cmp::PartialEq for antecedent_contract::EquivalenceScope
 impl core::cmp::PartialEq for antecedent_contract::EvidenceBinding
@@ -1197,6 +1237,7 @@ impl core::cmp::PartialEq for antecedent_contract::ObligationRecord
 impl core::cmp::PartialEq for antecedent_contract::ObligationRegime
 impl core::cmp::PartialEq for antecedent_contract::ObligationScope
 impl core::cmp::PartialEq for antecedent_contract::ObservationOperation
+impl core::cmp::PartialEq for antecedent_contract::ObservationOrigin
 impl core::cmp::PartialEq for antecedent_contract::ObservedSlot
 impl core::cmp::PartialEq for antecedent_contract::OperationKind
 impl core::cmp::PartialEq for antecedent_contract::OperationReadiness
@@ -1222,6 +1263,8 @@ impl core::cmp::PartialEq for antecedent_contract::ProvenanceChainError
 impl core::cmp::PartialEq for antecedent_contract::ProvenanceError
 impl core::cmp::PartialEq for antecedent_contract::ProvenanceGraph
 impl core::cmp::PartialEq for antecedent_contract::ProvenanceNode
+impl core::cmp::PartialEq for antecedent_contract::ProviderLawDeclaration
+impl core::cmp::PartialEq for antecedent_contract::ProviderLawFault
 impl core::cmp::PartialEq for antecedent_contract::ProviderObjectIdentity
 impl core::cmp::PartialEq for antecedent_contract::ProviderTrust
 impl core::cmp::PartialEq for antecedent_contract::ProviderVerificationReceipt
@@ -1499,6 +1542,13 @@ impl core::cmp::PartialEq for antecedent_contract::mixed_module::PoolingEnvelope
 impl core::cmp::PartialEq for antecedent_contract::mixed_module::ReconciliationRecord
 impl core::cmp::PartialEq for antecedent_contract::mixed_module::SharedParameterModel
 impl core::cmp::PartialEq for antecedent_contract::mixed_module::SummaryRange
+impl core::cmp::PartialEq for antecedent_contract::obligation::ComponentText
+impl core::cmp::PartialEq for antecedent_contract::obligation::CoordinateComponents
+impl core::cmp::PartialEq for antecedent_contract::obligation::CoordinateText
+impl core::cmp::PartialEq for antecedent_contract::obligation::ObligationComponent
+impl core::cmp::PartialEq for antecedent_contract::obligation::ObligationCoordinate
+impl core::cmp::PartialEq for antecedent_contract::observation_query::AggregateEvidence
+impl core::cmp::PartialEq for antecedent_contract::observation_query::ContinuousAggregate
 impl core::cmp::PartialEq for antecedent_contract::propagation_chain::ChainSourceDecl
 impl core::cmp::PartialEq for antecedent_contract::propagation_chain::ChainStageDecl
 impl core::cmp::PartialEq for antecedent_contract::propagation_chain::FactorDecl
@@ -1540,6 +1590,7 @@ impl core::cmp::PartialEq for antecedent_contract::summary_observation::SummaryC
 impl core::cmp::PartialEq for antecedent_contract::summary_observation::SummaryObservationError
 impl core::cmp::PartialEq for antecedent_contract::summary_observation::SummaryObservationModel
 impl core::cmp::PartialEq for antecedent_contract::summary_observation::SummaryUse
+impl core::cmp::PartialEq for antecedent_contract::transform::ObligationBindingConflict
 impl core::cmp::PartialEq for antecedent_contract::transport_revalidation::SceneCalibration
 impl core::cmp::PartialEq for antecedent_contract::transport_revalidation::SceneClaim
 impl core::cmp::PartialEq for antecedent_contract::transport_revalidation::SceneClaimKind
@@ -1564,6 +1615,7 @@ impl core::cmp::PartialOrd for antecedent_contract::JointCovariance
 impl core::cmp::PartialOrd for antecedent_contract::LawCoupling
 impl core::cmp::PartialOrd for antecedent_contract::MassFate
 impl core::cmp::PartialOrd for antecedent_contract::MechanismOriginKind
+impl core::cmp::PartialOrd for antecedent_contract::ObligationScope
 impl core::cmp::PartialOrd for antecedent_contract::ObservationOperation
 impl core::cmp::PartialOrd for antecedent_contract::PlannedParent
 impl core::cmp::PartialOrd for antecedent_contract::PropagationClass
@@ -1623,6 +1675,9 @@ impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::Revision
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::VersionStatus
+impl core::cmp::PartialOrd for antecedent_contract::obligation::CoordinateComponents
+impl core::cmp::PartialOrd for antecedent_contract::obligation::ObligationComponent
+impl core::cmp::PartialOrd for antecedent_contract::obligation::ObligationCoordinate
 impl core::cmp::PartialOrd for antecedent_contract::propagation_chain::LawMeaning
 impl core::cmp::PartialOrd for antecedent_contract::propagation_chain::NodeRepresentation
 impl core::cmp::PartialOrd for antecedent_contract::propagation_chain::OperatorClass
@@ -1634,8 +1689,10 @@ impl core::cmp::PartialOrd for antecedent_contract::transport_revalidation::Scen
 impl core::cmp::PartialOrd for antecedent_contract::transport_revalidation::TransportReason
 impl core::convert::AsRef<str> for antecedent_contract::DependenceSourceId
 impl core::convert::AsRef<str> for antecedent_contract::SharedFactorId
+impl core::convert::From<antecedent_contract::ProviderLawFault> for antecedent_contract::ExternalContractError
 impl core::convert::From<antecedent_contract::composition_verification::GraphError> for antecedent_contract::composition_verification::ViewError
 impl core::convert::From<antecedent_contract::mechanism_revision::MechanismRevisionRefusal> for antecedent_contract::ExternalRefusal
+impl core::convert::From<antecedent_core::identity::SemanticDigest> for antecedent_contract::obligation::ObligationCoordinate
 impl core::convert::From<f64> for antecedent_contract::summary_observation::SummaryCovariance
 impl core::default::Default for antecedent_contract::CalibrationView
 impl core::default::Default for antecedent_contract::ExecutionPerformanceRecord
@@ -1713,6 +1770,7 @@ impl core::fmt::Debug for antecedent_contract::DependenceStatus
 impl core::fmt::Debug for antecedent_contract::DerivedClaim
 impl core::fmt::Debug for antecedent_contract::DerivedClaimOutcome
 impl core::fmt::Debug for antecedent_contract::DistributionMeaning
+impl core::fmt::Debug for antecedent_contract::DisturbanceCoupling
 impl core::fmt::Debug for antecedent_contract::DomainStatus
 impl core::fmt::Debug for antecedent_contract::EquivalenceScope
 impl core::fmt::Debug for antecedent_contract::EvidenceBinding
@@ -1791,6 +1849,7 @@ impl core::fmt::Debug for antecedent_contract::ObligationRecord
 impl core::fmt::Debug for antecedent_contract::ObligationRegime
 impl core::fmt::Debug for antecedent_contract::ObligationScope
 impl core::fmt::Debug for antecedent_contract::ObservationOperation
+impl core::fmt::Debug for antecedent_contract::ObservationOrigin
 impl core::fmt::Debug for antecedent_contract::ObservedSlot
 impl core::fmt::Debug for antecedent_contract::OperationKind
 impl core::fmt::Debug for antecedent_contract::OperationReadiness
@@ -1816,6 +1875,8 @@ impl core::fmt::Debug for antecedent_contract::ProvenanceChainError
 impl core::fmt::Debug for antecedent_contract::ProvenanceError
 impl core::fmt::Debug for antecedent_contract::ProvenanceGraph
 impl core::fmt::Debug for antecedent_contract::ProvenanceNode
+impl core::fmt::Debug for antecedent_contract::ProviderLawDeclaration
+impl core::fmt::Debug for antecedent_contract::ProviderLawFault
 impl core::fmt::Debug for antecedent_contract::ProviderObjectIdentity
 impl core::fmt::Debug for antecedent_contract::ProviderTrust
 impl core::fmt::Debug for antecedent_contract::ProviderVerificationReceipt
@@ -2098,6 +2159,13 @@ impl core::fmt::Debug for antecedent_contract::mixed_module::PoolingEnvelope
 impl core::fmt::Debug for antecedent_contract::mixed_module::ReconciliationRecord
 impl core::fmt::Debug for antecedent_contract::mixed_module::SharedParameterModel
 impl core::fmt::Debug for antecedent_contract::mixed_module::SummaryRange
+impl core::fmt::Debug for antecedent_contract::obligation::ComponentText
+impl core::fmt::Debug for antecedent_contract::obligation::CoordinateComponents
+impl core::fmt::Debug for antecedent_contract::obligation::CoordinateText
+impl core::fmt::Debug for antecedent_contract::obligation::ObligationComponent
+impl core::fmt::Debug for antecedent_contract::obligation::ObligationCoordinate
+impl core::fmt::Debug for antecedent_contract::observation_query::AggregateEvidence
+impl core::fmt::Debug for antecedent_contract::observation_query::ContinuousAggregate
 impl core::fmt::Debug for antecedent_contract::propagation_chain::ChainSourceDecl
 impl core::fmt::Debug for antecedent_contract::propagation_chain::ChainStageDecl
 impl core::fmt::Debug for antecedent_contract::propagation_chain::FactorDecl
@@ -2139,6 +2207,7 @@ impl core::fmt::Debug for antecedent_contract::summary_observation::SummaryCovar
 impl core::fmt::Debug for antecedent_contract::summary_observation::SummaryObservationError
 impl core::fmt::Debug for antecedent_contract::summary_observation::SummaryObservationModel
 impl core::fmt::Debug for antecedent_contract::summary_observation::SummaryUse
+impl core::fmt::Debug for antecedent_contract::transform::ObligationBindingConflict
 impl core::fmt::Debug for antecedent_contract::transport_revalidation::SceneCalibration
 impl core::fmt::Debug for antecedent_contract::transport_revalidation::SceneClaim
 impl core::fmt::Debug for antecedent_contract::transport_revalidation::SceneClaimKind
@@ -2197,6 +2266,7 @@ impl core::hash::Hash for antecedent_contract::DecisionRequest
 impl core::hash::Hash for antecedent_contract::DependenceSourceId
 impl core::hash::Hash for antecedent_contract::DependenceStatus
 impl core::hash::Hash for antecedent_contract::DistributionMeaning
+impl core::hash::Hash for antecedent_contract::DisturbanceCoupling
 impl core::hash::Hash for antecedent_contract::DomainStatus
 impl core::hash::Hash for antecedent_contract::EvidenceDependence
 impl core::hash::Hash for antecedent_contract::EvidenceObligationKind
@@ -2223,6 +2293,7 @@ impl core::hash::Hash for antecedent_contract::MechanismOriginKind
 impl core::hash::Hash for antecedent_contract::ObligationKind
 impl core::hash::Hash for antecedent_contract::ObligationScope
 impl core::hash::Hash for antecedent_contract::ObservationOperation
+impl core::hash::Hash for antecedent_contract::ObservationOrigin
 impl core::hash::Hash for antecedent_contract::OperationKind
 impl core::hash::Hash for antecedent_contract::OperationReadiness
 impl core::hash::Hash for antecedent_contract::PropagationClass
@@ -2311,6 +2382,9 @@ impl core::hash::Hash for antecedent_contract::mixed_module::CutFeedback
 impl core::hash::Hash for antecedent_contract::mixed_module::MixedModulePolicy
 impl core::hash::Hash for antecedent_contract::mixed_module::MixedModuleRefusal
 impl core::hash::Hash for antecedent_contract::mixed_module::ReconciliationRecord
+impl core::hash::Hash for antecedent_contract::obligation::CoordinateComponents
+impl core::hash::Hash for antecedent_contract::obligation::ObligationComponent
+impl core::hash::Hash for antecedent_contract::obligation::ObligationCoordinate
 impl core::hash::Hash for antecedent_contract::propagation_chain::LawMeaning
 impl core::hash::Hash for antecedent_contract::propagation_chain::NodeRepresentation
 impl core::hash::Hash for antecedent_contract::propagation_chain::OperatorClass
@@ -2356,6 +2430,7 @@ impl core::marker::Copy for antecedent_contract::DataClassification
 impl core::marker::Copy for antecedent_contract::DecisionRequest
 impl core::marker::Copy for antecedent_contract::DependenceStatus
 impl core::marker::Copy for antecedent_contract::DistributionMeaning
+impl core::marker::Copy for antecedent_contract::DisturbanceCoupling
 impl core::marker::Copy for antecedent_contract::DomainStatus
 impl core::marker::Copy for antecedent_contract::EvidenceDependence
 impl core::marker::Copy for antecedent_contract::EvidenceEnvelopeError
@@ -2382,6 +2457,7 @@ impl core::marker::Copy for antecedent_contract::MechanismOriginKind
 impl core::marker::Copy for antecedent_contract::ObligationKind
 impl core::marker::Copy for antecedent_contract::ObligationScope
 impl core::marker::Copy for antecedent_contract::ObservationOperation
+impl core::marker::Copy for antecedent_contract::ObservationOrigin
 impl core::marker::Copy for antecedent_contract::OperationKind
 impl core::marker::Copy for antecedent_contract::OperationReadiness
 impl core::marker::Copy for antecedent_contract::PropagationClass
@@ -2499,6 +2575,9 @@ impl core::marker::Copy for antecedent_contract::mixed_module::ModularPosterior
 impl core::marker::Copy for antecedent_contract::mixed_module::PoolingEnvelope
 impl core::marker::Copy for antecedent_contract::mixed_module::SharedParameterModel
 impl core::marker::Copy for antecedent_contract::mixed_module::SummaryRange
+impl core::marker::Copy for antecedent_contract::obligation::CoordinateComponents
+impl core::marker::Copy for antecedent_contract::obligation::ObligationComponent
+impl core::marker::Copy for antecedent_contract::obligation::ObligationCoordinate
 impl core::marker::Copy for antecedent_contract::propagation_chain::LawMeaning
 impl core::marker::Copy for antecedent_contract::propagation_chain::NodeRepresentation
 impl core::marker::Copy for antecedent_contract::propagation_chain::OperatorClass
@@ -2566,6 +2645,7 @@ impl core::marker::Freeze for antecedent_contract::DependenceStatus [auto]
 impl core::marker::Freeze for antecedent_contract::DerivedClaim [auto]
 impl core::marker::Freeze for antecedent_contract::DerivedClaimOutcome [auto]
 impl core::marker::Freeze for antecedent_contract::DistributionMeaning [auto]
+impl core::marker::Freeze for antecedent_contract::DisturbanceCoupling [auto]
 impl core::marker::Freeze for antecedent_contract::DomainStatus [auto]
 impl core::marker::Freeze for antecedent_contract::EquivalenceScope [auto]
 impl core::marker::Freeze for antecedent_contract::EvidenceBinding [auto]
@@ -2644,6 +2724,7 @@ impl core::marker::Freeze for antecedent_contract::ObligationRecord [auto]
 impl core::marker::Freeze for antecedent_contract::ObligationRegime [auto]
 impl core::marker::Freeze for antecedent_contract::ObligationScope [auto]
 impl core::marker::Freeze for antecedent_contract::ObservationOperation [auto]
+impl core::marker::Freeze for antecedent_contract::ObservationOrigin [auto]
 impl core::marker::Freeze for antecedent_contract::ObservedSlot [auto]
 impl core::marker::Freeze for antecedent_contract::OperationKind [auto]
 impl core::marker::Freeze for antecedent_contract::OperationReadiness [auto]
@@ -2669,6 +2750,8 @@ impl core::marker::Freeze for antecedent_contract::ProvenanceChainError [auto]
 impl core::marker::Freeze for antecedent_contract::ProvenanceError [auto]
 impl core::marker::Freeze for antecedent_contract::ProvenanceGraph [auto]
 impl core::marker::Freeze for antecedent_contract::ProvenanceNode [auto]
+impl core::marker::Freeze for antecedent_contract::ProviderLawDeclaration [auto]
+impl core::marker::Freeze for antecedent_contract::ProviderLawFault [auto]
 impl core::marker::Freeze for antecedent_contract::ProviderObjectIdentity [auto]
 impl core::marker::Freeze for antecedent_contract::ProviderTrust [auto]
 impl core::marker::Freeze for antecedent_contract::ProviderVerificationReceipt [auto]
@@ -2951,6 +3034,13 @@ impl core::marker::Freeze for antecedent_contract::mixed_module::PoolingEnvelope
 impl core::marker::Freeze for antecedent_contract::mixed_module::ReconciliationRecord [auto]
 impl core::marker::Freeze for antecedent_contract::mixed_module::SharedParameterModel [auto]
 impl core::marker::Freeze for antecedent_contract::mixed_module::SummaryRange [auto]
+impl core::marker::Freeze for antecedent_contract::obligation::ComponentText [auto]
+impl core::marker::Freeze for antecedent_contract::obligation::CoordinateComponents [auto]
+impl core::marker::Freeze for antecedent_contract::obligation::CoordinateText [auto]
+impl core::marker::Freeze for antecedent_contract::obligation::ObligationComponent [auto]
+impl core::marker::Freeze for antecedent_contract::obligation::ObligationCoordinate [auto]
+impl core::marker::Freeze for antecedent_contract::observation_query::AggregateEvidence [auto]
+impl core::marker::Freeze for antecedent_contract::observation_query::ContinuousAggregate [auto]
 impl core::marker::Freeze for antecedent_contract::propagation_chain::ChainSourceDecl [auto]
 impl core::marker::Freeze for antecedent_contract::propagation_chain::ChainStageDecl [auto]
 impl core::marker::Freeze for antecedent_contract::propagation_chain::FactorDecl [auto]
@@ -3050,6 +3140,7 @@ impl core::marker::Send for antecedent_contract::DependenceStatus [auto]
 impl core::marker::Send for antecedent_contract::DerivedClaim [auto]
 impl core::marker::Send for antecedent_contract::DerivedClaimOutcome [auto]
 impl core::marker::Send for antecedent_contract::DistributionMeaning [auto]
+impl core::marker::Send for antecedent_contract::DisturbanceCoupling [auto]
 impl core::marker::Send for antecedent_contract::DomainStatus [auto]
 impl core::marker::Send for antecedent_contract::EquivalenceScope [auto]
 impl core::marker::Send for antecedent_contract::EvidenceBinding [auto]
@@ -3128,6 +3219,7 @@ impl core::marker::Send for antecedent_contract::ObligationRecord [auto]
 impl core::marker::Send for antecedent_contract::ObligationRegime [auto]
 impl core::marker::Send for antecedent_contract::ObligationScope [auto]
 impl core::marker::Send for antecedent_contract::ObservationOperation [auto]
+impl core::marker::Send for antecedent_contract::ObservationOrigin [auto]
 impl core::marker::Send for antecedent_contract::ObservedSlot [auto]
 impl core::marker::Send for antecedent_contract::OperationKind [auto]
 impl core::marker::Send for antecedent_contract::OperationReadiness [auto]
@@ -3153,6 +3245,8 @@ impl core::marker::Send for antecedent_contract::ProvenanceChainError [auto]
 impl core::marker::Send for antecedent_contract::ProvenanceError [auto]
 impl core::marker::Send for antecedent_contract::ProvenanceGraph [auto]
 impl core::marker::Send for antecedent_contract::ProvenanceNode [auto]
+impl core::marker::Send for antecedent_contract::ProviderLawDeclaration [auto]
+impl core::marker::Send for antecedent_contract::ProviderLawFault [auto]
 impl core::marker::Send for antecedent_contract::ProviderObjectIdentity [auto]
 impl core::marker::Send for antecedent_contract::ProviderTrust [auto]
 impl core::marker::Send for antecedent_contract::ProviderVerificationReceipt [auto]
@@ -3435,6 +3529,13 @@ impl core::marker::Send for antecedent_contract::mixed_module::PoolingEnvelope [
 impl core::marker::Send for antecedent_contract::mixed_module::ReconciliationRecord [auto]
 impl core::marker::Send for antecedent_contract::mixed_module::SharedParameterModel [auto]
 impl core::marker::Send for antecedent_contract::mixed_module::SummaryRange [auto]
+impl core::marker::Send for antecedent_contract::obligation::ComponentText [auto]
+impl core::marker::Send for antecedent_contract::obligation::CoordinateComponents [auto]
+impl core::marker::Send for antecedent_contract::obligation::CoordinateText [auto]
+impl core::marker::Send for antecedent_contract::obligation::ObligationComponent [auto]
+impl core::marker::Send for antecedent_contract::obligation::ObligationCoordinate [auto]
+impl core::marker::Send for antecedent_contract::observation_query::AggregateEvidence [auto]
+impl core::marker::Send for antecedent_contract::observation_query::ContinuousAggregate [auto]
 impl core::marker::Send for antecedent_contract::propagation_chain::ChainSourceDecl [auto]
 impl core::marker::Send for antecedent_contract::propagation_chain::ChainStageDecl [auto]
 impl core::marker::Send for antecedent_contract::propagation_chain::FactorDecl [auto]
@@ -3533,6 +3634,7 @@ impl core::marker::StructuralPartialEq for antecedent_contract::DependenceStatus
 impl core::marker::StructuralPartialEq for antecedent_contract::DerivedClaim
 impl core::marker::StructuralPartialEq for antecedent_contract::DerivedClaimOutcome
 impl core::marker::StructuralPartialEq for antecedent_contract::DistributionMeaning
+impl core::marker::StructuralPartialEq for antecedent_contract::DisturbanceCoupling
 impl core::marker::StructuralPartialEq for antecedent_contract::DomainStatus
 impl core::marker::StructuralPartialEq for antecedent_contract::EquivalenceScope
 impl core::marker::StructuralPartialEq for antecedent_contract::EvidenceBinding
@@ -3611,6 +3713,7 @@ impl core::marker::StructuralPartialEq for antecedent_contract::ObligationRecord
 impl core::marker::StructuralPartialEq for antecedent_contract::ObligationRegime
 impl core::marker::StructuralPartialEq for antecedent_contract::ObligationScope
 impl core::marker::StructuralPartialEq for antecedent_contract::ObservationOperation
+impl core::marker::StructuralPartialEq for antecedent_contract::ObservationOrigin
 impl core::marker::StructuralPartialEq for antecedent_contract::ObservedSlot
 impl core::marker::StructuralPartialEq for antecedent_contract::OperationKind
 impl core::marker::StructuralPartialEq for antecedent_contract::OperationReadiness
@@ -3636,6 +3739,8 @@ impl core::marker::StructuralPartialEq for antecedent_contract::ProvenanceChainE
 impl core::marker::StructuralPartialEq for antecedent_contract::ProvenanceError
 impl core::marker::StructuralPartialEq for antecedent_contract::ProvenanceGraph
 impl core::marker::StructuralPartialEq for antecedent_contract::ProvenanceNode
+impl core::marker::StructuralPartialEq for antecedent_contract::ProviderLawDeclaration
+impl core::marker::StructuralPartialEq for antecedent_contract::ProviderLawFault
 impl core::marker::StructuralPartialEq for antecedent_contract::ProviderObjectIdentity
 impl core::marker::StructuralPartialEq for antecedent_contract::ProviderTrust
 impl core::marker::StructuralPartialEq for antecedent_contract::ProviderVerificationReceipt
@@ -3913,6 +4018,13 @@ impl core::marker::StructuralPartialEq for antecedent_contract::mixed_module::Po
 impl core::marker::StructuralPartialEq for antecedent_contract::mixed_module::ReconciliationRecord
 impl core::marker::StructuralPartialEq for antecedent_contract::mixed_module::SharedParameterModel
 impl core::marker::StructuralPartialEq for antecedent_contract::mixed_module::SummaryRange
+impl core::marker::StructuralPartialEq for antecedent_contract::obligation::ComponentText
+impl core::marker::StructuralPartialEq for antecedent_contract::obligation::CoordinateComponents
+impl core::marker::StructuralPartialEq for antecedent_contract::obligation::CoordinateText
+impl core::marker::StructuralPartialEq for antecedent_contract::obligation::ObligationComponent
+impl core::marker::StructuralPartialEq for antecedent_contract::obligation::ObligationCoordinate
+impl core::marker::StructuralPartialEq for antecedent_contract::observation_query::AggregateEvidence
+impl core::marker::StructuralPartialEq for antecedent_contract::observation_query::ContinuousAggregate
 impl core::marker::StructuralPartialEq for antecedent_contract::propagation_chain::ChainSourceDecl
 impl core::marker::StructuralPartialEq for antecedent_contract::propagation_chain::ChainStageDecl
 impl core::marker::StructuralPartialEq for antecedent_contract::propagation_chain::FactorDecl
@@ -3952,6 +4064,7 @@ impl core::marker::StructuralPartialEq for antecedent_contract::summary_observat
 impl core::marker::StructuralPartialEq for antecedent_contract::summary_observation::SummaryObservationError
 impl core::marker::StructuralPartialEq for antecedent_contract::summary_observation::SummaryObservationModel
 impl core::marker::StructuralPartialEq for antecedent_contract::summary_observation::SummaryUse
+impl core::marker::StructuralPartialEq for antecedent_contract::transform::ObligationBindingConflict
 impl core::marker::StructuralPartialEq for antecedent_contract::transport_revalidation::SceneCalibration
 impl core::marker::StructuralPartialEq for antecedent_contract::transport_revalidation::SceneClaim
 impl core::marker::StructuralPartialEq for antecedent_contract::transport_revalidation::SceneClaimKind
@@ -4010,6 +4123,7 @@ impl core::marker::Sync for antecedent_contract::DependenceStatus [auto]
 impl core::marker::Sync for antecedent_contract::DerivedClaim [auto]
 impl core::marker::Sync for antecedent_contract::DerivedClaimOutcome [auto]
 impl core::marker::Sync for antecedent_contract::DistributionMeaning [auto]
+impl core::marker::Sync for antecedent_contract::DisturbanceCoupling [auto]
 impl core::marker::Sync for antecedent_contract::DomainStatus [auto]
 impl core::marker::Sync for antecedent_contract::EquivalenceScope [auto]
 impl core::marker::Sync for antecedent_contract::EvidenceBinding [auto]
@@ -4088,6 +4202,7 @@ impl core::marker::Sync for antecedent_contract::ObligationRecord [auto]
 impl core::marker::Sync for antecedent_contract::ObligationRegime [auto]
 impl core::marker::Sync for antecedent_contract::ObligationScope [auto]
 impl core::marker::Sync for antecedent_contract::ObservationOperation [auto]
+impl core::marker::Sync for antecedent_contract::ObservationOrigin [auto]
 impl core::marker::Sync for antecedent_contract::ObservedSlot [auto]
 impl core::marker::Sync for antecedent_contract::OperationKind [auto]
 impl core::marker::Sync for antecedent_contract::OperationReadiness [auto]
@@ -4113,6 +4228,8 @@ impl core::marker::Sync for antecedent_contract::ProvenanceChainError [auto]
 impl core::marker::Sync for antecedent_contract::ProvenanceError [auto]
 impl core::marker::Sync for antecedent_contract::ProvenanceGraph [auto]
 impl core::marker::Sync for antecedent_contract::ProvenanceNode [auto]
+impl core::marker::Sync for antecedent_contract::ProviderLawDeclaration [auto]
+impl core::marker::Sync for antecedent_contract::ProviderLawFault [auto]
 impl core::marker::Sync for antecedent_contract::ProviderObjectIdentity [auto]
 impl core::marker::Sync for antecedent_contract::ProviderTrust [auto]
 impl core::marker::Sync for antecedent_contract::ProviderVerificationReceipt [auto]
@@ -4395,6 +4512,13 @@ impl core::marker::Sync for antecedent_contract::mixed_module::PoolingEnvelope [
 impl core::marker::Sync for antecedent_contract::mixed_module::ReconciliationRecord [auto]
 impl core::marker::Sync for antecedent_contract::mixed_module::SharedParameterModel [auto]
 impl core::marker::Sync for antecedent_contract::mixed_module::SummaryRange [auto]
+impl core::marker::Sync for antecedent_contract::obligation::ComponentText [auto]
+impl core::marker::Sync for antecedent_contract::obligation::CoordinateComponents [auto]
+impl core::marker::Sync for antecedent_contract::obligation::CoordinateText [auto]
+impl core::marker::Sync for antecedent_contract::obligation::ObligationComponent [auto]
+impl core::marker::Sync for antecedent_contract::obligation::ObligationCoordinate [auto]
+impl core::marker::Sync for antecedent_contract::observation_query::AggregateEvidence [auto]
+impl core::marker::Sync for antecedent_contract::observation_query::ContinuousAggregate [auto]
 impl core::marker::Sync for antecedent_contract::propagation_chain::ChainSourceDecl [auto]
 impl core::marker::Sync for antecedent_contract::propagation_chain::ChainStageDecl [auto]
 impl core::marker::Sync for antecedent_contract::propagation_chain::FactorDecl [auto]
@@ -4494,6 +4618,7 @@ impl core::marker::Unpin for antecedent_contract::DependenceStatus [auto]
 impl core::marker::Unpin for antecedent_contract::DerivedClaim [auto]
 impl core::marker::Unpin for antecedent_contract::DerivedClaimOutcome [auto]
 impl core::marker::Unpin for antecedent_contract::DistributionMeaning [auto]
+impl core::marker::Unpin for antecedent_contract::DisturbanceCoupling [auto]
 impl core::marker::Unpin for antecedent_contract::DomainStatus [auto]
 impl core::marker::Unpin for antecedent_contract::EquivalenceScope [auto]
 impl core::marker::Unpin for antecedent_contract::EvidenceBinding [auto]
@@ -4572,6 +4697,7 @@ impl core::marker::Unpin for antecedent_contract::ObligationRecord [auto]
 impl core::marker::Unpin for antecedent_contract::ObligationRegime [auto]
 impl core::marker::Unpin for antecedent_contract::ObligationScope [auto]
 impl core::marker::Unpin for antecedent_contract::ObservationOperation [auto]
+impl core::marker::Unpin for antecedent_contract::ObservationOrigin [auto]
 impl core::marker::Unpin for antecedent_contract::ObservedSlot [auto]
 impl core::marker::Unpin for antecedent_contract::OperationKind [auto]
 impl core::marker::Unpin for antecedent_contract::OperationReadiness [auto]
@@ -4597,6 +4723,8 @@ impl core::marker::Unpin for antecedent_contract::ProvenanceChainError [auto]
 impl core::marker::Unpin for antecedent_contract::ProvenanceError [auto]
 impl core::marker::Unpin for antecedent_contract::ProvenanceGraph [auto]
 impl core::marker::Unpin for antecedent_contract::ProvenanceNode [auto]
+impl core::marker::Unpin for antecedent_contract::ProviderLawDeclaration [auto]
+impl core::marker::Unpin for antecedent_contract::ProviderLawFault [auto]
 impl core::marker::Unpin for antecedent_contract::ProviderObjectIdentity [auto]
 impl core::marker::Unpin for antecedent_contract::ProviderTrust [auto]
 impl core::marker::Unpin for antecedent_contract::ProviderVerificationReceipt [auto]
@@ -4879,6 +5007,13 @@ impl core::marker::Unpin for antecedent_contract::mixed_module::PoolingEnvelope 
 impl core::marker::Unpin for antecedent_contract::mixed_module::ReconciliationRecord [auto]
 impl core::marker::Unpin for antecedent_contract::mixed_module::SharedParameterModel [auto]
 impl core::marker::Unpin for antecedent_contract::mixed_module::SummaryRange [auto]
+impl core::marker::Unpin for antecedent_contract::obligation::ComponentText [auto]
+impl core::marker::Unpin for antecedent_contract::obligation::CoordinateComponents [auto]
+impl core::marker::Unpin for antecedent_contract::obligation::CoordinateText [auto]
+impl core::marker::Unpin for antecedent_contract::obligation::ObligationComponent [auto]
+impl core::marker::Unpin for antecedent_contract::obligation::ObligationCoordinate [auto]
+impl core::marker::Unpin for antecedent_contract::observation_query::AggregateEvidence [auto]
+impl core::marker::Unpin for antecedent_contract::observation_query::ContinuousAggregate [auto]
 impl core::marker::Unpin for antecedent_contract::propagation_chain::ChainSourceDecl [auto]
 impl core::marker::Unpin for antecedent_contract::propagation_chain::ChainStageDecl [auto]
 impl core::marker::Unpin for antecedent_contract::propagation_chain::FactorDecl [auto]
@@ -4978,6 +5113,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::Dependence
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::DerivedClaim [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::DerivedClaimOutcome [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::DistributionMeaning [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::DisturbanceCoupling [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::DomainStatus [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::EquivalenceScope [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::EvidenceBinding [auto]
@@ -5056,6 +5192,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::Obligation
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ObligationRegime [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ObligationScope [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ObservationOperation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ObservationOrigin [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ObservedSlot [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::OperationKind [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::OperationReadiness [auto]
@@ -5081,6 +5218,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::Provenance
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ProvenanceError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ProvenanceGraph [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ProvenanceNode [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ProviderLawDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ProviderLawFault [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ProviderObjectIdentity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ProviderTrust [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ProviderVerificationReceipt [auto]
@@ -5363,6 +5502,13 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mixed_modu
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mixed_module::ReconciliationRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mixed_module::SharedParameterModel [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mixed_module::SummaryRange [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::obligation::ComponentText [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::obligation::CoordinateComponents [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::obligation::CoordinateText [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::obligation::ObligationComponent [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::obligation::ObligationCoordinate [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::observation_query::AggregateEvidence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::observation_query::ContinuousAggregate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::propagation_chain::ChainSourceDecl [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::propagation_chain::ChainStageDecl [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::propagation_chain::FactorDecl [auto]
@@ -5462,6 +5608,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::DependenceSta
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::DerivedClaim [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::DerivedClaimOutcome [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::DistributionMeaning [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::DisturbanceCoupling [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::DomainStatus [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::EquivalenceScope [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::EvidenceBinding [auto]
@@ -5540,6 +5687,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ObligationRec
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ObligationRegime [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ObligationScope [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ObservationOperation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ObservationOrigin [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ObservedSlot [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::OperationKind [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::OperationReadiness [auto]
@@ -5565,6 +5713,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ProvenanceCha
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ProvenanceError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ProvenanceGraph [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ProvenanceNode [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ProviderLawDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ProviderLawFault [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ProviderObjectIdentity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ProviderTrust [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::ProviderVerificationReceipt [auto]
@@ -5847,6 +5997,13 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mixed_module:
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mixed_module::ReconciliationRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mixed_module::SharedParameterModel [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mixed_module::SummaryRange [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::obligation::ComponentText [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::obligation::CoordinateComponents [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::obligation::CoordinateText [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::obligation::ObligationComponent [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::obligation::ObligationCoordinate [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::observation_query::AggregateEvidence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::observation_query::ContinuousAggregate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::propagation_chain::ChainSourceDecl [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::propagation_chain::ChainStageDecl [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::propagation_chain::FactorDecl [auto]
@@ -5907,6 +6064,7 @@ impl<'a> core::clone::Clone for antecedent_contract::bridge::BridgeDrawsSource<'
 impl<'a> core::clone::Clone for antecedent_contract::bridge::BridgeSource<'a>
 impl<'a> core::clone::Clone for antecedent_contract::measurement::MeasurementRequest<'a>
 impl<'a> core::clone::Clone for antecedent_contract::mechanism_revision::ProposalInput<'a>
+impl<'a> core::clone::Clone for antecedent_contract::observation_query::ContinuousEvidenceRequest<'a>
 impl<'a> core::clone::Clone for antecedent_contract::rewrite_legality::FrameRow<'a>
 impl<'a> core::cmp::Eq for antecedent_contract::ResponseCoordinateLabels<'a>
 impl<'a> core::cmp::Eq for antecedent_contract::rewrite_legality::FrameRow<'a>
@@ -5922,6 +6080,7 @@ impl<'a> core::fmt::Debug for antecedent_contract::bridge::BridgeDrawsSource<'a>
 impl<'a> core::fmt::Debug for antecedent_contract::bridge::BridgeSource<'a>
 impl<'a> core::fmt::Debug for antecedent_contract::measurement::MeasurementRequest<'a>
 impl<'a> core::fmt::Debug for antecedent_contract::mechanism_revision::ProposalInput<'a>
+impl<'a> core::fmt::Debug for antecedent_contract::observation_query::ContinuousEvidenceRequest<'a>
 impl<'a> core::fmt::Debug for antecedent_contract::rewrite_legality::FrameRow<'a>
 impl<'a> core::marker::Copy for antecedent_contract::ObservationContext<'a>
 impl<'a> core::marker::Copy for antecedent_contract::ResponseCoordinateLabels<'a>
@@ -5941,6 +6100,7 @@ impl<'a> core::marker::Freeze for antecedent_contract::bridge::BridgeDrawsSource
 impl<'a> core::marker::Freeze for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent_contract::observation_query::ContinuousEvidenceRequest<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::ContinuousSlotsRequest<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::ObservationContext<'a> [auto]
@@ -5952,6 +6112,7 @@ impl<'a> core::marker::Send for antecedent_contract::bridge::BridgeDrawsSource<'
 impl<'a> core::marker::Send for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
+impl<'a> core::marker::Send for antecedent_contract::observation_query::ContinuousEvidenceRequest<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::marker::StructuralPartialEq for antecedent_contract::ResponseCoordinateLabels<'a>
 impl<'a> core::marker::StructuralPartialEq for antecedent_contract::rewrite_legality::FrameRow<'a>
@@ -5965,6 +6126,7 @@ impl<'a> core::marker::Sync for antecedent_contract::bridge::BridgeDrawsSource<'
 impl<'a> core::marker::Sync for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
+impl<'a> core::marker::Sync for antecedent_contract::observation_query::ContinuousEvidenceRequest<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::ContinuousSlotsRequest<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::ObservationContext<'a> [auto]
@@ -5976,6 +6138,7 @@ impl<'a> core::marker::Unpin for antecedent_contract::bridge::BridgeDrawsSource<
 impl<'a> core::marker::Unpin for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent_contract::observation_query::ContinuousEvidenceRequest<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ContinuousSlotsRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ObservationContext<'a> [auto]
@@ -5987,6 +6150,7 @@ impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::observation_query::ContinuousEvidenceRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::ContinuousSlotsRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::ObservationContext<'a> [auto]
@@ -5998,6 +6162,7 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::B
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::observation_query::ContinuousEvidenceRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<T: core::clone::Clone> core::clone::Clone for antecedent_contract::SlotAvailability<T>
 impl<T: core::cmp::Eq> core::cmp::Eq for antecedent_contract::SlotAvailability<T>
@@ -6034,7 +6199,7 @@ pub const <antecedent_contract::RequestedReading>::ALL: [Self; 5]
 pub const <antecedent_contract::SemanticApplicability>::ALL: [Self; 4]
 pub const <antecedent_contract::SharedFactorKind>::ALL: [Self; 7]
 pub const <antecedent_contract::UncertaintyAxis>::ALL: [Self; 7]
-pub const <antecedent_contract::VerifiedContractKind>::ALL: [Self; 6]
+pub const <antecedent_contract::VerifiedContractKind>::ALL: [Self; 8]
 pub const <antecedent_contract::adaptive_design::AssignmentFamily>::ALL: &'static [Self]
 pub const <antecedent_contract::adaptive_design::BoundarySidedness>::ALL: [Self; 2]
 pub const <antecedent_contract::adaptive_design::InferenceParadigm>::ALL: &'static [Self]
@@ -6228,6 +6393,7 @@ pub enum antecedent_contract::DataClassification
 pub enum antecedent_contract::DecisionRequest
 pub enum antecedent_contract::DependenceDeclaration
 pub enum antecedent_contract::DistributionMeaning
+pub enum antecedent_contract::DisturbanceCoupling
 pub enum antecedent_contract::EquivalenceScope
 pub enum antecedent_contract::EvidenceCalibration
 pub enum antecedent_contract::EvidencePort
@@ -6249,6 +6415,7 @@ pub enum antecedent_contract::JointEventKind
 pub enum antecedent_contract::KernelSelection
 pub enum antecedent_contract::MechanismOriginKind
 pub enum antecedent_contract::ObservationOperation
+pub enum antecedent_contract::ObservationOrigin
 pub enum antecedent_contract::PropagationClass
 pub enum antecedent_contract::PropagationDependence
 pub enum antecedent_contract::PropagationOperation
@@ -6725,6 +6892,16 @@ pub field antecedent_contract::ProvenanceNode::config_digest: core::option::Opti
 pub field antecedent_contract::ProvenanceNode::library_version: alloc::sync::Arc<str>
 pub field antecedent_contract::ProvenanceNode::operation: alloc::sync::Arc<str>
 pub field antecedent_contract::ProvenanceNode::parents: alloc::sync::Arc<[antecedent_contract::ArtifactId]>
+pub field antecedent_contract::ProviderLawDeclaration::atoms: alloc::vec::Vec<f64>
+pub field antecedent_contract::ProviderLawDeclaration::closed_form_digest: core::option::Option<alloc::string::String>
+pub field antecedent_contract::ProviderLawDeclaration::contract: antecedent_contract::LawProviderContract
+pub field antecedent_contract::ProviderLawDeclaration::coupling: antecedent_contract::DisturbanceCoupling
+pub field antecedent_contract::ProviderLawDeclaration::integer_valued: bool
+pub field antecedent_contract::ProviderLawDeclaration::invariance: alloc::vec::Vec<antecedent_contract::TransportAdmission>
+pub field antecedent_contract::ProviderLawDeclaration::output_support: antecedent_contract::interface_contract::SupportDomain
+pub field antecedent_contract::ProviderLawDeclaration::parent_domains: alloc::vec::Vec<antecedent_contract::interface_contract::SupportDomain>
+pub field antecedent_contract::ProviderLawDeclaration::parents: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_contract::ProviderLawDeclaration::residual_reference: core::option::Option<alloc::vec::Vec<f64>>
 pub field antecedent_contract::ProviderObjectIdentity::object_id: alloc::string::String
 pub field antecedent_contract::ProviderObjectIdentity::provider_id: alloc::string::String
 pub field antecedent_contract::ProviderObjectIdentity::request_id: alloc::string::String
@@ -7404,6 +7581,25 @@ pub field antecedent_contract::mixed_module::SharedParameterModel::pooling_weigh
 pub field antecedent_contract::mixed_module::SharedParameterModel::specific_prior: antecedent_contract::mixed_module::GaussianLaw
 pub field antecedent_contract::mixed_module::SummaryRange::high: f64
 pub field antecedent_contract::mixed_module::SummaryRange::low: f64
+pub field antecedent_contract::obligation::ComponentText::horizon: u32
+pub field antecedent_contract::obligation::ComponentText::population: alloc::string::String
+pub field antecedent_contract::obligation::ComponentText::quantity: alloc::string::String
+pub field antecedent_contract::obligation::ComponentText::regime: alloc::string::String
+pub field antecedent_contract::obligation::ComponentText::step: alloc::string::String
+pub field antecedent_contract::obligation::ComponentText::units: alloc::string::String
+pub field antecedent_contract::obligation::CoordinateComponents::horizon: u32
+pub field antecedent_contract::obligation::CoordinateComponents::population: antecedent_core::identity::SemanticDigest
+pub field antecedent_contract::obligation::CoordinateComponents::quantity: antecedent_core::identity::SemanticDigest
+pub field antecedent_contract::obligation::CoordinateComponents::regime: antecedent_core::identity::SemanticDigest
+pub field antecedent_contract::obligation::CoordinateComponents::step: antecedent_core::identity::SemanticDigest
+pub field antecedent_contract::obligation::CoordinateComponents::units: antecedent_core::identity::SemanticDigest
+pub field antecedent_contract::obligation::CoordinateText::components: core::option::Option<antecedent_contract::obligation::ComponentText>
+pub field antecedent_contract::obligation::CoordinateText::digest: alloc::string::String
+pub field antecedent_contract::observation_query::ContinuousAggregate::name: alloc::string::String
+pub field antecedent_contract::observation_query::ContinuousAggregate::terms: alloc::vec::Vec<(alloc::string::String, f64)>
+pub field antecedent_contract::observation_query::ContinuousEvidenceRequest::aggregates: &'a [antecedent_contract::observation_query::AggregateEvidence]
+pub field antecedent_contract::observation_query::ContinuousEvidenceRequest::assignments: antecedent_contract::ContinuousSlotsRequest<'a>
+pub field antecedent_contract::observation_query::ContinuousEvidenceRequest::variables: core::option::Option<&'a [alloc::string::String]>
 pub field antecedent_contract::propagation_chain::ChainSourceDecl::alignment: core::option::Option<alloc::string::String>
 pub field antecedent_contract::propagation_chain::ChainSourceDecl::complete_disclosure: bool
 pub field antecedent_contract::propagation_chain::ChainSourceDecl::factors: alloc::vec::Vec<antecedent_contract::propagation_chain::FactorDecl>
@@ -7448,6 +7644,7 @@ pub field antecedent_contract::rewrite_legality::FrameRow::dependence: &'a str
 pub field antecedent_contract::rewrite_legality::FrameRow::fold: &'a str
 pub field antecedent_contract::rewrite_legality::FrameRow::row: &'a str
 pub field antecedent_contract::rewrite_legality::FrameRow::uncertainty: &'a str
+pub field antecedent_contract::transform::ObligationBindingConflict::ids: alloc::vec::Vec<alloc::sync::Arc<str>>
 pub field antecedent_contract::transport_revalidation::SceneClaim::calibration: antecedent_contract::transport_revalidation::SceneCalibration
 pub field antecedent_contract::transport_revalidation::SceneClaim::identity: antecedent_core::identity::SemanticDigest
 pub field antecedent_contract::transport_revalidation::SceneClaim::key: alloc::string::String
@@ -7592,6 +7789,9 @@ pub fn <antecedent_contract::DependenceSource>::fn try_with_unknown_overlap(id: 
 pub fn <antecedent_contract::DependenceSourceId>::fn as_str(&self) -> &str
 pub fn <antecedent_contract::DependenceStatus>::const fn identity_word(self) -> &'static str
 pub fn <antecedent_contract::DistributionMeaning>::const fn answers_interventional_outcome_threshold(self) -> bool
+pub fn <antecedent_contract::DisturbanceCoupling>::const fn as_str(self) -> &'static str
+pub fn <antecedent_contract::DisturbanceCoupling>::const fn required_operations(self) -> &'static [antecedent_contract::ExternalCapability]
+pub fn <antecedent_contract::DisturbanceCoupling>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_contract::DomainStatus>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::DomainStatus>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_contract::EvidenceBinding>::fn try_new(quantity: antecedent_contract::ScientificQuantity, world: antecedent_contract::WorldTime, premises: alloc::sync::Arc<[alloc::sync::Arc<str>]>, origins: antecedent_contract::EvidenceOrigins, support: antecedent_contract::EvidenceSupport, calibration: antecedent_contract::EvidenceCalibration) -> core::result::Result<Self, antecedent_contract::EvidenceEnvelopeError>
@@ -7639,6 +7839,7 @@ pub fn <antecedent_contract::ExternalScientificObject>::fn validate(&self) -> co
 pub fn <antecedent_contract::ExternalTrustState>::const fn is_native_supported(&self) -> bool
 pub fn <antecedent_contract::ExternalTrustState>::fn attest(object: &antecedent_contract::ExternalScientificObject, attestor: &str) -> core::result::Result<Self, antecedent_contract::ExternalContractError>
 pub fn <antecedent_contract::ExternalTrustState>::fn verifies(&self, object: &antecedent_contract::ExternalScientificObject) -> bool
+pub fn <antecedent_contract::ExternalTrustState>::fn verifies_conditional_law(&self, law: &antecedent_contract::ProviderLawDeclaration) -> bool
 pub fn <antecedent_contract::ExternalTrustState>::fn verifies_execution(&self, execution: &antecedent_contract::ExecutionContract) -> bool
 pub fn <antecedent_contract::ExternalVerificationError>::fn to_refusal(&self) -> antecedent_contract::ExternalRefusal
 pub fn <antecedent_contract::FoldPolicy>::const fn as_str(self) -> &'static str
@@ -7769,18 +7970,31 @@ pub fn <antecedent_contract::ProvenanceGraph>::fn new() -> Self
 pub fn <antecedent_contract::ProvenanceGraph>::fn push(&mut self, node: antecedent_contract::ProvenanceNode)
 pub fn <antecedent_contract::ProvenanceGraph>::fn try_push(&mut self, node: antecedent_contract::ProvenanceNode) -> core::result::Result<(), antecedent_contract::ProvenanceError>
 pub fn <antecedent_contract::ProvenanceGraph>::fn validate(&self) -> core::result::Result<alloc::sync::Arc<[antecedent_contract::ArtifactId]>, antecedent_contract::ProvenanceError>
+pub fn <antecedent_contract::ProviderLawDeclaration>::fn check(&self) -> core::result::Result<(), antecedent_contract::ProviderLawFault>
+pub fn <antecedent_contract::ProviderLawDeclaration>::fn declares(&self, operation: antecedent_contract::ExternalCapability) -> bool
+pub fn <antecedent_contract::ProviderLawDeclaration>::fn digest(&self) -> alloc::string::String
+pub fn <antecedent_contract::ProviderLawDeclaration>::fn missing_coupling_operation(&self) -> core::option::Option<antecedent_contract::ExternalCapability>
+pub fn <antecedent_contract::ProviderLawDeclaration>::fn object(&self) -> antecedent_contract::ExternalScientificObject
+pub fn <antecedent_contract::ProviderLawDeclaration>::fn operation_names(&self) -> alloc::vec::Vec<&'static str>
+pub fn <antecedent_contract::ProviderLawDeclaration>::fn required_probes(&self) -> alloc::vec::Vec<antecedent_contract::VerificationProbeKind>
+pub fn <antecedent_contract::ProviderLawDeclaration>::fn validate(&self) -> core::result::Result<(), antecedent_contract::ExternalContractError>
 pub fn <antecedent_contract::ProviderObjectIdentity>::fn is_complete(&self) -> bool
 pub fn <antecedent_contract::ProviderTrust>::const fn as_distribution_codec(self) -> &'static str
 pub fn <antecedent_contract::ProviderTrust>::const fn as_wire(self) -> &'static str
 pub fn <antecedent_contract::ProviderTrust>::const fn from_bound_level(level: antecedent_contract::BoundTrustLevel) -> Self
 pub fn <antecedent_contract::ProviderTrust>::fn from_external_state(state: &antecedent_contract::ExternalTrustState) -> Self
 pub fn <antecedent_contract::ProviderTrust>::fn from_wire(value: &str) -> core::option::Option<Self>
+pub fn <antecedent_contract::ProviderVerificationReceipt>::fn coupling_round_trip_tolerance(&self, law: &antecedent_contract::ProviderLawDeclaration) -> core::option::Option<f64>
 pub fn <antecedent_contract::ProviderVerificationReceipt>::fn covers(&self, object: &antecedent_contract::ExternalScientificObject) -> bool
+pub fn <antecedent_contract::ProviderVerificationReceipt>::fn covers_conditional_law(&self, law: &antecedent_contract::ProviderLawDeclaration) -> bool
 pub fn <antecedent_contract::ProviderVerificationReceipt>::fn covers_execution(&self, execution: &antecedent_contract::ExecutionContract) -> bool
+pub fn <antecedent_contract::ProviderVerificationReceipt>::fn covers_library_run_conditional_law(&self, law: &antecedent_contract::ProviderLawDeclaration) -> bool
 pub fn <antecedent_contract::ProviderVerificationReceipt>::fn digest(&self) -> alloc::string::String
 pub fn <antecedent_contract::ProviderVerificationReceipt>::fn evidence_origin(&self) -> core::option::Option<&str>
 pub fn <antecedent_contract::ProviderVerificationReceipt>::fn from_requests(evidence_origin: core::option::Option<alloc::string::String>, requests: alloc::vec::Vec<antecedent_contract::VerifiedRequest>) -> core::result::Result<Self, antecedent_contract::ExternalVerificationError>
+pub fn <antecedent_contract::ProviderVerificationReceipt>::fn observation_origin_of(&self, law: &antecedent_contract::ProviderLawDeclaration) -> core::option::Option<antecedent_contract::ObservationOrigin>
 pub fn <antecedent_contract::ProviderVerificationReceipt>::fn probes_for(&self, object: &antecedent_contract::ExternalScientificObject) -> core::option::Option<&[antecedent_contract::VerificationProbe]>
+pub fn <antecedent_contract::ProviderVerificationReceipt>::fn probes_for_conditional_law(&self, law: &antecedent_contract::ProviderLawDeclaration) -> core::option::Option<&[antecedent_contract::VerificationProbe]>
 pub fn <antecedent_contract::ProviderVerificationReceipt>::fn request_for(&self, identity: &antecedent_contract::ProviderObjectIdentity) -> core::option::Option<&antecedent_contract::VerifiedRequest>
 pub fn <antecedent_contract::ProviderVerificationReceipt>::fn requests(&self) -> &[antecedent_contract::VerifiedRequest]
 pub fn <antecedent_contract::ReasoningView>::const fn new(identification: antecedent_contract::SlotAvailability<antecedent_contract::IdentificationSlot>, support: antecedent_contract::SlotAvailability<antecedent_contract::SupportSlot>, uncertainty: antecedent_contract::SlotAvailability<antecedent_contract::UncertaintySlot>, assumptions: antecedent_contract::SlotAvailability<antecedent_contract::AssumptionSlot>) -> Self
@@ -8305,6 +8519,24 @@ pub fn <antecedent_contract::mixed_module::ReconciliationRecord>::fn as_str(&sel
 pub fn <antecedent_contract::mixed_module::ReconciliationRecord>::fn try_new(text: &str) -> core::result::Result<Self, antecedent_contract::mixed_module::MixedModuleRefusal>
 pub fn <antecedent_contract::mixed_module::SharedParameterModel>::fn pooling_envelope(&self, eta: f64, low: f64, high: f64, steps: usize) -> core::result::Result<antecedent_contract::mixed_module::PoolingEnvelope, antecedent_contract::mixed_module::MixedModuleRefusal>
 pub fn <antecedent_contract::mixed_module::SharedParameterModel>::fn posterior(&self, eta: f64) -> core::result::Result<antecedent_contract::mixed_module::ModularPosterior, antecedent_contract::mixed_module::MixedModuleRefusal>
+pub fn <antecedent_contract::obligation::CoordinateComponents>::fn of(quantity: &antecedent_contract::ScientificQuantity, step: &str) -> Self
+pub fn <antecedent_contract::obligation::ObligationComponent>::const fn as_str(self) -> &'static str
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::const fn as_bytes(&self) -> &[u8; 32]
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::const fn components(&self) -> core::option::Option<&antecedent_contract::obligation::CoordinateComponents>
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::const fn derived(digest: antecedent_core::identity::SemanticDigest) -> Self
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::const fn digest(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::fn differing_components(&self, other: &Self) -> alloc::vec::Vec<antecedent_contract::obligation::ObligationComponent>
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::fn from_components(components: antecedent_contract::obligation::CoordinateComponents) -> Self
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::fn from_parts(digest: antecedent_core::identity::SemanticDigest, components: core::option::Option<antecedent_contract::obligation::CoordinateComponents>) -> core::option::Option<Self>
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::fn from_text(text: &antecedent_contract::obligation::CoordinateText) -> core::option::Option<Self>
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::fn of(quantity: &antecedent_contract::ScientificQuantity, step: &str) -> Self
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::fn to_hex(&self) -> alloc::string::String
+pub fn <antecedent_contract::obligation::ObligationCoordinate>::fn to_text(&self) -> antecedent_contract::obligation::CoordinateText
+pub fn <antecedent_contract::observation_query::AggregateEvidence>::const fn aggregate(&self) -> &antecedent_contract::observation_query::ContinuousAggregate
+pub fn <antecedent_contract::observation_query::ContinuousAggregate>::fn mean<S: core::convert::AsRef<str>>(name: impl core::convert::Into<alloc::string::String>, variables: &[S]) -> Self
+pub fn <antecedent_contract::observation_query::ContinuousAggregate>::fn of_variable(variable: &str) -> Self
+pub fn <antecedent_contract::observation_query::ContinuousAggregate>::fn sum<S: core::convert::AsRef<str>>(name: impl core::convert::Into<alloc::string::String>, variables: &[S]) -> Self
+pub fn <antecedent_contract::observation_query::ContinuousAggregate>::fn weighted(name: impl core::convert::Into<alloc::string::String>, terms: alloc::vec::Vec<(alloc::string::String, f64)>) -> Self
 pub fn <antecedent_contract::propagation_chain::LawMeaning>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::propagation_chain::LawMeaning>::const fn tag(self) -> u64
 pub fn <antecedent_contract::propagation_chain::LawMeaning>::fn from_name(name: &str) -> core::option::Option<Self>
@@ -8620,6 +8852,8 @@ pub fn antecedent_contract::mechanism_revision::revision_intent(operation: &ante
 pub fn antecedent_contract::mechanism_revision::source_effects(ledger: &antecedent_contract::evidence_ledger::EvidenceLedger, lineage: &antecedent_contract::mechanism_revision::MechanismLineage) -> alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_contract::composition_verification::ObservedEffect>
 pub fn antecedent_contract::mixed_conditioning_refusal(variable: &str) -> antecedent_contract::ExternalRefusal
 pub fn antecedent_contract::mixed_module::reconcile_priors(first: antecedent_contract::mixed_module::GaussianLaw, second: antecedent_contract::mixed_module::GaussianLaw, first_weight: f64) -> core::result::Result<antecedent_contract::mixed_module::GaussianLaw, antecedent_contract::mixed_module::MixedModuleRefusal>
+pub fn antecedent_contract::obligation::obligation_scope_disagreement(a: antecedent_contract::ObligationScope, b: antecedent_contract::ObligationScope) -> alloc::vec::Vec<antecedent_contract::obligation::ObligationComponent>
+pub fn antecedent_contract::observation_query::check_continuous_evidence(request: &antecedent_contract::observation_query::ContinuousEvidenceRequest<'_>) -> core::result::Result<(), antecedent_contract::ExternalRefusal>
 pub fn antecedent_contract::observation_query::zero_probability_evidence_refusal() -> antecedent_contract::ExternalRefusal
 pub fn antecedent_contract::provider_transport::connect_bound_provider_source(source: &antecedent_contract::provider_transport::AdmittedProviderSource, transport: &antecedent_contract::evidence_ledger::TransportIdentity, consumer: &antecedent_contract::interface_contract::InterfaceContract, consumed_port: &str) -> core::result::Result<antecedent_contract::interface_contract::Connection, alloc::vec::Vec<antecedent_contract::interface_contract::InterfaceRefusal>>
 pub fn antecedent_contract::provider_transport::connect_provider_source(source: &antecedent_contract::provider_transport::AdmittedProviderSource, consumer: &antecedent_contract::interface_contract::InterfaceContract, consumed_port: &str) -> core::result::Result<antecedent_contract::interface_contract::Connection, alloc::vec::Vec<antecedent_contract::interface_contract::InterfaceRefusal>>
@@ -8627,6 +8861,7 @@ pub fn antecedent_contract::provider_transport::hand_to_callback(offer: &anteced
 pub fn antecedent_contract::provider_transport::hand_to_consumer(offer: &antecedent_contract::provider_transport::TransportedClaimOffer, consumer: &antecedent_contract::interface_contract::InterfaceContract, consumed_port: &str, policy: antecedent_contract::provider_transport::TransportedInputPolicy) -> core::result::Result<antecedent_contract::provider_transport::TransportedHandoff, alloc::vec::Vec<antecedent_contract::interface_contract::InterfaceRefusal>>
 pub fn antecedent_contract::provider_transport::hand_to_consumer_from_sources(offer: &antecedent_contract::provider_transport::TransportedClaimOffer, sources: &[&antecedent_contract::provider_transport::AdmittedProviderSource], consumer: &antecedent_contract::interface_contract::InterfaceContract, consumed_port: &str, policy: antecedent_contract::provider_transport::TransportedInputPolicy) -> core::result::Result<antecedent_contract::provider_transport::TransportedHandoff, alloc::vec::Vec<antecedent_contract::interface_contract::InterfaceRefusal>>
 pub fn antecedent_contract::provider_transport::transport_source_consumer(component: impl core::convert::Into<alloc::string::String>, quantity: antecedent_contract::ScientificQuantity, semantic_identity: impl core::convert::Into<alloc::string::String>, support: antecedent_contract::interface_contract::SupportDomain, operations: impl core::iter::traits::collect::IntoIterator<Item = antecedent_contract::interface_contract::ContractOperation>) -> antecedent_contract::interface_contract::InterfaceContract
+pub fn antecedent_contract::provider_verification::verify_conditional_law(law: &antecedent_contract::ProviderLawDeclaration, probes: &[antecedent_contract::VerificationProbe]) -> core::result::Result<antecedent_contract::ProviderVerificationReceipt, antecedent_contract::ExternalVerificationError>
 pub fn antecedent_contract::provider_verification::verify_external_object(object: &antecedent_contract::ExternalScientificObject, probes: &[antecedent_contract::VerificationProbe]) -> core::result::Result<antecedent_contract::ProviderVerificationReceipt, antecedent_contract::ExternalVerificationError>
 pub fn antecedent_contract::provider_verification::verify_provider_requests(evidence_origin: &str, requests: &[(antecedent_contract::VerificationSubject<'_>, &[antecedent_contract::VerificationProbe])]) -> core::result::Result<antecedent_contract::ProviderVerificationReceipt, antecedent_contract::ExternalVerificationError>
 pub fn antecedent_contract::quantity::deduped_coordinate_positions(coordinates: &[antecedent_contract::ScientificQuantity]) -> alloc::vec::Vec<usize>
@@ -8668,6 +8903,7 @@ pub mod antecedent_contract::plan
 pub mod antecedent_contract::program_binding
 pub mod antecedent_contract::propagation_chain
 pub mod antecedent_contract::provenance
+pub mod antecedent_contract::provider_law
 pub mod antecedent_contract::provider_transport
 pub mod antecedent_contract::provider_trust
 pub mod antecedent_contract::provider_verification
@@ -8780,6 +9016,7 @@ pub struct antecedent_contract::ProvenanceChain
 pub struct antecedent_contract::ProvenanceChain has private fields
 pub struct antecedent_contract::ProvenanceGraph
 pub struct antecedent_contract::ProvenanceNode
+pub struct antecedent_contract::ProviderLawDeclaration
 pub struct antecedent_contract::ProviderObjectIdentity
 pub struct antecedent_contract::ProviderVerificationReceipt
 pub struct antecedent_contract::ProviderVerificationReceipt has private fields
@@ -8976,6 +9213,13 @@ pub struct antecedent_contract::mixed_module::ReconciliationRecord
 pub struct antecedent_contract::mixed_module::ReconciliationRecord has private fields
 pub struct antecedent_contract::mixed_module::SharedParameterModel
 pub struct antecedent_contract::mixed_module::SummaryRange
+pub struct antecedent_contract::obligation::ComponentText
+pub struct antecedent_contract::obligation::CoordinateComponents
+pub struct antecedent_contract::obligation::CoordinateText
+pub struct antecedent_contract::obligation::ObligationCoordinate
+pub struct antecedent_contract::obligation::ObligationCoordinate has private fields
+pub struct antecedent_contract::observation_query::ContinuousAggregate
+pub struct antecedent_contract::observation_query::ContinuousEvidenceRequest<'a>
 pub struct antecedent_contract::propagation_chain::ChainSourceDecl
 pub struct antecedent_contract::propagation_chain::ChainStageDecl
 pub struct antecedent_contract::propagation_chain::FactorDecl
@@ -9265,8 +9509,12 @@ pub use antecedent_contract::provenance::ArtifactId = antecedent_contract::Artif
 pub use antecedent_contract::provenance::ProvenanceError = antecedent_contract::ProvenanceError
 pub use antecedent_contract::provenance::ProvenanceGraph = antecedent_contract::ProvenanceGraph
 pub use antecedent_contract::provenance::ProvenanceNode = antecedent_contract::ProvenanceNode
+pub use antecedent_contract::provider_law::DisturbanceCoupling = antecedent_contract::DisturbanceCoupling
+pub use antecedent_contract::provider_law::ProviderLawDeclaration = antecedent_contract::ProviderLawDeclaration
+pub use antecedent_contract::provider_law::ProviderLawFault = antecedent_contract::ProviderLawFault
 pub use antecedent_contract::provider_trust::ProviderTrust = antecedent_contract::ProviderTrust
 pub use antecedent_contract::provider_verification::ExecutionContract = antecedent_contract::ExecutionContract
+pub use antecedent_contract::provider_verification::ObservationOrigin = antecedent_contract::ObservationOrigin
 pub use antecedent_contract::provider_verification::ProviderVerificationReceipt = antecedent_contract::ProviderVerificationReceipt
 pub use antecedent_contract::provider_verification::VerificationSubject = antecedent_contract::VerificationSubject
 pub use antecedent_contract::provider_verification::VerifiedContractKind = antecedent_contract::VerifiedContractKind
@@ -9303,6 +9551,8 @@ pub use antecedent_contract::transport_result::TransportGridFailure = antecedent
 pub use antecedent_contract::try_unresolved_assumption_obligations = antecedent_contract::evidence_obligation::try_unresolved_assumption_obligations
 pub use antecedent_contract::unrepresentable_assumption_obligation = antecedent_contract::evidence_obligation::unrepresentable_assumption_obligation
 pub use antecedent_contract::unresolved_assumption_obligations = antecedent_contract::evidence_obligation::unresolved_assumption_obligations
+pub use antecedent_contract::verify_conditional_law = antecedent_contract::provider_verification::verify_conditional_law
+pub use antecedent_contract::verify_conditional_law_run = antecedent_contract::provider_verification::verify_conditional_law_run
 pub use antecedent_contract::verify_external_object = antecedent_contract::provider_verification::verify_external_object
 pub use antecedent_contract::verify_provider_requests = antecedent_contract::provider_verification::verify_provider_requests
 pub use antecedent_contract::zero_probability_evidence_refusal = antecedent_contract::observation_query::zero_probability_evidence_refusal
@@ -9334,6 +9584,7 @@ pub variant antecedent_contract::CheckedWorldPointError::HistoryLawNotSupported
 pub variant antecedent_contract::CheckedWorldPointError::IncompatibleParents
 pub variant antecedent_contract::CheckedWorldPointError::NonFiniteArithmetic
 pub variant antecedent_contract::CheckedWorldPointError::NotSupported(&'static str)
+pub variant antecedent_contract::CheckedWorldPointError::ObligationConflict
 pub variant antecedent_contract::CheckedWorldPointError::ParentCount
 pub variant antecedent_contract::CheckedWorldPointError::TermLimit
 pub variant antecedent_contract::CheckedWorldPointError::WitnessMismatch
@@ -9392,6 +9643,9 @@ pub variant antecedent_contract::DistributionMeaning::EstimatorSampling
 pub variant antecedent_contract::DistributionMeaning::InterventionalPredictive
 pub variant antecedent_contract::DistributionMeaning::ParameterPosterior
 pub variant antecedent_contract::DistributionMeaning::PosteriorPredictive
+pub variant antecedent_contract::DisturbanceCoupling::AdditiveResidual
+pub variant antecedent_contract::DisturbanceCoupling::None
+pub variant antecedent_contract::DisturbanceCoupling::RankPreserving
 pub variant antecedent_contract::DomainStatus::Contradicted
 pub variant antecedent_contract::DomainStatus::Evaluated
 pub variant antecedent_contract::DomainStatus::Identified
@@ -9548,11 +9802,14 @@ pub variant antecedent_contract::ObligationKind::GraphicalImplication
 pub variant antecedent_contract::ObligationKind::Uncheckable
 pub variant antecedent_contract::ObligationKind::UserAssertion
 pub variant antecedent_contract::ObligationScope::Atom
+pub variant antecedent_contract::ObligationScope::Bound { coordinate: antecedent_contract::obligation::ObligationCoordinate }
 pub variant antecedent_contract::ObligationScope::Factor
 pub variant antecedent_contract::ObligationScope::Horizon { horizon: u32 }
 pub variant antecedent_contract::ObligationScope::Program
 pub variant antecedent_contract::ObservationOperation::Conditioning
 pub variant antecedent_contract::ObservationOperation::Intervention
+pub variant antecedent_contract::ObservationOrigin::CallerReported
+pub variant antecedent_contract::ObservationOrigin::LibraryRun
 pub variant antecedent_contract::OperationKind::Execute
 pub variant antecedent_contract::OperationKind::Export
 pub variant antecedent_contract::OperationKind::Inspect
@@ -9602,6 +9859,17 @@ pub variant antecedent_contract::ProvenanceError::Cycle { id: alloc::sync::Arc<s
 pub variant antecedent_contract::ProvenanceError::DuplicateIdentity { id: alloc::sync::Arc<str> }
 pub variant antecedent_contract::ProvenanceError::EmptyArtifactId
 pub variant antecedent_contract::ProvenanceError::EmptyParent { child: alloc::sync::Arc<str> }
+pub variant antecedent_contract::ProviderLawFault::BlankInvariance
+pub variant antecedent_contract::ProviderLawFault::BlankParent
+pub variant antecedent_contract::ProviderLawFault::ClosedFormDigest
+pub variant antecedent_contract::ProviderLawFault::Contract(antecedent_contract::ExternalContractError)
+pub variant antecedent_contract::ProviderLawFault::CouplingOperationMissing(antecedent_contract::ExternalCapability)
+pub variant antecedent_contract::ProviderLawFault::CouplingSupportInadmissible
+pub variant antecedent_contract::ProviderLawFault::DuplicateParent
+pub variant antecedent_contract::ProviderLawFault::InvalidAtoms
+pub variant antecedent_contract::ProviderLawFault::MalformedDomain
+pub variant antecedent_contract::ProviderLawFault::ParentDomainCount
+pub variant antecedent_contract::ProviderLawFault::ResidualReference
 pub variant antecedent_contract::ProviderTrust::ExactRequestVerified
 pub variant antecedent_contract::ProviderTrust::ExternallyAttested
 pub variant antecedent_contract::ProviderTrust::NativeSupported
@@ -9692,6 +9960,8 @@ pub variant antecedent_contract::UncertaintySource::Structural
 pub variant antecedent_contract::UtilityMonotonicity::Nondecreasing
 pub variant antecedent_contract::UtilityMonotonicity::Nonincreasing
 pub variant antecedent_contract::UtilityMonotonicity::Unspecified
+pub variant antecedent_contract::VerificationProbeKind::ClosedFormAgreement
+pub variant antecedent_contract::VerificationProbeKind::CouplingRoundTrip
 pub variant antecedent_contract::VerificationProbeKind::KnownTruth
 pub variant antecedent_contract::VerificationProbeKind::Moments
 pub variant antecedent_contract::VerificationProbeKind::Monotonicity
@@ -9701,8 +9971,11 @@ pub variant antecedent_contract::VerificationProbeKind::Shape
 pub variant antecedent_contract::VerificationProbeKind::Support
 pub variant antecedent_contract::VerificationProbeKind::Uncertainty
 pub variant antecedent_contract::VerificationProbeKind::UpdateCoherence
+pub variant antecedent_contract::VerificationSubject::ConditionalLaw(&'a antecedent_contract::ProviderLawDeclaration)
 pub variant antecedent_contract::VerificationSubject::Execution(&'a antecedent_contract::ExecutionContract)
 pub variant antecedent_contract::VerificationSubject::Object(&'a antecedent_contract::ExternalScientificObject)
+pub variant antecedent_contract::VerifiedContractKind::ConditionalLaw
+pub variant antecedent_contract::VerifiedContractKind::ConditionalLawRun
 pub variant antecedent_contract::VerifiedContractKind::Evidence
 pub variant antecedent_contract::VerifiedContractKind::Execution
 pub variant antecedent_contract::VerifiedContractKind::Law
@@ -10133,6 +10406,16 @@ pub variant antecedent_contract::mixed_module::MixedModulePolicy::CoherentJoint
 pub variant antecedent_contract::mixed_module::MixedModulePolicy::DeclaredModular { reconciliation: antecedent_contract::mixed_module::ReconciliationRecord, cut_feedback: antecedent_contract::mixed_module::CutFeedback }
 pub variant antecedent_contract::mixed_module::MixedModuleRefusal::BlankReconciliation
 pub variant antecedent_contract::mixed_module::MixedModuleRefusal::InvalidModel(&'static str)
+pub variant antecedent_contract::obligation::ObligationComponent::Binding
+pub variant antecedent_contract::obligation::ObligationComponent::Horizon
+pub variant antecedent_contract::obligation::ObligationComponent::Population
+pub variant antecedent_contract::obligation::ObligationComponent::Quantity
+pub variant antecedent_contract::obligation::ObligationComponent::Regime
+pub variant antecedent_contract::obligation::ObligationComponent::Scope
+pub variant antecedent_contract::obligation::ObligationComponent::Step
+pub variant antecedent_contract::obligation::ObligationComponent::Units
+pub variant antecedent_contract::observation_query::AggregateEvidence::Interval { aggregate: antecedent_contract::observation_query::ContinuousAggregate, lower: f64, upper: f64 }
+pub variant antecedent_contract::observation_query::AggregateEvidence::Value { aggregate: antecedent_contract::observation_query::ContinuousAggregate, value: f64, noise_variance: core::option::Option<f64> }
 pub variant antecedent_contract::propagation_chain::LawMeaning::Innovation
 pub variant antecedent_contract::propagation_chain::LawMeaning::Posterior
 pub variant antecedent_contract::propagation_chain::LawMeaning::Predictive

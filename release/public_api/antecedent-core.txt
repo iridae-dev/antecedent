@@ -4,6 +4,11 @@
 #[deprecated(since = "3.1.0")] pub const <antecedent_core::KernelPolicy>::SCALAR_BASELINE_ENV: &'static str
 #[deprecated(since = "3.1.0")] pub const antecedent_core::temporal::MAX_UNFOLDED_NODES: u32
 #[deprecated(since = "3.1.0")] pub fn <antecedent_core::recalc::StageIdentities>::fn set_representation(&mut self, input: &antecedent_core::recalc::RepresentationInput)
+#[deprecated(since = "3.2.0")] pub const antecedent_core::MAX_TEMPORAL_RESPONSE_CELLS: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_core::recalc::MAX_EXTERNAL_BRANCHES: u8
+#[deprecated(since = "3.2.0")] pub fn <antecedent_core::recalc::Branch>::const fn index(self) -> u8
+#[deprecated(since = "3.2.0")] pub fn <antecedent_core::recalc::Stage>::fn all() -> alloc::vec::Vec<Self>
+#[deprecated(since = "3.2.0")] pub fn <antecedent_core::recalc::Stage>::fn dependencies(self, retarget: antecedent_core::recalc::RetargetSupport) -> alloc::vec::Vec<Self>
 #[doc(hidden)] pub fn <antecedent_core::CancellationToken>::fn child(&self) -> Self
 #[doc(hidden)] pub fn <antecedent_core::CanonicalWriter>::const fn has_runtime_callback(&self) -> bool
 #[doc(hidden)] pub fn <antecedent_core::CanonicalWriter>::fn note_runtime_callback(&mut self)
@@ -16,6 +21,7 @@
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::ObservationToken>::fn is_empty(&self) -> bool
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn begin(operation: antecedent_core::execution_attempt::Operation) -> Self
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn complete(self)
+#[doc(hidden)] pub fn <antecedent_core::recalc::Stage>::fn dependencies_in(self, retarget: antecedent_core::recalc::RetargetSupport, declared: &[&antecedent_core::recalc::StageIdentities]) -> alloc::vec::Vec<Self>
 #[doc(hidden)] pub fn antecedent_core::assignment_probabilities_agree(a: f64, b: f64) -> bool
 #[doc(hidden)] pub fn antecedent_core::assignment_row_totals_one(row: &[f64]) -> bool
 #[doc(hidden)] pub fn antecedent_core::execution_attempt::record_operations(operation: antecedent_core::execution_attempt::Operation, completed: u64, failed: u64)
@@ -7818,7 +7824,7 @@ pub const <antecedent_core::ExecutionContext>::DEFAULT_HMC_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_ID_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_PULSE_EXTRAPOLATION_RANGES: f64
 pub const <antecedent_core::IdentificationStatus>::ALL: [Self; 6]
-pub const <antecedent_core::IdentityDomain>::ALL: [antecedent_core::IdentityDomain; 15]
+pub const <antecedent_core::IdentityDomain>::ALL: [antecedent_core::IdentityDomain; 16]
 pub const <antecedent_core::IntervalMethod>::ALL: [antecedent_core::IntervalMethod; 12]
 pub const <antecedent_core::Lag>::CONTEMPORANEOUS: Self
 pub const <antecedent_core::MechanismOverride>::ADDITIVE_SHIFT_FAMILY: &'static str
@@ -7891,7 +7897,6 @@ pub const antecedent_core::MAX_EXPR_DEPTH: usize
 pub const antecedent_core::MAX_EXPR_NODES: usize
 pub const antecedent_core::MAX_NONPARAMETRIC_RESPONSE_DIM: usize
 pub const antecedent_core::MAX_REFUSED_AFTER_BYTES: usize
-pub const antecedent_core::MAX_TEMPORAL_RESPONSE_CELLS: usize
 pub const antecedent_core::MIN_PREDICTIVE_FOLDS: u32
 pub const antecedent_core::ORDINARY_BAYESIAN_LIKELIHOOD_TAG: &str
 pub const antecedent_core::PARTIAL_IDENTIFICATION_ENVELOPE_TAG: &str
@@ -8151,6 +8156,7 @@ pub const antecedent_core::reason_details::analysis_result::STANDARD_ERROR_REQUI
 pub const antecedent_core::reason_details::analysis_result::SUPPORT_COUNT_UNRECOMPUTED: &str
 pub const antecedent_core::reason_details::analysis_result::SUPPORT_ROW_UNMET: &str
 pub const antecedent_core::reason_details::analysis_result::SUPPORT_UNADMITTED: &str
+pub const antecedent_core::reason_details::array_fit::RESOURCE_LIMIT_EXCEEDED: &str
 pub const antecedent_core::reason_details::association_artifact::SECTION_CLAIMS_SUPPORT: &str
 pub const antecedent_core::reason_details::association_artifact::SECTION_INCONSISTENT: &str
 pub const antecedent_core::reason_details::attribute_refit::NOISE_BLOCKS_UNSUPPORTED: &str
@@ -8307,6 +8313,7 @@ pub const antecedent_core::reason_details::chain_recovery_posterior::EMPTY_LAW: 
 pub const antecedent_core::reason_details::chain_recovery_posterior::EXTERNAL_POWER_PRIOR: &str
 pub const antecedent_core::reason_details::chain_recovery_posterior::MAPPED_PRIOR: &str
 pub const antecedent_core::reason_details::chain_recovery_posterior::NON_POSITIVE_SCALE: &str
+pub const antecedent_core::reason_details::checked_claim_composition::OBLIGATION_CONFLICT: &str
 pub const antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED: &str
 pub const antecedent_core::reason_details::choice_inference::ROUTE_OUTCOME_MISMATCH: &str
 pub const antecedent_core::reason_details::choice_record::ANALYSIS_DATE_BLANK: &str
@@ -8469,6 +8476,7 @@ pub const antecedent_core::reason_details::compiled_categorical_posterior::EXECU
 pub const antecedent_core::reason_details::compiled_categorical_posterior::RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::compiled_categorical_posterior::SOURCE_INVALID: &str
 pub const antecedent_core::reason_details::complier_posterior::WEAK_FIRST_STAGE: &str
+pub const antecedent_core::reason_details::composite_recalc::DECISION_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::composite_recalc::INVALID_REQUEST: &str
 pub const antecedent_core::reason_details::composite_recalc::NATIVE_STATE_MISMATCH: &str
 pub const antecedent_core::reason_details::composite_recalc::RECEIPT_INVALID: &str
@@ -8542,6 +8550,16 @@ pub const antecedent_core::reason_details::conditional_study_ranking::ORIGINAL_R
 pub const antecedent_core::reason_details::conditional_study_ranking::RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::conditional_study_ranking::SOURCE_MISMATCH: &str
 pub const antecedent_core::reason_details::conditional_study_ranking::SOURCE_UNAVAILABLE: &str
+pub const antecedent_core::reason_details::conformal_interval::CALIBRATION_OVERLAPS_FIT: &str
+pub const antecedent_core::reason_details::conformal_interval::CANCELLED: &str
+pub const antecedent_core::reason_details::conformal_interval::INVALID_ARTIFACT: &str
+pub const antecedent_core::reason_details::conformal_interval::INVALID_REQUEST: &str
+pub const antecedent_core::reason_details::conformal_interval::LAW_IDENTITY_MISMATCH: &str
+pub const antecedent_core::reason_details::conformal_interval::LAW_NOT_SCALAR: &str
+pub const antecedent_core::reason_details::conformal_interval::OPERATION_NOT_DECLARED: &str
+pub const antecedent_core::reason_details::conformal_interval::OVERLAP_UNDECIDED: &str
+pub const antecedent_core::reason_details::conformal_interval::REPLAY_MISMATCH: &str
+pub const antecedent_core::reason_details::conformal_interval::RESOURCE_LIMIT_EXCEEDED: &str
 pub const antecedent_core::reason_details::constancy_posterior::BAND_NOT_CONSTRUCTED: &str
 pub const antecedent_core::reason_details::constancy_posterior::EMPTY_CONTRAST: &str
 pub const antecedent_core::reason_details::constancy_posterior::EXTERNAL_POWER_PRIOR: &str
@@ -8664,14 +8682,23 @@ pub const antecedent_core::reason_details::cross_world_uncertainty::NO_TRANSPORT
 pub const antecedent_core::reason_details::cross_world_uncertainty::RESULT_MISMATCH: &str
 pub const antecedent_core::reason_details::cross_world_uncertainty::SAMPLED_PATH_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::cross_world_uncertainty::UNIT_SAMPLING_UNDECLARED: &str
+pub const antecedent_core::reason_details::cyclic_component::ARTIFACT_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::cyclic_component::INVALID_REQUEST: &str
 pub const antecedent_core::reason_details::cyclic_component::NOT_SUPPORTED: &str
+pub const antecedent_core::reason_details::cyclic_decision::ARTIFACT_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::cyclic_decision::INVALID_REQUEST: &str
 pub const antecedent_core::reason_details::cyclic_decision::NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::cyclic_family::CONTRACT_ABSENT: &str
+pub const antecedent_core::reason_details::cyclic_family::DISCOVERY_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::cyclic_family::EXPERIMENTAL_RECOVERY_ONLY: &str
+pub const antecedent_core::reason_details::cyclic_family::FIT_RESOURCE_LIMIT: &str
+pub const antecedent_core::reason_details::cyclic_family::FUNCTIONAL_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::cyclic_family::NO_INTERVENTION_WORLDS: &str
+pub const antecedent_core::reason_details::cyclic_family::PAG_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::cyclic_family::RECOVERED_LINEAR_ONLY: &str
+pub const antecedent_core::reason_details::cyclic_family::RECOVERY_RESOURCE_LIMIT: &str
+pub const antecedent_core::reason_details::cyclic_family::RESPONSE_RESOURCE_LIMIT: &str
+pub const antecedent_core::reason_details::cyclic_family::SAMPLER_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::cyclic_family::VERSION_UNSUPPORTED: &str
 pub const antecedent_core::reason_details::dbn_posterior::LAG_MASKS_MISSING: &str
 pub const antecedent_core::reason_details::decision_adapters::BAYES_OVER_IDENTIFIED_SET: &str
@@ -9049,6 +9076,7 @@ pub const antecedent_core::reason_details::external_recalc::INVALID_DESCRIPTOR: 
 pub const antecedent_core::reason_details::external_recalc::INVALID_OUTPUT: &str
 pub const antecedent_core::reason_details::external_recalc::INVALID_REQUEST: &str
 pub const antecedent_core::reason_details::external_recalc::LIMITS_EXCEEDED: &str
+pub const antecedent_core::reason_details::external_recalc::METADATA_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::external_recalc::OUTPUT_UNAVAILABLE: &str
 pub const antecedent_core::reason_details::external_recalc::POLICY_UNSUPPORTED: &str
 pub const antecedent_core::reason_details::external_recalc::PROVIDER_MISMATCH: &str
@@ -9176,6 +9204,7 @@ pub const antecedent_core::reason_details::identification_repair::INVALID_REQUES
 pub const antecedent_core::reason_details::identification_repair::NOT_A_FAILURE: &str
 pub const antecedent_core::reason_details::identification_repair::WRONG_CONTRACT: &str
 pub const antecedent_core::reason_details::imputation_selection::EVIDENCE_OWED: &str
+pub const antecedent_core::reason_details::initial_state::EXECUTION_BUDGET_EXCEEDED: &str
 pub const antecedent_core::reason_details::initial_state::INVALID_LAW: &str
 pub const antecedent_core::reason_details::initial_state::INVALID_PREMISES: &str
 pub const antecedent_core::reason_details::initial_state::SUPPORT_GAP: &str
@@ -9371,6 +9400,7 @@ pub const antecedent_core::reason_details::joint_panel::RESTRICTION_INNOVATIONS_
 pub const antecedent_core::reason_details::joint_panel::RESTRICTION_MEAN_NOT_REPRESENTED: &str
 pub const antecedent_core::reason_details::joint_panel::RESTRICTION_MECHANISM_TIME_VARYING: &str
 pub const antecedent_core::reason_details::joint_panel::RESTRICTION_SERIAL_MISMATCH: &str
+pub const antecedent_core::reason_details::joint_panel::SAMPLER_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::joint_panel::SEASON_LEVEL_INVALID: &str
 pub const antecedent_core::reason_details::joint_panel::WEIGHTED_INFERENCE_UNSUPPORTED: &str
 pub const antecedent_core::reason_details::joint_panel::WEIGHTED_TEMPORAL_UNSUPPORTED: &str
@@ -9448,6 +9478,16 @@ pub const antecedent_core::reason_details::latent_class_posterior::NON_POSITIVE_
 pub const antecedent_core::reason_details::latent_soft_intervention::ARTIFACT_CONTEXT_DIFFERS: &str
 pub const antecedent_core::reason_details::latent_soft_intervention::FORECAST_INADEQUATE: &str
 pub const antecedent_core::reason_details::latent_soft_intervention::INVALID_REQUEST: &str
+pub const antecedent_core::reason_details::law_demand::ASSUMPTION_REQUIRED: &str
+pub const antecedent_core::reason_details::law_demand::COORDINATE: &str
+pub const antecedent_core::reason_details::law_demand::DECLARATION: &str
+pub const antecedent_core::reason_details::law_demand::EVALUATION: &str
+pub const antecedent_core::reason_details::law_demand::JOINT_ROWS_REQUIRED: &str
+pub const antecedent_core::reason_details::law_demand::NO_ARTIFACT_MEANING: &str
+pub const antecedent_core::reason_details::law_demand::OPERATION_UNDECLARED: &str
+pub const antecedent_core::reason_details::law_demand::OUTCOME_INPUT_SUBSTITUTION: &str
+pub const antecedent_core::reason_details::law_demand::OUTCOME_INPUT_UNMET: &str
+pub const antecedent_core::reason_details::law_demand::RESOURCE: &str
 pub const antecedent_core::reason_details::learned_continuous_posterior::BAND_NOT_CONSTRUCTED: &str
 pub const antecedent_core::reason_details::learned_continuous_posterior::EMPTY_SCORES: &str
 pub const antecedent_core::reason_details::learned_continuous_posterior::EXTERNAL_POWER_PRIOR: &str
@@ -9622,6 +9662,15 @@ pub const antecedent_core::reason_details::mechanism_composition::PREMISES_MISMA
 pub const antecedent_core::reason_details::mechanism_composition::PROVENANCE_DECLARED_MECHANISM_UNACKNOWLEDGED: &str
 pub const antecedent_core::reason_details::mechanism_composition::PROVENANCE_MISSING_ARTIFACT: &str
 pub const antecedent_core::reason_details::mechanism_composition::PROVENANCE_MISSING_EVIDENCE: &str
+pub const antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_CLOSED_FORM_ABSENT: &str
+pub const antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_COUPLING_SUPPORT_INADMISSIBLE: &str
+pub const antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_COUPLING_UNDECLARED: &str
+pub const antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_INPUT_NOT_HONOURED: &str
+pub const antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS: &str
+pub const antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_OPERATION_UNDECLARED: &str
+pub const antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_ORIGIN_NOT_PRESERVED: &str
+pub const antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_REGION_VIOLATED: &str
+pub const antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_RESOURCE_REFUSED: &str
 pub const antecedent_core::reason_details::mechanism_composition::PUBLICATION_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::mechanism_composition::QUANTITY_CONDITIONED_EVENT: &str
 pub const antecedent_core::reason_details::mechanism_composition::QUANTITY_CONDITIONING_MISMATCH: &str
@@ -9938,6 +9987,7 @@ pub const antecedent_core::reason_details::nested_markov::BAYESIAN_ARTIFACT: &st
 pub const antecedent_core::reason_details::nested_markov::BAYESIAN_ARTIFACT_LIMITS: &str
 pub const antecedent_core::reason_details::nested_markov::BAYESIAN_IDENTITY_MISMATCH: &str
 pub const antecedent_core::reason_details::nested_markov::BAYESIAN_INVALID_PRIOR: &str
+pub const antecedent_core::reason_details::nested_markov::BAYESIAN_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::nested_markov::BAYESIAN_SAMPLER_SCOPE: &str
 pub const antecedent_core::reason_details::nested_markov::CANCELLED: &str
 pub const antecedent_core::reason_details::nested_markov::CONSTRAINT_VIOLATED: &str
@@ -9950,6 +10000,7 @@ pub const antecedent_core::reason_details::nested_markov::FISHER_SAMPLING_DESIGN
 pub const antecedent_core::reason_details::nested_markov::FISHER_SINGULAR_INFORMATION: &str
 pub const antecedent_core::reason_details::nested_markov::FITTED_BOUNDARY: &str
 pub const antecedent_core::reason_details::nested_markov::FIT_NOT_CONVERGED: &str
+pub const antecedent_core::reason_details::nested_markov::FIT_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::nested_markov::IDENTIFICATION_UNAVAILABLE: &str
 pub const antecedent_core::reason_details::nested_markov::INVALID_COUNTS: &str
 pub const antecedent_core::reason_details::nested_markov::INVALID_INPUT: &str
@@ -9993,6 +10044,16 @@ pub const antecedent_core::reason_details::nonlinear_mediation::TOO_FEW_ROWS: &s
 pub const antecedent_core::reason_details::nonlinear_mediation::TREATMENT_INDUCED_CONFOUNDING: &str
 pub const antecedent_core::reason_details::nonlinear_mediation::TREATMENT_NOT_BINARY: &str
 pub const antecedent_core::reason_details::nonlinear_mediation::WRONG_CONTRACT: &str
+pub const antecedent_core::reason_details::nowcast::ARTIFACT_INVALID: &str
+pub const antecedent_core::reason_details::nowcast::ARTIFACT_REFUSED: &str
+pub const antecedent_core::reason_details::nowcast::CANCELLED: &str
+pub const antecedent_core::reason_details::nowcast::COVARIANCE_NOT_PSD: &str
+pub const antecedent_core::reason_details::nowcast::DUPLICATE_NAME: &str
+pub const antecedent_core::reason_details::nowcast::PARAMETER_INVALID: &str
+pub const antecedent_core::reason_details::nowcast::RESOURCE_LIMIT: &str
+pub const antecedent_core::reason_details::nowcast::UNKNOWN_SERIES: &str
+pub const antecedent_core::reason_details::nowcast::VALUES_MISALIGNED: &str
+pub const antecedent_core::reason_details::nowcast::WINDOW_PAST_CLOCK: &str
 pub const antecedent_core::reason_details::observation_query::ARM_MISMATCH: &str
 pub const antecedent_core::reason_details::observation_query::ARTIFACT_INVALID: &str
 pub const antecedent_core::reason_details::observation_query::ARTIFACT_REFUSED: &str
@@ -10149,10 +10210,18 @@ pub const antecedent_core::reason_details::predictive_assessment::IN_SAMPLE: &st
 pub const antecedent_core::reason_details::predictive_assessment::LAW_CALLBACK_NOT_BUILT: &str
 pub const antecedent_core::reason_details::predictive_assessment::LOG_SCORE_INFINITE: &str
 pub const antecedent_core::reason_details::predictive_assessment::NOT_A_CAUSAL_CLAIM: &str
+pub const antecedent_core::reason_details::predictive_assessment::NO_RESULT_LAW_FORM: &str
 pub const antecedent_core::reason_details::predictive_assessment::OUTCOME_KIND: &str
 pub const antecedent_core::reason_details::predictive_assessment::OVERLAP_UNKNOWN: &str
 pub const antecedent_core::reason_details::predictive_assessment::PROVIDER_IDENTITY_INCOMPLETE: &str
 pub const antecedent_core::reason_details::predictive_assessment::REPORT_REPLAY_MISMATCH: &str
+pub const antecedent_core::reason_details::predictive_assessment::RESOURCE_LIMIT_EXCEEDED: &str
+pub const antecedent_core::reason_details::predictive_assessment::SCOPE_HORIZON_MISMATCH: &str
+pub const antecedent_core::reason_details::predictive_assessment::SCOPE_LAW_MISMATCH: &str
+pub const antecedent_core::reason_details::predictive_assessment::SCOPE_POPULATION_MISMATCH: &str
+pub const antecedent_core::reason_details::predictive_assessment::SCOPE_QUANTITY_MISMATCH: &str
+pub const antecedent_core::reason_details::predictive_assessment::SCOPE_SCORE_MISMATCH: &str
+pub const antecedent_core::reason_details::predictive_assessment::SCOPE_UNBOUND: &str
 pub const antecedent_core::reason_details::predictive_assessment::SCORE_NOT_DEFINED: &str
 pub const antecedent_core::reason_details::predictive_assessment::SCORE_NOT_PROBABILITY: &str
 pub const antecedent_core::reason_details::predictive_assessment::SERIAL_LAG_BELOW_HORIZON: &str
@@ -10575,6 +10644,7 @@ pub const antecedent_core::reason_details::recalc::BAYESIAN_PRIOR_SOURCE_UNVERIF
 pub const antecedent_core::reason_details::recalc::BAYESIAN_WORKSPACE_LIMIT: &str
 pub const antecedent_core::reason_details::recalc::BLOCKED_BY_REFUSED_DEPENDENCY: &str
 pub const antecedent_core::reason_details::recalc::BOOTSTRAP_REPLICATES_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::recalc::BRANCH_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::recalc::CANCELLED: &str
 pub const antecedent_core::reason_details::recalc::CAPABILITY_ADAPTER_UNAVAILABLE: &str
 pub const antecedent_core::reason_details::recalc::CATEGORICAL_ROLE_MISMATCH: &str
@@ -10703,11 +10773,19 @@ pub const antecedent_core::reason_details::recalc::UPDATE_REQUIRES_REFIT: &str
 pub const antecedent_core::reason_details::recalc::UPDATE_SPECIFICATION_CHANGED: &str
 pub const antecedent_core::reason_details::recalc::UPDATE_TOO_FEW_GROUPS: &str
 pub const antecedent_core::reason_details::recalc::WEIGHTED_OVERLAP_FAILED: &str
+pub const antecedent_core::reason_details::recalc::WORK_LIMIT_EXCEEDED: &str
 pub const antecedent_core::reason_details::recalc_receipt::COUNTS_INCONSISTENT: &str
 pub const antecedent_core::reason_details::recalc_receipt::FRESH_PROCESS_REUSE: &str
 pub const antecedent_core::reason_details::recalc_receipt::IDENTITY_MISMATCH: &str
+pub const antecedent_core::reason_details::recalc_receipt::LIMITS_EXCEEDED: &str
 pub const antecedent_core::reason_details::recalc_receipt::PLAN_MISMATCH: &str
 pub const antecedent_core::reason_details::recalc_receipt::TOTALS_MISMATCH: &str
+pub const antecedent_core::reason_details::reconciliation::COVARIANCE_NOT_PSD: &str
+pub const antecedent_core::reason_details::reconciliation::DRAWS_UNALIGNED: &str
+pub const antecedent_core::reason_details::reconciliation::INCOHERENT_STRUCTURE: &str
+pub const antecedent_core::reason_details::reconciliation::OPERATION_UNDECLARED: &str
+pub const antecedent_core::reason_details::reconciliation::SERIES_MISMATCH: &str
+pub const antecedent_core::reason_details::reconciliation::UNKNOWN_SERIES: &str
 pub const antecedent_core::reason_details::recovery::BOUNDS_EXCEEDED: &str
 pub const antecedent_core::reason_details::recovery::BUDGET: &str
 pub const antecedent_core::reason_details::recovery::EMPIRICAL_NOT_SUPPORTED: &str
@@ -11225,6 +11303,7 @@ pub const antecedent_core::reason_details::temporal_admg_mediation::SINGLE_HORIZ
 pub const antecedent_core::reason_details::temporal_class::NO_EVALUABLE_COMPLETION: &str
 pub const antecedent_core::reason_details::temporal_class::SEQUENCE_TRANSFER_REFUSED: &str
 pub const antecedent_core::reason_details::temporal_counterfactual::ARTIFACT_CHANGED: &str
+pub const antecedent_core::reason_details::temporal_counterfactual::EXECUTION_BUDGET_EXCEEDED: &str
 pub const antecedent_core::reason_details::temporal_counterfactual::FIT_MISMATCH: &str
 pub const antecedent_core::reason_details::temporal_counterfactual::HISTORY_NAME_INVALID: &str
 pub const antecedent_core::reason_details::temporal_counterfactual::HORIZON_EXCEEDED: &str
@@ -11243,6 +11322,7 @@ pub const antecedent_core::reason_details::temporal_design::DEPENDENT_SERIES_ARM
 pub const antecedent_core::reason_details::temporal_design::DEPENDENT_SERIES_NO_POSTERIOR: &str
 pub const antecedent_core::reason_details::temporal_effect::QUERY_VARIABLES_NOT_IN_GRAPH: &str
 pub const antecedent_core::reason_details::temporal_interval::CONSUMER_UNAVAILABLE: &str
+pub const antecedent_core::reason_details::temporal_interval::EXECUTION_BUDGET_EXCEEDED: &str
 pub const antecedent_core::reason_details::temporal_interval::INTERVAL_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::temporal_interval::INVALID_ESTIMAND: &str
 pub const antecedent_core::reason_details::temporal_interval::RETIRED_METHOD: &str
@@ -11540,7 +11620,6 @@ pub const antecedent_core::reason_details::z_transport_estimate::CROSS_SOURCE_IN
 pub const antecedent_core::reason_details::z_transport_estimate::EMPIRICAL_COUNTS_REQUIRED: &str
 pub const antecedent_core::reason_details::z_transport_estimate::INVALID_INDEPENDENT_COMPONENT_LAW: &str
 pub const antecedent_core::reason_details::z_transport_estimate::PHYSICAL_PLAN_PROGRAM_MISMATCH: &str
-pub const antecedent_core::recalc::MAX_EXTERNAL_BRANCHES: u8
 pub const antecedent_core::recalc::STANDING_INPUT_VERSION: u64
 pub const antecedent_core::treatment_indicator::TREATED_THRESHOLD: f64
 pub const fn antecedent_core::adjacency_mask::n_directed_edges(n: usize) -> usize
@@ -14055,8 +14134,9 @@ pub fn <antecedent_core::query::GraphAssumptionSet>::const fn as_str(self) -> &'
 pub fn <antecedent_core::query::OutcomeGuarantee>::const fn as_str(self) -> &'static str
 pub fn <antecedent_core::query::TransportDistributionFamily>::const fn as_str(self) -> &'static str
 pub fn <antecedent_core::query::TransportQueryScope>::const fn as_str(self) -> &'static str
-pub fn <antecedent_core::recalc::Branch>::const fn index(self) -> u8
+pub fn <antecedent_core::recalc::Branch>::const fn at(index: u32) -> Self
 pub fn <antecedent_core::recalc::Branch>::const fn new(index: u8) -> core::option::Option<Self>
+pub fn <antecedent_core::recalc::Branch>::const fn ordinal(self) -> u32
 pub fn <antecedent_core::recalc::CalibrationInput>::fn identity(&self) -> antecedent_core::recalc::StageIdentity
 pub fn <antecedent_core::recalc::ChangeKind>::const fn revalidation(self) -> antecedent_core::recalc::Revalidation
 pub fn <antecedent_core::recalc::CouplingInput>::fn identity(&self) -> antecedent_core::recalc::StageIdentity
@@ -14087,9 +14167,9 @@ pub fn <antecedent_core::recalc::Revalidation>::fn from_name(name: &str) -> core
 pub fn <antecedent_core::recalc::Revalidation>::fn worst(self, other: Self) -> Self
 pub fn <antecedent_core::recalc::Stage>::const fn is_input(self) -> bool
 pub fn <antecedent_core::recalc::Stage>::const fn is_standing(self) -> bool
-pub fn <antecedent_core::recalc::Stage>::fn all() -> alloc::vec::Vec<Self>
-pub fn <antecedent_core::recalc::Stage>::fn dependencies(self, retarget: antecedent_core::recalc::RetargetSupport) -> alloc::vec::Vec<Self>
+pub fn <antecedent_core::recalc::Stage>::fn from_label(label: &str) -> core::option::Option<Self>
 pub fn <antecedent_core::recalc::Stage>::fn label(self) -> alloc::string::String
+pub fn <antecedent_core::recalc::Stage>::fn universe(branches: u32) -> alloc::vec::Vec<Self>
 pub fn <antecedent_core::recalc::StageIdentities>::fn contains(&self, stage: antecedent_core::recalc::Stage) -> bool
 pub fn <antecedent_core::recalc::StageIdentities>::fn effective(&self, retarget: antecedent_core::recalc::RetargetSupport) -> alloc::collections::btree::map::BTreeMap<antecedent_core::recalc::Stage, antecedent_core::recalc::StageIdentity>
 pub fn <antecedent_core::recalc::StageIdentities>::fn new() -> Self
@@ -14099,6 +14179,7 @@ pub fn <antecedent_core::recalc::StageIdentities>::fn set(&mut self, stage: ante
 pub fn <antecedent_core::recalc::StageIdentities>::fn set_calibration(&mut self, input: &antecedent_core::recalc::CalibrationInput)
 pub fn <antecedent_core::recalc::StageIdentities>::fn set_coupling(&mut self, input: &antecedent_core::recalc::CouplingInput)
 pub fn <antecedent_core::recalc::StageIdentities>::fn set_provider_standing(&mut self, branch: antecedent_core::recalc::Branch, input: &antecedent_core::recalc::ProviderStandingInput)
+pub fn <antecedent_core::recalc::StageIdentities>::fn stages(&self) -> impl core::iter::traits::iterator::Iterator<Item = antecedent_core::recalc::Stage> + '_
 pub fn <antecedent_core::recalc::StageIdentities>::fn with(self, stage: antecedent_core::recalc::Stage, own: antecedent_core::recalc::StageIdentity) -> Self
 pub fn <antecedent_core::recalc::StageIdentity>::const fn as_bytes(&self) -> &[u8; 32]
 pub fn <antecedent_core::recalc::StageIdentity>::const fn from_bytes(bytes: [u8; 32]) -> Self
@@ -14254,6 +14335,7 @@ pub mod antecedent_core::reason_details::aligned_arrival
 pub mod antecedent_core::reason_details::aligned_joint_draws
 pub mod antecedent_core::reason_details::analysis_mask
 pub mod antecedent_core::reason_details::analysis_result
+pub mod antecedent_core::reason_details::array_fit
 pub mod antecedent_core::reason_details::association_artifact
 pub mod antecedent_core::reason_details::attribute_refit
 pub mod antecedent_core::reason_details::batch_cells
@@ -14277,6 +14359,7 @@ pub mod antecedent_core::reason_details::categorical_treatment
 pub mod antecedent_core::reason_details::causal_artifact
 pub mod antecedent_core::reason_details::cell_aipw
 pub mod antecedent_core::reason_details::chain_recovery_posterior
+pub mod antecedent_core::reason_details::checked_claim_composition
 pub mod antecedent_core::reason_details::choice_inference
 pub mod antecedent_core::reason_details::choice_record
 pub mod antecedent_core::reason_details::class_conditional_grid
@@ -14293,6 +14376,7 @@ pub mod antecedent_core::reason_details::composition_bundle
 pub mod antecedent_core::reason_details::composition_provenance
 pub mod antecedent_core::reason_details::composition_verification
 pub mod antecedent_core::reason_details::conditional_study_ranking
+pub mod antecedent_core::reason_details::conformal_interval
 pub mod antecedent_core::reason_details::constancy_posterior
 pub mod antecedent_core::reason_details::continuous_dose_policy
 pub mod antecedent_core::reason_details::contract_section
@@ -14392,6 +14476,7 @@ pub mod antecedent_core::reason_details::joint_sensitivity
 pub mod antecedent_core::reason_details::latent_class
 pub mod antecedent_core::reason_details::latent_class_posterior
 pub mod antecedent_core::reason_details::latent_soft_intervention
+pub mod antecedent_core::reason_details::law_demand
 pub mod antecedent_core::reason_details::learned_continuous_posterior
 pub mod antecedent_core::reason_details::learned_joint_transport
 pub mod antecedent_core::reason_details::learned_transport
@@ -14427,6 +14512,7 @@ pub mod antecedent_core::reason_details::native_claims
 pub mod antecedent_core::reason_details::native_distribution
 pub mod antecedent_core::reason_details::nested_markov
 pub mod antecedent_core::reason_details::nonlinear_mediation
+pub mod antecedent_core::reason_details::nowcast
 pub mod antecedent_core::reason_details::observation_query
 pub mod antecedent_core::reason_details::pag_identification
 pub mod antecedent_core::reason_details::panel_route
@@ -14464,6 +14550,7 @@ pub mod antecedent_core::reason_details::randomized_quantile_effect
 pub mod antecedent_core::reason_details::rank_drop_estimate
 pub mod antecedent_core::reason_details::recalc
 pub mod antecedent_core::reason_details::recalc_receipt
+pub mod antecedent_core::reason_details::reconciliation
 pub mod antecedent_core::reason_details::recovery
 pub mod antecedent_core::reason_details::recovery_chain
 pub mod antecedent_core::reason_details::refresh_posterior
@@ -16023,6 +16110,7 @@ pub variant antecedent_core::IdentityDomain::Identification
 pub variant antecedent_core::IdentityDomain::IdentificationProduct
 pub variant antecedent_core::IdentityDomain::InferenceBinding
 pub variant antecedent_core::IdentityDomain::LearnedTrial
+pub variant antecedent_core::IdentityDomain::ObligationCoordinate
 pub variant antecedent_core::IdentityDomain::Observation
 pub variant antecedent_core::IdentityDomain::Program
 pub variant antecedent_core::IdentityDomain::ScoreReuse

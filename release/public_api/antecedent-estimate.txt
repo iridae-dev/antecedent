@@ -89,6 +89,11 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::transport_scenarios::ScenarioSetReport, antecedent_estimate::EstimationError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_estimate::counterfactual_transport_sampled::cited_identities(derivation: &antecedent_identify::sid::counterfactual_transport::CounterfactualTransportDerivation) -> alloc::vec::Vec<(alloc::sync::Arc<str>, antecedent_core::ids::RegimeId)>
 #[deprecated(since = "3.1.0")] pub fn antecedent_estimate::rollout_resampling::moving_block_starts(length: usize, block: usize, rng: &mut antecedent_core::execution::rng::CausalRng) -> alloc::vec::Vec<usize>
+#[deprecated(since = "3.2.0")] pub const antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_DRAWS: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_PARAMETERS: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_SUPPORT_WORK: u64
+#[deprecated(since = "3.2.0")] pub const antecedent_estimate::nested_markov_binary::MAX_ITERATIONS_CAP: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_estimate::temporal_initial_state::INITIAL_STATE_MAX_STATES: usize
 #[doc(hidden)] pub const antecedent_estimate::PROPENSITY_NOT_KNOWN_REASON: &str
 #[doc(hidden)] pub const antecedent_estimate::randomized_scores::MIN_ACTION_PROBABILITY_FOR_INTERVAL: f64
 #[doc(hidden)] pub const antecedent_estimate::randomized_scores::MIN_ACTION_ROWS_FOR_INTERVAL: usize
@@ -96,6 +101,7 @@
 #[doc(hidden)] pub const antecedent_estimate::switchback::MIN_ARM_PROBABILITY_FOR_INTERVAL: f64
 #[doc(hidden)] pub const antecedent_estimate::switchback::MIN_SEQUENCES_FOR_INTERVAL: usize
 #[doc(hidden)] pub const fn antecedent_estimate::categorical_treatment_posterior::categorical_candidate_prior() -> antecedent_estimate::categorical_treatment_posterior::CategoricalPosteriorPrior
+#[doc(hidden)] pub enum antecedent_estimate::joint_bayesian_transport::FitSizeRefusal
 #[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn attach_bootstrap_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn estimate_streamed_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, fold_seed: u64, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_aipw::StreamedAipwEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn fit_checked_kernel(&self, checked: &antecedent_estimate::CheckedAipwPreparation, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
@@ -185,6 +191,8 @@
 #[doc(hidden)] pub fn antecedent_estimate::forward_external::forward_partially_linear_effect(treatment: &[f64], outcome: &[f64], treatment_hat: &[f64], outcome_hat: &[f64]) -> core::result::Result<antecedent_estimate::forward_external::ForwardEffect, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::forward_external::origin_windows_after(times: &[i64], origins: &[i64]) -> core::result::Result<alloc::vec::Vec<antecedent_estimate::forward_external::OriginWindow>, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::forward_external::series_frame(names: &[alloc::string::String], columns: &[alloc::vec::Vec<f64>], treatment: &str, outcome: &str) -> core::result::Result<(alloc::vec::Vec<i64>, alloc::vec::Vec<usize>), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn antecedent_estimate::joint_bayesian_transport::admit_fit_size(dim: usize, draws: usize, effects: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_estimate::joint_bayesian_transport::FitSizeRefusal>
+#[doc(hidden)] pub fn antecedent_estimate::joint_bayesian_transport::declared_parameters(model: &antecedent_estimate::joint_bayesian_transport::JointTransportModel, sources: usize) -> usize
 #[doc(hidden)] pub fn antecedent_estimate::learned_continuous::learned_continuous_interval_internal(id: &antecedent_identify::transport::TransportIdentification, input: &antecedent_estimate::TrialAipwInput, options: &antecedent_estimate::LearnedContinuousOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TrialAipwEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::learned_continuous::parse_learned_continuous_sampling(name: &str) -> core::result::Result<antecedent_estimate::TrialSampling, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::learned_continuous::parse_learned_continuous_target(name: &str) -> core::result::Result<(), antecedent_estimate::EstimationError>
@@ -838,6 +846,7 @@ impl core::clone::Clone for antecedent_estimate::history_match::SerialHistoryInt
 impl core::clone::Clone for antecedent_estimate::history_outcome_model::HistoryOutcomeProblem
 impl core::clone::Clone for antecedent_estimate::joint_bayesian_transport::DataIdentity
 impl core::clone::Clone for antecedent_estimate::joint_bayesian_transport::FailedFitDiagnostics
+impl core::clone::Clone for antecedent_estimate::joint_bayesian_transport::FitSizeRefusal
 impl core::clone::Clone for antecedent_estimate::joint_bayesian_transport::GaussianPrior
 impl core::clone::Clone for antecedent_estimate::joint_bayesian_transport::IdentificationRecord
 impl core::clone::Clone for antecedent_estimate::joint_bayesian_transport::JointDraws
@@ -1547,6 +1556,7 @@ impl core::cmp::Eq for antecedent_estimate::heterogeneity_robust_did::CohortSupp
 impl core::cmp::Eq for antecedent_estimate::heterogeneity_robust_did::RolloutDidSpec
 impl core::cmp::Eq for antecedent_estimate::heterogeneity_robust_did::RolloutResampling
 impl core::cmp::Eq for antecedent_estimate::joint_bayesian_transport::DataIdentity
+impl core::cmp::Eq for antecedent_estimate::joint_bayesian_transport::FitSizeRefusal
 impl core::cmp::Eq for antecedent_estimate::joint_bayesian_transport::IdentificationRecord
 impl core::cmp::Eq for antecedent_estimate::joint_bayesian_transport::JointTransportCalibration
 impl core::cmp::Eq for antecedent_estimate::joint_bayesian_transport::JointTransportOptions
@@ -2130,6 +2140,7 @@ impl core::cmp::PartialEq for antecedent_estimate::heterogeneity_robust_did::Rol
 impl core::cmp::PartialEq for antecedent_estimate::history_match::SerialHistoryInterval
 impl core::cmp::PartialEq for antecedent_estimate::joint_bayesian_transport::DataIdentity
 impl core::cmp::PartialEq for antecedent_estimate::joint_bayesian_transport::FailedFitDiagnostics
+impl core::cmp::PartialEq for antecedent_estimate::joint_bayesian_transport::FitSizeRefusal
 impl core::cmp::PartialEq for antecedent_estimate::joint_bayesian_transport::GaussianPrior
 impl core::cmp::PartialEq for antecedent_estimate::joint_bayesian_transport::IdentificationRecord
 impl core::cmp::PartialEq for antecedent_estimate::joint_bayesian_transport::JointDraws
@@ -3428,6 +3439,7 @@ impl core::fmt::Debug for antecedent_estimate::history_match::SerialHistoryInter
 impl core::fmt::Debug for antecedent_estimate::history_outcome_model::HistoryOutcomeProblem
 impl core::fmt::Debug for antecedent_estimate::joint_bayesian_transport::DataIdentity
 impl core::fmt::Debug for antecedent_estimate::joint_bayesian_transport::FailedFitDiagnostics
+impl core::fmt::Debug for antecedent_estimate::joint_bayesian_transport::FitSizeRefusal
 impl core::fmt::Debug for antecedent_estimate::joint_bayesian_transport::GaussianPrior
 impl core::fmt::Debug for antecedent_estimate::joint_bayesian_transport::IdentificationRecord
 impl core::fmt::Debug for antecedent_estimate::joint_bayesian_transport::JointDraws
@@ -7149,6 +7161,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::heterogeneity_ro
 impl core::marker::StructuralPartialEq for antecedent_estimate::history_match::SerialHistoryInterval
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_bayesian_transport::DataIdentity
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_bayesian_transport::FailedFitDiagnostics
+impl core::marker::StructuralPartialEq for antecedent_estimate::joint_bayesian_transport::FitSizeRefusal
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_bayesian_transport::GaussianPrior
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_bayesian_transport::IdentificationRecord
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_bayesian_transport::JointDraws
@@ -13649,9 +13662,6 @@ pub const antecedent_estimate::joint_bayesian_transport::DETAIL_TOO_MANY_DRAWS: 
 pub const antecedent_estimate::joint_bayesian_transport::DETAIL_TOO_MANY_PARAMETERS: &str
 pub const antecedent_estimate::joint_bayesian_transport::DETAIL_UNSUPPORTED_GRAPH: &str
 pub const antecedent_estimate::joint_bayesian_transport::DETAIL_WEAK_OVERLAP: &str
-pub const antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_DRAWS: usize
-pub const antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_PARAMETERS: usize
-pub const antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_MAX_SUPPORT_WORK: u64
 pub const antecedent_estimate::joint_bayesian_transport::JOINT_TRANSPORT_SAMPLER: &str
 pub const antecedent_estimate::joint_design::capabilities::JOINT_DESIGN_CAPABILITIES: [antecedent_estimate::joint_design::capabilities::JointDesignCapability; 7]
 pub const antecedent_estimate::joint_design::unit_bootstrap::MIN_INDEPENDENT_UNITS: usize
@@ -13711,7 +13721,6 @@ pub const antecedent_estimate::multiple_imputation::SENSITIVITY_ANALYSIS: antece
 pub const antecedent_estimate::multiple_imputation::SUPPLY_CLUSTER_LABELS: antecedent_core::refusal::NextAttempt
 pub const antecedent_estimate::multiple_imputation::TEMPORAL_COMPLETE_CASE: antecedent_core::refusal::NextAttempt
 pub const antecedent_estimate::multiple_imputation::USE_CHAINED_EQUATIONS: antecedent_core::refusal::NextAttempt
-pub const antecedent_estimate::nested_markov_binary::MAX_ITERATIONS_CAP: usize
 pub const antecedent_estimate::nested_markov_binary::MAX_OBSERVED: usize
 pub const antecedent_estimate::nonlinear_mediation::NONLINEAR_MEDIATION_CALIBRATION: &str
 pub const antecedent_estimate::nonlinear_mediation::NONLINEAR_MEDIATION_INTERVAL_LEVEL: f64
@@ -13778,7 +13787,6 @@ pub const antecedent_estimate::temporal_design::serial::SERIAL_METHOD: &str
 pub const antecedent_estimate::temporal_design::survival::MIN_REPLICATES: usize
 pub const antecedent_estimate::temporal_design::survival::SURVIVAL_COORDINATES: [&str; 3]
 pub const antecedent_estimate::temporal_initial_state::INITIAL_STATE_INFERENCE_CLAIM: &str
-pub const antecedent_estimate::temporal_initial_state::INITIAL_STATE_MAX_STATES: usize
 pub const antecedent_estimate::temporal_refresh::TEMPORAL_REFRESH_HORIZON: usize
 pub const antecedent_estimate::temporal_refresh::TEMPORAL_REFRESH_INFERENCE_CLAIM: &str
 pub const antecedent_estimate::temporal_transport::TEMPORAL_EXACT_PROVIDER: &str
@@ -22886,6 +22894,9 @@ pub variant antecedent_estimate::experimental_fit::RecoveredDrawOrigin::Posterio
 pub variant antecedent_estimate::experimental_fit::RecoveredDrawOrigin::Supplied
 pub variant antecedent_estimate::frontdoor::CheckedFrontDoorProcedure::Functional
 pub variant antecedent_estimate::frontdoor::CheckedFrontDoorProcedure::LinearPathProduct
+pub variant antecedent_estimate::joint_bayesian_transport::FitSizeRefusal::Draws(alloc::string::String)
+pub variant antecedent_estimate::joint_bayesian_transport::FitSizeRefusal::Memory(alloc::string::String)
+pub variant antecedent_estimate::joint_bayesian_transport::FitSizeRefusal::Parameters(alloc::string::String)
 pub variant antecedent_estimate::joint_bayesian_transport::JointTransportCalibration::NotMeasured
 pub variant antecedent_estimate::joint_bayesian_transport::PriorProvenance::Bank { bank_id: alloc::string::String, consumed: alloc::vec::Vec<antecedent_estimate::joint_bayesian_transport::DataIdentity> }
 pub variant antecedent_estimate::joint_bayesian_transport::PriorProvenance::Declared

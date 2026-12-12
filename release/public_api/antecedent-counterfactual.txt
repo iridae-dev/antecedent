@@ -20,6 +20,8 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_counterfactual::selective::FiniteScmExecutor>::fn execute(&mut self, request: &antecedent_counterfactual::selective::FiniteExecutionRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_counterfactual::selective::FiniteExecutionResult, antecedent_counterfactual::selective::CrossWorldExecutionError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_counterfactual::selective::FiniteScmExecutor>::fn execute_envelope(&mut self, request: &antecedent_counterfactual::selective::FiniteExecutionRequest, alternatives: &[antecedent_counterfactual::selective::FiniteScm], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_counterfactual::selective::FiniteEnvelopeResult, antecedent_counterfactual::selective::CrossWorldExecutionError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_counterfactual::selective::TemporalExecutor>::fn execute(&mut self, spec: &antecedent_counterfactual::temporal_cross_world::TemporalCounterfactualSpec, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_counterfactual::selective::TemporalExecution, antecedent_counterfactual::temporal_cross_world::TemporalCounterfactualError>
+#[deprecated(since = "3.2.0")] pub const antecedent_counterfactual::temporal_cross_world::MAX_UNITS: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_counterfactual::temporal_cross_world::general::MAX_WORK: u64
 #[doc(hidden)] pub fn <antecedent_counterfactual::CounterfactualEngine>::fn abduct_kernel(&self, data: &antecedent_data::dataset::TabularData, missing: antecedent_counterfactual::AbductionMissingPolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_counterfactual::ExogenousPosterior, antecedent_counterfactual::CounterfactualError>
 #[doc(hidden)] pub fn <antecedent_counterfactual::CounterfactualEngine>::fn abduct_with_rng_kernel(&self, data: &antecedent_data::dataset::TabularData, missing: antecedent_counterfactual::AbductionMissingPolicy, rng: &mut antecedent_core::execution::rng::CausalRng) -> core::result::Result<antecedent_counterfactual::ExogenousPosterior, antecedent_counterfactual::CounterfactualError>
 #[doc(hidden)] pub fn <antecedent_counterfactual::CounterfactualEngine>::fn individual_treatment_effect_kernel(&self, exo: &antecedent_counterfactual::ExogenousPosterior, outcome: antecedent_core::ids::VariableId, active: antecedent_core::intervention::Intervention, control: antecedent_core::intervention::Intervention, ws: &mut antecedent_model::batch::MechanismWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::sync::Arc<[f64]>, antecedent_counterfactual::CounterfactualError>
@@ -1290,10 +1292,8 @@ pub const antecedent_counterfactual::selective::refusal::EXECUTE_STAGE: &str
 pub const antecedent_counterfactual::selective::stages::PURPOSE_POSTERIOR_STATE: &str
 pub const antecedent_counterfactual::selective::whole_path_uncertainty::WHOLE_PATH_UNCERTAINTY_VERSION: u32
 pub const antecedent_counterfactual::temporal_cross_world::MAX_HORIZON: usize
-pub const antecedent_counterfactual::temporal_cross_world::MAX_UNITS: usize
 pub const antecedent_counterfactual::temporal_cross_world::MAX_WORLDS: usize
 pub const antecedent_counterfactual::temporal_cross_world::MECHANISM_CLASS: &str
-pub const antecedent_counterfactual::temporal_cross_world::general::MAX_WORK: u64
 pub const antecedent_counterfactual::temporal_cross_world::staged::MAX_RETAINED: usize
 pub const fn antecedent_counterfactual::temporal_cross_world::general::action_node(slice: usize) -> usize
 pub const fn antecedent_counterfactual::temporal_cross_world::general::covariate_node(slice: usize) -> usize

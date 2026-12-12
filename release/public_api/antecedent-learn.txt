@@ -8,6 +8,8 @@
 #[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::assemble(chains: alloc::vec::Vec<antecedent_learn::nested_markov_bayesian::ChainDraws>, options: &antecedent_learn::nested_markov_bayesian::Options, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::nested_markov_bayesian::Posterior, antecedent_learn::nested_markov_bayesian::BayesianRefusal>
 #[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::check_request(counts: &[u64; 16], prior: &antecedent_learn::nested_markov_bayesian::Prior, options: &antecedent_learn::nested_markov_bayesian::Options) -> core::result::Result<(), antecedent_learn::nested_markov_bayesian::BayesianRefusal>
 #[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::fit_chain(counts: &[u64; 16], prior: &antecedent_learn::nested_markov_bayesian::Prior, options: &antecedent_learn::nested_markov_bayesian::Options, chain: usize, limit: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::nested_markov_bayesian::ChainDraws, antecedent_learn::nested_markov_bayesian::BayesianRefusal>
+#[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::quoted_bytes(options: &antecedent_learn::nested_markov_bayesian::Options) -> u128
+#[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::quoted_work(options: &antecedent_learn::nested_markov_bayesian::Options) -> u128
 #[doc(hidden)] pub struct antecedent_learn::nested_markov_bayesian::ChainDraws
 #[non_exhaustive] pub enum antecedent_learn::FittedEffectError
 #[non_exhaustive] pub enum antecedent_learn::LearnError
@@ -1713,6 +1715,7 @@ pub variant antecedent_learn::nested_markov_bayesian::BayesianRefusal::Budget(&'
 pub variant antecedent_learn::nested_markov_bayesian::BayesianRefusal::Invalid(&'static str)
 pub variant antecedent_learn::nested_markov_bayesian::BayesianRefusal::Nonconvergence
 pub variant antecedent_learn::nested_markov_bayesian::BayesianRefusal::Numerical(&'static str)
+pub variant antecedent_learn::nested_markov_bayesian::BayesianRefusal::ResourceLimit(alloc::string::String)
 pub variant antecedent_learn::recipes::BoundaryUse::Nuisance
 pub variant antecedent_learn::recipes::BoundaryUse::PlugInMean
 pub variant antecedent_learn::recipes::InferenceSite::Component

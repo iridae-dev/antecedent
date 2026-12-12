@@ -92,6 +92,7 @@
 #[doc(hidden)] pub fn antecedent_design::decision_artifact::bound_mean_result_to_bytes(result: &antecedent_design::decision_eval::DecisionResult, source_binding: &str, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::inverse_query_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<(antecedent_design::inverse_query_artifact::InverseQueryMeta, alloc::vec::Vec<u8>, alloc::vec::Vec<u8>), antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::inverse_query_artifact::encode_parts(meta: &antecedent_design::inverse_query_artifact::InverseQueryMeta, contract: &[u8], data: &[u8], artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
+#[doc(hidden)] pub fn antecedent_design::law_vocabulary::declare_law(law: antecedent_stats::result_law::ResultLaw, names: &[antecedent_contract::quantity::ScientificQuantity], reading: antecedent_stats::result_law::reading::Reading, subject: antecedent_stats::result_law::reading::Subject, basis: antecedent_stats::result_law::reading::Basis, evidence: antecedent_stats::result_law::obligation::LawEvidence) -> core::result::Result<antecedent_stats::result_law::declared::DeclaredLaw, antecedent_design::law_vocabulary::DeclareLawError>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation::advance_rollout_policy(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel, policy: &antecedent_design::sequential_evaluation::ContingentPolicy, config: antecedent_design::sequential_evaluation::RolloutConfig, units: &[u64], ctx: &antecedent_core::execution::context::ExecutionContext, finished: impl core::ops::function::FnMut(u64, f64) -> antecedent_design::sequential_evaluation::SequentialResult<()>) -> antecedent_design::sequential_evaluation::SequentialResult<()>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation::reduce_rollout_policy(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel, policy: &antecedent_design::sequential_evaluation::ContingentPolicy, config: antecedent_design::sequential_evaluation::RolloutConfig, utilities: alloc::vec::Vec<f64>, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_design::sequential_evaluation::SequentialResult<antecedent_design::sequential_evaluation::RolloutEstimate>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::model_from_wire_body(wire: &antecedent_design::sequential_evaluation_artifact::ModelWire) -> core::result::Result<antecedent_design::sequential_evaluation::FiniteSequentialModel, antecedent_io_core::error::IoError>
@@ -116,6 +117,12 @@
 #[non_exhaustive] pub enum antecedent_design::evsi::FutureStudyError
 #[non_exhaustive] pub enum antecedent_design::inverse_forward_source::ForwardSourceRefusal
 #[non_exhaustive] pub enum antecedent_design::inverse_observational_scenarios::ObservationalScenarioError
+#[non_exhaustive] pub enum antecedent_design::law_carriage::CarriageRefusal
+#[non_exhaustive] pub enum antecedent_design::law_carriage::OfferedLaw
+#[non_exhaustive] pub enum antecedent_design::law_demand::LawDemandRefusal
+#[non_exhaustive] pub enum antecedent_design::law_demand::RequiredAssumption
+#[non_exhaustive] pub enum antecedent_design::law_vocabulary::CoordinateRefusal
+#[non_exhaustive] pub enum antecedent_design::law_vocabulary::DeclareLawError
 #[non_exhaustive] pub enum antecedent_design::prior_signal::PriorSignalError
 #[non_exhaustive] pub enum antecedent_design::ranking::RankingError
 #[non_exhaustive] pub enum antecedent_design::sequential_evaluation::ActionRole
@@ -201,6 +208,7 @@ impl antecedent_design::composition_bundle::NodeVerifier for antecedent_design::
 impl antecedent_design::composition_bundle::NodeVerifier for antecedent_design::composition_verifiers::StudyRankingVerifier
 impl antecedent_design::decision_evaluation::DemandSource for antecedent_design::decision_evaluation::ArtifactDemand<'_>
 impl antecedent_design::decision_evaluation::DemandSource for antecedent_design::decision_evaluation::MeanDemand<'_>
+impl antecedent_design::decision_evaluation::DemandSource for antecedent_design::law_demand::LawDemand<'_>
 impl antecedent_design::decision_standing::DecisionOutcome for antecedent_design::decision_eval::DecisionResult
 impl antecedent_design::decision_standing::DecisionOutcome for antecedent_design::decision_robustness::RobustDecisionResult
 impl antecedent_design::decision_standing::DecisionOutcome for antecedent_design::decision_structural::StructuralDecisionResult
@@ -795,6 +803,21 @@ impl core::clone::Clone for antecedent_design::joint_coupling::CouplingAbsent
 impl core::clone::Clone for antecedent_design::joint_coupling::CouplingSource
 impl core::clone::Clone for antecedent_design::joint_coupling::JointCoupling
 impl core::clone::Clone for antecedent_design::joint_coupling::SupportMarginal
+impl core::clone::Clone for antecedent_design::law_carriage::CarriageRefusal
+impl core::clone::Clone for antecedent_design::law_carriage::DrawPlan
+impl core::clone::Clone for antecedent_design::law_carriage::LawArtifact
+impl core::clone::Clone for antecedent_design::law_carriage::OfferedLaw
+impl core::clone::Clone for antecedent_design::law_carriage::SourceLawRecord
+impl core::clone::Clone for antecedent_design::law_demand::LawDemandRefusal
+impl core::clone::Clone for antecedent_design::law_demand::NamedLaw
+impl core::clone::Clone for antecedent_design::law_demand::OfferedLawInput
+impl core::clone::Clone for antecedent_design::law_demand::OutcomeRefusal
+impl core::clone::Clone for antecedent_design::law_demand::OutcomeWorld
+impl core::clone::Clone for antecedent_design::law_demand::RequiredAssumption
+impl core::clone::Clone for antecedent_design::law_vocabulary::CoordinateRefusal
+impl core::clone::Clone for antecedent_design::law_vocabulary::DeclareLawError
+impl core::clone::Clone for antecedent_design::law_vocabulary::MeaningFacets
+impl core::clone::Clone for antecedent_design::law_vocabulary::NoArtifactMeaning
 impl core::clone::Clone for antecedent_design::ledger_pool_selection::LedgerPoolSelection
 impl core::clone::Clone for antecedent_design::planning::AnalyticCharacteristics
 impl core::clone::Clone for antecedent_design::planning::ArmComparison
@@ -1347,6 +1370,13 @@ impl core::cmp::Eq for antecedent_design::joint_coupling::CouplingAbsent
 impl core::cmp::Eq for antecedent_design::joint_coupling::CouplingSource
 impl core::cmp::Eq for antecedent_design::joint_coupling::JointCoupling
 impl core::cmp::Eq for antecedent_design::joint_coupling::SupportMarginal
+impl core::cmp::Eq for antecedent_design::law_carriage::DrawPlan
+impl core::cmp::Eq for antecedent_design::law_carriage::SourceLawRecord
+impl core::cmp::Eq for antecedent_design::law_demand::OutcomeWorld
+impl core::cmp::Eq for antecedent_design::law_demand::RequiredAssumption
+impl core::cmp::Eq for antecedent_design::law_vocabulary::CoordinateRefusal
+impl core::cmp::Eq for antecedent_design::law_vocabulary::MeaningFacets
+impl core::cmp::Eq for antecedent_design::law_vocabulary::NoArtifactMeaning
 impl core::cmp::Eq for antecedent_design::planning::ArmComparison
 impl core::cmp::Eq for antecedent_design::planning::FactorialContrast
 impl core::cmp::Eq for antecedent_design::planning::FamilyPower
@@ -1987,6 +2017,20 @@ impl core::cmp::PartialEq for antecedent_design::joint_coupling::CouplingAbsent
 impl core::cmp::PartialEq for antecedent_design::joint_coupling::CouplingSource
 impl core::cmp::PartialEq for antecedent_design::joint_coupling::JointCoupling
 impl core::cmp::PartialEq for antecedent_design::joint_coupling::SupportMarginal
+impl core::cmp::PartialEq for antecedent_design::law_carriage::CarriageRefusal
+impl core::cmp::PartialEq for antecedent_design::law_carriage::DrawPlan
+impl core::cmp::PartialEq for antecedent_design::law_carriage::OfferedLaw
+impl core::cmp::PartialEq for antecedent_design::law_carriage::SourceLawRecord
+impl core::cmp::PartialEq for antecedent_design::law_demand::LawDemandRefusal
+impl core::cmp::PartialEq for antecedent_design::law_demand::NamedLaw
+impl core::cmp::PartialEq for antecedent_design::law_demand::OfferedLawInput
+impl core::cmp::PartialEq for antecedent_design::law_demand::OutcomeRefusal
+impl core::cmp::PartialEq for antecedent_design::law_demand::OutcomeWorld
+impl core::cmp::PartialEq for antecedent_design::law_demand::RequiredAssumption
+impl core::cmp::PartialEq for antecedent_design::law_vocabulary::CoordinateRefusal
+impl core::cmp::PartialEq for antecedent_design::law_vocabulary::DeclareLawError
+impl core::cmp::PartialEq for antecedent_design::law_vocabulary::MeaningFacets
+impl core::cmp::PartialEq for antecedent_design::law_vocabulary::NoArtifactMeaning
 impl core::cmp::PartialEq for antecedent_design::ledger_pool_selection::LedgerPoolSelection
 impl core::cmp::PartialEq for antecedent_design::planning::AnalyticCharacteristics
 impl core::cmp::PartialEq for antecedent_design::planning::ArmComparison
@@ -2337,6 +2381,8 @@ impl core::convert::From<antecedent_design::inverse_query_artifact::ConstraintWi
 impl core::convert::From<antecedent_design::inverse_query_artifact::GridScopeWire> for antecedent_design::inverse_query::GridScope
 impl core::convert::From<antecedent_design::inverse_query_artifact::SelectionWire> for antecedent_design::inverse_query::SelectionRule
 impl core::convert::From<antecedent_design::inverse_query_artifact::TailWire> for antecedent_design::Tail
+impl core::convert::From<antecedent_design::law_carriage::CarriageRefusal> for antecedent_design::law_demand::LawDemandRefusal
+impl core::convert::From<antecedent_design::law_vocabulary::NoArtifactMeaning> for antecedent_design::law_carriage::CarriageRefusal
 impl core::convert::From<antecedent_design::program_search::ProgramSearchError> for antecedent_design::scientific_source::ScientificSourceError
 impl core::convert::From<antecedent_design::ranking::RankingError> for antecedent_design::design_ranking_artifact::DesignRankingArtifactError
 impl core::convert::From<antecedent_design::repair_artifact::SensitivityMethodWire> for antecedent_design::SensitivityMethod
@@ -2348,6 +2394,10 @@ impl core::convert::From<antecedent_io_core::error::IoError> for antecedent_desi
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent_design::composition_bundle::BundleError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent_design::design_ranking_artifact::DesignRankingArtifactError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent_design::intervention_schedule_decision::ScheduleBundleError
+impl core::convert::From<antecedent_stats::result_law::error::DeclarationError> for antecedent_design::law_carriage::CarriageRefusal
+impl core::convert::From<antecedent_stats::result_law::error::DeclarationError> for antecedent_design::law_demand::LawDemandRefusal
+impl core::convert::From<antecedent_stats::result_law::error::DeclarationError> for antecedent_design::law_vocabulary::DeclareLawError
+impl core::convert::From<antecedent_stats::result_law::error::ResultLawError> for antecedent_design::law_carriage::CarriageRefusal
 impl core::convert::TryFrom<&antecedent_design::design_ranking_artifact::EvsiCandidateWire> for antecedent_design::ranking::EvsiRankRow
 impl core::default::Default for antecedent_design::BinomialSignal
 impl core::default::Default for antecedent_design::DesignConstraints
@@ -2437,6 +2487,12 @@ impl core::error::Error for antecedent_design::intervention_schedule_decision::S
 impl core::error::Error for antecedent_design::inverse_forward_source::ForwardSourceRefusal
 impl core::error::Error for antecedent_design::inverse_observational_scenarios::ObservationalScenarioError
 impl core::error::Error for antecedent_design::joint_coupling::CouplingAbsent
+impl core::error::Error for antecedent_design::law_carriage::CarriageRefusal
+impl core::error::Error for antecedent_design::law_demand::LawDemandRefusal
+impl core::error::Error for antecedent_design::law_demand::OutcomeRefusal
+impl core::error::Error for antecedent_design::law_vocabulary::CoordinateRefusal
+impl core::error::Error for antecedent_design::law_vocabulary::DeclareLawError
+impl core::error::Error for antecedent_design::law_vocabulary::NoArtifactMeaning
 impl core::error::Error for antecedent_design::planning::PlanningRefusal
 impl core::error::Error for antecedent_design::preference_artifact::PreferenceArtifactError
 impl core::error::Error for antecedent_design::preference_certified::PreferenceCertifiedError
@@ -3040,6 +3096,21 @@ impl core::fmt::Debug for antecedent_design::joint_coupling::CouplingAbsent
 impl core::fmt::Debug for antecedent_design::joint_coupling::CouplingSource
 impl core::fmt::Debug for antecedent_design::joint_coupling::JointCoupling
 impl core::fmt::Debug for antecedent_design::joint_coupling::SupportMarginal
+impl core::fmt::Debug for antecedent_design::law_carriage::CarriageRefusal
+impl core::fmt::Debug for antecedent_design::law_carriage::DrawPlan
+impl core::fmt::Debug for antecedent_design::law_carriage::LawArtifact
+impl core::fmt::Debug for antecedent_design::law_carriage::OfferedLaw
+impl core::fmt::Debug for antecedent_design::law_carriage::SourceLawRecord
+impl core::fmt::Debug for antecedent_design::law_demand::LawDemandRefusal
+impl core::fmt::Debug for antecedent_design::law_demand::NamedLaw
+impl core::fmt::Debug for antecedent_design::law_demand::OfferedLawInput
+impl core::fmt::Debug for antecedent_design::law_demand::OutcomeRefusal
+impl core::fmt::Debug for antecedent_design::law_demand::OutcomeWorld
+impl core::fmt::Debug for antecedent_design::law_demand::RequiredAssumption
+impl core::fmt::Debug for antecedent_design::law_vocabulary::CoordinateRefusal
+impl core::fmt::Debug for antecedent_design::law_vocabulary::DeclareLawError
+impl core::fmt::Debug for antecedent_design::law_vocabulary::MeaningFacets
+impl core::fmt::Debug for antecedent_design::law_vocabulary::NoArtifactMeaning
 impl core::fmt::Debug for antecedent_design::ledger_pool_selection::LedgerPoolSelection
 impl core::fmt::Debug for antecedent_design::planning::AnalyticCharacteristics
 impl core::fmt::Debug for antecedent_design::planning::ArmComparison
@@ -3399,6 +3470,12 @@ impl core::fmt::Display for antecedent_design::intervention_schedule_decision::S
 impl core::fmt::Display for antecedent_design::inverse_forward_source::ForwardSourceRefusal
 impl core::fmt::Display for antecedent_design::inverse_observational_scenarios::ObservationalScenarioError
 impl core::fmt::Display for antecedent_design::joint_coupling::CouplingAbsent
+impl core::fmt::Display for antecedent_design::law_carriage::CarriageRefusal
+impl core::fmt::Display for antecedent_design::law_demand::LawDemandRefusal
+impl core::fmt::Display for antecedent_design::law_demand::OutcomeRefusal
+impl core::fmt::Display for antecedent_design::law_vocabulary::CoordinateRefusal
+impl core::fmt::Display for antecedent_design::law_vocabulary::DeclareLawError
+impl core::fmt::Display for antecedent_design::law_vocabulary::NoArtifactMeaning
 impl core::fmt::Display for antecedent_design::planning::PlanningRefusal
 impl core::fmt::Display for antecedent_design::preference_artifact::PreferenceArtifactError
 impl core::fmt::Display for antecedent_design::preference_certified::PreferenceCertifiedError
@@ -3640,6 +3717,11 @@ impl core::marker::Copy for antecedent_design::joint_coupling::CouplingAbsent
 impl core::marker::Copy for antecedent_design::joint_coupling::CouplingSource
 impl core::marker::Copy for antecedent_design::joint_coupling::JointCoupling
 impl core::marker::Copy for antecedent_design::joint_coupling::SupportMarginal
+impl core::marker::Copy for antecedent_design::law_carriage::DrawPlan
+impl core::marker::Copy for antecedent_design::law_demand::OutcomeWorld
+impl core::marker::Copy for antecedent_design::law_vocabulary::CoordinateRefusal
+impl core::marker::Copy for antecedent_design::law_vocabulary::MeaningFacets
+impl core::marker::Copy for antecedent_design::law_vocabulary::NoArtifactMeaning
 impl core::marker::Copy for antecedent_design::planning::ArmComparison
 impl core::marker::Copy for antecedent_design::planning::FactorialContrast
 impl core::marker::Copy for antecedent_design::planning::FamilyPower
@@ -4305,6 +4387,21 @@ impl core::marker::Freeze for antecedent_design::joint_coupling::CouplingAbsent 
 impl core::marker::Freeze for antecedent_design::joint_coupling::CouplingSource [auto]
 impl core::marker::Freeze for antecedent_design::joint_coupling::JointCoupling [auto]
 impl core::marker::Freeze for antecedent_design::joint_coupling::SupportMarginal [auto]
+impl core::marker::Freeze for antecedent_design::law_carriage::CarriageRefusal [auto]
+impl core::marker::Freeze for antecedent_design::law_carriage::DrawPlan [auto]
+impl core::marker::Freeze for antecedent_design::law_carriage::LawArtifact [auto]
+impl core::marker::Freeze for antecedent_design::law_carriage::OfferedLaw [auto]
+impl core::marker::Freeze for antecedent_design::law_carriage::SourceLawRecord [auto]
+impl core::marker::Freeze for antecedent_design::law_demand::LawDemandRefusal [auto]
+impl core::marker::Freeze for antecedent_design::law_demand::NamedLaw [auto]
+impl core::marker::Freeze for antecedent_design::law_demand::OfferedLawInput [auto]
+impl core::marker::Freeze for antecedent_design::law_demand::OutcomeRefusal [auto]
+impl core::marker::Freeze for antecedent_design::law_demand::OutcomeWorld [auto]
+impl core::marker::Freeze for antecedent_design::law_demand::RequiredAssumption [auto]
+impl core::marker::Freeze for antecedent_design::law_vocabulary::CoordinateRefusal [auto]
+impl core::marker::Freeze for antecedent_design::law_vocabulary::DeclareLawError [auto]
+impl core::marker::Freeze for antecedent_design::law_vocabulary::MeaningFacets [auto]
+impl core::marker::Freeze for antecedent_design::law_vocabulary::NoArtifactMeaning [auto]
 impl core::marker::Freeze for antecedent_design::ledger_pool_selection::LedgerPoolSelection [auto]
 impl core::marker::Freeze for antecedent_design::planning::AnalyticCharacteristics [auto]
 impl core::marker::Freeze for antecedent_design::planning::ArmComparison [auto]
@@ -5228,6 +5325,21 @@ impl core::marker::Send for antecedent_design::joint_coupling::CouplingAbsent [a
 impl core::marker::Send for antecedent_design::joint_coupling::CouplingSource [auto]
 impl core::marker::Send for antecedent_design::joint_coupling::JointCoupling [auto]
 impl core::marker::Send for antecedent_design::joint_coupling::SupportMarginal [auto]
+impl core::marker::Send for antecedent_design::law_carriage::CarriageRefusal [auto]
+impl core::marker::Send for antecedent_design::law_carriage::DrawPlan [auto]
+impl core::marker::Send for antecedent_design::law_carriage::LawArtifact [auto]
+impl core::marker::Send for antecedent_design::law_carriage::OfferedLaw [auto]
+impl core::marker::Send for antecedent_design::law_carriage::SourceLawRecord [auto]
+impl core::marker::Send for antecedent_design::law_demand::LawDemandRefusal [auto]
+impl core::marker::Send for antecedent_design::law_demand::NamedLaw [auto]
+impl core::marker::Send for antecedent_design::law_demand::OfferedLawInput [auto]
+impl core::marker::Send for antecedent_design::law_demand::OutcomeRefusal [auto]
+impl core::marker::Send for antecedent_design::law_demand::OutcomeWorld [auto]
+impl core::marker::Send for antecedent_design::law_demand::RequiredAssumption [auto]
+impl core::marker::Send for antecedent_design::law_vocabulary::CoordinateRefusal [auto]
+impl core::marker::Send for antecedent_design::law_vocabulary::DeclareLawError [auto]
+impl core::marker::Send for antecedent_design::law_vocabulary::MeaningFacets [auto]
+impl core::marker::Send for antecedent_design::law_vocabulary::NoArtifactMeaning [auto]
 impl core::marker::Send for antecedent_design::ledger_pool_selection::LedgerPoolSelection [auto]
 impl core::marker::Send for antecedent_design::planning::AnalyticCharacteristics [auto]
 impl core::marker::Send for antecedent_design::planning::ArmComparison [auto]
@@ -6062,6 +6174,20 @@ impl core::marker::StructuralPartialEq for antecedent_design::joint_coupling::Co
 impl core::marker::StructuralPartialEq for antecedent_design::joint_coupling::CouplingSource
 impl core::marker::StructuralPartialEq for antecedent_design::joint_coupling::JointCoupling
 impl core::marker::StructuralPartialEq for antecedent_design::joint_coupling::SupportMarginal
+impl core::marker::StructuralPartialEq for antecedent_design::law_carriage::CarriageRefusal
+impl core::marker::StructuralPartialEq for antecedent_design::law_carriage::DrawPlan
+impl core::marker::StructuralPartialEq for antecedent_design::law_carriage::OfferedLaw
+impl core::marker::StructuralPartialEq for antecedent_design::law_carriage::SourceLawRecord
+impl core::marker::StructuralPartialEq for antecedent_design::law_demand::LawDemandRefusal
+impl core::marker::StructuralPartialEq for antecedent_design::law_demand::NamedLaw
+impl core::marker::StructuralPartialEq for antecedent_design::law_demand::OfferedLawInput
+impl core::marker::StructuralPartialEq for antecedent_design::law_demand::OutcomeRefusal
+impl core::marker::StructuralPartialEq for antecedent_design::law_demand::OutcomeWorld
+impl core::marker::StructuralPartialEq for antecedent_design::law_demand::RequiredAssumption
+impl core::marker::StructuralPartialEq for antecedent_design::law_vocabulary::CoordinateRefusal
+impl core::marker::StructuralPartialEq for antecedent_design::law_vocabulary::DeclareLawError
+impl core::marker::StructuralPartialEq for antecedent_design::law_vocabulary::MeaningFacets
+impl core::marker::StructuralPartialEq for antecedent_design::law_vocabulary::NoArtifactMeaning
 impl core::marker::StructuralPartialEq for antecedent_design::ledger_pool_selection::LedgerPoolSelection
 impl core::marker::StructuralPartialEq for antecedent_design::planning::AnalyticCharacteristics
 impl core::marker::StructuralPartialEq for antecedent_design::planning::ArmComparison
@@ -6950,6 +7076,21 @@ impl core::marker::Sync for antecedent_design::joint_coupling::CouplingAbsent [a
 impl core::marker::Sync for antecedent_design::joint_coupling::CouplingSource [auto]
 impl core::marker::Sync for antecedent_design::joint_coupling::JointCoupling [auto]
 impl core::marker::Sync for antecedent_design::joint_coupling::SupportMarginal [auto]
+impl core::marker::Sync for antecedent_design::law_carriage::CarriageRefusal [auto]
+impl core::marker::Sync for antecedent_design::law_carriage::DrawPlan [auto]
+impl core::marker::Sync for antecedent_design::law_carriage::LawArtifact [auto]
+impl core::marker::Sync for antecedent_design::law_carriage::OfferedLaw [auto]
+impl core::marker::Sync for antecedent_design::law_carriage::SourceLawRecord [auto]
+impl core::marker::Sync for antecedent_design::law_demand::LawDemandRefusal [auto]
+impl core::marker::Sync for antecedent_design::law_demand::NamedLaw [auto]
+impl core::marker::Sync for antecedent_design::law_demand::OfferedLawInput [auto]
+impl core::marker::Sync for antecedent_design::law_demand::OutcomeRefusal [auto]
+impl core::marker::Sync for antecedent_design::law_demand::OutcomeWorld [auto]
+impl core::marker::Sync for antecedent_design::law_demand::RequiredAssumption [auto]
+impl core::marker::Sync for antecedent_design::law_vocabulary::CoordinateRefusal [auto]
+impl core::marker::Sync for antecedent_design::law_vocabulary::DeclareLawError [auto]
+impl core::marker::Sync for antecedent_design::law_vocabulary::MeaningFacets [auto]
+impl core::marker::Sync for antecedent_design::law_vocabulary::NoArtifactMeaning [auto]
 impl core::marker::Sync for antecedent_design::ledger_pool_selection::LedgerPoolSelection [auto]
 impl core::marker::Sync for antecedent_design::planning::AnalyticCharacteristics [auto]
 impl core::marker::Sync for antecedent_design::planning::ArmComparison [auto]
@@ -7874,6 +8015,21 @@ impl core::marker::Unpin for antecedent_design::joint_coupling::CouplingAbsent [
 impl core::marker::Unpin for antecedent_design::joint_coupling::CouplingSource [auto]
 impl core::marker::Unpin for antecedent_design::joint_coupling::JointCoupling [auto]
 impl core::marker::Unpin for antecedent_design::joint_coupling::SupportMarginal [auto]
+impl core::marker::Unpin for antecedent_design::law_carriage::CarriageRefusal [auto]
+impl core::marker::Unpin for antecedent_design::law_carriage::DrawPlan [auto]
+impl core::marker::Unpin for antecedent_design::law_carriage::LawArtifact [auto]
+impl core::marker::Unpin for antecedent_design::law_carriage::OfferedLaw [auto]
+impl core::marker::Unpin for antecedent_design::law_carriage::SourceLawRecord [auto]
+impl core::marker::Unpin for antecedent_design::law_demand::LawDemandRefusal [auto]
+impl core::marker::Unpin for antecedent_design::law_demand::NamedLaw [auto]
+impl core::marker::Unpin for antecedent_design::law_demand::OfferedLawInput [auto]
+impl core::marker::Unpin for antecedent_design::law_demand::OutcomeRefusal [auto]
+impl core::marker::Unpin for antecedent_design::law_demand::OutcomeWorld [auto]
+impl core::marker::Unpin for antecedent_design::law_demand::RequiredAssumption [auto]
+impl core::marker::Unpin for antecedent_design::law_vocabulary::CoordinateRefusal [auto]
+impl core::marker::Unpin for antecedent_design::law_vocabulary::DeclareLawError [auto]
+impl core::marker::Unpin for antecedent_design::law_vocabulary::MeaningFacets [auto]
+impl core::marker::Unpin for antecedent_design::law_vocabulary::NoArtifactMeaning [auto]
 impl core::marker::Unpin for antecedent_design::ledger_pool_selection::LedgerPoolSelection [auto]
 impl core::marker::Unpin for antecedent_design::planning::AnalyticCharacteristics [auto]
 impl core::marker::Unpin for antecedent_design::planning::ArmComparison [auto]
@@ -8792,6 +8948,21 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::joint_coupli
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::joint_coupling::CouplingSource [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::joint_coupling::JointCoupling [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::joint_coupling::SupportMarginal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_carriage::CarriageRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_carriage::DrawPlan [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_carriage::LawArtifact [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_carriage::OfferedLaw [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_carriage::SourceLawRecord [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_demand::LawDemandRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_demand::NamedLaw [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_demand::OfferedLawInput [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_demand::OutcomeRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_demand::OutcomeWorld [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_demand::RequiredAssumption [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_vocabulary::CoordinateRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_vocabulary::DeclareLawError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_vocabulary::MeaningFacets [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_vocabulary::NoArtifactMeaning [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::ledger_pool_selection::LedgerPoolSelection [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::planning::AnalyticCharacteristics [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::planning::ArmComparison [auto]
@@ -9703,6 +9874,21 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::joint_coupling:
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::joint_coupling::CouplingSource [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::joint_coupling::JointCoupling [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::joint_coupling::SupportMarginal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_carriage::CarriageRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_carriage::DrawPlan [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_carriage::LawArtifact [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_carriage::OfferedLaw [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_carriage::SourceLawRecord [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_demand::LawDemandRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_demand::NamedLaw [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_demand::OfferedLawInput [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_demand::OutcomeRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_demand::OutcomeWorld [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_demand::RequiredAssumption [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_vocabulary::CoordinateRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_vocabulary::DeclareLawError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_vocabulary::MeaningFacets [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::law_vocabulary::NoArtifactMeaning [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::ledger_pool_selection::LedgerPoolSelection [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::planning::AnalyticCharacteristics [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::planning::ArmComparison [auto]
@@ -10278,6 +10464,8 @@ impl<'a, O> core::marker::Freeze for antecedent_design::PreposteriorAnalysis<'a,
 impl<'a, O> core::marker::Send for antecedent_design::PreposteriorAnalysis<'a, O> where O: core::marker::Sync [auto]
 impl<'a, O> core::marker::Sync for antecedent_design::PreposteriorAnalysis<'a, O> where O: core::marker::Sync [auto]
 impl<'a, O> core::marker::Unpin for antecedent_design::PreposteriorAnalysis<'a, O> [auto]
+impl<'a> !core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_demand::LawDemand<'a> [auto]
+impl<'a> !core::panic::unwind_safe::UnwindSafe for antecedent_design::law_demand::LawDemand<'a> [auto]
 impl<'a> core::clone::Clone for antecedent_design::ObjectiveChannel<'a>
 impl<'a> core::clone::Clone for antecedent_design::PlanInputs<'a>
 impl<'a> core::clone::Clone for antecedent_design::RepairFamilyRef<'a>
@@ -10317,6 +10505,7 @@ impl<'a> core::marker::Freeze for antecedent_design::composition_bundle::Upstrea
 impl<'a> core::marker::Freeze for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent_design::law_demand::LawDemand<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10329,6 +10518,7 @@ impl<'a> core::marker::Send for antecedent_design::composition_bundle::UpstreamN
 impl<'a> core::marker::Send for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::marker::Send for antecedent_design::law_demand::LawDemand<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10343,6 +10533,7 @@ impl<'a> core::marker::Sync for antecedent_design::composition_bundle::UpstreamN
 impl<'a> core::marker::Sync for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::marker::Sync for antecedent_design::law_demand::LawDemand<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10355,6 +10546,7 @@ impl<'a> core::marker::Unpin for antecedent_design::composition_bundle::Upstream
 impl<'a> core::marker::Unpin for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent_design::law_demand::LawDemand<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10784,6 +10976,9 @@ pub const antecedent_design::joint_coupling::NOT_ACTING_UTILITY: i64
 pub const antecedent_design::joint_coupling::PROBABILITY_DENOMINATOR: i64
 pub const antecedent_design::joint_coupling::SUPPORT_TWO: i64
 pub const antecedent_design::joint_coupling::SUPPORT_ZERO: i64
+pub const antecedent_design::law_demand::COORDINATE_MAP_KIND: &str
+pub const antecedent_design::law_demand::IGNORABILITY_KIND: &str
+pub const antecedent_design::law_demand::POSITIVITY_KIND: &str
 pub const antecedent_design::planning::COVARIATE_ADJUSTED_DESIGN: antecedent_core::refusal::NextAttempt
 pub const antecedent_design::planning::DECLARE_CONTROL_MEAN: antecedent_core::refusal::NextAttempt
 pub const antecedent_design::planning::DECLARE_EXPOSURE_MODEL: antecedent_core::refusal::NextAttempt
@@ -10857,6 +11052,9 @@ pub const fn antecedent_design::decision_wire::kind_name(kind: antecedent_design
 pub const fn antecedent_design::decision_wire::structural_name(policy: antecedent_design::StructuralPolicy) -> &'static str
 pub const fn antecedent_design::joint_coupling::acting_utility(x: i64, y: i64) -> i64
 pub const fn antecedent_design::joint_coupling::joint_sensitive_decision(source: antecedent_design::joint_coupling::CouplingSource) -> core::result::Result<antecedent_design::joint_coupling::ChosenAction, antecedent_design::joint_coupling::CouplingAbsent>
+pub const fn antecedent_design::law_vocabulary::facets_of(meaning: antecedent_contract::quantity::DistributionMeaning) -> antecedent_design::law_vocabulary::MeaningFacets
+pub const fn antecedent_design::law_vocabulary::meaning_of(subject: antecedent_stats::result_law::reading::Subject, basis: antecedent_stats::result_law::reading::Basis, reading: antecedent_stats::result_law::reading::ReadingKind) -> core::result::Result<antecedent_contract::quantity::DistributionMeaning, antecedent_design::law_vocabulary::NoArtifactMeaning>
+pub const fn antecedent_design::law_vocabulary::role_of(role: antecedent_contract::quantity::QuantityRole) -> core::result::Result<antecedent_stats::result_law::coordinates::VariableRole, antecedent_design::law_vocabulary::CoordinateRefusal>
 pub enum antecedent_design::ActionKind
 pub enum antecedent_design::CandidateDesign
 pub enum antecedent_design::DecisionContractError
@@ -11043,6 +11241,7 @@ pub enum antecedent_design::inverse_query_artifact::SelectionWire
 pub enum antecedent_design::inverse_query_artifact::TailWire
 pub enum antecedent_design::joint_coupling::Action
 pub enum antecedent_design::joint_coupling::CouplingSource
+pub enum antecedent_design::law_demand::OutcomeWorld
 pub enum antecedent_design::planning::ArmComparison
 pub enum antecedent_design::planning::FactorialContrast
 pub enum antecedent_design::planning::FamilyPower
@@ -12845,6 +13044,31 @@ pub field antecedent_design::joint_coupling::ChosenAction::action: antecedent_de
 pub field antecedent_design::joint_coupling::ChosenAction::expected_acting_utility: i64
 pub field antecedent_design::joint_coupling::SupportMarginal::mass_two: i64
 pub field antecedent_design::joint_coupling::SupportMarginal::mass_zero: i64
+pub field antecedent_design::law_carriage::DrawPlan::draws: usize
+pub field antecedent_design::law_carriage::DrawPlan::seed: u64
+pub field antecedent_design::law_carriage::LawArtifact::artifact: antecedent_io_core::distribution_artifact::DistributionArtifact
+pub field antecedent_design::law_carriage::LawArtifact::source: antecedent_design::law_carriage::SourceLawRecord
+pub field antecedent_design::law_carriage::SourceLawRecord::count: usize
+pub field antecedent_design::law_carriage::SourceLawRecord::draws_identity: antecedent_core::identity::SemanticDigest
+pub field antecedent_design::law_carriage::SourceLawRecord::law_identity: antecedent_core::identity::SemanticDigest
+pub field antecedent_design::law_carriage::SourceLawRecord::operations: antecedent_stats::result_law::declared::OperationSet
+pub field antecedent_design::law_carriage::SourceLawRecord::stream: antecedent_core::identity::SemanticDigest
+pub field antecedent_design::law_demand::NamedLaw::law: antecedent_stats::result_law::declared::DeclaredLaw
+pub field antecedent_design::law_demand::NamedLaw::names: alloc::vec::Vec<antecedent_contract::quantity::ScientificQuantity>
+pub field antecedent_design::law_demand::OfferedLawInput::law: antecedent_design::law_carriage::OfferedLaw
+pub field antecedent_design::law_demand::OfferedLawInput::names: alloc::vec::Vec<antecedent_contract::quantity::ScientificQuantity>
+pub field antecedent_design::law_demand::OutcomeRefusal::action: alloc::string::String
+pub field antecedent_design::law_demand::OutcomeRefusal::assumption: core::option::Option<antecedent_design::law_demand::RequiredAssumption>
+pub field antecedent_design::law_demand::OutcomeRefusal::input: usize
+pub field antecedent_design::law_demand::OutcomeRefusal::unmet: antecedent_stats::result_law::premise::Unmet
+pub field antecedent_design::law_vocabulary::MeaningFacets::basis: antecedent_stats::result_law::reading::Basis
+pub field antecedent_design::law_vocabulary::MeaningFacets::reading: antecedent_stats::result_law::reading::ReadingKind
+pub field antecedent_design::law_vocabulary::MeaningFacets::reading_stated: bool
+pub field antecedent_design::law_vocabulary::MeaningFacets::subject: antecedent_stats::result_law::reading::Subject
+pub field antecedent_design::law_vocabulary::MeaningFacets::subject_stated: bool
+pub field antecedent_design::law_vocabulary::NoArtifactMeaning::basis: antecedent_stats::result_law::reading::Basis
+pub field antecedent_design::law_vocabulary::NoArtifactMeaning::reading: antecedent_stats::result_law::reading::ReadingKind
+pub field antecedent_design::law_vocabulary::NoArtifactMeaning::subject: antecedent_stats::result_law::reading::Subject
 pub field antecedent_design::planning::AnalyticCharacteristics::critical_value: core::option::Option<f64>
 pub field antecedent_design::planning::AnalyticCharacteristics::design_effect: core::option::Option<f64>
 pub field antecedent_design::planning::AnalyticCharacteristics::estimator_variance: f64
@@ -13426,6 +13650,7 @@ pub field antecedent_design::ranking::StructuralEntry::verified_sufficient: bool
 pub field antecedent_design::repair::RepairDerivation::checker: &'static str
 pub field antecedent_design::repair::RepairDerivation::steps: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_design::repair::RepairDerivation::verified: bool
+pub field antecedent_design::repair_artifact::AssumptionWire::coordinate: core::option::Option<antecedent_io_core::contract_wire::CoordinateWire>
 pub field antecedent_design::repair_artifact::AssumptionWire::description: alloc::string::String
 pub field antecedent_design::repair_artifact::AssumptionWire::horizon: core::option::Option<u32>
 pub field antecedent_design::repair_artifact::AssumptionWire::id: alloc::string::String
@@ -13472,6 +13697,7 @@ pub field antecedent_design::repair_artifact::IdentificationPremisesWire::outcom
 pub field antecedent_design::repair_artifact::IdentificationPremisesWire::population: alloc::string::String
 pub field antecedent_design::repair_artifact::IdentificationPremisesWire::treatment: u32
 pub field antecedent_design::repair_artifact::ObligationWire::conditioned_on: alloc::vec::Vec<u32>
+pub field antecedent_design::repair_artifact::ObligationWire::coordinate: core::option::Option<antecedent_io_core::contract_wire::CoordinateWire>
 pub field antecedent_design::repair_artifact::ObligationWire::family: alloc::string::String
 pub field antecedent_design::repair_artifact::ObligationWire::horizon: core::option::Option<u32>
 pub field antecedent_design::repair_artifact::ObligationWire::id: alloc::string::String
@@ -14639,6 +14865,13 @@ pub fn <antecedent_design::joint_coupling::JointCoupling>::const fn marginal_x(s
 pub fn <antecedent_design::joint_coupling::JointCoupling>::const fn marginal_y(self) -> antecedent_design::joint_coupling::SupportMarginal
 pub fn <antecedent_design::joint_coupling::JointCoupling>::const fn mass_numerator(self, x: i64, y: i64) -> core::option::Option<i64>
 pub fn <antecedent_design::joint_coupling::SupportMarginal>::const fn is_equal_halves(self) -> bool
+pub fn <antecedent_design::law_carriage::OfferedLaw>::fn into_declared(self) -> core::result::Result<antecedent_stats::result_law::declared::DeclaredLaw, antecedent_design::law_carriage::CarriageRefusal>
+pub fn <antecedent_design::law_demand::LawDemand<'a>>::fn check_inputs(&self, contract: &antecedent_design::DecisionContract) -> core::result::Result<(), antecedent_design::law_demand::LawDemandRefusal>
+pub fn <antecedent_design::law_demand::LawDemand<'a>>::fn listed_assumptions(&self) -> alloc::vec::Vec<alloc::string::String>
+pub fn <antecedent_design::law_demand::LawDemand<'a>>::fn new(ctx: &'a antecedent_core::execution::context::ExecutionContext, laws: alloc::vec::Vec<antecedent_design::law_demand::NamedLaw>, plan: antecedent_design::law_carriage::DrawPlan) -> core::result::Result<Self, antecedent_design::law_demand::LawDemandRefusal>
+pub fn <antecedent_design::law_demand::LawDemand<'a>>::fn obligations(&self) -> alloc::vec::Vec<antecedent_stats::result_law::obligation::ObligationRef>
+pub fn <antecedent_design::law_demand::LawDemandRefusal>::fn to_refusal(&self) -> antecedent_contract::external_refusal::ExternalRefusal
+pub fn <antecedent_design::law_demand::RequiredAssumption>::const fn statement(&self) -> &'static str
 pub fn <antecedent_design::ledger_pool_selection::LedgerPoolSelection>::fn estimate(&self) -> f64
 pub fn <antecedent_design::ledger_pool_selection::LedgerPoolSelection>::fn evidence_binding(&self) -> alloc::string::String
 pub fn <antecedent_design::ledger_pool_selection::LedgerPoolSelection>::fn identity(&self) -> alloc::string::String
@@ -15072,6 +15305,7 @@ pub fn antecedent_design::decision_evaluation::evaluate_mean_source_admitted(con
 pub fn antecedent_design::decision_evaluation::evaluate_on_means(contract: &antecedent_design::DecisionContract, source: &antecedent_design::decision_eval::MeanSource) -> core::result::Result<antecedent_design::decision_evaluation::DemandEvaluation, antecedent_design::decision_evaluation::EvaluationError>
 pub fn antecedent_design::decision_evaluation::execute_demand(contract: &antecedent_design::DecisionContract, source: &mut dyn antecedent_design::decision_evaluation::DemandSource, budget: antecedent_design::decision_evaluation::DemandBudget, cancellation: core::option::Option<&antecedent_core::execution::cancel::CancellationToken>) -> core::result::Result<antecedent_design::decision_evaluation::ExecutedDemand, antecedent_design::decision_evaluation::EvaluationError>
 pub fn antecedent_design::decision_evaluation::execute_demand_admitted(contract: &antecedent_design::DecisionContract, source: &mut dyn antecedent_design::decision_evaluation::DemandSource, budget: antecedent_design::decision_evaluation::DemandBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_evaluation::ExecutedDemand, antecedent_design::decision_evaluation::EvaluationError>
+pub fn antecedent_design::decision_evaluation::execute_source_admitted(contract: &antecedent_design::DecisionContract, source: &mut dyn antecedent_design::decision_evaluation::DemandSource, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_evaluation::ExecutedDemand, antecedent_design::decision_evaluation::EvaluationError>
 pub fn antecedent_design::decision_evidence::adjustment_verdicts(design: &str) -> alloc::vec::Vec<antecedent_design::decision_evidence::AdjustmentVerdict>
 pub fn antecedent_design::decision_evidence::compile_joint_experiment(spec: antecedent_design::decision_evidence::JointExperimentSpec) -> core::result::Result<antecedent_design::decision_evidence::CompiledJointExperiment, antecedent_design::decision_evidence::EvidenceRefusal>
 pub fn antecedent_design::decision_evidence::decide(evidence: &antecedent_design::decision_evidence::JointExperimentEvidence, request: &antecedent_design::decision_evidence::Request, quantity: &antecedent_design::decision_evidence::DerivedQuantity, frame: &antecedent_design::decision_evidence::DecisionFrame) -> core::result::Result<antecedent_design::decision_evidence::DecisionResult, antecedent_design::decision_evidence::EvidenceRefusal>
@@ -15169,6 +15403,21 @@ pub fn antecedent_design::inverse_query_artifact::artifact_kind_remedy(kind: &st
 pub fn antecedent_design::inverse_query_artifact::artifact_refusal(error: &antecedent_io_core::error::IoError) -> antecedent_contract::external_refusal::ExternalRefusal
 pub fn antecedent_design::inverse_query_artifact::recognised_artifact_kind(bytes: &[u8]) -> core::option::Option<alloc::string::String>
 pub fn antecedent_design::inverse_query_artifact::result_to_json(result: &antecedent_design::inverse_query::InverseResult) -> core::result::Result<alloc::string::String, antecedent_io_core::error::IoError>
+pub fn antecedent_design::law_carriage::artifact_of_law(law: &antecedent_stats::result_law::declared::DeclaredLaw, names: &[antecedent_contract::quantity::ScientificQuantity], plan: antecedent_design::law_carriage::DrawPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::law_carriage::LawArtifact, antecedent_design::law_carriage::CarriageRefusal>
+pub fn antecedent_design::law_carriage::law_of_artifact(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<antecedent_stats::result_law::declared::DeclaredLaw, antecedent_design::law_carriage::CarriageRefusal>
+pub fn antecedent_design::law_demand::bind_quantities(named: &antecedent_design::law_demand::NamedLaw) -> core::result::Result<antecedent_design::law_demand::NamedLaw, antecedent_design::law_demand::LawDemandRefusal>
+pub fn antecedent_design::law_demand::decide_over_laws(contract: &antecedent_design::DecisionContract, laws: alloc::vec::Vec<antecedent_design::law_demand::NamedLaw>, plan: antecedent_design::law_carriage::DrawPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent_design::law_demand::LawDemandRefusal>
+pub fn antecedent_design::law_demand::decide_over_offered_laws(contract: &antecedent_design::DecisionContract, inputs: alloc::vec::Vec<antecedent_design::law_demand::OfferedLawInput>, plan: antecedent_design::law_carriage::DrawPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent_design::law_demand::LawDemandRefusal>
+pub fn antecedent_design::law_demand::declare_ignorability(named: &antecedent_design::law_demand::NamedLaw, regime_ids: &[&str]) -> core::result::Result<antecedent_design::law_demand::NamedLaw, antecedent_design::law_demand::LawDemandRefusal>
+pub fn antecedent_design::law_demand::meaning_answers_outcome_input(meaning: antecedent_contract::quantity::DistributionMeaning) -> bool
+pub fn antecedent_design::law_demand::outcome_input_admission(declaration: &antecedent_stats::result_law::declaration::LawDeclaration, world: antecedent_design::law_demand::OutcomeWorld) -> core::result::Result<(), antecedent_stats::result_law::premise::Unmet>
+pub fn antecedent_design::law_demand::outcome_input_requirement(world: antecedent_design::law_demand::OutcomeWorld) -> antecedent_stats::result_law::premise::ReadingRequirement
+pub fn antecedent_design::law_demand::required_assumption(declaration: &antecedent_stats::result_law::declaration::LawDeclaration, unmet: &antecedent_stats::result_law::premise::Unmet) -> core::option::Option<antecedent_design::law_demand::RequiredAssumption>
+pub fn antecedent_design::law_vocabulary::coordinate_of(quantity: &antecedent_contract::quantity::ScientificQuantity) -> core::result::Result<antecedent_stats::result_law::coordinates::ColumnCoordinate, antecedent_design::law_vocabulary::CoordinateRefusal>
+pub fn antecedent_design::law_vocabulary::differing_components(a: &antecedent_stats::result_law::coordinates::ColumnCoordinate, b: &antecedent_stats::result_law::coordinates::ColumnCoordinate) -> alloc::vec::Vec<antecedent_stats::result_law::premise::Component>
+pub fn antecedent_design::law_vocabulary::meaning_declaration(meaning: antecedent_contract::quantity::DistributionMeaning) -> core::result::Result<antecedent_stats::result_law::declaration::LawDeclaration, antecedent_stats::result_law::error::DeclarationError>
+pub fn antecedent_design::law_vocabulary::named_by(column: &antecedent_stats::result_law::coordinates::ColumnCoordinate, quantity: &antecedent_contract::quantity::ScientificQuantity) -> core::result::Result<(), antecedent_design::law_vocabulary::CoordinateRefusal>
+pub fn antecedent_design::law_vocabulary::regime_of(regime_id: &str) -> antecedent_stats::result_law::coordinates::Regime
 pub fn antecedent_design::mutilate(graph: &antecedent_graph::admg::Admg, targets: &[antecedent_core::ids::VariableId]) -> core::result::Result<antecedent_graph::admg::Admg, antecedent_design::StructureIdentificationError>
 pub fn antecedent_design::obligation_adapters::assumption_obligations(records: &[antecedent_contract::obligation::ObligationRecord]) -> alloc::vec::Vec<antecedent_contract::evidence_obligation::EvidenceObligation>
 pub fn antecedent_design::obligation_adapters::delta_obligations(delta: &antecedent_core::query::transport_delta::EvidenceCatalogDelta, source: &str) -> core::result::Result<alloc::vec::Vec<antecedent_contract::evidence_obligation::EvidenceObligation>, antecedent_contract::evidence_obligation::EvidenceObligationError>
@@ -15317,6 +15566,9 @@ pub mod antecedent_design::inverse_observational_scenarios
 pub mod antecedent_design::inverse_query
 pub mod antecedent_design::inverse_query_artifact
 pub mod antecedent_design::joint_coupling
+pub mod antecedent_design::law_carriage
+pub mod antecedent_design::law_demand
+pub mod antecedent_design::law_vocabulary
 pub mod antecedent_design::ledger_pool_selection
 pub mod antecedent_design::objective
 pub mod antecedent_design::obligation_adapters
@@ -15835,6 +16087,16 @@ pub struct antecedent_design::joint_coupling::CouplingAbsent has private fields
 pub struct antecedent_design::joint_coupling::JointCoupling
 pub struct antecedent_design::joint_coupling::JointCoupling has private fields
 pub struct antecedent_design::joint_coupling::SupportMarginal
+pub struct antecedent_design::law_carriage::DrawPlan
+pub struct antecedent_design::law_carriage::LawArtifact
+pub struct antecedent_design::law_carriage::SourceLawRecord
+pub struct antecedent_design::law_demand::LawDemand has private fields
+pub struct antecedent_design::law_demand::LawDemand<'a>
+pub struct antecedent_design::law_demand::NamedLaw
+pub struct antecedent_design::law_demand::OfferedLawInput
+pub struct antecedent_design::law_demand::OutcomeRefusal
+pub struct antecedent_design::law_vocabulary::MeaningFacets
+pub struct antecedent_design::law_vocabulary::NoArtifactMeaning
 pub struct antecedent_design::ledger_pool_selection::LedgerPoolSelection
 pub struct antecedent_design::ledger_pool_selection::LedgerPoolSelection has private fields
 pub struct antecedent_design::planning::AnalyticCharacteristics
@@ -16151,6 +16413,7 @@ pub trait fn fn antecedent_design::adaptive_policy_search::PolicyRolloutSource::
 pub trait fn fn antecedent_design::adaptive_policy_search::PolicyRolloutSource::standing(&self) -> antecedent_design::adaptive_policy_search::ResponseStanding
 pub trait fn fn antecedent_design::composition_bundle::NodeVerifier::kind(&self) -> antecedent_design::composition_bundle::NodeKind
 pub trait fn fn antecedent_design::composition_bundle::NodeVerifier::verify(&self, node_id: &str, bytes: &[u8], upstream: &[antecedent_design::composition_bundle::UpstreamNode<'_>]) -> core::result::Result<antecedent_design::composition_bundle::VerifiedNode, antecedent_design::composition_bundle::NodeFailure>
+pub trait fn fn antecedent_design::decision_evaluation::DemandSource::admits_outcome_input(&self, _column: usize, _action: &antecedent_design::DecisionAction, _input: usize) -> bool {default}
 pub trait fn fn antecedent_design::decision_evaluation::DemandSource::answers_outcome_law(&self) -> bool {default}
 pub trait fn fn antecedent_design::decision_evaluation::DemandSource::coordinates(&self) -> &[antecedent_contract::quantity::ScientificQuantity]
 pub trait fn fn antecedent_design::decision_evaluation::DemandSource::draw_count(&self) -> usize
@@ -16410,6 +16673,8 @@ pub use antecedent_design::repair::RepairReceipt = antecedent_design::RepairRece
 pub use antecedent_design::repair::RepairReport = antecedent_design::RepairReport
 pub use antecedent_design::repair::TransportRepairFamily = antecedent_design::TransportRepairFamily
 pub use antecedent_design::repair::repair = antecedent_design::repair
+pub use antecedent_design::repair_artifact::CoordinateComponentsWire = wire::CoordinateComponentsWire
+pub use antecedent_design::repair_artifact::CoordinateWire = wire::CoordinateWire
 pub use antecedent_design::repair_artifact::RepairArtifactError = antecedent_design::RepairArtifactError
 pub use antecedent_design::repair_artifact::RepairConsumeLimits = antecedent_design::RepairConsumeLimits
 pub use antecedent_design::repair_artifact::RepairFamilyRef = antecedent_design::RepairFamilyRef
@@ -17432,6 +17697,43 @@ pub variant antecedent_design::joint_coupling::Action::Act
 pub variant antecedent_design::joint_coupling::Action::NotAct
 pub variant antecedent_design::joint_coupling::CouplingSource::MarginalsOnly
 pub variant antecedent_design::joint_coupling::CouplingSource::Supplied(antecedent_design::joint_coupling::JointCoupling)
+pub variant antecedent_design::law_carriage::CarriageRefusal::Admission(alloc::string::String)
+pub variant antecedent_design::law_carriage::CarriageRefusal::Artifact(alloc::string::String)
+pub variant antecedent_design::law_carriage::CarriageRefusal::Coordinate { column: usize, reason: antecedent_design::law_vocabulary::CoordinateRefusal }
+pub variant antecedent_design::law_carriage::CarriageRefusal::Declaration(antecedent_stats::result_law::error::DeclarationError)
+pub variant antecedent_design::law_carriage::CarriageRefusal::Law(antecedent_stats::result_law::error::ResultLawError)
+pub variant antecedent_design::law_carriage::CarriageRefusal::MaskedColumn { column: usize }
+pub variant antecedent_design::law_carriage::CarriageRefusal::Meaning(antecedent_design::law_vocabulary::NoArtifactMeaning)
+pub variant antecedent_design::law_carriage::CarriageRefusal::NameCount { names: usize, columns: usize }
+pub variant antecedent_design::law_carriage::CarriageRefusal::NoDraws
+pub variant antecedent_design::law_carriage::CarriageRefusal::SetIsNotALaw { members: usize, supply: antecedent_stats::result_law::premise::Supply }
+pub variant antecedent_design::law_carriage::CarriageRefusal::StateLawRequired { supply: antecedent_stats::result_law::premise::Supply }
+pub variant antecedent_design::law_carriage::CarriageRefusal::Unmet(antecedent_stats::result_law::premise::Unmet)
+pub variant antecedent_design::law_carriage::OfferedLaw::Law(antecedent_stats::result_law::declared::DeclaredLaw)
+pub variant antecedent_design::law_carriage::OfferedLaw::Set(antecedent_stats::result_law::law_set::LawSet)
+pub variant antecedent_design::law_carriage::OfferedLaw::StateFamily(antecedent_stats::result_law::state_family::StateIndexedLaw)
+pub variant antecedent_design::law_demand::LawDemandRefusal::AssumptionNotApplicable { reason: &'static str }
+pub variant antecedent_design::law_demand::LawDemandRefusal::Carriage(antecedent_design::law_carriage::CarriageRefusal)
+pub variant antecedent_design::law_demand::LawDemandRefusal::Coordinate { column: usize, reason: antecedent_design::law_vocabulary::CoordinateRefusal }
+pub variant antecedent_design::law_demand::LawDemandRefusal::Declaration(antecedent_stats::result_law::error::DeclarationError)
+pub variant antecedent_design::law_demand::LawDemandRefusal::DrawCountsDisagree { first: usize, other: usize }
+pub variant antecedent_design::law_demand::LawDemandRefusal::Evaluation(antecedent_design::decision_evaluation::EvaluationError)
+pub variant antecedent_design::law_demand::LawDemandRefusal::NameCount { names: usize, columns: usize }
+pub variant antecedent_design::law_demand::LawDemandRefusal::NoCoordinate { action: alloc::string::String, input: usize }
+pub variant antecedent_design::law_demand::LawDemandRefusal::NoDraws
+pub variant antecedent_design::law_demand::LawDemandRefusal::NoLaws
+pub variant antecedent_design::law_demand::LawDemandRefusal::OutcomeInput(antecedent_design::law_demand::OutcomeRefusal)
+pub variant antecedent_design::law_demand::LawDemandRefusal::WeightsNeedOneLaw
+pub variant antecedent_design::law_demand::OutcomeWorld::Counterfactual
+pub variant antecedent_design::law_demand::OutcomeWorld::Interventional(core::option::Option<antecedent_stats::result_law::coordinates::Regime>)
+pub variant antecedent_design::law_demand::RequiredAssumption::DisturbanceCoupling
+pub variant antecedent_design::law_demand::RequiredAssumption::IgnorabilityGivenConditioning { conditioning: alloc::vec::Vec<antecedent_core::identity::SemanticDigest> }
+pub variant antecedent_design::law_demand::RequiredAssumption::ObservationModel
+pub variant antecedent_design::law_demand::RequiredAssumption::RegimeEquivalence
+pub variant antecedent_design::law_vocabulary::CoordinateRefusal::NameDisagrees { component: antecedent_stats::result_law::premise::Component }
+pub variant antecedent_design::law_vocabulary::CoordinateRefusal::RoleHasNoCoordinate { role: antecedent_contract::quantity::QuantityRole }
+pub variant antecedent_design::law_vocabulary::DeclareLawError::Coordinate { column: usize, reason: antecedent_design::law_vocabulary::CoordinateRefusal }
+pub variant antecedent_design::law_vocabulary::DeclareLawError::Declaration(antecedent_stats::result_law::error::DeclarationError)
 pub variant antecedent_design::planning::ArmComparison::ManyToOne { multiplicity: antecedent_design::planning::Multiplicity, power: antecedent_design::planning::FamilyPower }
 pub variant antecedent_design::planning::ArmComparison::Omnibus
 pub variant antecedent_design::planning::FactorialContrast::Interaction

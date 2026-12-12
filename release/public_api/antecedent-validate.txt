@@ -26,6 +26,13 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_validate::StalenessBaseline>::fn build(data: &antecedent_data::dataset::TabularData, plan: &antecedent_validate::StalenessPlan, policy: &antecedent_validate::StalenessPolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_validate::StalenessError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_validate::SyntheticNullCalibration>::fn run(&self, workspace: &mut antecedent_discovery::engine::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::NullCalibrationReport, antecedent_validate::ValidationError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_validate::conflict::apply_conflict_and_compose(sources: &[antecedent_prob::external_prior::ExternalPriorSource], baseline: &antecedent_prob::prior::PriorSet, policy: &antecedent_validate::ConflictPolicy, signals: &[antecedent_validate::ConflictSignals]) -> core::result::Result<(antecedent_prob::external_prior::ComposedPrior, antecedent_prob::diagnostics::ConflictSummary), antecedent_validate::ValidationError>
+#[deprecated(since = "3.2.0")] pub const antecedent_validate::predictive_assessment::MAX_ASSESSMENT_WORK: u64
+#[deprecated(since = "3.2.0")] pub const antecedent_validate::predictive_assessment::MAX_BINS: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_validate::predictive_assessment::MAX_CASES: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_validate::predictive_assessment::MAX_INTERVAL_LEVELS: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_validate::predictive_assessment::MAX_JOINT_DIMENSION: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_validate::predictive_assessment::MAX_LAW_ATOMS: usize
+#[deprecated(since = "3.2.0")] pub const antecedent_validate::predictive_assessment::MAX_PREDICTORS: usize
 #[doc(hidden)] pub fn <antecedent_validate::AlphaThresholdSensitivity>::fn run_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::engine::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::DiscoveryStabilityReport, antecedent_validate::ValidationError>
 #[doc(hidden)] pub fn <antecedent_validate::BlockBootstrapStability>::fn run_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], _workspace: &mut antecedent_discovery::engine::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::DiscoveryStabilityReport, antecedent_validate::ValidationError>
 #[doc(hidden)] pub fn <antecedent_validate::CiTestSensitivity>::fn run_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::engine::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::DiscoveryStabilityReport, antecedent_validate::ValidationError>
@@ -213,6 +220,14 @@ impl core::clone::Clone for antecedent_validate::ZTransportMechanismSensitivityR
 impl core::clone::Clone for antecedent_validate::ZTransportSensitivityError
 impl core::clone::Clone for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::clone::Clone for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::clone::Clone for antecedent_validate::conformal_interval::AdaptiveSummary
+impl core::clone::Clone for antecedent_validate::conformal_interval::ConformalIntervalError
+impl core::clone::Clone for antecedent_validate::conformal_interval::ConformalMethod
+impl core::clone::Clone for antecedent_validate::conformal_interval::ConformalOutcome
+impl core::clone::Clone for antecedent_validate::conformal_interval::ConformalVariant
+impl core::clone::Clone for antecedent_validate::conformal_interval::IntervalBounds
+impl core::clone::Clone for antecedent_validate::conformal_interval::IntervalShape
+impl core::clone::Clone for antecedent_validate::conformal_interval::LawValues
 impl core::clone::Clone for antecedent_validate::data_diagnostics::DataDiagnosticCheck
 impl core::clone::Clone for antecedent_validate::data_diagnostics::DataDiagnosticColumn
 impl core::clone::Clone for antecedent_validate::data_diagnostics::DataDiagnosticContext
@@ -263,11 +278,13 @@ impl core::clone::Clone for antecedent_validate::predictive_assessment::Predicti
 impl core::clone::Clone for antecedent_validate::predictive_assessment::PredictiveTarget
 impl core::clone::Clone for antecedent_validate::predictive_assessment::PredictorAssessment
 impl core::clone::Clone for antecedent_validate::predictive_assessment::PredictorLaws
+impl core::clone::Clone for antecedent_validate::predictive_assessment::PredictorScope
 impl core::clone::Clone for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::clone::Clone for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::clone::Clone for antecedent_validate::predictive_assessment::RealizedObservations
 impl core::clone::Clone for antecedent_validate::predictive_assessment::ReliabilityBin
 impl core::clone::Clone for antecedent_validate::predictive_assessment::ReliabilityDiagnostic
+impl core::clone::Clone for antecedent_validate::predictive_assessment::ScopedAssessment
 impl core::clone::Clone for antecedent_validate::predictive_assessment::ScoreDifference
 impl core::clone::Clone for antecedent_validate::predictive_assessment::ScoreInterval
 impl core::clone::Clone for antecedent_validate::predictive_assessment::ScoreIntervalQuery
@@ -324,6 +341,9 @@ impl core::cmp::Eq for antecedent_validate::ValidationError
 impl core::cmp::Eq for antecedent_validate::ValidatorId
 impl core::cmp::Eq for antecedent_validate::ZTransportSensitivityError
 impl core::cmp::Eq for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::cmp::Eq for antecedent_validate::conformal_interval::ConformalIntervalError
+impl core::cmp::Eq for antecedent_validate::conformal_interval::ConformalVariant
+impl core::cmp::Eq for antecedent_validate::conformal_interval::IntervalShape
 impl core::cmp::Eq for antecedent_validate::data_diagnostics::DataDiagnosticSpec
 impl core::cmp::Eq for antecedent_validate::mnar_sensitivity::MnarAssumptionRecord
 impl core::cmp::Eq for antecedent_validate::mnar_sensitivity::MnarConclusionKind
@@ -342,8 +362,10 @@ impl core::cmp::Eq for antecedent_validate::predictive_assessment::OverlapPolicy
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::OverlapStatus
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::PredictiveAssessmentError
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::PredictiveTarget
+impl core::cmp::Eq for antecedent_validate::predictive_assessment::PredictorScope
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::ProviderTrustLabel
+impl core::cmp::Eq for antecedent_validate::predictive_assessment::ScopedAssessment
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::ScoreKind
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::ValidationDesign
 impl core::cmp::Eq for antecedent_validate::staleness::implications::GraphImplications
@@ -443,6 +465,14 @@ impl core::cmp::PartialEq for antecedent_validate::ZTransportMechanismSensitivit
 impl core::cmp::PartialEq for antecedent_validate::ZTransportSensitivityError
 impl core::cmp::PartialEq for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::cmp::PartialEq for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::cmp::PartialEq for antecedent_validate::conformal_interval::AdaptiveSummary
+impl core::cmp::PartialEq for antecedent_validate::conformal_interval::ConformalIntervalError
+impl core::cmp::PartialEq for antecedent_validate::conformal_interval::ConformalMethod
+impl core::cmp::PartialEq for antecedent_validate::conformal_interval::ConformalOutcome
+impl core::cmp::PartialEq for antecedent_validate::conformal_interval::ConformalVariant
+impl core::cmp::PartialEq for antecedent_validate::conformal_interval::IntervalBounds
+impl core::cmp::PartialEq for antecedent_validate::conformal_interval::IntervalShape
+impl core::cmp::PartialEq for antecedent_validate::conformal_interval::LawValues
 impl core::cmp::PartialEq for antecedent_validate::data_diagnostics::DataDiagnosticCheck
 impl core::cmp::PartialEq for antecedent_validate::data_diagnostics::DataDiagnosticColumn
 impl core::cmp::PartialEq for antecedent_validate::data_diagnostics::DataDiagnosticContext
@@ -493,11 +523,13 @@ impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::Predic
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::PredictiveTarget
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::PredictorAssessment
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::PredictorLaws
+impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::PredictorScope
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::RealizedObservations
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ReliabilityBin
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ReliabilityDiagnostic
+impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ScopedAssessment
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ScoreDifference
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ScoreInterval
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ScoreIntervalQuery
@@ -531,6 +563,7 @@ impl core::convert::From<antecedent_data::error::DataError> for antecedent_valid
 impl core::convert::From<antecedent_discovery::error::DiscoveryError> for antecedent_validate::ValidationError
 impl core::convert::From<antecedent_estimate::error::EstimationError> for antecedent_validate::ValidationError
 impl core::convert::From<antecedent_prob::error::ProbError> for antecedent_validate::ValidationError
+impl core::convert::From<antecedent_stats::conformal::ConformalError> for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::convert::From<antecedent_stats::error::StatsError> for antecedent_validate::ValidationError
 impl core::convert::From<antecedent_validate::ValidationError> for antecedent_validate::target_native::TargetRefitError
 impl core::default::Default for antecedent_validate::BlockBootstrapStability
@@ -575,6 +608,7 @@ impl core::error::Error for antecedent_validate::StalenessError
 impl core::error::Error for antecedent_validate::TargetCertificationError
 impl core::error::Error for antecedent_validate::ValidationError
 impl core::error::Error for antecedent_validate::ZTransportSensitivityError
+impl core::error::Error for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::error::Error for antecedent_validate::data_diagnostics::DataDiagnosticsError
 impl core::error::Error for antecedent_validate::mnar_sensitivity::MnarSensitivityError
 impl core::error::Error for antecedent_validate::predictive_assessment::PredictiveAssessmentError
@@ -711,6 +745,14 @@ impl core::fmt::Debug for antecedent_validate::ZTransportSensitivityError
 impl core::fmt::Debug for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::fmt::Debug for antecedent_validate::bayesian_checks::ResidualStatistic
 impl core::fmt::Debug for antecedent_validate::common::AlignedRefit
+impl core::fmt::Debug for antecedent_validate::conformal_interval::AdaptiveSummary
+impl core::fmt::Debug for antecedent_validate::conformal_interval::ConformalIntervalError
+impl core::fmt::Debug for antecedent_validate::conformal_interval::ConformalMethod
+impl core::fmt::Debug for antecedent_validate::conformal_interval::ConformalOutcome
+impl core::fmt::Debug for antecedent_validate::conformal_interval::ConformalVariant
+impl core::fmt::Debug for antecedent_validate::conformal_interval::IntervalBounds
+impl core::fmt::Debug for antecedent_validate::conformal_interval::IntervalShape
+impl core::fmt::Debug for antecedent_validate::conformal_interval::LawValues
 impl core::fmt::Debug for antecedent_validate::data_diagnostics::DataDiagnosticCheck
 impl core::fmt::Debug for antecedent_validate::data_diagnostics::DataDiagnosticColumn
 impl core::fmt::Debug for antecedent_validate::data_diagnostics::DataDiagnosticContext
@@ -762,11 +804,13 @@ impl core::fmt::Debug for antecedent_validate::predictive_assessment::Predictive
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::PredictiveTarget
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::PredictorAssessment
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::PredictorLaws
+impl core::fmt::Debug for antecedent_validate::predictive_assessment::PredictorScope
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::RealizedObservations
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::ReliabilityBin
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::ReliabilityDiagnostic
+impl core::fmt::Debug for antecedent_validate::predictive_assessment::ScopedAssessment
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::ScoreDifference
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::ScoreInterval
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::ScoreIntervalQuery
@@ -798,6 +842,7 @@ impl core::fmt::Display for antecedent_validate::TargetCertificationError
 impl core::fmt::Display for antecedent_validate::ValidationError
 impl core::fmt::Display for antecedent_validate::ValidatorId
 impl core::fmt::Display for antecedent_validate::ZTransportSensitivityError
+impl core::fmt::Display for antecedent_validate::conformal_interval::ConformalIntervalError
 impl core::fmt::Display for antecedent_validate::data_diagnostics::DataDiagnosticsError
 impl core::fmt::Display for antecedent_validate::mnar_sensitivity::MnarSensitivityError
 impl core::fmt::Display for antecedent_validate::predictive_assessment::PredictiveAssessmentError
@@ -821,6 +866,7 @@ impl core::hash::Hash for antecedent_validate::TargetSuite
 impl core::hash::Hash for antecedent_validate::TippingStatus
 impl core::hash::Hash for antecedent_validate::ValidatorId
 impl core::hash::Hash for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::hash::Hash for antecedent_validate::conformal_interval::ConformalVariant
 impl core::hash::Hash for antecedent_validate::mnar_sensitivity::MnarConclusionKind
 impl core::hash::Hash for antecedent_validate::mnar_sensitivity::MnarEstimator
 impl core::hash::Hash for antecedent_validate::mnar_sensitivity::MnarModel
@@ -883,6 +929,10 @@ impl core::marker::Copy for antecedent_validate::UndirectedLinkStability
 impl core::marker::Copy for antecedent_validate::ValidatorId
 impl core::marker::Copy for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::marker::Copy for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::marker::Copy for antecedent_validate::conformal_interval::AdaptiveSummary
+impl core::marker::Copy for antecedent_validate::conformal_interval::ConformalVariant
+impl core::marker::Copy for antecedent_validate::conformal_interval::IntervalBounds
+impl core::marker::Copy for antecedent_validate::conformal_interval::IntervalShape
 impl core::marker::Copy for antecedent_validate::data_diagnostics::DataDiagnosticSpec
 impl core::marker::Copy for antecedent_validate::mnar_sensitivity::ArmLoading
 impl core::marker::Copy for antecedent_validate::mnar_sensitivity::MnarAssumptionRange
@@ -1039,6 +1089,14 @@ impl core::marker::Freeze for antecedent_validate::ZTransportSensitivityError [a
 impl core::marker::Freeze for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Freeze for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::marker::Freeze for antecedent_validate::common::AlignedRefit [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_interval::ConformalMethod [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_interval::ConformalOutcome [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_interval::ConformalVariant [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_interval::IntervalBounds [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_interval::IntervalShape [auto]
+impl core::marker::Freeze for antecedent_validate::conformal_interval::LawValues [auto]
 impl core::marker::Freeze for antecedent_validate::data_diagnostics::DataDiagnosticCheck [auto]
 impl core::marker::Freeze for antecedent_validate::data_diagnostics::DataDiagnosticColumn [auto]
 impl core::marker::Freeze for antecedent_validate::data_diagnostics::DataDiagnosticContext [auto]
@@ -1090,11 +1148,13 @@ impl core::marker::Freeze for antecedent_validate::predictive_assessment::Predic
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::PredictiveTarget [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::PredictorLaws [auto]
+impl core::marker::Freeze for antecedent_validate::predictive_assessment::PredictorScope [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::ReliabilityDiagnostic [auto]
+impl core::marker::Freeze for antecedent_validate::predictive_assessment::ScopedAssessment [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::ScoreDifference [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::ScoreInterval [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::ScoreIntervalQuery [auto]
@@ -1247,6 +1307,14 @@ impl core::marker::Send for antecedent_validate::ZTransportMechanismSensitivityR
 impl core::marker::Send for antecedent_validate::ZTransportSensitivityError [auto]
 impl core::marker::Send for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Send for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
+impl core::marker::Send for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
+impl core::marker::Send for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
+impl core::marker::Send for antecedent_validate::conformal_interval::ConformalMethod [auto]
+impl core::marker::Send for antecedent_validate::conformal_interval::ConformalOutcome [auto]
+impl core::marker::Send for antecedent_validate::conformal_interval::ConformalVariant [auto]
+impl core::marker::Send for antecedent_validate::conformal_interval::IntervalBounds [auto]
+impl core::marker::Send for antecedent_validate::conformal_interval::IntervalShape [auto]
+impl core::marker::Send for antecedent_validate::conformal_interval::LawValues [auto]
 impl core::marker::Send for antecedent_validate::data_diagnostics::DataDiagnosticCheck [auto]
 impl core::marker::Send for antecedent_validate::data_diagnostics::DataDiagnosticColumn [auto]
 impl core::marker::Send for antecedent_validate::data_diagnostics::DataDiagnosticContext [auto]
@@ -1298,11 +1366,13 @@ impl core::marker::Send for antecedent_validate::predictive_assessment::Predicti
 impl core::marker::Send for antecedent_validate::predictive_assessment::PredictiveTarget [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::PredictorLaws [auto]
+impl core::marker::Send for antecedent_validate::predictive_assessment::PredictorScope [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::ReliabilityDiagnostic [auto]
+impl core::marker::Send for antecedent_validate::predictive_assessment::ScopedAssessment [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::ScoreDifference [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::ScoreInterval [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::ScoreIntervalQuery [auto]
@@ -1411,6 +1481,14 @@ impl core::marker::StructuralPartialEq for antecedent_validate::ZTransportMechan
 impl core::marker::StructuralPartialEq for antecedent_validate::ZTransportSensitivityError
 impl core::marker::StructuralPartialEq for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::marker::StructuralPartialEq for antecedent_validate::bayesian_checks::ResidualStatistic
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::AdaptiveSummary
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::ConformalIntervalError
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::ConformalMethod
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::ConformalOutcome
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::ConformalVariant
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::IntervalBounds
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::IntervalShape
+impl core::marker::StructuralPartialEq for antecedent_validate::conformal_interval::LawValues
 impl core::marker::StructuralPartialEq for antecedent_validate::data_diagnostics::DataDiagnosticCheck
 impl core::marker::StructuralPartialEq for antecedent_validate::data_diagnostics::DataDiagnosticColumn
 impl core::marker::StructuralPartialEq for antecedent_validate::data_diagnostics::DataDiagnosticContext
@@ -1460,11 +1538,13 @@ impl core::marker::StructuralPartialEq for antecedent_validate::predictive_asses
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::PredictiveTarget
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::PredictorAssessment
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::PredictorLaws
+impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::PredictorScope
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::RealizedObservations
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ReliabilityBin
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ReliabilityDiagnostic
+impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ScopedAssessment
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ScoreDifference
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ScoreInterval
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ScoreIntervalQuery
@@ -1617,6 +1697,14 @@ impl core::marker::Sync for antecedent_validate::ZTransportMechanismSensitivityR
 impl core::marker::Sync for antecedent_validate::ZTransportSensitivityError [auto]
 impl core::marker::Sync for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Sync for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
+impl core::marker::Sync for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
+impl core::marker::Sync for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
+impl core::marker::Sync for antecedent_validate::conformal_interval::ConformalMethod [auto]
+impl core::marker::Sync for antecedent_validate::conformal_interval::ConformalOutcome [auto]
+impl core::marker::Sync for antecedent_validate::conformal_interval::ConformalVariant [auto]
+impl core::marker::Sync for antecedent_validate::conformal_interval::IntervalBounds [auto]
+impl core::marker::Sync for antecedent_validate::conformal_interval::IntervalShape [auto]
+impl core::marker::Sync for antecedent_validate::conformal_interval::LawValues [auto]
 impl core::marker::Sync for antecedent_validate::data_diagnostics::DataDiagnosticCheck [auto]
 impl core::marker::Sync for antecedent_validate::data_diagnostics::DataDiagnosticColumn [auto]
 impl core::marker::Sync for antecedent_validate::data_diagnostics::DataDiagnosticContext [auto]
@@ -1668,11 +1756,13 @@ impl core::marker::Sync for antecedent_validate::predictive_assessment::Predicti
 impl core::marker::Sync for antecedent_validate::predictive_assessment::PredictiveTarget [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::PredictorLaws [auto]
+impl core::marker::Sync for antecedent_validate::predictive_assessment::PredictorScope [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::ReliabilityDiagnostic [auto]
+impl core::marker::Sync for antecedent_validate::predictive_assessment::ScopedAssessment [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::ScoreDifference [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::ScoreInterval [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::ScoreIntervalQuery [auto]
@@ -1827,6 +1917,14 @@ impl core::marker::Unpin for antecedent_validate::ZTransportSensitivityError [au
 impl core::marker::Unpin for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Unpin for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::marker::Unpin for antecedent_validate::common::AlignedRefit [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_interval::ConformalMethod [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_interval::ConformalOutcome [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_interval::ConformalVariant [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_interval::IntervalBounds [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_interval::IntervalShape [auto]
+impl core::marker::Unpin for antecedent_validate::conformal_interval::LawValues [auto]
 impl core::marker::Unpin for antecedent_validate::data_diagnostics::DataDiagnosticCheck [auto]
 impl core::marker::Unpin for antecedent_validate::data_diagnostics::DataDiagnosticColumn [auto]
 impl core::marker::Unpin for antecedent_validate::data_diagnostics::DataDiagnosticContext [auto]
@@ -1878,11 +1976,13 @@ impl core::marker::Unpin for antecedent_validate::predictive_assessment::Predict
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::PredictiveTarget [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::PredictorLaws [auto]
+impl core::marker::Unpin for antecedent_validate::predictive_assessment::PredictorScope [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::ReliabilityDiagnostic [auto]
+impl core::marker::Unpin for antecedent_validate::predictive_assessment::ScopedAssessment [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::ScoreDifference [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::ScoreInterval [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::ScoreIntervalQuery [auto]
@@ -2026,6 +2126,14 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::ZTransport
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::ZTransportSensitivityError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::ConformalMethod [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::ConformalOutcome [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::ConformalVariant [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::IntervalBounds [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::IntervalShape [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_interval::LawValues [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::data_diagnostics::DataDiagnosticCheck [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::data_diagnostics::DataDiagnosticColumn [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::data_diagnostics::DataDiagnosticContext [auto]
@@ -2077,11 +2185,13 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::PredictiveTarget [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::PredictorLaws [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::PredictorScope [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ReliabilityDiagnostic [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ScopedAssessment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ScoreDifference [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ScoreInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ScoreIntervalQuery [auto]
@@ -2225,6 +2335,14 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::ZTransportMec
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::ZTransportSensitivityError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::AdaptiveSummary [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::ConformalIntervalError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::ConformalMethod [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::ConformalOutcome [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::ConformalVariant [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::IntervalBounds [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::IntervalShape [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_interval::LawValues [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::data_diagnostics::DataDiagnosticCheck [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::data_diagnostics::DataDiagnosticColumn [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::data_diagnostics::DataDiagnosticContext [auto]
@@ -2276,11 +2394,13 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_as
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::PredictiveTarget [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::PredictorLaws [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::PredictorScope [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ReliabilityDiagnostic [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ScopedAssessment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ScoreDifference [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ScoreInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ScoreIntervalQuery [auto]
@@ -2350,6 +2470,7 @@ impl<'a> core::clone::Clone for antecedent_validate::TemporalRefitContext<'a>
 impl<'a> core::clone::Clone for antecedent_validate::functional_mediation::MediationComponent<'a>
 impl<'a> core::clone::Clone for antecedent_validate::functional_mediation::MediationSuite<'a>
 impl<'a> core::clone::Clone for antecedent_validate::mnar_sensitivity::MnarData<'a>
+impl<'a> core::clone::Clone for antecedent_validate::predictive_assessment::AssessmentUse<'a>
 impl<'a> core::clone::Clone for antecedent_validate::predictive_assessment::IntervalFacts<'a>
 impl<'a> core::clone::Clone for antecedent_validate::target_native::PosteriorPredictiveTarget<'a>
 impl<'a> core::clone::Clone for antecedent_validate::target_native::PriorSensitivityTarget<'a>
@@ -2364,6 +2485,7 @@ impl<'a> core::fmt::Debug for antecedent_validate::PreparedRefutation<'a>
 impl<'a> core::fmt::Debug for antecedent_validate::RefutationProblem<'a>
 impl<'a> core::fmt::Debug for antecedent_validate::TemporalRefitContext<'a>
 impl<'a> core::fmt::Debug for antecedent_validate::mnar_sensitivity::MnarData<'a>
+impl<'a> core::fmt::Debug for antecedent_validate::predictive_assessment::AssessmentUse<'a>
 impl<'a> core::fmt::Debug for antecedent_validate::predictive_assessment::IntervalFacts<'a>
 impl<'a> core::fmt::Debug for antecedent_validate::target_native::PosteriorPredictiveTarget<'a>
 impl<'a> core::fmt::Debug for antecedent_validate::target_native::PriorSensitivityTarget<'a>
@@ -2373,6 +2495,7 @@ impl<'a> core::marker::Copy for antecedent_validate::TemporalRefitContext<'a>
 impl<'a> core::marker::Copy for antecedent_validate::functional_mediation::MediationComponent<'a>
 impl<'a> core::marker::Copy for antecedent_validate::functional_mediation::MediationSuite<'a>
 impl<'a> core::marker::Copy for antecedent_validate::mnar_sensitivity::MnarData<'a>
+impl<'a> core::marker::Copy for antecedent_validate::predictive_assessment::AssessmentUse<'a>
 impl<'a> core::marker::Freeze for antecedent_validate::BayesianSuiteContext<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_validate::ExternalAlphaSensitivity<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_validate::MediationPosterior<'a> [auto]
@@ -2385,6 +2508,7 @@ impl<'a> core::marker::Freeze for antecedent_validate::functional_mediation::Med
 impl<'a> core::marker::Freeze for antecedent_validate::functional_mediation::MediationSuite<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_validate::functional_mediation::SensitivityInput<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_validate::mnar_sensitivity::MnarData<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent_validate::predictive_assessment::AssessmentUse<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_validate::predictive_assessment::IntervalFacts<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_validate::target_native::PosteriorPredictiveTarget<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_validate::target_native::PriorSensitivityTarget<'a> [auto]
@@ -2398,6 +2522,7 @@ impl<'a> core::marker::Send for antecedent_validate::functional_mediation::Media
 impl<'a> core::marker::Send for antecedent_validate::functional_mediation::MediationSuite<'a> [auto]
 impl<'a> core::marker::Send for antecedent_validate::functional_mediation::SensitivityInput<'a> [auto]
 impl<'a> core::marker::Send for antecedent_validate::mnar_sensitivity::MnarData<'a> [auto]
+impl<'a> core::marker::Send for antecedent_validate::predictive_assessment::AssessmentUse<'a> [auto]
 impl<'a> core::marker::Send for antecedent_validate::predictive_assessment::IntervalFacts<'a> [auto]
 impl<'a> core::marker::Send for antecedent_validate::target_native::PosteriorPredictiveTarget<'a> [auto]
 impl<'a> core::marker::Send for antecedent_validate::target_native::PriorSensitivityTarget<'a> [auto]
@@ -2414,6 +2539,7 @@ impl<'a> core::marker::Sync for antecedent_validate::functional_mediation::Media
 impl<'a> core::marker::Sync for antecedent_validate::functional_mediation::MediationSuite<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_validate::functional_mediation::SensitivityInput<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_validate::mnar_sensitivity::MnarData<'a> [auto]
+impl<'a> core::marker::Sync for antecedent_validate::predictive_assessment::AssessmentUse<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_validate::predictive_assessment::IntervalFacts<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_validate::target_native::PosteriorPredictiveTarget<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_validate::target_native::PriorSensitivityTarget<'a> [auto]
@@ -2429,6 +2555,7 @@ impl<'a> core::marker::Unpin for antecedent_validate::functional_mediation::Medi
 impl<'a> core::marker::Unpin for antecedent_validate::functional_mediation::MediationSuite<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_validate::functional_mediation::SensitivityInput<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_validate::mnar_sensitivity::MnarData<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent_validate::predictive_assessment::AssessmentUse<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_validate::predictive_assessment::IntervalFacts<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_validate::target_native::PosteriorPredictiveTarget<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_validate::target_native::PriorSensitivityTarget<'a> [auto]
@@ -2439,6 +2566,7 @@ impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::OvbPos
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::functional_mediation::MediationComponent<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::functional_mediation::SensitivityInput<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::mnar_sensitivity::MnarData<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::AssessmentUse<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::IntervalFacts<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::target_native::PosteriorPredictiveTarget<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::target_native::PriorSensitivityTarget<'a> [auto]
@@ -2448,6 +2576,7 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_validate::OvbPoster
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_validate::functional_mediation::MediationComponent<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_validate::functional_mediation::SensitivityInput<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_validate::mnar_sensitivity::MnarData<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::AssessmentUse<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::IntervalFacts<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_validate::target_native::PosteriorPredictiveTarget<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_validate::target_native::PriorSensitivityTarget<'a> [auto]
@@ -2520,13 +2649,6 @@ pub const antecedent_validate::predictive_assessment::ASSESSMENT_FAMILY: &str
 pub const antecedent_validate::predictive_assessment::ASSESSMENT_INFERENCE_CLAIM: &str
 pub const antecedent_validate::predictive_assessment::DIAGNOSTIC_LABEL: &str
 pub const antecedent_validate::predictive_assessment::IDENTITY_VERSION: u64
-pub const antecedent_validate::predictive_assessment::MAX_ASSESSMENT_WORK: u64
-pub const antecedent_validate::predictive_assessment::MAX_BINS: usize
-pub const antecedent_validate::predictive_assessment::MAX_CASES: usize
-pub const antecedent_validate::predictive_assessment::MAX_INTERVAL_LEVELS: usize
-pub const antecedent_validate::predictive_assessment::MAX_JOINT_DIMENSION: usize
-pub const antecedent_validate::predictive_assessment::MAX_LAW_ATOMS: usize
-pub const antecedent_validate::predictive_assessment::MAX_PREDICTORS: usize
 pub const antecedent_validate::predictive_assessment::PROBABILITY_SUM_TOLERANCE: f64
 pub const antecedent_validate::predictive_assessment::PSI_PSEUDOCOUNT: f64
 pub const antecedent_validate::predictive_assessment::REPLAY_TOLERANCE: f64
@@ -2550,9 +2672,17 @@ pub const antecedent_validate::predictive_assessment::detail::IN_SAMPLE: &str
 pub const antecedent_validate::predictive_assessment::detail::LAW_CALLBACK_NOT_BUILT: &str
 pub const antecedent_validate::predictive_assessment::detail::LOG_SCORE_INFINITE: &str
 pub const antecedent_validate::predictive_assessment::detail::NOT_A_CAUSAL_CLAIM: &str
+pub const antecedent_validate::predictive_assessment::detail::NO_RESULT_LAW_FORM: &str
 pub const antecedent_validate::predictive_assessment::detail::OUTCOME_KIND: &str
 pub const antecedent_validate::predictive_assessment::detail::OVERLAP_UNKNOWN: &str
 pub const antecedent_validate::predictive_assessment::detail::PROVIDER_IDENTITY_INCOMPLETE: &str
+pub const antecedent_validate::predictive_assessment::detail::RESOURCE_LIMIT_EXCEEDED: &str
+pub const antecedent_validate::predictive_assessment::detail::SCOPE_HORIZON_MISMATCH: &str
+pub const antecedent_validate::predictive_assessment::detail::SCOPE_LAW_MISMATCH: &str
+pub const antecedent_validate::predictive_assessment::detail::SCOPE_POPULATION_MISMATCH: &str
+pub const antecedent_validate::predictive_assessment::detail::SCOPE_QUANTITY_MISMATCH: &str
+pub const antecedent_validate::predictive_assessment::detail::SCOPE_SCORE_MISMATCH: &str
+pub const antecedent_validate::predictive_assessment::detail::SCOPE_UNBOUND: &str
 pub const antecedent_validate::predictive_assessment::detail::SCORE_NOT_DEFINED: &str
 pub const antecedent_validate::predictive_assessment::detail::SCORE_NOT_PROBABILITY: &str
 pub const antecedent_validate::predictive_assessment::detail::SERIAL_LAG_BELOW_HORIZON: &str
@@ -2595,6 +2725,10 @@ pub enum antecedent_validate::ValidationOutcome
 pub enum antecedent_validate::ValidatorId
 pub enum antecedent_validate::ZTransportSensitivityError
 pub enum antecedent_validate::bayesian_checks::ResidualStatistic
+pub enum antecedent_validate::conformal_interval::ConformalMethod
+pub enum antecedent_validate::conformal_interval::ConformalVariant
+pub enum antecedent_validate::conformal_interval::IntervalShape
+pub enum antecedent_validate::conformal_interval::LawValues
 pub enum antecedent_validate::data_diagnostics::DataDiagnosticsError
 pub enum antecedent_validate::mnar_sensitivity::MnarConclusionKind
 pub enum antecedent_validate::mnar_sensitivity::MnarEstimator
@@ -3143,6 +3277,32 @@ pub field antecedent_validate::common::AlignedRefit::block_length: usize
 pub field antecedent_validate::common::AlignedRefit::estimate: alloc::boxed::Box<dyn core::ops::function::FnMut(&[usize]) -> core::option::Option<f64>>
 pub field antecedent_validate::common::AlignedRefit::rows: usize
 pub field antecedent_validate::common::AlignedRefit::stand_in: core::option::Option<alloc::sync::Arc<str>>
+pub field antecedent_validate::conformal_interval::AdaptiveSummary::final_alpha: f64
+pub field antecedent_validate::conformal_interval::AdaptiveSummary::gamma: f64
+pub field antecedent_validate::conformal_interval::AdaptiveSummary::initial_alpha: f64
+pub field antecedent_validate::conformal_interval::AdaptiveSummary::long_run_bound: f64
+pub field antecedent_validate::conformal_interval::AdaptiveSummary::miss_frequency: f64
+pub field antecedent_validate::conformal_interval::AdaptiveSummary::misses: u64
+pub field antecedent_validate::conformal_interval::AdaptiveSummary::steps: u64
+pub field antecedent_validate::conformal_interval::AdaptiveSummary::window: usize
+pub field antecedent_validate::conformal_interval::ConformalIntervalError::code: &'static str
+pub field antecedent_validate::conformal_interval::ConformalIntervalError::detail: &'static str
+pub field antecedent_validate::conformal_interval::ConformalIntervalError::message: alloc::string::String
+pub field antecedent_validate::conformal_interval::ConformalOutcome::adaptive: core::option::Option<antecedent_validate::conformal_interval::AdaptiveSummary>
+pub field antecedent_validate::conformal_interval::ConformalOutcome::alpha: f64
+pub field antecedent_validate::conformal_interval::ConformalOutcome::calibration_count: usize
+pub field antecedent_validate::conformal_interval::ConformalOutcome::coverage_gap: antecedent_stats::conformal::CoverageBound
+pub field antecedent_validate::conformal_interval::ConformalOutcome::coverage_lower_bound: antecedent_stats::conformal::CoverageBound
+pub field antecedent_validate::conformal_interval::ConformalOutcome::effective_rows: usize
+pub field antecedent_validate::conformal_interval::ConformalOutcome::intervals: alloc::vec::Vec<antecedent_validate::conformal_interval::IntervalBounds>
+pub field antecedent_validate::conformal_interval::ConformalOutcome::premise: antecedent_stats::conformal::ConformalPremise
+pub field antecedent_validate::conformal_interval::ConformalOutcome::rank: core::option::Option<usize>
+pub field antecedent_validate::conformal_interval::ConformalOutcome::variant: antecedent_validate::conformal_interval::ConformalVariant
+pub field antecedent_validate::conformal_interval::ConformalOutcome::width: f64
+pub field antecedent_validate::conformal_interval::IntervalBounds::crossed: bool
+pub field antecedent_validate::conformal_interval::IntervalBounds::lower: f64
+pub field antecedent_validate::conformal_interval::IntervalBounds::shape: antecedent_validate::conformal_interval::IntervalShape
+pub field antecedent_validate::conformal_interval::IntervalBounds::upper: f64
 pub field antecedent_validate::data_diagnostics::DataDiagnosticCheck::code: alloc::string::String
 pub field antecedent_validate::data_diagnostics::DataDiagnosticCheck::column: core::option::Option<alloc::string::String>
 pub field antecedent_validate::data_diagnostics::DataDiagnosticCheck::reason: core::option::Option<alloc::string::String>
@@ -3315,6 +3475,9 @@ pub field antecedent_validate::predictive_assessment::AssessmentIdentity::predic
 pub field antecedent_validate::predictive_assessment::AssessmentUncertainty::detail: &'static str
 pub field antecedent_validate::predictive_assessment::AssessmentUncertainty::reason_code: &'static str
 pub field antecedent_validate::predictive_assessment::AssessmentUncertainty::sampling_interval: &'static str
+pub field antecedent_validate::predictive_assessment::AssessmentUse::law_identity: &'a antecedent_core::identity::SemanticDigest
+pub field antecedent_validate::predictive_assessment::AssessmentUse::score: core::option::Option<antecedent_validate::predictive_assessment::ScoreKind>
+pub field antecedent_validate::predictive_assessment::AssessmentUse::target: &'a antecedent_validate::predictive_assessment::PredictiveTarget
 pub field antecedent_validate::predictive_assessment::CalibrationDiagnostics::calibration: &'static str
 pub field antecedent_validate::predictive_assessment::CalibrationDiagnostics::coverage: core::option::Option<alloc::vec::Vec<antecedent_validate::predictive_assessment::CoverageDiagnostic>>
 pub field antecedent_validate::predictive_assessment::CalibrationDiagnostics::drift: core::option::Option<antecedent_validate::predictive_assessment::DistributionDrift>
@@ -3393,6 +3556,11 @@ pub field antecedent_validate::predictive_assessment::PredictorLaws::laws: alloc
 pub field antecedent_validate::predictive_assessment::PredictorLaws::name: alloc::string::String
 pub field antecedent_validate::predictive_assessment::PredictorLaws::source: antecedent_validate::predictive_assessment::LawSource
 pub field antecedent_validate::predictive_assessment::PredictorLaws::target: antecedent_validate::predictive_assessment::PredictiveTarget
+pub field antecedent_validate::predictive_assessment::PredictorScope::dependence: alloc::string::String
+pub field antecedent_validate::predictive_assessment::PredictorScope::law_identity: core::option::Option<antecedent_core::identity::SemanticDigest>
+pub field antecedent_validate::predictive_assessment::PredictorScope::predictor: alloc::string::String
+pub field antecedent_validate::predictive_assessment::PredictorScope::scores: alloc::vec::Vec<antecedent_validate::predictive_assessment::ScoreKind>
+pub field antecedent_validate::predictive_assessment::PredictorScope::target: antecedent_validate::predictive_assessment::PredictiveTarget
 pub field antecedent_validate::predictive_assessment::ProviderIdentity::object_id: alloc::string::String
 pub field antecedent_validate::predictive_assessment::ProviderIdentity::provider_id: alloc::string::String
 pub field antecedent_validate::predictive_assessment::ProviderIdentity::request_id: alloc::string::String
@@ -3671,6 +3839,14 @@ pub fn <antecedent_validate::ValidationSuite>::fn with_configured(self, validato
 pub fn <antecedent_validate::ValidationSuite>::fn with_custom(self, validator: alloc::sync::Arc<dyn antecedent_validate::CustomEffectValidator>) -> Self
 pub fn <antecedent_validate::ValidatorId>::fn as_str(self) -> &'static str
 pub fn <antecedent_validate::bayesian_checks::ResidualStatistic>::const fn name(self) -> &'static str
+pub fn <antecedent_validate::conformal_interval::ConformalIntervalError>::fn invalid(message: impl core::convert::Into<alloc::string::String>) -> Self
+pub fn <antecedent_validate::conformal_interval::ConformalIntervalError>::fn new(code: &'static str, detail: &'static str, message: impl core::convert::Into<alloc::string::String>) -> Self
+pub fn <antecedent_validate::conformal_interval::ConformalMethod>::const fn variant(&self) -> antecedent_validate::conformal_interval::ConformalVariant
+pub fn <antecedent_validate::conformal_interval::ConformalOutcome>::const fn assumption(&self) -> &'static str
+pub fn <antecedent_validate::conformal_interval::ConformalVariant>::const fn name(self) -> &'static str
+pub fn <antecedent_validate::conformal_interval::ConformalVariant>::const fn operation(self) -> antecedent_stats::result_law::error::Operation
+pub fn <antecedent_validate::conformal_interval::LawValues>::fn is_empty(&self) -> bool
+pub fn <antecedent_validate::conformal_interval::LawValues>::fn len(&self) -> usize
 pub fn <antecedent_validate::data_diagnostics::DataDiagnostics>::fn validate(&self) -> core::result::Result<(), antecedent_validate::data_diagnostics::DataDiagnosticsError>
 pub fn <antecedent_validate::data_diagnostics::DataDiagnosticsReport>::fn check(&mut self, code: &str, column: core::option::Option<alloc::string::String>, status: &str, reason: core::option::Option<&str>, rows: usize, sampled: bool)
 pub fn <antecedent_validate::data_diagnostics::DataDiagnosticsReport>::fn finding(&mut self, code: &str, severity: &str, columns: alloc::vec::Vec<alloc::string::String>, observation: alloc::collections::btree::map::BTreeMap<alloc::string::String, f64>, criterion: alloc::string::String, interpretation: &str, next_action: &str, sampled: bool)
@@ -3726,7 +3902,16 @@ pub fn <antecedent_validate::predictive_assessment::PredictiveReplicates>::fn in
 pub fn <antecedent_validate::predictive_assessment::PredictiveReplicates>::fn laws(&self) -> alloc::vec::Vec<antecedent_validate::predictive_assessment::ForecastLaw>
 pub fn <antecedent_validate::predictive_assessment::PredictiveReplicates>::fn new(draws: usize, observations: usize, values: alloc::vec::Vec<f64>) -> core::result::Result<Self, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
 pub fn <antecedent_validate::predictive_assessment::PredictiveTarget>::fn new(quantity: impl core::convert::Into<alloc::string::String>, horizon: antecedent_validate::predictive_assessment::Horizon, population: impl core::convert::Into<alloc::string::String>, units: impl core::convert::Into<alloc::string::String>) -> Self
+pub fn <antecedent_validate::predictive_assessment::ProviderIdentity>::fn digest(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent_validate::predictive_assessment::ProviderTrustLabel>::const fn name(self) -> &'static str
+pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::const fn is_bound(&self) -> bool
+pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::fn assessment_digest(&self) -> &str
+pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::fn attest(&self, predictor: &str, claim: &antecedent_validate::predictive_assessment::AssessmentUse<'_>) -> core::result::Result<&antecedent_validate::predictive_assessment::PredictorScope, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
+pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::fn digest(&self) -> alloc::string::String
+pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::fn from_parts(assessment: alloc::string::String, predictors: alloc::vec::Vec<antecedent_validate::predictive_assessment::PredictorScope>, bound: bool) -> Self
+pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::fn of_spec(spec: &antecedent_validate::predictive_assessment::PredictiveAssessmentSpec, identity: &antecedent_validate::predictive_assessment::AssessmentIdentity) -> Self
+pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::fn predictors(&self) -> &[antecedent_validate::predictive_assessment::PredictorScope]
+pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::fn unbound(spec: &antecedent_validate::predictive_assessment::PredictiveAssessmentSpec, identity: &antecedent_validate::predictive_assessment::AssessmentIdentity) -> Self
 pub fn <antecedent_validate::predictive_assessment::ScoreDifference>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_validate::predictive_assessment::ScoreInterval>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_validate::predictive_assessment::ScoreKind>::const fn name(self) -> &'static str
@@ -3767,6 +3952,9 @@ pub fn antecedent_validate::component_sensitivity::msm_parameter_fit(outcome: &[
 pub fn antecedent_validate::component_sensitivity::msm_parameter_fit_refitting_weights(outcome: &[f64], exposures: &[alloc::vec::Vec<f64>], periods: &[antecedent_validate::MsmWeightPeriod], replicates: usize, seed: u64) -> core::result::Result<antecedent_validate::MsmRefitFit, antecedent_validate::ValidationError>
 pub fn antecedent_validate::compose_with_conflict_policy(sources: &[antecedent_prob::external_prior::ExternalPriorSource], baseline: &antecedent_prob::prior::PriorSet, policy: &antecedent_validate::ConflictPolicy, problem: &antecedent_estimate::bayesian::gcomp::PreparedBayesianProblem, ctx: &antecedent_core::execution::context::ExecutionContext, ppc: &antecedent_validate::PriorPredictiveCheck) -> core::result::Result<(antecedent_prob::external_prior::ComposedPrior, antecedent_prob::diagnostics::ConflictSummary), antecedent_validate::ValidationError>
 pub fn antecedent_validate::conflict::with_conflict_summary(posterior: antecedent_estimate::bayesian::CausalPosterior, summary: antecedent_prob::diagnostics::ConflictSummary) -> antecedent_estimate::bayesian::CausalPosterior
+pub fn antecedent_validate::conformal_interval::calibrate(method: &antecedent_validate::conformal_interval::ConformalMethod, alpha: f64, calibration: &antecedent_validate::conformal_interval::LawValues, outcomes: &[f64], test: &antecedent_validate::conformal_interval::LawValues, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::conformal_interval::ConformalOutcome, antecedent_validate::conformal_interval::ConformalIntervalError>
+pub fn antecedent_validate::conformal_interval::check_calibration_disjoint(fit: &antecedent_validate::predictive_assessment::FitDeclaration, calibration: &[antecedent_validate::predictive_assessment::ObservationKey]) -> core::result::Result<(), antecedent_validate::conformal_interval::ConformalIntervalError>
+pub fn antecedent_validate::conformal_interval::law_values(laws: &[antecedent_stats::result_law::ResultLaw], method: &antecedent_validate::conformal_interval::ConformalMethod, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::conformal_interval::LawValues, antecedent_validate::conformal_interval::ConformalIntervalError>
 pub fn antecedent_validate::cross_world_noise_range(target: antecedent_validate::RefutationTarget, effect: f64, residual_correlation: f64) -> core::result::Result<antecedent_validate::AssumptionRange, antecedent_validate::ValidationError>
 pub fn antecedent_validate::data_diagnostics::bind_context(data: &antecedent_data::dataset::TabularData, report: &mut antecedent_validate::data_diagnostics::DataDiagnosticsReport, context: &antecedent_validate::data_diagnostics::DataDiagnosticContext, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent_validate::data_diagnostics::DataDiagnosticsError>
 pub fn antecedent_validate::data_diagnostics::diagnose_data(data: &antecedent_data::dataset::TabularData, policy: &antecedent_validate::data_diagnostics::DataDiagnostics, context: &antecedent_validate::data_diagnostics::DataDiagnosticContext, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::data_diagnostics::DataDiagnosticsReport, antecedent_validate::data_diagnostics::DataDiagnosticsError>
@@ -3822,8 +4010,11 @@ pub fn antecedent_validate::predictive_assessment::distribution_drift(reference:
 pub fn antecedent_validate::predictive_assessment::energy_score_weighted(atoms: &[f64], weights: &[f64], dimension: usize, y: &[f64]) -> f64
 pub fn antecedent_validate::predictive_assessment::exact_expected_score(kind: antecedent_validate::predictive_assessment::ScoreKind, forecast: &antecedent_validate::predictive_assessment::ForecastLaw, truth: &antecedent_validate::predictive_assessment::FiniteTruth) -> core::result::Result<f64, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
 pub fn antecedent_validate::predictive_assessment::expected_score_interval(spec: &antecedent_validate::predictive_assessment::PredictiveAssessmentSpec, report: &antecedent_validate::predictive_assessment::PredictiveAssessmentReport, query: &antecedent_validate::predictive_assessment::ScoreIntervalQuery) -> core::result::Result<antecedent_validate::predictive_assessment::ScoreInterval, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
+pub fn antecedent_validate::predictive_assessment::forecast_law_to_result_law(law: &antecedent_validate::predictive_assessment::ForecastLaw) -> core::result::Result<antecedent_stats::result_law::ResultLaw, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
 pub fn antecedent_validate::predictive_assessment::log_score_gaussian(mean: f64, sd: f64, y: f64) -> f64
 pub fn antecedent_validate::predictive_assessment::pit_available_for(kind: antecedent_validate::predictive_assessment::LawKind) -> bool
+pub fn antecedent_validate::predictive_assessment::predictor_law_declaration(predictor: &antecedent_validate::predictive_assessment::PredictorLaws) -> core::result::Result<antecedent_stats::result_law::declaration::LawDeclaration, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
+pub fn antecedent_validate::predictive_assessment::predictor_law_identity(predictor: &antecedent_validate::predictive_assessment::PredictorLaws) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
 pub fn antecedent_validate::predictive_assessment::score_case(kind: antecedent_validate::predictive_assessment::ScoreKind, form: antecedent_validate::predictive_assessment::EnsembleCrpsForm, law: &antecedent_validate::predictive_assessment::ForecastLaw, outcome: &antecedent_validate::predictive_assessment::Outcome) -> core::result::Result<f64, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
 pub fn antecedent_validate::predictive_assessment::score_interval_basis(facts: &antecedent_validate::predictive_assessment::IntervalFacts<'_>) -> antecedent_io_core::calibration::CalibrationBasisWire
 pub fn antecedent_validate::predictive_assessment::score_interval_construction(dependence: &str) -> (&'static str, &'static str)
@@ -3852,6 +4043,8 @@ pub mod antecedent_validate::bootstrap_refute
 pub mod antecedent_validate::common
 pub mod antecedent_validate::component_sensitivity
 pub mod antecedent_validate::conflict
+pub mod antecedent_validate::conformal_interval
+pub mod antecedent_validate::conformal_interval::detail
 pub mod antecedent_validate::custom
 pub mod antecedent_validate::data_diagnostics
 pub mod antecedent_validate::data_subset
@@ -3998,6 +4191,10 @@ pub struct antecedent_validate::ValidationSuite has private fields
 pub struct antecedent_validate::ZTransportMechanismSensitivityResult
 pub struct antecedent_validate::bayesian_checks::ResidualDiscrepancy
 pub struct antecedent_validate::common::AlignedRefit
+pub struct antecedent_validate::conformal_interval::AdaptiveSummary
+pub struct antecedent_validate::conformal_interval::ConformalIntervalError
+pub struct antecedent_validate::conformal_interval::ConformalOutcome
+pub struct antecedent_validate::conformal_interval::IntervalBounds
 pub struct antecedent_validate::data_diagnostics::DataDiagnosticCheck
 pub struct antecedent_validate::data_diagnostics::DataDiagnosticColumn
 pub struct antecedent_validate::data_diagnostics::DataDiagnosticContext
@@ -4024,6 +4221,7 @@ pub struct antecedent_validate::mnar_sensitivity::MnarTipping
 pub struct antecedent_validate::mnar_sensitivity::MnarTippingSide
 pub struct antecedent_validate::predictive_assessment::AssessmentIdentity
 pub struct antecedent_validate::predictive_assessment::AssessmentUncertainty
+pub struct antecedent_validate::predictive_assessment::AssessmentUse<'a>
 pub struct antecedent_validate::predictive_assessment::CalibrationDiagnostics
 pub struct antecedent_validate::predictive_assessment::ConstructedInterval
 pub struct antecedent_validate::predictive_assessment::CoverageDiagnostic
@@ -4041,10 +4239,13 @@ pub struct antecedent_validate::predictive_assessment::PredictiveReplicates has 
 pub struct antecedent_validate::predictive_assessment::PredictiveTarget
 pub struct antecedent_validate::predictive_assessment::PredictorAssessment
 pub struct antecedent_validate::predictive_assessment::PredictorLaws
+pub struct antecedent_validate::predictive_assessment::PredictorScope
 pub struct antecedent_validate::predictive_assessment::ProviderIdentity
 pub struct antecedent_validate::predictive_assessment::RealizedObservations
 pub struct antecedent_validate::predictive_assessment::ReliabilityBin
 pub struct antecedent_validate::predictive_assessment::ReliabilityDiagnostic
+pub struct antecedent_validate::predictive_assessment::ScopedAssessment
+pub struct antecedent_validate::predictive_assessment::ScopedAssessment has private fields
 pub struct antecedent_validate::predictive_assessment::ScoreDifference
 pub struct antecedent_validate::predictive_assessment::ScoreInterval
 pub struct antecedent_validate::predictive_assessment::ScoreIntervalQuery
@@ -4119,6 +4320,16 @@ pub use antecedent_validate::conflict::ConflictPolicy = antecedent_validate::Con
 pub use antecedent_validate::conflict::ConflictSignals = antecedent_validate::ConflictSignals
 pub use antecedent_validate::conflict::apply_conflict_and_compose_kernel = antecedent_validate::apply_conflict_and_compose_kernel
 pub use antecedent_validate::conflict::compose_with_conflict_policy = antecedent_validate::compose_with_conflict_policy
+pub use antecedent_validate::conformal_interval::detail::CALIBRATION_OVERLAPS_FIT = antecedent_core::reason_details::conformal_interval::CALIBRATION_OVERLAPS_FIT
+pub use antecedent_validate::conformal_interval::detail::CANCELLED = antecedent_core::reason_details::conformal_interval::CANCELLED
+pub use antecedent_validate::conformal_interval::detail::INVALID_ARTIFACT = antecedent_core::reason_details::conformal_interval::INVALID_ARTIFACT
+pub use antecedent_validate::conformal_interval::detail::INVALID_REQUEST = antecedent_core::reason_details::conformal_interval::INVALID_REQUEST
+pub use antecedent_validate::conformal_interval::detail::LAW_IDENTITY_MISMATCH = antecedent_core::reason_details::conformal_interval::LAW_IDENTITY_MISMATCH
+pub use antecedent_validate::conformal_interval::detail::LAW_NOT_SCALAR = antecedent_core::reason_details::conformal_interval::LAW_NOT_SCALAR
+pub use antecedent_validate::conformal_interval::detail::OPERATION_NOT_DECLARED = antecedent_core::reason_details::conformal_interval::OPERATION_NOT_DECLARED
+pub use antecedent_validate::conformal_interval::detail::OVERLAP_UNDECIDED = antecedent_core::reason_details::conformal_interval::OVERLAP_UNDECIDED
+pub use antecedent_validate::conformal_interval::detail::REPLAY_MISMATCH = antecedent_core::reason_details::conformal_interval::REPLAY_MISMATCH
+pub use antecedent_validate::conformal_interval::detail::RESOURCE_LIMIT_EXCEEDED = antecedent_core::reason_details::conformal_interval::RESOURCE_LIMIT_EXCEEDED
 pub use antecedent_validate::custom::CustomEffectValidator = antecedent_validate::CustomEffectValidator
 pub use antecedent_validate::data_subset::DataSubsetRefuter = antecedent_validate::DataSubsetRefuter
 pub use antecedent_validate::dummy_outcome::DummyOutcome = antecedent_validate::DummyOutcome
@@ -4461,6 +4672,21 @@ pub variant antecedent_validate::bayesian_checks::ResidualStatistic::Curvature
 pub variant antecedent_validate::bayesian_checks::ResidualStatistic::ExcessKurtosis
 pub variant antecedent_validate::bayesian_checks::ResidualStatistic::Skewness
 pub variant antecedent_validate::bayesian_checks::ResidualStatistic::VarianceTrend
+pub variant antecedent_validate::conformal_interval::ConformalMethod::Adaptive { gamma: f64, window: usize, initial_alpha: core::option::Option<f64> }
+pub variant antecedent_validate::conformal_interval::ConformalMethod::ConformalizedQuantile { lower_level: f64, upper_level: f64, tolerance: f64 }
+pub variant antecedent_validate::conformal_interval::ConformalMethod::Rolling { window: usize, distances: core::option::Option<alloc::vec::Vec<f64>> }
+pub variant antecedent_validate::conformal_interval::ConformalMethod::Split
+pub variant antecedent_validate::conformal_interval::ConformalMethod::Weighted { weights: alloc::vec::Vec<f64>, distances: core::option::Option<alloc::vec::Vec<f64>> }
+pub variant antecedent_validate::conformal_interval::ConformalVariant::Adaptive
+pub variant antecedent_validate::conformal_interval::ConformalVariant::ConformalizedQuantile
+pub variant antecedent_validate::conformal_interval::ConformalVariant::Rolling
+pub variant antecedent_validate::conformal_interval::ConformalVariant::Split
+pub variant antecedent_validate::conformal_interval::ConformalVariant::Weighted
+pub variant antecedent_validate::conformal_interval::IntervalShape::Empty
+pub variant antecedent_validate::conformal_interval::IntervalShape::Finite
+pub variant antecedent_validate::conformal_interval::IntervalShape::WholeLine
+pub variant antecedent_validate::conformal_interval::LawValues::Means(alloc::vec::Vec<f64>)
+pub variant antecedent_validate::conformal_interval::LawValues::Quantiles { lower: alloc::vec::Vec<f64>, upper: alloc::vec::Vec<f64> }
 pub variant antecedent_validate::data_diagnostics::DataDiagnosticsError::Cancelled
 pub variant antecedent_validate::data_diagnostics::DataDiagnosticsError::Data(antecedent_data::error::DataError)
 pub variant antecedent_validate::data_diagnostics::DataDiagnosticsError::Policy(alloc::string::String)

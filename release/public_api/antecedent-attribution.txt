@@ -9,6 +9,7 @@
 #[doc(hidden)] pub fn antecedent_attribution::feature_relevance::feature_relevance_with_noise(model: &antecedent_model::compile::CompiledCausalModel, data: &antecedent_data::dataset::TabularData, outcome: antecedent_core::ids::VariableId, features: &[antecedent_core::ids::VariableId], options: &antecedent_attribution::FeatureRelevanceOptions, ctx: &antecedent_core::execution::context::ExecutionContext, noise: core::option::Option<&antecedent_attribution::feature_relevance::FeatureRelevanceNoise>) -> core::result::Result<alloc::vec::Vec<antecedent_attribution::FeatureRelevance>, antecedent_attribution::AttributionError>
 #[doc(hidden)] pub fn antecedent_attribution::intrinsic_influence::intrinsic_influence_with_temporal_runs(model: &antecedent_model::compile::CompiledCausalModel, noise: antecedent_attribution::NoiseIndependence<'_>, data: core::option::Option<&antecedent_data::dataset::TabularData>, query: &antecedent_attribution::IntrinsicInfluenceQuery, runs: core::option::Option<&[core::ops::range::Range<usize>]>, shared_budget: core::option::Option<&antecedent_core::intervention::TemporalBudget>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::IntrinsicInfluenceResult, antecedent_attribution::AttributionError>
 #[doc(hidden)] pub mod antecedent_attribution::temporal_resampling
+#[doc(hidden)] pub mod antecedent_attribution::variance_budget
 #[doc(hidden)] pub struct antecedent_attribution::distribution_change::PreparedChangeRefit<'a>
 #[doc(hidden)] pub struct antecedent_attribution::feature_relevance::FeatureRelevanceNoise
 #[non_exhaustive] pub enum antecedent_attribution::AttributionError
@@ -18,6 +19,12 @@
 #[non_exhaustive] pub enum antecedent_attribution::MechanismChangeMethod
 #[non_exhaustive] pub enum antecedent_attribution::ShapleyMethod
 #[non_exhaustive] pub enum antecedent_attribution::UncertaintyComponent
+#[non_exhaustive] pub enum antecedent_attribution::variance_budget::BudgetError
+#[non_exhaustive] pub enum antecedent_attribution::variance_budget::BudgetMode
+#[non_exhaustive] pub enum antecedent_attribution::variance_budget::BudgetState
+#[non_exhaustive] pub enum antecedent_attribution::variance_budget::LayerStanding
+#[non_exhaustive] pub enum antecedent_attribution::variance_budget::VarianceConvention
+#[non_exhaustive] pub enum antecedent_attribution::variance_budget::VarianceDeclaration
 impl !core::marker::Freeze for antecedent_attribution::temporal_resampling::RunRows [auto]
 impl !core::marker::Freeze for antecedent_attribution::temporal_resampling::RunWeights [auto]
 impl core::clone::Clone for antecedent_attribution::AnomalyScores
@@ -60,6 +67,20 @@ impl core::clone::Clone for antecedent_attribution::SourceInfluence
 impl core::clone::Clone for antecedent_attribution::StructureChangeOptions
 impl core::clone::Clone for antecedent_attribution::UncertaintyComponent
 impl core::clone::Clone for antecedent_attribution::UnitChangeResult
+impl core::clone::Clone for antecedent_attribution::variance_budget::AlignedLayer
+impl core::clone::Clone for antecedent_attribution::variance_budget::BudgetError
+impl core::clone::Clone for antecedent_attribution::variance_budget::BudgetInputs
+impl core::clone::Clone for antecedent_attribution::variance_budget::BudgetMode
+impl core::clone::Clone for antecedent_attribution::variance_budget::BudgetOptions
+impl core::clone::Clone for antecedent_attribution::variance_budget::BudgetState
+impl core::clone::Clone for antecedent_attribution::variance_budget::DroppedColumn
+impl core::clone::Clone for antecedent_attribution::variance_budget::LayerDraws
+impl core::clone::Clone for antecedent_attribution::variance_budget::LayerShare
+impl core::clone::Clone for antecedent_attribution::variance_budget::LayerStanding
+impl core::clone::Clone for antecedent_attribution::variance_budget::VarianceBudget
+impl core::clone::Clone for antecedent_attribution::variance_budget::VarianceConvention
+impl core::clone::Clone for antecedent_attribution::variance_budget::VarianceDeclaration
+impl core::clone::Clone for antecedent_attribution::variance_budget::VarianceLayer
 impl core::cmp::Eq for antecedent_attribution::AttributionError
 impl core::cmp::Eq for antecedent_attribution::Coalition
 impl core::cmp::Eq for antecedent_attribution::DifferenceMeasure
@@ -69,6 +90,13 @@ impl core::cmp::Eq for antecedent_attribution::MechanismChangeMethod
 impl core::cmp::Eq for antecedent_attribution::MechanismHedge
 impl core::cmp::Eq for antecedent_attribution::ShapleyMethod
 impl core::cmp::Eq for antecedent_attribution::UncertaintyComponent
+impl core::cmp::Eq for antecedent_attribution::variance_budget::BudgetError
+impl core::cmp::Eq for antecedent_attribution::variance_budget::BudgetMode
+impl core::cmp::Eq for antecedent_attribution::variance_budget::BudgetState
+impl core::cmp::Eq for antecedent_attribution::variance_budget::DroppedColumn
+impl core::cmp::Eq for antecedent_attribution::variance_budget::LayerStanding
+impl core::cmp::Eq for antecedent_attribution::variance_budget::VarianceConvention
+impl core::cmp::Eq for antecedent_attribution::variance_budget::VarianceDeclaration
 impl core::cmp::PartialEq for antecedent_attribution::AnomalyScores
 impl core::cmp::PartialEq for antecedent_attribution::AttributionError
 impl core::cmp::PartialEq for antecedent_attribution::Coalition
@@ -87,6 +115,21 @@ impl core::cmp::PartialEq for antecedent_attribution::PartialStderr
 impl core::cmp::PartialEq for antecedent_attribution::PopulationDoContrast
 impl core::cmp::PartialEq for antecedent_attribution::ShapleyMethod
 impl core::cmp::PartialEq for antecedent_attribution::UncertaintyComponent
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::AlignedLayer
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::BudgetError
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::BudgetInputs
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::BudgetMode
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::BudgetOptions
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::BudgetState
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::DroppedColumn
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::LayerDraws
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::LayerShare
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::LayerStanding
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::VarianceBudget
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::VarianceConvention
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::VarianceDeclaration
+impl core::cmp::PartialEq for antecedent_attribution::variance_budget::VarianceLayer
+impl core::convert::From<antecedent_attribution::AttributionError> for antecedent_attribution::variance_budget::BudgetError
 impl core::convert::From<antecedent_core::query::error::QueryError> for antecedent_attribution::AttributionError
 impl core::convert::From<antecedent_counterfactual::error::CounterfactualError> for antecedent_attribution::AttributionError
 impl core::convert::From<antecedent_data::error::DataError> for antecedent_attribution::AttributionError
@@ -104,6 +147,7 @@ impl core::default::Default for antecedent_attribution::IntrinsicBudget
 impl core::default::Default for antecedent_attribution::RobustChangeOptions
 impl core::default::Default for antecedent_attribution::StructureChangeOptions
 impl core::error::Error for antecedent_attribution::AttributionError
+impl core::error::Error for antecedent_attribution::variance_budget::BudgetError
 impl core::fmt::Debug for antecedent_attribution::AnomalyScores
 impl core::fmt::Debug for antecedent_attribution::ArrowStrength
 impl core::fmt::Debug for antecedent_attribution::AttributionError
@@ -144,7 +188,22 @@ impl core::fmt::Debug for antecedent_attribution::SourceInfluence
 impl core::fmt::Debug for antecedent_attribution::StructureChangeOptions
 impl core::fmt::Debug for antecedent_attribution::UncertaintyComponent
 impl core::fmt::Debug for antecedent_attribution::UnitChangeResult
+impl core::fmt::Debug for antecedent_attribution::variance_budget::AlignedLayer
+impl core::fmt::Debug for antecedent_attribution::variance_budget::BudgetError
+impl core::fmt::Debug for antecedent_attribution::variance_budget::BudgetInputs
+impl core::fmt::Debug for antecedent_attribution::variance_budget::BudgetMode
+impl core::fmt::Debug for antecedent_attribution::variance_budget::BudgetOptions
+impl core::fmt::Debug for antecedent_attribution::variance_budget::BudgetState
+impl core::fmt::Debug for antecedent_attribution::variance_budget::DroppedColumn
+impl core::fmt::Debug for antecedent_attribution::variance_budget::LayerDraws
+impl core::fmt::Debug for antecedent_attribution::variance_budget::LayerShare
+impl core::fmt::Debug for antecedent_attribution::variance_budget::LayerStanding
+impl core::fmt::Debug for antecedent_attribution::variance_budget::VarianceBudget
+impl core::fmt::Debug for antecedent_attribution::variance_budget::VarianceConvention
+impl core::fmt::Debug for antecedent_attribution::variance_budget::VarianceDeclaration
+impl core::fmt::Debug for antecedent_attribution::variance_budget::VarianceLayer
 impl core::fmt::Display for antecedent_attribution::AttributionError
+impl core::fmt::Display for antecedent_attribution::variance_budget::BudgetError
 impl core::hash::Hash for antecedent_attribution::Coalition
 impl core::hash::Hash for antecedent_attribution::DifferenceMeasure
 impl core::hash::Hash for antecedent_attribution::FitResampling
@@ -158,6 +217,12 @@ impl core::marker::Copy for antecedent_attribution::MechanismChangeMethod
 impl core::marker::Copy for antecedent_attribution::PopulationDoContrast
 impl core::marker::Copy for antecedent_attribution::ShapleyMethod
 impl core::marker::Copy for antecedent_attribution::UncertaintyComponent
+impl core::marker::Copy for antecedent_attribution::variance_budget::BudgetMode
+impl core::marker::Copy for antecedent_attribution::variance_budget::BudgetOptions
+impl core::marker::Copy for antecedent_attribution::variance_budget::BudgetState
+impl core::marker::Copy for antecedent_attribution::variance_budget::LayerStanding
+impl core::marker::Copy for antecedent_attribution::variance_budget::VarianceConvention
+impl core::marker::Copy for antecedent_attribution::variance_budget::VarianceDeclaration
 impl core::marker::Freeze for antecedent_attribution::AnomalyScores [auto]
 impl core::marker::Freeze for antecedent_attribution::ArrowStrength [auto]
 impl core::marker::Freeze for antecedent_attribution::AttributionError [auto]
@@ -198,6 +263,20 @@ impl core::marker::Freeze for antecedent_attribution::SourceInfluence [auto]
 impl core::marker::Freeze for antecedent_attribution::StructureChangeOptions [auto]
 impl core::marker::Freeze for antecedent_attribution::UncertaintyComponent [auto]
 impl core::marker::Freeze for antecedent_attribution::UnitChangeResult [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::AlignedLayer [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::BudgetError [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::BudgetInputs [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::BudgetMode [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::BudgetOptions [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::BudgetState [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::DroppedColumn [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::LayerDraws [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::LayerShare [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::LayerStanding [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::VarianceBudget [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::VarianceConvention [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::VarianceDeclaration [auto]
+impl core::marker::Freeze for antecedent_attribution::variance_budget::VarianceLayer [auto]
 impl core::marker::Send for antecedent_attribution::AnomalyScores [auto]
 impl core::marker::Send for antecedent_attribution::ArrowStrength [auto]
 impl core::marker::Send for antecedent_attribution::AttributionError [auto]
@@ -240,6 +319,20 @@ impl core::marker::Send for antecedent_attribution::UncertaintyComponent [auto]
 impl core::marker::Send for antecedent_attribution::UnitChangeResult [auto]
 impl core::marker::Send for antecedent_attribution::temporal_resampling::RunRows [auto]
 impl core::marker::Send for antecedent_attribution::temporal_resampling::RunWeights [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::AlignedLayer [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::BudgetError [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::BudgetInputs [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::BudgetMode [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::BudgetOptions [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::BudgetState [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::DroppedColumn [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::LayerDraws [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::LayerShare [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::LayerStanding [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::VarianceBudget [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::VarianceConvention [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::VarianceDeclaration [auto]
+impl core::marker::Send for antecedent_attribution::variance_budget::VarianceLayer [auto]
 impl core::marker::StructuralPartialEq for antecedent_attribution::AnomalyScores
 impl core::marker::StructuralPartialEq for antecedent_attribution::AttributionError
 impl core::marker::StructuralPartialEq for antecedent_attribution::Coalition
@@ -258,6 +351,20 @@ impl core::marker::StructuralPartialEq for antecedent_attribution::PartialStderr
 impl core::marker::StructuralPartialEq for antecedent_attribution::PopulationDoContrast
 impl core::marker::StructuralPartialEq for antecedent_attribution::ShapleyMethod
 impl core::marker::StructuralPartialEq for antecedent_attribution::UncertaintyComponent
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::AlignedLayer
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::BudgetError
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::BudgetInputs
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::BudgetMode
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::BudgetOptions
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::BudgetState
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::DroppedColumn
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::LayerDraws
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::LayerShare
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::LayerStanding
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::VarianceBudget
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::VarianceConvention
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::VarianceDeclaration
+impl core::marker::StructuralPartialEq for antecedent_attribution::variance_budget::VarianceLayer
 impl core::marker::Sync for antecedent_attribution::AnomalyScores [auto]
 impl core::marker::Sync for antecedent_attribution::ArrowStrength [auto]
 impl core::marker::Sync for antecedent_attribution::AttributionError [auto]
@@ -300,6 +407,20 @@ impl core::marker::Sync for antecedent_attribution::UncertaintyComponent [auto]
 impl core::marker::Sync for antecedent_attribution::UnitChangeResult [auto]
 impl core::marker::Sync for antecedent_attribution::temporal_resampling::RunRows [auto]
 impl core::marker::Sync for antecedent_attribution::temporal_resampling::RunWeights [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::AlignedLayer [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::BudgetError [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::BudgetInputs [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::BudgetMode [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::BudgetOptions [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::BudgetState [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::DroppedColumn [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::LayerDraws [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::LayerShare [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::LayerStanding [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::VarianceBudget [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::VarianceConvention [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::VarianceDeclaration [auto]
+impl core::marker::Sync for antecedent_attribution::variance_budget::VarianceLayer [auto]
 impl core::marker::Unpin for antecedent_attribution::AnomalyScores [auto]
 impl core::marker::Unpin for antecedent_attribution::ArrowStrength [auto]
 impl core::marker::Unpin for antecedent_attribution::AttributionError [auto]
@@ -342,6 +463,20 @@ impl core::marker::Unpin for antecedent_attribution::UncertaintyComponent [auto]
 impl core::marker::Unpin for antecedent_attribution::UnitChangeResult [auto]
 impl core::marker::Unpin for antecedent_attribution::temporal_resampling::RunRows [auto]
 impl core::marker::Unpin for antecedent_attribution::temporal_resampling::RunWeights [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::AlignedLayer [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::BudgetError [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::BudgetInputs [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::BudgetMode [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::BudgetOptions [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::BudgetState [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::DroppedColumn [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::LayerDraws [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::LayerShare [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::LayerStanding [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::VarianceBudget [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::VarianceConvention [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::VarianceDeclaration [auto]
+impl core::marker::Unpin for antecedent_attribution::variance_budget::VarianceLayer [auto]
 impl core::ops::deref::Deref for antecedent_attribution::temporal_resampling::RunRows
 impl core::ops::deref::Deref for antecedent_attribution::temporal_resampling::RunWeights
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::AnomalyScores [auto]
@@ -386,6 +521,20 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::Uncerta
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::UnitChangeResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::temporal_resampling::RunRows [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::temporal_resampling::RunWeights [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::AlignedLayer [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::BudgetError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::BudgetInputs [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::BudgetMode [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::BudgetOptions [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::BudgetState [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::DroppedColumn [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::LayerDraws [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::LayerShare [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::LayerStanding [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::VarianceBudget [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::VarianceConvention [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::VarianceDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_attribution::variance_budget::VarianceLayer [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::AnomalyScores [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::ArrowStrength [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::AttributionError [auto]
@@ -428,6 +577,20 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::Uncertaint
 impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::UnitChangeResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::temporal_resampling::RunRows [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::temporal_resampling::RunWeights [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::AlignedLayer [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::BudgetError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::BudgetInputs [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::BudgetMode [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::BudgetOptions [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::BudgetState [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::DroppedColumn [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::LayerDraws [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::LayerShare [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::LayerStanding [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::VarianceBudget [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::VarianceConvention [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::VarianceDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_attribution::variance_budget::VarianceLayer [auto]
 impl<'a> core::clone::Clone for antecedent_attribution::NoiseIndependence<'a>
 impl<'a> core::clone::Clone for antecedent_attribution::PopulationRefit<'a>
 impl<'a> core::fmt::Debug for antecedent_attribution::NoiseIndependence<'a>
@@ -606,6 +769,8 @@ pub field antecedent_attribution::UnitChangeResult::mean_contributions: alloc::s
 pub field antecedent_attribution::UnitChangeResult::monte_carlo_stderr: core::option::Option<f64>
 pub field antecedent_attribution::UnitChangeResult::outcome: antecedent_core::ids::VariableId
 pub field antecedent_attribution::UnitChangeResult::unit_rows: alloc::sync::Arc<[usize]>
+pub field antecedent_attribution::variance_budget::DroppedColumn::column: usize
+pub field antecedent_attribution::variance_budget::DroppedColumn::layer: alloc::string::String
 pub fn <antecedent_attribution::AttributionError>::const fn invalid_input(message: &'static str) -> Self
 pub fn <antecedent_attribution::AttributionError>::const fn missing_var(kind: &'static str, id: antecedent_core::ids::VariableId) -> Self
 pub fn <antecedent_attribution::AttributionError>::const fn unsupported(message: &'static str) -> Self
@@ -656,6 +821,44 @@ pub fn <antecedent_attribution::distribution_change::PreparedChangeRefit<'a>>::f
 pub fn <antecedent_attribution::distribution_change::PreparedChangeRefit<'a>>::fn refit(&self, baseline_counts: &[f64], comparison_counts: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::ChangeAttributionResult, antecedent_attribution::AttributionError>
 pub fn <antecedent_attribution::distribution_change::PreparedChangeRefit<'a>>::fn refit_row_weights(&self, baseline_weights: &[f64], comparison_weights: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::ChangeAttributionResult, antecedent_attribution::AttributionError>
 pub fn <antecedent_attribution::feature_relevance::FeatureRelevanceNoise>::fn prepare(model: &antecedent_model::compile::CompiledCausalModel, samples: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::option::Option<Self>
+pub fn <antecedent_attribution::variance_budget::AlignedLayer>::const fn law(&self) -> &antecedent_stats::result_law::draws::DrawsLaw
+pub fn <antecedent_attribution::variance_budget::AlignedLayer>::fn name(&self) -> &str
+pub fn <antecedent_attribution::variance_budget::AlignedLayer>::fn new(name: impl core::convert::Into<alloc::string::String>, law: antecedent_stats::result_law::draws::DrawsLaw) -> Self
+pub fn <antecedent_attribution::variance_budget::BudgetInputs>::fn from_aligned(output: &antecedent_stats::result_law::draws::DrawsLaw, layers: &[antecedent_attribution::variance_budget::AlignedLayer], variance_layers: alloc::vec::Vec<antecedent_attribution::variance_budget::VarianceLayer>) -> core::result::Result<Self, antecedent_attribution::variance_budget::BudgetError>
+pub fn <antecedent_attribution::variance_budget::BudgetInputs>::fn layers(&self) -> &[antecedent_attribution::variance_budget::LayerDraws]
+pub fn <antecedent_attribution::variance_budget::BudgetInputs>::fn new(output: alloc::vec::Vec<f64>, layers: alloc::vec::Vec<antecedent_attribution::variance_budget::LayerDraws>, variance_layers: alloc::vec::Vec<antecedent_attribution::variance_budget::VarianceLayer>) -> core::result::Result<Self, antecedent_attribution::variance_budget::BudgetError>
+pub fn <antecedent_attribution::variance_budget::BudgetInputs>::fn rows(&self) -> usize
+pub fn <antecedent_attribution::variance_budget::BudgetOptions>::const fn new(seed: u64) -> Self
+pub fn <antecedent_attribution::variance_budget::BudgetOptions>::const fn with_batches(self, batches: usize) -> Self
+pub fn <antecedent_attribution::variance_budget::BudgetOptions>::const fn with_convention(self, convention: antecedent_attribution::variance_budget::VarianceConvention) -> Self
+pub fn <antecedent_attribution::variance_budget::BudgetOptions>::const fn with_neighbours(self, neighbours: usize) -> Self
+pub fn <antecedent_attribution::variance_budget::BudgetOptions>::const fn with_permutations(self, permutations: usize) -> Self
+pub fn <antecedent_attribution::variance_budget::LayerDraws>::const fn columns(&self) -> usize
+pub fn <antecedent_attribution::variance_budget::LayerDraws>::fn name(&self) -> &str
+pub fn <antecedent_attribution::variance_budget::LayerDraws>::fn new(name: impl core::convert::Into<alloc::string::String>, columns: usize, values: alloc::vec::Vec<f64>) -> core::result::Result<Self, antecedent_attribution::variance_budget::BudgetError>
+pub fn <antecedent_attribution::variance_budget::LayerDraws>::fn rows(&self) -> usize
+pub fn <antecedent_attribution::variance_budget::LayerShare>::const fn batch_stderr(&self) -> core::option::Option<f64>
+pub fn <antecedent_attribution::variance_budget::LayerShare>::const fn mc_stderr(&self) -> f64
+pub fn <antecedent_attribution::variance_budget::LayerShare>::const fn share(&self) -> f64
+pub fn <antecedent_attribution::variance_budget::LayerShare>::const fn standing(&self) -> antecedent_attribution::variance_budget::LayerStanding
+pub fn <antecedent_attribution::variance_budget::LayerShare>::fn name(&self) -> &str
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn batches(&self) -> usize
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn closure_residual(&self) -> f64
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn convention(&self) -> antecedent_attribution::variance_budget::VarianceConvention
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn mode(&self) -> antecedent_attribution::variance_budget::BudgetMode
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn neighbours(&self) -> usize
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn output_variance(&self) -> f64
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn seed(&self) -> u64
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn state(&self) -> antecedent_attribution::variance_budget::BudgetState
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn sum_of_shares(&self) -> f64
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn total_variance(&self) -> f64
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::const fn unattributed_variance(&self) -> f64
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::fn dropped_columns(&self) -> &[antecedent_attribution::variance_budget::DroppedColumn]
+pub fn <antecedent_attribution::variance_budget::VarianceBudget>::fn layers(&self) -> &[antecedent_attribution::variance_budget::LayerShare]
+pub fn <antecedent_attribution::variance_budget::VarianceLayer>::const fn declaration(&self) -> antecedent_attribution::variance_budget::VarianceDeclaration
+pub fn <antecedent_attribution::variance_budget::VarianceLayer>::const fn variance(&self) -> f64
+pub fn <antecedent_attribution::variance_budget::VarianceLayer>::fn name(&self) -> &str
+pub fn <antecedent_attribution::variance_budget::VarianceLayer>::fn new(name: impl core::convert::Into<alloc::string::String>, variance: f64, declaration: antecedent_attribution::variance_budget::VarianceDeclaration) -> core::result::Result<Self, antecedent_attribution::variance_budget::BudgetError>
 pub fn antecedent_attribution::anomaly::arrow_strengths(model: &antecedent_model::compile::CompiledCausalModel) -> core::result::Result<alloc::vec::Vec<antecedent_attribution::ArrowStrength>, antecedent_attribution::AttributionError>
 pub fn antecedent_attribution::anomaly::population_do_contrast(model: &antecedent_model::compile::CompiledCausalModel, data: &antecedent_data::dataset::TabularData, parent: antecedent_core::ids::VariableId, child: antecedent_core::ids::VariableId, delta: f64, max_units: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::PopulationDoContrast, antecedent_attribution::AttributionError>
 pub fn antecedent_attribution::anomaly::score_anomalies(model: &antecedent_model::compile::CompiledCausalModel, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::attribution::AnomalyAttributionQuery) -> core::result::Result<alloc::vec::Vec<antecedent_attribution::AnomalyScores>, antecedent_attribution::AttributionError>
@@ -685,6 +888,9 @@ pub fn antecedent_attribution::temporal_resampling::bayesian_run_weights(n: usiz
 pub fn antecedent_attribution::temporal_resampling::bootstrap_run_counts(n: usize, block: usize, runs: &[core::ops::range::Range<usize>], replicate: u64, rng: &mut antecedent_core::execution::rng::CausalRng, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::temporal_resampling::RunWeights, antecedent_attribution::AttributionError>
 pub fn antecedent_attribution::temporal_resampling::bootstrap_run_rows(n: usize, block: usize, runs: &[core::ops::range::Range<usize>], replicate: u64, rng: &mut antecedent_core::execution::rng::CausalRng, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::temporal_resampling::RunRows, antecedent_attribution::AttributionError>
 pub fn antecedent_attribution::unit_change(model: &antecedent_model::compile::CompiledCausalModel, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::attribution::UnitChangeQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::UnitChangeResult, antecedent_attribution::AttributionError>
+pub fn antecedent_attribution::variance_budget::default_neighbours(n_rows: usize) -> usize
+pub fn antecedent_attribution::variance_budget::default_permutations(layers: usize) -> usize
+pub fn antecedent_attribution::variance_budget::variance_budget(inputs: &antecedent_attribution::variance_budget::BudgetInputs, options: &antecedent_attribution::variance_budget::BudgetOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::variance_budget::VarianceBudget, antecedent_attribution::variance_budget::BudgetError>
 pub mod antecedent_attribution::anomaly
 pub mod antecedent_attribution::builder
 pub mod antecedent_attribution::change_common
@@ -742,6 +948,21 @@ pub struct antecedent_attribution::temporal_resampling::RunRows
 pub struct antecedent_attribution::temporal_resampling::RunRows has private fields
 pub struct antecedent_attribution::temporal_resampling::RunWeights
 pub struct antecedent_attribution::temporal_resampling::RunWeights has private fields
+pub struct antecedent_attribution::variance_budget::AlignedLayer
+pub struct antecedent_attribution::variance_budget::AlignedLayer has private fields
+pub struct antecedent_attribution::variance_budget::BudgetInputs
+pub struct antecedent_attribution::variance_budget::BudgetInputs has private fields
+pub struct antecedent_attribution::variance_budget::BudgetOptions
+pub struct antecedent_attribution::variance_budget::BudgetOptions has private fields
+pub struct antecedent_attribution::variance_budget::DroppedColumn
+pub struct antecedent_attribution::variance_budget::LayerDraws
+pub struct antecedent_attribution::variance_budget::LayerDraws has private fields
+pub struct antecedent_attribution::variance_budget::LayerShare
+pub struct antecedent_attribution::variance_budget::LayerShare has private fields
+pub struct antecedent_attribution::variance_budget::VarianceBudget
+pub struct antecedent_attribution::variance_budget::VarianceBudget has private fields
+pub struct antecedent_attribution::variance_budget::VarianceLayer
+pub struct antecedent_attribution::variance_budget::VarianceLayer has private fields
 pub trait antecedent_attribution::CoalitionPayoff
 pub trait fn fn antecedent_attribution::CoalitionPayoff::fork<'a>(self: &'a Self) -> core::option::Option<alloc::boxed::Box<dyn antecedent_attribution::CoalitionPayoff + core::marker::Send + 'a>> {default}
 pub trait fn fn antecedent_attribution::CoalitionPayoff::samples_per_evaluation(&self) -> usize {default}
@@ -870,3 +1091,29 @@ pub variant antecedent_attribution::ShapleyMethod::PermutationSampling { n_permu
 pub variant antecedent_attribution::UncertaintyComponent::MechanismFit
 pub variant antecedent_attribution::UncertaintyComponent::PermutationSampling
 pub variant antecedent_attribution::UncertaintyComponent::Simulation
+pub variant antecedent_attribution::variance_budget::BudgetError::Attribution(antecedent_attribution::AttributionError)
+pub variant antecedent_attribution::variance_budget::BudgetError::BatchesOutOfRange { batches: usize, rows: usize, neighbours: usize }
+pub variant antecedent_attribution::variance_budget::BudgetError::DuplicateName { name: alloc::string::String }
+pub variant antecedent_attribution::variance_budget::BudgetError::InvalidOption { option: &'static str }
+pub variant antecedent_attribution::variance_budget::BudgetError::InvalidVariance { layer: alloc::string::String }
+pub variant antecedent_attribution::variance_budget::BudgetError::NeighboursOutOfRange { neighbours: usize, rows: usize }
+pub variant antecedent_attribution::variance_budget::BudgetError::NoColumns { layer: alloc::string::String }
+pub variant antecedent_attribution::variance_budget::BudgetError::NoLayers
+pub variant antecedent_attribution::variance_budget::BudgetError::NonFinite { layer: alloc::string::String, row: usize, column: usize }
+pub variant antecedent_attribution::variance_budget::BudgetError::NotJointlyUsable { layer: alloc::string::String }
+pub variant antecedent_attribution::variance_budget::BudgetError::OutputNotScalar { dimension: usize }
+pub variant antecedent_attribution::variance_budget::BudgetError::RaggedBlock { layer: alloc::string::String, columns: usize, len: usize }
+pub variant antecedent_attribution::variance_budget::BudgetError::RowMismatch { layer: alloc::string::String, expected: usize, found: usize }
+pub variant antecedent_attribution::variance_budget::BudgetError::TooFewRows { rows: usize }
+pub variant antecedent_attribution::variance_budget::BudgetError::WeightedDraws { layer: alloc::string::String }
+pub variant antecedent_attribution::variance_budget::BudgetMode::Exact
+pub variant antecedent_attribution::variance_budget::BudgetMode::Sampled { permutations: usize }
+pub variant antecedent_attribution::variance_budget::BudgetState::Apportioned
+pub variant antecedent_attribution::variance_budget::BudgetState::ZeroOutputVariance
+pub variant antecedent_attribution::variance_budget::LayerStanding::Apportioned
+pub variant antecedent_attribution::variance_budget::LayerStanding::IndependentAdditive
+pub variant antecedent_attribution::variance_budget::LayerStanding::Unattributed
+pub variant antecedent_attribution::variance_budget::VarianceConvention::Population
+pub variant antecedent_attribution::variance_budget::VarianceConvention::Sample
+pub variant antecedent_attribution::variance_budget::VarianceDeclaration::IndependentAdditive
+pub variant antecedent_attribution::variance_budget::VarianceDeclaration::Undeclared

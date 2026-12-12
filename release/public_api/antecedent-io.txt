@@ -54,6 +54,7 @@
 #[deprecated(since = "3.1.0")] pub fn antecedent_io::nested_markov_bayesian_artifact::calibration() -> &'static str
 #[deprecated(since = "3.1.0")] pub fn antecedent_io::predictive_assessment_artifact::predictive_assessment_calibration() -> &'static str
 #[deprecated(since = "3.1.0")] pub fn antecedent_io::vector_treatment_artifact::vector_treatment_calibration() -> &'static str
+#[deprecated(since = "3.2.0")] pub const antecedent_io::predictive_assessment_artifact::MAX_PREDICTIVE_ASSESSMENT_NUMBERS: usize
 #[doc(hidden)] pub fn <antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact>::fn decode_unchecked(bytes: &[u8]) -> core::result::Result<antecedent_io::adaptive_inference_result_artifact::AdaptiveResultMeta, antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifactError>
 #[doc(hidden)] pub fn <antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact>::fn from_meta(meta: &antecedent_io::adaptive_inference_result_artifact::AdaptiveResultMeta, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifactError>
 #[doc(hidden)] pub fn <antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact>::fn measure_interval_kernel(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
@@ -229,6 +230,16 @@ impl core::clone::Clone for antecedent_io::choice_inference_result_artifact::Cho
 impl core::clone::Clone for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire
 impl core::clone::Clone for antecedent_io::choice_inference_result_artifact::RespondentWire
 impl core::clone::Clone for antecedent_io::choice_inference_result_artifact::SourceWire
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::AdaptiveWire
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::CoverageRecordWire
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::FitWire
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::IntervalWire
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::MethodWire
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::OutcomeWire
+impl core::clone::Clone for antecedent_io::conformal_interval_artifact::ValuesWire
 impl core::clone::Clone for antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits
 impl core::clone::Clone for antecedent_io::cpdag_completion_artifact::CompletionCpdagWire
 impl core::clone::Clone for antecedent_io::cpdag_completion_artifact::CompletionEvidenceWire
@@ -489,7 +500,9 @@ impl core::clone::Clone for antecedent_io::predictive_assessment_artifact::Predi
 impl core::clone::Clone for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits
 impl core::clone::Clone for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta
 impl core::clone::Clone for antecedent_io::predictive_assessment_artifact::PredictorMeta
+impl core::clone::Clone for antecedent_io::predictive_assessment_artifact::PredictorScopeWire
 impl core::clone::Clone for antecedent_io::predictive_assessment_artifact::ProviderWire
+impl core::clone::Clone for antecedent_io::predictive_assessment_artifact::ScopeWire
 impl core::clone::Clone for antecedent_io::predictive_assessment_artifact::SourceWire
 impl core::clone::Clone for antecedent_io::predictive_assessment_artifact::TargetWire
 impl core::clone::Clone for antecedent_io::recovery_artifact::RecoveredEffectWire
@@ -721,7 +734,9 @@ impl core::cmp::Eq for antecedent_io::predictive_assessment_artifact::DesignWire
 impl core::cmp::Eq for antecedent_io::predictive_assessment_artifact::FitWire
 impl core::cmp::Eq for antecedent_io::predictive_assessment_artifact::IdentityWire
 impl core::cmp::Eq for antecedent_io::predictive_assessment_artifact::PredictorMeta
+impl core::cmp::Eq for antecedent_io::predictive_assessment_artifact::PredictorScopeWire
 impl core::cmp::Eq for antecedent_io::predictive_assessment_artifact::ProviderWire
+impl core::cmp::Eq for antecedent_io::predictive_assessment_artifact::ScopeWire
 impl core::cmp::Eq for antecedent_io::predictive_assessment_artifact::SourceWire
 impl core::cmp::Eq for antecedent_io::predictive_assessment_artifact::TargetWire
 impl core::cmp::Eq for antecedent_io::recovery_artifact::RecoveredEffectWire
@@ -856,6 +871,15 @@ impl core::cmp::PartialEq for antecedent_io::choice_inference_result_artifact::C
 impl core::cmp::PartialEq for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire
 impl core::cmp::PartialEq for antecedent_io::choice_inference_result_artifact::RespondentWire
 impl core::cmp::PartialEq for antecedent_io::choice_inference_result_artifact::SourceWire
+impl core::cmp::PartialEq for antecedent_io::conformal_interval_artifact::AdaptiveWire
+impl core::cmp::PartialEq for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire
+impl core::cmp::PartialEq for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord
+impl core::cmp::PartialEq for antecedent_io::conformal_interval_artifact::CoverageRecordWire
+impl core::cmp::PartialEq for antecedent_io::conformal_interval_artifact::FitWire
+impl core::cmp::PartialEq for antecedent_io::conformal_interval_artifact::IntervalWire
+impl core::cmp::PartialEq for antecedent_io::conformal_interval_artifact::MethodWire
+impl core::cmp::PartialEq for antecedent_io::conformal_interval_artifact::OutcomeWire
+impl core::cmp::PartialEq for antecedent_io::conformal_interval_artifact::ValuesWire
 impl core::cmp::PartialEq for antecedent_io::cpdag_completion_artifact::CompletionCpdagWire
 impl core::cmp::PartialEq for antecedent_io::cpdag_completion_artifact::CompletionEvidenceWire
 impl core::cmp::PartialEq for antecedent_io::cpdag_completion_artifact::CompletionResultWire
@@ -1084,7 +1108,9 @@ impl core::cmp::PartialEq for antecedent_io::predictive_assessment_artifact::Pre
 impl core::cmp::PartialEq for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError
 impl core::cmp::PartialEq for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta
 impl core::cmp::PartialEq for antecedent_io::predictive_assessment_artifact::PredictorMeta
+impl core::cmp::PartialEq for antecedent_io::predictive_assessment_artifact::PredictorScopeWire
 impl core::cmp::PartialEq for antecedent_io::predictive_assessment_artifact::ProviderWire
+impl core::cmp::PartialEq for antecedent_io::predictive_assessment_artifact::ScopeWire
 impl core::cmp::PartialEq for antecedent_io::predictive_assessment_artifact::SourceWire
 impl core::cmp::PartialEq for antecedent_io::predictive_assessment_artifact::TargetWire
 impl core::cmp::PartialEq for antecedent_io::recovery_artifact::RecoveredEffectWire
@@ -1401,6 +1427,16 @@ impl core::fmt::Debug for antecedent_io::choice_inference_result_artifact::Choic
 impl core::fmt::Debug for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire
 impl core::fmt::Debug for antecedent_io::choice_inference_result_artifact::RespondentWire
 impl core::fmt::Debug for antecedent_io::choice_inference_result_artifact::SourceWire
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::AdaptiveWire
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::CoverageRecordWire
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::FitWire
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::IntervalWire
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::MethodWire
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::OutcomeWire
+impl core::fmt::Debug for antecedent_io::conformal_interval_artifact::ValuesWire
 impl core::fmt::Debug for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport
 impl core::fmt::Debug for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransportOutcome
 impl core::fmt::Debug for antecedent_io::counterfactual_transport_artifact::ConsumedIdentifiedCounterfactualTransport
@@ -1671,7 +1707,9 @@ impl core::fmt::Debug for antecedent_io::predictive_assessment_artifact::Predict
 impl core::fmt::Debug for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits
 impl core::fmt::Debug for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta
 impl core::fmt::Debug for antecedent_io::predictive_assessment_artifact::PredictorMeta
+impl core::fmt::Debug for antecedent_io::predictive_assessment_artifact::PredictorScopeWire
 impl core::fmt::Debug for antecedent_io::predictive_assessment_artifact::ProviderWire
+impl core::fmt::Debug for antecedent_io::predictive_assessment_artifact::ScopeWire
 impl core::fmt::Debug for antecedent_io::predictive_assessment_artifact::SourceWire
 impl core::fmt::Debug for antecedent_io::predictive_assessment_artifact::TargetWire
 impl core::fmt::Debug for antecedent_io::recovery_artifact::RecoveredEffectWire
@@ -2015,6 +2053,16 @@ impl core::marker::Freeze for antecedent_io::choice_inference_result_artifact::C
 impl core::marker::Freeze for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire [auto]
 impl core::marker::Freeze for antecedent_io::choice_inference_result_artifact::RespondentWire [auto]
 impl core::marker::Freeze for antecedent_io::choice_inference_result_artifact::SourceWire [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::AdaptiveWire [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::CoverageRecordWire [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::FitWire [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::IntervalWire [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::MethodWire [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::OutcomeWire [auto]
+impl core::marker::Freeze for antecedent_io::conformal_interval_artifact::ValuesWire [auto]
 impl core::marker::Freeze for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport [auto]
 impl core::marker::Freeze for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransportOutcome [auto]
 impl core::marker::Freeze for antecedent_io::counterfactual_transport_artifact::ConsumedIdentifiedCounterfactualTransport [auto]
@@ -2290,7 +2338,9 @@ impl core::marker::Freeze for antecedent_io::predictive_assessment_artifact::Pre
 impl core::marker::Freeze for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits [auto]
 impl core::marker::Freeze for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta [auto]
 impl core::marker::Freeze for antecedent_io::predictive_assessment_artifact::PredictorMeta [auto]
+impl core::marker::Freeze for antecedent_io::predictive_assessment_artifact::PredictorScopeWire [auto]
 impl core::marker::Freeze for antecedent_io::predictive_assessment_artifact::ProviderWire [auto]
+impl core::marker::Freeze for antecedent_io::predictive_assessment_artifact::ScopeWire [auto]
 impl core::marker::Freeze for antecedent_io::predictive_assessment_artifact::SourceWire [auto]
 impl core::marker::Freeze for antecedent_io::predictive_assessment_artifact::TargetWire [auto]
 impl core::marker::Freeze for antecedent_io::recovery_artifact::ConsumedRecovery [auto]
@@ -2524,6 +2574,16 @@ impl core::marker::Send for antecedent_io::choice_inference_result_artifact::Cho
 impl core::marker::Send for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire [auto]
 impl core::marker::Send for antecedent_io::choice_inference_result_artifact::RespondentWire [auto]
 impl core::marker::Send for antecedent_io::choice_inference_result_artifact::SourceWire [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::AdaptiveWire [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::CoverageRecordWire [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::FitWire [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::IntervalWire [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::MethodWire [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::OutcomeWire [auto]
+impl core::marker::Send for antecedent_io::conformal_interval_artifact::ValuesWire [auto]
 impl core::marker::Send for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport [auto]
 impl core::marker::Send for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransportOutcome [auto]
 impl core::marker::Send for antecedent_io::counterfactual_transport_artifact::ConsumedIdentifiedCounterfactualTransport [auto]
@@ -2803,7 +2863,9 @@ impl core::marker::Send for antecedent_io::predictive_assessment_artifact::Predi
 impl core::marker::Send for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits [auto]
 impl core::marker::Send for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta [auto]
 impl core::marker::Send for antecedent_io::predictive_assessment_artifact::PredictorMeta [auto]
+impl core::marker::Send for antecedent_io::predictive_assessment_artifact::PredictorScopeWire [auto]
 impl core::marker::Send for antecedent_io::predictive_assessment_artifact::ProviderWire [auto]
+impl core::marker::Send for antecedent_io::predictive_assessment_artifact::ScopeWire [auto]
 impl core::marker::Send for antecedent_io::predictive_assessment_artifact::SourceWire [auto]
 impl core::marker::Send for antecedent_io::predictive_assessment_artifact::TargetWire [auto]
 impl core::marker::Send for antecedent_io::recovery_artifact::ConsumedRecovery [auto]
@@ -3029,6 +3091,15 @@ impl core::marker::StructuralPartialEq for antecedent_io::choice_inference_resul
 impl core::marker::StructuralPartialEq for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire
 impl core::marker::StructuralPartialEq for antecedent_io::choice_inference_result_artifact::RespondentWire
 impl core::marker::StructuralPartialEq for antecedent_io::choice_inference_result_artifact::SourceWire
+impl core::marker::StructuralPartialEq for antecedent_io::conformal_interval_artifact::AdaptiveWire
+impl core::marker::StructuralPartialEq for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire
+impl core::marker::StructuralPartialEq for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord
+impl core::marker::StructuralPartialEq for antecedent_io::conformal_interval_artifact::CoverageRecordWire
+impl core::marker::StructuralPartialEq for antecedent_io::conformal_interval_artifact::FitWire
+impl core::marker::StructuralPartialEq for antecedent_io::conformal_interval_artifact::IntervalWire
+impl core::marker::StructuralPartialEq for antecedent_io::conformal_interval_artifact::MethodWire
+impl core::marker::StructuralPartialEq for antecedent_io::conformal_interval_artifact::OutcomeWire
+impl core::marker::StructuralPartialEq for antecedent_io::conformal_interval_artifact::ValuesWire
 impl core::marker::StructuralPartialEq for antecedent_io::cpdag_completion_artifact::CompletionCpdagWire
 impl core::marker::StructuralPartialEq for antecedent_io::cpdag_completion_artifact::CompletionEvidenceWire
 impl core::marker::StructuralPartialEq for antecedent_io::cpdag_completion_artifact::CompletionResultWire
@@ -3256,7 +3327,9 @@ impl core::marker::StructuralPartialEq for antecedent_io::predictive_assessment_
 impl core::marker::StructuralPartialEq for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError
 impl core::marker::StructuralPartialEq for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta
 impl core::marker::StructuralPartialEq for antecedent_io::predictive_assessment_artifact::PredictorMeta
+impl core::marker::StructuralPartialEq for antecedent_io::predictive_assessment_artifact::PredictorScopeWire
 impl core::marker::StructuralPartialEq for antecedent_io::predictive_assessment_artifact::ProviderWire
+impl core::marker::StructuralPartialEq for antecedent_io::predictive_assessment_artifact::ScopeWire
 impl core::marker::StructuralPartialEq for antecedent_io::predictive_assessment_artifact::SourceWire
 impl core::marker::StructuralPartialEq for antecedent_io::predictive_assessment_artifact::TargetWire
 impl core::marker::StructuralPartialEq for antecedent_io::recovery_artifact::RecoveredEffectWire
@@ -3461,6 +3534,16 @@ impl core::marker::Sync for antecedent_io::choice_inference_result_artifact::Cho
 impl core::marker::Sync for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire [auto]
 impl core::marker::Sync for antecedent_io::choice_inference_result_artifact::RespondentWire [auto]
 impl core::marker::Sync for antecedent_io::choice_inference_result_artifact::SourceWire [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::AdaptiveWire [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::CoverageRecordWire [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::FitWire [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::IntervalWire [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::MethodWire [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::OutcomeWire [auto]
+impl core::marker::Sync for antecedent_io::conformal_interval_artifact::ValuesWire [auto]
 impl core::marker::Sync for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport [auto]
 impl core::marker::Sync for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransportOutcome [auto]
 impl core::marker::Sync for antecedent_io::counterfactual_transport_artifact::ConsumedIdentifiedCounterfactualTransport [auto]
@@ -3740,7 +3823,9 @@ impl core::marker::Sync for antecedent_io::predictive_assessment_artifact::Predi
 impl core::marker::Sync for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits [auto]
 impl core::marker::Sync for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta [auto]
 impl core::marker::Sync for antecedent_io::predictive_assessment_artifact::PredictorMeta [auto]
+impl core::marker::Sync for antecedent_io::predictive_assessment_artifact::PredictorScopeWire [auto]
 impl core::marker::Sync for antecedent_io::predictive_assessment_artifact::ProviderWire [auto]
+impl core::marker::Sync for antecedent_io::predictive_assessment_artifact::ScopeWire [auto]
 impl core::marker::Sync for antecedent_io::predictive_assessment_artifact::SourceWire [auto]
 impl core::marker::Sync for antecedent_io::predictive_assessment_artifact::TargetWire [auto]
 impl core::marker::Sync for antecedent_io::recovery_artifact::ConsumedRecovery [auto]
@@ -3974,6 +4059,16 @@ impl core::marker::Unpin for antecedent_io::choice_inference_result_artifact::Ch
 impl core::marker::Unpin for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire [auto]
 impl core::marker::Unpin for antecedent_io::choice_inference_result_artifact::RespondentWire [auto]
 impl core::marker::Unpin for antecedent_io::choice_inference_result_artifact::SourceWire [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::AdaptiveWire [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::CoverageRecordWire [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::FitWire [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::IntervalWire [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::MethodWire [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::OutcomeWire [auto]
+impl core::marker::Unpin for antecedent_io::conformal_interval_artifact::ValuesWire [auto]
 impl core::marker::Unpin for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport [auto]
 impl core::marker::Unpin for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransportOutcome [auto]
 impl core::marker::Unpin for antecedent_io::counterfactual_transport_artifact::ConsumedIdentifiedCounterfactualTransport [auto]
@@ -4253,7 +4348,9 @@ impl core::marker::Unpin for antecedent_io::predictive_assessment_artifact::Pred
 impl core::marker::Unpin for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits [auto]
 impl core::marker::Unpin for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta [auto]
 impl core::marker::Unpin for antecedent_io::predictive_assessment_artifact::PredictorMeta [auto]
+impl core::marker::Unpin for antecedent_io::predictive_assessment_artifact::PredictorScopeWire [auto]
 impl core::marker::Unpin for antecedent_io::predictive_assessment_artifact::ProviderWire [auto]
+impl core::marker::Unpin for antecedent_io::predictive_assessment_artifact::ScopeWire [auto]
 impl core::marker::Unpin for antecedent_io::predictive_assessment_artifact::SourceWire [auto]
 impl core::marker::Unpin for antecedent_io::predictive_assessment_artifact::TargetWire [auto]
 impl core::marker::Unpin for antecedent_io::recovery_artifact::ConsumedRecovery [auto]
@@ -4486,6 +4583,16 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::choice_inference
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::choice_inference_result_artifact::RespondentWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::choice_inference_result_artifact::SourceWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::AdaptiveWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::CoverageRecordWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::FitWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::IntervalWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::MethodWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::OutcomeWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::conformal_interval_artifact::ValuesWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransportOutcome [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::counterfactual_transport_artifact::ConsumedIdentifiedCounterfactualTransport [auto]
@@ -4760,7 +4867,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::predictive_asses
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::predictive_assessment_artifact::PredictorMeta [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::predictive_assessment_artifact::PredictorScopeWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::predictive_assessment_artifact::ProviderWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::predictive_assessment_artifact::ScopeWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::predictive_assessment_artifact::SourceWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::predictive_assessment_artifact::TargetWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io::recovery_artifact::ConsumedRecovery [auto]
@@ -4993,6 +5102,16 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io::choice_inference_re
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::choice_inference_result_artifact::RespondentWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::choice_inference_result_artifact::SourceWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::AdaptiveWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::ConformalIntervalRecord [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::CoverageRecordWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::FitWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::IntervalWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::MethodWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::OutcomeWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::conformal_interval_artifact::ValuesWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransportOutcome [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::counterfactual_transport_artifact::ConsumedIdentifiedCounterfactualTransport [auto]
@@ -5267,7 +5386,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io::predictive_assessme
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::predictive_assessment_artifact::PredictorMeta [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::predictive_assessment_artifact::PredictorScopeWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::predictive_assessment_artifact::ProviderWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io::predictive_assessment_artifact::ScopeWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::predictive_assessment_artifact::SourceWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::predictive_assessment_artifact::TargetWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io::recovery_artifact::ConsumedRecovery [auto]
@@ -5475,6 +5596,14 @@ impl serde_core::ser::Serialize for antecedent_io::choice_inference_result_artif
 impl serde_core::ser::Serialize for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire
 impl serde_core::ser::Serialize for antecedent_io::choice_inference_result_artifact::RespondentWire
 impl serde_core::ser::Serialize for antecedent_io::choice_inference_result_artifact::SourceWire
+impl serde_core::ser::Serialize for antecedent_io::conformal_interval_artifact::AdaptiveWire
+impl serde_core::ser::Serialize for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire
+impl serde_core::ser::Serialize for antecedent_io::conformal_interval_artifact::CoverageRecordWire
+impl serde_core::ser::Serialize for antecedent_io::conformal_interval_artifact::FitWire
+impl serde_core::ser::Serialize for antecedent_io::conformal_interval_artifact::IntervalWire
+impl serde_core::ser::Serialize for antecedent_io::conformal_interval_artifact::MethodWire
+impl serde_core::ser::Serialize for antecedent_io::conformal_interval_artifact::OutcomeWire
+impl serde_core::ser::Serialize for antecedent_io::conformal_interval_artifact::ValuesWire
 impl serde_core::ser::Serialize for antecedent_io::cpdag_completion_artifact::CompletionCpdagWire
 impl serde_core::ser::Serialize for antecedent_io::cpdag_completion_artifact::CompletionEvidenceWire
 impl serde_core::ser::Serialize for antecedent_io::cpdag_completion_artifact::CompletionResultWire
@@ -5687,7 +5816,9 @@ impl serde_core::ser::Serialize for antecedent_io::predictive_assessment_artifac
 impl serde_core::ser::Serialize for antecedent_io::predictive_assessment_artifact::IdentityWire
 impl serde_core::ser::Serialize for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta
 impl serde_core::ser::Serialize for antecedent_io::predictive_assessment_artifact::PredictorMeta
+impl serde_core::ser::Serialize for antecedent_io::predictive_assessment_artifact::PredictorScopeWire
 impl serde_core::ser::Serialize for antecedent_io::predictive_assessment_artifact::ProviderWire
+impl serde_core::ser::Serialize for antecedent_io::predictive_assessment_artifact::ScopeWire
 impl serde_core::ser::Serialize for antecedent_io::predictive_assessment_artifact::SourceWire
 impl serde_core::ser::Serialize for antecedent_io::predictive_assessment_artifact::TargetWire
 impl serde_core::ser::Serialize for antecedent_io::recovery_artifact::RecoveredEffectWire
@@ -5982,6 +6113,14 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::choice_inference_r
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::choice_inference_result_artifact::ChoiceSpecWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::choice_inference_result_artifact::RespondentWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::choice_inference_result_artifact::SourceWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::conformal_interval_artifact::AdaptiveWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::conformal_interval_artifact::CoverageRecordWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::conformal_interval_artifact::FitWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::conformal_interval_artifact::IntervalWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::conformal_interval_artifact::MethodWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::conformal_interval_artifact::OutcomeWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::conformal_interval_artifact::ValuesWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::cpdag_completion_artifact::CompletionCpdagWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::cpdag_completion_artifact::CompletionEvidenceWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::cpdag_completion_artifact::CompletionResultWire
@@ -6192,7 +6331,9 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::predictive_assessm
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::predictive_assessment_artifact::IdentityWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::predictive_assessment_artifact::PredictorMeta
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::predictive_assessment_artifact::PredictorScopeWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::predictive_assessment_artifact::ProviderWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::predictive_assessment_artifact::ScopeWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::predictive_assessment_artifact::SourceWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::predictive_assessment_artifact::TargetWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io::recovery_artifact::RecoveredEffectWire
@@ -6335,6 +6476,9 @@ pub const antecedent_io::choice_inference_result_artifact::CHOICE_INFERENCE_RESU
 pub const antecedent_io::choice_inference_result_artifact::CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION: u16
 pub const antecedent_io::choice_inference_result_artifact::CHOICE_RESULT_REPLAY_TOLERANCE: f64
 pub const antecedent_io::choice_inference_result_artifact::MAX_CHOICE_INFERENCE_RESULT_BYTES: usize
+pub const antecedent_io::conformal_interval_artifact::CONFORMAL_INTERVAL_ARTIFACT_FEATURE: &str
+pub const antecedent_io::conformal_interval_artifact::CONFORMAL_INTERVAL_ARTIFACT_KIND: &str
+pub const antecedent_io::conformal_interval_artifact::CONFORMAL_INTERVAL_ARTIFACT_VERSION: u16
 pub const antecedent_io::cpdag_completion_artifact::CPDAG_COMPLETION_ARTIFACT_FEATURE: &str
 pub const antecedent_io::cpdag_completion_artifact::CPDAG_COMPLETION_ARTIFACT_VERSION: u32
 pub const antecedent_io::cyclic_system_artifact::MAX_CYCLIC_ARTIFACT_BYTES: usize
@@ -6432,7 +6576,6 @@ pub const antecedent_io::period_refresh_artifact::PERIOD_REFRESH_SUMMARY_RETENTI
 pub const antecedent_io::period_refresh_artifact::PERIOD_REFRESH_SUMMARY_VERSION: u32
 pub const antecedent_io::period_refresh_artifact::PERIOD_RESTARTED: &str
 pub const antecedent_io::period_refresh_artifact::PERIOD_START: &str
-pub const antecedent_io::predictive_assessment_artifact::MAX_PREDICTIVE_ASSESSMENT_NUMBERS: usize
 pub const antecedent_io::predictive_assessment_artifact::PREDICTIVE_ASSESSMENT_ARTIFACT_FEATURE: &str
 pub const antecedent_io::predictive_assessment_artifact::PREDICTIVE_ASSESSMENT_ARTIFACT_VERSION: u16
 pub const antecedent_io::predictive_assessment_artifact::PREDICTIVE_ASSESSMENT_CAVEATS: [&str; 3]
@@ -7062,6 +7205,83 @@ pub field antecedent_io::choice_inference_result_artifact::SourceWire::populatio
 pub field antecedent_io::choice_inference_result_artifact::SourceWire::posterior_artifact: core::option::Option<alloc::vec::Vec<u8>>
 pub field antecedent_io::choice_inference_result_artifact::SourceWire::posterior_identity: core::option::Option<alloc::string::String>
 pub field antecedent_io::choice_inference_result_artifact::SourceWire::transfer_rationale: core::option::Option<alloc::string::String>
+pub field antecedent_io::conformal_interval_artifact::AdaptiveWire::final_alpha: f64
+pub field antecedent_io::conformal_interval_artifact::AdaptiveWire::gamma: f64
+pub field antecedent_io::conformal_interval_artifact::AdaptiveWire::initial_alpha: f64
+pub field antecedent_io::conformal_interval_artifact::AdaptiveWire::long_run_bound: f64
+pub field antecedent_io::conformal_interval_artifact::AdaptiveWire::miss_frequency: f64
+pub field antecedent_io::conformal_interval_artifact::AdaptiveWire::misses: u64
+pub field antecedent_io::conformal_interval_artifact::AdaptiveWire::steps: u64
+pub field antecedent_io::conformal_interval_artifact::AdaptiveWire::window: u64
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::alpha: f64
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::artifact_id: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::calibration: antecedent_io::conformal_interval_artifact::ValuesWire
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::calibration_keys: alloc::vec::Vec<[u8; 32]>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::calibration_law_digests: alloc::vec::Vec<[u8; 32]>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::coverage_record: core::option::Option<antecedent_io::conformal_interval_artifact::CoverageRecordWire>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::declaration: [u8; 32]
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::fit: antecedent_io::conformal_interval_artifact::FitWire
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::kind: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::law_identity: [u8; 32]
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::method: antecedent_io::conformal_interval_artifact::MethodWire
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::outcomes: alloc::vec::Vec<f64>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::required_features: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::result: antecedent_io::conformal_interval_artifact::OutcomeWire
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::seal: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::target: antecedent_io::predictive_assessment_artifact::TargetWire
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::test: antecedent_io::conformal_interval_artifact::ValuesWire
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::test_law_digests: alloc::vec::Vec<[u8; 32]>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire::version: u16
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::alpha: f64
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::calibration: antecedent_validate::conformal_interval::LawValues
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::calibration_keys: alloc::vec::Vec<antecedent_validate::predictive_assessment::law::ObservationKey>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::calibration_law_digests: alloc::vec::Vec<antecedent_core::identity::SemanticDigest>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::coverage_record: core::option::Option<antecedent_contract::joint_law_rule::composed_interval::CoverageRecord>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::declaration: antecedent_core::identity::SemanticDigest
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::fit: antecedent_validate::predictive_assessment::overlap::FitDeclaration
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::law_identity: antecedent_core::identity::SemanticDigest
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::method: antecedent_validate::conformal_interval::ConformalMethod
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::outcomes: alloc::vec::Vec<f64>
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::target: antecedent_validate::predictive_assessment::law::PredictiveTarget
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::test: antecedent_validate::conformal_interval::LawValues
+pub field antecedent_io::conformal_interval_artifact::ConformalIntervalRecord::test_law_digests: alloc::vec::Vec<antecedent_core::identity::SemanticDigest>
+pub field antecedent_io::conformal_interval_artifact::CoverageRecordWire::construction: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::CoverageRecordWire::coordinate_id: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::CoverageRecordWire::measured: bool
+pub field antecedent_io::conformal_interval_artifact::CoverageRecordWire::nominal_level: f64
+pub field antecedent_io::conformal_interval_artifact::CoverageRecordWire::record_id: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::FitWire::cases: core::option::Option<alloc::vec::Vec<antecedent_io::conformal_interval_artifact::FitWire>>
+pub field antecedent_io::conformal_interval_artifact::FitWire::keys: alloc::vec::Vec<[u8; 32]>
+pub field antecedent_io::conformal_interval_artifact::FitWire::kind: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::FitWire::reason: core::option::Option<alloc::string::String>
+pub field antecedent_io::conformal_interval_artifact::IntervalWire::crossed: bool
+pub field antecedent_io::conformal_interval_artifact::IntervalWire::lower: f64
+pub field antecedent_io::conformal_interval_artifact::IntervalWire::shape: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::IntervalWire::upper: f64
+pub field antecedent_io::conformal_interval_artifact::MethodWire::distances: core::option::Option<alloc::vec::Vec<f64>>
+pub field antecedent_io::conformal_interval_artifact::MethodWire::gamma: core::option::Option<f64>
+pub field antecedent_io::conformal_interval_artifact::MethodWire::initial_alpha: core::option::Option<f64>
+pub field antecedent_io::conformal_interval_artifact::MethodWire::kind: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::MethodWire::lower_level: core::option::Option<f64>
+pub field antecedent_io::conformal_interval_artifact::MethodWire::tolerance: core::option::Option<f64>
+pub field antecedent_io::conformal_interval_artifact::MethodWire::upper_level: core::option::Option<f64>
+pub field antecedent_io::conformal_interval_artifact::MethodWire::weights: core::option::Option<alloc::vec::Vec<f64>>
+pub field antecedent_io::conformal_interval_artifact::MethodWire::window: core::option::Option<u64>
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::adaptive: core::option::Option<antecedent_io::conformal_interval_artifact::AdaptiveWire>
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::alpha: f64
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::calibration_count: u64
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::coverage_gap: core::option::Option<f64>
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::coverage_lower_bound: core::option::Option<f64>
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::effective_rows: u64
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::intervals: alloc::vec::Vec<antecedent_io::conformal_interval_artifact::IntervalWire>
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::premise: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::rank: core::option::Option<u64>
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::variant: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::OutcomeWire::width: f64
+pub field antecedent_io::conformal_interval_artifact::ValuesWire::kind: alloc::string::String
+pub field antecedent_io::conformal_interval_artifact::ValuesWire::lower: alloc::vec::Vec<f64>
+pub field antecedent_io::conformal_interval_artifact::ValuesWire::means: alloc::vec::Vec<f64>
+pub field antecedent_io::conformal_interval_artifact::ValuesWire::upper: alloc::vec::Vec<f64>
 pub field antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport::outcome: antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransportOutcome
 pub field antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport::wire: antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportArtifactWire
 pub field antecedent_io::counterfactual_transport_artifact::ConsumedIdentifiedCounterfactualTransport::data: antecedent_expr::exact::transport::ExactTransportData
@@ -8410,6 +8630,7 @@ pub field antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMet
 pub field antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta::reliability_bins: u32
 pub field antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta::result_labels: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta::result_texts: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub field antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta::scope: core::option::Option<antecedent_io::predictive_assessment_artifact::ScopeWire>
 pub field antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta::scores: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta::target: antecedent_io::predictive_assessment_artifact::TargetWire
 pub field antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta::version: u16
@@ -8417,11 +8638,19 @@ pub field antecedent_io::predictive_assessment_artifact::PredictorMeta::fit: ant
 pub field antecedent_io::predictive_assessment_artifact::PredictorMeta::name: alloc::string::String
 pub field antecedent_io::predictive_assessment_artifact::PredictorMeta::source: antecedent_io::predictive_assessment_artifact::SourceWire
 pub field antecedent_io::predictive_assessment_artifact::PredictorMeta::target: antecedent_io::predictive_assessment_artifact::TargetWire
+pub field antecedent_io::predictive_assessment_artifact::PredictorScopeWire::dependence: alloc::string::String
+pub field antecedent_io::predictive_assessment_artifact::PredictorScopeWire::law_identity: core::option::Option<alloc::string::String>
+pub field antecedent_io::predictive_assessment_artifact::PredictorScopeWire::predictor: alloc::string::String
+pub field antecedent_io::predictive_assessment_artifact::PredictorScopeWire::scores: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io::predictive_assessment_artifact::PredictorScopeWire::target: antecedent_io::predictive_assessment_artifact::TargetWire
 pub field antecedent_io::predictive_assessment_artifact::ProviderWire::object_id: alloc::string::String
 pub field antecedent_io::predictive_assessment_artifact::ProviderWire::provider_id: alloc::string::String
 pub field antecedent_io::predictive_assessment_artifact::ProviderWire::request_id: alloc::string::String
 pub field antecedent_io::predictive_assessment_artifact::ProviderWire::snapshot_id: alloc::string::String
 pub field antecedent_io::predictive_assessment_artifact::ProviderWire::version_id: alloc::string::String
+pub field antecedent_io::predictive_assessment_artifact::ScopeWire::assessment: alloc::string::String
+pub field antecedent_io::predictive_assessment_artifact::ScopeWire::digest: alloc::string::String
+pub field antecedent_io::predictive_assessment_artifact::ScopeWire::predictors: alloc::vec::Vec<antecedent_io::predictive_assessment_artifact::PredictorScopeWire>
 pub field antecedent_io::predictive_assessment_artifact::SourceWire::class: alloc::string::String
 pub field antecedent_io::predictive_assessment_artifact::SourceWire::label: core::option::Option<alloc::string::String>
 pub field antecedent_io::predictive_assessment_artifact::SourceWire::provider: core::option::Option<antecedent_io::predictive_assessment_artifact::ProviderWire>
@@ -9398,6 +9627,14 @@ pub fn <antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultAr
 pub fn <antecedent_io::choice_inference_result_artifact::ChoiceResultSpec>::const fn look(&self) -> u32
 pub fn <antecedent_io::choice_inference_result_artifact::ChoiceResultSpec>::const fn outcome(&self) -> antecedent_contract::adaptive_design::matrix::OutcomeStructure
 pub fn <antecedent_io::choice_inference_result_artifact::ChoiceResultSpec>::const fn paradigm(&self) -> antecedent_contract::adaptive_design::matrix::InferenceParadigm
+pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::error::IoError>
+pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn identity(&self) -> &str
+pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn outcome(&self) -> &antecedent_validate::conformal_interval::ConformalOutcome
+pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn record(&self) -> &antecedent_io::conformal_interval_artifact::ConformalIntervalRecord
+pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn seal(record: antecedent_io::conformal_interval_artifact::ConformalIntervalRecord, outcome: antecedent_validate::conformal_interval::ConformalOutcome) -> core::result::Result<Self, antecedent_io_core::error::IoError>
+pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
+pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire>::fn compute_seal(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::error::IoError>
+pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire>::fn identity(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::error::IoError>
 pub fn <antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits>::const fn replay(&self) -> antecedent_io_core::artifact_codec::ConsumeLimits
 pub fn <antecedent_io::cpdag_completion_artifact::CompletionCpdagWire>::fn from_cpdag(cpdag: &antecedent_graph::cpdag::Cpdag) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent_io::cpdag_completion_artifact::CompletionCpdagWire>::fn to_cpdag(&self) -> core::result::Result<antecedent_graph::cpdag::Cpdag, antecedent_io_core::error::IoError>
@@ -9753,6 +9990,7 @@ pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtif
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn identity(&self) -> &antecedent_validate::predictive_assessment::identity::AssessmentIdentity
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn meta(&self) -> &antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn report(&self) -> &antecedent_validate::predictive_assessment::assess::PredictiveAssessmentReport
+pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn scope(&self) -> core::option::Option<&antecedent_validate::predictive_assessment::scope::ScopedAssessment>
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn seal(spec: &antecedent_validate::predictive_assessment::assess::PredictiveAssessmentSpec, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn spec(&self) -> &antecedent_validate::predictive_assessment::assess::PredictiveAssessmentSpec
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
@@ -10162,6 +10400,7 @@ pub mod antecedent_io::bridge_distribution_interval
 pub mod antecedent_io::bridge_interval
 pub mod antecedent_io::categorical_treatment_artifact
 pub mod antecedent_io::choice_inference_result_artifact
+pub mod antecedent_io::conformal_interval_artifact
 pub mod antecedent_io::counterfactual_transport_artifact
 pub mod antecedent_io::cpdag_completion_artifact
 pub mod antecedent_io::cyclic_family_artifact
@@ -10293,6 +10532,17 @@ pub struct antecedent_io::choice_inference_result_artifact::ChoiceResultMeta
 pub struct antecedent_io::choice_inference_result_artifact::ChoiceSpecWire
 pub struct antecedent_io::choice_inference_result_artifact::RespondentWire
 pub struct antecedent_io::choice_inference_result_artifact::SourceWire
+pub struct antecedent_io::conformal_interval_artifact::AdaptiveWire
+pub struct antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact
+pub struct antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact has private fields
+pub struct antecedent_io::conformal_interval_artifact::ConformalIntervalArtifactWire
+pub struct antecedent_io::conformal_interval_artifact::ConformalIntervalRecord
+pub struct antecedent_io::conformal_interval_artifact::CoverageRecordWire
+pub struct antecedent_io::conformal_interval_artifact::FitWire
+pub struct antecedent_io::conformal_interval_artifact::IntervalWire
+pub struct antecedent_io::conformal_interval_artifact::MethodWire
+pub struct antecedent_io::conformal_interval_artifact::OutcomeWire
+pub struct antecedent_io::conformal_interval_artifact::ValuesWire
 pub struct antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport
 pub struct antecedent_io::counterfactual_transport_artifact::ConsumedIdentifiedCounterfactualTransport
 pub struct antecedent_io::counterfactual_transport_artifact::ConsumedObstructedCounterfactualTransport
@@ -10552,7 +10802,9 @@ pub struct antecedent_io::predictive_assessment_artifact::PredictiveAssessmentAr
 pub struct antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits
 pub struct antecedent_io::predictive_assessment_artifact::PredictiveAssessmentMeta
 pub struct antecedent_io::predictive_assessment_artifact::PredictorMeta
+pub struct antecedent_io::predictive_assessment_artifact::PredictorScopeWire
 pub struct antecedent_io::predictive_assessment_artifact::ProviderWire
+pub struct antecedent_io::predictive_assessment_artifact::ScopeWire
 pub struct antecedent_io::predictive_assessment_artifact::SourceWire
 pub struct antecedent_io::predictive_assessment_artifact::TargetWire
 pub struct antecedent_io::recovery_artifact::ConsumedRecovery
@@ -11246,6 +11498,7 @@ pub use antecedent_io::mz_transport_artifact::MzTransportArtifactError = anteced
 pub use antecedent_io::mz_transport_artifact::MzTransportPointWire = antecedent_io_core::transport_point_wire::MzTransportPointWire
 pub use antecedent_io::mz_transport_artifact::MzTransportQueryWire = antecedent_io_core::transport_query_wire::MzTransportQueryWire
 pub use antecedent_io::native_execution_wire = antecedent_io_core::native_execution_wire
+pub use antecedent_io::nowcast_artifact = antecedent_io_core::nowcast_artifact
 pub use antecedent_io::observation_identity_wire = antecedent_io_core::observation_identity_wire
 pub use antecedent_io::observation_query_artifact = antecedent_io_core::observation_query_artifact
 pub use antecedent_io::pack_section = antecedent_io_core::pack_section
