@@ -715,7 +715,7 @@ mod tests {
             evaluate_general_temporal_counterfactual(&spec, &base.with_composition_work_limit(84))
                 .is_ok()
         );
-        let starved = base.with_memory_limit(Some(64));
+        let starved = base.clone().with_memory_limit(Some(64));
         let refused = evaluate_general_temporal_counterfactual(&spec, &starved).unwrap_err();
         assert_eq!(refused.refusal().expect("a typed refusal").code, "execution_resource_limit");
         // Cancellation is observed before the budgets are consulted.
