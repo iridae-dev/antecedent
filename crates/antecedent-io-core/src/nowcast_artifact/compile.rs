@@ -12,7 +12,7 @@
 
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest, digest_from_hex};
 use antecedent_model::aggregate::{AggregateOperator, EdgePolicy, RowKind, RowSpec, WindowSpec};
-use antecedent_model::reconcile::{ErrorCovariance, ErrorSample, SummingStructure};
+use antecedent_model::reconcile::{ErrorCovariance, ErrorSample, ReconcileError, SummingStructure};
 use antecedent_model::statespace::{
     LatentLoading, ObservationDesign, Observations, PredictiveScope, StateSpaceModel,
 };
@@ -479,6 +479,9 @@ pub(super) fn compile_reconciliation(
     }
     let mut rows: Vec<RowSpec> = Vec::with_capacity(declaration.aggregates.len());
     for row in &declaration.aggregates {
+        if row.terms.is_empty() {
+            return Err(incoherent(format!("aggregate {} sums no bottom series", row.name)));
+        }
         let mut terms: Vec<(usize, f64)> = Vec::with_capacity(row.terms.len());
         for term in &row.terms {
             let column =
@@ -539,6 +542,14 @@ pub(super) fn compile_reconciliation(
                     variances.len(),
                     structure.n_rows()
                 )));
+            }
+            for (name, &variance) in structure.row_names().iter().zip(variances) {
+                if !variance.is_finite() || variance <= 0.0 {
+                    return Err(from_reconcile(&ReconcileError::InvalidVariance {
+                        series: name.clone(),
+                        variance,
+                    }));
+                }
             }
             ErrorCovariance::VarianceScaling(variances.clone())
         }
