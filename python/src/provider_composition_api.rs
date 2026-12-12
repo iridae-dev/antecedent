@@ -298,7 +298,9 @@ impl PreparedProviderCompositionHandle {
         }
         crate::catch_ffi(|| {
             Ok(match self.inner.interval_in(&contrast, level, &ctx) {
-                Ok(interval) => (Some(crate::mechanism_composition_api::interval_json(&interval)), None),
+                Ok(interval) => {
+                    (Some(crate::mechanism_composition_api::interval_json(&interval)), None)
+                }
                 Err(refusal) => refused(&refusal),
             })
         })

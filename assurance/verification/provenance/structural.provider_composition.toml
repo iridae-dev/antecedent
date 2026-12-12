@@ -46,7 +46,7 @@ findings_resolved = [
 role = "implementation"
 path = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
 items = ["impl PlacedLaw", "impl PreparedProviderComposition", "fn build", "fn linear_slot", "fn check_law"]
-sha256 = "9642e8644c3d6f469fb91b82e741692d77e68c1e5313659981fdb6c996cc9494"
+sha256 = "c5db581ad2780d84ca12b858b0bcf999fd9289544bf35122c1484aeeb56931e2"
 
 [[method_review.artifacts]]
 role = "assertion"
@@ -57,7 +57,7 @@ sha256 = "0f4dd01e5acfdbd27909478936f5396cff92b7295d819717eee8a4734d371446"
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/composition/provider_composition/reference.py"
-sha256 = "d3567b975ddc41d549e09538bf13fc5453b4a49d3c7e8251257b699a173a15a1"
+sha256 = "18f96edb6d2c408a4ec7490850361f33c07d5a85e3a95907bbc61ff0bfe5ec5e"
 
 [[method_review.artifacts]]
 role = "environment"

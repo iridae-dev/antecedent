@@ -27,8 +27,7 @@ use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::predictive_assessment_artifact::{decode_parts_for_test, encode_parts_for_test};
 use antecedent_stats::result_law::{
     Basis, ColumnCoordinate, Coordinates, GaussianLaw, LawEvidence, LawParts, MomentsLaw,
-    NormalityBasis, OperationOrigin, ProviderSource, QuantityCoordinates, Reading, Regime,
-    Subject,
+    NormalityBasis, OperationOrigin, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
 };
 use antecedent_validate::conformal_interval::detail;
 use antecedent_validate::predictive_assessment::{
@@ -629,9 +628,9 @@ fn spec_for_population(l: &Ledger, variant: ConformalMethod) -> ConformalInterva
         SPLIT_OUTCOMES.to_vec(),
         0.2,
     );
-    spec.test =
-        vec![DeclaredLaw::new(standard_normal(), another_population(), OperationOrigin::Form)
-            .unwrap()];
+    spec.test = vec![
+        DeclaredLaw::new(standard_normal(), another_population(), OperationOrigin::Form).unwrap(),
+    ];
     spec
 }
 
@@ -741,14 +740,20 @@ fn a_difference_of_units_is_refused_whatever_is_declared() {
 #[test]
 fn each_variant_publishes_under_its_own_unit_and_the_interval_names_it() {
     let l = ledger();
-    let split =
-        PreparedConformalInterval::calibrate(&split_spec(&l), &IntervalAnnotations::default(), &ctx())
-            .unwrap();
+    let split = PreparedConformalInterval::calibrate(
+        &split_spec(&l),
+        &IntervalAnnotations::default(),
+        &ctx(),
+    )
+    .unwrap();
     assert_eq!(split.unit(), "propagation_chain.conformal_split_interval");
     // Two runs of one request are one program: the identity of the interval is the same.
-    let again =
-        PreparedConformalInterval::calibrate(&split_spec(&l), &IntervalAnnotations::default(), &ctx())
-            .unwrap();
+    let again = PreparedConformalInterval::calibrate(
+        &split_spec(&l),
+        &IntervalAnnotations::default(),
+        &ctx(),
+    )
+    .unwrap();
     assert_eq!(split.identity(), again.identity());
     let weighted = spec_for_population(
         &l,

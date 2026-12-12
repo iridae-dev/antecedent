@@ -43,8 +43,7 @@ pub mod detail {
     pub use antecedent_core::reason_details::conformal_interval::{
         ASSUMPTION_REQUIRED, CALIBRATION_OVERLAPS_FIT, CANCELLED, INVALID_ARTIFACT,
         INVALID_REQUEST, LAW_IDENTITY_MISMATCH, LAW_NOT_SCALAR, OPERATION_NOT_DECLARED,
-        OVERLAP_UNDECIDED, REPLAY_MISMATCH, RESOURCE_LIMIT_EXCEEDED,
-        UNIT_NOT_SUPPORTED,
+        OVERLAP_UNDECIDED, REPLAY_MISMATCH, RESOURCE_LIMIT_EXCEEDED, UNIT_NOT_SUPPORTED,
     };
 }
 
@@ -979,10 +978,14 @@ mod tests {
         };
         assert!(close(lower[0], 0.0) && close(upper[0], 2.0));
         // Weights 1, 1, 2 on 0, 1, 2: mean (0 + 1 + 4) / 4 = 1.25.
-        let weighted =
-            DrawsLaw::new(vec![0.0, 1.0, 2.0], 1, Some(vec![1.0, 1.0, 2.0]), AlignmentKey::Unaligned)
-                .map(ResultLaw::Draws)
-                .unwrap();
+        let weighted = DrawsLaw::new(
+            vec![0.0, 1.0, 2.0],
+            1,
+            Some(vec![1.0, 1.0, 2.0]),
+            AlignmentKey::Unaligned,
+        )
+        .map(ResultLaw::Draws)
+        .unwrap();
         let LawValues::Means(means) =
             law_values(&[declared(weighted)], &ConformalMethod::Split, &ctx()).unwrap()
         else {

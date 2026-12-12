@@ -280,9 +280,7 @@ impl AdmissionRefusal {
             Self::AssumptionRequired { assumptions } => {
                 let named = assumptions
                     .iter()
-                    .map(|(assumption, unmet)| {
-                        format!("{} ({unmet})", assumption.statement())
-                    })
+                    .map(|(assumption, unmet)| format!("{} ({unmet})", assumption.statement()))
                     .collect::<Vec<_>>()
                     .join("; ");
                 ConformalIntervalError::new(
@@ -496,7 +494,10 @@ pub fn admit(
             }
         }
         if !declared_everywhere {
-            missing.push((assumption, Unmet { premise: assumption.premise(), supply: Supply::Assume }));
+            missing.push((
+                assumption,
+                Unmet { premise: assumption.premise(), supply: Supply::Assume },
+            ));
         }
     }
     if !missing.is_empty() {

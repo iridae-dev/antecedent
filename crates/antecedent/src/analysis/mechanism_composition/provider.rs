@@ -57,16 +57,16 @@ use antecedent_core::{
 };
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_model::compose::{Domain, MeanContrast, MechanismForm, SampleTable};
-use antecedent_stats::result_law::{
-    AlignmentKey, DrawsLaw, EmpiricalSettings, LinearFunctional, QuantileBracket, QuantileStatement,
-    ResultLawError,
-};
 use antecedent_model::provider_law::ProviderLawMechanism;
 use antecedent_model::{
     CompiledCausalModel, CompiledMechanismStore, DeclaredRegionKind, DynamicMechanism,
     DynamicNoiseMeaning, InterventionOverlay, MechanismSlot, MechanismWorkspace, ModelError,
     ModelView, NoiseInferenceMode, NoiseReplayer, NoiseSource, NoiseTable, ParentBatch, ValueBatch,
     infer_noise_column_rng, sample_interventional, sample_observational,
+};
+use antecedent_stats::result_law::{
+    AlignmentKey, DrawsLaw, EmpiricalSettings, LinearFunctional, QuantileBracket,
+    QuantileStatement, ResultLawError,
 };
 
 use super::{
@@ -1743,17 +1743,14 @@ impl PreparedProviderComposition {
             level,
             ctx.composition_interval_draws(),
         );
-        let (scoped, publication) = enter_family(
-            ctx,
-            ProgramCell::ProviderCompositionInterval,
-            "interval_in",
-            question,
-        )
-        .map_err(|refusal| unsupported("execute", refusal.to_string()))?;
+        let (scoped, publication) =
+            enter_family(ctx, ProgramCell::ProviderCompositionInterval, "interval_in", question)
+                .map_err(|refusal| unsupported("execute", refusal.to_string()))?;
         match self.interval_run(contrast, level, &scoped) {
             Ok(interval) => {
-                publication
-                    .returned_interval(antecedent_core::IntervalMethod::DeclaredLawQuantile.as_str());
+                publication.returned_interval(
+                    antecedent_core::IntervalMethod::DeclaredLawQuantile.as_str(),
+                );
                 Ok(interval)
             }
             Err(refusal) => publication.finish(Err(refusal)),
@@ -1789,7 +1786,10 @@ impl PreparedProviderComposition {
         let tails = [0.5 * (1.0 - level), 0.5, 0.5 * (1.0 + level)];
         if let Some(values) = self.declared_quantiles(contrast, &tails, ctx)? {
             let interval = interval_of(values[1], values[0], values[2], level);
-            return Ok((interval, ProviderIntervalSimulation::exact(ctx.composition_interval_draws())));
+            return Ok((
+                interval,
+                ProviderIntervalSimulation::exact(ctx.composition_interval_draws()),
+            ));
         }
         let arms = contrast.arms.len();
         let draws = ctx.composition_interval_draws();
@@ -1814,19 +1814,16 @@ impl PreparedProviderComposition {
         let functional =
             LinearFunctional::new(contrast.arms.iter().map(|arm| arm.weight).collect(), 0.0)
                 .map_err(interval_law_refusal)?;
-        let settings = EmpiricalSettings::new(SIMULATION_ERROR_CONFIDENCE)
-            .map_err(interval_law_refusal)?;
+        let settings =
+            EmpiricalSettings::new(SIMULATION_ERROR_CONFIDENCE).map_err(interval_law_refusal)?;
         let central = law
             .central_interval(&functional, level, &settings, ctx)
             .map_err(interval_law_refusal)?;
         let median = law
             .quantile_statement(&functional, 0.5, &settings, ctx)
             .map_err(interval_law_refusal)?;
-        let (lower, median, upper) = (
-            bracketed(central.lower())?,
-            bracketed(&median)?,
-            bracketed(central.upper())?,
-        );
+        let (lower, median, upper) =
+            (bracketed(central.lower())?, bracketed(&median)?, bracketed(central.upper())?);
         let interval = interval_of(median.point(), lower.point(), upper.point(), level);
         let simulation = ProviderIntervalSimulation {
             draws,
@@ -1859,8 +1856,7 @@ impl PreparedProviderComposition {
         }
         let mut parents = Vec::new();
         for parent in &law.declaration().parents {
-            let Some((_, value)) = arm.interventions.iter().find(|(name, _)| name == parent)
-            else {
+            let Some((_, value)) = arm.interventions.iter().find(|(name, _)| name == parent) else {
                 return Ok(None);
             };
             parents.push((parent.as_str(), *value));
@@ -1869,8 +1865,14 @@ impl PreparedProviderComposition {
         if arm.interventions.iter().any(|(name, _)| *name == contrast.outcome) {
             return Ok(None);
         }
-        self.conditional_run(&contrast.outcome, ProviderLawOperation::Quantile, &parents, probabilities, ctx)
-            .map(Some)
+        self.conditional_run(
+            &contrast.outcome,
+            ProviderLawOperation::Quantile,
+            &parents,
+            probabilities,
+            ctx,
+        )
+        .map(Some)
     }
 
     /// The closed form the law that produces `variable` was verified against, as the closed
@@ -1964,7 +1966,8 @@ mod tests {
 
     #[test]
     fn the_interval_question_follows_the_plan_the_contrast_the_level_and_the_draws() {
-        let base = contrast("Y", vec![arm(1.0, &[("A", 1.0), ("B", 2.0)]), arm(-1.0, &[("A", 0.0)])]);
+        let base =
+            contrast("Y", vec![arm(1.0, &[("A", 1.0), ("B", 2.0)]), arm(-1.0, &[("A", 0.0)])]);
         let question = interval_question("plan", &base, 0.95, 100);
         assert_eq!(question, interval_question("plan", &base, 0.95, 100));
 

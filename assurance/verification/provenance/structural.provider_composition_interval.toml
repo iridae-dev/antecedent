@@ -46,7 +46,7 @@ findings_resolved = [
 role = "implementation"
 path = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
 items = ["fn interval_of", "fn bracketed", "fn interval_basis_remedy", "fn interval_run", "fn declared_quantiles", "fn interval_with_simulation_error_in", "fn interval_in", "impl ProviderIntervalSimulation"]
-sha256 = "122cc70c49a213e8164e0947ed20935a894e457d6c6764bb02392fca30553d78"
+sha256 = "a79191fac0a99ed86b214a7c2769c22c73aa2ca12b67c0c8deca25bf8257ed08"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -63,7 +63,7 @@ sha256 = "51fb372e1e9a44edc06b0dbb5003115c17d94ae4081e5c2ba56b3d57cbec34db"
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/composition/provider_composition_interval/reference.py"
-sha256 = "c0c9c44bbb6ee2f8b656c33b655a7964d639575990fb2a65305544648006ff3a"
+sha256 = "9d56737601e7d54b158f911fe935566712875e64b167ad66c0c5461e600aa5e1"
 
 [[method_review.artifacts]]
 role = "environment"
