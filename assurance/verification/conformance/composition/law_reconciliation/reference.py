@@ -144,10 +144,7 @@ def solve_case(spec: dict) -> dict:
     def record(key, w, package_mean, extra=None):
         g = projection(s, w)
         formula = base @ g.T @ s.T
-        if package_mean is not None:
-            gap = float(np.max(np.abs(formula - package_mean)))
-        else:
-            gap = None
+        gap = float(np.max(np.abs(formula - package_mean))) if package_mean is not None else None
         reconciled_cov = np.cov(formula.T, ddof=1)
         estimators[key] = {
             "reconciled": formula.tolist(),

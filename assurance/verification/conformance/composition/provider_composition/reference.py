@@ -186,7 +186,10 @@ def discrete_case():
     check = float(sum(pc[c] * py[1 * 2 + c][1] for c in (0, 1)))
     if abs(check - float(do1)) > 1e-15:
         raise SystemExit("the numpy cross-check of P(Y = 1 | do(X = 1)) disagrees")
-    se = lambda p: Z_BAND * math.sqrt(float(p) * (1 - float(p)) / ROWS)
+
+    def se(p):
+        return Z_BAND * math.sqrt(float(p) * (1 - float(p)) / ROWS)
+
     return {
         "rows": ROWS,
         "p_c": float(P_C),

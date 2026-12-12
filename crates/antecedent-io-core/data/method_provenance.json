@@ -14309,7 +14309,7 @@
    ],
    "digest": "b2379d9d0f9f19306e4f599410551e4a303632c87c032486b671caa936058843",
    "id": "propagation_chain.conformal_adaptive_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or the miss frequency of the test interval"
    ],
@@ -14338,7 +14338,7 @@
    ],
    "digest": "981e1dacfc2e72033da6bb72082594b743d79ceee50f3009020fe51684536e52",
    "id": "propagation_chain.conformal_rolling_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency"
    ],
@@ -14369,7 +14369,7 @@
    ],
    "digest": "a6b7cab0aa73fba08e43bd7e9d7606cc3d112dc54156c3d24d421acec6bd6739",
    "id": "propagation_chain.conformal_split_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency"
    ],
@@ -14410,7 +14410,7 @@
    ],
    "digest": "55f2deb2f9ad0804c067e92cbc3ef2ebf14a62f818e943f4cd03d91c58f80e24",
    "id": "propagation_chain.conformal_weighted_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency"
    ],
@@ -14455,7 +14455,7 @@
    ],
    "digest": "cc28ecbc442ad90036d6ab9d4791f3a08e19568de79acef19ec7002abfab5142",
    "id": "propagation_chain.conformalized_quantile_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency"
    ],
@@ -14837,7 +14837,7 @@
    ],
    "digest": "649dad015fc5207c22d56fe41e83b69c8bda520d4490fbe29b98a0872337d460",
    "id": "propagation_chain.declared_law_decision",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: constraints, other criteria, mean-source decisions, the program lowering, or the artifact carriage of laws"
    ],
@@ -15858,7 +15858,7 @@
    ],
    "digest": "7c684cda341abf8cdbcb9928db2b4770f3d02713f17f6feeaa34a85270f10e6a",
    "id": "propagation_chain.law_reconciliation",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the declaration of the law, the plan lowering, the refusals, or the work and memory accounting"
    ],
@@ -20011,7 +20011,7 @@
    ],
    "digest": "b3d1b5161b19a5006c24330c964c659ba40db7704b42549f49b163e8ce459460",
    "id": "structural.provider_composition",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -20056,7 +20056,7 @@
    ],
    "digest": "4f0ebe0a2587f55ea9a4be59ef7aa7067ef61a1a98ec846eccf933dac299e8be",
    "id": "structural.provider_composition_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -21157,7 +21157,7 @@
    ],
    "digest": "7b5738f8b810153984f7aa73d8275015a4ba09dc9c65c3fb46f64fe3d5f8d283",
    "id": "temporal.nowcast",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the declaration parsing and its refusals, the budget accounting, the artifact bytes, or the reconciliation step"
    ],

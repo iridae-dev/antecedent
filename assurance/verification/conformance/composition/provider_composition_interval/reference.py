@@ -64,7 +64,7 @@ RANK_LEVEL = 0.5
 def ranks(n, p):
     """Widest ranks with each binomial tail at most TAIL, and the margins to the tail."""
     lower = max(
-        l for l in range(1, n + 1) if stats.binom.cdf(l - 1, n, p) <= TAIL
+        k for k in range(1, n + 1) if stats.binom.cdf(k - 1, n, p) <= TAIL
     )
     upper = min(
         u for u in range(1, n + 1) if stats.binom.sf(u - 1, n, p) <= TAIL

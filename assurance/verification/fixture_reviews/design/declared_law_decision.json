@@ -9,7 +9,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/design/declared_law_decision/reference.py",
-      "sha256": "eda1d63e3ebf72f3e1e1d2528cae93d9d797225f76a9c072dd2a1756f0313e3d"
+      "sha256": "825268be1874b68f3a84c80fe3251455c5cb12881bc6b4a5a4ecbdc4560f0d06"
     },
     {
       "role": "environment_lock",

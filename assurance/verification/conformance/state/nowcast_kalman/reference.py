@@ -262,7 +262,7 @@ def statsmodels_oracle(case: dict, rows: list[dict]) -> dict:
     result = model.smooth()
     final_mean = result.filtered_state[:, -1]
     final_cov = result.filtered_state_cov[:, :, -1]
-    names, means, covs = [], [], []
+    names = []
     reads = []
     for name, terms in target_terms(case):
         read = np.zeros(k)

@@ -185,7 +185,7 @@ SPLIT = [
 
 
 def split_case(name, alpha, predictions, outcomes, tests):
-    scores = [abs(y - p) for p, y in zip(predictions, outcomes)]
+    scores = [abs(y - p) for p, y in zip(predictions, outcomes, strict=True)]
     assert len(set(scores)) == len(scores), name
     exact = exact_kth(scores, alpha)
     widths = [mapie_width(predictions, outcomes, alpha, t) for t in tests]
@@ -273,7 +273,7 @@ def rolling_case(name, alpha, window, n, salt):
         predictions[i] + (-1) ** i * (0.125 + 0.25 * ((i * 5 + salt) % n)) + 0.0625 * i for i in range(n)
     ]
     tests = [0.5, 3.0]
-    scores = [abs(y - p) for p, y in zip(predictions, outcomes)]
+    scores = [abs(y - p) for p, y in zip(predictions, outcomes, strict=True)]
     used = min(window, n)
     tail = slice(n - used, n)
     assert len(set(scores[tail])) == used, name
@@ -335,7 +335,7 @@ def weighted_case(index, name, alpha, weights, distances):
     predictions = [0.25 * ((i * 3) % 7) for i in range(n)]
     outcomes = [predictions[i] + (-1) ** (i + 1) * (0.5 + 0.375 * ((i * 5 + index) % 11)) for i in range(n)]
     tests = [0.0, 2.5]
-    scores = [abs(y - p) for p, y in zip(predictions, outcomes)]
+    scores = [abs(y - p) for p, y in zip(predictions, outcomes, strict=True)]
     assert len(set(scores)) == n, name
     exact = weighted_exact(scores, weights, alpha)
     widths = [puncc_width(predictions, outcomes, weights, alpha, t) for t in tests]
@@ -360,7 +360,7 @@ def weighted_case(index, name, alpha, weights, distances):
     }
     if distances is not None:
         total = sum(Fraction(w) for w in weights) + 1
-        gap = sum(Fraction(w) * Fraction(d) for w, d in zip(weights, distances)) / total
+        gap = sum(Fraction(w) * Fraction(d) for w, d in zip(weights, distances, strict=True)) / total
         case["coverage_gap"] = float(gap)
         case["coverage_lower_bound"] = float(1 - Fraction(alpha) - gap)
     return case
@@ -371,7 +371,7 @@ def equal_weights_case():
     base = SPLIT[1]
     n = len(base[3])
     weights = [1.0] * n
-    scores = [abs(y - p) for p, y in zip(base[2], base[3])]
+    scores = [abs(y - p) for p, y in zip(base[2], base[3], strict=True)]
     puncc = puncc_width(base[2], base[3], weights, base[1], base[4][0])
     mapie = mapie_width(base[2], base[3], base[1], base[4][0])
     assert mapie is not None
@@ -411,14 +411,14 @@ def cqr_case(index, name, alpha, p_lo, p_hi, n, tests, scale):
         for i in range(n)
     ]
     z_lo, z_hi = float(stats.norm.ppf(p_lo)), float(stats.norm.ppf(p_hi))
-    lo = [m + s * z_lo for m, s in zip(means, sds)]
-    hi = [m + s * z_hi for m, s in zip(means, sds)]
+    lo = [m + s * z_lo for m, s in zip(means, sds, strict=True)]
+    hi = [m + s * z_hi for m, s in zip(means, sds, strict=True)]
     t_lo = [m + s * z_lo for m, s in tests]
     t_hi = [m + s * z_hi for m, s in tests]
-    mid = [(a + b) / 2 for a, b in zip(lo + t_lo, hi + t_hi)]
-    scores = [max(a - y, y - b) for a, b, y in zip(lo, hi, outcomes)]
+    mid = [(a + b) / 2 for a, b in zip(lo + t_lo, hi + t_hi, strict=True)]
+    scores = [max(a - y, y - b) for a, b, y in zip(lo, hi, outcomes, strict=True)]
     ordered = sorted(scores)
-    assert min(b - a for a, b in zip(ordered, ordered[1:])) > 1e-6, name  # tolerance of the quantile reads
+    assert min(b - a for a, b in zip(ordered, ordered[1:], strict=False)) > 1e-6, name  # tolerance of the quantile reads
     exact = exact_kth(scores, alpha)
     model = ConformalizedQuantileRegressor(
         estimator=[Lookup(lo + t_lo), Lookup(hi + t_hi), Lookup(mid)],
@@ -503,7 +503,7 @@ def adaptive_case(index, name, alpha, gamma, window_size, initial, steps):
     predictions = [0.25 * ((i * 3) % 7) for i in range(steps)]
     shocks = [0.25 + 0.25 * ((i * 5 + index) % 7) + (3.0 if i in (7, 8, 9) else 0.0) for i in range(steps)]
     outcomes = [predictions[i] + (-1) ** i * shocks[i] for i in range(steps)]
-    residuals = [abs(y - p) for p, y in zip(predictions, outcomes)]
+    residuals = [abs(y - p) for p, y in zip(predictions, outcomes, strict=True)]
     alpha_t = alpha if initial is None else initial
     window: list[float] = []
     misses = 0

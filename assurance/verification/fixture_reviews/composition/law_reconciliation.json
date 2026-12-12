@@ -9,7 +9,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/composition/law_reconciliation/reference.py",
-      "sha256": "7f96613f9cef6efa416e1624828d9eea711842c1be1d7f2a29984ab570ace790"
+      "sha256": "79602c6bf7f532cd1e8c3aa8e8f1285c953371e904ecc66d8e7c71c5c3ea3c71"
     },
     {
       "role": "environment_lock",

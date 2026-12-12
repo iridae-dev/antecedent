@@ -12,7 +12,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/composition/provider_composition_interval/reference.py",
-      "sha256": "c0c9c44bbb6ee2f8b656c33b655a7964d639575990fb2a65305544648006ff3a"
+      "sha256": "9d56737601e7d54b158f911fe935566712875e64b167ad66c0c5461e600aa5e1"
     },
     {
       "role": "environment_lock",

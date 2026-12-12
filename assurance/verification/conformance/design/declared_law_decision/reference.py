@@ -61,11 +61,11 @@ def finite_case() -> dict:
     rows = [(1, 0), (2, 3), (4, 1), (0, 5)]
     weights = [Fraction(1, 10), Fraction(2, 10), Fraction(3, 10), Fraction(4, 10)]
     utility = [[Fraction(y0) for y0, _ in rows], [Fraction(y1) for _, y1 in rows]]
-    expected = [sum(w * u for w, u in zip(weights, column)) for column in utility]
+    expected = [sum(w * u for w, u in zip(weights, column, strict=True)) for column in utility]
     best = [max(utility[0][i], utility[1][i]) for i in range(4)]
-    perfect = sum(w * b for w, b in zip(weights, best))
+    perfect = sum(w * b for w, b in zip(weights, best, strict=True))
     regret = [[best[i] - utility[a][i] for i in range(4)] for a in range(2)]
-    expected_regret = [sum(w * r for w, r in zip(weights, column)) for column in regret]
+    expected_regret = [sum(w * r for w, r in zip(weights, column, strict=True)) for column in regret]
     kish = Fraction(1) / sum(w * w for w in weights)
     return {
         "rows": [list(map(float, row)) for row in rows],

@@ -15,7 +15,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/validate/conformal_intervals/reference.py",
-      "sha256": "416d9a0dcd04a542c305ac90041a103f06a39338e475572a760839570517553f"
+      "sha256": "cc0818542325f8113dab5e5476be13451542565d192a33957d837b760cee2cbe"
     },
     {
       "role": "environment_lock",
