@@ -247,15 +247,6 @@ fn result_json(result: &NowcastResult) -> Json {
     })
 }
 
-fn produced(py: Python<'_>, result: &NowcastResult) -> Refused<Produced> {
-    match result.export() {
-        Ok(bytes) => {
-            (Some((result_json(result).to_string(), PyBytes::new(py, &bytes).unbind())), None)
-        }
-        Err(refusal) => refused(&refusal),
-    }
-}
-
 // ---------------------------------------------------------------- entry points
 
 type Computed = Result<(String, Vec<u8>), NowcastRefusal>;

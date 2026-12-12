@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "declared_law_decision_engineering.rs"]
+mod declared_law_decision_engineering;
 #[cfg(feature = "measurement-internal")]
 #[path = "temporal_recalc_measurement_engineering.rs"]
 mod temporal_recalc_measurement_engineering;
@@ -109,8 +111,6 @@ mod white_innovation_route;
 mod whole_path_account_facade_engineering;
 #[path = "workspace_invariants.rs"]
 mod workspace_invariants;
-#[path = "z_declared_law_decision_engineering.rs"]
-mod z_declared_law_decision_engineering;
 #[path = "z_transport_known_truth_engineering.rs"]
 mod z_transport_known_truth_engineering;
 #[path = "z_transport_repair_engineering.rs"]
