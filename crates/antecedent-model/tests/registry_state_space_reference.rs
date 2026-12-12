@@ -97,7 +97,7 @@ fn registry_state_space_reference_filter_and_smoother_match_exact_rational_recur
             1e-13,
             &format!("{name} predicted variance"),
         );
-        let (x_s, p_s, p_lag) = rts_smooth(a, &x_f, &p_f, &x_pred, &p_pred);
+        let (x_s, p_s, p_lag) = rts_smooth(&y, a, q, r, x0, q);
         all_close(&x_s, &floats(&case["x_smoothed"]), 1e-12, &format!("{name} smoothed mean"));
         all_close(&p_s, &floats(&case["p_smoothed"]), 1e-12, &format!("{name} smoothed variance"));
         all_close(&p_lag, &floats(&case["p_lag"]), 1e-12, &format!("{name} lag covariance"));

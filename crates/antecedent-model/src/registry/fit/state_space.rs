@@ -116,8 +116,7 @@ pub(super) fn lgssm_em_normalized(y: &[f64], max_iters: usize) -> (f64, f64, f64
     let mut r = 1.0; // obs variance
     let mut x0 = y[0];
     for _ in 0..max_iters {
-        let (x_f, p_f, x_pred, p_pred) = crate::lgssm::kalman_filter(y, a, q, r, x0, q);
-        let (x_s, p_s, p_lag) = crate::lgssm::rts_smooth(a, &x_f, &p_f, &x_pred, &p_pred);
+        let (x_s, p_s, p_lag) = crate::lgssm::rts_smooth(y, a, q, r, x0, q);
         // M-step
         let mut num = 0.0;
         let mut den = 0.0;

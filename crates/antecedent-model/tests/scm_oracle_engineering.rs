@@ -140,11 +140,12 @@ fn kalman_filter_and_rts_smoother_match_clean_room_recursion() {
         p["initial_variance"].as_f64().unwrap(),
     );
     let (smoothed_mean, smoothed_variance, lag_one_covariance) = rts_smooth(
+        &observations,
         p["a"].as_f64().unwrap(),
-        &filtered_mean,
-        &filtered_variance,
-        &predicted_mean,
-        &predicted_variance,
+        p["process_variance"].as_f64().unwrap(),
+        p["observation_variance"].as_f64().unwrap(),
+        p["initial_mean"].as_f64().unwrap(),
+        p["initial_variance"].as_f64().unwrap(),
     );
     let tolerance = expected["acceptance"]["atol"].as_f64().unwrap();
     for (name, actual) in [

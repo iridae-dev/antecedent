@@ -150,7 +150,7 @@ sha256 = "618d3007b53a09a55a55d09b2968aa3afbd1f1c1a0ed6504c65fe8da6bba4098"
 role = "implementation"
 path = "crates/antecedent-model/src/registry/fit/state_space.rs"
 items = ["module"]
-sha256 = "4cb99e1f50b18580c70bf2e618c011b33b7e1bd5ff3acacb146eaed736e9500c"
+sha256 = "234fac307491650c5a7590fe75090717762da05dd221a3b40b9f7a69597c3d98"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -168,7 +168,7 @@ sha256 = "4233bace6b97b4d4f5657705c341b03e58b08f1888893926c672b6ffa30ededd"
 role = "implementation"
 path = "crates/antecedent-model/src/lgssm.rs"
 items = ["fn kalman_filter", "fn rts_smooth"]
-sha256 = "755b69fd64e4a50c5696e9c100592a2e3cf94f5430c09225c7ea94ced2fa6df4"
+sha256 = "a9ac077648c710ae4a0ae834bfb7817bd1ae973addb0d923c87fb147cc1e6bca"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -204,7 +204,7 @@ sha256 = "cf42e0067175d7bbab5246d1122a766cb9a6ba594d1152a74fab6eaef6fa9cf4"
 role = "assertion"
 path = "crates/antecedent-model/tests/registry_state_space_reference.rs"
 items = ["fn all_close", "fn close", "fn floats", "fn registry_state_space_reference_em_fit_matches_joint_law_em", "fn registry_state_space_reference_filter_and_smoother_match_exact_rational_recursions", "fn registry_state_space_reference_predictive_density_is_unit_free", "fn table"]
-sha256 = "e48dfa69d97e107cc5ef8794dab67877b19f3c185a3eceeeace5b5c18fee060d"
+sha256 = "b6d849980cb83e58004a266de8875b24b9584ac1bb1d7609aa07283b9d1b1c50"
 
 [[method_review.artifacts]]
 role = "assertion"

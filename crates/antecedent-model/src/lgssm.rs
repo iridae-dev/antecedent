@@ -6,9 +6,8 @@
 //! [`kalman_filter`] is that model as one state of [`crate::statespace::filter`]: `T = a`,
 //! `R = 1`, `Q` the process variance, `a0` and `P0` the initial moments, `Z = 1` and `H` the
 //! observation variance. Period 0 is the prior, with no transition before the first
-//! observation. [`rts_smooth`] is the Rauch–Tung–Striebel step on those moments.
-//! [`crate::statespace::smooth`] runs the same step from the series; the agreement test
-//! checks the two agree, including the lag-one covariance.
+//! observation. [`rts_smooth`] is that same model as one state of
+//! [`crate::statespace::smooth`], including the lag-one covariance.
 //!
 //! The structural noise of an LGSSM mechanism is the *residual path*
 //! `r_t = x_t + σ_obs η_t` itself, one lossless `f64` per row. Parents enter only
@@ -34,7 +33,8 @@ use antecedent_kernels::standard_normal;
 
 use crate::error::ModelError;
 use crate::statespace::{
-    FilterOptions, ObservationDesign, ObservationRowSpec, Observations, StateSpaceModel, filter,
+    FilterOptions, ObservationDesign, ObservationRowSpec, Observations, SmootherOptions,
+    StateSpaceModel, filter, smooth,
 };
 
 /// Sample a residual path `r_t = x_t + σ_obs η_t` from the LGSSM prior into
@@ -107,7 +107,7 @@ fn scalar_kernel_context() -> ExecutionContext {
 }
 
 fn refused(err: &ModelError) -> ! {
-    panic!("one-state kernel refused a series the scalar filter is defined on: {err}")
+    panic!("one-state kernel refused a series the scalar model is defined on: {err}")
 }
 
 fn one_state(
@@ -131,31 +131,38 @@ fn one_state(
     (model, design, obs)
 }
 
-/// Rauch–Tung–Striebel (1965) smoother given filter outputs.
+/// Rauch–Tung–Striebel (1965) smoother for a scalar LGSSM.
 ///
-/// Returns smoothed means, variances, and lag-1 cross-covariances `p_lag[t] = Cov(x_t, x_{t-1})`,
-/// with `p_lag[0] = 0`. [`crate::statespace::smooth`] takes the series and runs this same
-/// backward step; this function takes the filter moments the step consumes.
+/// One state of [`crate::statespace::smooth`], on the same model as [`kalman_filter`].
+/// Returns smoothed means, variances, and lag-1 covariances
+/// `p_lag[t] = Cov(x_t, x_{t-1} | y)`, with `p_lag[0] = 0`. An empty series returns empty
+/// moments. A series the one-state kernel refuses is a violated invariant of this model.
 #[must_use]
 pub fn rts_smooth(
+    y: &[f64],
     a: f64,
-    x_f: &[f64],
-    p_f: &[f64],
-    x_pred: &[f64],
-    p_pred: &[f64],
+    process_var: f64,
+    obs_var: f64,
+    x0: f64,
+    p0: f64,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
-    let n = x_f.len();
-    let mut x_s = x_f.to_vec();
-    let mut p_s = p_f.to_vec();
-    let mut p_lag = vec![0.0; n];
-    for t in (0..n.saturating_sub(1)).rev() {
-        let pp = p_pred[t + 1];
-        let j = if pp > 0.0 { p_f[t] * a / pp } else { 0.0 };
-        x_s[t] = x_f[t] + j * (x_s[t + 1] - x_pred[t + 1]);
-        p_s[t] = p_f[t] + j * j * (p_s[t + 1] - p_pred[t + 1]);
-        p_lag[t + 1] = j * p_s[t + 1];
+    if y.is_empty() {
+        return (Vec::new(), Vec::new(), Vec::new());
     }
-    (x_s, p_s, p_lag)
+    let (model, design, obs) = one_state(y, a, process_var, obs_var, x0, p0);
+    let out = smooth(
+        &model,
+        &design,
+        &obs,
+        &SmootherOptions::default().with_lag_one(true),
+        &scalar_kernel_context(),
+    )
+    .unwrap_or_else(|err| refused(&err));
+    let mut lag = vec![0.0; y.len()];
+    if y.len() > 1 {
+        lag[1..].copy_from_slice(out.lag_one_covs());
+    }
+    (out.state_means().to_vec(), out.state_covs().to_vec(), lag)
 }
 
 /// Scale the state and observations before squaring noise scales, preserving
@@ -321,16 +328,16 @@ mod tests {
     /// One state, one shock, one fully observed row per period:
     /// `T = a`, `R = 1`, `Q = process_var`, `a0 = x0`, `P0 = p0`, `Z = 1`, `H = obs_var`.
     ///
-    /// The literals are the scalar recursion from before the filter called the kernel
+    /// The literals are the scalar recursion from before these functions called the kernel
     /// (`t = 0` is the prior, with no transition before the first observation; `p_lag[0] = 0`
-    /// and `p_lag[t + 1]` is `Cov(x_{t+1}, x_t | y)`). The public filter and the direct kernel
-    /// call must match them. A miss means the one-state call drifted from that recursion.
+    /// and `p_lag[t + 1]` is `Cov(x_{t+1}, x_t | y)`). The public functions and the direct
+    /// kernel calls must match them. A miss means the one-state call drifted from that recursion.
     #[test]
     fn one_state_kernel_matches_the_scalar_filter_and_smoother() {
         let y = [1.0, 0.5, -0.2, 1.2, 0.4];
         let (a, process_var, obs_var, x0, p0) = (0.8, 0.25, 0.09, 0.1, 0.25);
         let (x_f, p_f, x_pred, p_pred) = kalman_filter(&y, a, process_var, obs_var, x0, p0);
-        let (x_s, p_s, p_lag) = rts_smooth(a, &x_f, &p_f, &x_pred, &p_pred);
+        let (x_s, p_s, p_lag) = rts_smooth(&y, a, process_var, obs_var, x0, p0);
         let pin = scalar_recursion_pin();
         all_close(&x_f, &pin.filtered_mean, 1e-13, "filtered mean");
         all_close(&p_f, &pin.filtered_var, 1e-13, "filtered variance");
@@ -381,6 +388,11 @@ mod tests {
         all_close(&p_f, filtered.filtered_covs(), 0.0, "filter variance delegates");
         all_close(&x_pred, filtered.predicted_means(), 0.0, "prediction delegates");
         all_close(&p_pred, filtered.predicted_covs(), 0.0, "prediction variance delegates");
+        all_close(&x_s, smoothed.state_means(), 0.0, "smoother delegates to the kernel");
+        all_close(&p_s, smoothed.state_covs(), 0.0, "smoother variance delegates");
+        let mut kernel_lag = vec![0.0; y.len()];
+        kernel_lag[1..].copy_from_slice(smoothed.lag_one_covs());
+        all_close(&p_lag, &kernel_lag, 0.0, "lag delegates");
         all_close(filtered.filtered_means(), &pin.filtered_mean, 1e-13, "kernel filtered mean");
         all_close(filtered.filtered_covs(), &pin.filtered_var, 1e-13, "kernel filtered variance");
         all_close(filtered.predicted_means(), &pin.predicted_mean, 1e-13, "kernel predicted mean");

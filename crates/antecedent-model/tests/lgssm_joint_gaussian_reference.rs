@@ -45,7 +45,7 @@ fn filter_smoother_and_density_match_the_joint_gaussian() {
             column(case, "predicted_variance").iter().fold(0.0_f64, |m, v| m.max(*v));
 
         let (fm, fv, pm, pv) = kalman_filter(&y, a, q * q, r * r, m0, q * q);
-        let (sm, sv, lag) = rts_smooth(a, &fm, &fv, &pm, &pv);
+        let (sm, sv, lag) = rts_smooth(&y, a, q * q, r * r, m0, q * q);
         let mean_floor = 1e-6 * ymax;
         agree("filtered_mean", name, &fm, &column(case, "filtered_mean"), mean_floor, 1e-9);
         agree(
