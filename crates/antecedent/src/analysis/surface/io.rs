@@ -395,6 +395,8 @@ pub mod calibration {
 }
 /// The byte ceiling an artifact reader admits against.
 pub mod artifact_admission {
+    #[doc(hidden)]
+    pub use antecedent_io_core::artifact_admission::admit_artifact;
     pub use antecedent_io_core::artifact_admission::{
         DEFAULT_UNTRUSTED_ARTIFACT_BYTES, artifact_byte_ceiling, artifact_byte_ceiling_ambient,
     };
