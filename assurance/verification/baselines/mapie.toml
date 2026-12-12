@@ -1,0 +1,5 @@
+# Pinned external baseline (oracle pin only). Capability inventory lives in domain TOMLs.
+project = "mapie"
+version = "1.6.0"
+source = "https://mapie.readthedocs.io/en/stable/"
+notes = "Reference implementation of split conformal regression (SplitConformalRegressor, absolute score, prefit) and conformalized quantile regression (ConformalizedQuantileRegressor, prefit, symmetric correction) for the fixture assurance/verification/conformance/validate/conformal_intervals/, run on fixed lookup predictors so only the conformal step is compared. Also supplies the window quantile of the adaptive reference loop. Run with scikit-learn 1.10.0, numpy 1.26.4 (puncc requires numpy below 2), scipy 1.17.1 and pandas 3.0.6 on Python 3.12. Full dependency lock: assurance/verification/conformance/validate/conformal_intervals/reference.py.lock."

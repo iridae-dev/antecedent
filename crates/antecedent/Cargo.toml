@@ -1918,6 +1918,10 @@ name = "predictive_check_verification"
 path = "tests/predictive_check_verification.rs"
 
 [[test]]
+name = "conformal_interval_verification"
+path = "tests/conformal_interval_verification.rs"
+
+[[test]]
 name = "external_cross_fit_verification"
 path = "tests/external_cross_fit_verification.rs"
 

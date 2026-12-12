@@ -216,6 +216,15 @@
     "url": "https://api.crossref.org/works/10.1007/978-3-662-12616-5",
     "year": 1992
   },
+  "10.1007/b106715": {
+    "doi": "10.1007/b106715",
+    "response_sha256": "552f3cb8108b6e725ea1946496394592535adaee1cec6908f38b09da73ade27f",
+    "titles": [
+      "Algorithmic Learning in a Random World"
+    ],
+    "url": "https://api.crossref.org/works/10.1007/b106715",
+    "year": 2005
+  },
   "10.1007/bf01386090": {
     "authors": [
       "W. Oettli",
@@ -1006,6 +1015,22 @@
       "Assessing Time-Varying Causal Effect Moderation in Mobile Health"
     ],
     "url": "https://api.crossref.org/works/10.1080/01621459.2017.1305274",
+    "year": 2018
+  },
+  "10.1080/01621459.2017.1307116": {
+    "authors": [
+      "Jing Lei",
+      "Max G\u2019Sell",
+      "Alessandro Rinaldo",
+      "Ryan J. Tibshirani",
+      "Larry Wasserman"
+    ],
+    "doi": "10.1080/01621459.2017.1307116",
+    "response_sha256": "5b9edb5ce2ff63ed4399ad8a66a4f36b9926bed2829b11146030d6899183a7b6",
+    "titles": [
+      "Distribution-Free Predictive Inference for Regression"
+    ],
+    "url": "https://api.crossref.org/works/10.1080/01621459.2017.1307116",
     "year": 2018
   },
   "10.1080/01621459.2017.1319839": {
@@ -2617,6 +2642,21 @@
     "url": "https://api.crossref.org/works/10.1214/20-ba1221",
     "year": 2021
   },
+  "10.1214/23-aos2276": {
+    "authors": [
+      "Rina Foygel Barber",
+      "Emmanuel J. Cand\u00e8s",
+      "Aaditya Ramdas",
+      "Ryan J. Tibshirani"
+    ],
+    "doi": "10.1214/23-aos2276",
+    "response_sha256": "9981a5acf41da7d10131b4d183d57e3cbf25bb8c14c2032caf39f5357f9b5a1f",
+    "titles": [
+      "Conformal prediction beyond exchangeability"
+    ],
+    "url": "https://api.crossref.org/works/10.1214/23-aos2276",
+    "year": 2023
+  },
   "10.1214/aoms/1177696786": {
     "authors": [
       "Herbert Robbins"
@@ -3787,6 +3827,35 @@
     "url": "https://api.datacite.org/dois/10.48550/arxiv.1803.01422",
     "year": 2018
   },
+  "10.48550/arxiv.1904.06019": {
+    "authors": [
+      "Ryan J. Tibshirani",
+      "Rina Foygel Barber",
+      "Emmanuel J. Candes",
+      "Aaditya Ramdas"
+    ],
+    "doi": "10.48550/arxiv.1904.06019",
+    "response_sha256": "27db89b9a6581e30046d58e9691121c299ee34ad2b34949562b250c2dccb8252",
+    "titles": [
+      "Conformal Prediction Under Covariate Shift"
+    ],
+    "url": "https://api.datacite.org/dois/10.48550/arxiv.1904.06019",
+    "year": 2019
+  },
+  "10.48550/arxiv.1905.03222": {
+    "authors": [
+      "Yaniv Romano",
+      "Evan Patterson",
+      "Emmanuel J. Cand\u00e8s"
+    ],
+    "doi": "10.48550/arxiv.1905.03222",
+    "response_sha256": "66091113c7a12e8ff0120748a75d8c13c357f9d2943fc896ba1291a800c08097",
+    "titles": [
+      "Conformalized Quantile Regression"
+    ],
+    "url": "https://api.datacite.org/dois/10.48550/arxiv.1905.03222",
+    "year": 2019
+  },
   "10.48550/arxiv.1910.13413": {
     "authors": [
       "Dominik Janzing",
@@ -3883,6 +3952,19 @@
       "Why did the distribution change?"
     ],
     "url": "https://api.datacite.org/dois/10.48550/arxiv.2102.13384",
+    "year": 2021
+  },
+  "10.48550/arxiv.2106.00170": {
+    "authors": [
+      "Isaac Gibbs",
+      "Emmanuel Cand\u00e8s"
+    ],
+    "doi": "10.48550/arxiv.2106.00170",
+    "response_sha256": "c19ce5e6eb13a8a6cc4d6f3091b05c0c9bcbd08caec917f4657f2c0c8eb5e0c3",
+    "titles": [
+      "Adaptive Conformal Inference Under Distribution Shift"
+    ],
+    "url": "https://api.datacite.org/dois/10.48550/arxiv.2106.00170",
     "year": 2021
   },
   "10.48550/arxiv.2206.12986": {

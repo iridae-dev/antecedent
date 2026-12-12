@@ -1,0 +1,66 @@
+feature_id = "propagation_chain.conformal_weighted_interval"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Conformal prediction beyond exchangeability", doi = "10.1214/23-AOS2276", sections = ["nonexchangeable split conformal prediction with fixed weights: normalised weights w_i / (sum w + 1) with the test point's mass at +infinity, and the coverage gap in total-variation distance"] },
+ { title = "Conformal Prediction Under Covariate Shift", doi = "10.48550/arXiv.1904.06019", sections = ["weighted conformal prediction under covariate shift: the weighted quantile of the calibration scores with a point mass at +infinity (not implemented as stated; see the deviations)"] },
+]
+implementation_deviations = [
+  "The weights are declared per calibration row and the test point has weight one; the mass at +infinity is 1 / (sum w + 1). This is the fixed-weights rule of the nonexchangeable method.",
+  "Covariate-shift weighted conformal prediction (Tibshirani et al.) puts the test point's own weight w(x) on +infinity, with w the likelihood ratio of the test to the calibration covariate law evaluated at the test point; the route has no test-point weight, so with likelihood-ratio weights it is that method only where w(x) = 1. Estimated weights (the second part of that paper) are not implemented.",
+  "The coverage gap sum(w_i d_i) / (sum w + 1) is computed only when per-row total-variation distances are declared.",
+  "The cumulative mass is compared with 1 - alpha with a tolerance of eight units in the last place of the total, so a mass equal to 1 - alpha in exact arithmetic counts as reaching it; ties among scores are broken by row order.",
+]
+upstream_implementations_observed = [
+  { project = "mapie", exposure = "black-box comparison only" },
+  { project = "puncc", exposure = "black-box comparison only" },
+]
+test_sources = ["crates/antecedent/tests/conformal_interval_verification.rs", "assurance/verification/conformance/validate/conformal_intervals/reference.py", "assurance/verification/conformance/validate/conformal_intervals/expected.json"]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "weighted_conformal and WeightedConformal in antecedent-stats (normalised masses, ordering by score then row, the tolerant cumulative comparison, the coverage gap and lower bound) and the Weighted arm of calibrate_means and weighted in antecedent-validate (effective rows, intervals about each test mean). Not the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency."
+assumptions = ["The weights are fixed in advance of seeing the scores and the predictor was fixed without the calibration rows.", "No exchangeability is assumed; the guarantee is P(Y in C) >= 1 - alpha - sum(w_i d_i) / (sum w + 1) with d_i the total-variation distance of the source.", "For the covariate-shift guarantee P(Y in C) >= 1 - alpha exactly, the source needs calibration rows exchangeable among themselves, a shift in the covariate law alone, weights equal to the likelihood ratio, and the test point's weight w(x) in the mass at +infinity; the route supplies none of these checks and only the first part of the last."]
+historical_exposure = "Historical author exposure cannot be independently established. The route was written from the cited papers; for the oracle, the installed source of MAPIE and puncc was read to find which public routine computes the same quantity and how (its rank, level and symmetric-correction conventions), and no code, comment or test was copied. The reference runs the pinned releases through their public API on fixed lookup predictors."
+redistribution = "The reference script, its lock file, the frozen output and the test are repository-authored under MIT OR Apache-2.0; MAPIE, puncc, scikit-learn, NumPy and SciPy run from an isolated locked script environment and are not product dependencies. The cited primary sources are linked, not redistributed."
+limitations = "Finding: the route's premise is the fixed-weights premise (the obligation kind states declared weights, rows not assumed exchangeable, and a gap that is computed only when distances are declared). It does not say that the weights must be fixed before the data are seen, nor that a covariate-shift reading needs the weights to be the likelihood ratio and the test point's own weight w(x) at +infinity; weights declared as a likelihood ratio and used with test weight one do not carry the covariate-shift guarantee unless w(x) = 1. The reference compares the published widths with puncc's SplitCP weighted rule (normalised weights, +infinity appended, weighted inverted-cdf quantile) and with the exact rational rule; puncc compares float cumulative masses with 1 - alpha without a tolerance and can take the next score at an exact tie (recorded per case); MAPIE has no weighted calibration, and its split interval equals the unit-weight case. The coverage gap has no library counterpart and is asserted from its formula by hand in the test. The primary sources were not re-read in full in this review (the weights and the gap formula were read from the arXiv texts). No coverage frequency is checked."
+sources = ["https://doi.org/10.1214/23-AOS2276", "https://doi.org/10.48550/arXiv.1904.06019", "https://deel-ai.github.io/puncc/"]
+findings_resolved = ["The reference generator asserts puncc's SplitCP weighted rule (away from exact ties) and the exact rational weighted quantile equal on every weighted case, and the unit-weight case equal to MAPIE's split interval; the executing test compares the published widths, intervals and effective rows with them, and the coverage gap and lower bound with their hand-derived values."]
+record_sha256 = "55f2deb2f9ad0804c067e92cbc3ef2ebf14a62f818e943f4cd03d91c58f80e24"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-stats/src/conformal.rs"
+items = ["fn window_weights", "fn weighted_conformal", "impl WeightedConformal", "struct WeightedConformal", "enum ConformalPremise", "impl ConformalPremise", "struct CompensatedSum", "impl CompensatedSum"]
+sha256 = "7d52044b6565fcb7806b5d40291bca1e6784cf93d450d6001aa03b0fef51017c"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-validate/src/conformal_interval.rs"
+items = ["fn calibrate", "fn calibrate_means", "fn weighted", "fn residuals"]
+sha256 = "98de563a498e5f36b297d2be7d198406e0c2560266919a76a5de55c9b73dd0d6"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/conformal_interval_verification.rs"
+items = ["const ORACLE", "const EXACT", "const QUANTILE", "fn oracle", "fn number", "fn numbers", "fn text", "fn cases", "fn cases_of", "fn close", "fn ctx", "fn target", "fn gaussian_laws", "fn request", "fn unit_sd", "fn assert_interval", "fn assert_width", "fn weighted_conformal_intervals_equal_the_puncc_declared_weight_rule", "fn declared_distances_give_the_coverage_gap_and_lower_bound_by_hand"]
+sha256 = "0d0bc9c528d48f9e03bdf99a725f4b3c89d826b8e347874b80857593592eda4c"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/validate/conformal_intervals/reference.py"
+sha256 = "416d9a0dcd04a542c305ac90041a103f06a39338e475572a760839570517553f"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/validate/conformal_intervals/reference.py.lock"
+sha256 = "610ccf6966a14ecedc6b43bbdfaca0e774c10b2f82580815f7d07fbad7fdfd0c"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/validate/conformal_intervals/expected.json"
+sha256 = "aa23fd8a2ee954338fbe1a35f1f6eb707717b98c77e36f6de3b93a398002ee36"
