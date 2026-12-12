@@ -904,3 +904,15 @@ records = ["adaptive_inference.adaptive_choice_arrival"]
 [[method_provenance]]
 unit = "design_based.aligned_arrival_posterior"
 records = ["adaptive_inference.aligned_arrival_posterior"]
+
+[[method_provenance]]
+unit = "temporal.nowcast"
+unavailable = "The Kalman filter and smoother over a declared state-space model, with its missing-value treatment and aggregate windows, have no retained method record."
+
+[[method_provenance]]
+unit = "propagation_chain.law_reconciliation"
+unavailable = "The minimum-trace reconciliation of retained draws has no retained method record."
+
+[[method_provenance]]
+unit = "propagation_chain.declared_law_decision"
+unavailable = "The expected-utility decision over a declared law has no retained method record."

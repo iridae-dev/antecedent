@@ -506,23 +506,102 @@ pub fn compile_contract_decision(
     Ok(CompiledContractDecision { lowered, contract, source })
 }
 
-/// Evaluate `contract` on declared laws, each named by the quantities of its columns.
+compiled_terminal! {
+    /// A compiled evaluation of a decision contract on declared laws, each named by the
+    /// quantities of its columns and admitted to every input by its own declaration.
+    #[derive(Clone, Debug)]
+    CompiledDeclaredLawDecision {
+        contract: DecisionContract,
+        laws: Vec<NamedLaw>,
+        plan: DrawPlan,
+    }
+}
+
+/// Compile the evaluation of `contract` on declared laws, each named by the quantities of its
+/// columns.
 ///
-/// Every outcome input is checked against its law's declaration first: an unmet premise is
-/// refused with how it could be supplied, and an assumption that would supply it is named.
-/// The obligations of the laws are listed with the result. This entry lowers no program and
-/// stamps no unit: it is the decision the compiled route will run.
+/// The program's declared inputs are the contract, every law by its law identity (which covers
+/// its declaration and the operations it declares), its content and the quantities of its
+/// columns in order, and the draw plan. A law is not read here: its declaration is checked
+/// against every input it feeds when the program runs.
 ///
 /// # Errors
-/// [`LawDemandRefusal`], with [`LawDemandRefusal::to_refusal`] for its structured form.
-#[doc(hidden)]
-pub fn evaluate_declared_law_decision(
-    contract: &DecisionContract,
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_declared_law_decision(
+    contract: DecisionContract,
     laws: Vec<NamedLaw>,
     plan: DrawPlan,
     ctx: &ExecutionContext,
-) -> Result<DecisionResult, LawDemandRefusal> {
-    decide_over_laws(contract, laws, plan, ctx)
+) -> Result<CompiledDeclaredLawDecision, CausalError> {
+    admit_compile(ctx)?;
+    let question = Declaration::new("antecedent.declared_law_decision.v1")
+        .field("contract", &contract)
+        .field("laws", &laws)
+        .field("plan", &plan)
+        .finish();
+    let decision =
+        decision_program(&contract, contract.identity().ok(), CarrierDemand::PredictiveLaw, None);
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::DeclaredLawDecision,
+        plan_id: "supplied.declared_law_decision.v1",
+        functional: FunctionalKind::PolicyValue,
+        graph_class: "supplied_decision_law",
+        question,
+        evaluator: "law_demand::decide_over_laws",
+        reading: Reading::Predictive,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: Some(decision),
+        claim: Some(antecedent_contract::ClaimKind::PolicyValue),
+    })?;
+    Ok(CompiledDeclaredLawDecision { lowered, contract, laws, plan })
+}
+
+impl CompiledDeclaredLawDecision {
+    /// The declared contract.
+    #[must_use]
+    pub const fn contract(&self) -> &DecisionContract {
+        &self.contract
+    }
+
+    /// The declared laws, each with the quantities of its columns.
+    #[must_use]
+    pub fn laws(&self) -> &[NamedLaw] {
+        &self.laws
+    }
+
+    /// The draw plan the exact laws are read under.
+    #[must_use]
+    pub const fn draw_plan(&self) -> DrawPlan {
+        self.plan
+    }
+
+    /// Decide the contract over the declared laws.
+    ///
+    /// Every outcome input is checked against its law's declaration first: an unmet premise is
+    /// refused with how it could be supplied, and an assumption that would supply it is named.
+    /// The obligations of the laws are listed with the result, which is published under the
+    /// unit of the family.
+    ///
+    /// # Errors
+    /// [`LawDemandRefusal`], with [`LawDemandRefusal::to_refusal`] for its structured form, or
+    /// the compiler's.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<DecisionResult, TerminalError<LawDemandRefusal>> {
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            decide_over_laws(&self.contract, self.laws.clone(), self.plan, &scoped)
+                .map(|result| {
+                    let provenance = self.result_method_provenance(std::iter::empty());
+                    let mut result = result.with_method_provenance(provenance);
+                    self.stamp_decision_unit(&mut result);
+                    result
+                })
+                .map_err(TerminalError::Kernel),
+        )
+    }
 }
 
 impl CompiledContractDecision {
@@ -704,6 +783,21 @@ impl Canonical for IdentifiedSetCarrier {
     fn encode(&self, out: &mut CanonicalWriter) {
         // Ordered: the enclosed utilities are reported in the carrier's order.
         self.actions.encode(out);
+    }
+}
+
+impl Canonical for NamedLaw {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        self.law.identity().encode(out);
+        self.law.content_digest().encode(out);
+        self.names.encode(out);
+    }
+}
+
+impl Canonical for DrawPlan {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        self.draws.encode(out);
+        self.seed.encode(out);
     }
 }
 

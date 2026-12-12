@@ -130,6 +130,12 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "TerminalSpec",
         "decision",
     ),
+    (
+        "analysis/claim_decision_programs.rs",
+        "compile_declared_law_decision",
+        "TerminalSpec",
+        "decision",
+    ),
     ("analysis/claim_decision_programs.rs", "compile_decision_functional", "TerminalSpec", "point"),
     (
         "analysis/claim_decision_programs.rs",

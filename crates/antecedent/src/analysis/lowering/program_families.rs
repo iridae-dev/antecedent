@@ -1118,6 +1118,12 @@ macro_rules! program_families {
             SuppliedPriorSensitivityTarget => DesignBased;
             /// The posterior-predictive check of a target vector, from the observed target, posterior draws and replicated targets a caller supplies.
             SuppliedPosteriorPredictiveTarget => DesignBased;
+            /// The Gaussian predictive law of declared aggregate targets of a linear-Gaussian state-space model with declared parameters, filtered over series observed at their own frequencies with a ragged edge, optionally reconciled over a declared aggregation structure.
+            Nowcast => Temporal;
+            /// The reconciliation of a law that declares sampling over a declared aggregation structure: sampled joint draws mapped by the minimum-trace projection and checked for coherence, under a new law identity.
+            LawReconciliation => PropagationChain;
+            /// A decision contract evaluated on declared laws, each admitted to every input by its own declaration.
+            DeclaredLawDecision => PropagationChain;
         }
     };
 }

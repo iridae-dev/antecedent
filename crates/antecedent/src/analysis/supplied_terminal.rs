@@ -364,6 +364,29 @@ pub(crate) fn lower_entry(
     })
 }
 
+/// Seal the program of one entry of the family `cell` over its declared inputs (`question`): the
+/// program [`enter_family`] runs the entry under, with the reading the family's evaluator has. A
+/// prepared handle that lowers at preparation and an entry that lowers at execution seal the
+/// same program for the same declared inputs.
+///
+/// # Errors
+/// A physical operator that cannot be declared.
+pub(crate) fn lower_family(
+    cell: ProgramCell,
+    evaluator: &'static str,
+    question: [u8; 32],
+) -> Result<Arc<LoweredProgram>, CausalError> {
+    lower_entry(
+        cell,
+        cell.plan_route().as_str(),
+        FunctionalKind::PropagatedChain,
+        "declared_entry",
+        question,
+        evaluator,
+        family_reading(cell),
+    )
+}
+
 /// A family's publication inside or outside another compiled program.
 pub(crate) struct FamilyPublication(
     ProgramPublication,
@@ -550,7 +573,9 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::DecisionFunctionalValue
         | ProgramCell::ObservationalScenarioInverse
         | ProgramCell::SupportedInputDecision
-        | ProgramCell::TransportedSourceDecision => Reading::Predictive,
+        | ProgramCell::TransportedSourceDecision
+        | ProgramCell::Nowcast
+        | ProgramCell::DeclaredLawDecision => Reading::Predictive,
         ProgramCell::PatientSurrogateIdentification
         | ProgramCell::SensitivityDecision
         | ProgramCell::MatchedDesignSensitivity
@@ -608,7 +633,8 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::AdaptivePolicySearch
         | ProgramCell::DecisionDrawsRanking
         | ProgramCell::DesignRanking
-        | ProgramCell::ProviderComposition => Reading::MonteCarlo,
+        | ProgramCell::ProviderComposition
+        | ProgramCell::LawReconciliation => Reading::MonteCarlo,
         ProgramCell::ContinuousChainTransport
         | ProgramCell::SamplingAssumptionUnion
         | ProgramCell::IidSamplingAssumptionUnion

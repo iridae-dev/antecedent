@@ -35207,3 +35207,125 @@ fixtures = [
   { id = "provider_composition.plan_identity.positive", role = "positive", intent = "Owed: prove that the plan identity follows the declaration and the receipt of every law and not the order they were listed in." },
 ]
 inference_outputs = []
+
+[[record]]
+id = "temporal.nowcast"
+capability = "temporal.nowcast"
+evidence_family = "A linear-Gaussian state-space model with declared parameters on one clock, latent series, observed series with their window aggregates and values (missing values and a ragged edge allowed), target functionals, a scope, and optionally a reconciliation of the predictive law over a declared aggregation structure with a draw count and a seed."
+provider = "antecedent_model::statespace (the Kalman filter, smoother and Gaussian predictive law of the declared model); antecedent_model::reconcile (the minimum-trace reconciliation of draws); antecedent_io_core::nowcast_artifact (the declaration, the plan identity, the artifact and its replay)."
+inference_claim = "point_only"
+owners = ["antecedent-model", "antecedent-stats", "antecedent-io-core", "antecedent"]
+identity_inputs = ["the plan identity, which covers the model, the observation design, the latent loading, the observed data with missing values, the targets, the scope and the declared reconciliation, each by the identity of its kernel object", "the program family and its version"]
+wire_changes = []
+compatibility = "Additive. The unpublished entry of the nowcast is replaced by a published one under its own unit; the artifact wire is unchanged, because the program identity is derived from the stored plan identity and the unit stamp is not part of the stored result."
+search = false
+prerequisite_records = []
+prerequisite_reason = "No estimation of the parameters and no parameter uncertainty is claimed: the parameters are declared, and the law is exact given them. A reconciliation assumes unbiased base forecasts, which the caller declares."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/nowcast.rs"]
+surface_values = ["PreparedNowcast", "NowcastDeclaration", "NowcastResult", "NowcastArtifactWire", "ReconciliationDeclaration"]
+refusals = [
+  { detail = "nowcast.unknown_series", remedy = "Declare a latent series before observing or targeting it." },
+  { detail = "nowcast.duplicate_name", remedy = "Give each latent series, observed series, target and bottom series its own name." },
+  { detail = "nowcast.window_past_clock", remedy = "Lengthen the clock to cover the window, shorten the window, or allow an edge policy that admits it." },
+  { detail = "nowcast.values_misaligned", remedy = "Give one value or an explicit missing value per window, and none beyond." },
+  { detail = "nowcast.parameter_invalid", remedy = "Declare finite parameters of the stated shape." },
+  { detail = "nowcast.covariance_not_psd", remedy = "Declare a symmetric positive semidefinite state and initial covariance." },
+  { detail = "nowcast.resource_limit", remedy = "Raise the context's limit or declare a smaller clock, model or draw count." },
+  { detail = "nowcast.cancelled", remedy = "Run again; the cancellation is not a verdict on the model." },
+  { detail = "nowcast.artifact_invalid", remedy = "Supply a nowcast artifact of a format this reader accepts." },
+  { detail = "nowcast.artifact_refused", remedy = "Read the artifact the consumer retained, produced by this declaration." },
+  { detail = "nowcast.unit_not_supported", remedy = "Run with a build in which the support unit of the nowcast route is supported." },
+  { detail = "reconciliation.unknown_series", remedy = "Declare a structure whose every row is a coordinate of the law." },
+  { detail = "reconciliation.series_mismatch", remedy = "Reconcile a law whose coordinates are exactly the rows of the structure." },
+  { detail = "reconciliation.incoherent_structure", remedy = "Declare an aggregation structure of full column rank with at least one aggregate row." },
+  { detail = "reconciliation.covariance_not_psd", remedy = "Declare a positive definite error covariance." },
+]
+routes = [
+  { name = "antecedent.nowcast.PreparedNowcast.execute", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.nowcast.consume_in", stage = "replay", claim = "point_only" },
+  { name = "antecedent.nowcast.consume_expecting_in", stage = "replay", claim = "point_only" },
+  { name = "antecedent.nowcast.consume_with_identity_in", stage = "replay", claim = "point_only" },
+  { name = "antecedent.nowcast.consume_with_identity_expecting_in", stage = "replay", claim = "point_only" },
+]
+fixtures = [
+  { id = "nowcast.local_level.truth", role = "truth", intent = "Owed: the filtered and predictive mean and covariance of a declared local-level model with a ragged edge equal the hand-derived Kalman recursion." },
+  { id = "nowcast.missing_value.positive", role = "positive", intent = "Owed: prove that a missing value is skipped, not imputed, and that a rerun reproduces the law identity." },
+  { id = "nowcast.declaration.negative", role = "negative", intent = "Owed: prove that unknown or repeated names, a window past the clock and a covariance that is not positive semidefinite are refused with their registered reasons." },
+  { id = "nowcast.replay.artifact", role = "artifact", intent = "Owed: prove that an independent consumer replays the stored result to equal bits under the program the plan lowers to and refuses unresealed and resealed edits." },
+]
+inference_outputs = []
+
+[[record]]
+id = "propagation_chain.law_reconciliation"
+capability = "propagation_chain.law_reconciliation"
+evidence_family = "A law that declares sampling, or retained joint draws, with named coordinates; a declared aggregation structure over those names (aggregate rows over bottom series), a declared base-forecast error covariance, a draw count and a seed."
+provider = "antecedent_model::reconcile (the minimum-trace projection of joint draws and its coherence check); antecedent_stats::result_law (the declared law and its sampling); antecedent_io_core::nowcast_artifact (the declaration of the structure and the reconciled draws with their lineage)."
+inference_claim = "point_only"
+owners = ["antecedent-model", "antecedent-stats", "antecedent-io-core", "antecedent"]
+identity_inputs = ["the identity of the law under its declaration, and its content digest", "the names of its coordinates, in order", "the declared structure, the error covariance estimator, the draw count and the seed", "for the predictive law of a nowcast result, the plan identity and the law identity of the result"]
+wire_changes = []
+compatibility = "Additive. The unpublished reconciliation entries are replaced by published ones under their own unit; the reconciled law has its own law identity and no artifact changes."
+search = false
+prerequisite_records = []
+prerequisite_reason = "No assessment, interval or calibration of the base law carries over to the reconciled law, and the method's premise, unbiased base forecasts, is the caller's."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/nowcast.rs"]
+surface_values = ["Reconciliation", "ReconciliationDeclaration"]
+refusals = [
+  { detail = "reconciliation.unknown_series", remedy = "Declare a structure whose every row is a coordinate of the law." },
+  { detail = "reconciliation.series_mismatch", remedy = "Reconcile a law whose coordinates are exactly the rows of the structure." },
+  { detail = "reconciliation.incoherent_structure", remedy = "Declare an aggregation structure of full column rank with at least one aggregate row." },
+  { detail = "reconciliation.covariance_not_psd", remedy = "Declare a positive definite error covariance." },
+  { detail = "reconciliation.operation_undeclared", remedy = "Reconcile a law that declares sampling, or retained joint draws." },
+  { detail = "reconciliation.draws_unaligned", remedy = "Reconcile draws that share one alignment key." },
+  { detail = "reconciliation.unit_not_supported", remedy = "Run with a build in which the support unit of the reconciliation route is supported." },
+]
+routes = [
+  { name = "antecedent.nowcast.reconcile_law", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.nowcast.reconcile_nowcast", stage = "evaluate", claim = "point_only" },
+]
+fixtures = [
+  { id = "law_reconciliation.two_level.truth", role = "truth", intent = "Owed: the reconciled draws of a two-series hierarchy equal the hand-derived minimum-trace projection and satisfy the structure to the stated tolerance." },
+  { id = "law_reconciliation.same_law.positive", role = "positive", intent = "Owed: the reconciliation of a nowcast result after the fact equals the reconciliation a composed plan declares for the same structure." },
+  { id = "law_reconciliation.declared_operations.negative", role = "negative", intent = "Owed: prove that a law that declares no sampling, a mismatched name and an incoherent structure are refused with their registered reasons." },
+]
+inference_outputs = []
+
+[[record]]
+id = "propagation_chain.declared_law_decision"
+capability = "propagation_chain.declared_law_decision"
+evidence_family = "A decision contract and declared laws, each with its declaration (subject, basis, reading and the operations it declares) and the quantity each of its columns denotes, and a draw plan (a draw count and a seed) for exact laws."
+provider = "antecedent_design::law_demand (the declaration check of every input and the demand executor); antecedent_design::decision_eval (the evaluation of the contract); antecedent_stats::result_law (the declared laws and their sampling)."
+inference_claim = "point_only"
+owners = ["antecedent-design", "antecedent-stats", "antecedent"]
+identity_inputs = ["the decision contract", "every law by its law identity (which covers its declaration and the operations it declares), its content digest and the quantities of its columns, in order", "the draw count and the seed of the draw plan"]
+wire_changes = []
+compatibility = "Additive. The unpublished entry that decided over declared laws is replaced by a compiled twin of the contract decision whose input is a declared law admitted by its declaration; no existing artifact or route changes."
+search = false
+prerequisite_records = []
+prerequisite_reason = "No assessment, interval or calibration of a law is inherited: the expected utility is the weighted mean of the utility over the rows with its Monte Carlo error, and the laws' obligations and the way separate laws are read are listed with the result."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/claim_decision_programs.rs"]
+surface_values = ["CompiledDeclaredLawDecision", "NamedLaw", "DrawPlan"]
+refusals = [
+  { detail = "law_demand.assumption_required", remedy = "Declare the assumption the refusal names, or supply the premise it lacks." },
+  { detail = "law_demand.outcome_input_substitution", remedy = "Supply a law of the outcome, not a law of its parameters." },
+  { detail = "law_demand.outcome_input_unmet", remedy = "Offer a predictive law of the outcome under the regime the action names." },
+  { detail = "law_demand.operation_undeclared", remedy = "Offer a law that declares the operation the decision needs." },
+  { detail = "law_demand.no_artifact_meaning", remedy = "Declare the subject, basis and reading of the law." },
+  { detail = "law_demand.coordinate", remedy = "Name each column by the quantity it denotes, and name only quantities an offered law carries." },
+  { detail = "law_demand.joint_rows_required", remedy = "Offer laws that are paired rows when the utility reads more than one column." },
+  { detail = "law_demand.resource", remedy = "Ask for fewer draws or raise the context's memory limit." },
+  { detail = "law_demand.evaluation", remedy = "Satisfy the contract the evaluator's refusal names." },
+  { detail = "law_demand.declaration", remedy = "Offer at least one law, with equal draw counts and weights over at most one law." },
+]
+routes = [
+  { name = "antecedent.claim_decision_programs.CompiledDeclaredLawDecision.execute", stage = "evaluate", claim = "point_only" },
+]
+fixtures = [
+  { id = "declared_law_decision.two_action.truth", role = "truth", intent = "Owed: the expected utilities of a two-action contract over a declared Gaussian law equal the hand-derived values within the Monte Carlo error of the draw count." },
+  { id = "declared_law_decision.unmet_premise.negative", role = "negative", intent = "Owed: prove that a law whose declaration does not meet an input is refused with the premise it lacks and the assumption that would supply it." },
+  { id = "declared_law_decision.identity.positive", role = "positive", intent = "Owed: prove that the program identity follows the contract, the laws and the draw plan, and is stable across two runs." },
+]
+inference_outputs = []

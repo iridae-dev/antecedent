@@ -2103,6 +2103,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "nowcast.duplicate_name",
     "nowcast.parameter_invalid",
     "nowcast.resource_limit",
+    "nowcast.unit_not_supported",
     "nowcast.unknown_series",
     "nowcast.values_misaligned",
     "nowcast.window_past_clock",
@@ -2837,6 +2838,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "reconciliation.incoherent_structure",
     "reconciliation.operation_undeclared",
     "reconciliation.series_mismatch",
+    "reconciliation.unit_not_supported",
     "reconciliation.unknown_series",
     "recovery.bounds_exceeded",
     "recovery.budget",
@@ -5773,6 +5775,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("nowcast.duplicate_name", &["invalid_argument"]),
     ("nowcast.parameter_invalid", &["invalid_argument"]),
     ("nowcast.resource_limit", &["execution_resource_limit"]),
+    ("nowcast.unit_not_supported", &["not_supported"]),
     ("nowcast.unknown_series", &["unknown_variable"]),
     ("nowcast.values_misaligned", &["invalid_argument"]),
     ("nowcast.window_past_clock", &["invalid_argument"]),
@@ -6507,6 +6510,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("reconciliation.incoherent_structure", &["invalid_argument"]),
     ("reconciliation.operation_undeclared", &["uncertainty_representation_insufficient"]),
     ("reconciliation.series_mismatch", &["invalid_argument"]),
+    ("reconciliation.unit_not_supported", &["not_supported"]),
     ("reconciliation.unknown_series", &["unknown_variable"]),
     ("recovery.bounds_exceeded", &["route_not_supported"]),
     ("recovery.budget", &["transport_budget_cancel"]),
@@ -12309,6 +12313,8 @@ pub mod nowcast {
     pub const PARAMETER_INVALID: &str = "nowcast.parameter_invalid";
     /// Detail `nowcast.resource_limit`.
     pub const RESOURCE_LIMIT: &str = "nowcast.resource_limit";
+    /// Detail `nowcast.unit_not_supported`.
+    pub const UNIT_NOT_SUPPORTED: &str = "nowcast.unit_not_supported";
     /// Detail `nowcast.unknown_series`.
     pub const UNKNOWN_SERIES: &str = "nowcast.unknown_series";
     /// Detail `nowcast.values_misaligned`.
@@ -13929,6 +13935,8 @@ pub mod reconciliation {
     pub const OPERATION_UNDECLARED: &str = "reconciliation.operation_undeclared";
     /// Detail `reconciliation.series_mismatch`.
     pub const SERIES_MISMATCH: &str = "reconciliation.series_mismatch";
+    /// Detail `reconciliation.unit_not_supported`.
+    pub const UNIT_NOT_SUPPORTED: &str = "reconciliation.unit_not_supported";
     /// Detail `reconciliation.unknown_series`.
     pub const UNKNOWN_SERIES: &str = "reconciliation.unknown_series";
 }

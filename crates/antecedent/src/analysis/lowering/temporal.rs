@@ -1380,3 +1380,44 @@ crate::support::statement! {
     states: "The temporal counterfactual of a fixed population. Nothing beyond the estimand and \
         scope is claimed.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::Nowcast,
+    states: "Given a linear-Gaussian state-space model with declared parameters, series observed \
+        at their own frequencies through window aggregates of its latent series, and a ragged \
+        edge, what is the joint predictive law of declared aggregate targets, optionally \
+        reconciled over a declared aggregation structure? Estimand: The Gaussian predictive law \
+        of the targets with its declaration and law identity, the filtered and smoothed state \
+        means, the observations the model contradicts, and, when declared, the reconciled draws \
+        with their lineage. Graph: Not applicable: a latent linear-Gaussian state-space model \
+        on one clock. Scope: One population, regime and clock of the declared model. A value \
+        that is not observed is skipped by the Kalman filter, never imputed, padded or cut \
+        back, so the law is exact given the declared parameters (Durbin and Koopman, Time \
+        Series Analysis by State Space Methods). A declared reconciliation \
+        maps seeded joint draws of the law by the one minimum-trace projection of its declared \
+        error covariance and refuses draws that do not satisfy the structure; its premise, \
+        unbiased base forecasts, is the caller's. NOT inherited: any estimation of the \
+        parameters, any statement about parameter uncertainty, an interval or a calibration \
+        claim; a window past the clock, an unknown or repeated name, a covariance that is not \
+        positive semidefinite and an incoherent structure each refuse. Publishes a law and its \
+        moments; nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::nowcast::UNKNOWN_SERIES,
+        antecedent_core::reason_details::nowcast::DUPLICATE_NAME,
+        antecedent_core::reason_details::nowcast::WINDOW_PAST_CLOCK,
+        antecedent_core::reason_details::nowcast::VALUES_MISALIGNED,
+        antecedent_core::reason_details::nowcast::PARAMETER_INVALID,
+        antecedent_core::reason_details::nowcast::COVARIANCE_NOT_PSD,
+        antecedent_core::reason_details::nowcast::RESOURCE_LIMIT,
+        antecedent_core::reason_details::nowcast::CANCELLED,
+        antecedent_core::reason_details::nowcast::ARTIFACT_INVALID,
+        antecedent_core::reason_details::nowcast::ARTIFACT_REFUSED,
+        antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED,
+        antecedent_core::reason_details::reconciliation::UNKNOWN_SERIES,
+        antecedent_core::reason_details::reconciliation::SERIES_MISMATCH,
+        antecedent_core::reason_details::reconciliation::INCOHERENT_STRUCTURE,
+        antecedent_core::reason_details::reconciliation::COVARIANCE_NOT_PSD,
+        antecedent_core::reason_details::reconciliation::OPERATION_UNDECLARED,
+        antecedent_core::reason_details::reconciliation::DRAWS_UNALIGNED,
+    ],
+}

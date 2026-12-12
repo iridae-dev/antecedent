@@ -52,9 +52,27 @@ pub struct Reconciliation {
     reconciled: ReconciledDraws,
     source_law_identity: SemanticDigest,
     seed: u64,
+    measurement_unit: Option<(String, String)>,
 }
 
 impl Reconciliation {
+    /// What the measurement records of the unit the result ran under say about its products. A
+    /// result computed outside the compiler ran under no unit.
+    #[must_use]
+    pub fn measurement(&self) -> crate::unit_measurement::Measurement {
+        self.measurement_unit
+            .as_ref()
+            .map_or_else(crate::unit_measurement::Measurement::without_unit, |(kind, id)| {
+                crate::unit_measurement::Measurement::of_unit(kind, id)
+            })
+    }
+
+    /// Record the unit the compiler ran the result under.
+    #[doc(hidden)]
+    pub fn set_measurement_unit(&mut self, unit: Option<(&str, &str)>) {
+        self.measurement_unit = unit.map(|(kind, id)| (kind.to_owned(), id.to_owned()));
+    }
+
     /// The reconciled draws at every level (aggregates, then bottom series), `n_draws x
     /// n_rows`, under the alignment key of the base draws.
     #[must_use]
@@ -282,9 +300,27 @@ pub struct NowcastResult {
     n_missing: usize,
     inconsistent: Vec<InconsistentScalar>,
     reconciliation: Option<Reconciliation>,
+    measurement_unit: Option<(String, String)>,
 }
 
 impl NowcastResult {
+    /// What the measurement records of the unit the result ran under say about its products. A
+    /// result computed outside the compiler ran under no unit.
+    #[must_use]
+    pub fn measurement(&self) -> crate::unit_measurement::Measurement {
+        self.measurement_unit
+            .as_ref()
+            .map_or_else(crate::unit_measurement::Measurement::without_unit, |(kind, id)| {
+                crate::unit_measurement::Measurement::of_unit(kind, id)
+            })
+    }
+
+    /// Record the unit the compiler ran the result under.
+    #[doc(hidden)]
+    pub fn set_measurement_unit(&mut self, unit: Option<(&str, &str)>) {
+        self.measurement_unit = unit.map(|(kind, id)| (kind.to_owned(), id.to_owned()));
+    }
+
     /// The identity of the plan that produced the result.
     #[must_use]
     pub const fn plan_identity(&self) -> SemanticDigest {
@@ -424,6 +460,7 @@ impl NowcastResult {
     ///
     /// # Errors
     /// As [`reconcile_law`].
+    #[doc(hidden)]
     pub fn reconcile(
         &self,
         plan: &ReconciliationDeclaration,
@@ -491,7 +528,7 @@ fn run_reconciliation(
 ) -> Result<Reconciliation, NowcastRefusal> {
     let reconciled = reconcile(&plan.structure, base, declaration, names, &plan.covariance, ctx)
         .map_err(|error| from_reconcile(&error))?;
-    Ok(Reconciliation { reconciled, source_law_identity, seed: plan.seed })
+    Ok(Reconciliation { reconciled, source_law_identity, seed: plan.seed, measurement_unit: None })
 }
 
 /// Reconcile any law with named coordinates over a declared aggregation structure.
@@ -505,6 +542,7 @@ fn run_reconciliation(
 /// A typed refusal: a law that does not declare sampling, a structure row or law coordinate
 /// without a counterpart, a rank-deficient or incoherent structure, a covariance that is not
 /// positive definite, unaligned draws, or a budget or cancellation refusal.
+#[doc(hidden)]
 pub fn reconcile_law(
     law: &ResultLaw,
     declaration: &LawDeclaration,
@@ -632,6 +670,7 @@ impl CompiledNowcast {
             n_missing,
             inconsistent,
             reconciliation,
+            measurement_unit: None,
         })
     }
 }

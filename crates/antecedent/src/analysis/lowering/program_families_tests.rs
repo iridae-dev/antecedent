@@ -2451,6 +2451,9 @@ const PINNED: &[(C, R, &str, F)] = &[
         "SuppliedPosteriorPredictiveTarget",
         F::DesignBased,
     ),
+    (C::Nowcast, R::Nowcast, "Nowcast", F::Temporal),
+    (C::LawReconciliation, R::LawReconciliation, "LawReconciliation", F::PropagationChain),
+    (C::DeclaredLawDecision, R::DeclaredLawDecision, "DeclaredLawDecision", F::PropagationChain),
 ];
 
 #[test]

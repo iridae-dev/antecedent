@@ -14,7 +14,7 @@ use antecedent::analysis::nowcast::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration, NowcastRefusal, NowcastResult,
     NowcastScope, NowcastTarget, ObservedSeries, Reconciliation, ReconciliationDeclaration,
     StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm, WindowKind, consume_in,
-    consume_with_identity_in,
+    consume_with_identity_in, reconcile_nowcast,
 };
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -281,7 +281,7 @@ fn nowcast_run(
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
         let computed: Computed = Study::prepare_nowcast(&declaration, &ctx)
-            .and_then(|prepared| prepared.execute_unpublished(&ctx))
+            .and_then(|prepared| prepared.execute(&ctx))
             .and_then(|result| {
                 let bytes = result.export()?;
                 Ok((result_json(&result).to_string(), bytes))
@@ -386,8 +386,9 @@ fn nowcast_reconcile(
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
-        let reconciled =
-            consume_in(&bytes, &ctx).and_then(|result| result.reconcile(&plan, &ctx)).map(|r| {
+        let reconciled = consume_in(&bytes, &ctx)
+            .and_then(|result| reconcile_nowcast(&result, &plan, &ctx))
+            .map(|r| {
                 (
                     reconciliation_json(&r).to_string(),
                     r.draws().values().to_vec(),

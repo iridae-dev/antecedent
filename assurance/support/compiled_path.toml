@@ -8690,3 +8690,76 @@ path = "antecedent::analysis::sensitivity_range::msm_strata_of_columns"
 source = "crates/antecedent/src/analysis/sensitivity_range.rs"
 disposition = "prepared"
 witness = "empirical_strata(columns, control, active, ctx)"
+
+[[row]]
+path = "antecedent_io_core::nowcast_artifact::NowcastResult::draws"
+disposition = "consumer"
+
+[[row]]
+path = "antecedent_stats::result_law::ResultLaw::quantile"
+disposition = "consumer"
+
+[[row]]
+path = "antecedent_stats::result_law::ResultLaw::sample"
+disposition = "forwarder"
+unit = "DeclaredLawDecision"
+
+[[rust_result]]
+path = "antecedent::analysis::claim_decision_programs::compile_declared_law_decision"
+source = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+disposition = "computed"
+witness = "admit_compile(ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision::execute"
+source = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::nowcast::PreparedNowcast::execute"
+source = "crates/antecedent/src/analysis/nowcast.rs"
+disposition = "computed"
+witness = "publication.finish(self.compiled.execute(&scoped).map(stamp_nowcast))"
+
+[[rust_result]]
+path = "antecedent::analysis::nowcast::consume_in"
+source = "crates/antecedent/src/analysis/nowcast.rs"
+disposition = "computed"
+witness = "replay(&wire, None, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::nowcast::consume_expecting_in"
+source = "crates/antecedent/src/analysis/nowcast.rs"
+disposition = "forwarded"
+witness = "antecedent_io::load_expecting(bytes, retained, |bytes| consume_in(bytes, ctx))"
+
+[[rust_result]]
+path = "antecedent::analysis::nowcast::consume_with_identity_in"
+source = "crates/antecedent/src/analysis/nowcast.rs"
+disposition = "computed"
+witness = "replay(&wire, Some(expected_identity), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::nowcast::consume_with_identity_expecting_in"
+source = "crates/antecedent/src/analysis/nowcast.rs"
+disposition = "forwarded"
+witness = "consume_with_identity_in(bytes, expected_identity, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::nowcast::reconcile_law"
+source = "crates/antecedent/src/analysis/nowcast.rs"
+disposition = "computed"
+witness = "enter_reconciliation(RECONCILIATION_EVALUATOR, question.finish(), ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::nowcast::reconcile_nowcast"
+source = "crates/antecedent/src/analysis/nowcast.rs"
+disposition = "computed"
+witness = "enter_reconciliation(RESULT_RECONCILIATION_EVALUATOR, question.finish(), ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::PreparedProviderComposition::interval_in"
+source = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+disposition = "computed"
+witness = "publication.finish(self.interval_run(contrast, level, &scoped))"

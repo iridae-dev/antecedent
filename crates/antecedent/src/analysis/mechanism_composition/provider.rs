@@ -1529,7 +1529,30 @@ impl PreparedProviderComposition {
     /// # Errors
     /// `invalid_argument` for a level outside `(0, 1)`; otherwise always
     /// `provider_law_interval_needs_parameters`.
+    #[doc(hidden)]
     pub fn interval_in(
+        &self,
+        contrast: &MeanContrast,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<super::FirstOrderInterval, MechanismCompositionRefusal> {
+        let (scoped, publication) = self.enter(
+            "interval_in",
+            |declaration| {
+                declaration.field("outcome", contrast.outcome.as_str()).field("level", &level);
+                // The arms are ordered: the i-th weight belongs to the i-th arm.
+                for arm in &contrast.arms {
+                    declaration
+                        .field("arm_weight", &arm.weight)
+                        .field("arm_interventions", &SetOf(&arm.interventions));
+                }
+            },
+            ctx,
+        )?;
+        publication.finish(self.interval_run(contrast, level, &scoped))
+    }
+
+    fn interval_run(
         &self,
         contrast: &MeanContrast,
         level: f64,

@@ -61,8 +61,8 @@ pub use antecedent_validate::predictive_assessment::{
     exact_expected_score,
 };
 pub use antecedent_validate::predictive_assessment::{
-    AssessmentUse, PredictorScope, ScopedAssessment, forecast_law_to_result_law,
-    predictor_law_declaration, predictor_law_identity,
+    AssessmentUse, PredictorScope, ScopedAssessment, predictor_law_declaration,
+    predictor_law_identity,
 };
 pub use antecedent_validate::predictive_assessment::{
     FitDeclaration, ObservationKey, PredictiveAssessmentReport, PredictiveAssessmentSpec,

@@ -6,13 +6,13 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::analysis::claim_decision_programs::evaluate_declared_law_decision;
+use antecedent::analysis::claim_decision_programs::{TerminalError, compile_declared_law_decision};
 use antecedent_contract::{DistributionMeaning, QuantityRole, ScientificQuantity};
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
-use antecedent_design::decision_eval::Verdict;
+use antecedent_design::decision_eval::{DecisionResult, Verdict};
 use antecedent_design::law_carriage::{
     CarriageRefusal, DrawPlan, LawArtifact, OfferedLaw, artifact_of_law, law_of_artifact,
 };
@@ -26,6 +26,22 @@ use antecedent_stats::result_law::{
     AlignmentKey, Basis, DrawsLaw, GaussianLaw, LawEvidence, LawSet, NormalityBasis, Premise,
     Reading, ReadingKind, ResultLaw, Subject, Supply, Unmet,
 };
+
+/// Decide through the compiled twin: the program the declaration lowers to, run under the
+/// context, with the kernel's own refusal returned as the kernel gave it.
+fn evaluate_declared_law_decision(
+    contract: &DecisionContract,
+    laws: Vec<NamedLaw>,
+    plan: DrawPlan,
+    ctx: &ExecutionContext,
+) -> Result<DecisionResult, LawDemandRefusal> {
+    let compiled = compile_declared_law_decision(contract.clone(), laws, plan, ctx)
+        .unwrap_or_else(|refusal| panic!("the declaration did not compile: {refusal}"));
+    compiled.execute(ctx).map_err(|error| match error {
+        TerminalError::Kernel(refusal) => refusal,
+        TerminalError::Refused(refusal) => panic!("the compiler refused the program: {refusal}"),
+    })
+}
 
 fn digest(tag: &str, text: &str) -> SemanticDigest {
     let mut writer = CanonicalWriter::new(tag);
@@ -311,4 +327,54 @@ fn a_law_round_trips_through_its_artifact_and_the_stored_guard_agrees_with_the_m
     assert!(meaning_answers_outcome_input(DistributionMeaning::InterventionalPredictive));
     assert!(!meaning_answers_outcome_input(DistributionMeaning::ParameterPosterior));
     assert!(!meaning_answers_outcome_input(DistributionMeaning::PosteriorPredictive));
+}
+
+/// The same two-action contract the first test decides: Y0 ~ N(1, 1), Y1 ~ N(0, 4),
+/// independent, utility y^2, so the expected utilities are E[Y0^2] = 2 and E[Y1^2] = 4.
+fn two_action_problem() -> (NamedLaw, DecisionContract) {
+    let names = vec![quantity("y0", "do(a=0)"), quantity("y1", "do(a=1)")];
+    let law = named(
+        gaussian(vec![1.0, 0.0], &[1.0, 0.0, 0.0, 4.0]),
+        names.clone(),
+        Reading::Interventional,
+        Subject::Outcome,
+        Basis::Predictive,
+    );
+    (law, contract(vec![action("A", names[0].clone()), action("B", names[1].clone())]))
+}
+
+#[test]
+fn the_compiled_twin_publishes_under_its_unit_and_its_program_identity_is_stable() {
+    let (law, problem) = two_action_problem();
+    let ctx = ExecutionContext::for_tests(31);
+    let plan = DrawPlan { draws: 40_000, seed: 8 };
+    let first =
+        compile_declared_law_decision(problem.clone(), vec![law.clone()], plan, &ctx).unwrap();
+    let second =
+        compile_declared_law_decision(problem.clone(), vec![law.clone()], plan, &ctx).unwrap();
+    // The program is a function of the declared inputs alone.
+    assert_eq!(first.identity(), second.identity());
+    let reseeded = compile_declared_law_decision(
+        problem.clone(),
+        vec![law.clone()],
+        DrawPlan { draws: 40_000, seed: 9 },
+        &ctx,
+    )
+    .unwrap();
+    assert_ne!(first.identity(), reseeded.identity(), "the seed is a declared input");
+
+    // The result carries the unit the program ran under and the values of the direct decision.
+    let result = first.execute(&ctx).unwrap_or_else(|_| panic!("the program ran"));
+    assert_eq!(
+        result.measurement().unit(),
+        Some("capability:propagation_chain.declared_law_decision")
+    );
+    let direct =
+        antecedent_design::law_demand::decide_over_laws(&problem, vec![law], plan, &ctx).unwrap();
+    for (compiled, direct) in result.actions.iter().zip(&direct.actions) {
+        assert_eq!(compiled.expected_utility, direct.expected_utility, "same kernel, same draws");
+    }
+    // E[Y0^2] = 2 with Var(Y0^2) = 6, and E[Y1^2] = 4 with Var(Y1^2) = 32.
+    assert!((result.actions[0].expected_utility - 2.0).abs() < bound(6.0, 40_000));
+    assert!((result.actions[1].expected_utility - 4.0).abs() < bound(32.0, 40_000));
 }

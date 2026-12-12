@@ -158,7 +158,7 @@ fn refusal_of(declaration: &NowcastDeclaration, ctx: &ExecutionContext) -> Nowca
 }
 
 fn run(declaration: &NowcastDeclaration) -> antecedent::analysis::nowcast::NowcastResult {
-    match prepare(declaration).execute_unpublished(&ctx()) {
+    match prepare(declaration).execute(&ctx()) {
         Ok(result) => result,
         Err(refusal) => panic!("the run was refused: {refusal}"),
     }
@@ -218,12 +218,12 @@ fn a_rerun_reproduces_the_law_identity_and_other_data_change_it() {
     let declared =
         declaration(vec![indicator(vec![Some(1.0), Some(2.0), None]), quarterly(vec![None])]);
     let prepared = prepare(&declared);
-    let first = prepared.execute_unpublished(&ctx()).unwrap();
-    let second = prepared.execute_unpublished(&ctx()).unwrap();
+    let first = prepared.execute(&ctx()).unwrap();
+    let second = prepared.execute(&ctx()).unwrap();
     let fresh = run(&declared);
     assert_eq!(first.law_identity(), second.law_identity());
     assert_eq!(first.law_identity(), fresh.law_identity());
-    assert_eq!(first.plan_identity(), prepared.program_identity());
+    assert_eq!(first.plan_identity(), prepared.plan_identity());
     assert_eq!(first.mean(), fresh.mean());
 
     let other =
@@ -489,4 +489,27 @@ fn a_law_that_does_not_declare_sampling_is_refused_by_the_reconciliation() {
     let refusal = reconcile_law(&moments, declaration, &names, &plan, &ctx()).err().unwrap();
     assert_eq!(refusal.details(), [details::OPERATION_UNDECLARED]);
     assert_eq!(refusal.code(), "uncertainty_representation_insufficient");
+}
+
+#[test]
+fn the_compiled_nowcast_publishes_under_its_unit_with_a_stable_program_identity() {
+    let declared =
+        declaration(vec![indicator(vec![Some(1.0), Some(2.0), None]), quarterly(vec![None])]);
+    let first = prepare(&declared);
+    let second = prepare(&declared);
+    // The program identity is a function of the declaration alone, and is not the plan identity.
+    assert_eq!(first.identity(), second.identity());
+    assert_ne!(first.identity(), first.plan_identity());
+    let other =
+        declaration(vec![indicator(vec![Some(1.0), Some(3.0), None]), quarterly(vec![None])]);
+    assert_ne!(prepare(&other).identity(), first.identity(), "the data is a declared input");
+
+    // Every route to a result publishes under the nowcast unit: the run, and the replay of its
+    // artifact, which lowers to the same program.
+    let result = first.execute(&ctx()).unwrap();
+    assert_eq!(result.measurement().unit(), Some("capability:temporal.nowcast"));
+    let replayed = consume_in(&result.export().unwrap(), &ctx()).unwrap();
+    assert_eq!(replayed.measurement().unit(), Some("capability:temporal.nowcast"));
+    // The stamp is not part of the stored result: the replay equals the run bit for bit.
+    assert_eq!(replayed.to_wire(), result.to_wire());
 }

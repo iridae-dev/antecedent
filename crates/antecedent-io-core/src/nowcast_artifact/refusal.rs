@@ -116,6 +116,12 @@ impl std::fmt::Display for NowcastRefusal {
 
 impl std::error::Error for NowcastRefusal {}
 
+impl From<IoError> for NowcastRefusal {
+    fn from(error: IoError) -> Self {
+        from_io(&error)
+    }
+}
+
 impl From<NowcastRefusal> for IoError {
     fn from(refusal: NowcastRefusal) -> Self {
         Self::Refused { code: refusal.code(), message: refusal.to_string() }

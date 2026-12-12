@@ -16,7 +16,7 @@ use antecedent::Study;
 use antecedent::analysis::nowcast::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastArtifactWire, NowcastDeclaration,
     NowcastScope, NowcastTarget, ObservedSeries, ReconciliationDeclaration, StateSpaceDeclaration,
-    StructureRow, TargetTerm, WindowKind, consume_in, details,
+    StructureRow, TargetTerm, WindowKind, consume_in, details, reconcile_nowcast,
 };
 use antecedent_core::ExecutionContext;
 
@@ -97,7 +97,7 @@ fn declaration(reconciliation: Option<ReconciliationDeclaration>) -> NowcastDecl
 fn run(declared: &NowcastDeclaration) -> antecedent::analysis::nowcast::NowcastResult {
     Study::prepare_nowcast(declared, &ctx())
         .unwrap_or_else(|refusal| panic!("refused: {refusal}"))
-        .execute_unpublished(&ctx())
+        .execute(&ctx())
         .unwrap_or_else(|refusal| panic!("run refused: {refusal}"))
 }
 
@@ -157,7 +157,8 @@ fn reconciled_draws_are_exactly_coherent_and_the_lineage_names_the_base() {
 fn the_reconciliation_after_the_fact_equals_the_composed_one() {
     let composed = run(&declaration(Some(plan(ErrorCovarianceDeclaration::Identity))));
     let base = run(&declaration(None));
-    let after = base.reconcile(&plan(ErrorCovarianceDeclaration::Identity), &ctx()).unwrap();
+    let after =
+        reconcile_nowcast(&base, &plan(ErrorCovarianceDeclaration::Identity), &ctx()).unwrap();
     let inside = composed.reconciliation().unwrap();
     assert_eq!(after.law_identity(), inside.law_identity());
     assert_eq!(after.draws().values(), inside.draws().values());
@@ -229,10 +230,23 @@ fn reconciliation_draw_counts_are_quoted_against_the_context() {
     let small = ExecutionContext::for_tests(1).with_memory_limit(Some(1 << 20));
     match Study::prepare_nowcast(&declared, &small) {
         Ok(prepared) => {
-            let refusal = prepared.execute_unpublished(&small).err().expect("refused");
+            let refusal = prepared.execute(&small).err().expect("refused");
             assert_eq!(refusal.details(), [details::RESOURCE_LIMIT]);
             assert_eq!(refusal.code(), "execution_resource_limit");
         }
         Err(refusal) => assert_eq!(refusal.details(), [details::RESOURCE_LIMIT]),
     }
+}
+
+#[test]
+fn a_reconciliation_after_the_fact_publishes_under_its_own_unit() {
+    let base = run(&declaration(None));
+    let after =
+        reconcile_nowcast(&base, &plan(ErrorCovarianceDeclaration::Identity), &ctx()).unwrap();
+    // The reconciliation of a law is its own unit; one declared in the nowcast plan runs under
+    // the nowcast unit.
+    assert_eq!(after.measurement().unit(), Some("capability:propagation_chain.law_reconciliation"));
+    assert_eq!(base.measurement().unit(), Some("capability:temporal.nowcast"));
+    let composed = run(&declaration(Some(plan(ErrorCovarianceDeclaration::Identity))));
+    assert_eq!(composed.measurement().unit(), Some("capability:temporal.nowcast"));
 }

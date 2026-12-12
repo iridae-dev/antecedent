@@ -22001,3 +22001,15 @@ id = "law_demand.declaration"
 family = "law_demand"
 codes = ["invalid_argument"]
 meaning = "The laws offered to a decision are not a consistent declaration: no law, no draws, differing draw counts, weights over several laws, or an assumption that does not apply."
+
+[[detail]]
+id = "nowcast.unit_not_supported"
+family = "nowcast"
+codes = ["not_supported"]
+meaning = "A compiled nowcast or reconciliation runs while the support unit of its route is not supported (release build, once the unit's gate is on); the compiler refuses before the kernel runs."
+
+[[detail]]
+id = "reconciliation.unit_not_supported"
+family = "reconciliation"
+codes = ["not_supported"]
+meaning = "A compiled reconciliation runs while the support unit of its route is not supported (release build, once the unit's gate is on); the compiler refuses before the kernel runs."

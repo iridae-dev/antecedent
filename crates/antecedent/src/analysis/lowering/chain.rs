@@ -3439,3 +3439,73 @@ crate::support::statement! {
         enumeration holds to Monte Carlo error governed by the effective sample size. \
         not_measured calibration; no coverage or posterior guarantee.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LawReconciliation,
+    states: "Given a law that declares sampling over named coordinates and a declared \
+        aggregation structure over them, what is the law whose joint draws satisfy the structure \
+        exactly? Estimand: The reconciled joint draws at every level of the structure and at the \
+        bottom level, under a law identity of their own that records the identity of the law \
+        that was reconciled, the structure and the error-covariance choice, with the coherence \
+        checks the draws passed. Graph: Not applicable: a declared summing structure of full \
+        column rank over bottom series. Scope: One population and reading of the reconciled \
+        law. Retained joint draws are reconciled as they are; any other law is sampled under \
+        the declared draw count and seed when it declares the sample operation, and a law that \
+        does not is refused with nothing approximated from another operation. The one \
+        minimum-trace map of the declared error covariance (Wickramasuriya, Athanasopoulos and \
+        Hyndman, Optimal Forecast Reconciliation for Hierarchical and Grouped Time Series \
+        through Trace Minimization, Journal of the American Statistical Association, 2019) is \
+        applied to every joint draw and the draws are checked against the structure. NOT \
+        inherited: the unbiasedness of the base forecasts the method assumes, any assessment, \
+        interval or calibration claim of the base law, and any measurement of the reconciled \
+        law; an incoherent, rank-deficient or unknown structure, a covariance that is not \
+        positive definite and draws that are not one joint realization each refuse. Publishes \
+        draws and their lineage; nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::reconciliation::UNKNOWN_SERIES,
+        antecedent_core::reason_details::reconciliation::SERIES_MISMATCH,
+        antecedent_core::reason_details::reconciliation::INCOHERENT_STRUCTURE,
+        antecedent_core::reason_details::reconciliation::COVARIANCE_NOT_PSD,
+        antecedent_core::reason_details::reconciliation::OPERATION_UNDECLARED,
+        antecedent_core::reason_details::reconciliation::DRAWS_UNALIGNED,
+        antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED,
+        antecedent_core::reason_details::nowcast::RESOURCE_LIMIT,
+        antecedent_core::reason_details::nowcast::CANCELLED,
+    ],
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DeclaredLawDecision,
+    states: "Given declared laws, each with the quantity every column denotes, and a decision \
+        contract, which action maximizes expected utility, and which assumptions does the answer \
+        stand on? Estimand: The expected utility of every action under the declared laws, the \
+        action the criterion selects, the chance-constraint probabilities, and the obligations \
+        of the laws and the way separate laws are read, listed with the result. Graph: Not \
+        applicable: the laws are declared, not derived. Scope: The population, regime and \
+        horizon each law declares. An input that is an outcome law is admitted only by a law \
+        whose declaration has an outcome subject, a predictive basis and the interventional \
+        reading in the regime the action names (the counterfactual reading where the utility \
+        reads two worlds of one unit); a law that does not is refused with the premise it \
+        lacks, how it could be supplied and the assumption that would supply it. A stored draw \
+        set is read as it is with its weights; an exact form is drawn in slices from one \
+        seeded stream per law and never materialised whole; the expected utility is the \
+        weighted mean of the utility over the rows, with its Monte Carlo error. NOT inherited: \
+        any assessment, interval or calibration claim of the laws, any identification of the \
+        regime a law is declared in beyond its declaration, and the independence of columns \
+        that are not paired rows, which the result lists as an assumption; a utility that reads \
+        several columns of laws that are not paired rows, a law that declares no sample, a \
+        memory limit the draws exceed and a contract that does not validate each refuse. \
+        Publishes a decision; nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::law_demand::ASSUMPTION_REQUIRED,
+        antecedent_core::reason_details::law_demand::COORDINATE,
+        antecedent_core::reason_details::law_demand::DECLARATION,
+        antecedent_core::reason_details::law_demand::EVALUATION,
+        antecedent_core::reason_details::law_demand::JOINT_ROWS_REQUIRED,
+        antecedent_core::reason_details::law_demand::NO_ARTIFACT_MEANING,
+        antecedent_core::reason_details::law_demand::OPERATION_UNDECLARED,
+        antecedent_core::reason_details::law_demand::OUTCOME_INPUT_SUBSTITUTION,
+        antecedent_core::reason_details::law_demand::OUTCOME_INPUT_UNMET,
+        antecedent_core::reason_details::law_demand::RESOURCE,
+    ],
+}

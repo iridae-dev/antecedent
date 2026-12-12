@@ -109,6 +109,7 @@ fn law_error(error: &antecedent_stats::result_law::ResultLawError) -> Predictive
 /// # Errors
 /// `invalid_argument` for a law that is not well formed, and `route_not_supported` with detail
 /// `predictive_assessment.no_result_law_form` for a family with no form.
+#[doc(hidden)]
 pub fn forecast_law_to_result_law(
     law: &ForecastLaw,
 ) -> Result<ResultLaw, PredictiveAssessmentError> {

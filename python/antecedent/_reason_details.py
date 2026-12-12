@@ -2838,6 +2838,7 @@ class nowcast:  # noqa: N801
     DUPLICATE_NAME: Final = "nowcast.duplicate_name"
     PARAMETER_INVALID: Final = "nowcast.parameter_invalid"
     RESOURCE_LIMIT: Final = "nowcast.resource_limit"
+    UNIT_NOT_SUPPORTED: Final = "nowcast.unit_not_supported"
     UNKNOWN_SERIES: Final = "nowcast.unknown_series"
     VALUES_MISALIGNED: Final = "nowcast.values_misaligned"
     WINDOW_PAST_CLOCK: Final = "nowcast.window_past_clock"
@@ -3714,6 +3715,7 @@ class reconciliation:  # noqa: N801
     INCOHERENT_STRUCTURE: Final = "reconciliation.incoherent_structure"
     OPERATION_UNDECLARED: Final = "reconciliation.operation_undeclared"
     SERIES_MISMATCH: Final = "reconciliation.series_mismatch"
+    UNIT_NOT_SUPPORTED: Final = "reconciliation.unit_not_supported"
     UNKNOWN_SERIES: Final = "reconciliation.unknown_series"
 
 
@@ -6986,6 +6988,7 @@ ALL: Final[tuple[str, ...]] = (
     "nowcast.duplicate_name",
     "nowcast.parameter_invalid",
     "nowcast.resource_limit",
+    "nowcast.unit_not_supported",
     "nowcast.unknown_series",
     "nowcast.values_misaligned",
     "nowcast.window_past_clock",
@@ -7720,6 +7723,7 @@ ALL: Final[tuple[str, ...]] = (
     "reconciliation.incoherent_structure",
     "reconciliation.operation_undeclared",
     "reconciliation.series_mismatch",
+    "reconciliation.unit_not_supported",
     "reconciliation.unknown_series",
     "recovery.bounds_exceeded",
     "recovery.budget",
@@ -10713,6 +10717,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "nowcast.duplicate_name": ("invalid_argument",),
     "nowcast.parameter_invalid": ("invalid_argument",),
     "nowcast.resource_limit": ("execution_resource_limit",),
+    "nowcast.unit_not_supported": ("not_supported",),
     "nowcast.unknown_series": ("unknown_variable",),
     "nowcast.values_misaligned": ("invalid_argument",),
     "nowcast.window_past_clock": ("invalid_argument",),
@@ -11500,6 +11505,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "reconciliation.incoherent_structure": ("invalid_argument",),
     "reconciliation.operation_undeclared": ("uncertainty_representation_insufficient",),
     "reconciliation.series_mismatch": ("invalid_argument",),
+    "reconciliation.unit_not_supported": ("not_supported",),
     "reconciliation.unknown_series": ("unknown_variable",),
     "recovery.bounds_exceeded": ("route_not_supported",),
     "recovery.budget": ("transport_budget_cancel",),

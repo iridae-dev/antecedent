@@ -47,9 +47,11 @@ pub use declaration::{
     TargetTerm, WindowKind,
 };
 pub use refusal::{NowcastRefusal, details};
+#[doc(hidden)]
+pub use result::reconcile_law;
 pub use result::{
     InconsistentScalar, InconsistentScalarWire, NowcastResult, NowcastResultWire, Reconciliation,
-    ReconciliationResultWire, reconcile_law,
+    ReconciliationResultWire,
 };
 
 use refusal::{artifact_invalid, artifact_refused, from_io, resource};
@@ -181,6 +183,7 @@ impl NowcastArtifactWire {
     /// # Errors
     /// A typed refusal when the declaration no longer compiles, the identity is not the stored
     /// or the expected one, a budget is exceeded, or the stored result is not the replay.
+    #[doc(hidden)]
     pub fn replay_in(
         &self,
         expected_identity: Option<&str>,
@@ -241,6 +244,7 @@ impl NowcastResult {
 /// # Errors
 /// A typed refusal for bytes that are not an artifact, a declaration that no longer compiles, a
 /// stored result that is not the replay, or a budget or cancellation refusal.
+#[doc(hidden)]
 pub fn consume_in(bytes: &[u8], ctx: &ExecutionContext) -> Result<NowcastResult, NowcastRefusal> {
     NowcastArtifactWire::decode_in(bytes, ctx)?.replay_in(None, ctx)
 }
@@ -251,6 +255,7 @@ pub fn consume_in(bytes: &[u8], ctx: &ExecutionContext) -> Result<NowcastResult,
 /// # Errors
 /// As [`consume_in`], and `external_binding_mismatch` when the bytes are not the retained
 /// artifact.
+#[doc(hidden)]
 pub fn consume_expecting_in(
     bytes: &[u8],
     retained: &RetainedArtifactIdentity,
@@ -264,6 +269,7 @@ pub fn consume_expecting_in(
 ///
 /// # Errors
 /// As [`consume_in`], and a refusal when the plan identity is not `expected_identity`.
+#[doc(hidden)]
 pub fn consume_with_identity_in(
     bytes: &[u8],
     expected_identity: &str,
