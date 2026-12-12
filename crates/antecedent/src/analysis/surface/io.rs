@@ -670,7 +670,9 @@ pub mod nested_markov_bayesian_artifact {
 }
 /// Replayable artifact for an observation-conditioned scientific query.
 pub mod observation_query_artifact {
-    pub use antecedent_io_core::observation_query_artifact::ObservationQueryArtifactWire;
+    pub use antecedent_io_core::observation_query_artifact::{
+        ConditionalLawWire, DrawEvidenceWire, ObservationQueryArtifactWire,
+    };
 }
 /// Independent artifact for an autoregressive mechanism refreshed across observation periods.
 pub mod period_refresh_artifact {

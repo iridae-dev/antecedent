@@ -285,7 +285,7 @@ fn refusal_json(refusal: &ExternalRefusal) -> String {
 /// A provider's law and the receipt the library produced by running it.
 #[pyclass(name = "VerifiedProviderLaw", skip_from_py_object)]
 pub(crate) struct PyVerifiedProviderLaw {
-    inner: VerifiedProviderLaw,
+    pub(crate) inner: VerifiedProviderLaw,
 }
 
 #[pymethods]

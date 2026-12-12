@@ -51,7 +51,9 @@ pub use antecedent_contract::{
 /// Typed obligation references that extend `antecedent_core::AssumptionRecord`.
 pub use antecedent_contract::{ObligationKind, ObligationRecord, ObligationScope};
 /// One verification receipt for every external provider.
-pub use antecedent_contract::{ProviderVerificationReceipt, verify_external_object};
+pub use antecedent_contract::{
+    ObservationOrigin, ProviderVerificationReceipt, verify_external_object,
+};
 /// Scientific coordinates of a native response, read from the response itself.
 pub use antecedent_contract::{
     ResponseCoordinateLabels, ResponseCoordinateSkeleton, label_coordinates,
