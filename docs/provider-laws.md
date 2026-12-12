@@ -12,9 +12,11 @@ Provider laws are separate from [provider callbacks](provider-callbacks.md), whi
 reuse a callback's answers under a declared replay contract. A provider law is verified once
 for one exact declaration and request.
 
-**Running a verified law inside a composed model is not yet available.** Verification returns
-a verified law with its identity and receipt; no composition route in the Python package
-accepts it as a mechanism yet. Use it to check a provider and to hold the receipt of that check.
+A verified law can run as one mechanism of a composed model in the Rust library
+(`StudyBuilder::provider_composition`; see [Run a verified law inside a composed
+model](#run-a-verified-law-inside-a-composed-model)). No composition route in the Python
+package accepts a verified law as a mechanism yet; in Python, use verification to check a
+provider and to hold the receipt of that check.
 
 ## Declare the law
 
@@ -157,3 +159,63 @@ Every refusal is an `ExternalRefusal` with `code`, `detail`, and where it applie
 | A closed form whose digest is not the declared one, or a declaration changed for `reverify` | `external_binding_mismatch` | `provider_transport.identity_mismatch` |
 | A malformed declaration or plan | `invalid_argument` | the declaration's own detail |
 | A run the execution limits do not admit | `execution_resource_limit` | `mechanism_composition.provider_law_resource_refused` |
+
+## Run a verified law inside a composed model
+
+In the Rust library, `StudyBuilder::provider_composition` composes linear-Gaussian
+mechanisms with one or more `VerifiedProviderLaw` values into one executable model. Each law
+fills a dynamic mechanism slot and runs the provider under its declaration; every other
+variable is a linear-Gaussian slot. A `ProviderCompositionRequest` names the target population
+and regime, the linear-Gaussian `mechanisms`, the `provider_laws` (each a `ProviderLawInput`
+with the mechanism declaration, the verified law and the provider identity the composition was
+made for), the graph edges and the admissions.
+
+A law runs only when its trust is exact-request verification by a library run of its own
+declaration, and only for the provider object, version, snapshot and request the composition
+names. The plan identity covers the declaration digest and receipt digest of every law, so it
+changes when either changes. The parents of a law are read in the order its declaration
+states, whatever order the model gathers them in. Every result carries the provider identity,
+the digests, the trust and the distribution meaning of each law that ran
+(`ProviderLawOrigin`); a result that ran a provider law is never native to the library.
+
+Provider calls are admitted against the execution context: the number of evaluations against
+its composition work limit, the buffers against its memory limit, and cancellation is polled
+before every call.
+
+### What can be done
+
+- **Sampling.** `sample_in` draws rows from the observational law or under hard
+  interventions. The law needs the `sample` operation declared.
+- **Interventional mean.** `interventional_mean_in` estimates the mean of an outcome under
+  interventions by drawing through the model and returns the Monte Carlo standard error and
+  draw count. It needs at least two draws.
+- **Conditional.** `conditional_in` evaluates one declared operation of one law (`Mean`, `Cdf`,
+  `Quantile` or `LogProbability`) at stated parent values. The parents are named once each, in
+  any order; the law reads them in its declared order.
+- **Counterfactual.** `counterfactual_in` abduces each mechanism's noise from a factual row
+  that names every variable once, then replays it under hard interventions. A provider law
+  abduces only through its declared disturbance coupling and the operations that coupling
+  needs.
+- **Closed form.** `closed_form(variable)` returns the closed form a law was verified against,
+  when its declaration carries one and the verification presented it.
+
+### What is refused, and why
+
+| Request | Refusal detail | Why |
+| --- | --- | --- |
+| An operation the declaration does not list, under observation or under an intervention | `mechanism_composition.provider_law_operation_undeclared` | Only declared operations are called; no operation is built from another. |
+| A counterfactual through a law with coupling `none` | `mechanism_composition.provider_law_coupling_undeclared` | Abduction needs the declared coupling; it is never inferred. |
+| A coupling whose output support it cannot hold (an additive residual on a bounded, discrete or integer-valued output) | `mechanism_composition.provider_law_coupling_support_inadmissible` | Raised when the law is verified, before it can be composed. |
+| A parent value, argument, produced value or observed value outside the declared domain or support, including a linear mechanism fitted on a domain a law's output can leave | `mechanism_composition.provider_law_region_violated` | A value outside the declared region is not evaluated or passed on. |
+| A declared parameter law, a joint or cross-parameter dependence, or shared latent causes beside a provider law | `mechanism_composition.provider_law_input_not_honoured` | An executor answers only its declared operations and takes no such input, so it is refused rather than ignored. |
+| An interval for a contrast of interventional means | `mechanism_composition.provider_law_interval_needs_parameters` | An executed law exposes no parameters, so there is no parameter law to propagate. Use `interventional_mean_in` and its standard error, or compose the law's verified closed form. |
+| A closed form for a law whose declaration carries none | `mechanism_composition.provider_law_closed_form_absent` | No form is fitted to a law's draws. |
+| Rebuilding the composition from closed forms alone (`into_closed_form_composition`) | `mechanism_composition.provider_law_origin_not_preserved` | A closed-form composition carries no provider, version, snapshot or request identity, so its results would read as native. |
+| A run the context's work or memory limit does not fund | `mechanism_composition.provider_law_resource_refused` | Reason code `execution_resource_limit`. |
+
+A request is also refused when a law is not exact-request verified, was verified for another
+provider identity, quantity or parents, or when a variable has more than one provider law.
+
+Only linear-Gaussian mechanisms compose beside a provider law, so a finite-table mechanism is
+refused as not linear-Gaussian. A law that is executed has no parameters, which is why a
+parameter law or a dependence between estimates has nothing to attach to.
