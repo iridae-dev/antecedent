@@ -166,7 +166,11 @@ mod tests {
     use crate::mechanism::{
         NoiseInferenceMode, evaluate_column, infer_noise_column_rng, log_prob_column,
     };
-    use antecedent_core::CausalRng;
+    use crate::statespace::{
+        FilterOptions, ObservationDesign, ObservationRowSpec, Observations, SmootherOptions,
+        StateSpaceModel, filter, smooth,
+    };
+    use antecedent_core::{CausalRng, ExecutionContext, KernelPolicy};
 
     /// The residual-path prior has `Var(r_0) = q² + r²` and
     /// `Cov(r_0, r_1) = a·q²` (`x_0 = μ + qε`, `x_1 = a x_0 + qε'`, independent obs noise).
@@ -271,6 +275,137 @@ mod tests {
             for t in 0..2 {
                 assert!((logp[t] + scale.ln() - base_logp[t]).abs() < 1e-12);
             }
+        }
+    }
+
+    /// One state, one shock, one fully observed row per period:
+    /// `T = a`, `R = 1`, `Q = process_var`, `a0 = x0`, `P0 = p0`, `Z = 1`, `H = obs_var`.
+    ///
+    /// The literals are the scalar recursion in this file (`t = 0` is the prior, with no
+    /// transition before the first observation; `p_lag[0] = 0` and `p_lag[t + 1]` is
+    /// `Cov(x_{t+1}, x_t | y)`). The multivariate kernel must reproduce them. A miss means
+    /// the scalar bodies cannot become callers of that kernel.
+    #[test]
+    fn one_state_kernel_matches_the_scalar_filter_and_smoother() {
+        let y = [1.0, 0.5, -0.2, 1.2, 0.4];
+        let (a, process_var, obs_var, x0, p0) = (0.8, 0.25, 0.09, 0.1, 0.25);
+        let (x_f, p_f, x_pred, p_pred) = kalman_filter(&y, a, process_var, obs_var, x0, p0);
+        let (x_s, p_s, p_lag) = rts_smooth(a, &x_f, &p_f, &x_pred, &p_pred);
+        // Scalar recursion on this series, printed at 17 significant digits.
+        let want_xf = [
+            7.61764705882353010e-1,
+            5.25753846153846127e-1,
+            -5.45620028586628059e-2,
+            9.08596627041543869e-1,
+            4.76591210602217374e-1,
+        ];
+        let want_pf = [
+            6.61764705882352949e-2,
+            6.88153846153846255e-2,
+            6.89085484274149507e-2,
+            6.89118224956339342e-2,
+            6.89119375381594401e-2,
+        ];
+        let want_xp = [
+            1.00000000000000006e-1,
+            6.09411764705882431e-1,
+            4.20603076923076913e-1,
+            -4.36496022869302461e-2,
+            7.26877301633235162e-1,
+        ];
+        let want_pp = [
+            2.50000000000000000e-1,
+            2.92352941176470593e-1,
+            2.94041846153846154e-1,
+            2.94101470993545555e-1,
+            2.94103566397205696e-1,
+        ];
+        let want_xs = [
+            7.36258741418596263e-1,
+            4.68562160944914652e-1,
+            1.15134525132766008e-1,
+            8.61680716732692975e-1,
+            4.76591210602217374e-1,
+        ];
+        let want_ps = [
+            5.85779512828904642e-2,
+            6.06365640043816032e-2,
+            6.07186551455216675e-2,
+            6.09992244234626446e-2,
+            6.89119375381594401e-2,
+        ];
+        let want_plag = [
+            0.0,
+            1.09804643066284610e-2,
+            1.13681169175677138e-2,
+            1.14337898304797733e-2,
+            1.29174828190862095e-2,
+        ];
+        all_close(&x_f, &want_xf, 0.0, "scalar filtered mean");
+        all_close(&p_f, &want_pf, 0.0, "scalar filtered variance");
+        all_close(&x_pred, &want_xp, 0.0, "scalar predicted mean");
+        all_close(&p_pred, &want_pp, 0.0, "scalar predicted variance");
+        all_close(&x_s, &want_xs, 0.0, "scalar smoothed mean");
+        all_close(&p_s, &want_ps, 0.0, "scalar smoothed variance");
+        all_close(&p_lag, &want_plag, 0.0, "scalar lag covariance");
+        assert_eq!(x_pred[0], x0);
+        assert_eq!(p_pred[0], p0);
+        assert_eq!(p_lag[0], 0.0);
+
+        let model =
+            StateSpaceModel::new(1, 1, vec![a], vec![1.0], vec![process_var], vec![x0], vec![p0])
+                .unwrap();
+        let specs: Vec<_> = (0..y.len())
+            .map(|t| ObservationRowSpec::new(format!("y{t}"), t, vec![1.0], 0.0, obs_var))
+            .collect();
+        let design = ObservationDesign::from_rows(&model, y.len(), specs).unwrap();
+        let obs = Observations::new(&design, y.iter().copied().map(Some).collect()).unwrap();
+        let ctx = scalar_kernel_context();
+        let filtered = filter(&model, &design, &obs, &FilterOptions::default(), &ctx).unwrap();
+        let smoothed =
+            smooth(&model, &design, &obs, &SmootherOptions::default().with_lag_one(true), &ctx)
+                .unwrap();
+
+        assert_eq!(filtered.horizon(), y.len());
+        assert_eq!(filtered.state_dim(), 1);
+        assert_eq!(
+            (
+                filtered.n_used(),
+                filtered.n_zero_information(),
+                filtered.n_missing(),
+                filtered.n_inconsistent()
+            ),
+            (y.len(), 0, 0, 0)
+        );
+        assert_eq!(
+            (
+                smoothed.n_used(),
+                smoothed.n_zero_information(),
+                smoothed.n_missing(),
+                smoothed.n_inconsistent()
+            ),
+            (y.len(), 0, 0, 0)
+        );
+        all_close(filtered.filtered_means(), &want_xf, 1e-13, "kernel filtered mean");
+        all_close(filtered.filtered_covs(), &want_pf, 1e-13, "kernel filtered variance");
+        all_close(filtered.predicted_means(), &want_xp, 1e-13, "kernel predicted mean");
+        all_close(filtered.predicted_covs(), &want_pp, 1e-13, "kernel predicted variance");
+        all_close(smoothed.state_means(), &want_xs, 1e-12, "kernel smoothed mean");
+        all_close(smoothed.state_covs(), &want_ps, 1e-12, "kernel smoothed variance");
+        assert_eq!(smoothed.lag_one_covs().len(), y.len() - 1);
+        all_close(smoothed.lag_one_covs(), &want_plag[1..], 1e-12, "kernel lag covariance");
+    }
+
+    fn scalar_kernel_context() -> ExecutionContext {
+        let mut ctx = ExecutionContext::production_default(0).serial_inner();
+        ctx.kernel_policy = KernelPolicy::scalar_only();
+        ctx.with_composition_work_limit(u64::MAX)
+    }
+
+    fn all_close(got: &[f64], want: &[f64], rel: f64, what: &str) {
+        assert_eq!(got.len(), want.len(), "{what}: length");
+        for (t, (g, w)) in got.iter().zip(want).enumerate() {
+            assert!((g - w).abs() <= rel * w.abs().max(1.0), "{what}[{t}]: {g:.17e} vs {w:.17e}");
         }
     }
 }
