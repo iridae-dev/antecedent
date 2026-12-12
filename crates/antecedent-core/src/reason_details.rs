@@ -602,6 +602,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "conditional_study_ranking.resource_limit",
     "conditional_study_ranking.source_mismatch",
     "conditional_study_ranking.source_unavailable",
+    "conformal_interval.assumption_required",
     "conformal_interval.calibration_overlaps_fit",
     "conformal_interval.cancelled",
     "conformal_interval.invalid_artifact",
@@ -4274,6 +4275,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("conditional_study_ranking.resource_limit", &["invalid_argument"]),
     ("conditional_study_ranking.source_mismatch", &["invalid_argument"]),
     ("conditional_study_ranking.source_unavailable", &["route_not_supported"]),
+    ("conformal_interval.assumption_required", &["bridge_assumption_missing"]),
     ("conformal_interval.calibration_overlaps_fit", &["evidence_double_counted"]),
     ("conformal_interval.cancelled", &["cancelled_no_claim"]),
     ("conformal_interval.invalid_artifact", &["invalid_argument"]),
@@ -8767,6 +8769,8 @@ pub mod conditional_study_ranking {
 
 /// Details in the `conformal_interval` family.
 pub mod conformal_interval {
+    /// Detail `conformal_interval.assumption_required`.
+    pub const ASSUMPTION_REQUIRED: &str = "conformal_interval.assumption_required";
     /// Detail `conformal_interval.calibration_overlaps_fit`.
     pub const CALIBRATION_OVERLAPS_FIT: &str = "conformal_interval.calibration_overlaps_fit";
     /// Detail `conformal_interval.cancelled`.

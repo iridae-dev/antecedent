@@ -795,6 +795,7 @@ class conditional_study_ranking:  # noqa: N801
 
 
 class conformal_interval:  # noqa: N801
+    ASSUMPTION_REQUIRED: Final = "conformal_interval.assumption_required"
     CALIBRATION_OVERLAPS_FIT: Final = "conformal_interval.calibration_overlaps_fit"
     CANCELLED: Final = "conformal_interval.cancelled"
     INVALID_ARTIFACT: Final = "conformal_interval.invalid_artifact"
@@ -5487,6 +5488,7 @@ ALL: Final[tuple[str, ...]] = (
     "conditional_study_ranking.resource_limit",
     "conditional_study_ranking.source_mismatch",
     "conditional_study_ranking.source_unavailable",
+    "conformal_interval.assumption_required",
     "conformal_interval.calibration_overlaps_fit",
     "conformal_interval.cancelled",
     "conformal_interval.invalid_artifact",
@@ -9166,6 +9168,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "conditional_study_ranking.resource_limit": ("invalid_argument",),
     "conditional_study_ranking.source_mismatch": ("invalid_argument",),
     "conditional_study_ranking.source_unavailable": ("route_not_supported",),
+    "conformal_interval.assumption_required": ("bridge_assumption_missing",),
     "conformal_interval.calibration_overlaps_fit": ("evidence_double_counted",),
     "conformal_interval.cancelled": ("cancelled_no_claim",),
     "conformal_interval.invalid_artifact": ("invalid_argument",),

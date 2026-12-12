@@ -157,6 +157,9 @@ pub enum Premise {
     },
     /// The law was carried to another population and the requirement does not admit that.
     Transported,
+    /// The laws are not all passed through one fixed predictor: the procedure that turns each
+    /// law into the point or quantile a score is taken against differs between them.
+    FixedPredictor,
 }
 
 /// A failed check: the premise and how it could be supplied.
