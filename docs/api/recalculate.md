@@ -77,7 +77,7 @@ The names you reach for first, in the order you use them. A name is written as y
 - [`antecedent.recalc_bayesian`](#antecedentrecalc_bayesian): Native-issued ordinary Gaussian posterior recalculation, with measured work.
 - [`antecedent.recalc_capabilities`](#antecedentrecalc_capabilities): Operation-level inventory of prepared and attested callback recalculation families.
 - [`antecedent.recalc_cell`](#antecedentrecalc_cell): Selective recalculation on the cell-AIPW route, with portable score resume.
-- [`antecedent.recalc_composite`](#antecedentrecalc_composite): One shared workflow for a retained native response and two attested mean callbacks.
+- [`antecedent.recalc_composite`](#antecedentrecalc_composite): One shared workflow for a retained native response and any number of attested mean callbacks.
 - [`antecedent.recalc_design`](#antecedentrecalc_design): Shared selective execution of checked IV, sharp RD and linear front-door designs.
 - [`antecedent.recalc_dr`](#antecedentrecalc_dr): Selective DML AIPW and DR-Learner execution using the shared native stage planner.
 - [`antecedent.recalc_external`](#antecedentrecalc_external): Executing bounded foreign mean callbacks under exact declared dependencies.
@@ -99,7 +99,7 @@ Selective recalculation with a visible receipt.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
-| <a href="../../python/antecedent/recalc.html#consume"><code>consume</code></a> | <code>(data: bytes, *, expected_identity: str &#124; None = None, retained_identity: str &#124; None = None) -&gt; RecalcReceipt</code> | Consume a <code>recalc_receipt_v1</code> artifact; see <code>RecalcReceipt.consume</code>. |
+| <a href="../../python/antecedent/recalc.html#consume"><code>consume</code></a> | <code>(data, *, expected_identity=None, retained_identity=None, execution=None) -&gt; RecalcReceipt</code> | Consume a <code>recalc_receipt_v1</code> artifact; see <code>RecalcReceipt.consume</code>. |
 | <a href="../../python/antecedent/recalc.html#plan_recalculation"><code>plan_recalculation</code></a> | <code>(previous, requested, capabilities=None) -&gt; RecalcPlan</code> | Plan <code>requested</code> against <code>previous</code> under <code>capabilities</code>; run nothing. |
 | <a href="../../python/antecedent/recalc.html#session_standing"><code>session_standing</code></a> | <code>(kind: SessionKind) -&gt; SessionStanding</code> | The standing inputs the recalculation session family <code>kind</code> declares, and why each other is not. |
 | <a href="../../python/antecedent/recalc.html#stage_identity"><code>stage_identity</code></a> | <code>(stage: Stage &#124; str, *parts: bytes &#124; str) -&gt; str</code> | The own-input digest (64 hex characters) of a stage declaration. |
@@ -202,11 +202,11 @@ Selective recalculation on the cell-AIPW route, with portable score resume.
 
 ### `antecedent.recalc_composite`
 
-One shared workflow for a retained native response and two attested mean callbacks.
+One shared workflow for a retained native response and any number of attested mean callbacks.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
-| <a href="../../python/antecedent/recalc_composite.html#CompositeRequest"><code>CompositeRequest</code></a> | <code>(native: StaticResponseRequest, native_program: ProgramBinding, ...)</code> | Request for the shared workflow of one native response and two attested mean callbacks. |
+| <a href="../../python/antecedent/recalc_composite.html#CompositeRequest"><code>CompositeRequest</code></a> | <code>(native: StaticResponseRequest, native_program: ProgramBinding, externals: tuple[ExternalCallbackRequest, ...], ...)</code> | Request for the shared workflow of one native response and attested mean callbacks. |
 | <a href="../../python/antecedent/recalc_composite.html#CompositeResult"><code>CompositeResult</code></a> | <code>(plan: RecalcPlan, receipt: RecalcReceipt, decision: SupportedDecision)</code> | A composite recalculation: its plan, receipt and the supported decision. |
 | <a href="../../python/antecedent/recalc_composite.html#CompositeSession"><code>CompositeSession</code></a> | <code>(native: StaticResponseSession, request: StaticResponseRequest)</code> | Hold actual issued native state; plan and publish branches as one transaction. |
 | <a href="../../python/antecedent/recalc_composite.html#ConditionalStudyPolicy"><code>ConditionalStudyPolicy</code></a> | <code>(policy_id: str, branches: Mapping[str, tuple[StructuralCandidate, ...]])</code> | Explicit action→study tables. |

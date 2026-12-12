@@ -363,7 +363,7 @@ allowed_missing = 0
 slug = "structural-models"
 title = "Structural models, feedback and counterfactuals"
 scope = "fit and query graphical causal models for edge strengths, attribution, counterfactuals, intervention programs and feedback systems."
-modules = ["gcm", "model", "counterfactual", "attribution", "intrinsic_influence", "intervention_programs", "intervention_callbacks", "cyclic", "external_mechanisms", "events", "forecasting", "latent_soft_intervention", "cross_world", "cross_world_execution", "counterfactual_id", "pag_identification", "temporal_model"]
+modules = ["gcm", "model", "counterfactual", "attribution", "intrinsic_influence", "intervention_programs", "intervention_callbacks", "cyclic", "external_mechanisms", "events", "forecasting", "nowcast", "latent_soft_intervention", "cross_world", "cross_world_execution", "counterfactual_id", "pag_identification", "temporal_model"]
 featured = [
   "model.fit_gcm",
   "model.sample_do",
@@ -389,7 +389,7 @@ allowed_missing = 0
 slug = "composition"
 title = "Compose and propagate"
 scope = "combine sources into one decision with bundles, verification, joint laws, propagation and mechanism revision."
-modules = ["composition", "composition_bundle", "composition_verification", "joint_distribution", "joint_law_propagation", "propagation_chain", "horizon_composition", "discretized_composition", "mechanism_composition", "mechanism_revision", "joint_panel", "program_claims", "external"]
+modules = ["composition", "composition_bundle", "composition_verification", "joint_distribution", "joint_law_propagation", "propagation_chain", "horizon_composition", "discretized_composition", "mechanism_composition", "provider_law", "provider_composition", "mechanism_revision", "joint_panel", "program_claims", "external"]
 featured = [
   "composition.check_composition",
   "composition.CompositionReceipt",
@@ -414,7 +414,7 @@ allowed_missing = 0
 slug = "measurement-models"
 title = "Measurement and observation models"
 scope = "correct for noisy measurement with measurement models, exposure misclassification, bridges and predictive assessment."
-modules = ["measurement_models", "measurement_exposure", "exposure_measurement", "observation", "scientific_bridge", "patient_surrogate", "predictive_assessment"]
+modules = ["measurement_models", "measurement_exposure", "exposure_measurement", "observation", "scientific_bridge", "patient_surrogate", "predictive_assessment", "conformal_interval"]
 featured = [
   "measurement_models.MeasurementModel",
   "measurement_models.MeasurementVariable",

@@ -65,7 +65,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-238 names in 14 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+239 names in 14 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent`](#antecedent)
 - [`antecedent.results`](#antecedentresults): Result view dataclasses for <code>antecedent.estimation</code>.
@@ -353,6 +353,7 @@ Evidence obligations, durable study candidates and identification repair.
 | <a href="../../python/antecedent/repair.html#FrontDoorContract"><code>FrontDoorContract</code></a> | <code>(graph: Dag, treatment: str, outcome: str, population: str, observed: Sequence[str])</code> | A failed front-door contract on a fixed graph. |
 | <a href="../../python/antecedent/repair.html#HedgeContract"><code>HedgeContract</code></a> | <code>(graph: Admg, treatment: str, outcome: str, population: str, observed: Sequence[str])</code> | A hedge: an ADMG in which observation cannot identify the effect. |
 | <a href="../../python/antecedent/repair.html#InstrumentContract"><code>InstrumentContract</code></a> | <code>(graph: Dag, treatment: str, outcome: str, population: str, observed: Sequence[str])</code> | A failed instrumental-variable contract on a fixed graph. |
+| <a href="../../python/antecedent/repair.html#ObligationCoordinate"><code>ObligationCoordinate</code></a> | <code>(digest: str, population: str &#124; None = None, regime: str &#124; None = None, quantity: str &#124; None = None, ...)</code> | The bound coordinate of an obligation whose <code>scope</code> is <code>bound</code>. |
 | <a href="../../python/antecedent/repair.html#RepairArtifactRefusal"><code>RepairArtifactRefusal</code></a> |  | An exported repair report that cannot be read or does not replay. |
 | <a href="../../python/antecedent/repair.html#RepairBudgetRefusal"><code>RepairBudgetRefusal</code></a> |  | The repair or its replay was stopped before it could decide. |
 | <a href="../../python/antecedent/repair.html#RepairLimits"><code>RepairLimits</code></a> | <code>(max_operations: int = 4096, max_depth: int = 3)</code> | Declared bounds of the subset search. |

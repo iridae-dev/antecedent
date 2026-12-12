@@ -58,7 +58,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-192 names in 7 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+206 names in 8 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.measurement_models`](#antecedentmeasurement_models): Measurement models: corrected functionals of a latent construct measured with error.
 - [`antecedent.measurement_exposure`](#antecedentmeasurement_exposure): Exposure-error corrections: misclassified exposures, soft exposures, evidence-dependent detection and repeat codings as replicates.
@@ -67,6 +67,7 @@ The names you reach for first, in the order you use them. A name is written as y
 - [`antecedent.scientific_bridge`](#antecedentscientific_bridge): Typed bridges between scientific quantities.
 - [`antecedent.patient_surrogate`](#antecedentpatient_surrogate): Identify terminal benefit among patients whose binary surrogate improves under treatment.
 - [`antecedent.predictive_assessment`](#antecedentpredictive_assessment): Assessment of predictive laws: proper scores, calibration diagnostics and held-out checks.
+- [`antecedent.conformal_interval`](#antecedentconformal_interval): Conformal intervals for a predictive law, with the premise each one rests on.
 
 ### `antecedent.measurement_models`
 
@@ -274,7 +275,7 @@ Assessment of predictive laws: proper scores, calibration diagnostics and held-o
 | Name | Signature | Purpose |
 | --- | --- | --- |
 | <a href="../../python/antecedent/predictive_assessment.html#assess"><code>assess</code></a> | <code>(observations, predictors, design, *, scores, dependence=None, fair=False, pit_bins=10, reliability_bins=10, ...)</code> | Assess predictive laws against realized observations. |
-| <a href="../../python/antecedent/predictive_assessment.html#consume_predictive_assessment_artifact"><code>consume_predictive_assessment_artifact</code></a> | <code>(artifact, expected_identity=None, *, max_cases=None, retained_identity=None) -&gt; PredictiveAssessment</code> | Independently consume an artifact by re-scoring every case. |
+| <a href="../../python/antecedent/predictive_assessment.html#consume_predictive_assessment_artifact"><code>consume_predictive_assessment_artifact</code></a> | <code>(artifact, expected_identity=None, *, max_cases=None, execution=None, retained_identity=None) -&gt; PredictiveAssessment</code> | Independently consume an artifact by re-scoring every case. |
 | <a href="../../python/antecedent/predictive_assessment.html#distribution_drift"><code>distribution_drift</code></a> | <code>(reference: Sequence[float], comparison: Sequence[float], bins: int = 10) -&gt; DistributionDrift</code> | Compare PIT values between two windows: KS distance and population stability index. |
 | <a href="../../python/antecedent/predictive_assessment.html#exact_expected_score"><code>exact_expected_score</code></a> | <code>(kind: str, law: Law, truth: Mapping[str, Any]) -&gt; float</code> | The exact expected score of <code>law</code> when the outcome follows a finite true law. |
 | <a href="../../python/antecedent/predictive_assessment.html#keys"><code>keys</code></a> | <code>(domain: str, row_keys: Iterable[int &#124; str &#124; bytes]) -&gt; list[str]</code> | Observation keys that equal the evidence ledger's identities of the same rows. |
@@ -283,6 +284,7 @@ Assessment of predictive laws: proper scores, calibration diagnostics and held-o
 | <a href="../../python/antecedent/predictive_assessment.html#posterior_replicates"><code>posterior_replicates</code></a> | <code>(result: Any) -&gt; PosteriorReplicates</code> | The posterior predictive replicates a Bayesian result retained at fit time. |
 | <a href="../../python/antecedent/predictive_assessment.html#replicate_laws"><code>replicate_laws</code></a> | <code>(replicates: Sequence[Sequence[float]]) -&gt; list[EmpiricalSample]</code> | One sample law per observed row from posterior predictive replicates. |
 | <a href="../../python/antecedent/predictive_assessment.html#score_case"><code>score_case</code></a> | <code>(kind: str, law: Law, outcome: Any, *, fair: bool = False) -&gt; float</code> | One proper score of one law at one realized outcome. |
+| <a href="../../python/antecedent/predictive_assessment.html#AssessmentScope"><code>AssessmentScope</code></a> | <code>(assessment: str, digest: str, bound: bool, predictors: tuple[PredictorScope, ...])</code> | The scope of an assessment: the laws, population, horizon, quantity and scores it covers. |
 | <a href="../../python/antecedent/predictive_assessment.html#Bernoulli"><code>Bernoulli</code></a> | <code>(probability: float)</code> | A Bernoulli law of a <code>0/1</code> category outcome: <code>probability = P(Y = 1)</code>. |
 | <a href="../../python/antecedent/predictive_assessment.html#Categorical"><code>Categorical</code></a> | <code>(probabilities: Sequence[float])</code> | A categorical law over categories <code>0..K</code> (unordered). |
 | <a href="../../python/antecedent/predictive_assessment.html#Dependence"><code>Dependence</code></a> | <code>(wire: dict[str, Any])</code> | How the cases of an assessment depend on each other. |
@@ -303,11 +305,31 @@ Assessment of predictive laws: proper scores, calibration diagnostics and held-o
 | <a href="../../python/antecedent/predictive_assessment.html#PredictiveAssessmentRefusal"><code>PredictiveAssessmentRefusal</code></a> |  | A typed refusal of the predictive assessment contract. |
 | <a href="../../python/antecedent/predictive_assessment.html#PredictiveReport"><code>PredictiveReport</code></a> | <code>(family: str, inference_claim: str, causal_validity: str, target: Target, design: str, dependence: str, ...)</code> | The scores, paired differences and diagnostics of an assessment. |
 | <a href="../../python/antecedent/predictive_assessment.html#Predictor"><code>Predictor</code></a> | <code>(name: str, laws: Sequence[Law], target: Target, source: LawSource &#124; None = None, fit: FitDeclaration &#124; None = None)</code> | One named predictor: its law for every case, its source and what it was fitted on. |
+| <a href="../../python/antecedent/predictive_assessment.html#PredictorScope"><code>PredictorScope</code></a> | <code>(predictor: str, law_identity: str &#124; None, target: Target, scores: tuple[str, ...], dependence: str)</code> | What one predictor's assessment is evidence about. |
 | <a href="../../python/antecedent/predictive_assessment.html#ReplicateBounds"><code>ReplicateBounds</code></a> | <code>(n_sims: int = 200, max_rows: int = 10000)</code> | Bounds of the posterior predictive replicates a Bayesian study retains. |
 | <a href="../../python/antecedent/predictive_assessment.html#ScoreDifference"><code>ScoreDifference</code></a> | <code>(score: str, candidate: str, reference: str, shared_observations: int, mean_difference: float, ...)</code> | The paired difference of one score between a candidate and a reference predictor. |
 | <a href="../../python/antecedent/predictive_assessment.html#ScoreInterval"><code>ScoreInterval</code></a> | <code>(predictor: str, reference: str &#124; None, score: str, mean: float, standard_error: float, degrees_of_freedom: float, ...)</code> | The interval of an expected score (or of an expected score difference). |
 | <a href="../../python/antecedent/predictive_assessment.html#Target"><code>Target</code></a> | <code>(quantity: str, population: str, units: str, horizon_steps: int &#124; None = None)</code> | What a predictive law is a law of: quantity, horizon, population and units. |
 | <a href="../../python/antecedent/predictive_assessment.html#ValidationDesign"><code>ValidationDesign</code></a> | <code>(wire: dict[str, Any])</code> | How the held-out cases were formed. |
+
+### `antecedent.conformal_interval`
+
+Conformal intervals for a predictive law, with the premise each one rests on.
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent/conformal_interval.html#conformal_interval"><code>conformal_interval</code></a> | <code>(calibration, observations, test, *, method, alpha, fit=None, target=None, assessment=None, ...)</code> | Calibrate <code>method</code> on the calibration cases and build an interval for every test case. |
+| <a href="../../python/antecedent/conformal_interval.html#consume_conformal_interval_artifact"><code>consume_conformal_interval_artifact</code></a> | <code>(artifact, expected_identity=None, *, execution=None, retained_identity=None) -&gt; ConformalInterval</code> | Consume a <code>conformal_interval_v1</code> artifact by recalibrating from its stored values. |
+| <a href="../../python/antecedent/conformal_interval.html#Adaptive"><code>Adaptive</code></a> | <code>(gamma: float, window: int, initial_alpha: float &#124; None = None)</code> | Adaptive conformal inference for a dependent sequence. |
+| <a href="../../python/antecedent/conformal_interval.html#AdaptiveSummary"><code>AdaptiveSummary</code></a> | <code>(gamma: float, window: int, initial_alpha: float, steps: int, misses: int, miss_frequency: float, ...)</code> | The adaptive recursion over the calibration sequence. |
+| <a href="../../python/antecedent/conformal_interval.html#AssessmentAttestation"><code>AssessmentAttestation</code></a> | <code>(predictor: str, assessment_digest: str, record_digest: str, scores: tuple[str, ...])</code> | What a scoped assessment attested for the law an interval applies to. |
+| <a href="../../python/antecedent/conformal_interval.html#ConformalInterval"><code>ConformalInterval</code></a> | <code>(variant: str, alpha: float, level: float, premise: str, assumption: str, calibration_count: int, ...)</code> | The intervals, the premise they rest on, their counts and their standing. |
+| <a href="../../python/antecedent/conformal_interval.html#ConformalIntervalRefusal"><code>ConformalIntervalRefusal</code></a> |  | A typed refusal of a conformal interval. |
+| <a href="../../python/antecedent/conformal_interval.html#ConformalizedQuantile"><code>ConformalizedQuantile</code></a> | <code>(lower_level: float, upper_level: float, tolerance: float = 1e-09)</code> | Conformalized quantiles from the declared quantiles at <code>lower_level</code> and <code>upper_level</code>. |
+| <a href="../../python/antecedent/conformal_interval.html#IntervalBounds"><code>IntervalBounds</code></a> | <code>(lower: float, upper: float, shape: str, crossed: bool)</code> | One interval. |
+| <a href="../../python/antecedent/conformal_interval.html#Rolling"><code>Rolling</code></a> | <code>(window: int, distances: Sequence[float] &#124; None = None)</code> | Weighted conformal over the latest <code>window</code> calibration rows (time order, latest last). |
+| <a href="../../python/antecedent/conformal_interval.html#Split"><code>Split</code></a> | <code>()</code> | Split conformal: exchangeable calibration and test rows, absolute residual about the mean. |
+| <a href="../../python/antecedent/conformal_interval.html#Weighted"><code>Weighted</code></a> | <code>(weights: Sequence[float], distances: Sequence[float] &#124; None = None)</code> | Declared non-negative per-row weights, with optional declared distances. |
 
 ## See also
 

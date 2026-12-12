@@ -57,7 +57,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-300 names in 17 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+316 names in 18 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.gcm`](#antecedentgcm): Graphical causal models fitted on a discovered structure, and attribution on them.
 - [`antecedent.model`](#antecedentmodel): Interventional sampling helpers, plus one associational convenience predictor.
@@ -70,6 +70,7 @@ The names you reach for first, in the order you use them. A name is written as y
 - [`antecedent.external_mechanisms`](#antecedentexternal_mechanisms): Registered external cyclic mechanisms that take part in portable artifacts.
 - [`antecedent.events`](#antecedentevents): Compile event forecasts and compose them with stochastic worlds and decisions.
 - [`antecedent.forecasting`](#antecedentforecasting): Execute a registered external forecast at one information origin.
+- [`antecedent.nowcast`](#antecedentnowcast): Mixed-frequency nowcasts and probabilistic reconciliation of their predictive law.
 - [`antecedent.latent_soft_intervention`](#antecedentlatent_soft_intervention): Compiled, model-conditional discovery of latent additive soft interventions.
 - [`antecedent.cross_world`](#antecedentcross_world): Path-specific edge interventions on a fixed Markovian DAG.
 - [`antecedent.cross_world_execution`](#antecedentcross_world_execution): General cross-world selective execution over a fully declared finite SCM.
@@ -396,6 +397,29 @@ Execute a registered external forecast at one information origin.
 | <a href="../../python/antecedent/forecasting.html#ForecastResult"><code>ForecastResult</code></a> | <code>(execution: ProviderResult, source: pa.LawSource, target: pa.Target, origin: int, law: pa.Law &#124; None, ...)</code> | One origin's validated provider result, source and optional predictive law. |
 | <a href="../../python/antecedent/forecasting.html#RollingForecast"><code>RollingForecast</code></a> | <code>(results: tuple[ForecastResult, ...], source: pa.LawSource)</code> | Origin-scoped forecasts and their individually retained provider receipts. |
 | <a href="../../python/antecedent/forecasting.html#OriginScopedFit"><code>OriginScopedFit</code></a> | <code>(origin: int, history_rows: tuple[int, ...], predicted_rows: tuple[int, ...], predictions: tuple[float, ...], ...)</code> | One origin's nuisance fit. |
+
+### `antecedent.nowcast`
+
+Mixed-frequency nowcasts and probabilistic reconciliation of their predictive law.
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent/nowcast.html#consume_nowcast_artifact"><code>consume_nowcast_artifact</code></a> | <code>(artifact, expected_identity=None, *, execution=None, retained_identity=None) -&gt; NowcastResult</code> | Independently consume a nowcast artifact and replay it. |
+| <a href="../../python/antecedent/nowcast.html#nowcast"><code>nowcast</code></a> | <code>(declaration: NowcastDeclaration, *, execution: Execution &#124; None = None) -&gt; NowcastResult</code> | Compile and run a nowcast declaration. |
+| <a href="../../python/antecedent/nowcast.html#ErrorCovariance"><code>ErrorCovariance</code></a> | <code>(kind: str, variances: Any = None, names: Sequence[str] = (), errors: Any = None)</code> | The estimator of the base-forecast error covariance <code>W</code> of a reconciliation. |
+| <a href="../../python/antecedent/nowcast.html#InconsistentScalar"><code>InconsistentScalar</code></a> | <code>(row: str, period: int, residual: float)</code> | An observation the model contradicts: it determines the quantity exactly and the value differs. |
+| <a href="../../python/antecedent/nowcast.html#LatentSeries"><code>LatentSeries</code></a> | <code>(name: str, loading: Any)</code> | A latent series <code>x_s = l_s' alpha</code>, named, read from the states by its <code>loading</code>. |
+| <a href="../../python/antecedent/nowcast.html#NowcastDeclaration"><code>NowcastDeclaration</code></a> | <code>(model: StateSpace, clock: int, latent: Sequence[LatentSeries], observed: Sequence[ObservedSeries], ...)</code> | A nowcast: model, latent and observed series, targets, scope and optional reconciliation. |
+| <a href="../../python/antecedent/nowcast.html#NowcastRefusal"><code>NowcastRefusal</code></a> | <code>(refusal: Mapping[str, Any], *, text: str &#124; None = None)</code> | A typed refusal of a nowcast or its reconciliation. |
+| <a href="../../python/antecedent/nowcast.html#NowcastResult"><code>NowcastResult</code></a> | <code>(plan_identity: str, names: tuple[str, ...], mean: np.ndarray, covariance: np.ndarray, law_identity: str, ...)</code> | The predictive law of the targets, with identities, filter summaries and lineage. |
+| <a href="../../python/antecedent/nowcast.html#ObservedSeries"><code>ObservedSeries</code></a> | <code>(name: str, latent: str, kind: str, values: Any, variance: float, window: int = 1, stride: int &#124; None = None, ...)</code> | A series observed through window aggregates of a latent series, with its values. |
+| <a href="../../python/antecedent/nowcast.html#Reconciliation"><code>Reconciliation</code></a> | <code>(row_names: tuple[str, ...], bottom_names: tuple[str, ...], estimator: str, shrinkage: float &#124; None, ...)</code> | A reconciliation of a law over a declared aggregation structure, with its lineage. |
+| <a href="../../python/antecedent/nowcast.html#ReconciliationPlan"><code>ReconciliationPlan</code></a> | <code>(bottom: Sequence[str], aggregates: Sequence[StructureRow], covariance: ErrorCovariance = ..., draws: int = 1000, ...)</code> | A declared aggregation structure and how its base-forecast errors are estimated. |
+| <a href="../../python/antecedent/nowcast.html#Scope"><code>Scope</code></a> | <code>(population: str, regime: str, units: str, intervention: str = 'none', evidence: Sequence[str] = ())</code> | The coordinates the law is declared under. |
+| <a href="../../python/antecedent/nowcast.html#StateSpace"><code>StateSpace</code></a> | <code>(transition: Any, disturbance_loading: Any, state_cov: Any, initial_mean: Any, initial_cov: Any, ...)</code> | A linear-Gaussian state equation with declared parameters. |
+| <a href="../../python/antecedent/nowcast.html#StructureRow"><code>StructureRow</code></a> | <code>(name: str, terms: Mapping[str, float])</code> | One aggregate row of a summing structure: <code>name = sum of weight * bottom</code>. |
+| <a href="../../python/antecedent/nowcast.html#WeightedTarget"><code>WeightedTarget</code></a> | <code>(name: str, terms: Sequence[tuple[str, int, float]])</code> | A weighted combination of latent series at declared periods. |
+| <a href="../../python/antecedent/nowcast.html#WindowTarget"><code>WindowTarget</code></a> | <code>(name: str, latent: str, kind: str, start: int, length: int)</code> | A window aggregate of one latent series over clock periods <code>start .. start + length</code>. |
 
 ### `antecedent.latent_soft_intervention`
 

@@ -53,7 +53,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-371 names in 13 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+383 names in 15 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.composition`](#antecedentcomposition): The composition boundary: what a decision input carries and what may be combined.
 - [`antecedent.composition_bundle`](#antecedentcomposition_bundle): Portable composed result: build, export and independently consume a bundle.
@@ -64,6 +64,8 @@ The names you reach for first, in the order you use them. A name is written as y
 - [`antecedent.horizon_composition`](#antecedenthorizon_composition): Composition across the horizons of one temporal claim.
 - [`antecedent.discretized_composition`](#antecedentdiscretized_composition): Discretize a linear-Gaussian composition into an executable finite model.
 - [`antecedent.mechanism_composition`](#antecedentmechanism_composition): Composing independently fitted mechanisms into one executable joint model.
+- [`antecedent.provider_law`](#antecedentprovider_law): Verification of a conditional law a provider supplies.
+- [`antecedent.provider_composition`](#antecedentprovider_composition): A verified provider law placed in a composed model.
 - [`antecedent.mechanism_revision`](#antecedentmechanism_revision): The lifecycle of a composition's mechanisms: versions, reuse, stacking and pooling.
 - [`antecedent.joint_panel`](#antecedentjoint_panel): Retained multichannel panel execution through the Rust causal compiler.
 - [`antecedent.program_claims`](#antecedentprogram_claims): Bind claims to the identified program and request they answer.
@@ -382,6 +384,32 @@ Composing independently fitted mechanisms into one executable joint model.
 | <a href="../../python/antecedent/mechanism_composition.html#ParameterTerm"><code>ParameterTerm</code></a> | <code>(kind: str, parent: str &#124; None = None)</code> | A parameter of one linear-Gaussian mechanism: its intercept or a parent's coefficient. |
 | <a href="../../python/antecedent/mechanism_composition.html#PreparedMechanismComposition"><code>PreparedMechanismComposition</code></a> | <code>(plan_identity: str, family: str, variables: tuple[str, ...], declared_mechanisms: tuple[str, ...], ...)</code> | A composition that compiled: one executable joint model with the plan it compiled under. |
 | <a href="../../python/antecedent/mechanism_composition.html#Quantity"><code>Quantity</code></a> | <code>(variable_id: str, units: str, population_id: str, regime_id: str = 'observational', role: str = 'covariate', ...)</code> | The semantic coordinate of one scalar quantity a mechanism produces or consumes. |
+
+### `antecedent.provider_law`
+
+Verification of a conditional law a provider supplies.
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent/provider_law.html#verify_provider_law"><code>verify_provider_law</code></a> | <code>(declaration, provider, *, plan=None, closed_form=None, execution=None) -&gt; VerifiedProviderLaw</code> | Verify a provider's conditional law by running the provider under a probe plan. |
+| <a href="../../python/antecedent/provider_law.html#ClosedForm"><code>ClosedForm</code></a> | <code>(kind: str, intercept: float = 0.0, coefficients: tuple[float, ...] = (), residual_variance: float = 1.0, ...)</code> | A closed form a declaration names by its digest. |
+| <a href="../../python/antecedent/provider_law.html#ProbePlan"><code>ProbePlan</code></a> | <code>(points_per_parent: int = 5, draws: int = 4096, seed: int &#124; None = None, corners: int = 8, levels: int = 9, ...)</code> | How a provider law is probed. |
+| <a href="../../python/antecedent/provider_law.html#ProviderIdentity"><code>ProviderIdentity</code></a> | <code>(provider_id: str, object_id: str, version_id: str, snapshot_id: str, request_id: str)</code> | The exact provider object and request a law is verified at. |
+| <a href="../../python/antecedent/provider_law.html#ProviderLawDeclaration"><code>ProviderLawDeclaration</code></a> | <code>(identity: ProviderIdentity, quantities: tuple[_mc.Quantity, ...], operations: tuple[str, ...], ...)</code> | What a provider declares about one conditional law. |
+| <a href="../../python/antecedent/provider_law.html#Support"><code>Support</code></a> | <code>(kind: str, lower: float &#124; None = None, upper: float &#124; None = None, levels: tuple[str, ...] = ())</code> | Where a value lies: the whole real line, the non-negative reals, <code>{0, 1}</code>, a closed interval or a set of named levels (coded by their position). |
+| <a href="../../python/antecedent/provider_law.html#VerifiedProviderLaw"><code>VerifiedProviderLaw</code></a> | <code>(declaration_digest: str, receipt_digest: str, provider_identity: ProviderIdentity, trust: str, ...)</code> | A provider's law paired with the receipt the library produced by running it. |
+
+### `antecedent.provider_composition`
+
+A verified provider law placed in a composed model.
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent/provider_composition.html#compose_with_provider_laws"><code>compose_with_provider_laws</code></a> | <code>(mechanisms, provider_laws, *, target_population_id, target_regime_id='observational', edges, admissions=(), ...)</code> | Compose linear-Gaussian mechanisms with at least one verified provider law. |
+| <a href="../../python/antecedent/provider_composition.html#PreparedProviderComposition"><code>PreparedProviderComposition</code></a> | <code>(handle: Any)</code> | A composition of linear-Gaussian mechanisms and verified provider laws that compiled. |
+| <a href="../../python/antecedent/provider_composition.html#ProviderLawOrigin"><code>ProviderLawOrigin</code></a> | <code>(variable: str, identity: ProviderIdentity, declaration_digest: str, receipt_digest: str, trust: str, ...)</code> | What a result says about one provider law it ran. |
+| <a href="../../python/antecedent/provider_composition.html#ProviderLawPlacement"><code>ProviderLawPlacement</code></a> | <code>(declaration: MechanismDeclaration, law: VerifiedProviderLaw, expected_identity: ProviderIdentity &#124; None = None)</code> | A verified provider law placed as the mechanism of one variable. |
+| <a href="../../python/antecedent/provider_composition.html#ProviderMonteCarloMean"><code>ProviderMonteCarloMean</code></a> | <code>(mean: float, standard_error: float, draws: int, providers: tuple[ProviderLawOrigin, ...], plan_identity: str)</code> | An interventional mean estimated by drawing through the composed model. |
 
 ### `antecedent.mechanism_revision`
 
