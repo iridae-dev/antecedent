@@ -5988,6 +5988,7 @@
     "capability:design_based.outcome_nuisance_prior": "calibrated",
     "capability:design_based.policy_subsampling": "calibrated",
     "capability:design_based.predictive_score_interval": "measured_below_nominal",
+    "capability:design_based.prepared_adjusted_recalculation": "calibrated",
     "capability:design_based.sample_split_effect_hc3": "calibrated",
     "capability:design_based.smoothed_dose_clustered": "calibrated",
     "capability:design_based.smoothed_dose_clustered_weighted": "calibrated",
@@ -6042,6 +6043,7 @@
     "capability:structural.joint_z_transport_sensitivity_interval": "calibrated",
     "capability:structural.learned_joint_transport": "calibrated",
     "capability:structural.measured_sampled_observation_recovery": "calibrated",
+    "capability:structural.mechanism_composition_acyclic_joint_model": "calibrated",
     "capability:structural.nested_markov_fisher_interval": "calibrated",
     "capability:structural.nested_markov_posterior": "calibrated",
     "capability:structural.nonlinear_mediation_estimate": "calibrated",
@@ -6448,7 +6450,7 @@
     "matrix:AverageEffect/Dag/explicit/Bayesian/none": "calibrated",
     "matrix:AverageEffect/Dag/explicit/Frequentist/cheap": "calibrated",
     "matrix:AverageEffect/Dag/explicit/Frequentist/full": "calibrated",
-    "matrix:AverageEffect/Dag/explicit/Frequentist/none": "calibrated",
+    "matrix:AverageEffect/Dag/explicit/Frequentist/none": "measured_below_nominal",
     "matrix:AverageEffect/Dag/graph_posterior/Bayesian/cheap": "calibrated",
     "matrix:AverageEffect/Dag/graph_posterior/Bayesian/full": "calibrated",
     "matrix:AverageEffect/Dag/graph_posterior/Bayesian/none": "calibrated",
@@ -6815,6 +6817,8 @@
     "matrix:InterventionResponse/CoDetermined/explicit/Bayesian/cheap": "calibrated",
     "matrix:InterventionResponse/CoDetermined/explicit/Bayesian/full": "calibrated",
     "matrix:InterventionResponse/CoDetermined/explicit/Bayesian/none": "calibrated",
+    "matrix:InterventionResponse/Cpdag/explicit/Bayesian/none": "calibrated",
+    "matrix:InterventionResponse/Cpdag/explicit/Frequentist/none": "calibrated",
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/cheap": "calibrated",
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/full": "calibrated",
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/none": "calibrated",
@@ -6840,6 +6844,8 @@
     "matrix:InterventionResponse/Dag/graph_posterior/Frequentist/full": "calibrated",
     "matrix:InterventionResponse/Dag/graph_posterior/Frequentist/none": "calibrated",
     "matrix:InterventionResponse/Pag/accepted/Frequentist/none": "calibrated",
+    "matrix:InterventionResponse/Pag/explicit/Bayesian/none": "calibrated",
+    "matrix:InterventionResponse/Pag/explicit/Frequentist/none": "calibrated",
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/cheap": "calibrated",
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/full": "calibrated",
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/none": "calibrated",
@@ -9853,10 +9859,10 @@
     "matrix:InterventionResponse/Cpdag/accepted/Frequentist/none": "owed",
     "matrix:InterventionResponse/Cpdag/explicit/Bayesian/cheap": "owed",
     "matrix:InterventionResponse/Cpdag/explicit/Bayesian/full": "owed",
-    "matrix:InterventionResponse/Cpdag/explicit/Bayesian/none": "owed",
+    "matrix:InterventionResponse/Cpdag/explicit/Bayesian/none": "flagged",
     "matrix:InterventionResponse/Cpdag/explicit/Frequentist/cheap": "owed",
     "matrix:InterventionResponse/Cpdag/explicit/Frequentist/full": "owed",
-    "matrix:InterventionResponse/Cpdag/explicit/Frequentist/none": "owed",
+    "matrix:InterventionResponse/Cpdag/explicit/Frequentist/none": "flagged",
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/cheap": "current",
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/full": "current",
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/none": "current",
@@ -9889,10 +9895,10 @@
     "matrix:InterventionResponse/Pag/accepted/Frequentist/none": "current",
     "matrix:InterventionResponse/Pag/explicit/Bayesian/cheap": "owed",
     "matrix:InterventionResponse/Pag/explicit/Bayesian/full": "owed",
-    "matrix:InterventionResponse/Pag/explicit/Bayesian/none": "owed",
+    "matrix:InterventionResponse/Pag/explicit/Bayesian/none": "flagged",
     "matrix:InterventionResponse/Pag/explicit/Frequentist/cheap": "owed",
     "matrix:InterventionResponse/Pag/explicit/Frequentist/full": "owed",
-    "matrix:InterventionResponse/Pag/explicit/Frequentist/none": "owed",
+    "matrix:InterventionResponse/Pag/explicit/Frequentist/none": "flagged",
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/cheap": "current",
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/full": "current",
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/none": "current",
@@ -11915,8 +11921,20 @@
       "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_2": "current",
       "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_2_5": "current",
       "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_3": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_1": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_1_5": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_2": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_2_5": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.derivative_3": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_1": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_1_5": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_2": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_2_5": "current",
+      "cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.level_3": "current",
       "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_bias_aware_derivative_intervals_and_band.v2_validation_not_applicable.band": "current",
-      "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.band": "current"
+      "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.band": "current",
+      "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_zero_bound_derivative_intervals_and_band.v2_validation_not_applicable.band": "current",
+      "cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_zero_bound_level_intervals_and_band.v2_validation_not_applicable.band": "current"
     },
     "capability:design_based.dose_grid_functional_bayesian": {
       "cov.dose_grid.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.dose_grid": "current"
@@ -12123,12 +12141,23 @@
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_difference_l95.v2_validation_not_applicable": "current",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_mean_l95.v2_validation_not_applicable": "current",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_log_score_mean_l95.v2_validation_not_applicable": "current",
+      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_12800_cases_l95.v2_validation_not_applicable": "current",
+      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_3200_cases_l95.v2_validation_not_applicable": "current",
+      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_51200_cases_l95.v2_validation_not_applicable": "current",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_l95.v2_validation_not_applicable": "current",
+      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_12800_cases_l95.v2_validation_not_applicable": "current",
+      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_3200_cases_l95.v2_validation_not_applicable": "current",
+      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_51200_cases_l95.v2_validation_not_applicable": "current",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_l95.v2_validation_not_applicable": "current",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_heavy_tailed_truth_boundary_l95.v2_validation_not_applicable": "current",
+      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_12800_cases_l95.v2_validation_not_applicable": "current",
+      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_3200_cases_l95.v2_validation_not_applicable": "current",
+      "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_51200_cases_l95.v2_validation_not_applicable": "current",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_l95.v2_validation_not_applicable": "current"
     },
     "capability:design_based.prepared_adjusted_recalculation": {
+      "cov.average_effect.dag.frequentist.analytic_se.l95.prepared_adjusted_fixed_target_fisher_interval.v2_validation_none": "current",
+      "cov.average_effect.dag.frequentist.analytic_se.l95.prepared_adjusted_fixed_target_hc1_interval.v2_validation_none": "current",
       "cov.prepared_adjusted_interval.not_applicable.frequentist.none.l95.prepared_adjusted_interval_matches_the_fisher_delta.v2_validation_not_applicable.hand_value": "current"
     },
     "capability:design_based.prepared_policy_value": {
@@ -13595,7 +13624,8 @@
     },
     "capability:structural.mechanism_composition_acyclic_joint_model": {
       "cov.composed_delta.not_applicable.frequentist.none.l95.composed_delta_matches_the_fixture.v2_validation_not_applicable.delta": "current",
-      "cov.composed_gaussian.not_applicable.frequentist.none.l95.composed_gaussian_matches_the_fixture.v2_validation_not_applicable.gaussian": "current"
+      "cov.composed_gaussian.not_applicable.frequentist.none.l95.composed_gaussian_matches_the_fixture.v2_validation_not_applicable.gaussian": "current",
+      "cov.mechanism_composition_contrast.dag.frequentist.delta_method_wald.l95.composed_linear_gaussian_mechanisms_first_order_interval.v2_validation_not_applicable": "current"
     },
     "capability:structural.mechanism_joint_partial_pooling": {
       "cov.mechanism_joint_pooled_decision.not_applicable.frequentist.none.l95.joint_pooled_belief_decision_attains_the_planted_optimum.v2_validation_not_applicable.point": "owed",
@@ -14644,6 +14674,10 @@
       "cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.dose_1": "current"
     },
     "construction:ResponseCurve/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag": {
+      "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_between_unit_band_n10_nominal_95_coverage.v2_validation_none.n_10_dose_0": "current",
+      "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_between_unit_band_n10_nominal_95_coverage.v2_validation_none.n_10_dose_1": "current",
+      "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_between_unit_band_n3_nominal_95_coverage.v2_validation_none.n_3_dose_0": "current",
+      "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_between_unit_band_n3_nominal_95_coverage.v2_validation_none.n_3_dose_1": "current",
       "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_0": "current",
       "cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_1": "current",
       "cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_0": "current",
@@ -15362,6 +15396,7 @@
       "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.stratified_censoring_refit_band.v2_validation_not_applicable.pre_entry": "current"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": {
+      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_fixed_known_incidence_percentile_coverage.v2_validation_not_applicable": "current",
       "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known": "current"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": {
@@ -15375,7 +15410,8 @@
       "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_difference_bands.v2_validation_not_applicable.fixed_known_survival": "owed"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": {
-      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit": "current"
+      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit": "current",
+      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_unweighted_incidence_percentile_coverage.v2_validation_not_applicable": "current"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": {
       "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.delayed_horizon": "owed",
@@ -15441,7 +15477,8 @@
       "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_last_period_set_twenty_donors.v2_validation_not_applicable": "owed",
       "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_one_post_period_constant_effect_set.v2_validation_not_applicable": "current",
       "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_one_post_period_period_set.v2_validation_not_applicable": "current",
-      "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_three_post_periods_first_period_set.v2_validation_not_applicable": "current"
+      "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_three_post_periods_first_period_set.v2_validation_not_applicable": "current",
+      "cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_three_post_periods_last_period_set.v2_validation_not_applicable": "current"
     },
     "graphless:synthetic_control:staggered_multi_unit:simplex_donor_weights_placebo_variance:post_weighted_average_pointwise_95_normal_interval": {
       "cov.synthetic_control.randomized_trial.frequentist.placebo_variance.l95.multi_unit_synthetic_placebo_variance_interval.v2_validation_not_applicable": "current"
@@ -15484,7 +15521,9 @@
     "graphless:temporal_design:dose_grid:bayesian_bootstrap_local_quadratic_projection:pointwise_95_posterior_quantiles": {
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_local_quadratic_interval.v2_validation_not_applicable": "current",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_local_quadratic_lag_three_interval.v2_validation_not_applicable": "current",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_local_quadratic_lag_two_interval.v2_validation_not_applicable": "current"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_local_quadratic_lag_two_interval.v2_validation_not_applicable": "current",
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_0_5": "current",
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_1_5": "current"
     },
     "graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_local_quadratic_interval.v2_validation_not_applicable": "current",
@@ -15500,7 +15539,9 @@
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_floor_probability_interval.v2_validation_not_applicable": "current",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_interval.v2_validation_not_applicable": "current",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_lag_three_interval.v2_validation_not_applicable": "current",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_lag_two_interval.v2_validation_not_applicable": "current"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_lag_two_interval.v2_validation_not_applicable": "current",
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_other_effect_intervals.v2_validation_not_applicable.interaction": "current",
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_other_effect_intervals.v2_validation_not_applicable.main_effect_second": "current"
     },
     "graphless:temporal_design:factorial:cluster_robust_ratio_normal:holm_family_wise_error_control": {
       "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_factorial_holm_family_error.v2_validation_not_applicable": "current"
@@ -15523,7 +15564,8 @@
     "graphless:temporal_design:interference:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": {
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_interval.v2_validation_not_applicable": "current",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_lag_three_interval.v2_validation_not_applicable": "current",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_lag_two_interval.v2_validation_not_applicable": "current"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_lag_two_interval.v2_validation_not_applicable": "current",
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_spillover_interval.v2_validation_not_applicable.spillover_effect": "current"
     },
     "graphless:temporal_design:interference:cluster_robust_ratio_normal:holm_family_wise_error_control": {
       "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_interference_holm_family_error.v2_validation_not_applicable": "current"
@@ -15546,7 +15588,8 @@
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_floor_probability_interval.v2_validation_not_applicable": "current",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_interval.v2_validation_not_applicable": "current",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_lag_three_interval.v2_validation_not_applicable": "current",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_lag_two_interval.v2_validation_not_applicable": "current"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_lag_two_interval.v2_validation_not_applicable": "current",
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_other_contrast_interval.v2_validation_not_applicable.contrast_high_low": "current"
     },
     "graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:holm_family_wise_error_control": {
       "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_multi_arm_holm_family_error.v2_validation_not_applicable": "current"
@@ -15595,7 +15638,9 @@
     "graphless:temporal_design:smoothed_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": {
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_curve_interval.v2_validation_not_applicable": "current",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_curve_lag_three_interval.v2_validation_not_applicable": "current",
-      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_curve_lag_two_interval.v2_validation_not_applicable": "current"
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_curve_lag_two_interval.v2_validation_not_applicable": "current",
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_0_5": "current",
+      "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_1_5": "current"
     },
     "graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_curve_interval.v2_validation_not_applicable": "current",
@@ -17064,6 +17109,13 @@
     },
     "matrix:AverageEffect/Dag/explicit/Frequentist/none": {
       "cov.average_effect.dag.frequentist.analytic_se.l95.explicit_linear_adjustment_none_l95.v2_validation_none": "current",
+      "cov.average_effect.dag.frequentist.analytic_se.l95.glm_adjustment_binary_outcome_nominal_coverage.v2_validation_none": "current",
+      "cov.average_effect.dag.frequentist.analytic_se.l95.practitioner_linear_adjustment_analytic_interval.v2_validation_none": "current",
+      "cov.average_effect.dag.frequentist.analytic_se.l95.practitioner_linear_adjustment_cluster_interval.v2_validation_none": "current",
+      "cov.average_effect.dag.frequentist.analytic_se.l95.practitioner_linear_adjustment_hc1_interval.v2_validation_none": "current",
+      "cov.average_effect.dag.frequentist.analytic_se.l95.randomized_quantile_median_effect_analytic_interval.v2_validation_none": "current",
+      "cov.average_effect.dag.frequentist.bootstrap_se.l95.average_effect_dag_frequentist_default_nominal_coverage.v2_validation_none": "current",
+      "cov.average_effect.dag.frequentist.bootstrap_se.l95.glm_adjustment_binary_outcome_nominal_coverage.v2_validation_none": "current",
       "cov.average_effect.dag.frequentist.none.l95.explicit_linear_adjustment_none_l95.v2_validation_none": "current"
     },
     "matrix:AverageEffect/Dag/graph_posterior/Bayesian/cheap": {
@@ -21088,7 +21140,9 @@
     },
     "matrix:InterventionResponse/Cpdag/explicit/Bayesian/none": {
       "cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_given.v2_validation_none": "owed",
-      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_none": "owed"
+      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l90.intervention_response_cpdag_bayesian_nominal_coverage.v2_validation_none": "current",
+      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_none": "owed",
+      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_nominal_coverage.v2_validation_none": "current"
     },
     "matrix:InterventionResponse/Cpdag/explicit/Frequentist/cheap": {
       "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_cheap": "owed",
@@ -21099,6 +21153,8 @@
       "cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_full": "owed"
     },
     "matrix:InterventionResponse/Cpdag/explicit/Frequentist/none": {
+      "cov.intervention_response.cpdag.frequentist.analytic_se.l90.class_response_cpdag_intervention_joint_if_nominal_90_coverage.v2_validation_none": "current",
+      "cov.intervention_response.cpdag.frequentist.analytic_se.l95.class_response_cpdag_intervention_joint_if_nominal_90_coverage.v2_validation_none": "current",
       "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_none": "owed",
       "cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_none": "owed"
     },
@@ -21112,7 +21168,8 @@
     },
     "matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/none": {
       "cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current",
-      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current"
+      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current",
+      "cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "current"
     },
     "matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/cheap": {
       "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior": "current",
@@ -21124,6 +21181,7 @@
     },
     "matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/none": {
       "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current",
+      "cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "current",
       "cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current"
     },
     "matrix:InterventionResponse/Dag/accepted/Bayesian/cheap": {
@@ -21160,7 +21218,10 @@
     },
     "matrix:InterventionResponse/Dag/explicit/Bayesian/none": {
       "cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_given.v2_validation_none": "current",
-      "cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_none": "current"
+      "cov.intervention_response.dag.bayesian.posterior_quantile.l90.intervention_response_dag_bayesian_nominal_90_coverage.v2_validation_none": "current",
+      "cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_default_nominal_coverage.v2_validation_none": "current",
+      "cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_none": "current",
+      "cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_nominal_90_coverage.v2_validation_none": "current"
     },
     "matrix:InterventionResponse/Dag/explicit/Frequentist/cheap": {
       "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_cheap": "current",
@@ -21171,7 +21232,10 @@
       "cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_full": "current"
     },
     "matrix:InterventionResponse/Dag/explicit/Frequentist/none": {
+      "cov.intervention_response.dag.frequentist.analytic_se.l90.intervention_response_dag_frequentist_nominal_90_coverage.v2_validation_none": "current",
+      "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_cell_aipw_nominal_95_coverage.v2_validation_none": "current",
       "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_none": "current",
+      "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_nominal_90_coverage.v2_validation_none": "current",
       "cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_none": "current"
     },
     "matrix:InterventionResponse/Dag/graph_posterior/Bayesian/cheap": {
@@ -21195,6 +21259,7 @@
     },
     "matrix:InterventionResponse/Dag/graph_posterior/Frequentist/none": {
       "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current",
+      "cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "current",
       "cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current"
     },
     "matrix:InterventionResponse/Pag/accepted/Bayesian/cheap": {
@@ -21230,7 +21295,9 @@
     },
     "matrix:InterventionResponse/Pag/explicit/Bayesian/none": {
       "cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_given.v2_validation_none": "owed",
-      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_none": "owed"
+      "cov.intervention_response.pag.bayesian.posterior_quantile.l90.intervention_response_pag_bayesian_nominal_coverage.v2_validation_none": "current",
+      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_none": "owed",
+      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_nominal_coverage.v2_validation_none": "current"
     },
     "matrix:InterventionResponse/Pag/explicit/Frequentist/cheap": {
       "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_given.v2_validation_cheap": "owed",
@@ -21242,6 +21309,7 @@
     },
     "matrix:InterventionResponse/Pag/explicit/Frequentist/none": {
       "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_given.v2_validation_none": "owed",
+      "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_nominal_coverage.v2_validation_none.a_1": "current",
       "cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_given.v2_validation_none": "owed"
     },
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/cheap": {
@@ -21254,7 +21322,8 @@
     },
     "matrix:InterventionResponse/Pag/graph_posterior/Bayesian/none": {
       "cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current",
-      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current"
+      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current",
+      "cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "current"
     },
     "matrix:InterventionResponse/Pag/graph_posterior/Frequentist/cheap": {
       "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior": "current",
@@ -21266,6 +21335,7 @@
     },
     "matrix:InterventionResponse/Pag/graph_posterior/Frequentist/none": {
       "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current",
+      "cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "current",
       "cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior": "current"
     },
     "matrix:InterventionResponse/TemporalAdmg/accepted/Bayesian/cheap": {
