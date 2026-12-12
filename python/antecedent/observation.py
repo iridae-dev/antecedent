@@ -40,6 +40,7 @@ class RightCensored:
     ``latent`` is the scientific outcome, ``observed`` the recorded value, ``censoring`` the
     censoring column and ``event`` the event indicator column. All four must be non-empty names.
     """
+
     latent: str
     observed: str
     censoring: str
@@ -57,6 +58,7 @@ class LeftCensored:
     ``latent`` is the scientific outcome, ``observed`` the recorded value, ``censoring`` the
     censoring column and ``event`` the event indicator column. All four must be non-empty names.
     """
+
     latent: str
     observed: str
     censoring: str
@@ -73,6 +75,7 @@ class IntervalCensored:
 
     ``lower`` and ``upper`` name the columns holding the interval ends of ``latent``.
     """
+
     latent: str
     lower: str
     upper: str
@@ -89,6 +92,7 @@ class Truncated:
     ``lower`` and ``upper`` name bound columns; at least one is required, otherwise
     :class:`~antecedent.errors.CausalValueError` is raised.
     """
+
     latent: str
     observed: str
     lower: str | None = None
@@ -111,6 +115,7 @@ class Selected:
 
     ``observed`` is the recorded column and ``indicator`` the selection column.
     """
+
     latent: str
     observed: str
     indicator: str

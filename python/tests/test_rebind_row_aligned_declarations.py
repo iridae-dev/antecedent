@@ -277,9 +277,7 @@ def test_sequential_contrast_fold_count_rebinds_to_another_row_count_like_a_fres
     fresh_fewer = require_success(
         ant.analyze(fewer, query=query, refute="none", execution=execution)
     ).sequential_contrast
-    rebound_fewer = require_success(
-        ant.estimate(ant.rebind(study, data=fewer))
-    ).sequential_contrast
+    rebound_fewer = require_success(ant.estimate(ant.rebind(study, data=fewer))).sequential_contrast
     assert rebound_fewer == fresh_fewer
     # The study that was rebound keeps its own rows.
     original = require_success(ant.estimate(study)).sequential_contrast
@@ -308,4 +306,3 @@ def test_a_named_design_column_of_another_length_is_a_row_alignment_refusal():
     changed = {**table, "arm": ~assignment}
     with pytest.raises(CausalValueError, match="changed values or row order"):
         require_success(ant.estimate(ant.rebind(study, data=changed)))
-

@@ -83,9 +83,7 @@ def test_explicit_folds_replace_the_study_plan():
     data = _data()
     learners = Learners(outcome, treatment)
     seeded = analyze_ate(data, GRAPH, "t", "y", learners=learners, folds=4)
-    explicit = analyze_ate(
-        data, GRAPH, "t", "y", learners=learners, fold_ids=np.arange(240) % 4
-    )
+    explicit = analyze_ate(data, GRAPH, "t", "y", learners=learners, fold_ids=np.arange(240) % 4)
     assert explicit.fold_ids == tuple(i % 4 for i in range(240))
     assert explicit.fold_ids != seeded.fold_ids
 

@@ -89,9 +89,7 @@ def declaration(**changes):
 
 
 def form(slope: float) -> pl.ClosedForm:
-    return pl.ClosedForm.linear_gaussian(
-        intercept=0.0, coefficients=[slope], residual_variance=1.0
-    )
+    return pl.ClosedForm.linear_gaussian(intercept=0.0, coefficients=[slope], residual_variance=1.0)
 
 
 def test_a_coherent_normal_law_verifies_and_carries_its_identity():

@@ -224,7 +224,10 @@ for name, (_, policy) in REGIMES.items():
     print(f"{name:20s} g-formula {result.value:.3f}  (true {truth[name]:.3f})")
     assert abs(result.value - truth[name]) < TOL_GFORMULA, (name, result.value)
     # The documented estimate is the mean over subjects of the summed period predictions.
-    assert abs(result.value - predictions.sum(axis=1).mean()) < 1e-9, (result.value, predictions.sum(axis=1).mean())
+    assert abs(result.value - predictions.sum(axis=1).mean()) < 1e-9, (
+        result.value,
+        predictions.sum(axis=1).mean(),
+    )
     assert result.subject_count == N
     assert result.fold_ownership == tuple(zip(subject_ids, folds.tolist(), strict=True))
 print("uncertainty:", result.uncertainty, "| support:", result.support_status)

@@ -278,9 +278,7 @@ class ProviderLawDeclaration:
             "meaning": self.meaning,
             "operations": list(self.operations),
             "parents": list(self.parents),
-            "parent_domains": [
-                _support(domain, "a parent domain").to_wire() for domain in domains
-            ],
+            "parent_domains": [_support(domain, "a parent domain").to_wire() for domain in domains],
             "output_support": _support(self.output_support, "output_support").to_wire(),
             "integer_valued": bool(self.integer_valued),
             "atoms": [float(atom) for atom in self.atoms],

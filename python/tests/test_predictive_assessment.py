@@ -1144,7 +1144,6 @@ def refused_conformal(call) -> ci.ConformalIntervalRefusal:
     return caught.value
 
 
-
 def scope_assessment(model="m") -> pa.PredictiveAssessment:
     laws = [pa.Gaussian(0.0, 1.0)] * 4
     observations = pa.Observations(
@@ -1173,7 +1172,9 @@ def test_an_assessment_is_attested_for_its_own_law_and_leaves_the_standing_alone
 
 def test_an_assessment_is_rejected_for_another_law_population_or_horizon():
     scored = scope_assessment()
-    error = refused_conformal(lambda: scope_split(model="other_model", assessment=scored, assessment_predictor="m"))
+    error = refused_conformal(
+        lambda: scope_split(model="other_model", assessment=scored, assessment_predictor="m")
+    )
     assert error.reason_code == "quantity_semantics_mismatch"
     assert error.detail == reason_details.predictive_assessment.SCOPE_LAW_MISMATCH
     error = refused_conformal(
@@ -1213,9 +1214,7 @@ def test_the_scope_of_an_assessment_names_its_laws_target_and_scores():
     )
     assert wrong_score.detail == reason_details.predictive_assessment.SCOPE_SCORE_MISMATCH
     other_quantity = refused_assessment(
-        lambda: scored.attest(
-            "m", interval.law_identity, pa.Target("other", "cohort", "units")
-        )
+        lambda: scored.attest("m", interval.law_identity, pa.Target("other", "cohort", "units"))
     )
     assert other_quantity.detail == reason_details.predictive_assessment.SCOPE_QUANTITY_MISMATCH
 

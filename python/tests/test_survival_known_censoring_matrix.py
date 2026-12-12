@@ -108,9 +108,7 @@ def test_matrix_form_matches_column_form_and_the_deprecated_diagnostics():
 
     direct_query = SurvivalOutcome("duration", "event", "treatment", TAU, randomized=True)
     with pytest.warns(AntecedentDeprecationWarning, match="estimate_survival_ipcw"):
-        direct = estimate_survival_ipcw(
-            {**table}, direct_query, times=GRID, censoring_survival=g
-        )
+        direct = estimate_survival_ipcw({**table}, direct_query, times=GRID, censoring_survival=g)
     assert by_matrix.minimum_censoring_survival == direct.minimum_censoring_survival
     assert by_matrix.minimum_event_risk_set_control == direct.minimum_event_risk_set_control
     assert by_matrix.minimum_event_risk_set_treated == direct.minimum_event_risk_set_treated
@@ -146,9 +144,7 @@ def test_a_matrix_works_through_prepare_and_the_async_path():
     query = _survival_query(KnownCensoringSurvival.from_matrix(GRID, g))
     prepared = require_success(ant.prepare(table, query=query, refute="none"))
     estimated = require_success(ant.estimate(prepared)).survival
-    awaited = require_success(
-        asyncio.run(aio.analyze(table, query=query, refute="none"))
-    ).survival
+    awaited = require_success(asyncio.run(aio.analyze(table, query=query, refute="none"))).survival
     assert estimated.control_survival == awaited.control_survival
     assert estimated.minimum_censoring_survival == pytest.approx(float(g.min()))
 

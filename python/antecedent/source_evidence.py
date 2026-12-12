@@ -29,6 +29,7 @@ class ScopedDiagnostic:
     Carries the ``detail``, its ``scope``, the producer's ``local_value`` and ``global_values``,
     and the ``source_coordinate`` it concerns. Imported diagnostics retain their original claim.
     """
+
     id: str
     detail: str
     scope: str

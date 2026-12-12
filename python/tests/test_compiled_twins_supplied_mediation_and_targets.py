@@ -135,9 +135,7 @@ def test_the_supplied_target_checks_reproduce_the_direct_checks():
     baseline = _draws(0.0)
     alternatives = {"wide": _draws(0.1, 150), "narrow": _draws(-0.05, 180)}
     compiled = v.supplied_prior_sensitivity_target(["a", "b"], baseline, alternatives)
-    with pytest.warns(
-        AntecedentDeprecationWarning, match="supplied_prior_sensitivity_target"
-    ):
+    with pytest.warns(AntecedentDeprecationWarning, match="supplied_prior_sensitivity_target"):
         direct = v.prior_sensitivity_target(["a", "b"], baseline, alternatives)
     assert compiled == direct
     assert len(compiled.program) == 64
@@ -147,9 +145,7 @@ def test_the_supplied_target_checks_reproduce_the_direct_checks():
     compiled = v.supplied_posterior_predictive_target(
         ["a", "b"], [0.1, 1.05], draws, replicated, alpha=0.1
     )
-    with pytest.warns(
-        AntecedentDeprecationWarning, match="supplied_posterior_predictive_target"
-    ):
+    with pytest.warns(AntecedentDeprecationWarning, match="supplied_posterior_predictive_target"):
         direct = v.posterior_predictive_target(
             ["a", "b"], [0.1, 1.05], draws, replicated, alpha=0.1
         )
@@ -185,9 +181,7 @@ def test_results_carry_the_measurement_of_their_unit():
     )
     assert compiled.range.measurement.unit.endswith("design_based.supplied_mediation_sensitivity")
     assert compiled.measurement.unit == compiled.range.measurement.unit
-    check = v.supplied_prior_sensitivity_target(
-        ["a", "b"], _draws(0.0), {"wide": _draws(0.1)}
-    )
+    check = v.supplied_prior_sensitivity_target(["a", "b"], _draws(0.0), {"wide": _draws(0.1)})
     assert check.measurement.unit.endswith("design_based.supplied_prior_sensitivity_target")
     with pytest.warns(AntecedentDeprecationWarning):
         direct = v.prior_sensitivity_target(["a", "b"], _draws(0.0), {"wide": _draws(0.1)})

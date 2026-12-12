@@ -354,7 +354,9 @@ def test_joint_component_posterior_decision_refits_and_replays() -> None:
     assert result.posterior is not None and result.posterior["diagnostics_pass"]
     with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
         assert result.calibration == "not_measured"
-    assert result.measurement.unit == "capability:propagation_chain.joint_component_posterior_decision"
+    assert (
+        result.measurement.unit == "capability:propagation_chain.joint_component_posterior_decision"
+    )
     artifact = result.export()
     replay = consume_decision(artifact, expected_identity=plan.identity, execution=EXECUTION)
     assert replay.identity == plan.identity
@@ -417,7 +419,10 @@ def test_multi_output_component_decision_and_its_logistic_outputs_replay() -> No
     assert all(0.0 <= value <= 1.0 for column in outcome_law.draws() for value in column)
     with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
         assert outcome_law.calibration == "not_measured"
-    assert outcome_law.measurement.unit == "capability:propagation_chain.bounded_component_posterior_decision"
+    assert (
+        outcome_law.measurement.unit
+        == "capability:propagation_chain.bounded_component_posterior_decision"
+    )
     assert outcome_law.real_valued_decision is not None
     artifact = outcome_law.export()
     consumed_law = consume_decision(

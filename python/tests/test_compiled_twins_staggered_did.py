@@ -122,4 +122,3 @@ def test_point_only_repeated_cross_section_carries_the_unit_of_the_direct_kernel
     assert direct.direct_evidence.unit_id is not None
     assert result.measurement.unit == f"capability:{direct.direct_evidence.unit_id}"
     assert result.measurement.products
-

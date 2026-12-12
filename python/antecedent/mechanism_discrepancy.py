@@ -638,9 +638,7 @@ class MechanismDiscrepancyResult:
 # ---------------------------------------------------------------------------- entry
 
 
-def _declared(
-    sample: Sample, shared: MeasurementProtocol | None, role: str
-) -> MeasurementProtocol:
+def _declared(sample: Sample, shared: MeasurementProtocol | None, role: str) -> MeasurementProtocol:
     declared = sample.protocol if sample.protocol is not None else shared
     if declared is None:
         raise CausalValueError(

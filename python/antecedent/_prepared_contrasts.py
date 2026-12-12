@@ -309,9 +309,7 @@ class ContrastSetResult:
         return tuple(names)
 
 
-def results_in_order(
-    labels: Sequence[str], results: Mapping[str, Any]
-) -> Mapping[str, Any]:
+def results_in_order(labels: Sequence[str], results: Mapping[str, Any]) -> Mapping[str, Any]:
     """The member results as a read-only mapping in declaration order."""
     return MappingProxyType({label: results[label] for label in labels})
 

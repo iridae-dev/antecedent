@@ -218,9 +218,7 @@ def test_a_rolling_window_weights_the_latest_rows_and_states_the_weighted_premis
 def test_declared_weights_are_a_weighted_interval():
     # Weights (1, 1, 1, 1, 1) over residuals 1..5 at alpha 0.4: mass 0.6 * 6 = 3.6, cumulative
     # weights 1..5, so the score 4 is the first to reach it.
-    result = standard(
-        5, [1.0, -2.0, 3.0, -4.0, 5.0], ci.Weighted(weights=[1.0] * 5), 0.4
-    )
+    result = standard(5, [1.0, -2.0, 3.0, -4.0, 5.0], ci.Weighted(weights=[1.0] * 5), 0.4)
     assert result.variant == "weighted"
     assert result.width == pytest.approx(4.0, abs=1e-12)
 
@@ -254,7 +252,9 @@ def test_a_population_that_differs_needs_exchangeability_and_units_are_never_bri
     kinds = [kind for kind, _ in declared.obligations]
     assert "conformal_score_exchangeability" in kinds and "conformal_exchangeability" in kinds
     assert declared.reading == "observational"
-    units = predictor("m", [pa.Gaussian(10.0, 1.0)], target=pa.Target("outcome", "cohort", "metres"))
+    units = predictor(
+        "m", [pa.Gaussian(10.0, 1.0)], target=pa.Target("outcome", "cohort", "metres")
+    )
     error = refused(lambda: split(test=units, assumptions=["conformal_score_exchangeability"]))
     assert error.reason_code == "quantity_semantics_mismatch"
     assert error.detail == reason_details.conformal_interval.LAW_IDENTITY_MISMATCH
@@ -299,7 +299,9 @@ def test_the_artifact_round_trips_replays_and_binds_its_identity():
     outcomes[0] = 2.0
     other = split(observations=observed(range(9), outcomes))
     assert other.identity != prepared.identity
-    error = refused(lambda: ci.consume_conformal_interval_artifact(bytes(other.export()), prepared.identity))
+    error = refused(
+        lambda: ci.consume_conformal_interval_artifact(bytes(other.export()), prepared.identity)
+    )
     assert error.detail.startswith("conformal_interval.")
 
     # Altered bytes are refused.

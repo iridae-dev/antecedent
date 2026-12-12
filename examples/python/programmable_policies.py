@@ -290,7 +290,10 @@ def callback_example(model, conditional):
     (record,) = required_callbacks(artifact)
     recovered = recover_callback(source, record)
     restored = decode_policy_program(
-        NAMES, artifact, callbacks=[recovered], retained_identity=ant.artifacts.artifact_identity(artifact)
+        NAMES,
+        artifact,
+        callbacks=[recovered],
+        retained_identity=ant.artifacts.artifact_identity(artifact),
     )
     np.testing.assert_array_equal(
         sample_callbacks(model, restored, 128, execution=EXECUTION).draws, expected

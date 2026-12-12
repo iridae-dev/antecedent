@@ -24,9 +24,7 @@ ROUTE_CANDIDATES = ["linear", "interactions", "additive_spline"]
 
 def _fit(data: dict[str, np.ndarray]):
     """The model the compiled counterfactual route refits: its own candidate set."""
-    return ant.model.fit_gcm(
-        list(data), list(data.values()), EDGES, candidates=ROUTE_CANDIDATES
-    )
+    return ant.model.fit_gcm(list(data), list(data.values()), EDGES, candidates=ROUTE_CANDIDATES)
 
 
 def _counterfactual_contrasts_case() -> None:

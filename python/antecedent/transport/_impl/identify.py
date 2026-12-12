@@ -169,6 +169,7 @@ class PopulationFactor:
 @dataclass(frozen=True, slots=True)
 class DirectFormula:
     """A transport formula that reads one population-labelled factor directly."""
+
     factor: PopulationFactor
 
 
@@ -178,6 +179,7 @@ class StandardizationFormula:
 
     ``source_response`` and ``target_law`` are the two :class:`PopulationFactor` terms.
     """
+
     over: Sequence[str]
     source_response: PopulationFactor
     target_law: PopulationFactor
@@ -189,6 +191,7 @@ class RecursiveFactorizationFormula:
 
     ``factors`` are the population-labelled :class:`PopulationFactor` terms of the product.
     """
+
     sum_out: Sequence[str]
     factors: Sequence[PopulationFactor]
 
@@ -202,6 +205,7 @@ class TransportCertificate:
 
     ``selection_targets`` names the mechanism-selection variables the rule relies on.
     """
+
     rule: str
     selection_targets: Sequence[str]
 
@@ -236,6 +240,7 @@ class TransportIdentification:
     ``certificate`` then explains the refusal, and ``outcome`` keeps the earlier status
     spelling. Read :attr:`identification_status` for the canonical status.
     """
+
     formula: TransportFormula | None
     certificate: TransportCertificate | NotCertifiedCertificate | MissingEvidenceCertificate
     outcome: str = "not_certified"
@@ -290,6 +295,7 @@ class TrialTransportEstimate:
     ``rule`` names the certificate that authorized them and ``overlap`` reports the selection
     and treatment overlap. The ``*_se`` fields are set only for a weighted target.
     """
+
     rule: str
     ipw: float
     aipw: float | None

@@ -121,6 +121,7 @@ times = grid(data)
 censored_share = {z: 1 - data["event"][data["z"] == z].mean() for z in (0, 1)}
 print(f"{len(times)} grid times; share not observed to fail: {censored_share}")
 
+
 def survival_query(known):
     return SurvivalOutcome(
         "duration",
@@ -234,7 +235,9 @@ bad_table, bad_known = with_known_censoring(data, times, bad)
 try:
     require_success(ant.analyze(bad_table, query=survival_query(bad_known), refute="none"))
 except CausalUnsupportedError as refusal:
-    print(f"refused: {type(refusal).__name__} [{refusal.reason_code}]: {str(refusal).splitlines()[0]}")
+    print(
+        f"refused: {type(refusal).__name__} [{refusal.reason_code}]: {str(refusal).splitlines()[0]}"
+    )
     assert refusal.reason_code == "positivity_violated"
 else:
     raise AssertionError("a G below the floor should be refused")

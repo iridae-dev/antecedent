@@ -78,6 +78,7 @@ class TrialAipwQuery:
     It names the ``treatment`` and ``outcome`` and requires ``provider=`` :class:`TrialAipw`
     and ``inference=`` :class:`TransportInference` when prepared.
     """
+
     graph: Admg
     diagram: SelectionDiagram
     treatment: str
@@ -131,6 +132,7 @@ class LearnedTrialEstimate(ScientificResult):
     ``interval`` is ``None`` when uncertainty is not available (see ``uncertainty_reason``).
     ``replicates`` and ``failures`` record the bootstrap; :meth:`inspect` reads its reasoning.
     """
+
     acceptance: Any = field(default=None, init=False, repr=False, compare=False)
 
     estimate: float

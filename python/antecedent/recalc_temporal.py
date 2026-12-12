@@ -54,6 +54,7 @@ class TemporalHistory:
     ``time_id`` labels the history. ``s0`` is the initial state, ``a1`` and ``a2`` the actions,
     ``l2`` the intermediate state (all binary) and ``y`` the outcome.
     """
+
     time_id: int
     s0: int
     a1: int
@@ -65,6 +66,7 @@ class TemporalHistory:
 @dataclass(frozen=True, slots=True)
 class TemporalUnit:
     """One repeated unit and the histories it owns, under its ``unit_id``."""
+
     unit_id: int
     histories: Sequence[TemporalHistory]
 
@@ -72,12 +74,14 @@ class TemporalUnit:
 @dataclass(frozen=True, slots=True)
 class TemporalResponse:
     """Declare the mean response under one action ``sequence`` of the two steps."""
+
     sequence: tuple[int, int]
 
 
 @dataclass(frozen=True, slots=True)
 class TemporalEffect:
     """Declare the effect of an ``active`` action sequence against a ``control`` sequence."""
+
     active: tuple[int, int]
     control: tuple[int, int]
 
@@ -161,6 +165,7 @@ class TemporalResult:
 
     ``means`` holds the point means behind the functional and ``law`` the law of the quantity.
     """
+
     plan: RecalcPlan
     receipt: RecalcReceipt
     functional: TemporalResponse | TemporalEffect
@@ -196,6 +201,7 @@ class TemporalSession(_Session):
 
     Retains the source-bound histories so exported results can be consumed independently.
     """
+
     __slots__ = ()
 
     _standing_kind = "temporal"
@@ -307,6 +313,7 @@ class TemporalSession(_Session):
 @dataclass(frozen=True, slots=True)
 class TemporalReplay:
     """A temporal result consumed from an artifact, with the fresh session that recomputed it."""
+
     session: TemporalSession
     result: TemporalResult
 

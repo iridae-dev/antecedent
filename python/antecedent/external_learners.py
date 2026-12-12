@@ -471,12 +471,7 @@ def _declared_fold_ids(fold_ids: Any, n: int, folds: int | None) -> list[int] | 
             reason_code=INVALID_ARGUMENT,
         )
     ids = np.asarray(fold_ids)
-    if (
-        ids.shape != (n,)
-        or ids.dtype.kind not in "iu"
-        or np.any(ids < 0)
-        or np.any(ids > 65535)
-    ):
+    if ids.shape != (n,) or ids.dtype.kind not in "iu" or np.any(ids < 0) or np.any(ids > 65535):
         raise CausalValueError(
             "fold ids must be nonnegative 16-bit integers aligned with rows",
             reason_code=INVALID_ARGUMENT,

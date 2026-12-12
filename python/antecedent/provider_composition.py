@@ -228,7 +228,9 @@ class PreparedProviderComposition:
             controls._call(
                 self._handle.sample,
                 _dumps(_pairs(interventions, "variable")),
-                _count(n_rows, "n_rows", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"),
+                _count(
+                    n_rows, "n_rows", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"
+                ),
                 controls.seed,
                 **native_controls(controls, cancel="cancel", memory="memory_limit_bytes"),
             )
@@ -254,7 +256,9 @@ class PreparedProviderComposition:
                 self._handle.interventional_mean,
                 _name(outcome, "outcome"),
                 _dumps(_pairs(interventions, "variable")),
-                _count(n_rows, "n_rows", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"),
+                _count(
+                    n_rows, "n_rows", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"
+                ),
                 controls.seed,
                 **native_controls(controls, cancel="cancel", memory="memory_limit_bytes"),
             )
@@ -358,7 +362,9 @@ class PreparedProviderComposition:
         count = (
             None
             if draws is None
-            else _count(draws, "draws", minimum=2, maximum=2**64 - 1, reason_code="invalid_argument")
+            else _count(
+                draws, "draws", minimum=2, maximum=2**64 - 1, reason_code="invalid_argument"
+            )
         )
         payload = _unwrap(
             controls._call(
@@ -370,7 +376,6 @@ class PreparedProviderComposition:
             )
         )
         return _first_order_interval(json.loads(payload))
-
 
 
 def compose_with_provider_laws(

@@ -167,5 +167,7 @@ def test_dynamic_rule_replaces_the_regime_callback_including_a_rule_without_cova
 def test_sequential_dr_refusal_says_what_the_declaration_attests():
     fx = _fixture()
     fields = {**_dr_fields(fx), "excluded_fold_predictions": False}
-    with pytest.raises(CausalValueError, match=r"excluded_fold_predictions=True.*without that subject's fold"):
+    with pytest.raises(
+        CausalValueError, match=r"excluded_fold_predictions=True.*without that subject's fold"
+    ):
         _query(fx, **fields)

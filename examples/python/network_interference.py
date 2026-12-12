@@ -200,9 +200,7 @@ bernoulli_with_partition_query = ant.InterferenceQuery(
     partial_interference=partition,
 )
 try:
-    require_success(
-        ant.analyze({"y": y2}, graph=[], query=bernoulli_with_partition_query)
-    )
+    require_success(ant.analyze({"y": y2}, graph=[], query=bernoulli_with_partition_query))
 except (CausalError, ValueError) as refusal:
     print("refused:", describe(refusal))
     assert "cluster or saturation randomization" in str(refusal)

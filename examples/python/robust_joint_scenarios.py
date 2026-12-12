@@ -272,7 +272,10 @@ independent_source = require_success(
 independent = require_success(robust.compile_robust_decision(study, maximin, independent_source))
 assert independent.program_identity == compiled.program_identity
 
-replayed = require_success(ant.load(sealed, context=LoadContext(robust_source=independent), retained_identity=sealed_identity)
+replayed = require_success(
+    ant.load(
+        sealed, context=LoadContext(robust_source=independent), retained_identity=sealed_identity
+    )
 )
 assert dict(replayed) == dict(result)
 print(f"replayed choice {replayed.verdict.selected}, identical to the evaluated result")
@@ -287,7 +290,9 @@ else:
 # A source whose identity differs from the retained one is not accepted.
 assert (
     ant.load(
-        source_bytes, expected="0" * 64, retained_identity=ant.artifacts.artifact_identity(source_bytes)
+        source_bytes,
+        expected="0" * 64,
+        retained_identity=ant.artifacts.artifact_identity(source_bytes),
     ).accepted
     is False
 )

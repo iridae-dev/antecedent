@@ -25,7 +25,12 @@ def _carrier(**kwargs):
     study, contract, claims = fixture()
     source = require_success(
         robust.joint_scenario_carrier(
-            study, contract, claims, joint_structure="paired common states", exhaustive=True, **kwargs
+            study,
+            contract,
+            claims,
+            joint_structure="paired common states",
+            exhaustive=True,
+            **kwargs,
         )
     )
     return study, contract, source

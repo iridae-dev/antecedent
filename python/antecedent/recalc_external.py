@@ -51,6 +51,7 @@ class CallbackDescriptor:
     ``policy`` is one of ``deterministic``, ``seeded``, ``stateful``, ``side_effecting`` or
     ``unknown`` (the default); ``idempotency_supported`` states whether a retry is safe.
     """
+
     provider: ProviderObject
     environment_id: str
     policy: CallbackPolicy = "unknown"
@@ -139,6 +140,7 @@ class ExternalCallbackRequest:
     ``data`` and ``model_parameters`` (their size is admitted against the execution context), the
     ``seed`` and ``branch`` and an optional ``idempotency_key``.
     """
+
     program: ProgramBinding
     spec: ExternalSpec
     descriptor: CallbackDescriptor
@@ -174,6 +176,7 @@ class ExternalCallbackRefusal(RecalcRefusal):
 @dataclass(frozen=True, slots=True)
 class ExternalCallbackResult:
     """A callback recalculation: its plan, receipt and the externally attested claim."""
+
     plan: RecalcPlan
     receipt: RecalcReceipt
     claim: BoundExternalClaim
@@ -185,6 +188,7 @@ class ExternalCallbackSession:
     The outputs stay externally attested: a receipt confers neither native causal
     identification nor uncertainty calibration. :attr:`standing` lists the declared inputs.
     """
+
     __slots__ = ("_handle",)
 
     def __init__(self) -> None:

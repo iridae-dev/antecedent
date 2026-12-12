@@ -40,6 +40,7 @@ class JointTransportIdentity:
 
     Both must be nonempty, and the datum ids unique.
     """
+
     snapshot_digest: str
     datum_ids: tuple[str, ...]
 
@@ -87,11 +88,7 @@ class GaussianTransportPrior:
             raise CausalValueError(
                 "prior means and covariance must contain finite numbers"
             ) from error
-        if (
-            not mean
-            or len(rows) != len(mean)
-            or any(len(row) != len(mean) for row in rows)
-        ):
+        if not mean or len(rows) != len(mean) or any(len(row) != len(mean) for row in rows):
             raise CausalValueError("prior covariance must be square and match the means")
         if self.bank_id is None and self.consumed:
             raise CausalValueError("consumed observations need a named prior bank")
@@ -114,6 +111,7 @@ class JointTransportPriors:
     ``invariant`` covers coefficients shared across populations and ``varying`` those that
     may differ; each is a :class:`GaussianTransportPrior`.
     """
+
     invariant: GaussianTransportPrior
     varying: GaussianTransportPrior
 
@@ -125,6 +123,7 @@ class JointTransportSource:
     Holds the source ``id``, its ``population``, the data ``identity`` and ``data``, and the
     outcome ``noise_variance``.
     """
+
     id: str
     population: str
     identity: JointTransportIdentity
@@ -138,6 +137,7 @@ class JointTransportTarget:
 
     Holds the ``population`` name, the data ``identity`` and ``data``.
     """
+
     population: str
     identity: JointTransportIdentity
     data: Mapping[str, Any]

@@ -1164,9 +1164,7 @@ def _iv_bounds_from_raw(raw: Any) -> IvBoundsEstimate | None:
     )
 
 
-def _longitudinal_regime_from_raw(
-    raw: Any, query: Any = None
-) -> LongitudinalRegimeEstimate | None:
+def _longitudinal_regime_from_raw(raw: Any, query: Any = None) -> LongitudinalRegimeEstimate | None:
     section = getattr(raw, "longitudinal_regime", None)
     if section is None:
         return None

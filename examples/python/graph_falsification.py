@@ -32,7 +32,6 @@ def linear_pairs(rows: int, seed: int) -> dict[str, np.ndarray]:
     return data
 
 
-
 def falsify(data, edges, **settings):
     """Prepare the table on the declared graph, then falsify the study's own graph."""
     first, last = edges[0][0], edges[-1][1]

@@ -126,9 +126,7 @@ def test_draws_are_under_a_draw_index_stream_and_do_not_enter_the_identity():
 
 
 def test_filter_and_smoother_summaries_are_exposed():
-    result = nc.nowcast(
-        declaration([indicator([1.0, 2.0, NAN]), quarterly([NAN])], smooth=True)
-    )
+    result = nc.nowcast(declaration([indicator([1.0, 2.0, NAN]), quarterly([NAN])], smooth=True))
     assert result.horizon == 3 and result.n_states == 1
     assert result.filtered_means.shape == (3, 1) and result.smoothed_means.shape == (3, 1)
     # At period 0 the filtered mean is the posterior of x_0 given y_0 = 1: 1 * 1 / 2.
@@ -153,7 +151,12 @@ def test_an_observation_the_model_contradicts_is_listed():
 def test_an_incomplete_trailing_window_is_kept_not_truncated():
     targets = [nc.WindowTarget("first_quarter", "x", "sum", start=0, length=3)]
     series = nc.ObservedSeries(
-        "gdp", "x", "sum", window=3, values=[15.0, NAN], variance=1.0,
+        "gdp",
+        "x",
+        "sum",
+        window=3,
+        values=[15.0, NAN],
+        variance=1.0,
         allow_incomplete_trailing=True,
     )
     result = nc.nowcast(declaration([series], clock=4, targets=targets))
@@ -161,8 +164,17 @@ def test_an_incomplete_trailing_window_is_kept_not_truncated():
     with pytest.raises(NowcastRefusal) as error:
         nc.nowcast(
             declaration(
-                [nc.ObservedSeries("gdp", "x", "sum", window=3, values=[15.0, 1.0],
-                                   variance=1.0, allow_incomplete_trailing=True)],
+                [
+                    nc.ObservedSeries(
+                        "gdp",
+                        "x",
+                        "sum",
+                        window=3,
+                        values=[15.0, 1.0],
+                        variance=1.0,
+                        allow_incomplete_trailing=True,
+                    )
+                ],
                 clock=4,
                 targets=targets,
             )

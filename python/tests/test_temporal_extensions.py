@@ -199,9 +199,7 @@ def test_initial_state_consumer_is_bounded_by_the_execution_and_by_caps_a_caller
     blob = bytes(held().export())
     # No count is capped by default; stating a cap above the artifact's counts changes nothing.
     assert consume_temporal_initial_state_artifact(blob).value == pytest.approx(0.421, abs=1e-12)
-    capped = consume_temporal_initial_state_artifact(
-        blob, max_summary_rows=10**9, max_units=10**9
-    )
+    capped = consume_temporal_initial_state_artifact(blob, max_summary_rows=10**9, max_units=10**9)
     assert capped.value == pytest.approx(0.421, abs=1e-12)
     # A cap below the artifact's summary refuses it.
     with pytest.raises(CausalSerializationError, match="limits_exceeded"):

@@ -219,30 +219,43 @@ class CausalError(Exception):
 
 class CausalIdentifyError(CausalError):
     """Raised when identification of the requested quantity fails."""
+
 class CausalEstimateError(CausalError):
     """Raised when an estimation fails."""
+
 class CausalValidateError(CausalError):
     """Raised when a validation or refutation computation fails."""
+
 class CausalDiscoveryError(CausalError):
     """Raised when structure discovery fails."""
+
 class CausalModelError(CausalError):
     """Raised when a structural model is invalid or cannot be fitted."""
+
 class CausalCounterfactualError(CausalError):
     """Raised when a counterfactual computation fails."""
+
 class CausalAttributionError(CausalError):
     """Raised when an attribution (change, anomaly or relevance) computation fails."""
+
 class CausalDataError(CausalError):
     """Raised when the supplied data or its schema is invalid or mismatched."""
+
 class CausalGraphError(CausalError):
     """Raised when a graph is invalid, for example cyclic or malformed."""
+
 class CausalDesignError(CausalError):
     """Raised when a study design or a decision-design callback fails."""
+
 class CausalStateError(CausalError):
     """Raised when a retained state, cache or session operation fails."""
+
 class CausalSerializationError(CausalError):
     """Raised when artifact bytes are malformed or do not match what was expected."""
+
 class CausalCompileError(CausalError):
     """Raised when a study or query cannot be compiled to an executable route."""
+
 class CausalResourceError(CausalError):
     """Raised when an operation would exceed a resource limit."""
 
@@ -302,6 +315,7 @@ def accept_rpcmci(
     """Run RPCMCI and return the reviewed accepted graph when one regime was found."""
 
 class CausalUnsupportedError(CausalError): ...
+
 class CausalCancelledError(CausalError):
     """Raised when an operation stops because its cancellation token fired."""
 
@@ -3853,17 +3867,20 @@ def load_float64_columns(
     columns: Sequence[NDArray[Any]],
 ) -> ArrowLoadInfo:
     """Convert NumPy float64 columns to library-owned storage and return the load counts; retains no data."""
+
 def load_float64_panel_columns(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
     unit_lengths: list[int],
 ) -> ArrowLoadInfo:
     """Convert row-concatenated NumPy columns to per-unit storage and return the load counts."""
+
 def load_float64_arrow_c_columns(
     names: list[str],
     columns: Sequence[object],
 ) -> ArrowLoadInfo:
     """Convert Arrow C-interface columns to library-owned storage and return the load counts."""
+
 def analyze_ate_many(
     names: list[str],
     columns: Sequence[Any],
@@ -4345,6 +4362,7 @@ def discover_rpcmci(
 ) -> RpcmciDiscoverySummary: ...
 def two_regime_half_split(series_len: int) -> list[int]:
     """Return the two-regime half-split regime ids for a series of the given length (opt-in for RPCMCI)."""
+
 def discover_pooled_posterior(
     algorithm: str,
     names: list[str],
@@ -4604,6 +4622,7 @@ def predict_conditional_summary(
     level: float = 1.0,
 ) -> PredictSummary:
     """Return the mean of a conditional (associational) linear prediction over lag-aligned rows."""
+
 def counterfactual_ite(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4882,6 +4901,7 @@ def evaluate_decision_py(
     utility: Callable[..., Any],
 ) -> DecisionEvaluation:
     """Evaluate a decision problem under a Python utility callback over actions and outcomes."""
+
 def evaluate_binary_policy(
     outcome: NDArray[np.float64],
     assignment: list[bool],
@@ -5079,6 +5099,7 @@ def decode_posterior_artifact(
     bytes: list[int] | bytes, retained_identity: str | None = None
 ) -> PosteriorArtifact:
     """Decode serialized posterior-artifact bytes into a PosteriorArtifact."""
+
 def encode_posterior_artifact(artifact: PosteriorArtifact) -> bytes:
     """Re-encode a decoded PosteriorArtifact to container bytes."""
 
@@ -5421,6 +5442,7 @@ def encode_model_bundle(
     mechanisms: list[tuple[str, float | None, list[float] | None, float | None]],
 ) -> bytes:
     """Encode a minimal structural model bundle (names, edges, mechanism slots) to bytes."""
+
 def validate_pcmci_block_bootstrap(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -7394,9 +7416,7 @@ def matched_case_control_odds_ratio(
     estimand: str,
     level: float | None = None,
     cancel: CancellationToken | None = None,
-) -> tuple[
-    float, float, int, int, int, int, int, tuple[float, float, str] | None, str
-]: ...
+) -> tuple[float, float, int, int, int, int, int, tuple[float, float, str] | None, str]: ...
 def derived_treatment_check_json(
     names: list[str],
     columns: list[Any],
@@ -8487,6 +8507,7 @@ def evaluate_decision(
     contract_json: str, source: JointDistributionArtifact
 ) -> tuple[str | None, str | None]:
     """Evaluate a decision contract on joint draws; return the result JSON or a refusal JSON."""
+
 def export_decision_contract(contract_json: str, artifact_id: str) -> bytes: ...
 def load_decision_contract(data: bytes, expected_identity: str) -> str: ...
 def export_decision_result(

@@ -91,9 +91,7 @@ def _censoring_matrix(matrix: Any, width: int) -> NDArray[np.float64]:
     return array
 
 
-def _matrix_column_names(
-    times: tuple[float, ...], matrix: NDArray[np.float64]
-) -> tuple[str, ...]:
+def _matrix_column_names(times: tuple[float, ...], matrix: NDArray[np.float64]) -> tuple[str, ...]:
     """Reserved column names keyed to the grid and the matrix values."""
     digest = hashlib.blake2b(digest_size=8)
     digest.update(np.asarray(times, dtype=np.float64).tobytes())

@@ -279,9 +279,7 @@ def test_discrepancy_summary_statistics_replay_the_raw_data_result():
     # X'X = [[4, 6], [6, 14]], X'y = [10, 19], y'y = 30 for the source; the target adds 0.5 + 0.5 x.
     source = md.Sample.from_summary("source", n=4, xtx=[[4, 6], [6, 14]], xty=[10, 19], yty=30.0)
     target = md.Sample.from_summary("target", n=4, xtx=[4, 6, 6, 14], xty=[15, 29], yty=66.5)
-    replay = md.diagnose_mechanism_discrepancy(
-        source=source, target=target, protocol=_protocol()
-    )
+    replay = md.diagnose_mechanism_discrepancy(source=source, target=target, protocol=_protocol())
     assert replay.statistic == pytest.approx(raw.statistic, abs=1e-12)
     assert replay.p_value == pytest.approx(raw.p_value, abs=1e-12)
     for left, right in zip(replay.coefficients, raw.coefficients, strict=True):
@@ -576,7 +574,9 @@ def test_discrepancy_result_measurement_is_the_evidence_of_the_diagnostic_unit()
 
     result = _run(YS, YT_BOTH)
     assert isinstance(result.measurement, Measurement)
-    assert result.measurement.unit == "capability:propagation_chain.mechanism_discrepancy_diagnostic"
+    assert (
+        result.measurement.unit == "capability:propagation_chain.mechanism_discrepancy_diagnostic"
+    )
     consumed = require_success(md.MechanismDiscrepancyResult.consume(bytes(result.export())))
     assert consumed.measurement.unit == result.measurement.unit
     assert consumed.protocol == result.protocol

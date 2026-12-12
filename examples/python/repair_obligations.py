@@ -71,7 +71,5 @@ partial = repair.repair(contract, studies[:2])
 assert partial.outcome == "none_certified" and partial.best is None
 
 exported = result.export()
-replayed = repair.consume(
-    exported, retained_identity=artifacts.artifact_identity(exported)
-)
+replayed = repair.consume(exported, retained_identity=artifacts.artifact_identity(exported))
 assert replayed.outcome == "repaired" and replayed.best == result.best

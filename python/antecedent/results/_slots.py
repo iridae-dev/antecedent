@@ -280,6 +280,7 @@ class SlotView:
 
     ``payload`` holds the slot's structured content.
     """
+
     available: bool
     reason: str | None
     summary: str
@@ -294,6 +295,7 @@ class ReasoningSlots:
     values read from the result's native contract; the remaining fields are program, claim
     and binding identities (``None`` when the contract does not carry them).
     """
+
     identification: SlotView
     support: SlotView
     uncertainty: SlotView

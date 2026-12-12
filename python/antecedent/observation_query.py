@@ -863,9 +863,7 @@ class AggregateValue:
         wire = self.aggregate._wire("value")
         wire["value"] = _number(self.value, "aggregate value")
         wire["noise_variance"] = (
-            None
-            if self.noise_variance is None
-            else _number(self.noise_variance, "noise_variance")
+            None if self.noise_variance is None else _number(self.noise_variance, "noise_variance")
         )
         return wire
 

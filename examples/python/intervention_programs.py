@@ -153,7 +153,10 @@ artifact = encode_policy_program(
 )
 assert required_callbacks(artifact) == (record,)
 (restored,) = decode_policy_program(
-    NAMES, artifact, callbacks=[replayed], retained_identity=antecedent.artifacts.artifact_identity(artifact)
+    NAMES,
+    artifact,
+    callbacks=[replayed],
+    retained_identity=antecedent.artifacts.artifact_identity(artifact),
 )
 np.testing.assert_array_equal(
     sample_callbacks(model, [restored], N_DRAWS, execution=antecedent.Execution(seed=7)).draws[0],

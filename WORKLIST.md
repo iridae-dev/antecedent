@@ -449,7 +449,7 @@ worklist and not re-run are marked "(recorded, not re-run)".
   their tests. The twelve units have bound provenance records (W-32); their verification record is owed (an earn, not
   run here; W-21) and so is their measurement (AL-5).
 - Verification tests merged on the tip (not earned): the conformal tests (`531c3fe299`), the temporal tests (`afef41b14a`) and the provider tests (`52b50d9421`), with the reference scripts, stored values and bound provenance records of the twelve units of W-21 and W-32. `cargo check --workspace --exclude antecedent-py --all-targets` compiled them without a fix. Sanity run (development build, no record written): 26 of 29 tests pass; the three failures are one defect in the provider composition path (W-33). No production source changed in this merge: the diff since `a73a3169c5` touches no `crates/*/src` or `python/antecedent` file, only registered tests, reference scripts, records and generated data.
-- The slowest engineering test took 194 s after `a73a3169c5` (was 635 s, W-30). `ruff check` is clean (W-31); `ruff format --check` fails on 52 files (W-36).
+- The slowest engineering test took 194 s after `a73a3169c5` (was 635 s, W-30). `ruff check` is clean (W-31); `ruff format --check` passes (W-36).
 - Checks run after the merge of the verification test branches (development build, this tip): `cargo check --workspace --exclude antecedent-py --all-targets` clean; the new verification tests run once each (W-21: 26 of 29 pass, three fail on W-33); `check_generated.py` 17 of 18 (only `release-claims`, AL-2); `check_conformance_references.py`, `check_test_registry.py`, `gate_compiled_path.py`, `rust_execution_digests.py --check` (table current, no stale pin, none adopted), `gate_lint_allows.py` and `verify_provenance_citations.py` (724 DOI citations, none unresolved) pass; `ruff check` clean, `ruff format --check` fails on 52 files (W-36), mypy not separately reported; Python tests of the files touched by the lint commit and the conformal and provider work (provider composition, recalc, twins interference, joint panel, robust receipts, named family measurement, predictive assessment, conformal interval): 116 passed; script tests for the registry, evidence audit, verification tests, producer closure and execution digests pass (run through the locked script environment). The full engineering lane was not rerun: the merge added tests, records and generated data and no production source.
 - No Lean, Kani, Aeneas, clippy, verification-lane or measurement run has happened on this
   branch. Registered verification and measurement tests are not part of the engineering lane.
@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 138 | 2 | 37 | 8 | 9 | 1 | 36 | 5 | 4 |
+| Items | 138 | 2 | 37 | 8 | 9 | 1 | 37 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -2191,7 +2191,7 @@ Status: `[!]` · Depends on: none · Blocks: none
 
 ### W-31 Python lint errors at the tip
 Status: `[b]` · Depends on: none · Blocks: W-36
-- What: `ruff check` is clean over `antecedent`, `tests`, `examples/python`, `scripts`, `benchmarks` and `assurance/verification/conformance` (`fa89dd5046` cleared the 20 errors; 19 more in the reference scripts of the merged verification fixtures were cleared after the merge). `mypy` is part of the same gate. `ruff format --check` is a separate failure: W-36.
+- What: `ruff check` is clean over `antecedent`, `tests`, `examples/python`, `scripts`, `benchmarks` and `assurance/verification/conformance` (`fa89dd5046` cleared the 20 errors; 19 more in the reference scripts of the merged verification fixtures were cleared after the merge). `mypy` is part of the same gate. `ruff format --check` passes (W-36).
 - Why: CI runs the Python lint.
 - Extends: `scripts/gate_python_lint.sh`.
 - Where: as listed.
@@ -2238,12 +2238,13 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: the gap formula itself is asserted by hand in `declared_distances_give_the_coverage_gap_and_lower_bound_by_hand`.
 
 ### W-36 `ruff format --check` fails on 52 files
-Status: `[!]` · Depends on: W-31 · Blocks: none
+Status: `[x]` · Depends on: W-31 · Blocks: none
 - What: `ruff format --check antecedent tests ../examples/python` (the gate's second step) reports 52 files that would be reformatted. A sample of 10 of those files was checked against `3.1.0` (`git show 3.1.0:<path> | ruff format --check --stdin-filename <path> -`): 8 of 10 were already unformatted there; `python/antecedent/provider_composition.py` and `python/tests/test_nowcast.py` were formatted at `3.1.0` and are not now.
 - Why: CI runs the gate; formatting drift on the release line is the same class of defect.
 - Extends: `scripts/gate_python_lint.sh`.
 - Where: the files `ruff format --check` lists (run it from `python/`).
 - Done when: `ruff format --check` passes, by formatting the listed files in one commit (the formatter changes layout only; check that no review digest binds a changed Python text first, `scripts/bind_review_digests.py`).
+- Done: `ruff format --check antecedent tests ../examples/python` passes. The 52 listed files were reformatted. Each file's AST is unchanged, and no provenance record binds those files, so no review digest was rebound.
 - Notes: the same gate on the prior line would fail too.
 
 ### 5.7 Python (Y)

@@ -25,6 +25,7 @@ class SelectionOverlap(ScientificResult):
     Reports the smallest and largest selection probability, the effective sample size and
     the count of extreme weights.
     """
+
     probability_min: float
     probability_max: float
     effective_sample_size: float

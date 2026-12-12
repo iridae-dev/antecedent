@@ -218,11 +218,15 @@ assert status in {"calibrated", "outside_measured_scope", "measured_below_nomina
 # %%
 edited = bytearray(bytes(artifact))
 edited[-3] ^= 0x01
-error = refused(lambda: transport.consume_joint_sensitivity_interval(bytes(edited), retained_identity=kept)
+error = refused(
+    lambda: transport.consume_joint_sensitivity_interval(bytes(edited), retained_identity=kept)
 )
 print("edited bytes:", type(error).__name__, getattr(error, "reason_code", None))
 
-error = refused(lambda: transport.consume_joint_sensitivity_interval(bytes(artifact)[:-7], retained_identity=kept)
+error = refused(
+    lambda: transport.consume_joint_sensitivity_interval(
+        bytes(artifact)[:-7], retained_identity=kept
+    )
 )
 print("truncated bytes:", type(error).__name__)
 

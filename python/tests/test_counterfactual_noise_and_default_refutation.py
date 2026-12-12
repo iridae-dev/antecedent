@@ -89,15 +89,15 @@ def test_multi_outcome_counterfactual_accepts_an_explicit_suite() -> None:
 @pytest.mark.parametrize("refute", [None, "none"])
 def test_model_operation_accepts_a_request_for_no_refutation(refute) -> None:
     options = {} if refute is None else {"refute": refute}
-    result = require_success(ant.analyze(_data(), graph=EDGES, query=mo.ArrowStrengths(), **options))
+    result = require_success(
+        ant.analyze(_data(), graph=EDGES, query=mo.ArrowStrengths(), **options)
+    )
     assert result.arrow_strengths
 
 
 @pytest.mark.parametrize("refute", ["cheap", "full", True])
 def test_model_operation_refuses_an_explicit_refuter_request(refute) -> None:
     with pytest.raises(CausalUnsupportedError) as refused:
-        require_success(
-            ant.analyze(_data(), graph=EDGES, query=mo.ArrowStrengths(), refute=refute)
-        )
+        require_success(ant.analyze(_data(), graph=EDGES, query=mo.ArrowStrengths(), refute=refute))
     assert refused.value.reason_code == "option_not_applicable"
     assert "refute" in str(refused.value)

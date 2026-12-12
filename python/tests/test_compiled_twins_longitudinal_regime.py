@@ -140,9 +140,7 @@ def _compiled_measurement(fx, **fields):
         fold_ids=fx["folds"],
         **fields,
     )
-    result = require_success(
-        ant.analyze({"y": fx["outcome"].tolist()}, query=query, refute="none")
-    )
+    result = require_success(ant.analyze({"y": fx["outcome"].tolist()}, query=query, refute="none"))
     return result.measurement
 
 

@@ -52,6 +52,7 @@ class CompositeRequest:
     for each callback; ``None`` (the default) lists the native input and then the callbacks in
     the order of ``externals``.
     """
+
     native: StaticResponseRequest
     native_program: ProgramBinding
     externals: tuple[ExternalCallbackRequest, ...]
@@ -63,6 +64,7 @@ class CompositeRequest:
 @dataclass(frozen=True, slots=True)
 class CompositeResult:
     """A composite recalculation: its plan, receipt and the supported decision."""
+
     plan: RecalcPlan
     receipt: RecalcReceipt
     decision: SupportedDecision

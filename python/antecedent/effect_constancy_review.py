@@ -46,6 +46,7 @@ class TransportDiagnostic:
     Holds the source ``identity``, the oriented ``contrast``, the ``calibration`` and
     ``inference_claim`` labels and the ``caveats``. Transport identification is still required.
     """
+
     identity: EffectConstancyIdentity
     contrast: Contrast
     calibration: str
@@ -61,6 +62,7 @@ class PriorSourceRanking:
     ``ranked`` orders the compatibility reports by ``scores``. The selection is data dependent,
     so posterior transfer is not supported (``posterior_transfer_supported``).
     """
+
     identity: EffectConstancyIdentity
     compatibility: tuple[CompatibilityReport, ...]
     scores: tuple[tuple[str, float], ...]
@@ -75,6 +77,7 @@ class PriorSourceRanking:
 @dataclass(frozen=True, slots=True)
 class PolicyPartition:
     """One partition of a policy review: its label, coordinate, mean source and decision."""
+
     label: str
     coordinate: str
     source: MeanSource
@@ -88,6 +91,7 @@ class PolicyReview:
     Lists each partition's decision and the leaders ``common_leaders`` they share. Agreement is
     a point comparison: ``generalization_guarantee`` is false.
     """
+
     identity: EffectConstancyIdentity
     partitions: tuple[PolicyPartition, ...]
     common_leaders: tuple[str, ...]

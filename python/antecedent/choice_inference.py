@@ -334,9 +334,7 @@ ChoiceResult = PosteriorResult | HierarchicalPosterior | StoppingResult
 def _result(method: str, values: Sequence[float], measurement: Any = None) -> ChoiceResult:
     v = [float(x) for x in values]
     if method.endswith("_stopping"):
-        return StoppingResult(
-            int(v[0]), v[1], v[2], bool(v[3]), method, _measurement=measurement
-        )
+        return StoppingResult(int(v[0]), v[1], v[2], bool(v[3]), method, _measurement=measurement)
     if method.startswith("hierarchical"):
         k = (len(v) - 4) // 3
         return HierarchicalPosterior(
