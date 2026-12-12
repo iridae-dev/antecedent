@@ -1979,7 +1979,7 @@ Status: `[!]` · Depends on: none · Blocks: W-15
 - Extends: `gate_program` and the lowering registry; `scripts/gate_compiled_path.py`.
 - Where: as listed.
 - Done when: each is routed to a unit or classified by what its body does; the compiled-path gate passes.
-- Notes: read, not rerouted.
+- Notes: read, not rerouted. Observation part `[w]` written, not compiled: `ObservationClaim::from_artifact` and `consume_observation_query_artifact` enter the family of the replayed claim and replay under the program the producer lowers (one shared lowering; the two measured-indicator variants replay as an entry of their own family), with expecting forms `ObservationClaim::from_artifact_expecting` and `consume_observation_query_artifact_expecting` (reason `observation_query.retained_artifact_mismatch`). `ConditionalLaw::empirical_mean` reads retained draws, is not a claim candidate and needs no row. Engineering tests are in `observation_query_facade_engineering.rs`. The new public paths need the regenerated public API snapshot and the rust execution source index before `scripts/gate_compiled_path.py` passes. Conformal and provider routes are still open.
 
 ### W-14 Report goldens
 Status: `[b]` · Depends on: none · Blocks: none
@@ -2070,6 +2070,7 @@ Status: `[!]` · Depends on: none · Blocks: none
 - Where: as listed.
 - Done when: one combined run passes.
 - Notes: find the shared state (module-level caches or files) before changing a test.
+- Progress: the interference did not reproduce. On the unchanged base the 182 tests pass in a `discover` run, in reverse module order, with the digest and source-index modules first, and through `scripts/run_script_tests.py --pattern 'test_rust_execution_*.py'`; module-level state read (`_rust_digest` pin table and adoption globals, `_source_cache`, `_module_functions`, `reaching_publishers`) is keyed by path and content or validated by file stamps. The remaining digest-pin hazard is fixed: `rust_execution_digests.py --write --audit NAME` visits that audit's entries as they are and never adopts a digest equal to another pin of the same audit (`[x]`, tested against a temp table; `--check` is current). The combined run is not yet shown to pass on this branch: the rust execution source index and public API snapshot are stale for its Rust changes until regenerated.
 
 ### W-24 Unreviewed `dead_code` allow on three `ResultLaw` methods
 Status: `[!]` · Depends on: none · Blocks: none
@@ -2078,7 +2079,7 @@ Status: `[!]` · Depends on: none · Blocks: none
 - Extends: `crates/antecedent-stats/src/result_law/mod.rs`.
 - Where: as listed.
 - Done when: the allow is gone and each method either has a production caller or is removed.
-- Notes: reported with W-16.
+- Notes: reported with W-16. `[w]` written, not compiled: no inline duplicate of the three exists and the declared-operation test requires each declared operation to have a method, so they are kept as `#[doc(hidden)] pub` kernel entries with no allow.
 
 ### W-25 Byte golden for the nowcast artifact wire
 Status: `[ ]` · Depends on: P-1 · Blocks: none
@@ -2133,13 +2134,13 @@ Status: `[!]` · Depends on: P-1, P-11 · Blocks: none
 - Notes: none.
 
 ### Y-4 Assessment-scope tests live in the conformal test file
-Status: `[!]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: move the assessment-scope tests to `python/tests/test_predictive_assessment.py`.
 - Why: tests live with the module they test.
 - Extends: the test files.
 - Where: as listed.
 - Done when: moved.
-- Notes: none.
+- Notes: a pure move; helpers renamed to avoid clashing with the conformal helpers.
 
 ### Y-5 `nested_fisher_api` module path
 Status: `[x]` · Depends on: none · Blocks: none
@@ -2293,13 +2294,13 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Notes: `d861cf687e`, `2ffd4ebb69` and `298ac4f6e1` (limit and refusal-code commits) do not apply to the prior release.
 
 ### L-2 Receipt consumer skips the decode memory lease
-Status: `[!]` · Depends on: none · Blocks: none
+Status: `[w]` · Depends on: none · Blocks: none
 - What: the receipt consumer skips the decode memory lease.
 - Why: decode work must lease memory.
 - Extends: the receipt consumer in the recalculation modules.
-- Where: unverified.
+- Where: `python/src/recalc_api.rs`.
 - Done when: the consumer leases.
-- Notes: none.
+- Notes: the defect existed: the Python receipt consumer decoded with `from_bytes_within`, bounded by a ceiling only, and took no lease. It now admits the artifact under the memory lease first and refuses with a resource limit when the lease cannot be taken (test in `python/tests/test_recalc.py`). The observation-query consumer's second decode in `python/src/observation_query_api.rs` is leased too. Written, not compiled.
 
 ### L-3 Sampler work quote and nested-Markov options
 Status: `[ ]` · Depends on: none · Blocks: none
