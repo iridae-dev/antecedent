@@ -974,7 +974,7 @@ class IntervalBindingView(ResultModel):
     Read from the facade's own derivation (what the execution reported, never what was
     requested). ``method`` is ``analytic_se``, ``bootstrap_se``, ``circular_block_se``,
     ``posterior_quantile``, ``unit_posterior_quantile``, ``identified_set``,
-    ``simultaneous_band``, ``anderson_rubin`` or ``none``. ``dependence`` is the dependence
+    ``simultaneous_band``, ``anderson_rubin``, ``declared_law_quantile`` or ``none``. ``dependence`` is the dependence
     rule of the construction: ``iid``, ``cluster``, ``panel_cluster``, ``serial_unmodelled``,
     ``serial_hac`` or ``circular_block:<family>`` with family ``single_window``, ``mediation``,
     ``sequential``, ``mixture`` or ``row_block``. ``level`` is ``None`` when no interval was

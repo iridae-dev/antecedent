@@ -1753,7 +1753,7 @@ impl PreparedProviderComposition {
         match self.interval_run(contrast, level, &scoped) {
             Ok(interval) => {
                 publication
-                    .returned_interval(antecedent_core::IntervalMethod::PosteriorQuantile.as_str());
+                    .returned_interval(antecedent_core::IntervalMethod::DeclaredLawQuantile.as_str());
                 Ok(interval)
             }
             Err(refusal) => publication.finish(Err(refusal)),

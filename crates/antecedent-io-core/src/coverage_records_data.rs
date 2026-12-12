@@ -449,6 +449,7 @@ fn interval_method(name: &str) -> IntervalMethod {
         "HoeffdingOptimumSet" => IntervalMethod::HoeffdingOptimumSet,
         "AndersonRubin" => IntervalMethod::AndersonRubin,
         "None" => IntervalMethod::None,
+        "DeclaredLawQuantile" => IntervalMethod::DeclaredLawQuantile,
         other => panic!("coverage snapshot: unknown interval method {other}"),
     }
 }

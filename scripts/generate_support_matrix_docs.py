@@ -695,6 +695,7 @@ def _interval_method_reasons(records: list[dict]) -> list[dict]:
         ("HoeffdingOptimumSet", "hoeffding_optimum_set"),
         ("AndersonRubin", "anderson_rubin"),
         ("None", "none"),
+        ("DeclaredLawQuantile", "declared_law_quantile"),
     ]
     reasons = []
     for variant, name in methods:

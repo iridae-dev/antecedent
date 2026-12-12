@@ -33,11 +33,15 @@ pub enum IntervalMethod {
     None,
     /// Symmetric credible interval formed from posterior absolute deviations about the estimate.
     PosteriorAbsoluteDeviation,
+    /// Equal-tailed central interval of a declared law: its declared quantiles, or empirical
+    /// quantiles of draws of the law. The law is the model's own, taken as declared; the
+    /// interval is no posterior credible interval and no sampling interval.
+    DeclaredLawQuantile,
 }
 
 impl IntervalMethod {
     /// Closed set of methods. A new variant fails calibration tests until listed.
-    pub const ALL: [IntervalMethod; 12] = [
+    pub const ALL: [IntervalMethod; 13] = [
         Self::AnalyticSe,
         Self::BootstrapSe,
         Self::PercentileBootstrap,
@@ -50,6 +54,7 @@ impl IntervalMethod {
         Self::AndersonRubin,
         Self::None,
         Self::PosteriorAbsoluteDeviation,
+        Self::DeclaredLawQuantile,
     ];
 
     /// Stable `snake_case` name.
@@ -68,6 +73,31 @@ impl IntervalMethod {
             Self::HoeffdingOptimumSet => "hoeffding_optimum_set",
             Self::AndersonRubin => "anderson_rubin",
             Self::None => "none",
+            Self::DeclaredLawQuantile => "declared_law_quantile",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::IntervalMethod;
+
+    #[test]
+    fn every_method_has_its_own_snake_case_name() {
+        let mut names: Vec<&str> =
+            IntervalMethod::ALL.iter().map(|method| method.as_str()).collect();
+        assert!(names.iter().all(|name| {
+            !name.is_empty()
+                && name.chars().all(|character| character.is_ascii_lowercase() || character == '_')
+        }));
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), IntervalMethod::ALL.len());
+    }
+
+    #[test]
+    fn a_central_interval_of_a_declared_law_is_not_a_posterior_quantile() {
+        assert_eq!(IntervalMethod::DeclaredLawQuantile.as_str(), "declared_law_quantile");
+        assert_ne!(IntervalMethod::DeclaredLawQuantile, IntervalMethod::PosteriorQuantile);
     }
 }

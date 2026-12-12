@@ -11919,6 +11919,13 @@ path = "crates/antecedent-core/src/identity.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "engineering-crates-antecedent-core-src-interval"
+crate = "antecedent-core"
+cargo_target = "lib"
+path = "crates/antecedent-core/src/interval.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "engineering-crates-antecedent-core-src-physical-choice"
 crate = "antecedent-core"
 cargo_target = "lib"
