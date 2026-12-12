@@ -2478,13 +2478,13 @@ Status: `[ ]` · Depends on: BR-6 · Blocks: AL-3
 - Notes: none.
 
 ### BR-8 Pin the two-external composite identities
-Status: `[!]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: `two_external_composite_identities_are_unchanged_by_the_any_number_change` (`crates/antecedent/tests/recalc_composite.rs`) is ignored with an empty `EXPECTED`; print the listing at `b39a0e21b0` and pin it.
 - Why: identities must not move.
 - Extends: that test.
 - Where: as listed.
 - Done when: the test runs with the pinned value.
-- Notes: appears three times in the earlier list (size limits, assurance wiring, first build).
+- Notes: appears three times in the earlier list (size limits, assurance wiring, first build). Done: the 19 stage identities and the receipt identity were printed with the code of `b39a0e21b0` and pinned; the test is no longer ignored and passes on this branch, so no two-external identity moved.
 
 ### BR-9 Merge this document into `3.2.0`
 Status: `[x]` · Depends on: BR-6 · Blocks: none

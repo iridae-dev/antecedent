@@ -230,10 +230,30 @@ fn two_external_identity_listing() -> String {
     lines.join("\n")
 }
 /// The listing printed at commit b39a0e21b0, before composite recalculation accepted any number
-/// of external studies. Empty until pinned from that commit.
-const EXPECTED: &str = "";
+/// of external studies, computed with that commit's code from this same fixture.
+const EXPECTED: &str = concat!(
+    "Graph=05df75ac9b60b5248109bc293b4451a91114b6d5d8a90c33486dfffcbd5095b9\n",
+    "Query=929e94d275054b7989d95ab0e0d8d1a65a6154b8ecbb4cebd98afb976cd5d531\n",
+    "Regime=5812ff2cd4589b634624b6cae736a456fd7de898ef74e37a0693a3d88277a684\n",
+    "Evidence=1238eb5a1826ba4399fa38459acbc5cdffa597e4f6ab7911931eedd633f68e2a\n",
+    "SourcePopulation=8154c4d9dba9930a624c16339e3bcb98501d645911c84f94a74f1b9e19bbfb1b\n",
+    "TargetPopulation=0e7dc1b6add604b98e253708813e2a8256205e8a43598fa3440663c68031c5ec\n",
+    "DataSnapshot=3dd2e96e0b1a3e36395545bedfcf06797778421f0ad445e994327b5162c13ab2\n",
+    "RowDesign=e0f1fe1f8f823e779c111f5bd53cf0c6cabeccf0b0c1a2dfa95abbb80c4b1bd7\n",
+    "TreatmentGrid=ec23d8b8e767c491ec5106716a4bdc279a96de664e7d45ec32e7653220ae3c90\n",
+    "LearnerFoldsRng=9f77ce8e1c276662460cc5bcc0956d252f367a8c21f41d931cf6a46a06beb097\n",
+    "Utility=6c535cadcb204f3158d36d4f336f8521d4b140bb868406509871ac29d50875ae\n",
+    "ExternalStudy(Branch(0))=47f8daac9217dad2891092b4e1942448d685d36f7c72f831c8949bb9ef53dec0\n",
+    "ExternalStudy(Branch(1))=dfed4f472527aa85414d05b604be3352640e3af786e9af0aa228dc5fcb0c5d0c\n",
+    "ProviderRequest(Branch(0))=06dc62e4dec04794e112c6f0450f4c0fdb3d80f032cd5d47269bd42c49492561\n",
+    "ProviderRequest(Branch(1))=0d1a5e74a051c2da7c88300a306f554fe804b1c59fa74779c8ce930ffe0c9286\n",
+    "Identification=1ae0aedc27abe48cd3ed6f8c7747bb7cb20bf9d40304252640271edda9c5b639\n",
+    "ScoreArtifact=79b63d4d551a8c8791c83205e393eea878de7f9263e07e044053d86f65f3a8c3\n",
+    "Law=74099c477789edbce42d788ba3e6e63d6a35edc603bb8ac5a3b901c182bca657\n",
+    "Decision=417500f821bdcda276d9b0455d580678f404dcd9d1681680aabc817ee78bff37\n",
+    "receipt=22d19d33d127524c0885e40e6176779dfebd8243506408d699e3595ee2aff6ee",
+);
 #[test]
-#[ignore = "pin the identity from the base commit"]
 fn two_external_composite_identities_are_unchanged_by_the_any_number_change() {
     let listing = two_external_identity_listing();
     println!("{listing}");
