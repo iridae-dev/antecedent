@@ -83,6 +83,7 @@ use thiserror::Error;
 use antecedent_core::execution::AdmissionError;
 use antecedent_core::{ComponentId, ExecutionContext, ShapleyConfig};
 use antecedent_kernels::numeric::CompensatedSum;
+use antecedent_stats::result_law::{AlignmentKey, DrawsLaw, jointly_usable};
 
 use crate::coalition::Coalition;
 use crate::error::AttributionError;
@@ -178,6 +179,26 @@ pub enum BudgetError {
     InvalidOption {
         /// Which option.
         option: &'static str,
+    },
+    /// The output draws are not one coordinate.
+    #[error("the output draws have {dimension} coordinates, not one")]
+    OutputNotScalar {
+        /// Coordinates of the output draw set.
+        dimension: usize,
+    },
+    /// A weighted draw set: the estimator is unweighted and never resamples silently.
+    #[error("`{layer}` carries draw weights, which the budget does not use")]
+    WeightedDraws {
+        /// Layer name (`output` for the output draws).
+        layer: String,
+    },
+    /// A draw set whose rows are not declared rows of the output's joint draws.
+    #[error(
+        "`{layer}` is not jointly usable with the output draws: its alignment key is unaligned or differs"
+    )]
+    NotJointlyUsable {
+        /// Layer name (`output` for the output draws).
+        layer: String,
     },
     /// Failure of the shared attribution machinery: resource limits, cancellation, admission.
     #[error(transparent)]
@@ -377,6 +398,76 @@ impl BudgetInputs {
     #[must_use]
     pub fn layers(&self) -> &[LayerDraws] {
         &self.layers
+    }
+
+    /// Validate and bundle an output and layers that are draw sets of result laws, taking the
+    /// row pairing from their alignment keys rather than from the caller's word.
+    ///
+    /// The output and every layer must carry one shared, declared alignment key
+    /// ([`antecedent_stats::result_law::jointly_usable`]): rows are then one joint realization
+    /// of the layers and the output, which is what the budget's neighbourhoods assume. The
+    /// estimator is the one of [`BudgetInputs::new`] and sees the same values.
+    ///
+    /// # Errors
+    ///
+    /// [`BudgetError::OutputNotScalar`] for an output that is not one coordinate;
+    /// [`BudgetError::WeightedDraws`] for a weighted draw set (the estimator is unweighted and
+    /// never resamples silently); [`BudgetError::NotJointlyUsable`] for a layer whose key is
+    /// unaligned or differs from the output's; then the errors of [`BudgetInputs::new`].
+    pub fn from_aligned(
+        output: &DrawsLaw,
+        layers: &[AlignedLayer],
+        variance_layers: Vec<VarianceLayer>,
+    ) -> Result<Self, BudgetError> {
+        if output.dimension() != 1 {
+            return Err(BudgetError::OutputNotScalar { dimension: output.dimension() });
+        }
+        if output.weights().is_some() {
+            return Err(BudgetError::WeightedDraws { layer: "output".to_owned() });
+        }
+        if matches!(output.alignment(), AlignmentKey::Unaligned) {
+            return Err(BudgetError::NotJointlyUsable { layer: "output".to_owned() });
+        }
+        let mut blocks = Vec::with_capacity(layers.len());
+        for layer in layers {
+            let law = layer.law();
+            if law.weights().is_some() {
+                return Err(BudgetError::WeightedDraws { layer: layer.name().to_owned() });
+            }
+            if !jointly_usable(output.alignment(), law.alignment()) {
+                return Err(BudgetError::NotJointlyUsable { layer: layer.name().to_owned() });
+            }
+            blocks.push(LayerDraws::new(layer.name(), law.dimension(), law.values().to_vec())?);
+        }
+        Self::new(output.values().to_vec(), blocks, variance_layers)
+    }
+}
+
+/// One layer of the budget as a draw set of a result law: its name and its draws, whose
+/// alignment key says which output draws they pair with.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AlignedLayer {
+    name: String,
+    law: DrawsLaw,
+}
+
+impl AlignedLayer {
+    /// A layer from its draw set.
+    #[must_use]
+    pub fn new(name: impl Into<String>, law: DrawsLaw) -> Self {
+        Self { name: name.into(), law }
+    }
+
+    /// The layer name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The layer's draws.
+    #[must_use]
+    pub const fn law(&self) -> &DrawsLaw {
+        &self.law
     }
 }
 
@@ -1497,6 +1588,79 @@ mod tests {
             variance_budget(&inputs, &BudgetOptions::new(0).with_batches(0), &ctx()),
             Err(BudgetError::InvalidOption { .. })
         ));
+    }
+
+    fn aligned_draws(values: Vec<f64>, columns: usize, key: AlignmentKey) -> DrawsLaw {
+        DrawsLaw::new(values, columns, None, key).unwrap()
+    }
+
+    fn block(seed: u8) -> AlignmentKey {
+        AlignmentKey::DeclaredBlock(antecedent_core::identity::SemanticDigest::from_bytes(
+            [seed; 32],
+        ))
+    }
+
+    // Catches an aligned input that changes what the estimator sees: the bundled inputs are
+    // exactly those built from the same values by hand (output 1, 2, 4, 8 and a two-column
+    // layer holding (1, 5), (2, 6), (3, 7), (5, 9) row by row).
+    #[test]
+    fn aligned_layers_bundle_to_the_same_inputs_as_the_value_blocks() {
+        let output = aligned_draws(vec![1.0, 2.0, 4.0, 8.0], 1, block(1));
+        let layers = [
+            AlignedLayer::new("a", aligned_draws(vec![1.0, 2.0, 3.0, 5.0], 1, block(1))),
+            AlignedLayer::new(
+                "b",
+                aligned_draws(vec![1.0, 5.0, 2.0, 6.0, 3.0, 7.0, 5.0, 9.0], 2, block(1)),
+            ),
+        ];
+        let aligned = BudgetInputs::from_aligned(&output, &layers, vec![]).unwrap();
+        let by_hand = BudgetInputs::new(
+            vec![1.0, 2.0, 4.0, 8.0],
+            vec![
+                layer("a", vec![1.0, 2.0, 3.0, 5.0]),
+                LayerDraws::new("b", 2, vec![1.0, 5.0, 2.0, 6.0, 3.0, 7.0, 5.0, 9.0]).unwrap(),
+            ],
+            vec![],
+        )
+        .unwrap();
+        assert_eq!(aligned, by_hand);
+        assert_eq!(aligned.rows(), 4);
+    }
+
+    // Catches pairing rows that are not declared to be one realization: a different key, an
+    // unaligned layer, an unaligned output, weights, and a non-scalar output are each refused,
+    // and the layer is named.
+    #[test]
+    fn layers_that_are_not_jointly_usable_are_refused_by_name() {
+        let output = aligned_draws(vec![1.0, 2.0, 4.0, 8.0], 1, block(1));
+        let values = vec![1.0, 2.0, 3.0, 5.0];
+        let refuse = |output: &DrawsLaw, law: DrawsLaw| {
+            BudgetInputs::from_aligned(output, &[AlignedLayer::new("a", law)], vec![]).unwrap_err()
+        };
+        assert_eq!(
+            refuse(&output, aligned_draws(values.clone(), 1, block(2))),
+            BudgetError::NotJointlyUsable { layer: "a".into() }
+        );
+        assert_eq!(
+            refuse(&output, aligned_draws(values.clone(), 1, AlignmentKey::Unaligned)),
+            BudgetError::NotJointlyUsable { layer: "a".into() }
+        );
+        let unaligned = aligned_draws(vec![1.0, 2.0, 4.0, 8.0], 1, AlignmentKey::Unaligned);
+        assert_eq!(
+            refuse(&unaligned, aligned_draws(values.clone(), 1, AlignmentKey::Unaligned)),
+            BudgetError::NotJointlyUsable { layer: "output".into() }
+        );
+        let weighted =
+            DrawsLaw::new(values.clone(), 1, Some(vec![1.0, 1.0, 1.0, 2.0]), block(1)).unwrap();
+        assert_eq!(refuse(&output, weighted), BudgetError::WeightedDraws { layer: "a".into() });
+        let wide = aligned_draws(vec![1.0, 2.0, 4.0, 8.0], 2, block(1));
+        assert_eq!(
+            refuse(&wide, aligned_draws(values.clone(), 1, block(1))),
+            BudgetError::OutputNotScalar { dimension: 2 }
+        );
+        // Rows that differ in count are refused by the shared validation after the key check.
+        let short = aligned_draws(vec![1.0, 2.0, 3.0], 1, block(1));
+        assert!(matches!(refuse(&output, short), BudgetError::RowMismatch { .. }));
     }
 
     #[test]

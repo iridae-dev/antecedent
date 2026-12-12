@@ -1,18 +1,28 @@
 //! The predictive law of linear functionals of the state path: forecasts and nowcasts.
 //!
-//! A [`Functional`] is `sum w * alpha_t[k] + constant` over declared `(period, coordinate)`
-//! terms, for instance one row of an aggregate operator evaluated on the latent series. Each
-//! functional is carried through the filter as one extra accumulator state, so the joint mean
-//! and covariance of any set of functionals given the data is the filtered law of the final
-//! period read through the functionals' read vectors: exact, with the cross-period
-//! dependence of the state path included. A window that extends beyond the last observation
-//! (the current incomplete period) is simply a functional whose later periods are unobserved;
-//! the clock must cover the window.
+//! The functionals are the rows of an [`AggregateOperator`] evaluated on the latent series
+//! over the design's clock (column `series * horizon + period`), for instance a quarterly sum
+//! of a monthly latent series. Each functional is carried through the filter as one extra
+//! accumulator state, so the joint mean and covariance of any set of functionals given the
+//! data is the filtered law of the final period read through the functionals' read vectors:
+//! exact, with the cross-period dependence of the state path included. A window that extends
+//! beyond the last observation (the current incomplete period) is simply a functional whose
+//! later periods are unobserved; the clock must cover the window.
+//!
+//! The result is a [`ResultLaw`]: a Gaussian law whose normality is the declared model law,
+//! and joint draws of it under a draw-index alignment key. Both carry a declaration built
+//! from the identities of the model, the design and the data, so a law is never taken for
+//! another fitted on different inputs.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
 use antecedent_core::{CausalRng, ExecutionContext, mix64};
 use antecedent_kernels::standard_normal;
+use antecedent_stats::result_law::{
+    AlignmentKey, DrawsLaw, GaussianLaw, LawDeclaration, NormalityBasis, ProviderSource,
+    QuantityCoordinates, ResultLaw,
+};
 
 use super::budget::{admit, f64_bytes, forward_work, tape_bytes};
 use super::dense::{numerical, psd_factor, shape};
@@ -21,149 +31,207 @@ use super::filter::{FilterOptions, Forward, run_forward};
 use super::model::StateSpaceModel;
 use super::system::System;
 use crate::aggregate::AggregateOperator;
+use crate::compose::gaussian_linear::law_error;
 use crate::error::ModelError;
 
-/// A linear functional of the state path: `sum w * alpha_period[coordinate] + constant`.
+const TAG_DECLARATION: &str = "antecedent.model.statespace.predictive.declaration.v1";
+const TAG_HORIZON: &str = "antecedent.model.statespace.predictive.horizon.v1";
+const TAG_FUNCTIONAL: &str = "antecedent.model.statespace.predictive.functional.v1";
+const TAG_RUN: &str = "antecedent.model.statespace.predictive.run.v1";
+const TAG_LAYOUT: &str = "antecedent.model.statespace.predictive.layout.v1";
+
+/// What the caller declares about the quantity a predictive law is a law of: the coordinates
+/// the evidence assessment keys on, the intervention it was computed under, and the evidence
+/// it was assessed with. The model, the design, the data and the functionals are taken from
+/// the arguments of the call, not declared here.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Functional {
-    terms: Vec<(usize, usize, f64)>,
-    constant: f64,
-}
-
-impl Functional {
-    /// A functional from `(period, coordinate, weight)` terms and a constant.
-    ///
-    /// # Errors
-    /// [`ModelError::Numerical`] for a non-finite weight or constant.
-    pub fn new(terms: Vec<(usize, usize, f64)>, constant: f64) -> Result<Self, ModelError> {
-        if !constant.is_finite() || terms.iter().any(|t| !t.2.is_finite()) {
-            return Err(numerical("functional: a weight or the constant is not finite".into()));
-        }
-        Ok(Self { terms, constant })
-    }
-
-    /// Row `row` of `aggregate` evaluated on the latent series `loading` over a clock of
-    /// `horizon` periods (column `series * horizon + period`).
-    ///
-    /// # Errors
-    /// [`ModelError::Shape`] for an operator whose input count is not `n_series * horizon`, a
-    /// row out of range, or an incomplete row (a window that runs past the clock is not a
-    /// quantity; extend the clock so the window is complete).
-    pub fn from_aggregate_row(
-        loading: &LatentLoading,
-        aggregate: &AggregateOperator,
-        row: usize,
-        horizon: usize,
-    ) -> Result<Self, ModelError> {
-        if horizon == 0 || loading.n_series().checked_mul(horizon) != Some(aggregate.n_inputs()) {
-            return Err(shape(format!(
-                "functional: the operator has {} inputs, not {} latent series over {horizon} periods",
-                aggregate.n_inputs(),
-                loading.n_series()
-            )));
-        }
-        if row >= aggregate.n_rows() {
-            return Err(shape(format!("functional: row {row} of {}", aggregate.n_rows())));
-        }
-        if !aggregate.is_complete(row) {
-            return Err(shape(format!(
-                "functional: row {} is incomplete (its window runs past the clock)",
-                aggregate.names()[row]
-            )));
-        }
-        let mut terms = Vec::new();
-        for (column, weight) in aggregate.row(row) {
-            let (series, period) = (column / horizon, column % horizon);
-            for (k, &l) in loading.row(series).iter().enumerate() {
-                if l.abs() > 0.0 {
-                    terms.push((period, k, weight * l));
-                }
-            }
-        }
-        Self::new(terms, 0.0)
-    }
+pub struct PredictiveScope {
+    /// Identity of the population the quantity is about.
+    pub population: SemanticDigest,
+    /// Identity of the regime the quantity is evaluated in.
+    pub regime: SemanticDigest,
+    /// Identity of the units the functionals are measured in.
+    pub units: SemanticDigest,
+    /// Identity of the intervention the law is computed under.
+    pub intervention: SemanticDigest,
+    /// Identity of the version of this mechanism (the native provider of the law).
+    pub mechanism_version: SemanticDigest,
+    /// Identities of the evidence records the law is assessed with.
+    pub evidence: Vec<SemanticDigest>,
 }
 
 /// The joint Gaussian predictive law of a set of functionals given the data.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PredictiveLaw {
-    mean: Vec<f64>,
-    cov: Vec<f64>,
+    law: GaussianLaw,
+    names: Vec<String>,
+    declaration: LawDeclaration,
+    law_identity: SemanticDigest,
 }
 
 impl PredictiveLaw {
     /// Number of functionals.
     #[must_use]
     pub fn dim(&self) -> usize {
-        self.mean.len()
+        self.law.dimension()
     }
 
     /// The predictive means.
     #[must_use]
     pub fn mean(&self) -> &[f64] {
-        &self.mean
+        self.law.mean()
     }
 
     /// The predictive covariance, `dim x dim` row-major.
     #[must_use]
     pub fn covariance(&self) -> &[f64] {
-        &self.cov
+        self.law.covariance()
     }
 
-    /// `n_draws` joint draws of the functionals; draw `i` depends only on `(seed, i)`.
+    /// The names of the functionals (the operator row names), in order.
+    #[must_use]
+    pub fn names(&self) -> &[String] {
+        &self.names
+    }
+
+    /// The law as a result law: Gaussian, with the declared model law as the basis of its
+    /// normality. Its moments and its distribution are the model's, exactly.
+    #[must_use]
+    pub fn law(&self) -> ResultLaw {
+        ResultLaw::Gaussian(self.law.clone())
+    }
+
+    /// The Gaussian law itself.
+    #[must_use]
+    pub const fn gaussian(&self) -> &GaussianLaw {
+        &self.law
+    }
+
+    /// The declaration of the law: the digests of the model, the design and the data that
+    /// produced it, the quantity coordinates, the provider and the intervention.
+    #[must_use]
+    pub const fn declaration(&self) -> &LawDeclaration {
+        &self.declaration
+    }
+
+    /// The identity of the law under its declaration. No draw enters it.
+    #[must_use]
+    pub const fn law_identity(&self) -> SemanticDigest {
+        self.law_identity
+    }
+
+    /// `n_draws` joint draws of the functionals, row-major `n_draws x dim`; draw `i` depends
+    /// only on `(seed, i)`, so a shorter run is a prefix of a longer one. The draws carry a
+    /// draw-index alignment key naming this law and the seed: draws of one law under one seed
+    /// are rows of one joint realization, and draws under another seed or law are not.
     ///
     /// # Errors
-    /// [`ModelError::Numerical`] when the covariance cannot be factored.
-    pub fn draws(&self, n_draws: usize, seed: u64) -> Result<Vec<Vec<f64>>, ModelError> {
+    /// [`ModelError::Numerical`] when the covariance cannot be factored; admission refusals
+    /// when the draws exceed the context's work or memory limits.
+    pub fn draws(
+        &self,
+        n_draws: usize,
+        seed: u64,
+        ctx: &ExecutionContext,
+    ) -> Result<DrawsLaw, ModelError> {
         let m = self.dim();
-        let l = psd_factor(&self.cov, m)
+        let cells = (n_draws as u128).saturating_mul(m as u128);
+        let work = cells.saturating_mul(m as u128).saturating_add(cells);
+        let _lease = admit(ctx, work, f64_bytes(cells))?;
+        let l = psd_factor(self.covariance(), m)
             .ok_or_else(|| numerical("predictive covariance cannot be factored".into()))?;
-        let mut out = Vec::with_capacity(n_draws);
+        let mean = self.mean();
+        let mut values = Vec::with_capacity(n_draws * m);
         let mut z = vec![0.0; m];
         for draw in 0..n_draws {
             let mut rng = CausalRng::from_seed(mix64(mix64(seed) ^ (draw as u64).wrapping_add(1)));
             for slot in &mut z {
                 *slot = standard_normal(&mut rng);
             }
-            let mut value = self.mean.clone();
             for i in 0..m {
+                let mut value = mean[i];
                 for j in 0..=i {
-                    value[i] += l[i * m + j] * z[j];
+                    value += l[i * m + j] * z[j];
                 }
+                values.push(value);
             }
-            out.push(value);
         }
-        Ok(out)
+        let mut run = CanonicalWriter::new(TAG_RUN);
+        run.bytes(self.law_identity.as_bytes()).word(seed);
+        let layout = CanonicalWriter::new(TAG_LAYOUT).finish();
+        let alignment = AlignmentKey::DrawIndex {
+            run: SemanticDigest::from_bytes(run.finish()),
+            chain_layout: SemanticDigest::from_bytes(layout),
+        };
+        DrawsLaw::new(values, m, None, alignment).map_err(law_error)
     }
 }
 
-/// The joint predictive law of `functionals` given the data.
+/// Terms `(period, state coordinate, weight)` of row `row` of `aggregate` evaluated on the
+/// latent series `loading` over a clock of `horizon` periods.
+fn functional_terms(
+    loading: &LatentLoading,
+    aggregate: &AggregateOperator,
+    row: usize,
+    horizon: usize,
+) -> Vec<(usize, usize, f64)> {
+    let mut terms = Vec::new();
+    for (column, weight) in aggregate.row(row) {
+        let (series, period) = (column / horizon, column % horizon);
+        for (k, &l) in loading.row(series).iter().enumerate() {
+            if l.abs() > 0.0 {
+                terms.push((period, k, weight * l));
+            }
+        }
+    }
+    terms
+}
+
+/// The joint predictive law of the rows of `functionals` given the data, declared under
+/// `scope`.
 ///
 /// # Errors
-/// [`ModelError::Shape`] for a functional term outside the horizon or the states, or no
-/// functionals; the resource, cancellation and numerical errors of
-/// [`super::filter::filter`].
+/// [`ModelError::Shape`] for no functionals, an operator whose input count is not
+/// `n_series * horizon`, an incomplete row (a window that runs past the clock is not a
+/// quantity; extend the clock so the window is complete) or a term outside the states; the
+/// resource, cancellation and numerical errors of [`super::filter::filter`].
 pub fn predictive_law(
     model: &StateSpaceModel,
     design: &ObservationDesign,
     obs: &Observations,
-    functionals: &[Functional],
+    loading: &LatentLoading,
+    functionals: &AggregateOperator,
+    scope: &PredictiveScope,
     options: &FilterOptions,
     ctx: &ExecutionContext,
 ) -> Result<PredictiveLaw, ModelError> {
     let tol = options.checked_tolerance()?;
     obs.check_against(design)?;
-    if functionals.is_empty() {
+    let horizon = design.horizon();
+    let m = functionals.n_rows();
+    if m == 0 {
         return Err(shape("predictive law: no functionals declared".into()));
     }
-    let horizon = design.horizon();
+    if horizon == 0 || loading.n_series().checked_mul(horizon) != Some(functionals.n_inputs()) {
+        return Err(shape(format!(
+            "predictive law: the functionals have {} inputs, not {} latent series over {horizon} \
+             periods",
+            functionals.n_inputs(),
+            loading.n_series()
+        )));
+    }
+    if let Some(name) = functionals.first_incomplete() {
+        return Err(shape(format!(
+            "predictive law: functional {name} is incomplete (its window runs past the clock)"
+        )));
+    }
     let nb = design.base_dim();
-    let mut extra = Vec::with_capacity(functionals.len());
-    let mut last_drive: Vec<Vec<(usize, f64)>> = Vec::with_capacity(functionals.len());
-    for (index, functional) in functionals.iter().enumerate() {
+    let mut extra = Vec::with_capacity(m);
+    let mut last_drive: Vec<Vec<(usize, f64)>> = Vec::with_capacity(m);
+    for index in 0..m {
         let mut drive: Vec<Vec<(usize, f64)>> = vec![Vec::new(); horizon];
-        for &(period, coordinate, weight) in &functional.terms {
-            if period >= horizon || coordinate >= nb {
+        for (period, coordinate, weight) in functional_terms(loading, functionals, index, horizon) {
+            if coordinate >= nb {
                 return Err(shape(format!(
                     "functional {index}: term (period {period}, state {coordinate}) is outside \
                      {horizon} periods and {nb} states"
@@ -190,7 +258,6 @@ pub fn predictive_law(
     let mut p = sys.p0.clone();
     run_forward(&sys, obs, tol, ctx, 0..horizon, &mut a, &mut p, &mut forward)?;
 
-    let m = functionals.len();
     let reads: Vec<Vec<(usize, f64)>> = (0..m)
         .map(|i| {
             let mut read = vec![(states[i], 1.0)];
@@ -198,9 +265,8 @@ pub fn predictive_law(
             read
         })
         .collect();
-    let mean: Vec<f64> = (0..m)
-        .map(|i| functionals[i].constant + reads[i].iter().map(|&(k, w)| w * a[k]).sum::<f64>())
-        .collect();
+    let mean: Vec<f64> =
+        (0..m).map(|i| reads[i].iter().map(|&(k, w)| w * a[k]).sum::<f64>()).collect();
     let mut cov = vec![0.0; m * m];
     for i in 0..m {
         for j in 0..m {
@@ -220,5 +286,43 @@ pub fn predictive_law(
             cov[j * m + i] = mean_value;
         }
     }
-    Ok(PredictiveLaw { mean, cov })
+    let law = GaussianLaw::new(mean, &cov, NormalityBasis::DeclaredModelLaw).map_err(law_error)?;
+    let declaration = declare(model, design, obs, loading, functionals, horizon, scope);
+    let law_identity = ResultLaw::Gaussian(law.clone()).law_identity(&declaration);
+    Ok(PredictiveLaw { law, names: functionals.names().to_vec(), declaration, law_identity })
+}
+
+/// The declaration of a predictive law: the model, the design and the data fix the law, the
+/// loading and the operator fix the functional, and the clock fixes the horizon.
+fn declare(
+    model: &StateSpaceModel,
+    design: &ObservationDesign,
+    obs: &Observations,
+    loading: &LatentLoading,
+    functionals: &AggregateOperator,
+    horizon: usize,
+    scope: &PredictiveScope,
+) -> LawDeclaration {
+    let mut fit = CanonicalWriter::new(TAG_DECLARATION);
+    fit.bytes(model.identity().as_bytes())
+        .bytes(design.identity().as_bytes())
+        .bytes(obs.identity().as_bytes());
+    let mut clock = CanonicalWriter::new(TAG_HORIZON);
+    clock.word(horizon as u64);
+    let mut functional = CanonicalWriter::new(TAG_FUNCTIONAL);
+    functional.bytes(functionals.identity().as_bytes()).bytes(loading.identity().as_bytes());
+    LawDeclaration::new(
+        SemanticDigest::from_bytes(fit.finish()),
+        QuantityCoordinates {
+            population: scope.population,
+            regime: scope.regime,
+            horizon: SemanticDigest::from_bytes(clock.finish()),
+            functional: SemanticDigest::from_bytes(functional.finish()),
+            units: scope.units,
+        },
+        model.identity(),
+        ProviderSource::Native { mechanism_version: scope.mechanism_version },
+        scope.intervention,
+        scope.evidence.clone(),
+    )
 }

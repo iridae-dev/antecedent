@@ -21,10 +21,15 @@
 //! [`jointly_usable`] says so. An operation that assumes independence takes an [`Independence`]
 //! token.
 //!
+//! A law is named by [`ResultLaw::law_identity`], which reads a [`LawDeclaration`] and no draw;
+//! [`ResultLaw::content_digest`] covers the parameters and draws, and [`draws_identity`] derives
+//! the identity of one draw set from the law identity, its stream and its count.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod alignment;
 mod compare;
+mod declaration;
 mod draws;
 mod empirical;
 mod error;
@@ -41,6 +46,7 @@ mod tests;
 
 pub use alignment::{AlignmentKey, Independence, jointly_usable};
 pub use compare::{Comparison, expected_shortfall_of_difference, probability_greater};
+pub use declaration::{LawDeclaration, ProviderSource, QuantityCoordinates};
 pub use draws::DrawsLaw;
 pub use empirical::{
     BoundBasis, CentralInterval, EmpiricalMean, EmpiricalSettings, EmpiricalStatement,
@@ -48,6 +54,7 @@ pub use empirical::{
 };
 pub use error::{LawForm, Operation, ResultLawError};
 pub use gaussian::{GaussianLaw, MomentsLaw, NormalityBasis};
+pub use identity::draws_identity;
 pub use location_scale::LocationScaleLaw;
 pub use mixture::{CertifiedQuantile, MixtureBasis, MixtureLaw};
 pub use product::{BetaFactor, ProductFactor, ProductLaw};

@@ -35,6 +35,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
+
 use super::dense::{numerical, shape};
 use super::model::StateSpaceModel;
 use crate::aggregate::AggregateOperator;
@@ -106,6 +108,14 @@ impl LatentLoading {
     #[must_use]
     pub fn row(&self, s: usize) -> &[f64] {
         &self.loading[s * self.n_states..(s + 1) * self.n_states]
+    }
+
+    /// The identity of the loading: its shape and every entry.
+    #[must_use]
+    pub fn identity(&self) -> SemanticDigest {
+        let mut writer = CanonicalWriter::new(TAG_LOADING);
+        writer.word(self.n_series as u64).word(self.n_states as u64).reals(&self.loading);
+        SemanticDigest::from_bytes(writer.finish())
     }
 }
 
@@ -608,7 +618,49 @@ impl ObservationDesign {
     pub(super) fn loading_nnz(&self) -> usize {
         self.rows.iter().map(|row| row.z.len()).sum()
     }
+
+    /// The identity of the design: the clock, every observed row (name, source, period,
+    /// sparse loading, offset and variance) and the augmentation of the state those rows
+    /// need. Two designs with equal identity observe the same quantities the same way.
+    #[must_use]
+    pub fn identity(&self) -> SemanticDigest {
+        let mut writer = CanonicalWriter::new(TAG_DESIGN);
+        writer
+            .word(self.n_base as u64)
+            .word(self.n_aug as u64)
+            .word(self.horizon as u64)
+            .word(self.n_lag_states as u64)
+            .word(self.rows.len() as u64);
+        for row in &self.rows {
+            writer.text(&row.name).word(row.source as u64).word(row.period as u64);
+            writer.word(row.z.len() as u64);
+            for &(index, weight) in &row.z {
+                writer.word(index as u64).reals(&[weight]);
+            }
+            writer.reals(&[row.offset, row.variance]);
+        }
+        writer.word(self.transition_extra.len() as u64);
+        for &(row, column, weight) in &self.transition_extra {
+            writer.word(row as u64).word(column as u64).reals(&[weight]);
+        }
+        writer.word(self.accumulators.len() as u64);
+        for accumulator in &self.accumulators {
+            writer.word(accumulator.state as u64).reals(&accumulator.keep);
+            writer.word(accumulator.drive.len() as u64);
+            for period in &accumulator.drive {
+                writer.word(period.len() as u64);
+                for &(index, weight) in period {
+                    writer.word(index as u64).reals(&[weight]);
+                }
+            }
+        }
+        SemanticDigest::from_bytes(writer.finish())
+    }
 }
+
+const TAG_LOADING: &str = "antecedent.model.statespace.loading.v1";
+const TAG_DESIGN: &str = "antecedent.model.statespace.design.v1";
+const TAG_DATA: &str = "antecedent.model.statespace.data.v1";
 
 fn check_row_numbers(
     name: &str,
@@ -707,6 +759,20 @@ impl Observations {
     #[must_use]
     pub fn values(&self) -> &[Option<f64>] {
         &self.values
+    }
+
+    /// The identity of the data: which rows are observed and every observed value.
+    #[must_use]
+    pub fn identity(&self) -> SemanticDigest {
+        let mut writer = CanonicalWriter::new(TAG_DATA);
+        writer.word(self.values.len() as u64);
+        for value in &self.values {
+            match value {
+                Some(v) => writer.presence(true).reals(&[*v]),
+                None => writer.presence(false),
+            };
+        }
+        SemanticDigest::from_bytes(writer.finish())
     }
 
     pub(super) fn check_against(&self, design: &ObservationDesign) -> Result<(), ModelError> {

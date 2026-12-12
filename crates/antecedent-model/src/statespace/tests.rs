@@ -2,7 +2,9 @@
 //! comment above it or computed by an independent dense joint-Gaussian conditioning written
 //! in this file; none calls another filter.
 
+use antecedent_core::identity::SemanticDigest;
 use antecedent_core::{CancellationToken, ExecutionContext};
+use antecedent_stats::result_law::{AlignmentKey, NormalityBasis, Operation, ResultLaw};
 
 use super::*;
 use crate::aggregate::{AggregateOperator, EdgePolicy, RowKind, RowSpec, WindowSpec};
@@ -954,21 +956,61 @@ fn a_nowcast_window_past_the_last_observation_has_the_predictive_law_of_its_sum(
     let design =
         ObservationDesign::from_aggregate(&model, &loading, &operator, &[0.0; 3], None, 3).unwrap();
     let obs = Observations::new(&design, vec![Some(1.0), Some(2.0), None]).unwrap();
-    let q = Functional::from_aggregate_row(&loading, &operator, 2, 3).unwrap();
-    let x2 = Functional::new(vec![(2, 0, 1.0)], 0.0).unwrap();
-    let head = Functional::new(vec![(0, 0, 1.0), (1, 0, 1.0)], 0.0).unwrap();
-    let law =
-        predictive_law(&model, &design, &obs, &[q, x2, head], &FilterOptions::default(), &ctx())
-            .unwrap();
+    let targets = AggregateOperator::from_rows(
+        3,
+        vec![
+            RowSpec::new("q", RowKind::Flow, vec![(0, 1.0), (1, 1.0), (2, 1.0)]),
+            RowSpec::new("x2", RowKind::Stock, vec![(2, 1.0)]),
+            RowSpec::new("head", RowKind::Flow, vec![(0, 1.0), (1, 1.0)]),
+        ],
+    )
+    .unwrap();
+    let scope = scope(1);
+    let law = predictive_law(
+        &model,
+        &design,
+        &obs,
+        &loading,
+        &targets,
+        &scope,
+        &FilterOptions::default(),
+        &ctx(),
+    )
+    .unwrap();
+    assert_eq!(law.names(), ["q", "x2", "head"]);
     assert_all_close("mean", law.mean(), &[3.0, 0.0, 3.0], 1e-12);
     let expected = [1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0];
     assert_all_close("covariance", law.covariance(), &expected, 1e-12);
-    let draws = law.draws(200, 9).unwrap();
-    for draw in &draws {
+    // The law is Gaussian on the declared model law: it declares the distribution of every
+    // functional, and the CDF of x2 (N(0, 1)) at its mean is one half.
+    let result = law.law();
+    match &result {
+        ResultLaw::Gaussian(gaussian) => {
+            assert_eq!(gaussian.basis(), NormalityBasis::DeclaredModelLaw);
+        }
+        other => panic!("expected a Gaussian law, got {other:?}"),
+    }
+    assert!(result.declares(Operation::Cdf));
+    let x2 = targets.row_functional(1).unwrap();
+    assert_close("cdf of x2 at 0", result.cdf(&x2, 0.0).unwrap(), 0.5, 1e-14);
+
+    let draws = law.draws(200, 9, &ctx()).unwrap();
+    assert_eq!((draws.len(), draws.dimension()), (200, 3));
+    for draw in draws.values().chunks(3) {
         assert_close("head is determined", draw[2], 3.0, 1e-9);
         assert_close("q = head + x2", draw[0], draw[2] + draw[1], 1e-9);
     }
-    assert_eq!(law.draws(2, 9).unwrap()[..], draws[..2]);
+    let prefix = law.draws(2, 9, &ctx()).unwrap();
+    assert_eq!(prefix.values()[..], draws.values()[..6]);
+    // Draws of one law under one seed are rows of one realization: the key is a draw index
+    // and the prefix shares it; another seed does not.
+    assert!(matches!(draws.alignment(), AlignmentKey::DrawIndex { .. }));
+    assert_eq!(prefix.alignment(), draws.alignment());
+    assert_ne!(law.draws(2, 10, &ctx()).unwrap().alignment(), draws.alignment());
+    // Draws of a law are a sample; no distribution is declared of them.
+    let published = ResultLaw::Draws(draws);
+    assert!(published.declares(Operation::Sample) && !published.declares(Operation::Cdf));
+
     let incomplete = AggregateOperator::from_windows(
         "z",
         RowKind::Flow,
@@ -977,7 +1019,112 @@ fn a_nowcast_window_past_the_last_observation_has_the_predictive_law_of_its_sum(
         EdgePolicy::AllowIncompleteTrailing,
     )
     .unwrap();
-    assert!(Functional::from_aggregate_row(&loading, &incomplete, 2, 3).is_err());
+    let refused = predictive_law(
+        &model,
+        &design,
+        &obs,
+        &loading,
+        &incomplete,
+        &scope,
+        &FilterOptions::default(),
+        &ctx(),
+    );
+    assert!(matches!(refused, Err(ModelError::Shape { .. })));
+    // An operator over another clock is refused.
+    let short =
+        AggregateOperator::from_rows(2, vec![RowSpec::new("s", RowKind::Stock, vec![(0, 1.0)])])
+            .unwrap();
+    let refused = predictive_law(
+        &model,
+        &design,
+        &obs,
+        &loading,
+        &short,
+        &scope,
+        &FilterOptions::default(),
+        &ctx(),
+    );
+    assert!(matches!(refused, Err(ModelError::Shape { .. })));
+}
+
+fn scope(seed: u8) -> PredictiveScope {
+    let d = |b: u8| SemanticDigest::from_bytes([b; 32]);
+    PredictiveScope {
+        population: d(seed),
+        regime: d(2),
+        units: d(3),
+        intervention: d(4),
+        mechanism_version: d(5),
+        evidence: vec![d(6)],
+    }
+}
+
+#[test]
+fn the_predictive_declaration_follows_the_model_the_design_the_data_and_the_scope() {
+    // x0, x1, x2 independent with x0 ~ N(0, 1), x1 and x2 ~ N(0, variance); x0 and x1
+    // observed and q = x0 + x1 + x2.
+    let build = |observed: [Option<f64>; 3], variance: f64, q_loading: f64, seed: u8| {
+        let model =
+            StateSpaceModel::new(1, 1, vec![0.0], vec![1.0], vec![variance], vec![0.0], vec![1.0])
+                .unwrap();
+        let loading = LatentLoading::selection(1, &[0]).unwrap();
+        let operator = AggregateOperator::from_rows(
+            3,
+            vec![
+                RowSpec::new("x0", RowKind::Stock, vec![(0, 1.0)]),
+                RowSpec::new("x1", RowKind::Stock, vec![(1, 1.0)]),
+                RowSpec::new("q", RowKind::Flow, vec![(0, 1.0), (1, 1.0), (2, 1.0)]),
+            ],
+        )
+        .unwrap();
+        let design =
+            ObservationDesign::from_aggregate(&model, &loading, &operator, &[0.0; 3], None, 3)
+                .unwrap();
+        let obs = Observations::new(&design, observed.to_vec()).unwrap();
+        let targets = AggregateOperator::from_rows(
+            3,
+            vec![RowSpec::new("q", RowKind::Flow, vec![(0, q_loading), (1, 1.0), (2, 1.0)])],
+        )
+        .unwrap();
+        predictive_law(
+            &model,
+            &design,
+            &obs,
+            &loading,
+            &targets,
+            &scope(seed),
+            &FilterOptions::default(),
+            &ctx(),
+        )
+        .unwrap()
+    };
+    let observed = [Some(1.0), Some(2.0), None];
+    let reference = build(observed, 1.0, 1.0, 1);
+    let again = build(observed, 1.0, 1.0, 1);
+    assert_eq!(reference.law_identity(), again.law_identity());
+    assert_eq!(reference.declaration(), again.declaration());
+    // Other data, another model, another functional and another scope each give another law.
+    for other in [
+        build([Some(1.5), Some(2.0), None], 1.0, 1.0, 1),
+        build(observed, 2.0, 1.0, 1),
+        build(observed, 1.0, 2.0, 1),
+        build(observed, 1.0, 1.0, 2),
+    ] {
+        assert_ne!(reference.law_identity(), other.law_identity());
+    }
+    // The model, the design and the data are each their own identity.
+    let model_a =
+        StateSpaceModel::new(1, 1, vec![0.0], vec![1.0], vec![1.0], vec![0.0], vec![1.0]).unwrap();
+    let model_b =
+        StateSpaceModel::new(1, 1, vec![0.5], vec![1.0], vec![1.0], vec![0.0], vec![1.0]).unwrap();
+    assert_ne!(model_a.identity(), model_b.identity());
+    assert_eq!(model_a.identity(), model_a.clone().identity());
+    let design = direct_rows(&model_a, 2, 1.0);
+    assert_ne!(design.identity(), direct_rows(&model_a, 3, 1.0).identity());
+    assert_ne!(
+        Observations::new(&design, vec![Some(1.0), None]).unwrap().identity(),
+        Observations::new(&design, vec![None, Some(1.0)]).unwrap().identity()
+    );
 }
 
 #[test]

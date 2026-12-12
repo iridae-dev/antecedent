@@ -63,11 +63,12 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
+use antecedent_stats::result_law::{DrawsLaw, LawDeclaration, LawForm, ResultLaw, ResultLawError};
 
 use crate::aggregate::{AggregateOperator, RowKind, RowSpec};
 use crate::compose::gaussian_linear::{
-    AdmissionRefusal, DrawLaw, DrawLawError, admit_kernel, cholesky_spd, poll, solve_lower,
-    solve_lower_transpose,
+    AdmissionRefusal, DrawLawError, admit_kernel, cholesky_spd, draw_row, poll, require_joint,
+    solve_lower, solve_lower_transpose,
 };
 use crate::error::ModelError;
 
@@ -81,9 +82,18 @@ pub enum ReconcileError {
     /// Not admitted: cancelled, over the work limit or over the memory pool.
     #[error(transparent)]
     Admission(#[from] AdmissionRefusal),
-    /// The base draws are not usable as a joint law (including independent marginals).
+    /// The base draws are not usable as a joint law (their alignment key is unaligned).
     #[error(transparent)]
     Draws(#[from] DrawLawError),
+    /// A refusal of the stats crate's law construction.
+    #[error(transparent)]
+    Law(#[from] ResultLawError),
+    /// Reconciliation is sample-based: the base law must be retained joint draws.
+    #[error("reconciliation needs retained draws as its base law, not a {form} law")]
+    NotDraws {
+        /// The form of the base law supplied.
+        form: LawForm,
+    },
     /// A refusal of the aggregate operator.
     #[error(transparent)]
     Model(#[from] ModelError),
@@ -538,36 +548,81 @@ impl CoherenceCheck {
 }
 
 /// Reconciled joint draws and the lineage that produced them.
+///
+/// The all-levels draws are a draw set of the stats crate: each is the base draw mapped by the
+/// one linear map, so the weights and the alignment key of the base draws are kept (a
+/// transformation applied draw by draw does not change which rows go together). The result
+/// is a law of its own: its declaration records the base law's identity, the summing
+/// structure and the covariance choice, so an assessment of the base law does not carry over.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReconciledDraws {
-    all: Vec<f64>,
-    bottom: Vec<f64>,
-    n_draws: usize,
+    all: DrawsLaw,
+    bottom: DrawsLaw,
     row_names: Vec<String>,
     bottom_names: Vec<String>,
     estimator: ErrorEstimator,
     structure_identity: SemanticDigest,
     coherence: CoherenceCheck,
-    identity: SemanticDigest,
+    base_identity: SemanticDigest,
+    declaration: LawDeclaration,
+    law_identity: SemanticDigest,
 }
 
 impl ReconciledDraws {
+    /// The reconciled draws at every level as a result law.
+    #[must_use]
+    pub fn law(&self) -> ResultLaw {
+        ResultLaw::Draws(self.all.clone())
+    }
+
+    /// The reconciled draws at every level, `n_draws x n_rows`, in structure row order.
+    #[must_use]
+    pub const fn draws(&self) -> &DrawsLaw {
+        &self.all
+    }
+
+    /// The reconciled bottom-level draws, `n_draws x n_bottom`: the same draws read at the
+    /// bottom coordinates, under the same weights and alignment key.
+    #[must_use]
+    pub const fn bottom_draws(&self) -> &DrawsLaw {
+        &self.bottom
+    }
+
     /// Reconciled draws at every level, row-major `n_draws x n_rows`, in structure row order.
     #[must_use]
     pub fn all_levels(&self) -> &[f64] {
-        &self.all
+        self.all.values()
     }
 
     /// Reconciled bottom-level draws, row-major `n_draws x n_bottom`.
     #[must_use]
     pub fn bottom(&self) -> &[f64] {
-        &self.bottom
+        self.bottom.values()
     }
 
     /// Number of draws.
     #[must_use]
-    pub const fn n_draws(&self) -> usize {
-        self.n_draws
+    pub fn n_draws(&self) -> usize {
+        self.all.len()
+    }
+
+    /// The declaration of the reconciled law: the base declaration with a declaration digest
+    /// that records the base law's identity, the summing structure and the covariance choice.
+    #[must_use]
+    pub const fn declaration(&self) -> &LawDeclaration {
+        &self.declaration
+    }
+
+    /// The identity of the base law the draws were reconciled from.
+    #[must_use]
+    pub const fn base_identity(&self) -> SemanticDigest {
+        self.base_identity
+    }
+
+    /// The law identity of the reconciled law. It differs from the base law's.
+    #[must_use]
+    pub const fn law_identity(&self) -> SemanticDigest {
+        self.law_identity
     }
 
     /// Row names of [`Self::all_levels`].
@@ -607,13 +662,6 @@ impl ReconciledDraws {
     #[must_use]
     pub const fn coherence(&self) -> CoherenceCheck {
         self.coherence
-    }
-
-    /// Identity of the reconciled law: the base law's identity, the structure, the estimator
-    /// and the data it was estimated from. It differs from the base law's.
-    #[must_use]
-    pub const fn identity(&self) -> SemanticDigest {
-        self.identity
     }
 }
 
@@ -667,29 +715,40 @@ impl Projector<'_> {
     }
 }
 
-/// Reconcile the jointly aligned `base` draws (columns named `base_names`) over `structure`
-/// with the declared error covariance. `base_identity` is the identity of the base law.
+/// Reconcile the jointly aligned `base` law (retained draws, columns named `base_names`) over
+/// `structure` with the declared error covariance. `base_declaration` is the declaration of
+/// the base law; the base law's identity is computed from it and recorded, with the structure
+/// and the covariance choice, in the declaration of the reconciled law.
 ///
-/// Base columns are matched to the structure's rows by name and every column must be used.
+/// The map is applied to every draw alone, so the weights and the alignment key of the base
+/// draws are kept on the result. Base columns are matched to the structure's rows by name and
+/// every column must be used.
 ///
 /// # Errors
+/// [`ReconcileError::NotDraws`] for a base law that is not retained draws;
+/// [`DrawLawError::NotAligned`] for unaligned draws;
 /// [`ReconcileError::MissingSeries`] / [`ReconcileError::DuplicateSeries`] /
 /// [`ReconcileError::Shape`] for a mismatch of names; [`ReconcileError::RankDeficient`];
 /// [`ReconcileError::InvalidVariance`]; [`ReconcileError::ErrorCovarianceSingular`];
 /// [`ReconcileError::NotAProjection`]; [`ReconcileError::Incoherent`]; admission refusals.
 pub fn reconcile(
     structure: &SummingStructure,
-    base: &DrawLaw<'_>,
+    base: &ResultLaw,
+    base_declaration: &LawDeclaration,
     base_names: &[String],
     covariance: &ErrorCovariance,
-    base_identity: &SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<ReconciledDraws, ReconcileError> {
-    let (n, m, big_n) = (structure.n_rows(), structure.n_bottom(), base.n_draws());
-    if base.n_coords() != n || base_names.len() != n {
+    let Some(base_draws) = base.as_draws() else {
+        return Err(ReconcileError::NotDraws { form: base.form() });
+    };
+    require_joint(base_draws)?;
+    let base_identity = base.law_identity(base_declaration);
+    let (n, m, big_n) = (structure.n_rows(), structure.n_bottom(), base_draws.len());
+    if base_draws.dimension() != n || base_names.len() != n {
         return Err(ReconcileError::Shape(format!(
             "the base draws have {} columns and {} names for a structure of {n} rows",
-            base.n_coords(),
+            base_draws.dimension(),
             base_names.len()
         )));
     }
@@ -757,6 +816,7 @@ pub fn reconcile(
         .saturating_add(work_of(n, m, m))
         .saturating_add(work_of(m, m, m));
     let cells = work_of(big_n, n + m, 2)
+        .saturating_add(work_of(big_n, 2, 1))
         .saturating_add(work_of(n, n, 1))
         .saturating_add(work_of(n, m, 2))
         .saturating_add(work_of(m, m, 2))
@@ -811,7 +871,7 @@ pub fn reconcile(
     let mut rhs = vec![0.0_f64; m];
     for d in 0..big_n {
         poll(ctx)?;
-        let draw = base.draw(d);
+        let draw = draw_row(base_draws, d);
         for (slot, &column) in y.iter_mut().zip(&column_of_row) {
             *slot = draw[column];
         }
@@ -832,8 +892,11 @@ pub fn reconcile(
     let coherence =
         check_coherence(structure, &all, &bottom, big_n, projection_residual, tolerance, ctx)?;
 
+    // The lineage: the structure and the covariance choice with the data it was estimated
+    // from. The map is a function of these. The base law's identity joins it in the derived
+    // declaration.
     let mut w = CanonicalWriter::new(TAG_RECONCILED);
-    w.bytes(base_identity.as_bytes()).bytes(structure.identity().as_bytes());
+    w.bytes(structure.identity().as_bytes());
     match covariance {
         ErrorCovariance::Identity => {
             w.word(0);
@@ -845,16 +908,25 @@ pub fn reconcile(
             w.word(2).texts(&sample.names).word(sample.n_rows as u64).reals(&sample.data);
         }
     }
+    let lineage = SemanticDigest::from_bytes(w.finish());
+    let declaration = base_declaration.derived(&base_identity, &lineage);
+    // Every draw went through the same map on its own, so weights and key are the base's.
+    let weights = base_draws.weights().map(<[f64]>::to_vec);
+    let alignment = *base_draws.alignment();
+    let all = DrawsLaw::new(all, n, weights.clone(), alignment)?;
+    let bottom = DrawsLaw::new(bottom, m, weights, alignment)?;
+    let law_identity = all.law_identity(&declaration);
     Ok(ReconciledDraws {
         all,
         bottom,
-        n_draws: big_n,
         row_names: structure.row_names().to_vec(),
         bottom_names: structure.bottom_names().to_vec(),
         estimator,
         structure_identity: structure.identity(),
         coherence,
-        identity: SemanticDigest::from_bytes(w.finish()),
+        base_identity,
+        declaration,
+        law_identity,
     })
 }
 
@@ -983,7 +1055,34 @@ fn check_coherence(
 mod tests {
     use super::*;
     use crate::aggregate::{EdgePolicy, WindowSpec};
-    use crate::compose::gaussian_linear::DrawPairing;
+    use antecedent_stats::result_law::{
+        AlignmentKey, GaussianLaw, NormalityBasis, ProviderSource, QuantityCoordinates,
+    };
+
+    fn declaration(seed: u8) -> LawDeclaration {
+        let d = |b: u8| SemanticDigest::from_bytes([b; 32]);
+        LawDeclaration::new(
+            d(seed),
+            QuantityCoordinates {
+                population: d(1),
+                regime: d(2),
+                horizon: d(3),
+                functional: d(4),
+                units: d(5),
+            },
+            d(6),
+            ProviderSource::Native { mechanism_version: d(7) },
+            d(8),
+            vec![d(9)],
+        )
+    }
+
+    fn base_law(data: &[f64], n: usize) -> ResultLaw {
+        ResultLaw::Draws(
+            DrawsLaw::new(data.to_vec(), n, None, AlignmentKey::DeclaredBlock(digest()))
+                .expect("draws"),
+        )
+    }
 
     fn ctx() -> ExecutionContext {
         ExecutionContext::for_tests(1)
@@ -1017,8 +1116,8 @@ mod tests {
         covariance: &ErrorCovariance,
     ) -> Result<ReconciledDraws, ReconcileError> {
         let n = base_names.len();
-        let law = DrawLaw::new(data, data.len() / n, n, DrawPairing::Joint).expect("draws");
-        reconcile(structure, &law, base_names, covariance, &digest(), &ctx())
+        let law = base_law(data, n);
+        reconcile(structure, &law, &declaration(1), base_names, covariance, &ctx())
     }
 
     // Catches a wrong projection: S = [[1,1],[1,0],[0,1]] with W = I projects orthogonally
@@ -1312,17 +1411,79 @@ mod tests {
         assert_eq!(error, ReconcileError::IncompleteRow { row: "q[1]".into() });
     }
 
-    // Catches pairing across independent marginals: the draw set cannot be built, and the
-    // refusal reaches the caller as a reconciliation error.
+    // Catches pairing across unaligned rows: draws that pair with nothing are refused.
     #[test]
-    fn independent_marginal_draws_are_refused() {
-        let data = [10.0, 3.0, 4.0];
-        let error = DrawLaw::new(&data, 1, 3, DrawPairing::IndependentMarginals)
-            .expect_err("not a joint law");
-        assert!(matches!(
-            ReconcileError::from(error),
-            ReconcileError::Draws(DrawLawError::IndependentMarginals)
-        ));
+    fn unaligned_draws_are_refused() {
+        let law = ResultLaw::Draws(
+            DrawsLaw::new(vec![10.0, 3.0, 4.0], 3, None, AlignmentKey::Unaligned).expect("draws"),
+        );
+        let error = reconcile(
+            &total_of_two(),
+            &law,
+            &declaration(1),
+            &names(&["total", "b1", "b2"]),
+            &ErrorCovariance::Identity,
+            &ctx(),
+        )
+        .expect_err("unaligned");
+        assert_eq!(error, ReconcileError::Draws(DrawLawError::NotAligned));
+    }
+
+    // Catches a moment or Gaussian law being reconciled as if it were retained draws.
+    #[test]
+    fn a_base_law_that_is_not_draws_is_refused() {
+        let gaussian = ResultLaw::Gaussian(
+            GaussianLaw::new(
+                vec![10.0, 3.0, 4.0],
+                &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+                NormalityBasis::DeclaredModelLaw,
+            )
+            .expect("gaussian"),
+        );
+        let error = reconcile(
+            &total_of_two(),
+            &gaussian,
+            &declaration(1),
+            &names(&["total", "b1", "b2"]),
+            &ErrorCovariance::Identity,
+            &ctx(),
+        )
+        .expect_err("not draws");
+        assert_eq!(error, ReconcileError::NotDraws { form: LawForm::Gaussian });
+    }
+
+    // Catches a result that loses the weights or the key of the base draws: the map acts on
+    // each draw alone, so both are the base's. Weights (1, 3) carry through unchanged and the
+    // reconciled rows are (9, 4, 5) twice (each of the two base draws is the same point).
+    #[test]
+    fn weights_and_the_alignment_key_of_the_base_draws_are_kept() {
+        let draws = DrawsLaw::new(
+            vec![10.0, 3.0, 4.0, 10.0, 3.0, 4.0],
+            3,
+            Some(vec![1.0, 3.0]),
+            AlignmentKey::DeclaredBlock(digest()),
+        )
+        .expect("draws");
+        let result = reconcile(
+            &total_of_two(),
+            &ResultLaw::Draws(draws.clone()),
+            &declaration(1),
+            &names(&["total", "b1", "b2"]),
+            &ErrorCovariance::Identity,
+            &ctx(),
+        )
+        .expect("reconciles");
+        assert_eq!(result.draws().alignment(), draws.alignment());
+        assert_eq!(result.bottom_draws().alignment(), draws.alignment());
+        assert_eq!(result.draws().weights(), draws.weights());
+        assert_eq!(result.bottom_draws().weights(), draws.weights());
+        assert_eq!(result.n_draws(), 2);
+        for (got, want) in result.all_levels().iter().zip([9.0, 4.0, 5.0, 9.0, 4.0, 5.0]) {
+            close(*got, want, 1e-13);
+        }
+        for (got, want) in result.bottom().iter().zip([4.0, 5.0, 4.0, 5.0]) {
+            close(*got, want, 1e-13);
+        }
     }
 
     // Catches a temporal structure that is not the declared one. Quarterly flows over six
@@ -1357,35 +1518,37 @@ mod tests {
         }
     }
 
-    // Catches an identity that does not move with the lineage.
+    // Catches a law identity that does not move with the lineage: the base declaration, the
+    // covariance choice and the structure each change it, and it records the base identity.
     #[test]
-    fn the_reconciled_identity_covers_the_base_the_structure_and_the_estimator() {
+    fn the_reconciled_law_identity_covers_the_base_the_structure_and_the_covariance() {
         let structure = total_of_two();
         let base = names(&["total", "b1", "b2"]);
-        let data = [10.0, 3.0, 4.0];
-        let law = DrawLaw::new(&data, 1, 3, DrawPairing::Joint).expect("draws");
-        let a = reconcile(&structure, &law, &base, &ErrorCovariance::Identity, &digest(), &ctx())
-            .expect("a");
-        let b = reconcile(
-            &structure,
-            &law,
+        let law = base_law(&[10.0, 3.0, 4.0], 3);
+        let go = |structure: &SummingStructure, seed: u8, covariance: &ErrorCovariance| {
+            reconcile(structure, &law, &declaration(seed), &base, covariance, &ctx())
+                .expect("reconciles")
+        };
+        let a = go(&structure, 1, &ErrorCovariance::Identity);
+        let b = go(&structure, 2, &ErrorCovariance::Identity);
+        let c = go(&structure, 1, &ErrorCovariance::VarianceScaling(vec![1.0, 1.0, 1.0]));
+        assert_ne!(a.law_identity(), b.law_identity());
+        assert_ne!(a.law_identity(), c.law_identity());
+        assert_eq!(a.law_identity(), go(&structure, 1, &ErrorCovariance::Identity).law_identity());
+        // The base identity is the one the base law has under its own declaration.
+        assert_eq!(a.base_identity(), law.law_identity(&declaration(1)));
+        assert_ne!(a.base_identity(), b.base_identity());
+        // The reconciled law is a law of its own.
+        assert_ne!(a.law_identity(), a.base_identity());
+        assert_ne!(*a.declaration(), declaration(1));
+        // Another structure over the same series changes it too.
+        let other = SummingStructure::from_matrix(
             &base,
-            &ErrorCovariance::Identity,
-            &SemanticDigest::from_bytes([4; 32]),
-            &ctx(),
+            &names(&["b1", "b2"]),
+            &[1.0, 2.0, 1.0, 0.0, 0.0, 1.0],
         )
-        .expect("b");
-        let c = reconcile(
-            &structure,
-            &law,
-            &base,
-            &ErrorCovariance::VarianceScaling(vec![1.0, 1.0, 1.0]),
-            &digest(),
-            &ctx(),
-        )
-        .expect("c");
-        assert_ne!(a.identity(), b.identity());
-        assert_ne!(a.identity(), c.identity());
-        assert_ne!(a.identity(), digest());
+        .expect("structure");
+        let d = go(&other, 1, &ErrorCovariance::Identity);
+        assert_ne!(a.law_identity(), d.law_identity());
     }
 }

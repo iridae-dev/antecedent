@@ -14,8 +14,9 @@
 //! * [`smooth()`]: state and disturbance smoothing, lag-one covariances, checkpointed storage.
 //! * [`simulation_smoother()`]: joint posterior draws of states and disturbances.
 //! * [`replay()`]: abduction-action-prediction from one [`DisturbanceSet`] under an [`Overlay`].
-//! * [`predictive_law()`]: the joint law of linear functionals of the state path, including a
-//!   nowcast of an aggregate window that extends past the last observation.
+//! * [`predictive_law()`]: the joint law of aggregate-operator rows over the latent series,
+//!   including a nowcast of a window that extends past the last observation, as a result law
+//!   with a declaration built from the model, the design and the data.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -41,7 +42,7 @@ pub use design::{LatentLoading, ObservationDesign, ObservationRowSpec, Observati
 pub use filter::{
     FilterOptions, FilterOutput, Innovation, ScalarConflict, ZERO_INFORMATION_TOLERANCE, filter,
 };
-pub use forecast::{Functional, PredictiveLaw, predictive_law};
+pub use forecast::{PredictiveLaw, PredictiveScope, predictive_law};
 pub use model::StateSpaceModel;
 pub use replay::{DisturbanceSet, Overlay, ReplayOutput, replay};
 pub use simulate::simulation_smoother;

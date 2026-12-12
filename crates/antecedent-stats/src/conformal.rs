@@ -1,9 +1,12 @@
 //! Conformal interval kernels over slices.
 //!
-//! Every function here takes plain slices of scores, predictions or outcomes and returns the
+//! Every kernel here takes plain slices of scores, predictions or outcomes and returns the
 //! half-width (or correction) together with the finite-sample rank it came from, the premise the
-//! guarantee rests on and the coverage bounds that premise supports. There is no model or law
-//! type: the caller computes the conformity scores.
+//! guarantee rests on and the coverage bounds that premise supports; the caller computes the
+//! conformity scores. The adapters at the end ([`conformal_from_laws`],
+//! [`weighted_conformal_from_laws`], [`conformalized_quantile_from_laws`]) compute the scores
+//! from per-case [`ResultLaw`]s, and only through the operations each law declares: a law that
+//! does not declare the mean (or the quantile) is refused, never approximated from a sample.
 //!
 //! The constructions follow Vovk, Gammerman and Shafer (split), Romano, Patterson and Candès
 //! (conformalized quantiles), Barber, Candès, Ramdas and Tibshirani (weighted) and Gibbs and
@@ -41,6 +44,7 @@ use antecedent_core::execution::{AdmissionError, AdmissionLease};
 use thiserror::Error;
 
 use crate::StatsError;
+use crate::result_law::{LawForm, LinearFunctional, Operation, ResultLaw, ResultLawError};
 
 /// Rows between cancellation polls in a long loop.
 const CANCEL_STRIDE: usize = 4096;
@@ -1172,6 +1176,451 @@ pub fn adaptive_conformal_run(
     Ok(AdaptiveRun { widths, covered, final_state: state, window })
 }
 
+// ---------------------------------------------------------------------------------------------
+// Intervals from result laws
+// ---------------------------------------------------------------------------------------------
+
+impl ConformalPremise {
+    /// The premise as a sentence, for a record that states what the interval rests on.
+    #[must_use]
+    pub const fn statement(&self) -> &'static str {
+        match self {
+            Self::ExchangeableFixedPredictor => {
+                "the calibration rows and the test row are exchangeable, and the predictor was \
+                 fixed without the calibration rows"
+            }
+            Self::DeclaredWeights { distances_declared: true } => {
+                "the rows are not assumed exchangeable: coverage holds up to the gap computed \
+                 from the declared weights and total-variation distances"
+            }
+            Self::DeclaredWeights { distances_declared: false } => {
+                "the rows are not assumed exchangeable: the weights are declared but no \
+                 distances were, so the coverage gap is not computed"
+            }
+            Self::BoundedStepLongRunFrequency => {
+                "no distributional assumption: the guarantee is a long-run frequency of miss \
+                 over the sequence"
+            }
+        }
+    }
+}
+
+/// Why an interval could not be built from result laws.
+#[derive(Clone, Debug, PartialEq, Error)]
+#[non_exhaustive]
+pub enum LawConformalError {
+    /// A conformal kernel refused.
+    #[error(transparent)]
+    Conformal(#[from] ConformalError),
+    /// A law does not declare the operation the interval needs. Nothing was approximated from
+    /// another operation.
+    #[error("case {index}: the {form} law does not declare {operation}")]
+    UndeclaredOperation {
+        /// Position of the law in the slice supplied (zero for a single test law).
+        index: usize,
+        /// The form of the law.
+        form: LawForm,
+        /// The operation the interval needs.
+        operation: Operation,
+    },
+    /// A law has more than one coordinate; an interval is for a scalar outcome.
+    #[error("case {index}: the law has {dimension} coordinates, an interval needs one")]
+    NotScalar {
+        /// Position of the law in the slice supplied (zero for a single test law).
+        index: usize,
+        /// Its number of coordinates.
+        dimension: usize,
+    },
+    /// A declared operation failed for these parameters.
+    #[error("case {index}: {source}")]
+    Law {
+        /// Position of the law in the slice supplied (zero for a single test law).
+        index: usize,
+        /// The refusal of the law.
+        source: ResultLawError,
+    },
+    /// The quantile levels are not `0 < lower < upper < 1`.
+    #[error("quantile levels {lower} and {upper} are not 0 < lower < upper < 1")]
+    InvalidLevels {
+        /// The lower level.
+        lower: f64,
+        /// The upper level.
+        upper: f64,
+    },
+}
+
+/// Which construction a law-based interval is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum LawConformalVariant {
+    /// Split conformal on the absolute residual about each law's declared mean.
+    AbsoluteResidual,
+    /// Weighted conformal on the absolute residual about each law's declared mean, with
+    /// declared weights.
+    WeightedAbsoluteResidual,
+    /// Conformalized quantile regression from each law's declared quantiles at two levels. The
+    /// quantile of a law whose quantile is a bracket enters as the midpoint of the bracket.
+    ConformalizedQuantile {
+        /// The lower level.
+        lower_level: f64,
+        /// The upper level.
+        upper_level: f64,
+        /// The bracket tolerance the quantiles were asked at.
+        tolerance: f64,
+    },
+}
+
+/// The interval construction calibrated from result laws: the half-width (or correction), the
+/// premise it rests on, the calibration size and the rank used.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LawConformal {
+    variant: LawConformalVariant,
+    premise: ConformalPremise,
+    alpha: f64,
+    calibration_count: usize,
+    rank: Option<usize>,
+    width: f64,
+    lower_coverage: CoverageBound,
+    coverage_gap: CoverageBound,
+}
+
+impl LawConformal {
+    /// The construction.
+    #[must_use]
+    pub const fn variant(&self) -> LawConformalVariant {
+        self.variant
+    }
+
+    /// The exchangeability or dependence premise the interval rests on.
+    #[must_use]
+    pub const fn premise(&self) -> ConformalPremise {
+        self.premise
+    }
+
+    /// The miscoverage level.
+    #[must_use]
+    pub const fn alpha(&self) -> f64 {
+        self.alpha
+    }
+
+    /// The number of calibration observations.
+    #[must_use]
+    pub const fn calibration_count(&self) -> usize {
+        self.calibration_count
+    }
+
+    /// The 1-indexed rank used, for the variants defined by a rank; `None` for the weighted
+    /// variant, whose half-width is a weighted quantile.
+    #[must_use]
+    pub const fn rank(&self) -> Option<usize> {
+        self.rank
+    }
+
+    /// The half-width (absolute-residual variants) or the correction (quantile variant);
+    /// `+infinity` when the interval is the whole line.
+    #[must_use]
+    pub const fn width(&self) -> f64 {
+        self.width
+    }
+
+    /// Whether the interval is the whole line.
+    #[must_use]
+    pub fn is_vacuous(&self) -> bool {
+        self.width.is_infinite()
+    }
+
+    /// The marginal coverage lower bound the premise supports.
+    #[must_use]
+    pub const fn coverage_lower_bound(&self) -> CoverageBound {
+        self.lower_coverage
+    }
+
+    /// The coverage gap of the weighted variant, when distances were declared.
+    #[must_use]
+    pub const fn coverage_gap(&self) -> CoverageBound {
+        self.coverage_gap
+    }
+
+    /// The interval for one test law, through the operations the variant calibrated on: the
+    /// declared mean for the absolute-residual variants, the declared quantiles for the
+    /// quantile variant. A test law that does not declare them is refused.
+    ///
+    /// # Errors
+    /// [`LawConformalError::UndeclaredOperation`], [`LawConformalError::NotScalar`] and
+    /// [`LawConformalError::Law`].
+    pub fn interval_for(
+        &self,
+        law: &ResultLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<LawInterval, LawConformalError> {
+        let (lower, upper, crossed) = match self.variant {
+            LawConformalVariant::AbsoluteResidual
+            | LawConformalVariant::WeightedAbsoluteResidual => {
+                let mean = scalar_mean(law, 0)?;
+                (mean - self.width, mean + self.width, false)
+            }
+            LawConformalVariant::ConformalizedQuantile { lower_level, upper_level, tolerance } => {
+                let lo = scalar_quantile(law, 0, lower_level, tolerance, ctx)?;
+                let hi = scalar_quantile(law, 0, upper_level, tolerance, ctx)?;
+                let (lower, upper) = (lo - self.width, hi + self.width);
+                (lower, upper, lower > upper)
+            }
+        };
+        Ok(LawInterval {
+            lower,
+            upper,
+            crossed,
+            premise: self.premise,
+            variant: self.variant,
+            calibration_count: self.calibration_count,
+            rank: self.rank,
+        })
+    }
+}
+
+/// An interval and the premise it rests on. It makes no claim of conditional coverage.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LawInterval {
+    lower: f64,
+    upper: f64,
+    crossed: bool,
+    premise: ConformalPremise,
+    variant: LawConformalVariant,
+    calibration_count: usize,
+    rank: Option<usize>,
+}
+
+impl LawInterval {
+    /// The lower end, `-infinity` for the whole line.
+    #[must_use]
+    pub const fn lower(&self) -> f64 {
+        self.lower
+    }
+
+    /// The upper end, `+infinity` for the whole line.
+    #[must_use]
+    pub const fn upper(&self) -> f64 {
+        self.upper
+    }
+
+    /// Whether the quantile variant's bounds crossed (a negative correction larger than half
+    /// the band). They are returned as computed.
+    #[must_use]
+    pub const fn crossed(&self) -> bool {
+        self.crossed
+    }
+
+    /// The exchangeability or dependence premise the interval rests on.
+    #[must_use]
+    pub const fn premise(&self) -> ConformalPremise {
+        self.premise
+    }
+
+    /// The premise as a sentence.
+    #[must_use]
+    pub const fn assumption(&self) -> &'static str {
+        self.premise.statement()
+    }
+
+    /// The construction.
+    #[must_use]
+    pub const fn variant(&self) -> LawConformalVariant {
+        self.variant
+    }
+
+    /// The number of calibration observations.
+    #[must_use]
+    pub const fn calibration_count(&self) -> usize {
+        self.calibration_count
+    }
+
+    /// The 1-indexed rank used, when the variant has one.
+    #[must_use]
+    pub const fn rank(&self) -> Option<usize> {
+        self.rank
+    }
+}
+
+fn require_scalar_declared(
+    law: &ResultLaw,
+    index: usize,
+    operation: Operation,
+) -> Result<(), LawConformalError> {
+    if !law.declares(operation) {
+        return Err(LawConformalError::UndeclaredOperation { index, form: law.form(), operation });
+    }
+    if law.dimension() != 1 {
+        return Err(LawConformalError::NotScalar { index, dimension: law.dimension() });
+    }
+    Ok(())
+}
+
+/// The declared mean of a one-coordinate law.
+fn scalar_mean(law: &ResultLaw, index: usize) -> Result<f64, LawConformalError> {
+    require_scalar_declared(law, index, Operation::Mean)?;
+    let mean = law.mean().map_err(|source| LawConformalError::Law { index, source })?;
+    Ok(mean[0])
+}
+
+/// The declared quantile of a one-coordinate law at level `p`: the midpoint of the certified
+/// bracket (the value itself for a closed-form quantile).
+fn scalar_quantile(
+    law: &ResultLaw,
+    index: usize,
+    p: f64,
+    tolerance: f64,
+    ctx: &ExecutionContext,
+) -> Result<f64, LawConformalError> {
+    require_scalar_declared(law, index, Operation::Quantile)?;
+    let functional = LinearFunctional::coordinate(1, 0)
+        .map_err(|source| LawConformalError::Law { index, source })?;
+    let bracket = law
+        .quantile(&functional, p, tolerance, ctx)
+        .map_err(|source| LawConformalError::Law { index, source })?;
+    Ok(bracket.midpoint())
+}
+
+fn check_rows(laws: &[ResultLaw], outcomes: &[f64]) -> Result<(), LawConformalError> {
+    if laws.len() != outcomes.len() {
+        return Err(ConformalError::LengthMismatch {
+            what: "outcomes",
+            expected: laws.len(),
+            found: outcomes.len(),
+        }
+        .into());
+    }
+    Ok(())
+}
+
+/// The absolute residuals `|y_i - mean_i|` about the declared mean of each calibration law.
+fn absolute_residuals(
+    laws: &[ResultLaw],
+    outcomes: &[f64],
+    ctx: &ExecutionContext,
+) -> Result<(Vec<f64>, AdmissionLease), LawConformalError> {
+    check_rows(laws, outcomes)?;
+    let lease = admit(ctx, bytes_of(laws.len(), size_of::<f64>()))?;
+    let mut scores = Vec::with_capacity(laws.len());
+    for (index, (law, &outcome)) in laws.iter().zip(outcomes).enumerate() {
+        poll(ctx, index)?;
+        if !outcome.is_finite() {
+            return Err(ConformalError::NonFinite { what: "outcome", index }.into());
+        }
+        scores.push((outcome - scalar_mean(law, index)?).abs());
+    }
+    Ok((scores, lease))
+}
+
+/// Split conformal on the absolute residual about each calibration law's declared mean.
+///
+/// `laws[i]` is the predictive law of calibration case `i`, fixed before the case, and
+/// `outcomes[i]` its realised outcome. The premise is exchangeability of the calibration cases
+/// and the test case with a predictor fixed without them; the caller establishes that, the
+/// kernel states it on the result.
+///
+/// # Errors
+/// [`LawConformalError::UndeclaredOperation`] for a law that does not declare its mean (a
+/// retained-draw law, whose mean is an empirical statement); [`LawConformalError::NotScalar`];
+/// the refusals of [`split_conformal`].
+pub fn conformal_from_laws(
+    laws: &[ResultLaw],
+    outcomes: &[f64],
+    alpha: f64,
+    ctx: &ExecutionContext,
+) -> Result<LawConformal, LawConformalError> {
+    validate_alpha(alpha)?;
+    let (scores, _lease) = absolute_residuals(laws, outcomes, ctx)?;
+    let split = split_conformal(&scores, alpha, ctx)?;
+    Ok(LawConformal {
+        variant: LawConformalVariant::AbsoluteResidual,
+        premise: split.premise(),
+        alpha,
+        calibration_count: split.n(),
+        rank: Some(split.k()),
+        width: split.half_width(),
+        lower_coverage: CoverageBound::Computed(split.coverage_lower_bound()),
+        coverage_gap: CoverageBound::NotComputed,
+    })
+}
+
+/// Weighted conformal on the absolute residual about each calibration law's declared mean,
+/// with the declared `weights` (and optionally total-variation `distances`, which make the
+/// coverage gap computable).
+///
+/// # Errors
+/// As [`conformal_from_laws`], and the refusals of [`weighted_conformal`].
+pub fn weighted_conformal_from_laws(
+    laws: &[ResultLaw],
+    outcomes: &[f64],
+    weights: &[f64],
+    distances: Option<&[f64]>,
+    alpha: f64,
+    ctx: &ExecutionContext,
+) -> Result<LawConformal, LawConformalError> {
+    validate_alpha(alpha)?;
+    let (scores, _lease) = absolute_residuals(laws, outcomes, ctx)?;
+    let weighted = weighted_conformal(&scores, weights, distances, alpha, ctx)?;
+    Ok(LawConformal {
+        variant: LawConformalVariant::WeightedAbsoluteResidual,
+        premise: weighted.premise(),
+        alpha,
+        calibration_count: weighted.n(),
+        rank: None,
+        width: weighted.half_width(),
+        lower_coverage: weighted.coverage_lower_bound(),
+        coverage_gap: weighted.coverage_gap(),
+    })
+}
+
+/// Conformalized quantile regression from each calibration law's declared quantiles at
+/// `lower_level` and `upper_level`; a law whose quantile is a certified bracket (a mixture)
+/// contributes the midpoint of a bracket no wider than `tolerance`. The premise is as for
+/// [`conformal_from_laws`].
+///
+/// # Errors
+/// [`LawConformalError::UndeclaredOperation`] for a law that does not declare its quantile (a
+/// moments-only law, a product or a retained-draw law); [`LawConformalError::InvalidLevels`];
+/// [`LawConformalError::NotScalar`]; the refusals of [`conformalized_quantile_correction`].
+pub fn conformalized_quantile_from_laws(
+    laws: &[ResultLaw],
+    outcomes: &[f64],
+    lower_level: f64,
+    upper_level: f64,
+    tolerance: f64,
+    alpha: f64,
+    ctx: &ExecutionContext,
+) -> Result<LawConformal, LawConformalError> {
+    validate_alpha(alpha)?;
+    let levels_ok = lower_level.is_finite()
+        && upper_level.is_finite()
+        && 0.0 < lower_level
+        && lower_level < upper_level
+        && upper_level < 1.0;
+    if !levels_ok {
+        return Err(LawConformalError::InvalidLevels { lower: lower_level, upper: upper_level });
+    }
+    check_rows(laws, outcomes)?;
+    let _lease = admit(ctx, bytes_of(laws.len().saturating_mul(2), size_of::<f64>()))?;
+    let mut lower = Vec::with_capacity(laws.len());
+    let mut upper = Vec::with_capacity(laws.len());
+    for (index, law) in laws.iter().enumerate() {
+        poll(ctx, index)?;
+        lower.push(scalar_quantile(law, index, lower_level, tolerance, ctx)?);
+        upper.push(scalar_quantile(law, index, upper_level, tolerance, ctx)?);
+    }
+    let correction = conformalized_quantile_correction(&lower, &upper, outcomes, alpha, ctx)?;
+    Ok(LawConformal {
+        variant: LawConformalVariant::ConformalizedQuantile { lower_level, upper_level, tolerance },
+        premise: correction.premise(),
+        alpha,
+        calibration_count: correction.n(),
+        rank: Some(correction.k()),
+        width: correction.correction(),
+        lower_coverage: CoverageBound::Computed(correction.coverage_lower_bound()),
+        coverage_gap: CoverageBound::NotComputed,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use antecedent_core::execution::CancellationToken;
@@ -1548,5 +1997,187 @@ mod tests {
             ConformalError::Cancelled
         );
         assert!(matches!(StatsError::from(ConformalError::Cancelled), StatsError::Cancelled));
+    }
+
+    // ---- intervals from result laws ----
+
+    fn normal(mean: f64, variance: f64) -> ResultLaw {
+        ResultLaw::Gaussian(
+            crate::result_law::GaussianLaw::new(
+                vec![mean],
+                &[variance],
+                crate::result_law::NormalityBasis::DeclaredModelLaw,
+            )
+            .unwrap(),
+        )
+    }
+
+    fn normals(means: &[f64]) -> Vec<ResultLaw> {
+        means.iter().map(|&m| normal(m, 1.0)).collect()
+    }
+
+    // Residuals |y - mean| are |0.5 - 0|, |3 - 1|, |1 - 2|, |2.5 - 3| = 0.5, 2, 1, 0.5. With
+    // n = 4 and alpha = 0.2 the rank is ceil(5 * 0.8) = 4, the largest, 2. The test law
+    // N(10, 4) has mean 10, so the interval is [8, 12].
+    #[test]
+    fn absolute_residual_from_laws_uses_the_declared_mean() {
+        let laws = normals(&[0.0, 1.0, 2.0, 3.0]);
+        let fitted = conformal_from_laws(&laws, &[0.5, 3.0, 1.0, 2.5], 0.2, &ctx()).unwrap();
+        assert!(close(fitted.width(), 2.0));
+        assert_eq!((fitted.calibration_count(), fitted.rank()), (4, Some(4)));
+        assert_eq!(fitted.variant(), LawConformalVariant::AbsoluteResidual);
+        let interval = fitted.interval_for(&normal(10.0, 4.0), &ctx()).unwrap();
+        assert!(close(interval.lower(), 8.0) && close(interval.upper(), 12.0));
+        assert_eq!(interval.premise(), ConformalPremise::ExchangeableFixedPredictor);
+        assert_eq!((interval.calibration_count(), interval.rank()), (4, Some(4)));
+        assert!(interval.assumption().contains("exchangeable"));
+        assert!(close(fitted.coverage_lower_bound().value().unwrap(), 0.8));
+    }
+
+    // Moments declare a mean and no quantile: nine residuals of 1 at alpha 0.1 have rank
+    // ceil(10 * 0.9) = 9, the largest, so the width is 1; the quantile construction is refused.
+    #[test]
+    fn a_moments_law_supplies_its_mean_and_not_its_quantile() {
+        use crate::result_law::MomentsLaw;
+        let moments = |m: f64| ResultLaw::Moments(MomentsLaw::new(vec![m], &[1.0]).unwrap());
+        let laws: Vec<ResultLaw> = (0..9).map(|i| moments(f64::from(i))).collect();
+        let outcomes: Vec<f64> = (0..9).map(|i| f64::from(i) + 1.0).collect();
+        let fitted = conformal_from_laws(&laws, &outcomes, 0.1, &ctx()).unwrap();
+        assert!(close(fitted.width(), 1.0));
+        assert_eq!(fitted.rank(), Some(9));
+        let refused =
+            conformalized_quantile_from_laws(&laws, &outcomes, 0.25, 0.75, 1e-6, 0.1, &ctx())
+                .unwrap_err();
+        assert_eq!(
+            refused,
+            LawConformalError::UndeclaredOperation {
+                index: 0,
+                form: LawForm::Moments,
+                operation: Operation::Quantile,
+            }
+        );
+    }
+
+    // Retained draws declare no mean: their mean is an empirical statement, so the interval
+    // is refused and nothing is estimated from the sample.
+    #[test]
+    fn a_draw_set_law_is_refused_for_the_mean_and_the_quantile() {
+        use crate::result_law::{AlignmentKey, DrawsLaw};
+        let draws = ResultLaw::Draws(
+            DrawsLaw::new(vec![1.0, 2.0, 3.0], 1, None, AlignmentKey::Unaligned).unwrap(),
+        );
+        let laws = vec![draws];
+        let mean_error = conformal_from_laws(&laws, &[2.0], 0.2, &ctx()).unwrap_err();
+        assert_eq!(
+            mean_error,
+            LawConformalError::UndeclaredOperation {
+                index: 0,
+                form: LawForm::Draws,
+                operation: Operation::Mean,
+            }
+        );
+        let quantile_error =
+            conformalized_quantile_from_laws(&laws, &[2.0], 0.25, 0.75, 1e-6, 0.2, &ctx())
+                .unwrap_err();
+        assert!(matches!(
+            quantile_error,
+            LawConformalError::UndeclaredOperation { operation: Operation::Quantile, .. }
+        ));
+    }
+
+    // The standard normal quantile at 0.75 is z = 0.6744897501960817. With means 0 and outcomes
+    // 0.1, -2, 1, 0.5 the score max(q_lo - y, y - q_hi) is |y| - z. Rank 4 of 4 at alpha 0.2 is
+    // the largest, 2 - z, so on a test law N(5, 1) the interval is
+    // [5 - z - (2 - z), 5 + z + (2 - z)] = [3, 7].
+    #[test]
+    fn conformalized_quantile_from_laws_uses_the_declared_quantiles() {
+        let laws = normals(&[0.0; 4]);
+        let fitted = conformalized_quantile_from_laws(
+            &laws,
+            &[0.1, -2.0, 1.0, 0.5],
+            0.25,
+            0.75,
+            1e-6,
+            0.2,
+            &ctx(),
+        )
+        .unwrap();
+        let z = 0.674_489_750_196_081_7;
+        assert!((fitted.width() - (2.0 - z)).abs() < 1e-6);
+        assert_eq!((fitted.calibration_count(), fitted.rank()), (4, Some(4)));
+        let interval = fitted.interval_for(&normal(5.0, 1.0), &ctx()).unwrap();
+        assert!((interval.lower() - 3.0).abs() < 1e-6 && (interval.upper() - 7.0).abs() < 1e-6);
+        assert!(!interval.crossed());
+        assert_eq!(interval.premise(), ConformalPremise::ExchangeableFixedPredictor);
+    }
+
+    // Equal weights make the weighted construction the split one: width 2, no integer rank.
+    // Declared distances 0.1 on four rows of weight 1 give the gap 0.4 / (4 + 1) = 0.08 and
+    // the lower bound 0.8 - 0.08 = 0.72.
+    #[test]
+    fn weighted_from_laws_states_its_premise_and_gap() {
+        let laws = normals(&[0.0, 1.0, 2.0, 3.0]);
+        let outcomes = [0.5, 3.0, 1.0, 2.5];
+        let weights = [1.0; 4];
+        let fitted =
+            weighted_conformal_from_laws(&laws, &outcomes, &weights, Some(&[0.1; 4]), 0.2, &ctx())
+                .unwrap();
+        assert!(close(fitted.width(), 2.0));
+        assert_eq!((fitted.calibration_count(), fitted.rank()), (4, None));
+        assert!(close(fitted.coverage_gap().value().unwrap(), 0.08));
+        assert!(close(fitted.coverage_lower_bound().value().unwrap(), 0.72));
+        assert_eq!(
+            fitted.premise(),
+            ConformalPremise::DeclaredWeights { distances_declared: true }
+        );
+        let bare =
+            weighted_conformal_from_laws(&laws, &outcomes, &weights, None, 0.2, &ctx()).unwrap();
+        assert_eq!(bare.coverage_gap(), CoverageBound::NotComputed);
+        assert_eq!(
+            bare.interval_for(&normal(0.0, 1.0), &ctx()).unwrap().premise(),
+            ConformalPremise::DeclaredWeights { distances_declared: false }
+        );
+    }
+
+    // One calibration row at alpha 0.2 has rank ceil(2 * 0.8) = 2 > 1: the whole line.
+    #[test]
+    fn a_vacuous_rank_gives_the_whole_line() {
+        let fitted = conformal_from_laws(&normals(&[0.0]), &[1.0], 0.2, &ctx()).unwrap();
+        assert!(fitted.is_vacuous());
+        let interval = fitted.interval_for(&normal(3.0, 1.0), &ctx()).unwrap();
+        assert_eq!((interval.lower(), interval.upper()), (f64::NEG_INFINITY, f64::INFINITY));
+    }
+
+    #[test]
+    fn law_inputs_are_validated() {
+        let laws = normals(&[0.0, 1.0, 2.0, 3.0]);
+        assert_eq!(
+            conformal_from_laws(&laws, &[0.0; 3], 0.2, &ctx()).unwrap_err(),
+            LawConformalError::Conformal(ConformalError::LengthMismatch {
+                what: "outcomes",
+                expected: 4,
+                found: 3,
+            })
+        );
+        assert!(matches!(
+            conformalized_quantile_from_laws(&laws, &[0.0; 4], 0.8, 0.2, 1e-6, 0.2, &ctx()),
+            Err(LawConformalError::InvalidLevels { .. })
+        ));
+        let wide = ResultLaw::Gaussian(
+            crate::result_law::GaussianLaw::new(
+                vec![0.0, 0.0],
+                &[1.0, 0.0, 0.0, 1.0],
+                crate::result_law::NormalityBasis::DeclaredModelLaw,
+            )
+            .unwrap(),
+        );
+        assert_eq!(
+            conformal_from_laws(&[wide], &[0.0], 0.2, &ctx()).unwrap_err(),
+            LawConformalError::NotScalar { index: 0, dimension: 2 }
+        );
+        assert!(matches!(
+            conformal_from_laws(&laws, &[0.0, 0.0, 0.0, f64::NAN], 0.2, &ctx()),
+            Err(LawConformalError::Conformal(ConformalError::NonFinite { index: 3, .. }))
+        ));
     }
 }

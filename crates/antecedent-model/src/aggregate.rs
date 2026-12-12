@@ -26,6 +26,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
+use antecedent_stats::result_law::LinearFunctional;
 
 use crate::error::ModelError;
 
@@ -503,6 +504,44 @@ impl AggregateOperator {
         let range = self.row_ptr[i]..self.row_ptr[i + 1];
         let terms = &self.cols[range];
         Some((*terms.first()?, *terms.last()?))
+    }
+
+    /// Whether every row is complete, so every row is an observable quantity.
+    #[must_use]
+    pub fn all_complete(&self) -> bool {
+        self.complete.iter().all(|&complete| complete)
+    }
+
+    /// The name of the first incomplete row, or `None` when every row is complete.
+    #[must_use]
+    pub fn first_incomplete(&self) -> Option<&str> {
+        self.complete.iter().position(|&complete| !complete).map(|i| self.names[i].as_str())
+    }
+
+    /// Row `i` as the stats crate's linear functional of the `n_inputs` inputs: the dense
+    /// weights of the row and a zero shift. An operator row is the one representation of a
+    /// linear functional in this crate; this is the conversion for the law operations of the
+    /// stats crate (CDF, quantile and variance of a functional).
+    ///
+    /// # Errors
+    /// [`ModelError::Shape`] for a row out of range, an incomplete row (a window that runs past
+    /// the clock is not a quantity) or an operator with no inputs.
+    pub fn row_functional(&self, i: usize) -> Result<LinearFunctional, ModelError> {
+        if i >= self.n_rows() {
+            return Err(shape(format!("row {i} of an operator with {} rows", self.n_rows())));
+        }
+        if !self.complete[i] {
+            return Err(shape(format!(
+                "row {} is an incomplete window and is not a quantity",
+                self.names[i]
+            )));
+        }
+        let mut weights = vec![0.0; self.n_inputs];
+        for (column, weight) in self.row(i) {
+            weights[column] = weight;
+        }
+        LinearFunctional::new(weights, 0.0)
+            .map_err(|error| shape(format!("row {}: {error}", self.names[i])))
     }
 
     /// Whether no column is used by two rows, i.e. the rows are non-overlapping windows when
@@ -1110,5 +1149,40 @@ mod tests {
         assert!(s.gram_weighted(Some(&[1.0])).is_err());
         assert!(s.gram_weighted(Some(&[1.0, -1.0, 1.0])).is_err());
         assert_eq!(s.gram_work_estimate(), 4 + 1 + 1);
+    }
+
+    // The row "total" of `total_of_two` is x0 + x1: dense weights (1, 1) and no shift. A mean
+    // row over a window of 2 of 3 inputs has weights (0.5, 0.5, 0).
+    #[test]
+    fn a_row_converts_to_the_stats_linear_functional() {
+        let functional = total_of_two().row_functional(0).expect("row");
+        assert_eq!(functional.weights(), [1.0, 1.0]);
+        assert_eq!(functional.shift(), 0.0);
+        let mean = AggregateOperator::from_rows(
+            3,
+            vec![RowSpec::new("m", RowKind::Mean, vec![(1, 0.5), (0, 0.5)])],
+        )
+        .expect("mean");
+        assert_eq!(mean.row_functional(0).expect("row").weights(), [0.5, 0.5, 0.0]);
+    }
+
+    // An incomplete window is not a quantity, and a row past the end does not exist.
+    #[test]
+    fn an_incomplete_or_missing_row_is_refused_as_a_functional() {
+        let operator = AggregateOperator::from_windows(
+            "q",
+            RowKind::Flow,
+            spec(3, 3, 0),
+            4,
+            EdgePolicy::AllowIncompleteTrailing,
+        )
+        .expect("operator");
+        assert!(!operator.all_complete());
+        assert_eq!(operator.first_incomplete(), Some("q[1]"));
+        assert!(operator.row_functional(0).is_ok());
+        assert!(text(operator.row_functional(1).expect_err("incomplete")).contains("q[1]"));
+        assert!(operator.row_functional(2).is_err());
+        assert!(total_of_two().all_complete());
+        assert_eq!(total_of_two().first_incomplete(), None);
     }
 }

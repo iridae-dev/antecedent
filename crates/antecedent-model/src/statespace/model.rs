@@ -8,8 +8,12 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
+
 use super::dense::{numerical, psd_factor, shape};
 use crate::error::ModelError;
+
+const TAG_MODEL: &str = "antecedent.model.statespace.model.v1";
 
 /// Relative tolerance for the symmetry check of a covariance: entries `(i, j)` and `(j, i)`
 /// may differ by this fraction of the largest entry.
@@ -173,6 +177,27 @@ impl StateSpaceModel {
     #[must_use]
     pub fn state_input_at(&self, t: usize) -> Option<&[f64]> {
         self.state_input.get(t).map(Vec::as_slice)
+    }
+
+    /// The identity of the state equation: its dimensions, every matrix, the initial law and
+    /// the deterministic input by period. Two models with equal identity are the same law of
+    /// the state path.
+    #[must_use]
+    pub fn identity(&self) -> SemanticDigest {
+        let mut writer = CanonicalWriter::new(TAG_MODEL);
+        writer
+            .word(self.n as u64)
+            .word(self.r as u64)
+            .reals(&self.transition)
+            .reals(&self.disturbance_loading)
+            .reals(&self.state_cov)
+            .reals(&self.initial_mean)
+            .reals(&self.initial_cov)
+            .word(self.state_input.len() as u64);
+        for row in &self.state_input {
+            writer.reals(row);
+        }
+        SemanticDigest::from_bytes(writer.finish())
     }
 }
 

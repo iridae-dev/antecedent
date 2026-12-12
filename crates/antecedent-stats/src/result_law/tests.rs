@@ -835,7 +835,7 @@ fn jointly_usable_truth_table() {
 }
 
 #[test]
-fn identity_changes_with_every_parameter_basis_and_key_and_with_nothing_else() {
+fn content_digest_changes_with_every_parameter_basis_and_key_and_with_nothing_else() {
     let moments = |mean: f64, var: f64| {
         ResultLaw::Moments(MomentsLaw::new(vec![mean], &[var]).expect("moments"))
     };
@@ -914,8 +914,8 @@ fn identity_changes_with_every_parameter_basis_and_key_and_with_nothing_else() {
     for group in &groups {
         for law in group {
             // A rebuilt or cloned law has the same identity.
-            assert_eq!(law.identity(), law.clone().identity());
-            seen.push(law.identity());
+            assert_eq!(law.content_digest(), law.clone().content_digest());
+            seen.push(law.content_digest());
         }
     }
     let total = seen.len();
@@ -928,11 +928,184 @@ fn identity_changes_with_every_parameter_basis_and_key_and_with_nothing_else() {
     let c = gaussian(vec![3.0], &[2.0]);
     let forward = MixtureLaw::new(vec![0.25, 0.75], vec![a.clone(), c.clone()], m).expect("m");
     let backward = MixtureLaw::new(vec![0.75, 0.25], vec![c, a], m).expect("m");
-    assert_eq!(ResultLaw::Mixture(forward).identity(), ResultLaw::Mixture(backward).identity());
     assert_eq!(
-        prod(vec![beta(2.0, 2.0), beta(1.0, 3.0)], 1).identity(),
-        prod(vec![beta(1.0, 3.0), beta(2.0, 2.0)], 2).identity()
+        ResultLaw::Mixture(forward).content_digest(),
+        ResultLaw::Mixture(backward).content_digest()
     );
+    assert_eq!(
+        prod(vec![beta(2.0, 2.0), beta(1.0, 3.0)], 1).content_digest(),
+        prod(vec![beta(1.0, 3.0), beta(2.0, 2.0)], 2).content_digest()
+    );
+}
+
+fn declaration_with(seed: u8) -> LawDeclaration {
+    LawDeclaration::new(
+        digest(seed),
+        QuantityCoordinates {
+            population: digest(seed.wrapping_add(1)),
+            regime: digest(seed.wrapping_add(2)),
+            horizon: digest(seed.wrapping_add(3)),
+            functional: digest(seed.wrapping_add(4)),
+            units: digest(seed.wrapping_add(5)),
+        },
+        digest(seed.wrapping_add(6)),
+        ProviderSource::Native { mechanism_version: digest(seed.wrapping_add(7)) },
+        digest(seed.wrapping_add(8)),
+        vec![digest(seed.wrapping_add(9)), digest(seed.wrapping_add(10))],
+    )
+}
+
+// A law identity reads the declaration, the form, the basis and the coordinate count, and no
+// parameter or draw: redrawing from one law, or re-estimating it under one declaration, leaves
+// it unchanged, while the content digest follows every value.
+#[test]
+fn law_identity_is_draw_independent_and_content_digest_is_not() {
+    let declaration = declaration_with(10);
+    let normal = ResultLaw::Gaussian(gaussian(vec![0.0, 0.0], &[1.0, 0.0, 0.0, 1.0]));
+    let shifted = ResultLaw::Gaussian(gaussian(vec![5.0, 0.0], &[2.0, 0.0, 0.0, 1.0]));
+    assert_eq!(normal.law_identity(&declaration), shifted.law_identity(&declaration));
+    assert_ne!(normal.content_digest(), shifted.content_digest());
+
+    // Two draw sets of one law, different values and weights and keys, agree in identity.
+    let first = ResultLaw::Draws(
+        DrawsLaw::new(vec![1.0, 2.0], 1, None, AlignmentKey::RowKeys(digest(1))).expect("draws"),
+    );
+    let second = ResultLaw::Draws(
+        DrawsLaw::new(vec![7.0, 9.0], 1, Some(vec![1.0, 3.0]), AlignmentKey::Unaligned)
+            .expect("draws"),
+    );
+    assert_eq!(first.law_identity(&declaration), second.law_identity(&declaration));
+    assert_ne!(first.content_digest(), second.content_digest());
+}
+
+#[test]
+fn a_draw_set_names_its_law_the_same_way_as_the_wrapped_result_law() {
+    let declaration = declaration_with(10);
+    let draws = DrawsLaw::new(vec![1.0, 2.0], 1, None, AlignmentKey::Unaligned).expect("draws");
+    assert_eq!(
+        draws.law_identity(&declaration),
+        ResultLaw::Draws(draws.clone()).law_identity(&declaration)
+    );
+}
+
+#[test]
+fn law_identity_changes_with_declaration_form_basis_and_coordinates() {
+    let declaration = declaration_with(10);
+    let base = ResultLaw::Gaussian(gaussian(vec![0.0], &[1.0]));
+    let identity = base.law_identity(&declaration);
+    assert_eq!(identity, base.clone().law_identity(&declaration.clone()));
+    // Every field of the declaration enters.
+    let mut seen = vec![identity];
+    for other in [
+        declaration.clone().with_declaration(digest(99)),
+        declaration.clone().with_evidence(digest(98)),
+        declaration_with(40),
+        LawDeclaration::new(
+            *declaration.declaration(),
+            QuantityCoordinates { horizon: digest(77), ..*declaration.coordinates() },
+            *declaration.provider(),
+            *declaration.source(),
+            *declaration.intervention(),
+            declaration.evidence().to_vec(),
+        ),
+        LawDeclaration::new(
+            *declaration.declaration(),
+            *declaration.coordinates(),
+            *declaration.provider(),
+            ProviderSource::Executed { declaration: digest(5), receipt: digest(6) },
+            *declaration.intervention(),
+            declaration.evidence().to_vec(),
+        ),
+        LawDeclaration::new(
+            *declaration.declaration(),
+            *declaration.coordinates(),
+            *declaration.provider(),
+            *declaration.source(),
+            digest(55),
+            declaration.evidence().to_vec(),
+        ),
+    ] {
+        seen.push(base.law_identity(&other));
+    }
+    // The form, the basis and the coordinate count enter.
+    seen.push(
+        ResultLaw::Moments(MomentsLaw::new(vec![0.0], &[1.0]).expect("moments"))
+            .law_identity(&declaration),
+    );
+    seen.push(
+        ResultLaw::Gaussian(
+            GaussianLaw::new(vec![0.0], &[1.0], NormalityBasis::ExactConjugatePosterior)
+                .expect("gaussian"),
+        )
+        .law_identity(&declaration),
+    );
+    seen.push(
+        ResultLaw::Gaussian(gaussian(vec![0.0, 0.0], &[1.0, 0.0, 0.0, 1.0]))
+            .law_identity(&declaration),
+    );
+    let total = seen.len();
+    seen.sort();
+    seen.dedup();
+    assert_eq!(seen.len(), total, "two different declarations share a law identity");
+}
+
+#[test]
+fn the_evidence_set_ignores_order_and_repeats() {
+    let a = declaration_with(10);
+    let reordered = LawDeclaration::new(
+        *a.declaration(),
+        *a.coordinates(),
+        *a.provider(),
+        *a.source(),
+        *a.intervention(),
+        vec![digest(20), digest(19), digest(20)],
+    );
+    // declaration_with(10) holds the evidence digests 19 and 20.
+    let law = ResultLaw::Gaussian(gaussian(vec![0.0], &[1.0]));
+    assert_eq!(law.law_identity(&a), law.law_identity(&reordered));
+}
+
+#[test]
+fn a_derived_declaration_has_its_own_identity_that_names_the_base() {
+    let declaration = declaration_with(10);
+    let law = ResultLaw::Gaussian(gaussian(vec![0.0], &[1.0]));
+    let base = law.law_identity(&declaration);
+    let derived = declaration.derived(&base, &digest(1));
+    assert_ne!(law.law_identity(&derived), base);
+    assert_ne!(
+        law.law_identity(&derived),
+        law.law_identity(&declaration.derived(&base, &digest(2)))
+    );
+    let other_base = law.law_identity(&declaration_with(30));
+    assert_ne!(
+        law.law_identity(&derived),
+        law.law_identity(&declaration.derived(&other_base, &digest(1)))
+    );
+    assert_eq!(derived.coordinates(), declaration.coordinates());
+    assert_eq!(derived.evidence(), declaration.evidence());
+}
+
+#[test]
+fn a_draw_set_identity_follows_the_law_stream_and_count() {
+    let (law, stream) = (digest(1), digest(2));
+    let identity = draws_identity(&law, &stream, 100);
+    assert_eq!(identity, draws_identity(&law, &stream, 100));
+    assert_ne!(identity, draws_identity(&law, &digest(3), 100));
+    assert_ne!(identity, draws_identity(&law, &stream, 101));
+    assert_ne!(identity, draws_identity(&digest(4), &stream, 100));
+}
+
+#[test]
+fn a_derived_alignment_key_never_equals_the_original() {
+    let key = AlignmentKey::RowKeys(digest(1));
+    let reweighted = key.derived(&digest(2));
+    assert_ne!(reweighted, key);
+    assert!(!jointly_usable(&reweighted, &key));
+    assert_eq!(reweighted, key.derived(&digest(2)));
+    assert_ne!(reweighted, key.derived(&digest(3)));
+    assert_ne!(reweighted, AlignmentKey::RowKeys(digest(5)).derived(&digest(2)));
+    assert!(jointly_usable(&reweighted, &key.derived(&digest(2))));
+    assert_eq!(AlignmentKey::Unaligned.derived(&digest(2)), AlignmentKey::Unaligned);
 }
 
 #[test]
