@@ -1,0 +1,290 @@
+# Worklist for this branch
+
+The working record of everything in flight on this branch: what is decided, what is written,
+what is built, what is owed, and what is known to be wrong. `ROADMAP.md` says what the release
+is for; this file says where each piece stands. It is updated in the same commit as the work
+it describes and is deleted before the branch merges. Nothing in the repository reads it.
+
+Antecedent is a compiler and evidence-aware runtime for causal, predictive, and decision
+science. The test every item here is held to: a user combines capabilities in ways nobody
+anticipated, and only the science may prevent it.
+
+## How to read status
+
+| Mark | Meaning |
+|------|---------|
+| `[ ]` | Not started |
+| `[w]` | Written, never compiled |
+| `[b]` | Compiles and its engineering tests pass |
+| `[r]` | Reached through the compiler as a registered unit, composing with other operations |
+| `[p]` | Reachable from Python in Python idiom |
+| `[a]` | Assurance wired: registries, identity sites, proofs or campaign cases where owed |
+| `[x]` | Done: all of the above that apply |
+| `[!]` | Known wrong; must change |
+| `[?]` | Blocked on a decision listed under "Open decisions" |
+
+## 1. State of the branch
+
+- Nothing written on this branch has been compiled. Every `[w]` item carries compile risk; each
+  writer's list of uncertain signatures is summarised in section 9.
+- **Build hold.** No heavy builds (cargo, nextest, maturin, Lean, Kani, Aeneas) until the release
+  branch's session or the owner releases the machine. When released: dedicated target
+  directory, one job at a time, `-j 6`, target directories deleted afterwards.
+- **Evidence.** The version change owes every verification record. Records stay owed until the
+  prior release is fully earned and locked; then the release branch is merged in and one carry
+  is made from its final earn commits. Owed records are not a blocker before then.
+- Nothing is pushed.
+- Worktrees: this branch; `decision-outcome-guard` and `ledger-reuse-standing` hold fixes for
+  the prior release (section 3).
+
+## 2. Decisions
+
+### Made
+
+| # | Decision | Recorded in |
+|---|----------|-------------|
+| D1 | Sub-kernels (aggregate operator, state-space filter, conditioning, reconciliation, conformal, variance budget, result law) are not units. They are verified through the routes that consume them | ADR 0032 |
+| D2 | Pinned references: `hierarchicalforecast` for minimum-trace reconciliation, MAPIE for conformal intervals, R `sensitivity` for Shapley effects unless a Python reference exists (not yet checked) | ADR 0049 |
+| D3 | An obligation's bound coordinate is typed data in an optional wire section. Scope text is a plain label | code, `4be997aa25` |
+| D4 | Composition is closed: any result that carries a law is a valid input wherever a law is required. Admission reads declarations, never a list of supported pairings. Only science refuses | draft, section 4 |
+| D5 | Units: per operation, and per link. A link is an operation at each input shape its science admits. Chains are not enumerated. See "Reading of D5" | to fold into ADR 0032 |
+| D6 | Standing propagates. A result's record shows, per contributing operation, whether it is measured, and names what made the whole unmeasured. See "Reading of D6" | to fold into ADR 0049 |
+| D7 | A class of graphs whose members disagree yields a set form: one law per member, with only member-quantifying operations | draft 2.3 |
+| D8 | Counts reconcile by conditioning by default; minimum-trace under a declared normal approximation is available when the analyst declares it | draft 5c |
+| D9 | A forecast with no initial state returns the family indexed by state; a decision over it requires a state law | draft 3.2 |
+| D10 | One regime coordinate on a law declaration; its identity includes the intervention schedule | draft 2 |
+| D11 | Stack weights carry to another population under an obligation; refit where target validation rows exist | draft 3.1 |
+| D12 | Rolling-origin error rows are a derived ledger source with per-origin lineage; overlap is checked per origin | draft 8 |
+| D13 | The project is described as "a compiler and evidence-aware runtime for causal, predictive, and decision science" everywhere | `31ae8d23f2` |
+| D14 | Fixes for defects that also exist in the prior release are isolated, cherry-pickable commits and are prepared before other work | section 3 |
+
+**Reading of D5** (to be confirmed by the owner). Because admission reads only what an input
+declares, an operation behaves the same for every producer that declares the same thing. So
+the thing to verify is an operation at each distinct input shape it admits: the form, and
+whichever of reading, basis, set-or-single and alignment change what the operation computes.
+That set is finite and comes from the operation's specification. It is not the set of chains,
+which is unbounded. The declaration bookkeeping (how coordinates, reading and obligations
+change) is deterministic and is checked for every pair of operations by the acceptance matrix,
+which is an engineering check and earns no record.
+
+**Reading of D6** (to be confirmed by the owner). The existing rule that a composition never
+has better standing than its parts stays. Added: each operation declares what it does to the
+standing of a statement, one of *preserves* (for example a monotone map of a measured
+interval), *breaks* (the statement needs a measurement at its new coordinate) or *cannot be
+measured*. The end result carries the trail: each contributing operation with its own
+standing, and the reason the final statement is unmeasured naming the operations responsible.
+One caveat the record must state plainly: every part being measured does not make the whole
+measured, because coverage does not compose. The composed statement is measured only by a
+preserving chain from a measured statement or by its own record.
+
+### Open
+
+| # | Question | Recommendation |
+|---|----------|----------------|
+| O1 | Confirm the readings of D5 and D6 above | As written |
+| O2 | The assessment scope was added as a public field on `PredictiveAssessmentMeta`, a released struct that is not non-exhaustive | Move behind an accessor |
+| O3 | Rewrite the paragraphs under the new project description, which still describe only causal capabilities | Owner's call |
+| O4 | Does the chain-record route need a way to mark a law interventional, or is the caller's declaration enough if surfaced as an obligation (section 3, item B3) | Decide with the composition rule; affects the prior release only if judged a defect |
+| O5 | Existing chain identities and artifacts must not move when the chain becomes the plan graph. Confirm as a hard requirement | Yes |
+| O6 | Acceptance matrix scope: all pairs, and triples generated only from reachable specifications | Yes |
+| O7 | Forecast-law kinds with no result-law form: unordered categorical and joint finite get forms; point-evaluated stays scorable only | Per draft 2.2 |
+| O8 | Removal of obsolete bound keys in `assurance/support/capability_records.toml` by the branch-set and limits work | Confirm |
+
+## 3. Fixes for the prior release
+
+Each is one commit on its own branch cut from the release branch, also cherry-picked here.
+
+| # | Defect | Branch, commit | Status |
+|---|--------|----------------|--------|
+| B1 | Evidence reuse of a result whose standing is not valid was accepted | `ledger-reuse-standing` `dfa1f9ba44` | `[w]` not compiled |
+| B2 | A transported posterior-predictive or empirical outcome law was accepted as an action's outcome in a chain decision | `decision-outcome-guard` `55b62ad74b`; here `cd9d3b55d6` | `[w]` not compiled; owes records binding the facade crate |
+| B3 | Same collapse in `bridge_distribution.rs` (`source_law_meaning`), reachability to an outcome decision unknown | being checked | `[ ]` |
+| B4 | Chain-record route: a caller-declared predictive source with the action's regime label is accepted as an outcome with no record that it is interventional | none | `[?]` O4 |
+
+To check before the window closes: wrong emitted labels noted earlier may also exist in the
+prior release (`"point_only"` on an off-policy result that has a Wald interval; the
+longitudinal regime's "no interval" description; `AnomalyReference::Empirical`; a reliability
+diagnostic string). Not yet triaged.
+
+## 4. Composition rule
+
+The draft is `adr/0049-composition-draft.md` (untracked until folded). Decisions D4 to D12
+settle its open questions.
+
+- [ ] Fold the draft into ADR 0049 in place; put the unit rule (D5) in ADR 0032; remove the
+      draft file.
+- [ ] Operation specifications declared beside each operation: requirements, effects on form,
+      coordinates, reading, obligations, alignment and standing, and each premise with its
+      supply (derive, test, assume, evidence, none).
+- [ ] Refusal classes in the reason registry (scientific, engineering, resource, standing);
+      `route_not_supported` and `not_supported` classed as engineering and counted.
+- [ ] Acceptance matrix generated from the specifications (O6).
+
+### 4.1 The declared law
+
+- [w] `ResultLaw` forms, declared operations, empirical statements, alignment.
+- [w] `LawDeclaration` with identity separate from content digest.
+- [ ] Declaration gains reading, subject, basis, per-column coordinates, obligations, declared
+      operation set; one regime coordinate (D10).
+- [ ] One vocabulary: `DistributionMeaning`, `LawMeaning` and `EventLawMeaning` map to subject,
+      basis and reading.
+- [ ] Conversions: draws law to and from `DistributionArtifact`; exact form to artifact as
+      draws with the source identity; plan node to law.
+- [ ] Set form (D7) and state-indexed family (D9).
+- [ ] Location-scale declares a sample by the quantile transform.
+- [ ] One operation vocabulary shared with provider capabilities.
+- [ ] Obligations attach to laws and are carried by every operation.
+- [ ] Standing trail per statement (D6).
+
+### 4.2 The plan
+
+- [ ] Propagation chain extended to the plan graph: a declared law per node, a stage kind per
+      operation, `class_fits` removed, existing chain identities unchanged (O5).
+- [ ] A demand source over a declared law, with the outcome guard as a predicate on the
+      declaration.
+- [ ] Per-origin ledger source for rolling error sets (D12).
+- [ ] Selective recalculation through plan nodes.
+
+### 4.3 Operations
+
+Status is against the composition rule, not against the standalone kernel.
+
+| Operation | Kernel | As a composing operation | Notes |
+|-----------|--------|--------------------------|-------|
+| Transport | exists for fitted linear-Gaussian mechanisms and discovered classes | `[ ]` | forward law is private; no operation in the chain; refuses provider mechanisms; no set form |
+| Condition (value, aggregate, interval) | `[w]` | `[w]` registered as `structural.aggregate_observation`, `[p]` | Gaussian only; mixtures and finite joints condition exactly and are not wired; takes a composed model, not any law |
+| Roll forward | exists (temporal rollout, events, state-space) | `[ ]` | rollout refuses a supplied history; outputs are private forms |
+| Nowcast | `[w]` | `[!]` | takes no study data or ledger; declared parameters only; fitted state-space and BVAR families not routed in; registration held |
+| Aggregate | `[w]` | `[ ]` | event counts still computed ad hoc |
+| Reconcile | `[w]` | `[!]` | accepts only draws; count route missing (D8); error rows not ledger-checked (D12); registration held |
+| Stack | exists | `[ ]` | weights across populations (D11) |
+| Intervene | exists | `[ ]` | not expressed on a declared law |
+| Counterfactual | exists (noise replay, state-space replay, events) | `[ ]` | state-space temporal counterfactual route not started |
+| Interval, conformal | `[w]` | `[!]` | requires one law identity for calibration and test; refuses sample-only laws; registration held |
+| Interval, model-based | exists | `[ ]` | |
+| Assess | exists; scope `[w]`, `[p]` | `[w]` | bridge hard-codes regime "none declared"; scope persisted in the artifact |
+| Decide | exists | `[ ]` | no demand source over a declared law |
+| Attribute, budget | kernel `[w]` | `[ ]` | layer budget route not started |
+
+### 4.4 Producers that must emit a declared law
+
+- [ ] Temporal rollout under an intervention schedule.
+- [ ] Event forecasts (paths to counts through the aggregate operator; reporting delay as a
+      ragged edge).
+- [ ] Latent soft-intervention forecast (mixture form).
+- [ ] Transported mechanisms (expose the forward law; population coordinate; premise as an
+      obligation).
+- [ ] Provider samples (keep declared operations).
+- [ ] Predictive-assessment forecast laws (regime and intervention from the source, not
+      hard-coded).
+- [ ] Fitted scalar state-space and BVAR families into the multivariate state-space kernel.
+- [ ] Python `forecasting.py` laws, which are assembled in Python today.
+
+## 5. Other roadmap work
+
+### Obligations under composition
+- [w] Bound scope, composition rule, conflict refusal, typed coordinate, conflict by component.
+- [w] Carried through checked claim composition; bridge producers bind what they raise.
+- [w][p] Coordinate readable from Python.
+- [w] Lean model of the decision rules.
+- [ ] Extracted Rust model regenerated; two standing sites pointed back at theorems.
+- [ ] Host schema: optional `coordinate` on `evidence_obligation` and `unmet_obligation`
+      (`crates/antecedent/schemas/host_contract.schema.json`, `scripts/generate_host_schema.py`).
+
+### Provider laws
+- [w] Declaration, verification by running, ordinal-to-seed derivation.
+- [w][r][p] Composition with sample, interventional mean, conditional, counterfactual;
+      registered as `structural.provider_composition`.
+- [!] Interval always refuses.
+- [ ] Finite-table mechanisms beside a provider law.
+- [ ] Closed-form composition exposed to Python.
+- [!] Plan identity is set by overwriting `artifact_id` and `evidence_id`; revisit at build.
+- [ ] Tutorial.
+
+### Evidence ledger specification
+- [w] Lean model with the corrected reuse rule; refusal proved; proof record (unearned).
+- [ ] Trace file regenerated (stale; at least 22 sequences diverge).
+- [ ] A record kind for trace replay, apart from proved properties.
+
+### Size limits from the execution context
+- [w] Samplers, temporal counterfactual, recalculation (branch set, composite, external,
+      receipts), joint transport, predictive assessment, cyclic family and discovery, Python.
+- [ ] Two-external composite plan identities pinned (test exists, ignored, empty expected
+      value; run once at `b39a0e21b0`).
+- [!] Receipt consumer skips the decode memory lease.
+- [ ] Sampler work quote for data-heavy targets; nested-Markov Bayesian sampler options through
+      the compiled route.
+- [ ] Temporal refresh consumer; composition; adaptive inference; remaining artifact consumers.
+- [ ] Event paths and count, chain ancestry table still have fixed maxima.
+- [ ] `Stage::dependencies` is deprecated with only a hidden replacement.
+
+### Not started
+- [ ] State-space parameters fitted from data.
+- [ ] Sparse observed-history representation for the temporal recalculation joint.
+- [ ] Surrogate-index decision record home.
+- [ ] Scope record artifact for assessments consumed from older artifacts (they stay unbound).
+
+## 6. Python surface
+
+- [w] Aggregate observation, assessment scope, obligation coordinates, provider composition.
+- [!] Nowcast and conformal modules written against routes that will change.
+- [!] Assessment-scope tests live in the conformal test file.
+- [!] Predictive-assessment test accepts two exception classes.
+- [!] Guessed module path in `python/src/nested_fisher_api.rs`.
+- [ ] `CoverageRecord` not re-exported, so Python cannot supply one.
+- [ ] Provider-law page says Python has no composition route; now false.
+
+## 7. Assurance wiring
+
+- [w] Test registry rows and suite assignment for every new test file.
+- [w] Identity-site rows for provider declaration, closed-form digest, aggregate operator,
+      claim premises, aggregate observation, provider composition.
+- [ ] Six identity tags deferred until kernels settle (`result_law.identity`,
+      `result_law.part`, `compose.linear_functionals`, `compose.gaussian_linear_conditioned`,
+      `reconcile.structure`, `reconcile.reconciled`); tags for the assessment scope, conformal
+      and nowcast identities.
+- [ ] 33 facade signatures unclassified for the compiled-path check; new signatures not yet in
+      the public-API snapshots.
+- [ ] Five provenance records re-pointed and owed a rebind at the carry.
+- [ ] Nowcast refusals use 16 string literals instead of generated constants.
+- [ ] Campaign cases `compose_discharges_without_evidence` and
+      `compose_conflict_treated_as_append` detect nothing until the extraction is regenerated.
+- [ ] Capability records and provenance for the two new units carry no method review.
+
+## 8. First build, in order
+
+1. Pin the two-external composite identities at `b39a0e21b0`.
+2. Compile and test the two prior-release fixes on their branches.
+3. Type-check this branch in a dedicated target directory; fix in batches by commit.
+4. Apply formatting to files left unformatted (nowcast artifact files, conformal files, three
+   test files, `statespace/design.rs`, suite 08, `python/src/lib.rs`, facade
+   `predictive_assessment.rs`, `nowcast.rs`, `conformal_interval.rs`).
+5. Regenerate: compiled units, surfaces, route behaviour, method provenance, unit index,
+   support status, admission, public-API snapshots, Rust execution sources index, supported
+   bounds, deprecation removals, host schema.
+6. Engineering tests; Python build and tests.
+7. Lean build, trace regeneration, Aeneas extraction; then Kani.
+8. Delete target directories.
+
+## 9. Compile risk by commit
+
+Highest first. Each writer guessed signatures it could not compile against.
+
+| Commit | Area | Main risk |
+|--------|------|-----------|
+| `e5741bd74a` | scoped assessment, conformal | many test-side API guesses |
+| `45da56a0c1` | nowcast, reconciliation | every kernel accessor assumed; hand-derived expected values never run |
+| `229759dc1f` | Python bindings | non-exhaustive enums constructed across crates; import paths |
+| `452d359977` | aggregate observation | `Reading::MonteCarlo` with a point claim; rebuilt alignment key |
+| `4be997aa25` | obligation coordinates, kernel fixes | coordinate wire mapping; `System::new` callers |
+| `a09996cfe1` | kernel unification | stats exports used by model tests |
+| `9a6cdd6ca4`, `ce414dc6ba` | provider composition and registration | trait bounds in `enter`; publication visibility |
+| `f0603ac716` | Lean | large `simp` case splits; generated names guessed |
+
+## 10. After the prior release locks
+
+- [ ] Merge the release branch into this one (brings `release/release_snapshots/` for it).
+- [ ] One carry from its final earn commits.
+- [ ] Generate the release-notes claims blocks.
+- [ ] Coverage measurements for each new interval; no scoped assessment, coherence check or
+      budget stands in for one.
