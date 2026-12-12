@@ -443,15 +443,14 @@ worklist and not re-run are marked "(recorded, not re-run)".
   (no pin adopted); three other failures it found are fixed (W-15). The Python lane ran 10,640 tests, three failures fixed, 155 skipped.
   `check_test_registry.py`, `gate_compiled_path.py`, `gate_lint_allows.py`,
   `check_python_surface.py` and `rust_execution_digests.py --check` pass.
-- `check_generated.py` on the tip: 16 of 18 entries current. `release-claims` fails because
+- `check_generated.py` on the tip: 17 of 18 entries current (an earlier run on the merged tree also failed `claim-inventory`, `docs/capabilities.md` stale; regenerated). `release-claims` fails because
   `release/release_snapshots/v3.1.0.toml` does not exist (a release-time snapshot the prior
-  line has not written; AL-2). `verification-coverage` lists twelve units no verification test
-  credits: `temporal.nowcast`, `propagation_chain.law_reconciliation`,
-  `propagation_chain.declared_law_decision`, `structural.aggregate_observation`,
-  `structural.provider_composition`, the five conformal units, `structural.provider_composition_interval`
-  and `structural.provider_law_verification` (W-21). The same twelve units owe a provenance record
-  (W-32) and measurement (AL-5).
-- The slowest engineering test took 635 s (W-30). `gate_python_lint.sh` reports 20 errors (W-31).
+  line has not written; AL-2). `verification-coverage` lists no unit: the twelve units of W-21 are credited by
+  their tests. The twelve units have bound provenance records (W-32); their verification record is owed (an earn, not
+  run here; W-21) and so is their measurement (AL-5).
+- Verification tests merged on the tip (not earned): the conformal tests (`531c3fe299`), the temporal tests (`afef41b14a`) and the provider tests (`52b50d9421`), with the reference scripts, stored values and bound provenance records of the twelve units of W-21 and W-32. `cargo check --workspace --exclude antecedent-py --all-targets` compiled them without a fix. Sanity run (development build, no record written): 26 of 29 tests pass; the three failures are one defect in the provider composition path (W-33). No production source changed in this merge: the diff since `a73a3169c5` touches no `crates/*/src` or `python/antecedent` file, only registered tests, reference scripts, records and generated data.
+- The slowest engineering test took 194 s after `a73a3169c5` (was 635 s, W-30). `ruff check` is clean (W-31); `ruff format --check` fails on 52 files (W-36).
+- Checks run after the merge of the verification test branches (development build, this tip): `cargo check --workspace --exclude antecedent-py --all-targets` clean; the new verification tests run once each (W-21: 26 of 29 pass, three fail on W-33); `check_generated.py` 17 of 18 (only `release-claims`, AL-2); `check_conformance_references.py`, `check_test_registry.py`, `gate_compiled_path.py`, `rust_execution_digests.py --check` (table current, no stale pin, none adopted), `gate_lint_allows.py` and `verify_provenance_citations.py` (724 DOI citations, none unresolved) pass; `ruff check` clean, `ruff format --check` fails on 52 files (W-36), mypy not separately reported; Python tests of the files touched by the lint commit and the conformal and provider work (provider composition, recalc, twins interference, joint panel, robust receipts, named family measurement, predictive assessment, conformal interval): 116 passed; script tests for the registry, evidence audit, verification tests, producer closure and execution digests pass (run through the locked script environment). The full engineering lane was not rerun: the merge added tests, records and generated data and no production source.
 - No Lean, Kani, Aeneas, clippy, verification-lane or measurement run has happened on this
   branch. Registered verification and measurement tests are not part of the engineering lane.
 - The `rust_execution` audit tests do not interfere (W-23): one combined unittest run of all
@@ -465,6 +464,7 @@ worklist and not re-run are marked "(recorded, not re-run)".
 - The version change owes every verification record. Records stay owed until the prior release is
   fully earned and locked; then the release branch is merged in and one carry is made from its
   final earn commits (AL-3). Owed records are not a blocker before then.
+- Owed on the twelve units of W-21: the verification earn (the tests are written and ran once as a sanity run; two units wait on W-33) and measurement (AL-5). No execution-audit pin is stale.
 - Measurement records are re-earned on this branch (D19). Verification, fuzz, adversarial and
   formal records are carried where the code under them is unchanged.
 - The final merge of the prior release inherited its verification, fuzz, adversarial and formal
@@ -493,9 +493,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 142 | 2 | 35 | 8 | 9 | 1 | 30 | 5 | 4 |
+| Items | 141 | 2 | 37 | 8 | 9 | 1 | 31 | 7 | 4 |
 
-Items: 219 in total. By group: S 17, X 15, P 27, C 62, F 9, W 32, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
+Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
 
 ## 4. Decisions
@@ -1686,7 +1686,7 @@ Status: `[ ]` · Depends on: C-43, BR-6 · Blocks: C-52
 - Extends: the units `temporal.nowcast` and `propagation_chain.law_reconciliation` (BR-6); `reconcile_nowcast`.
 - Where: `crates/antecedent/src/analysis/nowcast.rs`, `antecedent-model/src/reconcile.rs`.
 - Done when: a nowcast with a reconciliation inside its plan and a reconciliation applied afterwards stamp the same unit; the nowcast unit stamps only the nowcast.
-- Notes: confirm against the committed tree before starting what a nowcast plan with a declared reconciliation stamps.
+- Notes: confirm against the committed tree before starting what a nowcast plan with a declared reconciliation stamps. Found at the tip: the nowcast route still reconciles inside its own plan: `compile_reconciliation` in `crates/antecedent-io-core/src/nowcast_artifact/compile.rs` lowers the declared reconciliation as part of the nowcast program, and `reconcile_nowcast` (`crates/antecedent/src/analysis/nowcast.rs`) reconciles a nowcast result through the nowcast artifact path. Reconciliation must run as its own unit (`propagation_chain.law_reconciliation`) whichever way it is declared; the verification test of that unit (`law_reconciliation_reference.rs`, W-21) exercises `reconcile_law` only, so the in-plan path has no verification of its own until this item lands.
 
 ### C-52 Cross-shape agreement tests
 Status: `[?]` · Depends on: C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, O9 · Blocks: none
@@ -2088,13 +2088,21 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Notes: the marginal's declaration derives from the state law's identity, so the state law's parameters are carried by the content digest alone.
 
 ### W-21 Verification tests for the units none credits
-Status: `[ ]` · Depends on: BR-6 · Blocks: AL-3
-- What: `check_generated.py` (`verification-coverage`) lists twelve units no verification test would credit: `temporal.nowcast`, `propagation_chain.law_reconciliation`, `propagation_chain.declared_law_decision`, `structural.aggregate_observation`, `structural.provider_composition`, the five conformal units (`propagation_chain.conformal_split_interval`, `conformal_rolling_interval`, `conformal_weighted_interval`, `conformal_adaptive_interval` and `conformalized_quantile_interval`), `structural.provider_composition_interval` and `structural.provider_law_verification`. Each gets a verification test that returns or declares the unit, with the pinned external reference where D2 names one (reconciliation) and a hand-value statement otherwise.
+Status: `[b]` · Depends on: BR-6, W-33 · Blocks: AL-3
+- What: twelve units had no verification test that returns or declares them: `temporal.nowcast`, `propagation_chain.law_reconciliation`, `propagation_chain.declared_law_decision`, `structural.aggregate_observation`, `structural.provider_composition`, the five conformal units and `structural.provider_composition_interval` and `structural.provider_law_verification`. All twelve now have a written test that compiles (`cargo check --workspace --exclude antecedent-py --all-targets` clean, no compile fix needed). Verification is NOT earned: the tests ran once as a sanity run (development build, `cargo nextest` with `--ignore-default-filter`, `--run-ignored only` for the `#[ignore]` ones) and no verification record is written. Per unit:
+  - `temporal.nowcast`: `nowcast_kalman_reference.rs` (suite_13), pinned statsmodels 0.14.4 Kalman smoother plus a hand-derived local-level conditioning; 2 tests pass.
+  - `propagation_chain.law_reconciliation`: `law_reconciliation_reference.rs` (suite_13), pinned hierarchicalforecast 1.5.3 and the closed-form two-level example; 2 tests pass.
+  - `propagation_chain.declared_law_decision`: `declared_law_decision_reference.rs` (suite_13), exact fractions and scipy 1.14.1; 4 tests pass.
+  - `structural.aggregate_observation`: `aggregate_observation_verification.rs`, numpy 2.1.3, scipy 1.14.1 and a hand-worked Schur complement; 2 tests pass.
+  - the five conformal units: `conformal_interval_verification.rs`, MAPIE 1.6.0 (split, rolling, conformalized quantile), puncc 0.9.3 (weighted, rolling), a hand-derived adaptive loop and the coverage-gap formula by hand; 6 tests pass (they are not `#[ignore]`; the engineering nextest filter excludes them by name).
+  - `structural.provider_law_verification`: `provider_law_probe_verification.rs`, scipy 1.14.1 and hand values; 4 tests pass.
+  - `structural.provider_composition`: `provider_composition_verification.rs`; 2 tests, BOTH FAIL on a code defect (W-33).
+  - `structural.provider_composition_interval`: `provider_composition_interval_verification.rs`; 3 tests, 2 pass and the draw-based interval test FAILS on the same defect (W-33).
 - Why: a unit's verification record comes from a test that returned or declared it.
 - Extends: `scripts/producer_closure.py`, the `evidence_unit!` declaration and the test registry; the pattern of `longitudinal_regime_route.rs`.
-- Where: the unit's engineering test file names the fixtures (`nowcast_engineering.rs`, `reconciliation_engineering.rs`, `declared_law_decision_engineering.rs`, `observation_structural_support.rs`).
-- Done when: `check_generated.py` reports `verification-coverage` current; engineering tests never count (verification derives from sources).
-- Notes: the engineering tests of the routes exist and pass; they are not verification.
+- Where: the files above; oracles under `assurance/verification/conformance/` (`validate/conformal_intervals`, `state/nowcast_kalman`, `composition/{law_reconciliation,provider_composition,provider_composition_interval,provider_law_verification,aggregate_observation}`, `design/declared_law_decision`), each with a locked `reference.py` whose `--check` passes.
+- Done when: the two failing units pass after W-33 is fixed, and the verification earn writes a record for each of the twelve units (a later step); `check_generated.py` reports `verification-coverage` current (it does now, and no unit is uncovered); engineering tests never count.
+- Notes: registration form: the temporal tests are modules of `suite_13`; the provider and conformal tests are dedicated `[[test]]` targets in `crates/antecedent/Cargo.toml`. Both forms were kept as written. Running them: `scripts/test.sh dev` with several `--test` flags and `--ignore-default-filter` ran no test (0 run, all skipped); run one target at a time with `cargo nextest run --profile ci -p antecedent --features antecedent/development,antecedent/measurement-internal --test <target> --ignore-default-filter [--run-ignored only]` (suite_13 with `-E 'test(/name/)'`). No API gap stopped a test from being written through the public surface. The reference scripts passed `ruff check` only after explicit `strict=` on `zip` and similar fixes; their expected values did not change and their fixture reviews were rebound by `bind_review_digests.py`.
 
 ### W-22 Stale execution-audit pin
 Status: `[x]` · Depends on: none · Blocks: none
@@ -2170,32 +2178,68 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Done when: the six handle-gate tests pass (they do).
 - Notes: no pin was adopted.
 
-### W-30 An engineering test runs ten minutes
+### W-30 An engineering test runs three minutes
 Status: `[!]` · Depends on: none · Blocks: none
-- What: `joint_panel_workflow::actual_bayesian_panel_fit_preserves_mixing_diagnostics_and_shared_draw_axes` (suite_01) took 635 s in the Rust engineering lane at test opt-level 1, against an engineering budget of twenty minutes for the whole lane. None of the merged branches touched the file.
+- What: `joint_panel_workflow::actual_bayesian_panel_fit_preserves_mixing_diagnostics_and_shared_draw_axes` (suite_01) took 635 s in the Rust engineering lane (against an engineering budget of twenty minutes for the whole lane). Giving the test its own sampler settings (`a73a3169c5`) cut it to 194 s (was 528 s at the intermediate measurement). The remaining cost is a 30-cell acceptance grid (3 functionals x 2 mapping kinds x 5 translations), about 2.3 to 2.9 s per cell at 8,000 draws in the export, consume, consume-current and fresh-process replay.
 - Why: a test over budget points at a method defect (nested resampling, discarded work, a wrong model), not at the budget.
 - Extends: `crates/antecedent/tests/joint_panel_workflow.rs` and the sampler it runs.
-- Where: as listed.
-- Done when: the cause is found and the test runs in seconds, or the work it repeats is removed.
-- Notes: not investigated here.
+- Where: as listed; the production lead is the artifact path: export, consume and consume-current each take about 0.7 to 1 s per 1.5 MB artifact. Trace whether consume re-derives over every draw (it should read the stored draws and re-derive nothing it already holds).
+- Done when: the cause is found and the grid runs in seconds, or the work it repeats is removed; alternatively the grid moves out of the engineering lane after checking what reads its acceptance rows (a grid whose rows a record reads cannot simply move).
+- Notes: the first lead is the production consume path, not the test.
 
 ### W-31 Python lint errors at the tip
-Status: `[!]` · Depends on: none · Blocks: none
-- What: `scripts/gate_python_lint.sh` reports 20 ruff errors: import order in `antecedent/{validation,recalc_external,interference,decision_learning,cyclic_decisions,__init__}.py`, `tests/test_named_family_measurement.py` and `scripts/run_doc_examples.py`; unused imports in `antecedent/{selective_discovery,recalc_external}.py`, `tests/test_joint_panel.py` and `tests/test_compiled_robust_receipts.py`; `F402` in `sequential_evaluation.py`; `B023` twice in `tests/test_provider_composition.py`; `PT011` in `tests/test_recalc.py`; `B018` in `tests/test_compiled_twins_interference.py`; `B015` in `scripts/test_rust_execution_digests.py`; `E402` in a page snippet. The import order of `provider_composition.py` and `test_predictive_assessment.py` was fixed.
+Status: `[b]` · Depends on: none · Blocks: W-36
+- What: `ruff check` is clean over `antecedent`, `tests`, `examples/python`, `scripts`, `benchmarks` and `assurance/verification/conformance` (`fa89dd5046` cleared the 20 errors; 19 more in the reference scripts of the merged verification fixtures were cleared after the merge). `mypy` is part of the same gate. `ruff format --check` is a separate failure: W-36.
 - Why: CI runs the Python lint.
 - Extends: `scripts/gate_python_lint.sh`.
 - Where: as listed.
-- Done when: the gate passes.
+- Done when: the whole gate passes (needs W-36).
 - Notes: not attributed to a branch.
 
 ### W-32 Provenance records for the units of the three merged branches
-Status: `[ ]` · Depends on: BR-6 · Blocks: AL-3
-- What: the five conformal units (`propagation_chain.conformal_split_interval`, `conformal_rolling_interval`, `conformal_weighted_interval`, `conformal_adaptive_interval`, `conformalized_quantile_interval`), `structural.provider_composition_interval` and `structural.provider_law_verification` state their method provenance as unavailable (`assurance/support/compiled_units.toml`). Each needs a provenance record naming its method and references (the conformal rank and coverage guarantee with the pinned MAPIE reference of D2; the central interval of a declared law; the probe-based verification of a provider law).
+Status: `[x]` · Depends on: BR-6 · Blocks: AL-3
+- What: the five conformal units, `structural.provider_composition_interval` and `structural.provider_law_verification` had method provenance stated as unavailable; the nowcast, reconciliation, declared-law decision, aggregate observation and provider composition units owed refreshed records. Each of the twelve units now has a bound provenance record under `assurance/verification/provenance/` (`propagation_chain.conformal_{split,rolling,weighted,adaptive}_interval.toml`, `propagation_chain.conformalized_quantile_interval.toml`, `temporal.nowcast.toml`, `propagation_chain.law_reconciliation.toml`, `propagation_chain.declared_law_decision.toml`, `structural.aggregate_observation.toml`, `structural.provider_composition.toml`, `structural.provider_composition_interval.toml`, `structural.provider_law_verification.toml`), with the pinned references of D2 (MAPIE 1.6.0, puncc 0.9.3, statsmodels 0.14.4, hierarchicalforecast 1.5.3, scipy 1.14.1, numpy 2.1.3).
 - Why: a unit's provenance is a record, not a sentence of unavailability.
 - Extends: `assurance/verification/provenance/`, `scripts/generate_method_provenance.py`.
 - Where: as listed.
-- Done when: each unit has a provenance record and `generate_method_provenance.py --check` is current.
-- Notes: the verification tests these units owe are W-21; their measurement is AL-5.
+- Done when: each unit has a provenance record and `generate_method_provenance.py --check` is current (it is); `verify_provenance_citations.py` reports 724 DOI citations and none unresolved.
+- Notes: the records are written, not independently reviewed; the verification tests they cite are W-21 and their measurement is AL-5. The provenance of the weighted conformal unit must change when W-34 changes the premise.
+
+### W-33 Provider composition hands executors the bit pattern of a uniform as the seed word
+Status: `[!]` · Depends on: none · Blocks: W-21
+- What: a `LawExecutor::sample` receives one `u64` word per row. The probe path (`provider_law.rs`, around line 525) fills them with `rng.next_u64()`; the composition path (around line 735) passes `u.to_bits()` where `u` is a uniform in (0, 1), the bit pattern of a double. An executor that reads the word as a uniform (`((seed >> 11) + 0.5) / 2^53`, the only reading the contract allows for a word) sees nearly the constant 0.25 for every row, so composed draws are degenerate. Found by the sanity run of the verification tests: `a_chain_of_supplied_normal_laws_composes_to_the_closed_form_joint_normal` (mean of Y under do(X = 2): 4.161805711159696, expected 4.5, band 0.0212132; 4.5 - 0.5 * 0.6745 = 4.163); `a_confounded_binary_structure_composes_to_the_truncated_factorisation` (P(Y = 1 | do(X = 1)): 0, expected 0.45, tolerance 0.0211069); `the_interval_from_draws_is_within_the_standard_error_of_a_sample_quantile_and_bracketed` (p = 0.05: 2.160729531274458, expected 1.6775731865242636, band 0.04482747656774888).
+- Why: the seed word of one trait method has one meaning; a replay and a verification test depend on it.
+- Extends: `crates/antecedent-model/src/provider_law.rs` (`LawExecutor`, the draw path under `LawCoupling::None`).
+- Where: that file; the verification tests are `provider_composition_verification.rs` and `provider_composition_interval_verification.rs` and stay as written.
+- Done when: the composition path hands well-mixed `u64` words (a deterministic function of the noise and the row, so replay is unchanged in kind) and the three tests pass without a change to an expected value or tolerance; the doc comment of `LawExecutor::sample` states what the word is; the replay and golden tests that pin draws are re-derived.
+- Notes: changing the words changes every composed draw of a provider law; carry and identity effects are for the fix to check. The alternative reading (the word is opaque and the executor must hash it) would need the trait doc to say so and the tests to hash; the probe path already supplies uniform words, so the two paths should agree.
+
+### W-34 The weighted conformal variant implements the fixed-weights rule, not the covariate-shift rule
+Status: `[!]` · Depends on: none · Blocks: none
+- What: `ConformalMethod::Weighted` (and its premise `DeclaredWeights`) implements the fixed-weights rule of Barber, Candes, Ramdas and Tibshirani (2023) with test weight one. It is not the covariate-shift rule of Tibshirani, Foygel Barber, Candes and Ramdas (2019), where the test point carries its own weight in the normalisation. The published premise does not say the weights must be fixed in advance of the data.
+- Why: the premise states what the guarantee needs; a user who supplies likelihood-ratio weights for a covariate shift would read a guarantee the rule does not give.
+- Extends: `crates/antecedent-stats/src/conformal.rs` (`ConformalPremise`), `crates/antecedent/src/analysis/conformal_interval.rs`, the provenance record `propagation_chain.conformal_weighted_interval.toml`.
+- Where: as listed; the oracle is puncc 0.9.3 `SplitCP(weight_func)` with test weight one (`conformal_interval_verification.rs`).
+- Done when: the premise states that the weights are fixed before the calibration outcomes are seen and the test weight is one, and the covariate-shift rule is either its own variant and unit (own premise, own provenance, own verification) or recorded here as out of scope.
+- Notes: the verification test of the existing rule is correct for what the code does.
+
+### W-35 Declared total-variation distances are not defined in the obligation the conformal route publishes
+Status: `[ ]` · Depends on: none · Blocks: none
+- What: the rolling and weighted variants take declared distances between the calibration and test laws and publish a coverage gap `sum(w_i d_i) / (sum(w) + 1)`. The obligation the route publishes does not say the distances are total-variation distances, over which pair of laws, or that they bound the gap in that form.
+- Why: a number a user declares needs a definition in the statement that uses it.
+- Extends: `crates/antecedent/src/analysis/conformal_interval.rs` (the interval obligation and annotations), the provenance record of the weighted unit.
+- Where: as listed.
+- Done when: the published obligation names the distance (total variation of the calibration row's law from the test law), its range and the bound it feeds, and a test reads the wording.
+- Notes: the gap formula itself is asserted by hand in `declared_distances_give_the_coverage_gap_and_lower_bound_by_hand`.
+
+### W-36 `ruff format --check` fails on 52 files
+Status: `[!]` · Depends on: W-31 · Blocks: none
+- What: `ruff format --check antecedent tests ../examples/python` (the gate's second step) reports 52 files that would be reformatted. A sample of 10 of those files was checked against `3.1.0` (`git show 3.1.0:<path> | ruff format --check --stdin-filename <path> -`): 8 of 10 were already unformatted there; `python/antecedent/provider_composition.py` and `python/tests/test_nowcast.py` were formatted at `3.1.0` and are not now.
+- Why: CI runs the gate; formatting drift on the release line is the same class of defect.
+- Extends: `scripts/gate_python_lint.sh`.
+- Where: the files `ruff format --check` lists (run it from `python/`).
+- Done when: `ruff format --check` passes, by formatting the listed files in one commit (the formatter changes layout only; check that no review digest binds a changed Python text first, `scripts/bind_review_digests.py`).
+- Notes: the same gate on the prior line would fail too.
 
 ### 5.7 Python (Y)
 
