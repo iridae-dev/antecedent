@@ -98,8 +98,12 @@ Each is one commit on its own branch cut from the release branch, also cherry-pi
 |---|--------|----------------|--------|
 | B1 | Evidence reuse of a result whose standing is not valid was accepted | `ledger-reuse-standing` `dfa1f9ba44` | `[w]` not compiled |
 | B2 | A transported posterior-predictive or empirical outcome law was accepted as an action's outcome in a chain decision | `decision-outcome-guard` `55b62ad74b`; here `cd9d3b55d6` | `[w]` not compiled; owes records binding the facade crate |
-| B3 | Same collapse in `bridge_distribution.rs` (`source_law_meaning`), reachability to an outcome decision unknown | being checked | `[ ]` |
-| B4 | Chain-record route: a caller-declared predictive source with the action's regime label is accepted as an outcome with no record that it is interventional | none | `[?]` O4 |
+| B3 | The same collapse through `source_law_meaning`, reached from `compile_bridge_transport_decision`: an observational source law was accepted as an action's outcome | `decision-outcome-guard` `c1c164ba2e`; here `4610cd7ae9` | `[w]` not compiled; owes records binding the facade crate |
+| B4 | A chain declared directly by the caller, or built by `compile_chain_stage` on a bridged distribution, with a predictive source and the action's regime label is accepted as an outcome with no record that it is interventional. The chain vocabulary cannot express the distinction | none | `[?]` O4; reported to the release session as by-declaration |
+
+The full list, with what each touches, was sent to the release branch's session on 2026-12-12.
+Limit and refusal-code commits on this branch (`d861cf687e`, `2ffd4ebb69`, `298ac4f6e1`) do not
+apply there and stay here.
 
 To check before the window closes: wrong emitted labels noted earlier may also exist in the
 prior release (`"point_only"` on an off-policy result that has a Wald interval; the
