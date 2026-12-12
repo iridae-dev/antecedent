@@ -2,8 +2,8 @@
 
 [carry."claim_standing.never_raised"]
 from_receipt = "2d1c19b1800e90e6cf4ee8d0c4cd975171bf7eed356cdb9ffd98fbb7284028db"
-to_fingerprint = "06e598c7033a53168ae9fb8cd5015e8adde4fad18cb789370b1c1394a0ba6052"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "2c3502286dd5003efc3b6e0b450dfe7ae3aaa27136ef15fd67f0fc888ba2faca"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"
 
 [carry."identity.order_insensitive_declarations"]
@@ -14,54 +14,54 @@ author = "charles.hinshaw@iridae.com"
 
 [carry."identity.canonical_framing_injective"]
 from_receipt = "bb44b26a7928883ffac326aa29b009f726ace5259e8b7b02c1b98ed1137a67bc"
-to_fingerprint = "39c50c9d8bd6f477a57a7736537d5b6b5f750b7cf248599d3cbc98632ca680b0"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "5d44f6ea43ac10e933d9aaac08229caf5ab9fe02ee8814a90bdde796c840f056"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"
 
 [carry."acceptance.retained_expected_identity"]
 from_receipt = "84e8c596f3ae5e0415016733774c9d01d687a53d6dcdc4e6270f3a569f7e0c33"
-to_fingerprint = "39c64e7e2378bf847261e6358f7e5c2ba860f6c2d8ad8307025fb60daa4edf66"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "65d1302b38304583dcbd482779f918f2db8e9bd67a797cb32ffd1c1ba553091b"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"
 
 [carry."contract.transformations_keep_obligations"]
 from_receipt = "3c8029ce96e70035bc2d7a1bae32c939e510d23791af33e889461dfd17e8cb65"
-to_fingerprint = "0b140161f8b09fa050afec4d75dbb448f11bbfdaccf00c6e5a04c7d217659fc2"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "043670488e92cb2e0e06cc6fa561ddb89c371214987d7564ce7e61869bc10186"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"
 
 [carry."identity.static_graph_and_law_identities"]
 from_receipt = "f74d5cf51e06cde65b5478b0c43a0849d2809c70dd0fbdf3d6945bfd114c986d"
-to_fingerprint = "9ee763d554a34ac72162d3dd658a2efb55e8683c94a96796acf15dca11548479"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "04a81a10e228f00a725d306c076457801b8dd49a2b74fe1564715d01d129fead"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"
 
 [carry."claim_standing.derivations_never_raised"]
 from_receipt = "feb53c676dbc6b48f0afaab70b23ddff142e742a6091bde9ab07530bd58a32b6"
-to_fingerprint = "c3054bede8321410a94fdf4f3514e65bf1f58cdac5d0eca41a16ce04a4e76727"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "da9dc8559a6234a6ec8539c9eb0f07eb14daf229545ebf830e934de5202e7b07"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"
 
 [carry."claim_standing.handoff_chain_keeps_losses"]
 from_receipt = "d9602d10203ed0d1ac00042c6a07c8a775f92509d157fbe528c30925bbe67f8d"
-to_fingerprint = "52ab0546cebd216fcfbe1aeb9e2da079a65449f974751df8bdc791ce62264613"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "489aba5abf9cb1ae0ea5cf20afdd89f6e564f32a6c222b6ff1c0c5837db6b78d"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"
 
 [carry."revalidation.raised_only_by_recomputation"]
 from_receipt = "c98da177b79e52a1ef37d8ba7e6007653d2a11a9b0d8d310ec5ab65928511bd1"
-to_fingerprint = "51d98dce21706f0dc15e32087d1a803dbb66c221c1eb10ce781b61129a67b4fa"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "ca31864952b4dbcb93b008984b41803f56088b32617c651cfd1e0dff028efde3"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"
 
 [carry."support.summary_never_better_than_label"]
 from_receipt = "2e6870c59d3fdc1eefd97594ac9425698e0fbf36f8707370641768ce3532d88d"
-to_fingerprint = "a476cef8aa05818d1c36d6159af7fa3bd6e135aa48c8c80bb925019ec7ae1f82"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "9dd08fb569948220c5fec4b34e4ebe0ceeaf234b03722aa9f562bfffe30c3feb"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"
 
 [carry."acceptance.retained_artifact"]
 from_receipt = "fa01bca2fc6a9e82f4bf76a30c60053527a803f4ed84c4c8361c186516525441"
-to_fingerprint = "62dde62ce38b4d5d67a04e200ed33790f139c4d8c357ab1b4fda12736ef6845d"
-reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, and declared cross-fit fold plumbing; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "ac49e2558e088da83c5068bfdbb0ce6ea01859771d85d07ad860633cc8c2e3c5"
+reason = "Reviewed the changes since the last formal receipt. Every directly bound Rust item, proof definition, theorem input and tool recipe is unchanged. The crate source trees differ by additive measurement accessors, new route statements, the receipts wire field on the scenario carrier, declared cross-fit fold plumbing, a refusal of a law of another meaning as an action's outcome in the chain and bridge decisions, the policy value uplift-score ownership declaration and its verifier spelling, and corrected doc comments; method_provenance.json was regenerated for the new units. None of these enter this proof's specification, harness, model or trusted assumptions."
 author = "Charles Hinshaw"

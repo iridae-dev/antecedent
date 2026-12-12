@@ -61,7 +61,7 @@ sha256 = "60f311b89d5a0a2195a12d885eedf2267dd5129c24ca94e015b4cf2271491fe1"
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_regime_route.rs"
 items = ["fn four_period_sequential_dr_interval_matches_the_forward_score_and_replays"]
-sha256 = "f14157516e1eae30a41b0c4f6c32f52d5bf5476c105877dea698b9d276d078da"
+sha256 = "a55fc8b15bd0d6769b55902ddfa073e1b4d7d4f0d961f32800523999042b6162"
 
 [[method_review.artifacts]]
 role = "assertion"

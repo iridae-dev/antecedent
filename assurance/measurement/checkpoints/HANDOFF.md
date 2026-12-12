@@ -6,21 +6,27 @@ start from the release branch.
 
 ## State of the release branch
 
-The branch is `3.1.0`, at `3cd187aab8` plus the commit that carries this note.
-The remote branch is at `3cd187aab8`; the later commits are local. Push the
+The branch is `3.1.0`, at `aad3040dc8` plus the commit that carries this note.
+The remote branch was at `a99f695009` when this note was written; the later
+commits are local. Push the
 branch, or fetch it from the development machine, before starting on another
 machine.
 
-- Verification: 1718 of 1718 records current.
+- Verification: 1726 of 1726 records current.
+- Proofs: 14 of 14 records current. Fuzz and adversarial records: current for
+  every surface.
 - Evidence traces: 264 target receipts verify.
-- Generated files: current (17 checks).
+- Generated files: current (18 checks).
 - Static gates: pass.
 - Records gates: `evidence-closure` and `records-current` fail, and every
   failing line is a measurement item. Verification inside `records-current` is
   current.
 - Measurement: about 4,400 of 6,110 records are current. Almost all of those
   were carried by the bounded probe, which reproduced their stored digests at
-  the present source; 25 were carried by written judgment.
+  an earlier source. The code changes since then were read and carried by
+  written judgment: they are API, routing, validation, label and comment
+  changes that alter no measured computation. No record that was owed before
+  those changes was carried.
 
 No partial earn is in progress. The earlier paused run and its partial
 grid-point archives were at an old source and have been removed: grid points
@@ -30,18 +36,18 @@ re-owed at the present source.
 ## What is owed
 
 `python3 assurance/measurement/measurement_status.py status --owed` lists the
-owed items; it takes a few minutes. At the commit above it reports about 3,040:
+owed items; it takes a few minutes. At the commit above it reports 3,045:
 
 | Cause | Items |
 |---|---|
-| No record yet | 1201 |
+| No record yet | 1206 |
 | Probe digests differ from the stored record | 912 |
 | Margin too thin to carry by probe | 793 |
 | Gate group inputs changed | 106 |
 | Gate group never run | 28 |
 
 Every owed item has a producer: `bash assurance/measurement.sh --owed --dry-run`
-exits 0 and selects 1303 groups.
+exits 0 and selects 1308 groups.
 
 ## Running the earn
 
@@ -79,6 +85,21 @@ env -u PYTHONDONTWRITEBYTECODE bash assurance/measurement.sh --owed --jobs N
   categorical one compiles and lints but has not executed: a development build
   refuses its unit while that unit's existing measurement is flagged. Watch its
   first look.
+- Five supplied-input sensitivity units are new and have never been measured:
+  `design_based.supplied_omitted_variable_bias`,
+  `design_based.supplied_mediation_sensitivity`,
+  `design_based.supplied_prior_sensitivity_target`,
+  `design_based.supplied_posterior_predictive_target` and
+  `design_based.supplied_msm_parameter_sensitivity`. Each has one exact-fixture
+  assay in `supplied_sensitivity_measurement`; none has executed as a
+  measurement. They are the five items added to "No record yet".
+- `design_based.dose_grid_posterior_row` and
+  `design_based.penalized_propensity_aipw` publish an interval and have assay
+  groups but no record. They were unmeasured before the supplied-input units
+  were added.
+- Two predictive check gates (`prior_check_power_against_a_misstated_prior`,
+  `posterior_check_power_against_neglected_curvature`) are carried by a written
+  review in `measurement_gate_carries.toml`, not re-run.
 - Three units that were current are flagged until their new assay is measured:
   `design_based.randomized_quantile_grid`,
   `design_based.missing_outcome_departure_sensitivity` and
