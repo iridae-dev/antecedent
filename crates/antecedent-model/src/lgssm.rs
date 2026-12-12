@@ -88,7 +88,7 @@ pub fn kalman_filter(
     }
     let (model, design, obs) = one_state(y, a, process_var, obs_var, x0, p0);
     let out = filter(&model, &design, &obs, &FilterOptions::default(), &scalar_kernel_context())
-        .unwrap_or_else(|err| refused(err));
+        .unwrap_or_else(|err| refused(&err));
     (
         out.filtered_means().to_vec(),
         out.filtered_covs().to_vec(),
@@ -106,7 +106,7 @@ fn scalar_kernel_context() -> ExecutionContext {
     ctx.with_composition_work_limit(u64::MAX)
 }
 
-fn refused(err: ModelError) -> ! {
+fn refused(err: &ModelError) -> ! {
     panic!("one-state kernel refused a series the scalar filter is defined on: {err}")
 }
 
@@ -120,14 +120,14 @@ fn one_state(
 ) -> (StateSpaceModel, ObservationDesign, Observations) {
     let model =
         StateSpaceModel::new(1, 1, vec![a], vec![1.0], vec![process_var], vec![x0], vec![p0])
-            .unwrap_or_else(|err| refused(err));
+            .unwrap_or_else(|err| refused(&err));
     let specs: Vec<_> = (0..y.len())
         .map(|t| ObservationRowSpec::new(format!("y{t}"), t, vec![1.0], 0.0, obs_var))
         .collect();
     let design =
-        ObservationDesign::from_rows(&model, y.len(), specs).unwrap_or_else(|err| refused(err));
+        ObservationDesign::from_rows(&model, y.len(), specs).unwrap_or_else(|err| refused(&err));
     let values: Vec<Option<f64>> = y.iter().copied().map(Some).collect();
-    let obs = Observations::new(&design, values).unwrap_or_else(|err| refused(err));
+    let obs = Observations::new(&design, values).unwrap_or_else(|err| refused(&err));
     (model, design, obs)
 }
 
@@ -331,66 +331,17 @@ mod tests {
         let (a, process_var, obs_var, x0, p0) = (0.8, 0.25, 0.09, 0.1, 0.25);
         let (x_f, p_f, x_pred, p_pred) = kalman_filter(&y, a, process_var, obs_var, x0, p0);
         let (x_s, p_s, p_lag) = rts_smooth(a, &x_f, &p_f, &x_pred, &p_pred);
-        // Scalar recursion on this series, printed at 17 significant digits.
-        let want_xf = [
-            7.61764705882353010e-1,
-            5.25753846153846127e-1,
-            -5.45620028586628059e-2,
-            9.08596627041543869e-1,
-            4.76591210602217374e-1,
-        ];
-        let want_pf = [
-            6.61764705882352949e-2,
-            6.88153846153846255e-2,
-            6.89085484274149507e-2,
-            6.89118224956339342e-2,
-            6.89119375381594401e-2,
-        ];
-        let want_xp = [
-            1.00000000000000006e-1,
-            6.09411764705882431e-1,
-            4.20603076923076913e-1,
-            -4.36496022869302461e-2,
-            7.26877301633235162e-1,
-        ];
-        let want_pp = [
-            2.50000000000000000e-1,
-            2.92352941176470593e-1,
-            2.94041846153846154e-1,
-            2.94101470993545555e-1,
-            2.94103566397205696e-1,
-        ];
-        let want_xs = [
-            7.36258741418596263e-1,
-            4.68562160944914652e-1,
-            1.15134525132766008e-1,
-            8.61680716732692975e-1,
-            4.76591210602217374e-1,
-        ];
-        let want_ps = [
-            5.85779512828904642e-2,
-            6.06365640043816032e-2,
-            6.07186551455216675e-2,
-            6.09992244234626446e-2,
-            6.89119375381594401e-2,
-        ];
-        let want_plag = [
-            0.0,
-            1.09804643066284610e-2,
-            1.13681169175677138e-2,
-            1.14337898304797733e-2,
-            1.29174828190862095e-2,
-        ];
-        all_close(&x_f, &want_xf, 1e-13, "filtered mean");
-        all_close(&p_f, &want_pf, 1e-13, "filtered variance");
-        all_close(&x_pred, &want_xp, 1e-13, "predicted mean");
-        all_close(&p_pred, &want_pp, 1e-13, "predicted variance");
-        all_close(&x_s, &want_xs, 1e-12, "smoothed mean");
-        all_close(&p_s, &want_ps, 1e-12, "smoothed variance");
-        all_close(&p_lag, &want_plag, 1e-12, "lag covariance");
+        let pin = scalar_recursion_pin();
+        all_close(&x_f, &pin.filtered_mean, 1e-13, "filtered mean");
+        all_close(&p_f, &pin.filtered_var, 1e-13, "filtered variance");
+        all_close(&x_pred, &pin.predicted_mean, 1e-13, "predicted mean");
+        all_close(&p_pred, &pin.predicted_var, 1e-13, "predicted variance");
+        all_close(&x_s, &pin.smoothed_mean, 1e-12, "smoothed mean");
+        all_close(&p_s, &pin.smoothed_var, 1e-12, "smoothed variance");
+        all_close(&p_lag, &pin.lag, 1e-12, "lag covariance");
         all_close(&[x_pred[0]], &[x0], 1e-13, "period 0 predicted mean");
         all_close(&[p_pred[0]], &[p0], 1e-13, "period 0 predicted variance");
-        assert_eq!(p_lag[0], 0.0);
+        all_close(&[p_lag[0]], &[0.0], 0.0, "lag at the first period");
 
         let model =
             StateSpaceModel::new(1, 1, vec![a], vec![1.0], vec![process_var], vec![x0], vec![p0])
@@ -430,14 +381,84 @@ mod tests {
         all_close(&p_f, filtered.filtered_covs(), 0.0, "filter variance delegates");
         all_close(&x_pred, filtered.predicted_means(), 0.0, "prediction delegates");
         all_close(&p_pred, filtered.predicted_covs(), 0.0, "prediction variance delegates");
-        all_close(filtered.filtered_means(), &want_xf, 1e-13, "kernel filtered mean");
-        all_close(filtered.filtered_covs(), &want_pf, 1e-13, "kernel filtered variance");
-        all_close(filtered.predicted_means(), &want_xp, 1e-13, "kernel predicted mean");
-        all_close(filtered.predicted_covs(), &want_pp, 1e-13, "kernel predicted variance");
-        all_close(smoothed.state_means(), &want_xs, 1e-12, "kernel smoothed mean");
-        all_close(smoothed.state_covs(), &want_ps, 1e-12, "kernel smoothed variance");
+        all_close(filtered.filtered_means(), &pin.filtered_mean, 1e-13, "kernel filtered mean");
+        all_close(filtered.filtered_covs(), &pin.filtered_var, 1e-13, "kernel filtered variance");
+        all_close(filtered.predicted_means(), &pin.predicted_mean, 1e-13, "kernel predicted mean");
+        all_close(
+            filtered.predicted_covs(),
+            &pin.predicted_var,
+            1e-13,
+            "kernel predicted variance",
+        );
+        all_close(smoothed.state_means(), &pin.smoothed_mean, 1e-12, "kernel smoothed mean");
+        all_close(smoothed.state_covs(), &pin.smoothed_var, 1e-12, "kernel smoothed variance");
         assert_eq!(smoothed.lag_one_covs().len(), y.len() - 1);
-        all_close(smoothed.lag_one_covs(), &want_plag[1..], 1e-12, "kernel lag covariance");
+        all_close(smoothed.lag_one_covs(), &pin.lag[1..], 1e-12, "kernel lag covariance");
+    }
+
+    struct ScalarRecursionPin {
+        filtered_mean: [f64; 5],
+        filtered_var: [f64; 5],
+        predicted_mean: [f64; 5],
+        predicted_var: [f64; 5],
+        smoothed_mean: [f64; 5],
+        smoothed_var: [f64; 5],
+        lag: [f64; 5],
+    }
+
+    /// The scalar recursion on this series, at the shortest decimal that is the same `f64`.
+    fn scalar_recursion_pin() -> ScalarRecursionPin {
+        ScalarRecursionPin {
+            filtered_mean: [
+                7.617_647_058_823_53e-1,
+                5.257_538_461_538_461e-1,
+                -5.456_200_285_866_280_6e-2,
+                9.085_966_270_415_439e-1,
+                4.765_912_106_022_174e-1,
+            ],
+            filtered_var: [
+                6.617_647_058_823_53e-2,
+                6.881_538_461_538_463e-2,
+                6.890_854_842_741_495e-2,
+                6.891_182_249_563_393e-2,
+                6.891_193_753_815_944e-2,
+            ],
+            predicted_mean: [
+                1e-1,
+                6.094_117_647_058_824e-1,
+                4.206_030_769_230_769e-1,
+                -4.364_960_228_693_024_6e-2,
+                7.268_773_016_332_352e-1,
+            ],
+            predicted_var: [
+                2.5e-1,
+                2.923_529_411_764_706e-1,
+                2.940_418_461_538_461_5e-1,
+                2.941_014_709_935_455_6e-1,
+                2.941_035_663_972_057e-1,
+            ],
+            smoothed_mean: [
+                7.362_587_414_185_963e-1,
+                4.685_621_609_449_146_5e-1,
+                1.151_345_251_327_660_1e-1,
+                8.616_807_167_326_93e-1,
+                4.765_912_106_022_174e-1,
+            ],
+            smoothed_var: [
+                5.857_795_128_289_046_4e-2,
+                6.063_656_400_438_16e-2,
+                6.071_865_514_552_167e-2,
+                6.099_922_442_346_264_5e-2,
+                6.891_193_753_815_944e-2,
+            ],
+            lag: [
+                0.0,
+                1.098_046_430_662_846_1e-2,
+                1.136_811_691_756_771_4e-2,
+                1.143_378_983_047_977_3e-2,
+                1.291_748_281_908_621e-2,
+            ],
+        }
     }
 
     fn all_close(got: &[f64], want: &[f64], rel: f64, what: &str) {
