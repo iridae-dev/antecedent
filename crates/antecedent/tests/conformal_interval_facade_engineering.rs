@@ -22,6 +22,7 @@ use antecedent::analysis::predictive_assessment::{
 use antecedent_contract::CoverageRecord;
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
 use antecedent_core::{ExecutionContext, SemanticDigest};
+use antecedent_io::predictive_assessment_artifact::{decode_parts_for_test, encode_parts_for_test};
 use antecedent_stats::result_law::{
     Basis, ColumnCoordinate, Coordinates, GaussianLaw, LawEvidence, LawParts, MomentsLaw,
     NormalityBasis, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
@@ -276,9 +277,24 @@ fn an_assessment_with_no_law_identity_attests_nothing_until_it_is_bound() {
     let (assessment_spec, _) = assessed_predictor(&l, "m");
     let assessment = PreparedPredictiveAssessment::assess(&assessment_spec, &ctx()).unwrap();
     let bytes = assessment.export("assessment").unwrap();
-    // An artifact stores no law identity: the consumed assessment is unbound.
-    let consumed = consume_predictive_assessment_artifact(
+    // An artifact carries its scope: the consumed assessment is bound and attests for exactly
+    // the use it names.
+    let sealed = consume_predictive_assessment_artifact(
         &bytes,
+        Some(assessment.identity()),
+        PredictiveAssessmentConsumeLimits::default(),
+        &ctx(),
+    )
+    .unwrap();
+    assert!(sealed.scope().is_bound());
+    assert_eq!(sealed.scope().digest(), assessment.scope().digest());
+    // An artifact written without a scope stores no law identity: the consumed assessment is
+    // unbound.
+    let (mut meta, numbers, keys) = decode_parts_for_test(&bytes).unwrap();
+    meta.scope = None;
+    let without_scope = encode_parts_for_test(&meta, &numbers, &keys, "assessment").unwrap();
+    let consumed = consume_predictive_assessment_artifact(
+        &without_scope,
         Some(assessment.identity()),
         PredictiveAssessmentConsumeLimits::default(),
         &ctx(),

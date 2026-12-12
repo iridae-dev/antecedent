@@ -1093,9 +1093,10 @@ mod tests {
             obligation_decision(false, false, false, false, false, false, true),
             ObligationDecision::Append
         );
-        // An unresolved record repeating a recorded one except in wording is skipped.
+        // An unresolved record repeating a recorded one except in wording shares its id and key and
+        // is skipped.
         assert_eq!(
-            obligation_decision(false, true, true, false, false, true, false),
+            obligation_decision(false, true, true, true, false, true, false),
             ObligationDecision::Skip
         );
     }

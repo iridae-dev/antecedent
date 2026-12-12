@@ -940,10 +940,13 @@ mod tests {
             RowKind::Flow,
             spec(2, 1, 0),
             4,
-            EdgePolicy::RequireComplete,
+            EdgePolicy::AllowIncompleteTrailing,
         )
         .expect("rolling");
-        assert_eq!(op.n_rows(), 3);
+        // Windows start at periods 0, 1, 2 and 3 of the 4-period clock: 0..2, 1..3 and 2..4 are
+        // complete, 3..5 runs past the clock and is kept as the incomplete trailing row.
+        assert_eq!(op.n_rows(), 4);
+        assert!(op.is_complete(2) && !op.is_complete(3));
         assert!(!op.is_disjoint_windows());
     }
 

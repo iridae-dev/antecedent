@@ -9,7 +9,8 @@ use antecedent_core::recalc::{RetargetSupport, Stage, StageIdentities, StageIden
 use antecedent_estimate::{ScoreColumn, ScoreTable, ScoreTableWire};
 use antecedent_io::frozen_scores_artifact::{
     FROZEN_SCORES_ARTIFACT_VERSION, FrozenScoreParts, FrozenScoreTable, FrozenScoresArtifactError,
-    MAX_FROZEN_SCORE_ROWS, MAX_FROZEN_SCORE_VALUES, decode_parts, encode_parts,
+    FrozenScoresIntakeLimits, MAX_FROZEN_SCORE_ROWS, MAX_FROZEN_SCORE_VALUES, decode_parts,
+    encode_parts,
 };
 use antecedent_io::recalc_receipt_artifact::{identities_from_wire, identities_to_wire};
 
@@ -281,8 +282,19 @@ fn scores_decode_is_bounded_and_versioned() {
     for _ in 0..70 {
         stages.declared.push(row.clone());
     }
+    // No fixed count bounds the declarations: with the default limits the repeats are refused
+    // as a stage declared twice, and a count above the intake limit is a limit.
+    assert!(matches!(
+        FrozenScoreTable::from_meta(stages.clone(), None).unwrap_err(),
+        FrozenScoresArtifactError::Malformed(message) if message.contains("declared twice")
+    ));
+    let limits = FrozenScoresIntakeLimits {
+        max_stages: stages.declared.len() - 1,
+        ..FrozenScoresIntakeLimits::default()
+    };
+    let bytes = encode_parts(&stages, ID).unwrap();
     assert_eq!(
-        FrozenScoreTable::from_meta(stages, None).unwrap_err(),
+        FrozenScoreTable::from_bytes_within(&bytes, None, &limits).unwrap_err(),
         FrozenScoresArtifactError::LimitsExceeded("stage declarations")
     );
 

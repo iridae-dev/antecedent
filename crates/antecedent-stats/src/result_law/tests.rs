@@ -1790,9 +1790,14 @@ fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
         marginal.declaration().obligations().iter().map(ObligationRef::kind).collect();
     assert_eq!(kinds, vec![INITIAL_STATE_KIND]);
     assert!(marginal.declares(Operation::ConditionalLaw));
-    // Another state law is another marginal.
+    // Another state law under the same declaration is another marginal: the identity reads the
+    // declaration and form, so the parameters show in the content digest.
     let other = family.at(&declared(gauss_law(0.0, 4.0), 30)).expect("marginal");
-    assert_ne!(marginal.identity(), other.identity());
+    assert_eq!(marginal.identity(), other.identity());
+    assert_ne!(marginal.content_digest(), other.content_digest());
+    // A state law under another declaration is another identity.
+    let elsewhere = family.at(&declared(gauss_law(1.0, 4.0), 31)).expect("marginal");
+    assert_ne!(marginal.identity(), elsewhere.identity());
     // A state law of another dimension, or of a form with no exact marginal, is refused.
     let two = declared(ResultLaw::Gaussian(gaussian(vec![0.0, 0.0], &[1.0, 0.0, 0.0, 1.0])), 30);
     assert!(matches!(family.at(&two), Err(DeclarationError::StateLaw { .. })));

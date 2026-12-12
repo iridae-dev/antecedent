@@ -222,6 +222,9 @@ mod tests {
             Err(ModelError::Shape { message } | ModelError::Numerical { message }) => {
                 assert!(message.contains(object), "{message} does not name {object}");
             }
+            Err(ModelError::CovarianceNotPositiveSemidefinite { name, .. }) => {
+                assert!(name.contains(object), "{name} does not name {object}");
+            }
             other => panic!("expected a refusal naming {object}, got {other:?}"),
         }
     }

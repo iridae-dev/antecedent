@@ -1805,9 +1805,10 @@ mod scientific_obligation_tests {
             let bytes = serde_json::to_vec(&obligation_wire(&obligation)).unwrap();
             let stored: ObligationWire = serde_json::from_slice(&bytes).unwrap();
             assert!(!stored.scope.contains(':'));
-            // No coordinate section is written: the bytes carry no such key.
+            // No coordinate section is written: the bytes carry no such key (a slot named
+            // `coordinate:y` is a value, not a key).
             assert!(stored.coordinate.is_none());
-            assert!(!String::from_utf8(bytes.clone()).unwrap().contains("coordinate"));
+            assert!(!String::from_utf8(bytes.clone()).unwrap().contains("\"coordinate\":"));
             let decoded = obligation_from_wire(&stored).unwrap();
             assert_eq!(decoded.scope, scope);
             assert_eq!(serde_json::to_vec(&obligation_wire(&decoded)).unwrap(), bytes);

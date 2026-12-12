@@ -334,10 +334,13 @@ fn nested_fit_diagnostics_bounds_cancellation_and_positivity() {
     let zero_bound = FitOptions { max_iterations: 0, ..FitOptions::default() };
     let refusal = fit_nested_markov(&counts, &zero_bound, &ctx).expect_err("bound");
     assert_eq!(coded(&refusal.error).0, "invalid_argument");
+    // No fixed ceiling applies: a bound the fit work limit does not fund is a resource limit.
     let over = FitOptions { max_iterations: usize::MAX, ..FitOptions::default() };
-    assert_eq!(
-        coded(&fit_nested_markov(&counts, &over, &ctx).expect_err("cap").error).0,
-        "invalid_argument"
+    let (code, message) = coded(&fit_nested_markov(&counts, &over, &ctx).expect_err("cap").error);
+    assert_eq!(code, "execution_resource_limit");
+    assert!(
+        message.contains("nested_markov.fit_resource_limit") || message.contains("fit work limit"),
+        "{message}"
     );
 
     let cancelled = ExecutionContext::for_tests(7);

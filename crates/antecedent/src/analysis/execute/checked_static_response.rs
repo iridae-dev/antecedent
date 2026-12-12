@@ -1040,9 +1040,12 @@ mod checked_derivative_operation_tests {
         )
         .unwrap();
         assert_eq!(operation.max_derivative_cells(), 1_001 * 1_001);
-        // With no declared budget the grid is over the default ceiling at execution.
+        // No coordinate count is fixed: the grid is quoted at one unit of work per coordinate
+        // against the composition work limit of the context, and refused when that limit is
+        // below the quote.
         let data = TabularData::from_f64_columns([("a", [0.0, 1.0].as_slice())]).unwrap();
-        let error = operation.execute(&data, &ExecutionContext::for_tests(9)).unwrap_err();
-        assert!(error.to_string().contains("default ceiling"), "{error}");
+        let small = ExecutionContext::for_tests(9).with_composition_work_limit(1_000_000);
+        let error = operation.execute(&data, &small).unwrap_err();
+        assert!(error.to_string().contains("composition work limit 1000000"), "{error}");
     }
 }

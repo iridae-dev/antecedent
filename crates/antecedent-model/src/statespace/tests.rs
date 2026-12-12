@@ -991,7 +991,8 @@ fn a_nowcast_window_past_the_last_observation_has_the_predictive_law_of_its_sum(
         other => panic!("expected a Gaussian law, got {other:?}"),
     }
     assert!(result.declares(Operation::Cdf));
-    let x2 = targets.row_functional(1).unwrap();
+    // The functional is over the law's own coordinates (q, x2, head): the second one.
+    let x2 = antecedent_stats::result_law::LinearFunctional::coordinate(3, 1).unwrap();
     assert_close("cdf of x2 at 0", result.cdf(&x2, 0.0).unwrap(), 0.5, 1e-14);
 
     let draws = law.draws(200, 9, &ctx()).unwrap();
@@ -1082,7 +1083,7 @@ fn the_predictive_declaration_follows_the_model_the_design_the_data_and_the_scop
         let obs = Observations::new(&design, observed.to_vec()).unwrap();
         let targets = AggregateOperator::from_rows(
             3,
-            vec![RowSpec::new("q", RowKind::Flow, vec![(0, q_loading), (1, 1.0), (2, 1.0)])],
+            vec![RowSpec::new("q", RowKind::Weighted, vec![(0, q_loading), (1, 1.0), (2, 1.0)])],
         )
         .unwrap();
         predictive_law(
