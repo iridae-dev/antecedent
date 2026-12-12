@@ -9060,12 +9060,6 @@ codes = ["route_not_supported"]
 meaning = "An input the composition declares, such as a parameter law or a dependence the request relies on, cannot be honoured with a provider-supplied law that is executed, because an executor answers only its declared operations and takes no such input; the law is not run as though it had."
 
 [[detail]]
-id = "mechanism_composition.provider_law_interval_needs_parameters"
-family = "mechanism_composition"
-codes = ["uncertainty_representation_insufficient"]
-meaning = "An interval that needs parameter uncertainty is unavailable through a provider-supplied law that is executed, because the executor exposes no parameters; the interval would need a parameter law the executor does not carry."
-
-[[detail]]
 id = "mechanism_composition.provider_law_operation_undeclared"
 family = "mechanism_composition"
 codes = ["external_capability_missing"]
@@ -22031,3 +22025,9 @@ id = "observation_query.retained_artifact_mismatch"
 family = "observation_query"
 codes = ["external_binding_mismatch"]
 meaning = "Bytes offered for consumption are not the observation-query artifact the consumer retained, so nothing is read from them."
+
+[[detail]]
+id = "provider_transport.unit_not_supported"
+family = "provider_transport"
+codes = ["not_supported"]
+meaning = "A provider law is verified while the support unit of its route is not supported (release build, once the unit's gate is on); the compiler refuses before the executor runs."

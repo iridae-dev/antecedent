@@ -2459,6 +2459,13 @@ const PINNED: &[(C, R, &str, F)] = &[
     (C::ConformalWeightedInterval, R::ConformalWeightedInterval, "ConformalWeightedInterval", F::PropagationChain),
     (C::ConformalAdaptiveInterval, R::ConformalAdaptiveInterval, "ConformalAdaptiveInterval", F::PropagationChain),
     (C::ConformalizedQuantileInterval, R::ConformalizedQuantileInterval, "ConformalizedQuantileInterval", F::PropagationChain),
+    (
+        C::ProviderCompositionInterval,
+        R::ProviderCompositionInterval,
+        "ProviderCompositionInterval",
+        F::Structural,
+    ),
+    (C::ProviderLawVerification, R::ProviderLawVerification, "ProviderLawVerification", F::Structural),
 ];
 
 #[test]

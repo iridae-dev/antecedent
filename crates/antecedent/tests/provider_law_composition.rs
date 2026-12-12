@@ -489,17 +489,20 @@ fn what_an_executed_law_cannot_honour_is_refused_not_ignored() {
     let refusal = StudyBuilder::provider_composition(&parameter_law, &ctx()).unwrap_err();
     refused(&refusal, "route_not_supported", detail::PROVIDER_LAW_INPUT_NOT_HONOURED);
 
-    // An interval that needs parameter uncertainty needs a parameter law the executor lacks.
+    // The interval is the central interval of the law of the contrast under the model: under
+    // do(X=1) the law of Y is N(2.5, 0.5^2), so the median is 2.5 and the central 95% interval is
+    // 2.5 -/+ 1.96 * 0.5. The empirical quantile at 0.025 of 10_000 draws has standard error
+    // sqrt(0.025 * 0.975 / 10_000) / (phi(1.96) / 0.5) = 0.0134; the tolerance is five of them.
     let contrast = MeanContrast {
         outcome: "Y".into(),
         arms: vec![ContrastArm { weight: 1.0, interventions: vec![("X".into(), 1.0)] }],
     };
-    let refusal = composition.interval_in(&contrast, 0.95, &ctx()).unwrap_err();
-    refused(
-        &refusal,
-        "uncertainty_representation_insufficient",
-        detail::PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS,
-    );
+    let interval = composition
+        .interval_in(&contrast, 0.95, &ctx().with_composition_interval_draws(10_000))
+        .unwrap();
+    assert!((interval.point - 2.5).abs() < 0.07, "{interval:?}");
+    assert!((interval.lower - 1.52).abs() < 0.07, "{interval:?}");
+    assert!((interval.upper - 3.48).abs() < 0.07, "{interval:?}");
     let refusal = composition.interval_in(&contrast, 1.5, &ctx()).unwrap_err();
     assert_eq!(refusal.details(), [detail::INTERVAL_INVALID]);
 }

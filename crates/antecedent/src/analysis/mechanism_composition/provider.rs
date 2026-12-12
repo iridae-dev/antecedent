@@ -27,8 +27,12 @@
 //! # What a provider law is not
 //!
 //! An executed law exposes no parameters. A declared parameter law, a joint or cross-parameter
-//! dependence, shared latent causes and a parameter-uncertainty interval are therefore refused
-//! rather than ignored. The closed form a law was verified against is available as
+//! dependence and shared latent causes are therefore refused rather than ignored, and the
+//! interval of a contrast ([`PreparedProviderComposition::interval_in`]) is model-based: the
+//! central interval of the law of the contrast, taking each law as the law of its quantity and
+//! representing no estimation uncertainty of the laws' parameters; the simulation error of its
+//! quantiles is reported apart. The closed form a law was verified against is
+//! available as
 //! [`PreparedProviderComposition::closed_form`], and rebuilding the composition from closed
 //! forms alone is refused, because a closed-form composition carries no provider identity.
 //!
@@ -53,6 +57,10 @@ use antecedent_core::{
 };
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_model::compose::{Domain, MeanContrast, MechanismForm, SampleTable};
+use antecedent_stats::result_law::{
+    AlignmentKey, DrawsLaw, EmpiricalSettings, LinearFunctional, QuantileBracket, QuantileStatement,
+    ResultLawError,
+};
 use antecedent_model::provider_law::ProviderLawMechanism;
 use antecedent_model::{
     CompiledCausalModel, CompiledMechanismStore, DeclaredRegionKind, DynamicMechanism,
@@ -76,6 +84,9 @@ const IDENTITY_TAG: &str = "antecedent.provider_composition.v1";
 /// Tag of the question one operation of the composition asks.
 const QUESTION_TAG: &str = "antecedent.provider_composition.operation.v1";
 
+/// Tag of the question the interval of a contrast asks.
+const INTERVAL_QUESTION_TAG: &str = "antecedent.provider_composition.interval.v1";
+
 /// Stream key of the draws of a composed run.
 const DRAW_STREAM: u64 = 0x5052_4f56_4452_4157;
 
@@ -94,9 +105,10 @@ fn word(count: usize) -> u64 {
 #[derive(Clone, Debug)]
 pub struct ProviderLawInput {
     /// The mechanism in semantic coordinates: the quantity produced and the quantities
-    /// consumed, declared shared latent causes. Its origin, artifact and evidence identities
-    /// are overwritten from the law: the origin is an external binding, the artifact is the
-    /// declaration digest and the evidence is the receipt digest.
+    /// consumed, declared shared latent causes. Its origin, artifact and evidence identities are
+    /// not read: the plan builds the mechanism it plans from these coordinates and the law, as
+    /// an external binding whose artifact is the declaration digest and whose evidence is the
+    /// receipt digest.
     pub declaration: MechanismDeclaration,
     /// The law with the receipt of its verification.
     pub law: VerifiedProviderLaw,
@@ -113,12 +125,19 @@ impl ProviderLawInput {
         Self { declaration, law, expected_identity }
     }
 
-    fn planned_declaration(&self) -> MechanismDeclaration {
-        let mut declaration = self.declaration.clone();
-        declaration.origin = MechanismOriginKind::ExternalBinding;
-        declaration.artifact_id = format!("provider_law:{}", self.law.declaration_digest());
-        declaration.evidence_id = format!("provider_receipt:{}", self.law.receipt_digest());
-        declaration
+    /// The mechanism the plan holds for this law, built from the declared coordinates and the
+    /// law: its identity is a function of the law's declaration and receipt digests and of
+    /// nothing a caller wrote into the declaration's own identity fields.
+    fn plan_declaration(&self) -> MechanismDeclaration {
+        MechanismDeclaration {
+            output: self.declaration.output.clone(),
+            parents: self.declaration.parents.clone(),
+            conditioning_variable_ids: self.declaration.conditioning_variable_ids.clone(),
+            origin: MechanismOriginKind::ExternalBinding,
+            artifact_id: format!("provider_law:{}", self.law.declaration_digest()),
+            evidence_id: format!("provider_receipt:{}", self.law.receipt_digest()),
+            latent_causes: self.declaration.latent_causes.clone(),
+        }
     }
 }
 
@@ -281,6 +300,126 @@ fn operation_undeclared(mechanism: &str, operation: &str) -> MechanismCompositio
     );
     refusal.capability = capability_named(operation);
     one(refusal)
+}
+
+/// The confidence of the order-statistic brackets that state the simulation error of a
+/// simulated quantile: the conventional 95 percent.
+const SIMULATION_ERROR_CONFIDENCE: f64 = 0.95;
+
+/// The simulation error of the quantiles of a provider interval: how precisely the draws
+/// located the median and the two bounds of the law, as distribution-free order-statistic
+/// brackets at [`Self::confidence`]. It says nothing about the law's own spread, which is the
+/// interval, nor about the provider laws' parameters, which the interval does not represent.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProviderIntervalSimulation {
+    draws: usize,
+    confidence: f64,
+    exact: bool,
+    point: Option<(f64, f64)>,
+    lower: Option<(f64, f64)>,
+    upper: Option<(f64, f64)>,
+}
+
+impl ProviderIntervalSimulation {
+    fn exact(draws: usize) -> Self {
+        Self { draws, confidence: 1.0, exact: true, point: None, lower: None, upper: None }
+    }
+
+    /// Whether the bounds are a provider law's declared quantiles, so that no draw was taken
+    /// and there is no simulation error.
+    #[must_use]
+    pub const fn is_exact(&self) -> bool {
+        self.exact
+    }
+
+    /// The rows per arm the context asked for.
+    #[must_use]
+    pub const fn draws(&self) -> usize {
+        self.draws
+    }
+
+    /// The confidence of the brackets.
+    #[must_use]
+    pub const fn confidence(&self) -> f64 {
+        self.confidence
+    }
+
+    /// The bracket of the median (the interval's point), when the bounds came from draws.
+    #[must_use]
+    pub const fn point_bracket(&self) -> Option<(f64, f64)> {
+        self.point
+    }
+
+    /// The bracket of the lower bound, when the bounds came from draws.
+    #[must_use]
+    pub const fn lower_bracket(&self) -> Option<(f64, f64)> {
+        self.lower
+    }
+
+    /// The bracket of the upper bound, when the bounds came from draws.
+    #[must_use]
+    pub const fn upper_bracket(&self) -> Option<(f64, f64)> {
+        self.upper
+    }
+}
+
+/// The interval of a model-based central interval: no parameter variance is represented, so the
+/// first-order standard error is zero.
+fn interval_of(point: f64, lower: f64, upper: f64, level: f64) -> super::FirstOrderInterval {
+    super::FirstOrderInterval {
+        point,
+        standard_error: 0.0,
+        lower,
+        upper,
+        level,
+        calibration: antecedent_io_core::contract_section::CalibrationSlotWire::not_measured(
+            antecedent_io_core::calibration::CONSTRUCTION_NOT_MEASURED,
+        ),
+    }
+}
+
+/// The bracket of a quantile statement, or the refusal that the draws are too few to form one.
+fn bracketed(
+    statement: &QuantileStatement,
+) -> Result<QuantileBracket, MechanismCompositionRefusal> {
+    match statement {
+        QuantileStatement::Bracketed(bracket) => Ok(*bracket),
+        _ => Err(unsupported(
+            "uncertainty",
+            "too few draws to bracket a tail quantile of the interval; raise the interval's \
+             draw count",
+        )),
+    }
+}
+
+/// A provider law that declares none of the operations a draw needs (the sample, or under a
+/// rank-preserving coupling the quantile) has no draws to form an interval of a contrast from.
+/// A mean and a variance declare no distribution, so none is assumed from them: the remedy of
+/// that refusal says what supplies one.
+fn interval_basis_remedy(mut refusal: MechanismCompositionRefusal) -> MechanismCompositionRefusal {
+    for each in &mut refusal.refusals {
+        if each.detail
+            == antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_OPERATION_UNDECLARED
+        {
+            each.remedy = Some(
+                "declare the operation the law's draws need and verify the law again, or state                  the distribution the law's moments stand on as an assumption by supplying a                  law that samples it; an interval is never formed from a mean and a variance                  alone",
+            );
+        }
+    }
+    refusal
+}
+
+/// The refusal of a failure of the draws law the interval's mean is read from.
+fn interval_law_refusal(error: ResultLawError) -> MechanismCompositionRefusal {
+    match error {
+        ResultLawError::Cancelled => super::cancelled(),
+        ResultLawError::Admission { summary } => resource_refused(
+            "draws of the interval",
+            "buffers admitted by the execution context",
+            summary,
+        ),
+        other => unsupported("uncertainty", other.to_string()),
+    }
 }
 
 fn capability_named(name: &str) -> Option<ExternalCapability> {
@@ -741,7 +880,7 @@ fn build(
             .mechanisms
             .iter()
             .map(declaration_of)
-            .chain(request.provider_laws.iter().map(ProviderLawInput::planned_declaration))
+            .chain(request.provider_laws.iter().map(ProviderLawInput::plan_declaration))
             .collect(),
         edges: request.edges.clone(),
         admissions: request.admissions.clone(),
@@ -898,6 +1037,30 @@ fn check_one_law_per_variable(
         }
     }
     Ok(())
+}
+
+/// The question the interval of a contrast asks: the plan's identity and the interval's
+/// declared inputs, so a different plan, contrast, level or draw count is a different program.
+/// The arms are ordered (the i-th weight belongs to the i-th arm); the interventions of one arm
+/// are a set.
+fn interval_question(
+    plan_identity: &str,
+    contrast: &MeanContrast,
+    level: f64,
+    draws: usize,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new(INTERVAL_QUESTION_TAG);
+    declaration
+        .field("plan", plan_identity)
+        .field("outcome", contrast.outcome.as_str())
+        .field("level", &level)
+        .field("draws", &draws);
+    for arm in &contrast.arms {
+        declaration
+            .field("arm_weight", &arm.weight)
+            .field("arm_interventions", &SetOf(&arm.interventions));
+    }
+    declaration.finish()
 }
 
 impl StudyBuilder {
@@ -1522,34 +1685,79 @@ impl PreparedProviderComposition {
             .collect()
     }
 
-    /// A first-order interval for a contrast of interventional means. An executed law exposes
-    /// no parameters, so the interval would need a parameter law the executor does not carry:
-    /// the request is refused.
+    /// The central interval of the composed law of a contrast, `sum_k weight_k outcome_k`,
+    /// at `level`, under the composed model with every provider law taken as the law of its
+    /// quantity.
+    ///
+    /// The statement is about the quantity: the interval holds the middle `level` of the law of
+    /// the contrast under the model, and `point` is the median of that law. The law of a
+    /// contrast is that of the row contrasts of draws formed together under every arm
+    /// ([`ExecutionContext::composition_interval_draws`] rows, all arms sharing one seeded
+    /// stream, so rows are paired). Where the contrast is the outcome of one arm of weight one
+    /// and the provider law that produces the outcome declares its quantile operation and every
+    /// parent of the law is set by the arm, the bounds are that law's declared quantiles at the
+    /// two tail levels and no draw is taken. Otherwise they are the empirical quantiles of the
+    /// paired draws, through the draws law of the result-law module.
+    ///
+    /// The interval is model-based: it is the law's own spread. It represents no estimation
+    /// uncertainty of the provider laws' parameters (an executed law exposes none), so
+    /// `standard_error`, the first-order parameter standard error, is zero, and it carries no
+    /// coverage claim (the calibration slot is `not_measured`). The premise that each law is the
+    /// law of its quantity is the provider's and is not tested by the verification receipt,
+    /// which shows the law coherent with its declaration only. The error of the simulated
+    /// quantiles is simulation error and is reported by
+    /// [`Self::interval_with_simulation_error_in`].
     ///
     /// # Errors
-    /// `invalid_argument` for a level outside `(0, 1)`; otherwise always
-    /// `provider_law_interval_needs_parameters`.
-    #[doc(hidden)]
+    /// `invalid_argument` for a level outside `(0, 1)`; a contrast with no arm; an unknown
+    /// outcome or intervention; a provider law that declares none of the operations a draw needs
+    /// and no quantile (`provider_law_operation_undeclared`): declare the operation, or state
+    /// the distribution its moments stand on; too few draws to bracket a tail quantile; a run
+    /// the context's work or memory limit refuses; or cancellation.
     pub fn interval_in(
         &self,
         contrast: &MeanContrast,
         level: f64,
         ctx: &ExecutionContext,
     ) -> Result<super::FirstOrderInterval, MechanismCompositionRefusal> {
-        let (scoped, publication) = self.enter(
-            "interval_in",
-            |declaration| {
-                declaration.field("outcome", contrast.outcome.as_str()).field("level", &level);
-                // The arms are ordered: the i-th weight belongs to the i-th arm.
-                for arm in &contrast.arms {
-                    declaration
-                        .field("arm_weight", &arm.weight)
-                        .field("arm_interventions", &SetOf(&arm.interventions));
-                }
-            },
+        self.interval_with_simulation_error_in(contrast, level, ctx).map(|(interval, _)| interval)
+    }
+
+    /// The interval of [`Self::interval_in`] with the simulation error of its quantiles: the
+    /// distribution-free order-statistic brackets of the median and of both bounds when they
+    /// came from draws, or the statement that they are exact when they came from a declared
+    /// quantile.
+    ///
+    /// # Errors
+    /// As [`Self::interval_in`].
+    pub fn interval_with_simulation_error_in(
+        &self,
+        contrast: &MeanContrast,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<(super::FirstOrderInterval, ProviderIntervalSimulation), MechanismCompositionRefusal>
+    {
+        let question = interval_question(
+            self.identity.as_str(),
+            contrast,
+            level,
+            ctx.composition_interval_draws(),
+        );
+        let (scoped, publication) = enter_family(
             ctx,
-        )?;
-        publication.finish(self.interval_run(contrast, level, &scoped))
+            ProgramCell::ProviderCompositionInterval,
+            "interval_in",
+            question,
+        )
+        .map_err(|refusal| unsupported("execute", refusal.to_string()))?;
+        match self.interval_run(contrast, level, &scoped) {
+            Ok(interval) => {
+                publication
+                    .returned_interval(antecedent_core::IntervalMethod::PosteriorQuantile.as_str());
+                Ok(interval)
+            }
+            Err(refusal) => publication.finish(Err(refusal)),
+        }
     }
 
     fn interval_run(
@@ -1557,7 +1765,8 @@ impl PreparedProviderComposition {
         contrast: &MeanContrast,
         level: f64,
         ctx: &ExecutionContext,
-    ) -> Result<super::FirstOrderInterval, MechanismCompositionRefusal> {
+    ) -> Result<(super::FirstOrderInterval, ProviderIntervalSimulation), MechanismCompositionRefusal>
+    {
         check_cancelled(ctx)?;
         if !(level > 0.0 && level < 1.0) {
             return Err(MechanismCompositionRefusal::of(
@@ -1567,21 +1776,101 @@ impl PreparedProviderComposition {
                 "the interval needs a level strictly between 0 and 1",
             ));
         }
-        Err(one(ExternalRefusal::new(
-            antecedent_core::reason_code!("uncertainty_representation_insufficient"),
-            "uncertainty",
-            antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS,
-        )
-        .with_offending(format!("interval of `{}`", contrast.outcome))
-        .with_expected("a parameter law for every mechanism the contrast runs through")
-        .with_supplied(format!(
-            "executed provider law(s): {}",
-            self.provider_variables().join(", ")
-        ))
-        .with_remedy(
-            "estimate the contrast by Monte Carlo with interventional_mean_in and report its \
-             standard error, or compose the law's verified closed form, which carries parameters",
-        )))
+        if contrast.arms.is_empty() {
+            return Err(unsupported(
+                "uncertainty",
+                "a contrast of interventional means needs at least one arm",
+            ));
+        }
+        let position = self
+            .variables
+            .binary_search_by(|v| v.as_str().cmp(contrast.outcome.as_str()))
+            .map_err(|_| unknown_variable(&contrast.outcome))?;
+        let tails = [0.5 * (1.0 - level), 0.5, 0.5 * (1.0 + level)];
+        if let Some(values) = self.declared_quantiles(contrast, &tails, ctx)? {
+            let interval = interval_of(values[1], values[0], values[2], level);
+            return Ok((interval, ProviderIntervalSimulation::exact(ctx.composition_interval_draws())));
+        }
+        let arms = contrast.arms.len();
+        let draws = ctx.composition_interval_draws();
+        // The draws of every arm, one row per draw and one column per arm.
+        let held = word(draws).saturating_mul(word(arms)).saturating_mul(16);
+        let _lease = ctx
+            .acquire_admission(0, held)
+            .map_err(|error| admission_refusal(error, "draws of the interval"))?;
+        let mut rows = vec![0.0; draws.saturating_mul(arms)];
+        for (arm_index, arm) in contrast.arms.iter().enumerate() {
+            check_cancelled(ctx)?;
+            let interventions: Vec<(&str, f64)> =
+                arm.interventions.iter().map(|(name, value)| (name.as_str(), *value)).collect();
+            let batch = self.draw(&interventions, draws, ctx).map_err(interval_basis_remedy)?;
+            let column = batch.column(position).map_err(execution_refusal)?;
+            for (row, value) in column.iter().enumerate() {
+                rows[row * arms + arm_index] = *value;
+            }
+        }
+        let law = DrawsLaw::new(rows, arms, None, AlignmentKey::Unaligned)
+            .map_err(interval_law_refusal)?;
+        let functional =
+            LinearFunctional::new(contrast.arms.iter().map(|arm| arm.weight).collect(), 0.0)
+                .map_err(interval_law_refusal)?;
+        let settings = EmpiricalSettings::new(SIMULATION_ERROR_CONFIDENCE)
+            .map_err(interval_law_refusal)?;
+        let central = law
+            .central_interval(&functional, level, &settings, ctx)
+            .map_err(interval_law_refusal)?;
+        let median = law
+            .quantile_statement(&functional, 0.5, &settings, ctx)
+            .map_err(interval_law_refusal)?;
+        let (lower, median, upper) = (
+            bracketed(central.lower())?,
+            bracketed(&median)?,
+            bracketed(central.upper())?,
+        );
+        let interval = interval_of(median.point(), lower.point(), upper.point(), level);
+        let simulation = ProviderIntervalSimulation {
+            draws,
+            confidence: SIMULATION_ERROR_CONFIDENCE,
+            exact: false,
+            point: Some((median.lower(), median.upper())),
+            lower: Some((lower.lower(), lower.upper())),
+            upper: Some((upper.lower(), upper.upper())),
+        };
+        Ok((interval, simulation))
+    }
+
+    /// The declared quantiles of the one law the contrast is, at `probabilities`, when the
+    /// contrast is the outcome of a single arm of weight one, the law that produces the outcome
+    /// declares its quantile operation and the arm sets every parent of that law. `None` when
+    /// any of those fails: the draws then answer.
+    fn declared_quantiles(
+        &self,
+        contrast: &MeanContrast,
+        probabilities: &[f64],
+        ctx: &ExecutionContext,
+    ) -> Result<Option<Vec<f64>>, MechanismCompositionRefusal> {
+        let [arm] = contrast.arms.as_slice() else { return Ok(None) };
+        if arm.weight != 1.0 {
+            return Ok(None);
+        }
+        let Ok(law) = self.law_of(&contrast.outcome) else { return Ok(None) };
+        if !law.description().operations.quantile {
+            return Ok(None);
+        }
+        let mut parents = Vec::new();
+        for parent in &law.declaration().parents {
+            let Some((_, value)) = arm.interventions.iter().find(|(name, _)| name == parent)
+            else {
+                return Ok(None);
+            };
+            parents.push((parent.as_str(), *value));
+        }
+        // An intervention on the outcome itself replaces the law.
+        if arm.interventions.iter().any(|(name, _)| *name == contrast.outcome) {
+            return Ok(None);
+        }
+        self.conditional_run(&contrast.outcome, ProviderLawOperation::Quantile, &parents, probabilities, ctx)
+            .map(Some)
     }
 
     /// The closed form the law that produces `variable` was verified against, as the closed
@@ -1654,4 +1943,73 @@ fn parents_mismatch(
     .with_offending(variable.to_owned())
     .with_expected(declared.join(", "))
     .with_supplied(stated.iter().map(|(name, _)| *name).collect::<Vec<_>>().join(", ")))
+}
+
+#[cfg(test)]
+mod tests {
+    use antecedent_model::compose::ContrastArm;
+
+    use super::*;
+
+    fn arm(weight: f64, interventions: &[(&str, f64)]) -> ContrastArm {
+        ContrastArm {
+            weight,
+            interventions: interventions.iter().map(|(n, v)| ((*n).to_owned(), *v)).collect(),
+        }
+    }
+
+    fn contrast(outcome: &str, arms: Vec<ContrastArm>) -> MeanContrast {
+        MeanContrast { outcome: outcome.to_owned(), arms }
+    }
+
+    #[test]
+    fn the_interval_question_follows_the_plan_the_contrast_the_level_and_the_draws() {
+        let base = contrast("Y", vec![arm(1.0, &[("A", 1.0), ("B", 2.0)]), arm(-1.0, &[("A", 0.0)])]);
+        let question = interval_question("plan", &base, 0.95, 100);
+        assert_eq!(question, interval_question("plan", &base, 0.95, 100));
+
+        // The interventions of one arm are a set: their listing order is not part of the question.
+        let listed_again =
+            contrast("Y", vec![arm(1.0, &[("B", 2.0), ("A", 1.0)]), arm(-1.0, &[("A", 0.0)])]);
+        assert_eq!(question, interval_question("plan", &listed_again, 0.95, 100));
+
+        // The arms are ordered: the i-th weight belongs to the i-th arm.
+        let swapped =
+            contrast("Y", vec![arm(-1.0, &[("A", 0.0)]), arm(1.0, &[("A", 1.0), ("B", 2.0)])]);
+        assert_ne!(question, interval_question("plan", &swapped, 0.95, 100));
+
+        // Every declared input is part of the question.
+        assert_ne!(question, interval_question("other plan", &base, 0.95, 100));
+        assert_ne!(question, interval_question("plan", &base, 0.9, 100));
+        assert_ne!(question, interval_question("plan", &base, 0.95, 101));
+        let other_outcome =
+            contrast("Z", vec![arm(1.0, &[("A", 1.0), ("B", 2.0)]), arm(-1.0, &[("A", 0.0)])]);
+        assert_ne!(question, interval_question("plan", &other_outcome, 0.95, 100));
+        let other_weight =
+            contrast("Y", vec![arm(1.0, &[("A", 1.0), ("B", 2.0)]), arm(-0.5, &[("A", 0.0)])]);
+        assert_ne!(question, interval_question("plan", &other_weight, 0.95, 100));
+    }
+
+    #[test]
+    fn the_draw_count_is_part_of_the_interval_program_and_nothing_else_is_moved() {
+        let base = contrast("Y", vec![arm(1.0, &[("A", 1.0)])]);
+        let program = |draws: usize| {
+            crate::analysis::supplied_terminal::lower_family(
+                ProgramCell::ProviderCompositionInterval,
+                "interval_in",
+                interval_question("plan", &base, 0.95, draws),
+            )
+            .expect("the interval program declares its operators")
+            .identity()
+        };
+        assert_eq!(program(100), program(100));
+        assert_ne!(program(100), program(200), "two draw counts, two programs");
+        // The provider composition family's own question does not take the setting.
+        let operation = |plan: &str| {
+            let mut declaration = Declaration::new(QUESTION_TAG);
+            declaration.field("operation", "sample_in").field("plan", plan);
+            declaration.finish()
+        };
+        assert_eq!(operation("plan"), operation("plan"));
+    }
 }

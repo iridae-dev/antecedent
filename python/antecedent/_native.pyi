@@ -11038,6 +11038,7 @@ class PreparedProviderCompositionHandle:
         contrast_json: str,
         level: float,
         *,
+        draws: int | None = None,
         cancel: CancellationToken | None = None,
     ) -> tuple[str | None, str | None]: ...
 

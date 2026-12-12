@@ -8762,7 +8762,7 @@ witness = "enter_reconciliation(RESULT_RECONCILIATION_EVALUATOR, question.finish
 path = "antecedent::analysis::PreparedProviderComposition::interval_in"
 source = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
 disposition = "computed"
-witness = "publication.finish(self.interval_run(contrast, level, &scoped))"
+witness = "match self.interval_run(contrast, level, &scoped) {"
 
 [[rust_result]]
 path = "antecedent::analysis::conformal_interval::PreparedConformalInterval::calibrate"
@@ -8787,3 +8787,15 @@ path = "antecedent::analysis::conformal_interval::consume_conformal_interval_art
 source = "crates/antecedent/src/analysis/conformal_interval.rs"
 disposition = "forwarded"
 witness = "consume_conformal_interval_artifact(bytes, Some(expected), ctx)"
+
+[[rust_result]]
+path = "antecedent::VerifiedProviderLaw::reverify"
+source = "crates/antecedent/src/analysis/provider_law.rs"
+disposition = "forwarded"
+witness = "verify_published(declaration, executor, plan, ctx, self.closed_form.as_ref())"
+
+[[rust_result]]
+path = "antecedent::StudyBuilder::provider_composition"
+source = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+disposition = "prepared"
+witness = "build(request)"

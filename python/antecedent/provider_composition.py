@@ -30,10 +30,15 @@ What is decided here, and what is not:
   value outside the declared output support, are refused before evaluation.
 * **Counterfactuals** need the declared disturbance coupling and the operations it needs.
 * **What an executed law is not.** It exposes no parameters, so a declared parameter law, a joint
-  or cross-parameter dependence, shared latent causes and an interval are refused rather than
-  ignored. :meth:`~PreparedProviderComposition.interval` always raises
-  ``uncertainty_representation_insufficient``; estimate a contrast by Monte Carlo with
-  :meth:`~PreparedProviderComposition.interventional_mean` and its standard error.
+  or cross-parameter dependence and shared latent causes are refused rather than ignored.
+* **The interval of a contrast** is model-based: :meth:`~PreparedProviderComposition.interval`
+  returns the central interval of the law of the contrast at ``level`` (the median is the point),
+  from a declared quantile where the law has one and the arm sets its parents, otherwise from the
+  empirical quantiles of rows drawn together under every arm. It assumes that each provider law is
+  the law of its quantity, which the verification receipt does not test; it represents no
+  estimation uncertainty of the laws' parameters (``standard_error`` is zero) and its calibration
+  slot is ``not_measured``. A law that declares neither the operations a draw needs nor a quantile
+  is refused, naming the assumption that would supply a distribution.
 * **Identity.** :attr:`~PreparedProviderComposition.plan_identity` follows the declaration and
   receipt digests of every law and the plan; :attr:`~PreparedProviderComposition.identity` also
   follows the numbers of every linear mechanism. Draws never enter an identity.
@@ -67,6 +72,8 @@ from .mechanism_composition import (
     MechanismCompositionRefusal,
     MeanContrast,
     MechanismDeclaration,
+    FirstOrderInterval,
+    _first_order_interval,
 )
 from .provider_law import ProviderIdentity, VerifiedProviderLaw
 
@@ -324,91 +331,42 @@ class PreparedProviderComposition:
         return {name: float(value) for name, value in row}
 
     def interval(
-        self, contrast: MeanContrast, level: float = 0.95, *, execution: Execution | None = None
-    ) -> None:
-        """Always raises: an executed law exposes no parameters, so a first-order interval has
-        nothing to propagate.
+        self,
+        contrast: MeanContrast,
+        level: float = 0.95,
+        *,
+        draws: int | None = None,
+        execution: Execution | None = None,
+    ) -> FirstOrderInterval:
+        """The model-based central interval of the law of a contrast at ``level``.
+
+        The point is the median of the law. ``draws`` is the number of rows per arm when the
+        bounds come from draws (default: the execution context's); a count is part of the
+        interval's identity. No estimation uncertainty of the provider laws' parameters is
+        represented, and the calibration slot is ``not_measured``.
 
         Raises:
-            MechanismCompositionRefusal: ``uncertainty_representation_insufficient``
-                (``mechanism_composition.provider_law_interval_needs_parameters``), or
-                ``invalid_argument`` for a level outside ``(0, 1)``. Estimate the contrast by
-                Monte Carlo with :meth:`interventional_mean`.
+            MechanismCompositionRefusal: ``external_capability_missing``
+                (``mechanism_composition.provider_law_operation_undeclared``) for a law that
+                declares neither an operation to draw from nor a quantile, or
+                ``invalid_argument`` for a level outside
+                ``(0, 1)``.
         """
         if not isinstance(contrast, MeanContrast):
             raise CausalTypeError("contrast must be a MeanContrast")
         controls = resolve_execution(execution)
-        _unwrap(
+        count = (
+            None
+            if draws is None
+            else _count(draws, "draws", minimum=2, maximum=2**64 - 1, reason_code="invalid_argument")
+        )
+        payload = _unwrap(
             controls._call(
                 self._handle.interval,
                 _dumps(contrast.to_wire()),
                 float(level),
+                draws=count,
                 cancel=controls.cancel,
             )
         )
-        raise AssertionError("an interval of an executed law always refuses")  # pragma: no cover
-
-
-def compose_with_provider_laws(
-    mechanisms: Sequence[Mechanism],
-    provider_laws: Sequence[ProviderLawPlacement],
-    *,
-    target_population_id: str,
-    target_regime_id: str = "observational",
-    edges: Sequence[tuple[str, str]],
-    admissions: Sequence[Admission] = (),
-    dependence: Dependence | None = None,
-    admit_declared_mechanisms: bool = False,
-    execution: Execution | None = None,
-) -> PreparedProviderComposition:
-    """Compose linear-Gaussian mechanisms with at least one verified provider law.
-
-    ``edges`` is the declared graph as ``(parent, child)`` pairs. The semantic coordinates of
-    every mechanism and law are checked before any number is formed.
-
-    Raises:
-        MechanismCompositionRefusal: a law that is not exact-request verified or was verified for
-            another provider identity (``external_verification_failed``,
-            ``provider_transport.receipt_does_not_cover``) or quantity
-            (``external_binding_mismatch``); every semantic refusal of the declared coordinates;
-            a declared parameter law, joint dependence or shared latent cause, which an executed
-            law cannot honour (``route_not_supported``,
-            ``mechanism_composition.provider_law_input_not_honoured``); cancellation.
-    """
-    if not provider_laws:
-        raise CausalTypeError("a provider composition needs at least one provider law")
-    if not all(isinstance(m, Mechanism) for m in mechanisms):
-        raise CausalTypeError("mechanisms must be Mechanism objects")
-    if not all(isinstance(p, ProviderLawPlacement) for p in provider_laws):
-        raise CausalTypeError("provider_laws must be ProviderLawPlacement objects")
-    natives = []
-    placed = []
-    for index, placement in enumerate(provider_laws):
-        native = getattr(placement.law, "_native_law", None)
-        if native is None:
-            raise CausalTypeError("a provider law must come from verify_provider_law")
-        natives.append(native)
-        entry: dict[str, Any] = {"law": index, "declaration": placement.declaration.to_wire()}
-        if placement.expected_identity is not None:
-            entry["expected_identity"] = placement.expected_identity.to_wire()
-        placed.append(entry)
-    wire = {
-        "target_population_id": _name(target_population_id, "target_population_id"),
-        "target_regime_id": _name(target_regime_id, "target_regime_id"),
-        "mechanisms": [m.to_wire() for m in mechanisms],
-        "provider_laws": placed,
-        "edges": [[_name(p, "edge parent"), _name(c, "edge child")] for p, c in edges],
-        "admissions": [a.to_wire() for a in admissions],
-        "dependence": (dependence or Dependence.unknown()).to_wire(),
-        "admit_declared_mechanisms": bool(admit_declared_mechanisms),
-    }
-    controls = resolve_execution(execution)
-    handle = _unwrap(
-        controls._call(
-            _native.provider_composition_prepare,
-            _dumps(wire),
-            natives,
-            **native_controls(controls, cancel="cancel", memory="memory_limit_bytes"),
-        )
-    )
-    return PreparedProviderComposition(handle)
+        return _first_order_interval(json.loads(payload))

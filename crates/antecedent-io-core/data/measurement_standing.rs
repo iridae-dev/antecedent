@@ -473,6 +473,8 @@ const MEASUREMENT_OWED: &[MeasurementOwed] = &[
     MeasurementOwed { unit: "capability:structural.observation_posterior_update", missing: "measurement flagged: the measurement record of capability:structural.observation_posterior_update is not current" },
     MeasurementOwed { unit: "capability:structural.pooled_differential_transport", missing: "measurement flagged: the measurement record of capability:structural.pooled_differential_transport is not current" },
     MeasurementOwed { unit: "capability:structural.provider_composition", missing: "measurement owed: capability:structural.provider_composition has no measurement record" },
+    MeasurementOwed { unit: "capability:structural.provider_composition_interval", missing: "measurement owed: capability:structural.provider_composition_interval has no measurement record" },
+    MeasurementOwed { unit: "capability:structural.provider_law_verification", missing: "measurement owed: capability:structural.provider_law_verification has no measurement record" },
     MeasurementOwed { unit: "capability:structural.root_cause_ranking", missing: "measurement flagged: the measurement record of capability:structural.root_cause_ranking is not current" },
     MeasurementOwed { unit: "capability:structural.sample_split_effect", missing: "measurement flagged: the measurement record of capability:structural.sample_split_effect is not current" },
     MeasurementOwed { unit: "capability:structural.sample_split_parent_set_effect", missing: "measurement flagged: the measurement record of capability:structural.sample_split_parent_set_effect is not current" },

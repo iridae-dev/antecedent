@@ -1134,6 +1134,10 @@ macro_rules! program_families {
             ConformalAdaptiveInterval => PropagationChain;
             /// The conformalized quantile interval of declared laws: the declared quantile band widened by the conformal rank of its scores.
             ConformalizedQuantileInterval => PropagationChain;
+            /// The model-based central interval of the law of a contrast over arms of hard interventions of a composed model whose provider laws are taken as the laws of their quantities: declared quantiles of the one law where it declares them, otherwise empirical quantiles of paired draws under each arm, with the simulation error of those quantiles.
+            ProviderCompositionInterval => Structural;
+            /// The verification of a provider's conditional law by running its executor at probe points over its declared parent domains and checking it against its own declaration and, where presented, its closed form.
+            ProviderLawVerification => Structural;
         }
     };
 }

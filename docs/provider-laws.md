@@ -196,6 +196,7 @@ before every call.
   that names every variable once, then replays it under hard interventions. A provider law
   abduces only through its declared disturbance coupling and the operations that coupling
   needs.
+- **Interval.** `interval_in(contrast, level)` returns the central interval of the law of a contrast over weighted arms of hard interventions: the middle `level` of the law under the model, with the median as the point. Where the contrast is one arm of weight one and the law declares its quantile and the arm sets every parent, the bounds are the declared quantiles; otherwise they are the empirical quantiles of rows drawn together under every arm, so the arms' draws are paired. The interval is model-based: it is the spread of the law, assuming each provider law is the law of its quantity, and it represents no estimation uncertainty of the laws' parameters. The simulation error of the quantiles comes from `interval_with_simulation_error_in`.
 - **Closed form.** `closed_form(variable)` returns the closed form a law was verified against,
   when its declaration carries one and the verification presented it.
 
@@ -208,7 +209,7 @@ before every call.
 | A coupling whose output support it cannot hold (an additive residual on a bounded, discrete or integer-valued output) | `mechanism_composition.provider_law_coupling_support_inadmissible` | Raised when the law is verified, before it can be composed. |
 | A parent value, argument, produced value or observed value outside the declared domain or support, including a linear mechanism fitted on a domain a law's output can leave | `mechanism_composition.provider_law_region_violated` | A value outside the declared region is not evaluated or passed on. |
 | A declared parameter law, a joint or cross-parameter dependence, or shared latent causes beside a provider law | `mechanism_composition.provider_law_input_not_honoured` | An executor answers only its declared operations and takes no such input, so it is refused rather than ignored. |
-| An interval for a contrast of interventional means | `mechanism_composition.provider_law_interval_needs_parameters` | An executed law exposes no parameters, so there is no parameter law to propagate. Use `interventional_mean_in` and its standard error, or compose the law's verified closed form. |
+| An interval for a contrast through a law that declares none of the operations a draw needs (the sample, or the quantile under a rank-preserving coupling) | `mechanism_composition.provider_law_operation_undeclared` | A mean and a variance declare no distribution. Declare the operation, or state the distribution the moments stand on as an assumption by supplying a law that samples it. |
 | A closed form for a law whose declaration carries none | `mechanism_composition.provider_law_closed_form_absent` | No form is fitted to a law's draws. |
 | Rebuilding the composition from closed forms alone (`into_closed_form_composition`) | `mechanism_composition.provider_law_origin_not_preserved` | A closed-form composition carries no provider, version, snapshot or request identity, so its results would read as native. |
 | A run the context's work or memory limit does not fund | `mechanism_composition.provider_law_resource_refused` | Reason code `execution_resource_limit`. |

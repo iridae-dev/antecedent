@@ -972,6 +972,10 @@ pub(crate) const STRUCTURAL_POOLED_DIFFERENTIAL_TRANSPORT: UnitId =
     UnitId::new("structural.pooled_differential_transport");
 pub(crate) const STRUCTURAL_PROVIDER_COMPOSITION: UnitId =
     UnitId::new("structural.provider_composition");
+pub(crate) const STRUCTURAL_PROVIDER_COMPOSITION_INTERVAL: UnitId =
+    UnitId::new("structural.provider_composition_interval");
+pub(crate) const STRUCTURAL_PROVIDER_LAW_VERIFICATION: UnitId =
+    UnitId::new("structural.provider_law_verification");
 pub(crate) const STRUCTURAL_ROOT_CAUSE_RANKING: UnitId =
     UnitId::new("structural.root_cause_ranking");
 pub(crate) const STRUCTURAL_SAMPLE_SPLIT_EFFECT: UnitId =

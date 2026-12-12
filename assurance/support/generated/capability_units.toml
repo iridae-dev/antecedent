@@ -523,6 +523,8 @@ units = [
   "structural.observation_posterior_update",
   "structural.pooled_differential_transport",
   "structural.provider_composition",
+  "structural.provider_composition_interval",
+  "structural.provider_law_verification",
   "structural.root_cause_ranking",
   "structural.sample_split_effect",
   "structural.sample_split_parent_set_effect",
@@ -971,6 +973,8 @@ ProviderCallbackLawPosteriorProtocol = "propagation_chain.provider_callback_law_
 ProviderCallbackPortableResult = "propagation_chain.provider_callback_portable_result"
 ProviderCallbackReplayPolicy = "propagation_chain.provider_callback_replay_policy"
 ProviderComposition = "structural.provider_composition"
+ProviderCompositionInterval = "structural.provider_composition_interval"
+ProviderLawVerification = "structural.provider_law_verification"
 QuadraticDoseBayesian = "design_based.quadratic_dose_bayesian"
 QuadraticDoseEstimate = "design_based.quadratic_dose_estimate"
 RandomizedMissingOutcomesItt = "design_based.randomized_missing_outcomes_itt"
