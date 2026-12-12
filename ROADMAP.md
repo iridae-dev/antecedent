@@ -18,6 +18,7 @@ Very little directly. Proofs, model checks and adversarial campaigns run during 
 
 - Defects they find are fixed, or the affected route refuses until it is fixed.
 - From 3.1, every capability that produces a scientific result is reached through the compiled study path. A direct path that bypassed it is deprecated with its compiled replacement named, and removed in 4.0.
+- From 3.2, what may feed what is decided by what each result declares and what each operation requires, not by a list of pairings. A result, prepared study or plan reports each contributing operation's measurement record and whether the computation lies inside its design.
 - From 3.5, results from selected workflows carry assurance evidence that can be read through the existing result inspection.
 - From 3.6, if the research succeeds, some method combinations become supported without a dedicated implementation.
 
@@ -28,9 +29,9 @@ Support, refusal codes and calibration status keep their 3.0 meaning. Verificati
 | Release | Focus | What to expect |
 | --- | --- | --- |
 | 3.1 | Formal foundations and one compiled path | Proof and verification toolchains in CI. Identity, standing and acceptance properties machine-checked across every place they apply, against production Rust where the tools reach. An adversarial campaign that fails when a known defect is introduced. Every capability that produces a scientific result runs through the compiler under one support model. Decisions across trade-offs learned from recorded choices. |
-| 3.2 | Scientific state and contracts | Proved rules for evidence withdrawal, supersession, reuse and artifact acceptance. Operation sequences generated from the specification and replayed against the Rust implementation. Composition that keeps unresolved assumptions. External models admitted as relational learners, conditional laws and discovery proposals. Predictive laws that can be assessed, given intervals, reconciled, stacked, conditioned and replayed through the compiler. |
+| 3.2 | Scientific state and contracts | Proved rules for evidence withdrawal, supersession, reuse and artifact acceptance. Operation sequences generated from the specification and replayed against the Rust implementation. Composition that keeps unresolved assumptions. External models admitted as relational learners, conditional laws and discovery proposals. Predictive laws that can be assessed, given intervals, reconciled, stacked, conditioned and replayed through the compiler. Composition decided by what each result declares and each operation requires, with the rule proved in Lean, its Rust admission kernel machine-checked, and generated compositions replayed on production code. |
 | 3.3 | Causal derivations | Proved identification rules tied to their Rust counterparts. Generated valid and invalid causal compositions checked against those rules. |
-| 3.4 | Statistical computation | Verified estimation building blocks and numerical kernels. Generated tests for invalid variance, dependence and positivity constructions. |
+| 3.4 | Statistical computation | Verified estimation building blocks and numerical kernels, including proofs of the numerical correctness of the predictive-operation kernels. Checkpointing beyond the 3.1 pilot. Generated tests for invalid variance, dependence and positivity constructions. |
 | 3.5 | Proof-carrying results | Two end-to-end workflows whose results carry independently checkable assurance evidence. A dedicated adversarial release gate. |
 | 3.6 | Method synthesis (research) | A method combination with no hand-written implementation, derived, compiled, executed and checked against an independent reference. |
 
@@ -83,6 +84,8 @@ changes a scientific premise or a required execution capability. Verification
 cases can focus on concrete routes. For a reusable boundary, exercise distinct
 compatible producers where available and refuse an incompatible one. New producers
 that satisfy the same contract should compose through the existing consumer API.
+3.2 makes this true of every capability that carries a law, by declaration (see
+[Composition](#composition)).
 
 ### Assess and reuse existing observations
 
@@ -313,8 +316,8 @@ Verify a deliberately interrupted run against uninterrupted execution. Cover a w
 restart, a duplicate delivery, incompatible or tampered state, and cancellation before
 publication. The checkpoint carries computation state and no claim standing. Use a
 formal check for exactly-once contribution and the publication rule where practical,
-and test the actual numerical route against its uninterrupted result. Expand to
-other operations after the pilot establishes a supported boundary.
+and test the actual numerical route against its uninterrupted result. 3.4 expands
+checkpointing to other compiled operations once the pilot has established a supported boundary.
 [Selective discovery](docs/selective-discovery.md) · [Artifact format](docs/artifacts.md)
 
 ## 3.2: Scientific state and contracts
@@ -325,13 +328,15 @@ other operations after the pilot establishes a supported boundary.
 
 The third part of 3.2 is forecasting. Composed and external predictive laws get calibration evidence, intervals, reconciliation, stacking, observation queries and temporal counterfactuals as compiled capabilities. See [Predictive laws](#predictive-laws).
 
+The fourth part is composition. It is not an extension added to what 3.1 built: it makes sure the capabilities generalize. What may feed what is decided by what each result declares and what each operation requires, for existing capabilities as much as new ones. It sits beside the formal work because that work answers whether composition can be trusted. See [Composition](#composition).
+
 What it delivers:
 
 - Transition rules for creating, withdrawing and superseding evidence and for which evidence is current, with selected invariants verified against the Rust ledger.
 - Rules for when a prepared analysis may be reused after branching, retargeting, rebinding data or changing an assumption.
 - Rules for artifact identity, replay, and current versus historical authority.
 - Machine-readable obligations on scientific contracts, and rules for keeping, discharging or passing on unresolved premises when operations compose.
-- A state-machine specification in Lean 4, the proof tool already pinned, so the release adds no tool. Invariants are proved on the specification for operation sequences of every length. A Lean program enumerates every operation sequence up to a stated length over a stated small alphabet, and a Rust test replays each one against production code and compares statuses and refusal codes. They cover evidence changes, preparation and retargeting, artifact export and acceptance, identity changes, reuse after a dependency changed, and composition of compatible and incompatible quantities.
+- A state-machine specification in Lean 4, the proof tool already pinned, so the release adds no tool. Invariants are proved on the specification for operation sequences of every length. A Lean program enumerates every operation sequence up to a stated length over a stated small alphabet, and a Rust test replays each one against production code and compares statuses and refusal codes. They cover evidence changes, preparation and retargeting, artifact export and acceptance, identity changes, reuse after a dependency changed, and composition of compatible and incompatible quantities. Composition of laws is specified and replayed under [Composition](#composition).
 - Minimized counterexamples kept as permanent regression tests.
 
 Done when:
@@ -363,7 +368,7 @@ This part is done when:
 
 ### Predictive laws
 
-A predictive law is a joint distribution over future or unobserved quantities. It comes from a fitted mechanism, a composed model or an external provider. 3.1 carries one through a decision contract and stacks alternative structures. 3.2 makes the predictive law an object the compiler works on: it can be assessed, given intervals, reconciled, stacked, conditioned and replayed. Each of these is reached through the compiled study path, composes with the others, and is available from Python in the same release.
+A predictive law is a joint distribution over future or unobserved quantities. It comes from a fitted mechanism, a composed model or an external provider. 3.1 carries one through a decision contract and stacks alternative structures. 3.2 makes the predictive law an object the compiler works on: it can be assessed, given intervals, reconciled, stacked, conditioned and replayed. Each of these is reached through the compiled study path and is available from Python in the same release. How they compose is set out under [Composition](#composition).
 
 What it delivers:
 
@@ -391,9 +396,51 @@ This part is done when:
 5. A temporal counterfactual with no change to the intervention reproduces the observed path.
 6. A forecast through discovered regimes reports the regime uncertainty it carried, and a stacked interval is wider than one that ignores selection in a case where selection matters.
 
+### Composition
+
+What may feed what is decided by what each result declares and what each operation requires, never by a list of pairings. 3.1 states that new producers satisfying the same contract compose through the existing consumer API. This part makes that true of every capability that produces or consumes a law, existing and new, and only the science prevents a composition. It sits beside the formal work on purpose: the formal work answers whether composition can be trusted.
+
+What it delivers:
+
+- **A declaration on every law-carrying result.** A result that carries a law states what it is a law of, the reading and regime it holds under, its premises and unresolved obligations, and the evidence behind it. Existing results come under it, not only new ones: every producer of a distribution, posterior, sampling law, forecast, event law, and transported or counterfactual law. The stored distribution artifact carries its evidence.
+- **Admission by declaration.** An operation admits a law when its declaration meets what the operation requires, and then yields a declared law. Hand-maintained tables of which producer may feed which consumer are replaced by this rule.
+- **Premises and refusals.** A missing premise is supplied by derivation, by a test, by an assumption carried as a named obligation, by evidence, or not at all. Refusals fall into scientific, engineering defect, resource and standing classes, and the existing refusals are classified the same way.
+- **One table of operations.** Transport, condition, roll forward, nowcast, aggregate, reconcile, stack or combine, intervene, counterfactual, interval, assess, decide and attribute are each specified once: what the operation requires of its inputs and what it does to the reading, regime, obligations and standing of its output. The existing implementations of each accept and emit declared laws. Decision is the terminal operation, and its outcome guard is a predicate on the declaration.
+- **The plan as a graph of operations.** A composition is compiled as a graph, run as one study and replayed from one artifact. Existing chain identities and artifacts do not change.
+- **Units.** An operation is a unit at each input shape its specification admits. A chain is not a unit. A unit from an earlier release that named a chain is restated as the operations it chains, and no unit owes a new record for that.
+- **Standing and the measurement trail.** Each statement has its own standing, and no operation raises it. A result, a prepared study or a plan returns each contributing operation's existing measurement record and whether the computation lies inside that record's design. Nothing states or implies that individually calibrated operations make a composition calibrated. Where existing records support them, further error diagnostics for a composition, such as composed error and a conformal reset, are added and never required. A measurement record is a method's calibration record, not a measurement of the user's quantity.
+- **Python.** The same capabilities, in Python idiom.
+
+The proof targets:
+
+- The rule is stated in Lean: admission is a predicate on declarations, an admitted operation yields a declared law, no operation raises standing, and reading, regime and obligations propagate as specified.
+- The admission kernel, the small pure Rust functions that decide admission, is machine-checked against that statement through the primary Rust verification route chosen in 3.1.
+- Each operation's specification is checked against the Lean rule by replaying generated compositions on production code: every pair of operations, and longer compositions generated only from specifications that are reachable. Deliberately introduced faults are caught, and minimized counterexamples are kept as regression tests. This fills the composition area of the trace replay under [Scientific state and contracts](#32-scientific-state-and-contracts).
+- The structural properties the rule relies on are proved for the operations that have them: aggregation is an exact linear map, reconciliation is a projection onto the coherent laws and fixes every coherent law, a conformal interval's guarantee depends only on ranks under its premise, and conditioning and reweighting are the only operations that can amplify incoming error.
+
+What 3.2 does not prove is that each operation's numerical output is the right law. Independent verification through consuming routes establishes that in 3.2, and its formal proof is in 3.4.
+
+The adversarial properties:
+
+- An inadmissible composition is refused however good its parts' records are.
+- An observational law offered as an action's outcome is refused, or carries the named assumption.
+- Overlapping evidence between parts of a composition is detected.
+- A composition never reports better standing than its parts.
+- A law the declaration does not admit is refused through an existing route exactly as through a new one.
+
+This part is done when:
+
+1. Every existing capability that produces a law composes under the rule, or is listed with the scientific reason it cannot.
+2. No table of permitted producer and consumer pairings remains, and a new producer whose declaration meets an operation's requirements composes with it without changes to the consumer.
+3. Every operation in the table has a specification, and every existing implementation accepts and emits declared laws.
+4. The rule is proved in Lean, the admission kernel is machine-checked against it, and generated compositions replay on production code with the same admissions, refusals and standing.
+5. A deliberately introduced fault in admission, standing or obligation propagation is caught, and its minimized counterexample is kept.
+6. A composition reports each contributing operation's measurement record and whether it lies inside its design, and reports no calibration of its own from them.
+7. Existing chain identities and artifacts are unchanged, and the same compositions are available from Python.
+
 ### Order of work
 
-The order follows what depends on what. A step is finished when its exit condition holds. Steps 3 and 4 run side by side, and step 6 fits wherever there is room.
+The order follows what depends on what. A step is finished when its exit condition holds. Steps 3 and 4 run side by side, and step 6 fits wherever there is room. Each operation in steps 3 to 5 is entered in the table of operations as it lands, and accepts and emits declared laws from the start.
 
 Specifications are edited in place. Before a new decision record is written, the existing ones are checked, and the record that already owns the subject is extended. A new record is written only for a subject none of them covers.
 
@@ -401,6 +448,7 @@ Specifications are edited in place. Before a new decision record is written, the
    - The state-machine tool. Decided: Lean 4, with sequences enumerated by a Lean program and replayed by a Rust test. A tool that needs Node or a JVM is not adopted.
    - The form obligations take on contracts and on the intermediate structures that pass between operations, and which existing structures carry them.
    - What a predictive law is as a compiled object: its identity, the operations it may declare, and how it relates to the mechanism, provider and decision contracts that already exist.
+   - What a law declares, the rule that admits a law to an operation, and how a missing premise is supplied, written once so that existing producers and new ones are held to it.
    - For each capability under [Predictive laws](#predictive-laws), the method, its premises, and the pinned external reference its verification will compare against.
 
    Exit: each decision is written into the record that owns its subject, and the open questions for 3.2 are closed or restated as narrower ones.
@@ -408,8 +456,9 @@ Specifications are edited in place. Before a new decision record is written, the
    - Transition rules for the evidence ledger and the state-machine specification of the ledger as it is today.
    - Obligations carried through one existing composition.
    - A conditional law as an executable mechanism, with the predictive law's identity.
+   - The composition rule stated in Lean, and the declaration on every existing law-carrying result, with the existing refusals classified.
 
-   Exit: a ledger invariant is proved on the specification and the generated traces replay against the Rust ledger. A provider-supplied conditional law runs inside a composed model, and an undeclared operation is a typed refusal.
+   Exit: a ledger invariant is proved on the specification and the generated traces replay against the Rust ledger. A provider-supplied conditional law runs inside a composed model, and an undeclared operation is a typed refusal. Every existing producer of a law declares it, or is listed with the scientific reason it cannot.
 3. **Evidence and intervals.** Scoped assessment as an attesting record, then conformal intervals, then intervals for the routes that return a point today, then the uncertainty budget. The budget is last because it needs a variance from every layer.
 
    Exit: every route named under "intervals where a route returns a point today" returns an interval, and the budget's parts reproduce the total on a composed result.
@@ -422,15 +471,23 @@ Specifications are edited in place. Before a new decision record is written, the
 6. **Independent of the rest.** Relational learners, and continuous and multi-surrogate indices.
 
    Exit: the relational done-when conditions under [External models](#external-models) hold, and a surrogate index takes its standing from validation evidence that shares no observation with the fit.
-7. **Closing.**
+7. **Composition.**
+   - The plan as a graph of operations, with existing chain identities and artifacts unchanged.
+   - Units restated as operations at each input shape their specification admits.
+   - Standing per statement and the measurement trail on results, prepared studies and plans.
+   - Removal of the hand-maintained producer and consumer pairing tables.
+   - The admission kernel machine-checked against the Lean rule, and replay of every pair of operations and of longer reachable compositions on production code.
+
+   Exit: every existing law-producing capability composes under the rule or is listed with its scientific reason, a deliberately introduced fault in admission is caught, and the same compositions run from Python.
+8. **Closing.**
    - Rules for reuse of a prepared analysis and for artifact identity and authority, added to the specification once the operations they govern exist.
-   - Trace replay over the full operation set, with a deliberately introduced fault caught and minimized counterexamples kept as regression tests.
+   - Trace replay over the full operation set, including composition, with a deliberately introduced fault caught and minimized counterexamples kept as regression tests.
    - The wider measured scope for joint Bayesian transport.
    - One measurement of every interval added in this release.
 
-   Exit: the done-when lists of all three parts of 3.2 hold.
+   Exit: the done-when lists of all four parts of 3.2 hold.
 
-The public Rust and Python surface of steps 3 to 5 lands after the 3.1 API settles. Until then that work stays behind internal boundaries.
+The public Rust and Python surface of steps 3 to 5 and 7 lands after the 3.1 API settles. Until then that work stays behind internal boundaries.
 
 ## 3.3: Causal derivations
 
@@ -462,6 +519,8 @@ What it delivers:
 
 - Typed statistical building blocks with stated obligations: expectations and conditioning, weighting and covariance, marginalization and differentiation, and selected estimators. Sampling, positivity, dependence and nuisance-fitting assumptions are explicit.
 - A study of influence-function and debiasing primitives, restricted to a family of targets where the mathematics is settled.
+- Formal proof of the numerical correctness of the predictive-operation kernels, alongside the other estimation building blocks: aggregation, minimum-trace reconciliation, conformal rank computation, stacking weights and Shapley attribution. 3.2 proves only the structural properties of these operations and establishes their output by independent verification.
+- Checkpointing expanded from the 3.1 pilot to other compiled operations, under the same exactly-once and publication rules.
 - Verified implementation properties for a few critical kernels, and independent checking of interval optimization and equilibrium and root certificates. Gappa, PRECiSA or similar open-source tools are evaluated for floating-point bounds.
 - Metamorphic tests: order invariance where a method specifies it, unit conversions, equivalent input representations, and valid decompositions under declared dependence. Numerical and stochastic tolerances are stated explicitly.
 - Generated invalid compositions: positivity violations, incompatible sampling assumptions, unsupported dependence or covariance structures, wrong variance propagation, numerically unstable inputs. Each outcome is recorded as a refusal, an unresolved obligation, a numerical failure or a wrong answer.
@@ -476,6 +535,8 @@ Done when:
 3. Invalid dependence or variance constructions produce a typed refusal or an unresolved obligation.
 4. A consequential numerical or variance mutation is caught, and generated numerical failures reproduce deterministically.
 5. No estimator gains a calibration claim from proof, composition or adversarial testing. Calibration still comes only from coverage measurement.
+6. The predictive-operation kernels have machine-checked numerical correctness statements, tied to the Rust code that runs.
+7. A deliberately interrupted run of each operation added to checkpointing matches its uninterrupted result.
 
 ## 3.5: Proof-carrying results
 
@@ -542,7 +603,9 @@ Done when:
 
 **Track dependencies.** An assurance record names its specification, implementation, toolchain, inputs, seeds, configuration, premises and scope. A relevant change reruns or invalidates it.
 
-**Keep calibration separate.** Calibration is measured when methods are stable, and code changes invalidate coverage evidence under the existing rules. Proofs, generated tests, certificates and mutation results never imply calibration.
+**Keep calibration separate.** Calibration is measured when methods are stable, and code changes invalidate coverage evidence under the existing rules. Proofs, generated tests, certificates and mutation results never imply calibration, and a composition is not calibrated because its parts are.
+
+**Apply it to what exists.** A new concept, declaration, rule or check applies to every existing capability it concerns, not only to new work. A capability it cannot apply to is listed with the scientific reason.
 
 **Verify selectively.** A small verified kernel, a bounded model check or an independently reproduced numerical reference is often worth more than an expensive attempt to verify a whole subsystem.
 
@@ -580,7 +643,7 @@ From 3.1 on, every verified operation is described with the same fields. They ar
 | `obligations` | Requirements not yet met, carried to whatever uses the output |
 | `limitations` | What is not justified, such as unsupported modes or numerical scope |
 
-Composing operations keeps their provenance and meaning. An obligation is discharged only by a checked rule or valid evidence. The existence of a proof artifact discharges nothing.
+Composing operations keeps their provenance and meaning. An obligation is discharged only by a checked rule or valid evidence. The existence of a proof artifact discharges nothing. For operations on laws, the record is the operation's specification in the table under [Composition](#composition): its inputs are declared laws and its output is a declared law.
 
 ## Adversarial testing
 
@@ -588,7 +651,7 @@ Adversarial cases are generated from a formal specification of an operation, run
 
 - **Meaning-preserving changes**: a different representation of the same thing, such as a permitted reordering, a unit conversion or an equivalent intervention. The result must not change beyond stated numerical and stochastic tolerances.
 - **Meaning-changing changes**: a different population, conditioning set, horizon, evidence dependency or dependence model. The affected obligations must be carried forward, rechecked or refused.
-- **Invalid combinations**: incompatible estimands, missing identification premises, mismatched evidence, unsupported variance constructions, attempts to restore withdrawn authority. The result must be a correctly classified refusal or unresolved obligation.
+- **Invalid combinations**: incompatible estimands, missing identification premises, mismatched evidence, unsupported variance constructions, attempts to restore withdrawn authority, an observational law offered as an action's outcome. The result must be a correctly classified refusal or unresolved obligation.
 
 Expected outcomes come from proved rules, independently specified transition systems, analytic results, separately implemented references or reviewed invariants.
 
@@ -606,7 +669,7 @@ The release gate confirms that the required assurance records exist, state their
 
 ## Risks
 
-Tracked through the whole line: Rust verifier coverage and the cost of maintaining proofs; how closely specifications match the implementation; the size of the trusted base; states a model leaves out; whether test expectations are really independent; defects in the test generators themselves; whether the chosen mutations are representative; the scope of numerical tolerances; CI time and cost; keeping records current; and certificate size and checking cost.
+Tracked through the whole line: Rust verifier coverage and the cost of maintaining proofs; how closely specifications match the implementation, which is why each property is machine-checked on production code, checked against its specification by generated cases, or listed with the reason it cannot be; admission rules broader or narrower than the science allows; the size of the trusted base; states a model leaves out; whether test expectations are really independent; defects in the test generators themselves; whether the chosen mutations are representative; the scope of numerical tolerances; CI time and cost; keeping records current; and certificate size and checking cost.
 
 ## Not planned
 
@@ -621,6 +684,8 @@ Tracked through the whole line: Rust verifier coverage and the cost of maintaini
 - Reimplementing every operation in several languages.
 - Treating test counts, mutation scores or model-checking success as scientific certification.
 - Proprietary dependencies in mandatory verification.
+- Hand-maintained tables of which results may feed which operations.
+- Treating individually calibrated operations as a calibrated composition.
 
 ## Open questions
 
@@ -628,7 +693,7 @@ Each is settled when the work reaches it.
 
 - **3.1:** Which Rust verifier, or combination, is affordable on the first three production kernels? What correspondence can be established between Lean specifications and Rust operations?
 - **3.1 and 3.2:** Which existing contract and intermediate structures should carry obligations? Which assurance records can reuse the existing provenance and evidence-record formats unchanged? Which boundaries get adversarial tests first?
-- **3.2:** How much of what the specification abstracts away, such as canonical digests and overlap accounting, needs its own check against the Rust code? What sequence length and alphabet does the replay need before a seeded fault in identity checking or authority transitions is always caught?
+- **3.2:** How much of what the specification abstracts away, such as canonical digests and overlap accounting, needs its own check against the Rust code? What sequence length and alphabet does the replay need before a seeded fault in identity checking, authority transitions or admission is always caught? Which existing law-producing capabilities cannot be brought under the declaration, and for what scientific reason?
 - **3.3:** Which causal model family is formalized first?
 - **3.4:** How are stochastic equivalence and floating-point tolerance specified for metamorphic tests?
 - **3.5:** Which two workflows make the strongest demonstration? Which certificate claims can a small checker verify? How does certificate checking interact with artifact identity and standing? How is the required mutation set kept current without tuning the gate to it?
